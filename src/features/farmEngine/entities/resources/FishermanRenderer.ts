@@ -1,7 +1,11 @@
 import lightningIcon from "assets/icons/lightning.png";
 import fullMoonIcon from "assets/icons/full_moon.png";
 import mapIcon from "assets/icons/map.webp";
-import { isFishFrenzy, isFullMoon } from "features/game/types/calendar";
+import { isFishFrenzy } from "features/game/types/calendar";
+import {
+  getWeatherOverlays,
+  isWeatherOverlayActive,
+} from "features/game/lib/weatherOverlays";
 import { MAP_PIECE_MARVELS } from "features/game/types/fishing";
 import Phaser from "phaser";
 import springWharf from "assets/wharf/spring_wharf.png";
@@ -142,7 +146,13 @@ export class FishermanRenderer extends EntityRenderer<Slice> {
     return {
       landscaping: state.matches("landscaping"),
       fishFrenzy: isFishFrenzy(game),
-      fullMoon: isFullMoon(game),
+      // [FishermanNPC.tsx] Full Moon is a time-windowed weather overlay.
+      fullMoon: isWeatherOverlayActive({
+        game,
+        name: "fullMoon",
+        overlays: getWeatherOverlays(game),
+        now: Date.now(),
+      }),
       readyMarvel: !!MAP_PIECE_MARVELS.find(
         (marvel) =>
           !game.farmActivity[`${marvel} Caught`] &&
