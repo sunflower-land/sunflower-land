@@ -141,7 +141,6 @@ export class BudRenderer extends EntityRenderer<Slice> {
       height: WORLD_TILE * 2,
     };
     this.bridge.anchors.setAnchor("sft-popover", box);
-    this.scene.farmCamera.panToWorldRect(box);
     setTimeout(
       () =>
         this.bridge.sftPopover.set({

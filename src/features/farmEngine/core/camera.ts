@@ -150,21 +150,34 @@ export class FarmCameraController {
   private detachInput: (() => void) | undefined;
 
   private fixedView: FixedCameraView | undefined;
+  /** Only the farm keeps its view across visits [islandScroll.ts]. */
+  private persistView = true;
 
   constructor(
     private readonly scene: Phaser.Scene,
     private readonly anchors: AnchorRegistry,
   ) {}
 
-  attach(expansionCount: number, fixedView?: FixedCameraView) {
+  /**
+   * @param persistView the farm restores and saves its view; an interior
+   * [BarnInside.tsx / Home.tsx ...] opens centred on its GenesisBlock every
+   * time and leaves the farm's saved view alone. Interiors used to share the
+   * farm's slot, so the barn opened wherever the farm had been scrolled to.
+   */
+  attach(
+    expansionCount: number,
+    fixedView?: FixedCameraView,
+    persistView = true,
+  ) {
     this.fixedView = fixedView;
+    this.persistView = persistView;
     this.keepTrueScroll();
     this.setExpansionCount(expansionCount);
     this.applyZoom();
 
     if (fixedView) {
       this.openAt(fixedView.openAt);
-    } else if (!this.restore()) {
+    } else if (!persistView || !this.restore()) {
       this.scene.cameras.main.centerOn(0, 0);
     }
 
@@ -222,6 +235,21 @@ export class FarmCameraController {
       }
 
       if (!pointer.isDown || this.panSuspended) return;
+
+      // A right-click's context menu swallows the button release, so Phaser
+      // still thinks a button is held and plain mouse moves dragged the map
+      // (player report). Trust the browser: a mouse moving with no button
+      // pressed is not a drag.
+      const native = pointer.event as MouseEvent | undefined;
+      if (
+        !pointer.wasTouch &&
+        native &&
+        "buttons" in native &&
+        native.buttons === 0
+      ) {
+        this.panArmed = false;
+        return;
+      }
 
       // Tap dead zone: don't start panning until the pointer has clearly
       // moved from where it went down — fast taps jitter a few px and were
@@ -401,8 +429,8 @@ export class FarmCameraController {
 
   /** Persist viewport for the next farm mount (called on scene shutdown). */
   save() {
-    // A fixed-view surface leaves the saved farm view for the farm.
-    if (this.fixedView) return;
+    // Interiors and fixed-view surfaces leave the saved view for the farm.
+    if (this.fixedView || !this.persistView) return;
     const camera = this.scene.cameras?.main;
     if (!camera) return; // scene already shut down
     const saved: SavedCamera = {

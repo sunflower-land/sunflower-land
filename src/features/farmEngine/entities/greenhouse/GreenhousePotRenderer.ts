@@ -21,7 +21,6 @@ import { GREENHOUSE_COMPOST } from "features/game/types/composters";
 import type { GreenhouseCompostName } from "features/game/types/composters";
 import { SUNNYSIDE as SUNNY } from "assets/sunnyside";
 import powerup from "assets/icons/level_up.png";
-import { secondsToString } from "lib/utils/time";
 import { translate } from "lib/i18n/translate";
 import Decimal from "decimal.js-light";
 import { LabelChip, type LabelChipType } from "../../components/LabelSprite";
@@ -294,14 +293,14 @@ export class GreenhousePotRenderer extends EntityRenderer<Slice> {
     const readyAt = getGreenhouseReadyAt(pot.plant, game, pot.fertiliser);
     if (Date.now() < readyAt) {
       if (tryFertilise()) return;
-      // [GreenhousePot.tsx TimerPopover] time remaining on click.
-      this.showPotLabel(
-        id,
-        secondsToString(Math.ceil((readyAt - Date.now()) / 1000), {
-          length: "medium",
-        }),
-        "default",
-      );
+      // [GreenhousePot.tsx harvest] the crop's TimerPopover for 2s.
+      const request = { anchorId: `greenhouse-pot-${id}`, potId: id };
+      this.bridge.potTimer.set(request);
+      this.scene.time.delayedCall(2000, () => {
+        if (this.bridge.potTimer.get() === request) {
+          this.bridge.potTimer.set(null);
+        }
+      });
       return;
     }
     this.bridge.dispatch("greenhouse.harvested", { id });

@@ -163,6 +163,7 @@ export class FarmScene extends Phaser.Scene {
       this.bridge.select(_expansionCount),
       // [Cave.tsx] the cave has its own board and opens on its ladder.
       this.location === "cave" ? CAVE_CAMERA_VIEW : undefined,
+      this.location === "farm",
     );
     // Panning or zooming dismisses the SFT popover — a tooltip riding along
     // with the viewport reads as broken, especially on touch.

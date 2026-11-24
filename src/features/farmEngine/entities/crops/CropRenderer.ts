@@ -61,7 +61,7 @@ import {
 } from "features/island/biomes/biomes";
 import { gameAnalytics } from "lib/gameAnalytics";
 import { queueImage, queueSpritesheet, runLoader } from "../../core/assets";
-import { nativeScale } from "../../core/pixelArt";
+import { nativeScale, fitWidth } from "../../core/pixelArt";
 import { makeClickable } from "../../core/clickable";
 import { readNodeTimer } from "../../core/clock";
 import { gridToWorld, WORLD_TILE } from "../../core/coordinates";
@@ -550,7 +550,9 @@ export class CropRenderer extends EntityRenderer<Slice> {
         .image(0, 0, icon.src)
         .setOrigin(0, 0)
         .setDepth(DEPTHS.ENTITY_BASE + world.y + 1);
-      nativeScale(image, icon.size);
+      // UI icons at the DOM's exact width [FertilePlot.tsx], not native
+      // size — a 16px stopwatch at native size swamped the plot.
+      fitWidth(image, icon.size);
       const w = icon.size;
       const h = image.displayHeight;
       const positions = [

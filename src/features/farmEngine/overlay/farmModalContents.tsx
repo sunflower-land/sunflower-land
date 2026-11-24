@@ -1,30 +1,32 @@
-import React, { useContext } from "react";
+import React, { useContext, useState } from "react";
 import { useSelector } from "@xstate/react";
-import Decimal from "decimal.js-light";
-import { Button } from "components/ui/Button";
-import { Label } from "components/ui/Label";
-import { Panel } from "components/ui/Panel";
 import { CloseButtonPanel } from "features/game/components/CloseablePanel";
-import { RequirementLabel } from "components/ui/RequirementsLabel";
 import { Context } from "features/game/GameProvider";
-import type { MachineState } from "features/game/lib/gameMachine";
-import { ITEM_DETAILS } from "features/game/types/images";
+import type {
+  MachineInterpreter,
+  MachineState,
+} from "features/game/lib/gameMachine";
 import type { GameState, InventoryItemName } from "features/game/types/game";
-import { FISH } from "features/game/types/fishing";
-import { calculateInstaGrowCost } from "features/game/events/landExpansion/instaGrowFlower";
+import {
+  FISH,
+  FISH_DIFFICULTY,
+  type FishName,
+  type MarineMarvelName,
+} from "features/game/types/fishing";
+import { FishCaught } from "features/island/fisherman/FishCaught";
+import { HoneyLevelPanel } from "features/game/expansion/components/resources/beehive/Beehive";
+import {
+  FlowerCongratulationsPanel,
+  FlowerInstaGrowPanel,
+} from "features/island/flowers/FlowerBed";
 import { getFlowerReadyAt } from "features/game/lib/flowerBedReadiness";
-import { DEFAULT_HONEY_PRODUCTION_TIME } from "features/game/lib/updateBeehives";
 import {
   getCurrentHoneyProduced,
   getCurrentSpeed,
 } from "features/game/lib/beehiveProduction";
-import { getFullHiveHoneyYield } from "features/game/events/landExpansion/harvestBeehive";
 import { NPC_WEARABLES } from "lib/npcs";
 import { gameAnalytics } from "lib/gameAnalytics";
 import { getKeys } from "lib/object";
-import { formatNumber } from "lib/utils/formatNumber";
-import { secondsToString } from "lib/utils/time";
-import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { useNow } from "lib/utils/hooks/useNow";
 
 /**
@@ -36,62 +38,38 @@ import { useNow } from "lib/utils/hooks/useNow";
 
 const _state = (state: MachineState) => state.context.state;
 
+/** [FlowerBed.tsx] the shared insta-grow panel, priced from the live countdown. */
 export const FlowerInstaGrow: React.FC<{ id: string; onClose: () => void }> = ({
   id,
   onClose,
 }) => {
-  const { t } = useAppTranslation();
   const { gameService } = useContext(Context);
   const state = useSelector(gameService, _state);
-  const now = useNow();
+  const now = useNow({ live: true });
 
-  const bed = state.flowers.flowerBeds[id];
-  const flower = bed?.flower;
+  const flower = state.flowers.flowerBeds[id]?.flower;
   if (!flower) return null;
 
-  // [FlowerBed.tsx] insta-grow is priced from — and the label shows — the
-  // wall-clock countdown (instaGrowFlower charges on readyAt - now).
-  const secondsLeft = Math.max(
+  const countdownSeconds = Math.max(
     (getFlowerReadyAt(flower, state) - now) / 1000,
     0,
   );
 
-  const cost = calculateInstaGrowCost(secondsLeft);
-  const obsidian = state.inventory.Obsidian ?? new Decimal(0);
-
   return (
-    <CloseButtonPanel onClose={onClose} title={flower.name}>
-      <div className="p-2 flex flex-col items-center">
-        <img src={ITEM_DETAILS[flower.name].image} className="w-10 mb-2" />
-        <p className="text-xs text-center mb-2">
-          {secondsToString(secondsLeft, { length: "medium" })}
-        </p>
-        <RequirementLabel
-          type="item"
-          item="Obsidian"
-          requirement={cost}
-          balance={obsidian}
-        />
-        <Button
-          className="mt-2"
-          disabled={obsidian.lt(cost)}
-          onClick={() => {
-            gameService.send({ type: "flower.instaGrown", id });
-            onClose();
-          }}
-        >
-          {t("instaGrow")}
-        </Button>
-      </div>
-    </CloseButtonPanel>
+    <FlowerInstaGrowPanel
+      id={id}
+      flower={flower}
+      countdownSeconds={countdownSeconds}
+      onClose={onClose}
+    />
   );
 };
 
+/** [FlowerBed.tsx] the shared discovery pages; OK harvests. */
 export const FlowerCongratulations: React.FC<{
   id: string;
   onClose: () => void;
 }> = ({ id, onClose }) => {
-  const { t } = useAppTranslation();
   const { gameService } = useContext(Context);
   const state = useSelector(gameService, _state);
 
@@ -99,134 +77,117 @@ export const FlowerCongratulations: React.FC<{
   if (!flower) return null;
 
   return (
-    <Panel bumpkinParts={NPC_WEARABLES.poppy}>
-      <div className="p-2 flex flex-col items-center">
-        <Label type="vibrant" className="mb-2">
-          {t("congrats")}
-        </Label>
-        <img src={ITEM_DETAILS[flower.name].image} className="w-10 mb-2" />
-        <p className="text-sm text-center mb-2">{flower.name}</p>
-        <Button
-          onClick={() => {
-            gameService.send({ type: "flower.harvested", id });
-            onClose();
-          }}
-        >
-          {t("ok")}
-        </Button>
-      </div>
-    </Panel>
+    <FlowerCongratulationsPanel
+      flower={flower}
+      onClose={() => {
+        onClose();
+        gameService.send({ type: "flower.harvested", id });
+      }}
+    />
   );
 };
 
-export const BeehiveLevel: React.FC<{ id: string; onClose: () => void }> = ({
+/** [Beehive.tsx] the shared honey-level panel for a part-full hive. */
+export const BeehiveLevel: React.FC<{ id: string; onHarvest: () => void }> = ({
   id,
-  onClose,
+  onHarvest,
 }) => {
-  const { t } = useAppTranslation();
   const { gameService } = useContext(Context);
   const state = useSelector(gameService, _state);
-  const now = useNow();
+  const now = useNow({ live: true });
 
   const hive = state.beehives[id];
   if (!hive) return null;
 
-  const honeyProduced = getCurrentHoneyProduced(hive, now);
-  const speed = getCurrentSpeed(hive, now);
-  const percentage = (honeyProduced / DEFAULT_HONEY_PRODUCTION_TIME) * 100;
-  const secondsToFull =
-    speed === 0
-      ? undefined
-      : Math.max(
-          0,
-          (DEFAULT_HONEY_PRODUCTION_TIME - honeyProduced) / speed / 1000,
-        );
-  const { yield: fullYield } = getFullHiveHoneyYield(state);
-
   return (
-    <Panel bumpkinParts={NPC_WEARABLES.stevie}>
-      <div className="p-2 flex flex-col items-center">
-        <Label type="default" icon={ITEM_DETAILS.Honey.image} className="mb-2">
-          {`${formatNumber(percentage, { decimalPlaces: 2 })}% full`}
-        </Label>
-        <p className="text-xs mb-1">
-          {`Full hive yield: ${formatNumber(fullYield, { decimalPlaces: 2 })} Honey`}
-        </p>
-        {speed === 0 ? (
-          <Label type="danger" className="mb-2">
-            {t("beehive.honeyProductionPaused")}
-          </Label>
-        ) : (
-          <p className="text-xs mb-2">
-            {`Full in ${secondsToString(secondsToFull ?? 0, { length: "medium" })}`}
-          </p>
-        )}
-        <Button
-          onClick={() => {
-            gameService.send("beehive.harvested", { id });
-            onClose();
-          }}
-        >
-          {"Harvest"}
-        </Button>
-      </div>
-    </Panel>
+    <HoneyLevelPanel
+      honeyProduced={getCurrentHoneyProduced(hive, now)}
+      currentSpeed={getCurrentSpeed(hive, now)}
+      onHarvest={onHarvest}
+    />
   );
 };
 
+type DifficultCatch = {
+  name: FishName | MarineMarvelName;
+  difficulty: number;
+  amount: number;
+};
+
+/**
+ * [FishermanNPC.tsx reelIn] the hard catches are noted BEFORE the map puzzle,
+ * so a lost puzzle (map.missed drops them from `caught`) still lists them as
+ * missed in FishCaught. Set when the puzzle opens, read once by the modal.
+ */
+let pendingDifficultCatch: DifficultCatch[] = [];
+
+export const rememberDifficultCatch = (
+  caught: Partial<Record<InventoryItemName, number>>,
+) => {
+  pendingDifficultCatch = getKeys(caught)
+    .filter((fish): fish is FishName | MarineMarvelName => fish in FISH)
+    .map((name) => {
+      const difficulty = FISH_DIFFICULTY[name];
+      if (!difficulty) return undefined;
+      return { name, difficulty, amount: caught[name] ?? 0 };
+    })
+    .filter(Boolean) as DifficultCatch[];
+};
+
+/**
+ * [FishermanNPC.tsx claim] reels the catch in. Run on the caught modal's
+ * EXIT (as React's onExited does) so any way of closing it claims.
+ */
+export const claimFishingCatch = (gameService: MachineInterpreter) => {
+  if (!gameService.getSnapshot().context.state.fishing.wharf.caught) return;
+  // Catches are counted in units, so the first reel is "from none to some",
+  // not a total of exactly 1.
+  const countFishCaught = (activity: GameState["farmActivity"]) =>
+    getKeys(FISH).reduce(
+      (total, name) => total + (activity[`${name} Caught`] ?? 0),
+      0,
+    );
+  const caughtBefore = countFishCaught(
+    gameService.getSnapshot().context.state.farmActivity,
+  );
+  const reeled = gameService.send("rod.reeled");
+  const caughtAfter = countFishCaught(reeled.context.state.farmActivity);
+  if (caughtBefore === 0 && caughtAfter > 0) {
+    gameAnalytics.trackMilestone({ event: "Tutorial:Fishing:Completed" });
+  }
+};
+
+/** [FishermanNPC.tsx] FishCaught in Reelin' Roy's panel. */
 export const FishermanCaught: React.FC<{ onClose: () => void }> = ({
   onClose,
 }) => {
-  const { t } = useAppTranslation();
   const { gameService } = useContext(Context);
   const state = useSelector(gameService, _state);
+  const [difficultCatch] = useState(() => {
+    const noted = pendingDifficultCatch;
+    pendingDifficultCatch = [];
+    return noted;
+  });
 
-  const caught = state.fishing.wharf.caught ?? {};
+  const { fishing, farmActivity } = state;
+  const close = onClose;
 
   return (
-    <Panel>
-      <div className="p-2 flex flex-col items-center">
-        <Label type="vibrant" className="mb-2">
-          {"Congratulations!"}
-        </Label>
-        <div className="flex flex-wrap justify-center mb-2">
-          {getKeys(caught).map((name) => (
-            <div key={name} className="flex items-center mr-2">
-              <img
-                src={ITEM_DETAILS[name as InventoryItemName].image}
-                className="w-8 mr-1"
-              />
-              <span className="text-sm">{`${caught[name]} x ${name}`}</span>
-            </div>
-          ))}
-        </div>
-        <Button
-          onClick={() => {
-            // [FishermanNPC.tsx claim] catches are counted in units, so the
-            // first reel is "from none to some", not a total of exactly 1.
-            const countFishCaught = (activity: GameState["farmActivity"]) =>
-              getKeys(FISH).reduce(
-                (total, name) => total + (activity[`${name} Caught`] ?? 0),
-                0,
-              );
-            const caughtBefore = countFishCaught(
-              gameService.getSnapshot().context.state.farmActivity,
-            );
-            const reeled = gameService.send("rod.reeled");
-            const caughtAfter = countFishCaught(
-              reeled.context.state.farmActivity,
-            );
-            if (caughtBefore === 0 && caughtAfter > 0) {
-              gameAnalytics.trackMilestone({
-                event: "Tutorial:Fishing:Completed",
-              });
-            }
-            onClose();
-          }}
-        >
-          {t("claim")}
-        </Button>
-      </div>
-    </Panel>
+    <CloseButtonPanel
+      onClose={close}
+      bumpkinParts={NPC_WEARABLES["reelin roy"]}
+    >
+      <FishCaught
+        state={state}
+        caught={fishing.wharf.caught ?? {}}
+        shrimpOnesieBonus={fishing.wharf.shrimpOnesieBonus}
+        ottyBonus={fishing.wharf.ottyBonus}
+        multiplier={fishing.wharf.multiplier}
+        onClaim={close}
+        farmActivity={farmActivity}
+        difficultCatch={difficultCatch}
+        maps={fishing.wharf.maps ?? {}}
+      />
+    </CloseButtonPanel>
   );
 };

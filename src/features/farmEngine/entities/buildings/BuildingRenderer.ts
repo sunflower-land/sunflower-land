@@ -321,6 +321,8 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
       SUNNYSIDE.icons.heart,
       SUNNYSIDE.icons.click_icon,
       SUNNYSIDE.icons.sleeping,
+      SUNNYSIDE.icons.disc,
+      SUNNYSIDE.icons.drag,
       SUNNYSIDE.npcs.betty,
       SUNNYSIDE.npcs.blacksmith_npc,
       SUNNYSIDE.decorations.treasure_chest,
@@ -638,6 +640,13 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
     }
 
     if (name in HOME_EXTRA_OFFSETS) {
+      const machine = this.bridge.select((state) => state);
+      if (
+        machine.context.visitorId !== undefined &&
+        getHelpRequired({ game: machine.context.state }).tasks.home.count > 0
+      ) {
+        this.addVisitHelpDisc(objects, depth);
+      }
       this.refreshHomeExtras(
         objects,
         name as keyof typeof HOME_EXTRA_OFFSETS,
@@ -684,11 +693,19 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
         });
         const icon = ITEM_DETAILS[processing.name].image;
         if (this.scene.textures.exists(icon)) {
+          // [FishMarket.tsx] a w-[36px] h-5 box at left-0 bottom-2; the icon
+          // sits on its bottom edge at scale 0.8 (about its centre), and its
+          // width is capped by the box (img max-width: 100%). Drawn native
+          // size on that centre, its BOTTOM is the line — it was hanging
+          // below it, in the ready-dishes row.
+          const native = this.scene.textures.get(icon).get().width;
+          const domWidth = Math.min(native, 36 / PIXEL_SCALE);
           this.addExtra(objects, "processingIcon", icon, {
-            x: box.x + 36 / PIXEL_SCALE / 2,
+            x: box.x + domWidth / 2 - native / 2,
             y: box.y + box.height - 8 / PIXEL_SCALE,
-            width: 0.8 * this.scene.textures.get(icon).get().width,
+            width: native,
             depth: depth + 2,
+            bottomAnchored: true,
           });
         }
       }
@@ -725,9 +742,12 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
           (producing.readyAt - producing.startedAt) / 1000,
           1,
         );
+        // [Composter.tsx] a zero-height flex row at bottom 24px, centring
+        // the bar's 14px-wide root; the bar hangs from that line (its top is
+        // on it). It was drawn a whole bar-height (7px) higher.
         return {
-          x: box.x + (32 - width) / 2 + width / 2 - 7.5,
-          y: box.y + box.height - 24 / PIXEL_SCALE - 7,
+          x: box.x + (32 - width) / 2 + width / 2 - 7,
+          y: box.y + box.height - 24 / PIXEL_SCALE,
           pct: Math.min(((total - secondsLeft) / total) * 100, 100),
           seconds: secondsLeft,
         };
@@ -845,6 +865,13 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
     // [core/juice.ts].
     if (name === "Pet House") {
       const machine = this.bridge.select((state) => state);
+      if (
+        machine.context.visitorId !== undefined &&
+        getHelpRequired({ game: machine.context.state }).tasks.petHouse.count >
+          0
+      ) {
+        this.addVisitHelpDisc(objects, depth);
+      }
       if (
         machine.context.visitorId === undefined &&
         this.hasNappingPetInHouse(machine.context.state, now)
@@ -1522,6 +1549,32 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
     // Deliberately NOT animated: the DOM's .ready shake reads as jitter at
     // this scale (Adam 2026-08-27) — static until a nicer treatment exists.
     void alert;
+  }
+
+  /**
+   * [PetHouse.tsx / House.tsx / Manor.tsx / Mansion.tsx / TownCenter.tsx]
+   * the visiting help disc: a 20px disc 8px above the building's top-left
+   * with the 14px drag icon inset (right 3, top 2). Clicking it is a click
+   * on the building, which helps.
+   */
+  private addVisitHelpDisc(objects: BuildingObjects, depth: number) {
+    const { box } = objects;
+    const onClick = () =>
+      this.onBuildingClick(objects.name, objects.id, objects.index);
+    this.addExtra(objects, "help-disc", SUNNYSIDE.icons.disc, {
+      x: box.x,
+      y: box.y - 8,
+      width: 20,
+      depth: depth + 3,
+      onClick,
+    });
+    this.addExtra(objects, "help-drag", SUNNYSIDE.icons.drag, {
+      x: box.x + 3,
+      y: box.y - 8 + 2,
+      width: 14,
+      depth: depth + 3.1,
+      onClick,
+    });
   }
 
   private addExtra(

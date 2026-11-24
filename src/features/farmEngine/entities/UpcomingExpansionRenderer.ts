@@ -1,4 +1,5 @@
 import { getTutorialNudge } from "features/island/lib/tutorialNudge";
+import { callAtWallTime } from "../core/wallClock";
 import type Phaser from "phaser";
 import confetti from "canvas-confetti";
 import { SUNNYSIDE } from "assets/sunnyside";
@@ -55,7 +56,7 @@ const BLOCK_TILES = LAND_SIZE; // the 6x6 expansion block
 export class UpcomingExpansionRenderer extends EntityRenderer<Slice> {
   private objects: Phaser.GameObjects.GameObject[] = [];
   private tweens: Phaser.Tweens.Tween[] = [];
-  private readyTimer: Phaser.Time.TimerEvent | undefined;
+  private cancelReadyTimer: (() => void) | undefined;
   private pontoonBar: ProgressBarSprite | undefined;
   private pontoonTiming: { createdAt: number; readyAt: number } | undefined;
   private chips: (LabelChip | LabelBadge)[] = [];
@@ -202,8 +203,11 @@ export class UpcomingExpansionRenderer extends EntityRenderer<Slice> {
     }
 
     // Flip to the reveal state the moment construction finishes.
-    this.readyTimer = this.scene.time.delayedCall(
-      Math.max(readyAt - Date.now(), 0) + 100,
+    // Wall clock, not game time: see core/wallClock.ts.
+    this.cancelReadyTimer?.();
+    this.cancelReadyTimer = callAtWallTime(
+      this.scene,
+      readyAt + 100,
       () => void this.sync(this.bridge.select((state) => this.selector(state))),
     );
   }
@@ -433,8 +437,8 @@ export class UpcomingExpansionRenderer extends EntityRenderer<Slice> {
     this.pontoonBar?.destroy();
     this.pontoonBar = undefined;
     this.pontoonTiming = undefined;
-    this.readyTimer?.remove();
-    this.readyTimer = undefined;
+    this.cancelReadyTimer?.();
+    this.cancelReadyTimer = undefined;
     this.tweens.forEach((tween) => tween.remove());
     this.tweens = [];
     this.objects.forEach((object) => object.destroy());

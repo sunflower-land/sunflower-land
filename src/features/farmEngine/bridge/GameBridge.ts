@@ -222,6 +222,15 @@ export type QuickSelectRequest = {
 } | null;
 
 /**
+ * [GreenhousePot.tsx] a growing pot was clicked: React shows the crop's
+ * TimerPopover beside the pot anchor for 2s.
+ */
+export type PotTimerRequest = {
+  anchorId: string;
+  potId: number;
+} | null;
+
+/**
  * A clicked SFT's detail popover [SFTDetailPopover.tsx / Bud.tsx]: Phaser
  * detects the click and registers the shared anchor; React renders the
  * name/buffs/trade panel beside it.
@@ -297,6 +306,7 @@ export interface GameBridge {
   /** Pointer-over entity, for React popovers/tooltips. */
   hover: ValueStore<HoveredEntity>;
   quickSelect: ValueStore<QuickSelectRequest>;
+  potTimer: ValueStore<PotTimerRequest>;
   sftPopover: ValueStore<SftPopoverRequest>;
   overlapMenu: ValueStore<OverlapMenuRequest>;
   /**
@@ -461,6 +471,7 @@ export function createGameBridge({
 
     hover: createValueStore<HoveredEntity>(null),
     quickSelect: createValueStore<QuickSelectRequest>(null),
+    potTimer: createValueStore<PotTimerRequest>(null),
     modalOpen: createValueStore<boolean>(false),
     animalHouseModal: createValueStore<AnimalHouseModal>(null),
     caveUi: createValueStore<CaveUiState>({ modal: null }),

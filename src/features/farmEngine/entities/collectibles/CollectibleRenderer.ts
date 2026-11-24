@@ -1,4 +1,9 @@
 import { isPlacementSurface } from "../../core/surface";
+import windsOfChangeSpring from "assets/decorations/banners/winds-of-change_spring.webp";
+import windsOfChangeSummer from "assets/decorations/banners/winds-of-change_summer.webp";
+import windsOfChangeAutumn from "assets/decorations/banners/winds-of-change_autumn.webp";
+import windsOfChangeWinter from "assets/decorations/banners/winds-of-change_winter.webp";
+import { getCropsToHarvest } from "features/game/events/landExpansion/bulkHarvest";
 import Phaser from "phaser";
 import shadowArt from "assets/npcs/shadow.png";
 import { SUNNYSIDE } from "assets/sunnyside";
@@ -26,9 +31,11 @@ import {
 import type { TileName } from "features/game/types/decorations";
 import { isHelpComplete, REQUIRED_CHEERS } from "features/game/types/monuments";
 import {
+  _hasCheeredToday,
   isVillageProject,
   PROJECT_IMAGES,
 } from "features/island/collectibles/components/Project";
+import helpIcon from "assets/icons/help.webp";
 import type { MonumentName } from "features/game/types/monuments";
 import { queueImage, runLoader } from "../../core/assets";
 import {
@@ -183,6 +190,14 @@ const SHEET_COLLECTIBLES: Partial<
   },
 };
 
+/** [WindsOfChangeBanner.tsx] one banner per season. */
+const WINDS_OF_CHANGE_BANNERS: Record<GameState["season"]["season"], string> = {
+  spring: windsOfChangeSpring,
+  summer: windsOfChangeSummer,
+  autumn: windsOfChangeAutumn,
+  winter: windsOfChangeWinter,
+};
+
 type NodeObjects = {
   name: CollectibleName;
   box: WorldRect;
@@ -199,6 +214,10 @@ type NodeObjects = {
   signText?: Phaser.GameObjects.Text;
   /** [Project.tsx] "!" over a village project to start or collect. */
   projectAlert?: Phaser.GameObjects.Image;
+  /** [ObsidianShrine.tsx] "!" while crops are ready to bulk-harvest. */
+  shrineAlert?: Phaser.GameObjects.Image;
+  /** [Monument.tsx / Project.tsx] visiting help disc + its icon. */
+  helpDisc?: Phaser.GameObjects.Image[];
 };
 
 /**
@@ -444,6 +463,15 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
         },
       };
     }
+    if (name === "Winds of Change Banner") {
+      // [WindsOfChangeBanner.tsx] the season's banner, 16 wide at top -1.
+      // It had no entry, so it fell back to the item image and sat out of
+      // line with the other banners.
+      return {
+        texture: WINDS_OF_CHANGE_BANNERS[slice.season],
+        spec: { width: 16, top: -1, left: 0 },
+      };
+    }
     if (name in REQUIRED_CHEERS) {
       const project = name as MonumentName;
       const cheers = slice.villageProjects[project]?.cheers ?? 0;
@@ -546,6 +574,8 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
 
     queueImage(this.scene, shadowArt);
     queueImage(this.scene, SUNNYSIDE.ui.emptyBar);
+    queueImage(this.scene, SUNNYSIDE.icons.disc);
+    queueImage(this.scene, helpIcon);
     for (const { name, item } of placements) {
       const sheet = SHEET_COLLECTIBLES[name];
       if (sheet) {
@@ -748,7 +778,13 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
       } else {
         x = box.x + (spec.left ?? 0);
       }
-      image.setPosition(x + shift, box.y + box.height - (spec.bottom ?? 0));
+      // Bottom-anchored art; a spec with `top` (the DOM positioned it from
+      // the box top) puts its top edge there instead.
+      const y =
+        spec.top !== undefined
+          ? box.y + spec.top + image.displayHeight
+          : box.y + box.height - (spec.bottom ?? 0);
+      image.setPosition(x + shift, y);
 
       if (spec.shadow) {
         const shadow = this.scene.add
@@ -894,6 +930,16 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
         objects,
         villageProject && (inactive || cheers >= required),
         name.endsWith("Pot"),
+        depth,
+      );
+      const machine = this.bridge.select((state) => state);
+      this.syncHelpDisc(
+        objects,
+        item,
+        machine.context.visitorId !== undefined &&
+          !_hasCheeredToday(project)(machine) &&
+          cheers < required &&
+          !inactive,
         depth,
       );
       if (cheers < required && !inactive) {
@@ -1110,6 +1156,26 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
     } else if (objects.bar) {
       objects.bar.destroy();
       objects.bar = undefined;
+    }
+
+    // [ObsidianShrine.tsx] "!" at left-4 -top-12 (16 / 48 CSS px) while any
+    // plot is ready for the shrine's bulk harvest. Re-checked on the 1s pass
+    // (expiring nodes are time-sensitive): crops ripening change no state.
+    // Static, like every "!" on this farm.
+    const alertTexture = SUNNYSIDE.icons.expression_alerted;
+    const cropsReady =
+      name === "Obsidian Shrine" &&
+      Object.keys(getCropsToHarvest(game, now).readyCrops).length > 0;
+    if (!cropsReady || !this.scene.textures.exists(alertTexture)) {
+      objects.shrineAlert?.destroy();
+      objects.shrineAlert = undefined;
+    } else if (!objects.shrineAlert) {
+      const alert = this.scene.add
+        .image(box.x + 16 / PIXEL_SCALE, box.y - 48 / PIXEL_SCALE, alertTexture)
+        .setOrigin(0, 0)
+        .setDepth(depth + 3);
+      fitWidth(alert, 4);
+      objects.shrineAlert = alert;
     }
   }
 
@@ -1505,9 +1571,6 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
     const objects = this.nodes.get(`${name}#${id}`);
     if (!objects) return;
     this.bridge.anchors.setAnchor("sft-popover", objects.box);
-    // Ease the clicked node to the centre so the popover opens mid-view
-    // instead of half off-screen (it anchors to the node and rides along).
-    this.scene.farmCamera.panToWorldRect(objects.box);
     // Deferred past this click's event burst — the popover's outside-click
     // closer is a document pointerdown listener (same gotcha as quick-select).
     setTimeout(
@@ -1661,9 +1724,52 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
     objects.projectAlert = alert;
   }
 
+  /**
+   * [Monument.tsx / Project.tsx] visiting: a 20px disc at -top-4 -right-4
+   * (16 CSS px) with the 15px help icon inset (right 2, top 2). Clicking it
+   * helps, like clicking the project.
+   */
+  private syncHelpDisc(
+    objects: NodeObjects,
+    item: PlacedItem,
+    wanted: boolean,
+    depth: number,
+  ) {
+    if (
+      !wanted ||
+      !this.scene.textures.exists(SUNNYSIDE.icons.disc) ||
+      !this.scene.textures.exists(helpIcon)
+    ) {
+      objects.helpDisc?.forEach((image) => image.destroy());
+      objects.helpDisc = undefined;
+      return;
+    }
+    if (objects.helpDisc) return;
+    const { box } = objects;
+    const offset = 16 / PIXEL_SCALE;
+    const discX = box.x + box.width + offset - 20;
+    const discY = box.y - offset;
+    const onClick = () => this.onCollectibleClick(objects.name, item.id);
+    const disc = this.scene.add
+      .image(discX, discY, SUNNYSIDE.icons.disc)
+      .setOrigin(0, 0)
+      .setDepth(depth + 3);
+    disc.x += nativeScale(disc, 20);
+    const icon = this.scene.add
+      .image(discX + 3, discY + 2, helpIcon)
+      .setOrigin(0, 0)
+      .setDepth(depth + 3.1);
+    icon.x += nativeScale(icon, 15);
+    makeClickable(this.scene, disc, onClick);
+    makeClickable(this.scene, icon, onClick);
+    objects.helpDisc = [disc, icon];
+  }
+
   private destroyNode(objects: NodeObjects) {
     objects.signText?.destroy();
     objects.projectAlert?.destroy();
+    objects.helpDisc?.forEach((image) => image.destroy());
+    objects.shrineAlert?.destroy();
     objects.expiryIconTween?.remove();
     objects.expiryIcon?.destroy();
     objects.zone.destroy();

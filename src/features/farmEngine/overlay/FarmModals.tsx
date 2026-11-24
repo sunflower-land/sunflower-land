@@ -17,6 +17,7 @@ import React, {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
 } from "react";
 import { createPortal } from "react-dom";
@@ -104,10 +105,17 @@ import { WaterTrapModal } from "features/island/fisherman/WaterTrapModal";
 import { CrustaceanCaught } from "features/island/fisherman/CrustaceanCaught";
 import {
   BeehiveLevel,
+  claimFishingCatch,
   FishermanCaught,
+  rememberDifficultCatch,
   FlowerCongratulations,
   FlowerInstaGrow,
 } from "./farmModalContents";
+import lightning from "assets/icons/lightning.png";
+import { SpeakingText } from "features/game/components/SpeakingModal";
+import { BeeSwarm } from "features/game/expansion/components/resources/beehive/BeeSwarm";
+import { calculateSwarmBoost } from "features/game/events/landExpansion/harvestBeehive";
+import { formatNumber } from "lib/utils/formatNumber";
 import { BuildingModals } from "./BuildingModals";
 import { CharacterModals } from "./CharacterModals";
 
@@ -215,6 +223,12 @@ const FishingChallengeHost: React.FC<{
   const maps = useSelector(
     gameService,
     (state: MachineState) => state.context.state.fishing.wharf.maps ?? {},
+  );
+  // [FishermanNPC.tsx reelIn] note the hard catches before the puzzle runs.
+  useState(() =>
+    rememberDifficultCatch(
+      gameService.getSnapshot().context.state.fishing.wharf.caught ?? {},
+    ),
   );
   return (
     <Modal show>
@@ -366,6 +380,8 @@ const FarmModalsBody: React.FC<{
   const { t } = useAppTranslation();
   const { gameService, showAnimations, selectedItem } = useContext(Context);
   const state = useSelector(gameService, _state);
+  // [FishermanNPC.tsx] the caught modal claims once it has finished closing.
+  const claimOnExit = useRef(false);
 
   // [TravelTeaser.tsx] tabs
   const [peteTab, setPeteTab] = useState<"explore" | "guide">("explore");
@@ -914,7 +930,8 @@ const FarmModalsBody: React.FC<{
       {/* [LetterBox.tsx] mailbox: news / daily gift / community */}
       <LetterBoxModals isOpen={open?.name === "letterBox"} onClose={close} />
 
-      <Modal show={open?.name === "flowerCongratulations"} onHide={close}>
+      {/* [FlowerBed.tsx] no onHide: only OK closes (and harvests) */}
+      <Modal show={open?.name === "flowerCongratulations"}>
         {open?.name === "flowerCongratulations" &&
           typeof open.data === "string" && (
             <FlowerCongratulations id={open.data} onClose={close} />
@@ -922,24 +939,48 @@ const FarmModalsBody: React.FC<{
       </Modal>
 
       {/* [Beehive.tsx] honey level */}
-      <Modal show={open?.name === "beehiveLevel"} onHide={close}>
+      <Modal size="sm" show={open?.name === "beehiveLevel"} onHide={close}>
         {open?.name === "beehiveLevel" && typeof open.data === "string" && (
-          <BeehiveLevel id={open.data} onClose={close} />
+          <BeehiveLevel
+            id={open.data}
+            onHarvest={() => {
+              // [Beehive.tsx handleHarvestHoney]
+              const id = open.data as string;
+              const hadSwarm = state.beehives[id]?.swarm;
+              const next = bridge.dispatch("beehive.harvested", { id });
+              if (
+                hadSwarm &&
+                next.context.state.beehives[id]?.swarm === false
+              ) {
+                bridge.farmModal.open("beehiveSwarm");
+              } else {
+                close();
+              }
+            }}
+          />
         )}
       </Modal>
 
       {/* [Beehive.tsx] swarm bonus */}
       <Modal show={open?.name === "beehiveSwarm"} onHide={close}>
-        <Panel bumpkinParts={NPC_WEARABLES.stevie}>
-          <div className="p-2 flex flex-col items-center">
-            <Label type="vibrant" className="mb-2">
-              {t("beehive.beeSwarm")}
-            </Label>
-            <p className="text-sm text-center mb-2">
-              {t("beehive.pollinationCelebration")}
-            </p>
-            <Button onClick={close}>{t("continue")}</Button>
-          </div>
+        <Panel
+          className="relative space-y-1"
+          bumpkinParts={NPC_WEARABLES.stevie}
+        >
+          <Label type="vibrant" icon={lightning}>
+            {t("beehive.beeSwarm")}
+          </Label>
+          <SpeakingText
+            message={[
+              {
+                text: t("beehive.pollinationCelebration", {
+                  amount: formatNumber(calculateSwarmBoost(0, state)),
+                }),
+              },
+            ]}
+            onClose={close}
+          />
+          <BeeSwarm />
         </Panel>
       </Modal>
 
@@ -951,7 +992,20 @@ const FarmModalsBody: React.FC<{
       </Modal>
 
       {/* [Fisherman.tsx / FishermanNPC.tsx] */}
-      <Modal show={open?.name === "fisherman"} onHide={close}>
+      <Modal
+        show={open?.name === "fisherman"}
+        onHide={() => {
+          if ((open?.data as { caught?: boolean } | undefined)?.caught) {
+            claimOnExit.current = true;
+          }
+          close();
+        }}
+        onExited={() => {
+          if (!claimOnExit.current) return;
+          claimOnExit.current = false;
+          claimFishingCatch(gameService);
+        }}
+      >
         {open?.name === "fisherman" &&
           ((open.data as { locked?: boolean } | undefined)?.locked ? (
             <CloseButtonPanel onClose={close}>
@@ -967,7 +1021,12 @@ const FarmModalsBody: React.FC<{
               </div>
             </CloseButtonPanel>
           ) : (open.data as { caught?: boolean } | undefined)?.caught ? (
-            <FishermanCaught onClose={close} />
+            <FishermanCaught
+              onClose={() => {
+                claimOnExit.current = true;
+                close();
+              }}
+            />
           ) : (
             <FishermanModal
               onClose={close}

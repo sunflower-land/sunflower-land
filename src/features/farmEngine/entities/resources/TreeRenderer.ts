@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { callAtWallTime } from "../../core/wallClock";
 import { SUNNYSIDE } from "assets/sunnyside";
 import type { MachineState } from "features/game/lib/gameMachine";
 import type { GameState, InventoryItemName } from "features/game/types/game";
@@ -295,12 +296,16 @@ export class TreeRenderer extends ResourceNodeRenderer<TreeNode> {
         alpha: 0.5,
       });
       // Re-render the moment recovery completes.
-      const timer = this.scene.time.delayedCall(
-        Math.max(readyAt - now, 0) + 100,
-        () =>
-          void this.sync(this.bridge.select((state) => this.selector(state))),
+      // Wall clock, not game time: see core/wallClock.ts.
+      this.recoveryTimers.set(
+        id,
+        callAtWallTime(
+          this.scene,
+          readyAt + 100,
+          () =>
+            void this.sync(this.bridge.select((state) => this.selector(state))),
+        ),
       );
-      this.recoveryTimers.set(id, () => timer.remove());
       return;
     }
 

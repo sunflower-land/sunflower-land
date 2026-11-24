@@ -1,4 +1,5 @@
 import { CHIPS, type ChipMaterial } from "../../core/juice";
+import { callAtWallTime } from "../../core/wallClock";
 import Decimal from "decimal.js-light";
 import { SUNNYSIDE } from "assets/sunnyside";
 import ironOre from "assets/resources/iron_ore.png";
@@ -178,12 +179,16 @@ export class MineralRenderer extends ResourceNodeRenderer<MineralNode> {
       // Windowed, like isDepleted; a rock with no marker reads as its raw
       // recovery time [getMineReadyAt].
       const readyAt = getMineReadyAt(node, this.config.rockName(node), game);
-      const timer = this.scene.time.delayedCall(
-        Math.max(readyAt - now, 0) + 100,
-        () =>
-          void this.sync(this.bridge.select((state) => this.selector(state))),
+      // Wall clock, not game time: see core/wallClock.ts.
+      this.recoveryTimers.set(
+        id,
+        callAtWallTime(
+          this.scene,
+          readyAt + 100,
+          () =>
+            void this.sync(this.bridge.select((state) => this.selector(state))),
+        ),
       );
-      this.recoveryTimers.set(id, () => timer.remove());
       return;
     }
 
@@ -207,12 +212,15 @@ export class MineralRenderer extends ResourceNodeRenderer<MineralNode> {
     // reset to stage 1) needs its own wake-up once the rock has recovered.
     const artChangeAt = this.config.nextArtChangeAt?.(node);
     if (artChangeAt !== undefined && now <= artChangeAt) {
-      const timer = this.scene.time.delayedCall(
-        artChangeAt - now + 100,
-        () =>
-          void this.sync(this.bridge.select((state) => this.selector(state))),
+      this.recoveryTimers.set(
+        id,
+        callAtWallTime(
+          this.scene,
+          artChangeAt + 100,
+          () =>
+            void this.sync(this.bridge.select((state) => this.selector(state))),
+        ),
       );
-      this.recoveryTimers.set(id, () => timer.remove());
     }
   }
 
