@@ -229,7 +229,10 @@ export const AuctioneerContent: React.FC<Props> = ({
           game={gameState}
           onDraftBid={() => {
             if (auctioneerState.matches("noWallet")) {
-              setShowLinkWallet(true);
+              // The reputation notice comes first, as with the wallet notice
+              if (hasAuctionAccess) {
+                setShowLinkWallet(true);
+              }
               return;
             }
 
