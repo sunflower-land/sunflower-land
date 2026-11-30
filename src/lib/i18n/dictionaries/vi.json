@@ -9127,5 +9127,7 @@
   "weather.guide.duration": "Sự kiện thời tiết kéo dài vài ngày. Xem lịch để biết sự kiện sắp tới.",
   "weather.guide.bountifulHarvest": "+{{amount}} cây trồng & trái cây",
   "weather.guide.fishFrenzy": "+{{amount}} cá",
-  "weather.guide.guardianDoubles": "Tăng gấp đôi nếu đặt Guardian của mùa khi sự kiện bắt đầu."
+  "weather.guide.guardianDoubles": "Tăng gấp đôi nếu đặt Guardian của mùa khi sự kiện bắt đầu.",
+  "auction.noWallet": "Bạn cần liên kết ví trước khi có thể đấu giá.",
+  "auction.walletRequired": "Cần có ví để đấu giá"
 }

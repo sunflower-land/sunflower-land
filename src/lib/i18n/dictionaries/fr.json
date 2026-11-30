@@ -9127,5 +9127,7 @@
   "weather.guide.duration": "Les événements météo durent quelques jours. Consultez le calendrier pour voir les prochains.",
   "weather.guide.bountifulHarvest": "+{{amount}} cultures et fruits",
   "weather.guide.fishFrenzy": "+{{amount}} poissons",
-  "weather.guide.guardianDoubles": "Doublé si le Gardien de la saison est en place au début."
+  "weather.guide.guardianDoubles": "Doublé si le Gardien de la saison est en place au début.",
+  "auction.noWallet": "Vous devez lier un portefeuille avant de pouvoir enchérir.",
+  "auction.walletRequired": "Portefeuille requis pour enchérir"
 }

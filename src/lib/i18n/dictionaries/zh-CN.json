@@ -9127,5 +9127,7 @@
   "weather.guide.duration": "天气事件会持续数天。查看日历了解即将到来的天气。",
   "weather.guide.bountifulHarvest": "+{{amount}} 作物和水果",
   "weather.guide.fishFrenzy": "+{{amount}} 条鱼",
-  "weather.guide.guardianDoubles": "开始时若已放置本季守护者，效果翻倍。"
+  "weather.guide.guardianDoubles": "开始时若已放置本季守护者，效果翻倍。",
+  "auction.noWallet": "参与竞拍前，你需要先绑定钱包。",
+  "auction.walletRequired": "竞拍需要绑定钱包"
 }

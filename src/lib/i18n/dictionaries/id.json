@@ -9127,5 +9127,7 @@
   "weather.guide.duration": "Peristiwa cuaca berlangsung beberapa hari. Cek kalender untuk melihat yang akan datang.",
   "weather.guide.bountifulHarvest": "+{{amount}} tanaman & buah",
   "weather.guide.fishFrenzy": "+{{amount}} ikan",
-  "weather.guide.guardianDoubles": "Dua kali lipat jika Penjaga musim ditempatkan saat peristiwa dimulai."
+  "weather.guide.guardianDoubles": "Dua kali lipat jika Penjaga musim ditempatkan saat peristiwa dimulai.",
+  "auction.noWallet": "Kamu perlu menautkan dompet sebelum bisa menawar di lelang.",
+  "auction.walletRequired": "Dompet diperlukan untuk menawar"
 }

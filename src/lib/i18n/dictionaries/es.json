@@ -9127,5 +9127,7 @@
   "weather.guide.duration": "Los eventos meteorológicos duran unos días. Consulta el calendario para ver los próximos.",
   "weather.guide.bountifulHarvest": "+{{amount}} cultivos y frutas",
   "weather.guide.fishFrenzy": "+{{amount}} peces",
-  "weather.guide.guardianDoubles": "Se duplica si el Guardián de la temporada está colocado cuando empieza."
+  "weather.guide.guardianDoubles": "Se duplica si el Guardián de la temporada está colocado cuando empieza.",
+  "auction.noWallet": "Debes vincular una billetera antes de poder pujar en una subasta.",
+  "auction.walletRequired": "Necesitas una billetera para pujar"
 }

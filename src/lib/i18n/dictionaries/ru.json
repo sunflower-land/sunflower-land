@@ -9127,5 +9127,7 @@
   "weather.guide.duration": "Погодные события длятся несколько дней. Загляни в календарь, чтобы узнать, что впереди.",
   "weather.guide.bountifulHarvest": "+{{amount}} урожая и фруктов",
   "weather.guide.fishFrenzy": "+{{amount}} рыбы",
-  "weather.guide.guardianDoubles": "Удваивается, если Страж сезона размещён к началу события."
+  "weather.guide.guardianDoubles": "Удваивается, если Страж сезона размещён к началу события.",
+  "auction.noWallet": "Чтобы делать ставки на аукционе, нужно привязать кошелёк.",
+  "auction.walletRequired": "Для ставки нужен кошелёк"
 }
