@@ -18,73 +18,63 @@ export const BUDDY_SLOT_LOCK_MS = 7 * DAY_MS;
 export const BUDDY_REQUIRED_REPUTATION = Reputation.Seedling;
 export const BUDDY_REQUIRED_LEVEL = { ascension: 0, level: 10 };
 
+export type BuddySlotState = {
+  farmId?: number;
+  since?: number;
+  lockedUntil?: number;
+};
+
+/** A farm's buddy slots, as stored outside the game state. */
+export type BuddySlots = Partial<Record<BuddySlot, BuddySlotState>>;
+
 export type BuddyRequest = {
+  farmId: number;
   direction: "sent" | "received";
   createdAt: number;
 };
 
-export type Buddies = {
-  slots: Partial<Record<BuddySlot, { farmId: number; since: number }>>;
-  slotLockedUntil?: Partial<Record<BuddySlot, number>>;
-  requests?: Record<number, BuddyRequest>;
-  /** Plots planted in other players' gardens on `date` ("farmId:plotIndex") */
-  gardenPlanted?: { date: string; plots: string[] };
-  /** Plants given to each buddy this week, for the balance line */
-  plantedThisWeek?: { week: string; byFarm: Record<number, number> };
-};
-
-type WithBuddies = { buddies?: Buddies };
-
 export function getBuddySlot({
-  socialFarming: { buddies },
+  slots,
   farmId,
 }: {
-  socialFarming: WithBuddies;
+  slots: BuddySlots;
   farmId: number;
 }): BuddySlot | undefined {
-  return BUDDY_SLOTS.find((slot) => buddies?.slots[slot]?.farmId === farmId);
+  return BUDDY_SLOTS.find((slot) => slots[slot]?.farmId === farmId);
 }
 
 export function isBuddySlotLocked({
-  socialFarming: { buddies },
+  slots,
   slot,
   now,
 }: {
-  socialFarming: WithBuddies;
+  slots: BuddySlots;
   slot: BuddySlot;
   now: number;
 }): boolean {
-  return (buddies?.slotLockedUntil?.[slot] ?? 0) > now;
+  return (slots[slot]?.lockedUntil ?? 0) > now;
 }
 
 /** The first slot that is neither taken nor locked. */
 export function getFreeBuddySlot({
-  socialFarming,
+  slots,
   now,
 }: {
-  socialFarming: WithBuddies;
+  slots: BuddySlots;
   now: number;
 }): BuddySlot | undefined {
   return BUDDY_SLOTS.find(
     (slot) =>
-      !socialFarming.buddies?.slots[slot] &&
-      !isBuddySlotLocked({ socialFarming, slot, now }),
+      slots[slot]?.farmId === undefined &&
+      !isBuddySlotLocked({ slots, slot, now }),
   );
 }
 
-/** Requests that have not expired. */
-export function getActiveBuddyRequests({
-  socialFarming: { buddies },
-  now,
-}: {
-  socialFarming: WithBuddies;
-  now: number;
-}): Record<number, BuddyRequest> {
-  return Object.fromEntries(
-    Object.entries(buddies?.requests ?? {}).filter(
-      ([, request]) => now < request.createdAt + BUDDY_REQUEST_EXPIRY_MS,
-    ),
-  );
+export function isBuddyRequestExpired(
+  request: Pick<BuddyRequest, "createdAt">,
+  now: number,
+): boolean {
+  return now >= request.createdAt + BUDDY_REQUEST_EXPIRY_MS;
 }
 
 /** Whether the player may send or accept buddy requests. */

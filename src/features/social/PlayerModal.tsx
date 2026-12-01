@@ -28,7 +28,7 @@ import { FollowList } from "./components/FollowList";
 import type { Player } from "./types/types";
 import { usePlayerNavigation } from "./hooks/usePlayerNavigation";
 import { BuddyList } from "./components/BuddyList";
-import { useBuddies } from "./hooks/useBuddies";
+import { useBuddyAccess } from "./hooks/useBuddies";
 import { CheersGuide } from "./components/CheersGuide";
 
 interface Props {
@@ -61,7 +61,7 @@ export const PlayerModal: React.FC<Props> = ({
   const { t } = useAppTranslation();
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const [tab, setTab] = useState<Tab>("Player");
-  const { hasAccess: hasBuddiesAccess } = useBuddies();
+  const { hasAccess: hasBuddiesAccess } = useBuddyAccess();
 
   const {
     currentPlayerId,

@@ -1,6 +1,11 @@
 import { hasFeatureAccess } from "lib/flags";
 import { getWeekKey } from "features/game/lib/factions";
-import { type BuddySlot, BUDDY_SLOTS, getBuddySlot } from "./buddies";
+import {
+  type BuddySlot,
+  BUDDY_SLOTS,
+  type BuddySlots,
+  getBuddySlot,
+} from "./buddies";
 import type { GameState, InventoryItemName } from "./game";
 
 // Signed off for the beta only - revisit before a wider release.
@@ -11,6 +16,8 @@ export const GARDEN_PLOT_INDEXES = [0, 1, 2, 3, 4, 5, 6, 7];
 
 export type GardenPlot = { farmId: number; plantedAt: number };
 
+export type GardenPlots = Partial<Record<number, GardenPlot>>;
+
 export type GardenCompost = {
   week: string;
   harvested: number;
@@ -18,10 +25,8 @@ export type GardenCompost = {
   claimedTiers: CommunityHarvestTier[];
 };
 
-export type CommunityGarden = {
-  plots: Partial<Record<number, GardenPlot>>;
-  compost: GardenCompost;
-};
+/** Plots the visitor has planted in this garden on `date` */
+export type GardenPlantedToday = { date: string; plots: number[] };
 
 export type CommunityHarvestTier = 1 | 2 | 3;
 
@@ -43,20 +48,23 @@ export function getGardenColumn(plotIndex: number): BuddySlot {
   return BUDDY_SLOTS[plotIndex % BUDDY_SLOTS.length];
 }
 
-export function makeGardenPlotKey(farmId: number, plotIndex: number) {
-  return `${farmId}:${plotIndex}`;
+export function getGardenDay(now: number): string {
+  return new Date(now).toISOString().split("T")[0];
 }
 
-/** This week's compost bin. A bin left over from another week reads as empty. */
+export function getGardenWeek(now: number): string {
+  return getWeekKey({ date: new Date(now) });
+}
+
+/** This week's compost bin. A bin from another week reads as empty. */
 export function getCompost({
-  game,
+  compost,
   now,
 }: {
-  game: Pick<GameState, "communityGarden">;
+  compost?: GardenCompost;
   now: number;
 }): GardenCompost {
-  const week = getWeekKey({ date: new Date(now) });
-  const compost = game.communityGarden?.compost;
+  const week = getGardenWeek(now);
 
   if (compost?.week === week) return compost;
 
@@ -81,19 +89,50 @@ export function isCommunityGardenPlaced(game: Pick<GameState, "collectibles">) {
   );
 }
 
+/** Why the tier can't be claimed, if it can't. */
+export function getClaimError({
+  compost,
+  tier,
+}: {
+  compost: GardenCompost;
+  tier: CommunityHarvestTier;
+}): string | undefined {
+  const requirement = COMMUNITY_HARVEST_TIERS[tier];
+
+  if (!requirement) return "Tier does not exist";
+
+  if (compost.claimedTiers.includes(tier)) return "Tier already claimed";
+
+  if (compost.harvested < requirement.harvests) return "Not enough harvests";
+
+  if (getCreditedBuddies(compost).length < requirement.buddies) {
+    return "Not enough buddies";
+  }
+
+  return undefined;
+}
+
 /** Why `planter` can't plant in a plot of `owner`'s garden, if they can't. */
 export function getPlantError({
   owner,
   ownerId,
+  slots,
+  plots,
   planter,
   planterId,
+  plantedToday,
   plotIndex,
   now,
 }: {
   owner: GameState;
   ownerId: number;
+  /** The owner's buddy slots */
+  slots: BuddySlots;
+  /** The owner's growing plants */
+  plots: GardenPlots;
   planter: GameState;
   planterId: number;
+  plantedToday?: GardenPlantedToday;
   plotIndex: number;
   now: number;
 }): string | undefined {
@@ -110,26 +149,17 @@ export function getPlantError({
 
   if (!GARDEN_PLOT_INDEXES.includes(plotIndex)) return "Plot does not exist";
 
-  const slot = getBuddySlot({
-    socialFarming: owner.socialFarming,
-    farmId: planterId,
-  });
-  const isMutual =
-    getBuddySlot({ socialFarming: planter.socialFarming, farmId: ownerId }) !==
-    undefined;
+  const slot = getBuddySlot({ slots, farmId: planterId });
 
-  if (slot === undefined || !isMutual) return "Not a buddy";
+  if (slot === undefined) return "Not a buddy";
 
   if (getGardenColumn(plotIndex) !== slot) return "Plot belongs to a buddy";
 
-  if (owner.communityGarden?.plots[plotIndex]) return "Plot is not empty";
-
-  const today = new Date(now).toISOString().split("T")[0];
-  const planted = planter.socialFarming.buddies?.gardenPlanted;
+  if (plots[plotIndex]) return "Plot is not empty";
 
   if (
-    planted?.date === today &&
-    planted.plots.includes(makeGardenPlotKey(ownerId, plotIndex))
+    plantedToday?.date === getGardenDay(now) &&
+    plantedToday.plots.includes(plotIndex)
   ) {
     return "Plot already planted today";
   }

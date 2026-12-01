@@ -153,7 +153,6 @@ export function makeGame(farm: any): GameState {
     boostsUsedAt: farm.boostsUsedAt,
     boostHistory: farm.boostHistory,
     socialFarming: farm.socialFarming,
-    communityGarden: farm.communityGarden,
     pets: farm.pets,
     saltFarm: farm.saltFarm ?? { level: 0, nodes: {} },
     sculptures: farm.sculptures,

@@ -8,29 +8,36 @@ import {
   GARDEN_PLANT_COST,
   getPlantablePlots,
 } from "features/game/types/communityGarden";
+import { useCommunityGarden } from "features/social/hooks/useCommunityGarden";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { useNow } from "lib/utils/hooks/useNow";
 
-const _plantablePlots =
-  (now: number) =>
-  ({ context }: MachineState) => {
-    if (!context.visitorState || !context.visitorId) return 0;
-
-    return getPlantablePlots({
-      owner: context.state,
-      ownerId: context.farmId,
-      planter: context.visitorState,
-      planterId: context.visitorId,
-      now,
-    }).length;
-  };
+const _state = (state: MachineState) => state.context.state;
+const _ownerId = (state: MachineState) => state.context.farmId;
+const _visitorState = (state: MachineState) => state.context.visitorState;
+const _visitorId = (state: MachineState) => state.context.visitorId;
 
 /** The visitor guide's row for a buddy with somewhere to plant. */
 export const GardenTask: React.FC = () => {
   const { gameService } = useContext(Context);
   const { t } = useAppTranslation();
   const now = useNow();
-  const count = useSelector(gameService, _plantablePlots(now));
+  const owner = useSelector(gameService, _state);
+  const ownerId = useSelector(gameService, _ownerId);
+  const planter = useSelector(gameService, _visitorState);
+  const planterId = useSelector(gameService, _visitorId);
+  const { garden } = useCommunityGarden();
+
+  if (!garden || !planter || !planterId) return null;
+
+  const count = getPlantablePlots({
+    ...garden,
+    owner,
+    ownerId,
+    planter,
+    planterId,
+    now,
+  }).length;
 
   if (count === 0) return null;
 

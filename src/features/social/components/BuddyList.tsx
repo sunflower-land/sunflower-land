@@ -1,5 +1,6 @@
 import React, { useContext, useState } from "react";
 import { useSelector } from "@xstate/react";
+import { Loading } from "features/auth/components/Loading";
 import { Button } from "components/ui/Button";
 import { ConfirmationModal } from "components/ui/ConfirmationModal";
 import { Label } from "components/ui/Label";
@@ -11,10 +12,9 @@ import {
   BUDDY_REQUIRED_LEVEL,
   BUDDY_SLOT_LOCK_MS,
   BUDDY_SLOTS,
-  type BuddyRequest,
   canHaveBuddies,
-  getActiveBuddyRequests,
   getFreeBuddySlot,
+  isBuddyRequestExpired,
   isBuddySlotLocked,
 } from "features/game/types/buddies";
 import { NPCIcon } from "features/island/bumpkin/components/NPC";
@@ -22,7 +22,7 @@ import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { useNow } from "lib/utils/hooks/useNow";
 import { secondsToString } from "lib/utils/time";
 import { useBuddies } from "../hooks/useBuddies";
-import { useBuddyProfile } from "../hooks/useBuddyProfile";
+import type { BuddiesData } from "../actions/buddyData";
 
 const _canHaveBuddies = (now: number) => (state: MachineState) =>
   canHaveBuddies({
@@ -30,13 +30,16 @@ const _canHaveBuddies = (now: number) => (state: MachineState) =>
     now,
   });
 
+type Profile = BuddiesData["profiles"][number];
+
 const BuddyRow: React.FC<{
   farmId: number;
+  profile?: Profile;
   caption?: string;
   onClick: () => void;
   children?: React.ReactNode;
-}> = ({ farmId, caption, onClick, children }) => {
-  const { name, clothing } = useBuddyProfile(farmId);
+}> = ({ farmId, profile, caption, onClick, children }) => {
+  const clothing = profile?.clothing;
 
   return (
     <InnerPanel className="flex items-center justify-between gap-2">
@@ -50,7 +53,9 @@ const BuddyRow: React.FC<{
           <img src={SUNNYSIDE.icons.player} className="w-6 m-1.5" alt="" />
         )}
         <div className="flex flex-col min-w-0">
-          <span className="text-xs break-words">{name}</span>
+          <span className="text-xs break-words">
+            {profile?.username ?? `#${farmId}`}
+          </span>
           {caption && <span className="text-xxs">{caption}</span>}
         </div>
       </div>
@@ -61,11 +66,11 @@ const BuddyRow: React.FC<{
 
 const RemoveBuddyModal: React.FC<{
   farmId: number;
+  profile?: Profile;
   onClose: () => void;
   onConfirm: () => void;
-}> = ({ farmId, onClose, onConfirm }) => {
+}> = ({ farmId, profile, onClose, onConfirm }) => {
   const { t } = useAppTranslation();
-  const { name, clothing } = useBuddyProfile(farmId);
 
   return (
     <ConfirmationModal
@@ -73,10 +78,12 @@ const RemoveBuddyModal: React.FC<{
       onHide={onClose}
       onCancel={onClose}
       onConfirm={onConfirm}
-      bumpkinParts={clothing}
+      bumpkinParts={profile?.clothing}
       confirmButtonLabel={t("remove")}
       messages={[
-        t("buddies.remove.title", { name }),
+        t("buddies.remove.title", {
+          name: profile?.username ?? `#${farmId}`,
+        }),
         t("buddies.remove.description", {
           time: secondsToString(BUDDY_SLOT_LOCK_MS / 1000, { length: "short" }),
         }),
@@ -90,45 +97,52 @@ export const BuddyList: React.FC<{
 }> = ({ navigateToPlayer }) => {
   const { gameService } = useContext(Context);
   const { t } = useAppTranslation();
-  const { socialFarming } = useBuddies();
+  const { buddies, post, pending, error } = useBuddies();
   const now = useNow({ live: true, intervalMs: 60_000 });
   const isEligible = useSelector(gameService, _canHaveBuddies(now));
   const [removing, setRemoving] = useState<number>();
 
-  const requests = Object.entries(
-    getActiveBuddyRequests({ socialFarming, now }),
-  ) as [string, BuddyRequest][];
-  const hasFreeSlot = getFreeBuddySlot({ socialFarming, now }) !== undefined;
+  if (!buddies) {
+    return (
+      <InnerPanel>
+        <Loading />
+      </InnerPanel>
+    );
+  }
 
-  const send = (
-    type: "buddy.accepted" | "buddy.declined" | "buddy.removed",
-    farmId: number,
-  ) => gameService.send(type, { effect: { type, farmId } });
+  const { slots, profiles } = buddies;
+  const requests = buddies.requests.filter(
+    (request) => !isBuddyRequestExpired(request, now),
+  );
+  const hasFreeSlot = getFreeBuddySlot({ slots, now }) !== undefined;
 
   return (
     <div className="flex flex-col gap-1 max-h-[400px] overflow-y-auto scrollable">
       {removing !== undefined && (
         <RemoveBuddyModal
           farmId={removing}
+          profile={profiles[removing]}
           onClose={() => setRemoving(undefined)}
           onConfirm={() => {
-            send("buddy.removed", removing);
+            post("buddy.removed", removing);
             setRemoving(undefined);
           }}
         />
       )}
 
+      {error && <Label type="danger">{t(error)}</Label>}
+
       {requests.length > 0 && (
         <InnerPanel className="flex flex-col gap-1">
           <Label type="default">{t("buddies.requests")}</Label>
-          {requests.map(([id, { direction }]) => {
-            const farmId = Number(id);
+          {requests.map(({ farmId, direction }) => {
             const isReceived = direction === "received";
 
             return (
               <BuddyRow
-                key={id}
+                key={farmId}
                 farmId={farmId}
+                profile={profiles[farmId]}
                 caption={isReceived ? t("buddies.received") : t("buddies.sent")}
                 onClick={() => navigateToPlayer(farmId)}
               >
@@ -137,7 +151,8 @@ export const BuddyList: React.FC<{
                     <Button
                       variant="secondary"
                       className="w-fit h-9"
-                      onClick={() => send("buddy.declined", farmId)}
+                      disabled={pending}
+                      onClick={() => post("buddy.declined", farmId)}
                     >
                       <span className="text-xs px-1">
                         {t("buddies.decline")}
@@ -145,8 +160,8 @@ export const BuddyList: React.FC<{
                     </Button>
                     <Button
                       className="w-fit h-9"
-                      disabled={!isEligible || !hasFreeSlot}
-                      onClick={() => send("buddy.accepted", farmId)}
+                      disabled={!isEligible || !hasFreeSlot || pending}
+                      onClick={() => post("buddy.accepted", farmId)}
                     >
                       <span className="text-xs px-1">{t("accept")}</span>
                     </Button>
@@ -168,19 +183,21 @@ export const BuddyList: React.FC<{
             : t("buddies.requirements", { level: BUDDY_REQUIRED_LEVEL.level })}
         </p>
         {BUDDY_SLOTS.map((slot) => {
-          const buddy = socialFarming.buddies?.slots[slot];
+          const { farmId, lockedUntil = 0 } = slots[slot] ?? {};
 
-          if (buddy) {
+          if (farmId !== undefined) {
             return (
               <BuddyRow
                 key={slot}
-                farmId={buddy.farmId}
-                onClick={() => navigateToPlayer(buddy.farmId)}
+                farmId={farmId}
+                profile={profiles[farmId]}
+                onClick={() => navigateToPlayer(farmId)}
               >
                 <Button
                   variant="secondary"
                   className="w-fit h-9"
-                  onClick={() => setRemoving(buddy.farmId)}
+                  disabled={pending}
+                  onClick={() => setRemoving(farmId)}
                 >
                   <span className="text-xs px-1">{t("remove")}</span>
                 </Button>
@@ -188,8 +205,7 @@ export const BuddyList: React.FC<{
             );
           }
 
-          const isLocked = isBuddySlotLocked({ socialFarming, slot, now });
-          const unlocksAt = socialFarming.buddies?.slotLockedUntil?.[slot] ?? 0;
+          const isLocked = isBuddySlotLocked({ slots, slot, now });
 
           return (
             <InnerPanel key={slot} className="flex items-center gap-2">
@@ -205,7 +221,7 @@ export const BuddyList: React.FC<{
                 <span className="text-xxs">
                   {isLocked
                     ? t("buddies.unlocksIn", {
-                        time: secondsToString((unlocksAt - now) / 1000, {
+                        time: secondsToString((lockedUntil - now) / 1000, {
                           length: "medium",
                         }),
                       })

@@ -255,7 +255,6 @@ export type FarmActivityName =
   | "Farm Cheered"
   | "Farm Helped"
   | "Community Garden Planted"
-  | "Community Garden Harvested"
   | "Community Harvest Claimed"
   | `${MonumentName} Completed`
   | "Daily Reward Collected"

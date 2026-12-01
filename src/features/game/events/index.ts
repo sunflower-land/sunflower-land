@@ -791,14 +791,6 @@ import {
   type StartProjectAction,
 } from "./landExpansion/startProject";
 import {
-  harvestGarden,
-  type HarvestGardenAction,
-} from "./landExpansion/harvestGarden";
-import {
-  claimCommunityHarvest,
-  type ClaimCommunityHarvestAction,
-} from "./landExpansion/claimCommunityHarvest";
-import {
   collectProject,
   type CollectProjectAction,
 } from "./landExpansion/collectProject";
@@ -1107,8 +1099,6 @@ export type PlayingEvent =
   | ClaimTrackMilestoneAction
   | StartTrialAction
   | UpgradeSaltSculptureAction
-  | HarvestGardenAction
-  | ClaimCommunityHarvestAction
   | UpgradeInteriorAction
   | StartCaveBatchAction
   | DigCaveTileAction
@@ -1425,8 +1415,6 @@ export const PLAYING_EVENTS: Handlers<PlayingEvent> = {
   "bumpkin.removedPlacement": removeBumpkinPlacement,
   "farmhand.promoted": promoteFarmhand,
   "saltSculpture.upgraded": upgradeSaltSculpture,
-  "garden.harvested": harvestGarden,
-  "garden.harvestClaimed": claimCommunityHarvest,
   "interior.upgrade": upgradeInterior,
   "cave.batchStarted": startCaveBatch,
   "cave.dug": digCaveTile,

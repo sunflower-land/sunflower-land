@@ -1,6 +1,11 @@
 import { TEST_FARM } from "features/game/lib/constants";
+import Decimal from "decimal.js-light";
+import { CONFIG } from "lib/config";
 import {
   COMMUNITY_HARVEST_TIERS,
+  type CommunityHarvestTier,
+  getClaimError,
+  getCompost,
   getPlantablePlots,
   getPlantError,
 } from "./communityGarden";
@@ -16,23 +21,19 @@ const owner: GameState = {
   collectibles: {
     "Community Garden": [{ id: "1", coordinates: { x: 0, y: 0 } }],
   },
-  socialFarming: {
-    ...TEST_FARM.socialFarming,
-    // Column 2 is plots 2 and 6
-    buddies: { slots: { 2: { farmId: planterId, since: 0 } } },
-  },
 };
 
-const planter: GameState = {
-  ...TEST_FARM,
-  coins: 250,
-  socialFarming: {
-    ...TEST_FARM.socialFarming,
-    buddies: { slots: { 0: { farmId: ownerId, since: 0 } } },
-  },
+const base = {
+  owner,
+  ownerId,
+  // Column 2 is plots 2 and 6
+  slots: { 2: { farmId: planterId, since: 0 } },
+  plots: {},
+  planter: { ...TEST_FARM, coins: 250 },
+  planterId,
+  plotIndex: 2,
+  now,
 };
-
-const base = { owner, ownerId, planter, planterId, plotIndex: 2, now };
 
 describe("getPlantError", () => {
   it("allows a buddy to plant in their own column", () => {
@@ -65,19 +66,8 @@ describe("getPlantError", () => {
     expect(getPlantError({ ...base, plotIndex })).toBe("Plot does not exist");
   });
 
-  it("requires both sides to be buddies", () => {
-    expect(
-      getPlantError({
-        ...base,
-        owner: { ...owner, socialFarming: TEST_FARM.socialFarming },
-      }),
-    ).toBe("Not a buddy");
-    expect(
-      getPlantError({
-        ...base,
-        planter: { ...planter, socialFarming: TEST_FARM.socialFarming },
-      }),
-    ).toBe("Not a buddy");
+  it("requires a buddy", () => {
+    expect(getPlantError({ ...base, slots: {} })).toBe("Not a buddy");
   });
 
   it("stops a buddy planting in another column", () => {
@@ -90,48 +80,122 @@ describe("getPlantError", () => {
     expect(
       getPlantError({
         ...base,
-        owner: {
-          ...owner,
-          communityGarden: {
-            plots: { 2: { farmId: planterId, plantedAt: 0 } },
-            compost: { week: "", harvested: 0, byBuddy: {}, claimedTiers: [] },
-          },
-        },
+        plots: { 2: { farmId: planterId, plantedAt: 0 } },
       }),
     ).toBe("Plot is not empty");
   });
 
   it("allows each plot once per UTC day", () => {
-    const planted = (date: string, plots: string[]): GameState => ({
-      ...planter,
-      socialFarming: {
-        ...planter.socialFarming,
-        buddies: {
-          slots: { 0: { farmId: ownerId, since: 0 } },
-          gardenPlanted: { date, plots },
-        },
-      },
-    });
+    const planted = (date: string, plots: number[]) =>
+      getPlantError({ ...base, plantedToday: { date, plots } });
 
-    expect(
-      getPlantError({ ...base, planter: planted("2026-12-02", ["1:2"]) }),
-    ).toBe("Plot already planted today");
-    // The other plot, the same plot elsewhere, and yesterday are all fine
-    expect(
-      getPlantError({
-        ...base,
-        planter: planted("2026-12-02", ["1:6", "9:2"]),
-      }),
-    ).toBe(undefined);
-    expect(
-      getPlantError({ ...base, planter: planted("2026-12-01", ["1:2"]) }),
-    ).toBe(undefined);
+    expect(planted("2026-12-02", [2])).toBe("Plot already planted today");
+    expect(planted("2026-12-02", [6])).toBe(undefined);
+    expect(planted("2026-12-01", [2])).toBe(undefined);
   });
 
   it("costs 250 coins", () => {
     expect(
-      getPlantError({ ...base, planter: { ...planter, coins: 249 } }),
+      getPlantError({ ...base, planter: { ...base.planter, coins: 249 } }),
     ).toBe("Insufficient coins");
+  });
+
+  describe("on mainnet", () => {
+    const network = CONFIG.NETWORK;
+    beforeEach(() => ((CONFIG as any).NETWORK = "mainnet"));
+    afterEach(() => ((CONFIG as any).NETWORK = network));
+
+    const pass = { inventory: { "Beta Pass": new Decimal(1) } };
+    const noPass = { inventory: {} };
+
+    it.each([
+      [noPass, pass, "Community Garden is not available"],
+      [pass, noPass, "Community Garden is not available"],
+      [pass, pass, undefined],
+    ])("requires a Beta Pass on both farms", (mine, theirs, error) => {
+      expect(
+        getPlantError({
+          ...base,
+          owner: { ...base.owner, ...theirs },
+          planter: { ...base.planter, ...mine },
+        }),
+      ).toBe(error);
+    });
+  });
+});
+
+describe("getClaimError", () => {
+  const error = (
+    tier: CommunityHarvestTier,
+    byBuddy: Record<number, number>,
+    claimedTiers: CommunityHarvestTier[] = [],
+  ) =>
+    getClaimError({
+      tier,
+      compost: {
+        week: "2026-11-30",
+        harvested: Object.values(byBuddy).reduce((sum, n) => sum + n, 0),
+        byBuddy,
+        claimedTiers,
+      },
+    });
+
+  it("requires the tier to exist", () => {
+    expect(error(4 as CommunityHarvestTier, { 1: 50 })).toBe(
+      "Tier does not exist",
+    );
+  });
+
+  it.each([
+    // tier, one harvest short of 10 / 25 / 45
+    [1, { 1: 5, 2: 4 }],
+    [2, { 1: 8, 2: 8, 3: 8 }],
+    [3, { 1: 11, 2: 11, 3: 11, 4: 11 }],
+  ] as const)("requires enough harvests for tier %s", (tier, byBuddy) => {
+    expect(error(tier, byBuddy)).toBe("Not enough harvests");
+  });
+
+  it.each([
+    // enough harvests, but one buddy short of 2 / 3 / 4
+    [1, { 1: 10 }],
+    [2, { 1: 13, 2: 12 }],
+    [3, { 1: 15, 2: 15, 3: 15 }],
+  ] as const)("requires enough buddies for tier %s", (tier, byBuddy) => {
+    expect(error(tier, byBuddy)).toBe("Not enough buddies");
+  });
+
+  it("does not count a buddy without any harvests", () => {
+    expect(error(1, { 1: 10, 2: 0 })).toBe("Not enough buddies");
+  });
+
+  it.each([
+    [1, { 1: 5, 2: 5 }],
+    [2, { 1: 9, 2: 8, 3: 8 }],
+    [3, { 1: 12, 2: 11, 3: 11, 4: 11 }],
+  ] as const)("allows tier %s at its thresholds, once", (tier, byBuddy) => {
+    expect(error(tier, byBuddy)).toBe(undefined);
+    expect(error(tier, byBuddy, [tier])).toBe("Tier already claimed");
+  });
+});
+
+describe("getCompost", () => {
+  it("reads a bin from another week as empty", () => {
+    const compost = {
+      week: "2026-11-30",
+      harvested: 5,
+      byBuddy: { 1: 5 },
+      claimedTiers: [],
+    };
+
+    expect(getCompost({ compost, now })).toEqual(compost);
+    expect(
+      getCompost({ compost: { ...compost, week: "2026-11-23" }, now }),
+    ).toEqual({
+      week: "2026-11-30",
+      harvested: 0,
+      byBuddy: {},
+      claimedTiers: [],
+    });
   });
 });
 

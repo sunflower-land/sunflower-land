@@ -47,10 +47,9 @@ export const EFFECT_SUCCESS_COMPONENTS: Partial<
   ),
   marketplaceBuyingBulkResourcesSuccess: <BulkPurchaseSuccess />,
   claimingAuctionRaffleSuccess: <SuccessSkip />,
-  // The plant appearing (or the buddy leaving the list) is the feedback
+  // The plant appearing, and the reward toasts, are the feedback
   plantingGardenSuccess: <SuccessSkip />,
-  decliningBuddySuccess: <SuccessSkip />,
-  decliningBuddyVisitingSuccess: <SuccessSkip />,
+  claimingCommunityHarvestSuccess: <SuccessSkip />,
 };
 
 function camelToDotCase(str: string): string {

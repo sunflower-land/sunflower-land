@@ -891,25 +891,6 @@ const VISIT_EFFECT_STATES = Object.values(STATE_MACHINE_VISIT_EFFECTS).reduce(
 
           const { visitedFarmState, ...rest } = data;
 
-          // Buddy events target any farm, so the farm they return is not
-          // always the one being visited. They don't touch help progress.
-          if (event.effect.type.startsWith("buddy.")) {
-            return {
-              state:
-                event.effect.farmId === context.farmId
-                  ? mergeLocalVisitProgress(
-                      makeGame(visitedFarmState),
-                      context.state,
-                    )
-                  : context.state,
-              data: {
-                hasHelpedPlayerToday: context.hasHelpedPlayerToday,
-                totalHelpedToday: context.totalHelpedToday,
-              },
-              visitorState: gameState,
-            };
-          }
-
           return {
             state: mergeLocalVisitProgress(
               makeGame(visitedFarmState),

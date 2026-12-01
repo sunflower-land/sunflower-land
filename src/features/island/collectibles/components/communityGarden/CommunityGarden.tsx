@@ -16,9 +16,9 @@ import {
   BUDDY_REQUIRED_LEVEL,
   BUDDY_SLOTS,
   canHaveBuddies,
-  getActiveBuddyRequests,
   getBuddySlot,
   getFreeBuddySlot,
+  isBuddyRequestExpired,
   isBuddySlotLocked,
 } from "features/game/types/buddies";
 import {
@@ -27,6 +27,8 @@ import {
   GARDEN_PLOT_INDEXES,
   type CommunityHarvestTier,
   type GardenPlot,
+  getClaimError,
+  getCompost,
   getGardenColumn,
   getPlantError,
   isGardenPlotReady,
@@ -35,20 +37,17 @@ import { NPCIcon } from "features/island/bumpkin/components/NPC";
 import { type GrowthStage, Soil } from "features/island/plots/components/Soil";
 import { discoveryModalManager } from "features/social/lib/discoveryModalManager";
 import { useBuddies } from "features/social/hooks/useBuddies";
-import { useBuddyProfile } from "features/social/hooks/useBuddyProfile";
+import { useCommunityGarden } from "features/social/hooks/useCommunityGarden";
+import type { CommunityGardenData } from "features/social/actions/buddyData";
 import { hasFeatureAccess } from "lib/flags";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { useNow } from "lib/utils/hooks/useNow";
 import { useSound } from "lib/utils/hooks/useSound";
 import { useVisiting } from "lib/utils/visitUtils";
 import type { CollectibleProps } from "../../Collectible";
-import { canClaimTier, CompostBinModal } from "./CompostBinModal";
+import { CompostBinModal } from "./CompostBinModal";
 
-const _communityGarden = (state: MachineState) =>
-  state.context.state.communityGarden;
 const _island = (state: MachineState) => state.context.state.island;
-const _socialFarming = (state: MachineState) =>
-  state.context.state.socialFarming;
 const _farmId = (state: MachineState) => state.context.farmId;
 const _username = (state: MachineState) =>
   state.context.state.username ?? `#${state.context.farmId}`;
@@ -119,12 +118,10 @@ const Plot: React.FC<{
 };
 
 /** Who a column belongs to, above its two plots. */
-const ColumnOwner: React.FC<{ slot: BuddySlot; farmId: number }> = ({
-  slot,
-  farmId,
-}) => {
-  const { name, clothing } = useBuddyProfile(farmId);
-
+const ColumnOwner: React.FC<{
+  slot: BuddySlot;
+  profile?: CommunityGardenData["profiles"][number];
+}> = ({ slot, profile }) => {
   return (
     <div
       className="absolute flex justify-center pointer-events-none z-10"
@@ -134,10 +131,12 @@ const ColumnOwner: React.FC<{ slot: BuddySlot; farmId: number }> = ({
         top: PIXEL_SCALE * -12,
       }}
     >
-      {clothing ? (
-        <NPCIcon parts={clothing} width={PIXEL_SCALE * 10} />
+      {profile?.clothing ? (
+        <NPCIcon parts={profile.clothing} width={PIXEL_SCALE * 10} />
       ) : (
-        <span className="text-xxs text-white truncate">{name}</span>
+        <span className="text-xxs text-white truncate">
+          {profile?.username}
+        </span>
       )}
     </div>
   );
@@ -159,20 +158,20 @@ export const CommunityGarden: React.FC<CollectibleProps> = ({
   const { isVisiting } = useVisiting();
   const { play: playHarvest } = useSound("harvest");
 
-  const communityGarden = useSelector(gameService, _communityGarden);
-  const socialFarming = useSelector(gameService, _socialFarming);
   const ownerId = useSelector(gameService, _farmId);
   const ownerName = useSelector(gameService, _username);
   const ownerHasAccess = useSelector(gameService, _ownerHasAccess);
-  const { hasAccess } = useBuddies();
+  const { hasAccess, garden, harvest } = useCommunityGarden();
 
   const [dialog, setDialog] = useState<Dialog>();
   const now = useNow({ live: true });
 
   const close = () => setDialog(undefined);
-  const plots = communityGarden?.plots ?? {};
+  const plots = garden?.plots ?? {};
+  const slots = garden?.slots ?? {};
   // Plots can only be reached on the land (see isCommunityGardenPlaced)
-  const isInteractive = hasAccess && ownerHasAccess && location === "farm";
+  const isInteractive =
+    !!garden && hasAccess && ownerHasAccess && location === "farm";
 
   const onOwnerClick = (index: number) => {
     const plot = plots[index];
@@ -183,13 +182,13 @@ export const CommunityGarden: React.FC<CollectibleProps> = ({
 
       return () => {
         playHarvest();
-        gameService.send("garden.harvested", { plotIndex: index });
+        harvest(index, now);
       };
     }
 
-    if (socialFarming.buddies?.slots[slot]) return undefined;
+    if (slots[slot]?.farmId !== undefined) return undefined;
 
-    const isLocked = isBuddySlotLocked({ socialFarming, slot, now });
+    const isLocked = isBuddySlotLocked({ slots, slot, now });
 
     return () => setDialog({ type: isLocked ? "locked" : "addBuddy" });
   };
@@ -199,11 +198,11 @@ export const CommunityGarden: React.FC<CollectibleProps> = ({
 
     const { visitorId } = gameService.getSnapshot().context;
     const slot = getGardenColumn(index);
-    const mySlot = getBuddySlot({ socialFarming, farmId: visitorId ?? 0 });
+    const mySlot = getBuddySlot({ slots, farmId: visitorId ?? 0 });
 
     if (mySlot === slot) return () => setDialog({ type: "plant", index });
 
-    const isEmpty = !socialFarming.buddies?.slots[slot];
+    const isEmpty = slots[slot]?.farmId === undefined;
 
     if (mySlot === undefined && isEmpty) {
       return () => setDialog({ type: "requestBuddy" });
@@ -212,16 +211,15 @@ export const CommunityGarden: React.FC<CollectibleProps> = ({
     return undefined;
   };
 
-  const hasReward = TIERS.some((tier) =>
-    canClaimTier({ game: { communityGarden }, tier, now }),
-  );
+  const compost = getCompost({ compost: garden?.compost, now });
+  const hasReward = TIERS.some((tier) => !getClaimError({ compost, tier }));
 
   return (
     <>
       <div className="absolute w-full h-full">
         {GARDEN_PLOT_INDEXES.map((index) => {
           const slot = getGardenColumn(index);
-          const isEmptyColumn = !socialFarming.buddies?.slots[slot];
+          const isEmptyColumn = slots[slot]?.farmId === undefined;
           const onClick = isVisiting
             ? onVisitorClick(index)
             : onOwnerClick(index);
@@ -238,7 +236,7 @@ export const CommunityGarden: React.FC<CollectibleProps> = ({
               {isInteractive && isEmptyColumn && index === slot && (
                 <img
                   src={
-                    isBuddySlotLocked({ socialFarming, slot, now })
+                    isBuddySlotLocked({ slots, slot, now })
                       ? SUNNYSIDE.icons.lock
                       : SUNNYSIDE.icons.plus
                   }
@@ -256,10 +254,14 @@ export const CommunityGarden: React.FC<CollectibleProps> = ({
         })}
 
         {BUDDY_SLOTS.map((slot) => {
-          const buddy = socialFarming.buddies?.slots[slot];
+          const farmId = slots[slot]?.farmId;
 
-          return buddy ? (
-            <ColumnOwner key={slot} slot={slot} farmId={buddy.farmId} />
+          return farmId !== undefined ? (
+            <ColumnOwner
+              key={slot}
+              slot={slot}
+              profile={garden?.profiles[farmId]}
+            />
           ) : null;
         })}
 
@@ -288,7 +290,7 @@ export const CommunityGarden: React.FC<CollectibleProps> = ({
       </div>
 
       <Modal show={dialog?.type === "bin"} onHide={close}>
-        <CompostBinModal onClose={close} />
+        {garden && <CompostBinModal garden={garden} onClose={close} />}
       </Modal>
 
       <ConfirmationModal
@@ -319,8 +321,9 @@ export const CommunityGarden: React.FC<CollectibleProps> = ({
         />
       )}
 
-      {dialog?.type === "plant" && (
+      {dialog?.type === "plant" && garden && (
         <PlantModal
+          garden={garden}
           plotIndex={dialog.index}
           ownerName={ownerName}
           now={now}
@@ -340,9 +343,12 @@ const RequestBuddyModal: React.FC<{
   const { gameService } = useContext(Context);
   const { t } = useAppTranslation();
   const visitorState = useSelector(gameService, _visitorState);
-  const { socialFarming } = useBuddies();
+  const { buddies, post, pending, error } = useBuddies();
 
-  const request = getActiveBuddyRequests({ socialFarming, now })[ownerId];
+  const request = buddies?.requests.find(
+    (request) =>
+      request.farmId === ownerId && !isBuddyRequestExpired(request, now),
+  );
   const isReceived = request?.direction === "received";
   const type = isReceived ? "buddy.accepted" : "buddy.requested";
 
@@ -351,7 +357,9 @@ const RequestBuddyModal: React.FC<{
     reason = t("buddies.requirements", { level: BUDDY_REQUIRED_LEVEL.level });
   } else if (request?.direction === "sent") {
     reason = t("buddies.sent");
-  } else if (getFreeBuddySlot({ socialFarming, now }) === undefined) {
+  } else if (
+    getFreeBuddySlot({ slots: buddies?.slots ?? {}, now }) === undefined
+  ) {
     reason = t("buddies.noSlots");
   }
 
@@ -360,26 +368,28 @@ const RequestBuddyModal: React.FC<{
       show
       onHide={onClose}
       onCancel={onClose}
-      disabled={!!reason}
+      disabled={!!reason || !buddies || pending}
       messages={[
         t("buddies.request.title", { name: ownerName }),
-        ...(reason ? [reason] : []),
+        ...(error ? [t(error)] : reason ? [reason] : []),
       ]}
       confirmButtonLabel={isReceived ? t("accept") : t("buddies.add")}
-      onConfirm={() => {
-        onClose();
-        gameService.send(type, { effect: { type, farmId: ownerId } });
+      onConfirm={async () => {
+        const succeeded = await post(type, ownerId);
+        // A sent request stays open to say so
+        if (succeeded && isReceived) onClose();
       }}
     />
   );
 };
 
 const PlantModal: React.FC<{
+  garden: CommunityGardenData;
   plotIndex: number;
   ownerName: string;
   now: number;
   onClose: () => void;
-}> = ({ plotIndex, ownerName, now, onClose }) => {
+}> = ({ garden, plotIndex, ownerName, now, onClose }) => {
   const { gameService } = useContext(Context);
   const { t } = useAppTranslation();
   const owner = useSelector(gameService, _state);
@@ -390,6 +400,7 @@ const PlantModal: React.FC<{
   if (!planter || !planterId) return null;
 
   const error = getPlantError({
+    ...garden,
     owner,
     ownerId,
     planter,
