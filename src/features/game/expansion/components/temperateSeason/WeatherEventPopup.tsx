@@ -11,6 +11,7 @@ import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { useNow } from "lib/utils/hooks/useNow";
 import { getActiveWeather } from "features/game/types/weather";
 import {
+  BoostLabels,
   EventTimeLabel,
   ProtectionRow,
   WEATHER_EVENT_ICONS,
@@ -31,8 +32,14 @@ export const WeatherEventPopup: React.FC = () => {
   const now = useNow({ live: true, intervalMs: 1000 });
 
   const weather = useSelector(gameService, _weather);
-  const { events, items, unprotected, guardianCovered, guardiansPlaced } =
-    useForecastState(now);
+  const {
+    events,
+    items,
+    unprotected,
+    guardianCovered,
+    guardiansPlaced,
+    boosts,
+  } = useForecastState(now);
 
   // The running event, read from the current state so its start matches the
   // forecast's. The one the popup opened for stays shown if it ends while the
@@ -74,6 +81,7 @@ export const WeatherEventPopup: React.FC = () => {
                   {t(`weather.effects.${event.name}`)}
                 </span>
               </div>
+              <BoostLabels labels={boosts[event.startAt]?.labels ?? []} />
               {event.endAt > now && (
                 <ProtectionRow
                   event={event}
@@ -83,6 +91,7 @@ export const WeatherEventPopup: React.FC = () => {
                   unprotected={unprotected}
                   guardianCovered={guardianCovered}
                   guardiansPlaced={guardiansPlaced}
+                  boostGuardian={boosts[event.startAt]?.guardian}
                 />
               )}
             </>
