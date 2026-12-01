@@ -236,10 +236,18 @@ const WEATHER_EVENT_ITEMS = getKeys(WEATHER_ITEM_EVENTS).reduce(
   {} as Partial<Record<WeatherEventName, WeatherItemName>>,
 );
 
-const WINDFALL_LABELS: Record<WindfallName, TranslationKeys> = {
-  bountifulHarvest: "weather.guide.bountifulHarvest",
-  fishFrenzy: "weather.guide.fishFrenzy",
-};
+/** What a windfall gives, before the Guardian doubles it. */
+const windfallLabel = (
+  name: WindfallName,
+  t: ReturnType<typeof useAppTranslation>["t"],
+) =>
+  name === "fishFrenzy"
+    ? t("weather.guide.fishFrenzyChance", {
+        chance: Math.round(WINDFALL_BONUS.fishFrenzy * 100),
+      })
+    : t("weather.guide.bountifulHarvest", {
+        amount: WINDFALL_BONUS.bountifulHarvest,
+      });
 
 const isWindfall = (name: WeatherEventName): name is WindfallName =>
   name in WINDFALL_BONUS;
@@ -278,9 +286,7 @@ export const WeatherEvents: React.FC<{ names: WeatherEventName[] }> = ({
             {isWindfall(name) && (
               <div className="flex flex-col items-start mt-1">
                 <Label type="success" icon={SUNNYSIDE.icons.heart}>
-                  {t(WINDFALL_LABELS[name], {
-                    amount: WINDFALL_BONUS[name],
-                  })}
+                  {windfallLabel(name, t)}
                 </Label>
                 <p className="text-xxs mt-0.5">
                   {t("weather.guide.guardianDoubles")}
