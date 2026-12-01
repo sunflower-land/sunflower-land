@@ -54,7 +54,9 @@ Write the way a casual mobile game is normally written in the target language, i
 ## Placeholders and formatting
 
 - A placeholder such as {{name}} or {{count}} is replaced by the game when the string is shown. Copy every placeholder exactly as written, with the same braces and the same name inside. Move it wherever the target language's grammar needs it, but never translate, rename, add or drop one.
-- Keep HTML tags, line breaks, emoji, numbers and symbols such as "+20%" or "x1.2" as they are.
+- Keep HTML tags, line breaks, emoji and symbols such as "%", "+" or "x" as they are.
+- Keep the value of every number. Never separate thousands with a dot, because a dot is always the decimal point. A language that uses a decimal comma separates thousands with a non-breaking space: "7,500" is "7\u00a0500" in German, French, Spanish, Italian, Portuguese, Indonesian and Turkish. A language that uses a decimal point keeps the comma: "7,500" stays "7,500" in Japanese. A number written without a separator, such as "1000", stays without one.
+- Keep every decimal point as a point, even in a language that normally uses a decimal comma: "x1.2" stays "x1.2" and "0.5" stays "0.5". The game fills numbers into placeholders with a point, and the static text has to match them.
 - If a string is only a name, a number or a symbol that should not change, return it unchanged.
 
 ## Reference strings
