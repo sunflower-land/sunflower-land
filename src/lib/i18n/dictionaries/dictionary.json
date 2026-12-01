@@ -4617,6 +4617,7 @@
   "skill.fishyFeast.ranked": "x{{value}} Bumpkin XP from Fish",
   "skill.frenziedFish.ranked": "During fish frenzy, +{{fish}} fish and {{chance}}% chance of +1 fish",
   "skill.frenziedFish.flat.ranked": "During fish frenzy, +{{fish}} fish",
+  "skill.frenziedFish.chance.ranked": "During fish frenzy, {{chance}}% chance of +1 fish",
   "skill.abundantHarvest": "+0.2 Egg, Wool and Milk yield",
   "skill.efficientFeeding": "x0.95 feed to feed all animals",
   "skill.restlessAnimals": "x0.9 Animal sleep time",

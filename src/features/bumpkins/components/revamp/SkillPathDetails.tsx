@@ -12,6 +12,7 @@ import {
 } from "features/game/types/bumpkinSkills";
 import { getSkillRankDescription } from "./getSkillRankDescription";
 import { useSelector } from "@xstate/react";
+import { hasFeatureAccess } from "lib/flags";
 import { Context } from "features/game/GameProvider";
 import { PIXEL_SCALE } from "features/game/lib/constants";
 
@@ -253,14 +254,22 @@ export const SkillPathDetails: React.FC<Props> = ({
     rankSkillName === "Swift Sizzle" ||
     rankSkillName === "Turbo Fry" ||
     rankSkillName === "Fry Frenzy";
+  // With the Weather flag Frenzied Fish has its weather ranks, so it always
+  // takes the ranked wording instead of the static (calendar) copy.
+  const weather = hasFeatureAccess(state, "WEATHER");
+  const isWeatherFrenziedFish = weather && rankSkillName === "Frenzied Fish";
   const currentRankDescription =
-    rankSkillName && rankKind !== "cooldown" && (isRankSkill || isOilSkill)
-      ? getSkillRankDescription(rankSkillName, Math.max(currentLevel, 1), t)
+    rankSkillName &&
+    rankKind !== "cooldown" &&
+    (isRankSkill || isOilSkill || isWeatherFrenziedFish)
+      ? getSkillRankDescription(rankSkillName, Math.max(currentLevel, 1), t, {
+          weather,
+        })
       : undefined;
   // Boost copy for the rank currently being previewed (any rank 1..maxLevel).
   const previewRankDescription =
     isRankSkill && rankSkillName
-      ? getSkillRankDescription(rankSkillName, previewRank, t)
+      ? getSkillRankDescription(rankSkillName, previewRank, t, { weather })
       : undefined;
 
   const isUpgradeDisabled =
