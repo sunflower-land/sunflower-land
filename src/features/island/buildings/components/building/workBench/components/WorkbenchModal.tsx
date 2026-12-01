@@ -16,6 +16,7 @@ import { Context } from "features/game/GameProvider";
 import { useSelector } from "@xstate/react";
 import type { MachineState } from "features/game/lib/gameMachine";
 import { needsBasicScarecrow, needsWaterWell } from "../lib/onboarding";
+import { getTutorialNudge } from "features/island/lib/tutorialNudge";
 
 interface Props {
   onClose: (e?: SyntheticEvent) => void;
@@ -29,6 +30,10 @@ type WorkbenchTab = "Tools" | "boosts" | "build" | "guide";
 const _needsWell = (state: MachineState) => needsWaterWell(state.context.state);
 const _needsScarecrow = (state: MachineState) =>
   needsBasicScarecrow(state.context.state);
+// The scarecrow step sends a player without Wood or an Axe here for Axes
+// first, so the Tools tab wins while the farm pointer asks for them.
+const _needsAxes = (state: MachineState) =>
+  getTutorialNudge(state.context.state) === "workbench-axes";
 
 export const WorkbenchModal: React.FC<Props> = ({ onClose, show }) => {
   const { gameService } = useContext(Context);
@@ -36,13 +41,14 @@ export const WorkbenchModal: React.FC<Props> = ({ onClose, show }) => {
 
   const needsWell = useSelector(gameService, _needsWell);
   const needsScarecrow = useSelector(gameService, _needsScarecrow);
+  const needsAxes = useSelector(gameService, _needsAxes);
 
   // Point new players towards the relevant tab, matching the onboarding helper
   // shown on the Workbench building. WorkBench only renders this modal while it
   // is open, so this initializer runs (and re-evaluates the default) on each
   // open without an effect-driven state reset.
   const [tab, setTab] = useState<WorkbenchTab>(
-    needsWell ? "build" : needsScarecrow ? "boosts" : "Tools",
+    needsWell ? "build" : needsScarecrow && !needsAxes ? "boosts" : "Tools",
   );
 
   return (
