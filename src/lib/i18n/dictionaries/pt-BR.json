@@ -9129,5 +9129,6 @@
   "weather.guide.fishFrenzy": "+{{amount}} peixe",
   "weather.guide.guardianDoubles": "Dobra se o Guardião da temporada estiver colocado quando o evento começar.",
   "auction.noWallet": "Você precisa vincular uma carteira antes de dar um lance em um leilão.",
-  "auction.walletRequired": "Carteira necessária para dar lances"
+  "auction.walletRequired": "Carteira necessária para dar lances",
+  "boostsDisplay.weatherEvent": "{{value}} {{event}}"
 }

@@ -9129,5 +9129,6 @@
   "weather.guide.fishFrenzy": "+{{amount}} peces",
   "weather.guide.guardianDoubles": "Se duplica si el Guardián de la temporada está colocado cuando empieza.",
   "auction.noWallet": "Debes vincular una billetera antes de poder pujar en una subasta.",
-  "auction.walletRequired": "Necesitas una billetera para pujar"
+  "auction.walletRequired": "Necesitas una billetera para pujar",
+  "boostsDisplay.weatherEvent": "{{value}} {{event}}"
 }

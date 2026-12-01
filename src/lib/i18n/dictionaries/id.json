@@ -9129,5 +9129,6 @@
   "weather.guide.fishFrenzy": "+{{amount}} ikan",
   "weather.guide.guardianDoubles": "Dua kali lipat jika Penjaga musim ditempatkan saat peristiwa dimulai.",
   "auction.noWallet": "Kamu perlu menautkan dompet sebelum bisa menawar di lelang.",
-  "auction.walletRequired": "Dompet diperlukan untuk menawar"
+  "auction.walletRequired": "Dompet diperlukan untuk menawar",
+  "boostsDisplay.weatherEvent": "{{value}} {{event}}"
 }

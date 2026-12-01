@@ -9129,5 +9129,6 @@
   "weather.guide.fishFrenzy": "+{{amount}} cá",
   "weather.guide.guardianDoubles": "Tăng gấp đôi nếu đặt Guardian của mùa khi sự kiện bắt đầu.",
   "auction.noWallet": "Bạn cần liên kết ví trước khi có thể đấu giá.",
-  "auction.walletRequired": "Cần có ví để đấu giá"
+  "auction.walletRequired": "Cần có ví để đấu giá",
+  "boostsDisplay.weatherEvent": "{{value}} {{event}}"
 }

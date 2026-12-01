@@ -9129,5 +9129,6 @@
   "weather.guide.fishFrenzy": "+{{amount}} pesci",
   "weather.guide.guardianDoubles": "Raddoppia se il Guardiano stagionale è presente all'inizio.",
   "auction.noWallet": "Devi collegare un wallet prima di poter fare un'offerta all'asta.",
-  "auction.walletRequired": "Wallet richiesto per fare offerte"
+  "auction.walletRequired": "Wallet richiesto per fare offerte",
+  "boostsDisplay.weatherEvent": "{{value}} {{event}}"
 }

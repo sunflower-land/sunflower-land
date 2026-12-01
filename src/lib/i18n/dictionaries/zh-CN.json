@@ -9129,5 +9129,6 @@
   "weather.guide.fishFrenzy": "+{{amount}} 条鱼",
   "weather.guide.guardianDoubles": "开始时若已放置本季守护者，效果翻倍。",
   "auction.noWallet": "参与竞拍前，你需要先绑定钱包。",
-  "auction.walletRequired": "竞拍需要绑定钱包"
+  "auction.walletRequired": "竞拍需要绑定钱包",
+  "boostsDisplay.weatherEvent": "{{value}} {{event}}"
 }

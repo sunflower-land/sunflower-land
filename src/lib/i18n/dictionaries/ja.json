@@ -9129,5 +9129,6 @@
   "weather.guide.fishFrenzy": "魚 +{{amount}}匹",
   "weather.guide.guardianDoubles": "開始時にそのシーズンのガーディアンが設置されていると2倍になります。",
   "auction.noWallet": "オークションに入札するには、ウォレットを連携してください。",
-  "auction.walletRequired": "入札にはウォレットが必要"
+  "auction.walletRequired": "入札にはウォレットが必要",
+  "boostsDisplay.weatherEvent": "{{value}} {{event}}"
 }

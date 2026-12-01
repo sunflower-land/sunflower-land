@@ -9129,5 +9129,6 @@
   "weather.guide.fishFrenzy": "+{{amount}} balık",
   "weather.guide.guardianDoubles": "Başladığında sezonun Koruyucusu yerleştirilmişse iki katına çıkar.",
   "auction.noWallet": "Müzayedede teklif vermeden önce bir cüzdan bağlamalısınız.",
-  "auction.walletRequired": "Teklif vermek için cüzdan gerekli"
+  "auction.walletRequired": "Teklif vermek için cüzdan gerekli",
+  "boostsDisplay.weatherEvent": "{{value}} {{event}}"
 }
