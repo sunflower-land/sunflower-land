@@ -6174,6 +6174,7 @@
   "weather.protected": "Protected",
   "weather.unprotected": "Not protected",
   "weather.itemPlaced": "{{item}} placed",
+  "weather.bonusDoubled": "Bonus doubled",
   "weather.itemUsed": "{{item}} used",
   "weather.itemUsedFirst": "{{item}} used before this",
   "weather.noItem": "No {{item}} placed",

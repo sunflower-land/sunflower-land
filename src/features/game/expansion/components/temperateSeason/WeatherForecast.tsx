@@ -576,10 +576,16 @@ export const ProtectionRow: React.FC<{
   // The Guardian raising a positive event, shown like it is for threats. A
   // windfall's Guardian counts if it was out at the start; the others count
   // while it stays placed.
+  // A running windfall keeps its doubled bonus even if the Guardian has been
+  // picked up since, so its label names the bonus rather than the placement.
   const boostGuardianRow = boostGuardian && (
     <GuardianRow
       guardian={boostGuardian}
-      label={t("weather.itemPlaced", { item: boostGuardian })}
+      label={
+        !item && isActive
+          ? t("weather.bonusDoubled")
+          : t("weather.itemPlaced", { item: boostGuardian })
+      }
       hint={
         item
           ? t("weather.hint.guardianBoost", { guardian: boostGuardian })
