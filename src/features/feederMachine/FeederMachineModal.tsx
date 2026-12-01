@@ -230,6 +230,12 @@ export const FeederMachineModal: React.FC<Props> = ({
       amount,
     });
 
+    // The default input is the one with the most left, which changes as a mix
+    // spends it. Pin the input that was used so the next mix doesn't switch.
+    if (isPigFeed(selectedName) && ingredient && !pigFeedInputs[selectedName]) {
+      setPigFeedInputs((prev) => ({ ...prev, [selectedName]: ingredient }));
+    }
+
     shortcutItem(selectedName);
   };
 
