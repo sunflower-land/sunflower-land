@@ -174,9 +174,7 @@ export const BuddyList: React.FC<{
       )}
 
       <InnerPanel className="flex flex-col gap-1">
-        <Label type="default" icon={SUNNYSIDE.icons.heart}>
-          {t("buddies")}
-        </Label>
+        <Label type="default">{t("buddies")}</Label>
         <p className="text-xs p-1">
           {isEligible
             ? t("buddies.description", { count: BUDDY_SLOTS.length })

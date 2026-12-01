@@ -164,7 +164,7 @@ export const PlayerModal: React.FC<Props> = ({
   };
 
   const buddiesTab: PanelTabs<Tab> = {
-    icon: SUNNYSIDE.icons.heart,
+    icon: SUNNYSIDE.icons.player_small,
     name: t("buddies"),
     id: "Buddies",
   };

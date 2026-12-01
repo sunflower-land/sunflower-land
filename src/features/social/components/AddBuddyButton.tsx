@@ -2,7 +2,6 @@ import React, { useContext } from "react";
 import { useSelector } from "@xstate/react";
 import { Button } from "components/ui/Button";
 import { Label } from "components/ui/Label";
-import { SUNNYSIDE } from "assets/sunnyside";
 import { Context } from "features/game/GameProvider";
 import type { MachineState } from "features/game/lib/gameMachine";
 import {
@@ -37,7 +36,7 @@ export const AddBuddyButton: React.FC<{ farmId: number }> = ({ farmId }) => {
   if (getBuddySlot({ slots, farmId }) !== undefined) {
     return (
       <div className="flex w-full px-1 mt-1">
-        <Label type="default" icon={SUNNYSIDE.icons.heart} className="ml-2">
+        <Label type="default" className="ml-2">
           {t("buddies.isBuddy")}
         </Label>
       </div>
@@ -78,14 +77,7 @@ export const AddBuddyButton: React.FC<{ farmId: number }> = ({ farmId }) => {
           post(isReceived ? "buddy.accepted" : "buddy.requested", farmId)
         }
       >
-        <div className="flex items-center px-1">
-          <img
-            src={SUNNYSIDE.icons.heart}
-            className="w-5 mr-1 object-contain"
-            alt=""
-          />
-          <span className="text-xs">{label}</span>
-        </div>
+        <span className="text-xs px-1">{label}</span>
       </Button>
     </div>
   );

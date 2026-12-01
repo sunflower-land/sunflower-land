@@ -1,13 +1,12 @@
 import React, { useContext, useState } from "react";
 import { useSelector } from "@xstate/react";
 import classNames from "classnames";
-import { Button } from "components/ui/Button";
 import { ConfirmationModal } from "components/ui/ConfirmationModal";
 import { Modal } from "components/ui/Modal";
-import { Panel } from "components/ui/Panel";
 import { ProgressBar } from "components/ui/ProgressBar";
 import { RequirementLabel } from "components/ui/RequirementsLabel";
 import { SUNNYSIDE } from "assets/sunnyside";
+import { CloseButtonPanel } from "features/game/components/CloseablePanel";
 import { Context } from "features/game/GameProvider";
 import { GRID_WIDTH_PX, PIXEL_SCALE } from "features/game/lib/constants";
 import type { MachineState } from "features/game/lib/gameMachine";
@@ -306,10 +305,9 @@ export const CommunityGarden: React.FC<CollectibleProps> = ({
       />
 
       <Modal show={dialog?.type === "locked"} onHide={close}>
-        <Panel>
+        <CloseButtonPanel title={t("buddies.lockedSlot")} onClose={close}>
           <p className="text-sm p-2">{t("communityGarden.lockedColumn")}</p>
-          <Button onClick={close}>{t("close")}</Button>
-        </Panel>
+        </CloseButtonPanel>
       </Modal>
 
       {dialog?.type === "requestBuddy" && (
