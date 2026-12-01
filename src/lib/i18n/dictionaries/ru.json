@@ -9044,13 +9044,14 @@
   "weather.effects.heavyRains": "Без утеплителя из шерсти мериноса урожай культур меньше",
   "weather.effects.bountifulHarvest": "Урожай культур и фруктов больше",
   "weather.effects.fishFrenzy": "Улов при рыбалке больше",
-  "fishermanModal.bonusFishWeather": "Поторопись: каждый улов даёт +{{amount}} рыбы!",
   "weather.guide.duration": "Погодные события длятся несколько дней. Загляни в календарь, чтобы узнать, что впереди.",
   "weather.guide.bountifulHarvest": "+{{amount}} урожая и фруктов",
-  "weather.guide.fishFrenzy": "+{{amount}} рыбы",
   "weather.guide.guardianDoubles": "Удваивается, если Страж сезона размещён к началу события.",
   "auction.noWallet": "Чтобы делать ставки на аукционе, нужно привязать кошелёк.",
   "auction.walletRequired": "Для ставки нужен кошелёк",
   "boostsDisplay.weatherEvent": "{{value}} {{event}}",
-  "betty.market-intro.freeSeeds": "Твои первые грядки готовы к посадке! Загляни на мой рынок, и я бесплатно дам тебе первые семена подсолнуха."
+  "betty.market-intro.freeSeeds": "Твои первые грядки готовы к посадке! Загляни на мой рынок, и я бесплатно дам тебе первые семена подсолнуха.",
+  "fishermanModal.bonusFishChance": "Скорее! Каждый улов с шансом {{chance}}% принесёт ещё одну рыбу!",
+  "skill.frenziedFish.chance.ranked": "Во время рыбного безумия: {{chance}}% шанс получить +1 рыбу",
+  "weather.guide.fishFrenzyChance": "{{chance}}% шанс получить +1 рыбу"
 }

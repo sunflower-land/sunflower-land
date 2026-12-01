@@ -9044,13 +9044,14 @@
   "weather.effects.heavyRains": "Sản lượng cây trồng giảm nếu không có lớp cách nhiệt bằng len Merino",
   "weather.effects.bountifulHarvest": "Thu hoạch được nhiều cây trồng và trái cây hơn",
   "weather.effects.fishFrenzy": "Câu được nhiều cá hơn",
-  "fishermanModal.bonusFishWeather": "Nhanh lên, mỗi lần câu được thêm +{{amount}} cá!",
   "weather.guide.duration": "Sự kiện thời tiết kéo dài vài ngày. Xem lịch để biết sự kiện sắp tới.",
   "weather.guide.bountifulHarvest": "+{{amount}} cây trồng & trái cây",
-  "weather.guide.fishFrenzy": "+{{amount}} cá",
   "weather.guide.guardianDoubles": "Tăng gấp đôi nếu đặt Guardian của mùa khi sự kiện bắt đầu.",
   "auction.noWallet": "Bạn cần liên kết ví trước khi có thể đấu giá.",
   "auction.walletRequired": "Cần có ví để đấu giá",
   "boostsDisplay.weatherEvent": "{{value}} {{event}}",
-  "betty.market-intro.freeSeeds": "Những ô đất đầu tiên của bạn đã sẵn sàng để trồng! Ghé chợ của tôi, tôi sẽ tặng bạn những hạt giống hoa hướng dương đầu tiên miễn phí."
+  "betty.market-intro.freeSeeds": "Những ô đất đầu tiên của bạn đã sẵn sàng để trồng! Ghé chợ của tôi, tôi sẽ tặng bạn những hạt giống hoa hướng dương đầu tiên miễn phí.",
+  "fishermanModal.bonusFishChance": "Nhanh lên, mỗi lần câu có {{chance}}% cơ hội được thêm 1 cá!",
+  "skill.frenziedFish.chance.ranked": "Trong Cơn sốt cá, tỉ lệ {{chance}}% được thêm +1 cá",
+  "weather.guide.fishFrenzyChance": "Tỉ lệ {{chance}}% được thêm +1 cá"
 }

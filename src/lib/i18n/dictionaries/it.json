@@ -9044,13 +9044,14 @@
   "weather.effects.heavyRains": "Raccolti più scarsi senza Isolamento in lana merino",
   "weather.effects.bountifulHarvest": "Raccolti di colture e frutta più abbondanti",
   "weather.effects.fishFrenzy": "Pescate più abbondanti",
-  "fishermanModal.bonusFishWeather": "Presto, ogni cattura ti dà +{{amount}} pesci!",
   "weather.guide.duration": "Gli eventi meteo durano alcuni giorni. Controlla il calendario per vedere i prossimi.",
   "weather.guide.bountifulHarvest": "+{{amount}} colture e frutti",
-  "weather.guide.fishFrenzy": "+{{amount}} pesci",
   "weather.guide.guardianDoubles": "Raddoppia se il Guardiano stagionale è presente all'inizio.",
   "auction.noWallet": "Devi collegare un wallet prima di poter fare un'offerta all'asta.",
   "auction.walletRequired": "Wallet richiesto per fare offerte",
   "boostsDisplay.weatherEvent": "{{value}} {{event}}",
-  "betty.market-intro.freeSeeds": "I tuoi primi appezzamenti sono pronti per la semina! Visita il mio mercato e ti darò gratis i tuoi primi Semi di girasole."
+  "betty.market-intro.freeSeeds": "I tuoi primi appezzamenti sono pronti per la semina! Visita il mio mercato e ti darò gratis i tuoi primi Semi di girasole.",
+  "fishermanModal.bonusFishChance": "Presto, ogni cattura ha il {{chance}}% di probabilità di ottenere un pesce in più!",
+  "skill.frenziedFish.chance.ranked": "Durante la frenesia dei pesci, {{chance}}% di probabilità di +1 pesce",
+  "weather.guide.fishFrenzyChance": "{{chance}}% di probabilità di +1 pesce"
 }

@@ -9044,13 +9044,14 @@
   "weather.effects.heavyRains": "Panen tanaman lebih kecil tanpa Insulasi Wol Merino",
   "weather.effects.bountifulHarvest": "Panen tanaman dan buah lebih besar",
   "weather.effects.fishFrenzy": "Tangkapan lebih besar saat memancing",
-  "fishermanModal.bonusFishWeather": "Cepat, tiap tangkapan memberimu +{{amount}} ikan!",
   "weather.guide.duration": "Peristiwa cuaca berlangsung beberapa hari. Cek kalender untuk melihat yang akan datang.",
   "weather.guide.bountifulHarvest": "+{{amount}} tanaman & buah",
-  "weather.guide.fishFrenzy": "+{{amount}} ikan",
   "weather.guide.guardianDoubles": "Dua kali lipat jika Penjaga musim ditempatkan saat peristiwa dimulai.",
   "auction.noWallet": "Kamu perlu menautkan dompet sebelum bisa menawar di lelang.",
   "auction.walletRequired": "Dompet diperlukan untuk menawar",
   "boostsDisplay.weatherEvent": "{{value}} {{event}}",
-  "betty.market-intro.freeSeeds": "Petak pertamamu siap ditanami! Kunjungi pasarku dan akan kuberikan Benih bunga matahari pertamamu secara gratis."
+  "betty.market-intro.freeSeeds": "Petak pertamamu siap ditanami! Kunjungi pasarku dan akan kuberikan Benih bunga matahari pertamamu secara gratis.",
+  "fishermanModal.bonusFishChance": "Cepat, tiap tangkapan punya peluang {{chance}}% mendapat +1 ikan!",
+  "skill.frenziedFish.chance.ranked": "Saat ikan heboh, peluang {{chance}}% mendapat +1 ikan",
+  "weather.guide.fishFrenzyChance": "Peluang {{chance}}% mendapat +1 ikan"
 }

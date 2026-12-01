@@ -9044,13 +9044,14 @@
   "weather.effects.heavyRains": "Merinos yünü yalıtımı olmadan ekin hasadı azalır",
   "weather.effects.bountifulHarvest": "Daha bol ekin ve meyve hasadı",
   "weather.effects.fishFrenzy": "Balık tutarken daha büyük av",
-  "fishermanModal.bonusFishWeather": "Acele et, her avda +{{amount}} balık kazanırsın!",
   "weather.guide.duration": "Hava olayları birkaç gün sürer. Yaklaşanları görmek için takvime bak.",
   "weather.guide.bountifulHarvest": "+{{amount}} ürün ve meyve",
-  "weather.guide.fishFrenzy": "+{{amount}} balık",
   "weather.guide.guardianDoubles": "Başladığında sezonun Koruyucusu yerleştirilmişse iki katına çıkar.",
   "auction.noWallet": "Müzayedede teklif vermeden önce bir cüzdan bağlamalısınız.",
   "auction.walletRequired": "Teklif vermek için cüzdan gerekli",
   "boostsDisplay.weatherEvent": "{{value}} {{event}}",
-  "betty.market-intro.freeSeeds": "İlk tarlaların ekime hazır! Pazarımı ziyaret et, ilk Ayçiçeği tohumlarını sana bedava vereyim."
+  "betty.market-intro.freeSeeds": "İlk tarlaların ekime hazır! Pazarımı ziyaret et, ilk Ayçiçeği tohumlarını sana bedava vereyim.",
+  "fishermanModal.bonusFishChance": "Acele et, her avda %{{chance}} ihtimalle bir balık daha kazanırsın!",
+  "skill.frenziedFish.chance.ranked": "Balık çılgınlığında %{{chance}} ihtimalle +1 balık",
+  "weather.guide.fishFrenzyChance": "%{{chance}} ihtimalle +1 balık"
 }

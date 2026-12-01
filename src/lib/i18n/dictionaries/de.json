@@ -9044,13 +9044,14 @@
   "weather.effects.heavyRains": "Kleinere Ernten ohne Merinowolle-Isolierung",
   "weather.effects.bountifulHarvest": "Größere Ernten von Feldfrüchten und Obst",
   "weather.effects.fishFrenzy": "Größere Fänge beim Angeln",
-  "fishermanModal.bonusFishWeather": "Schnell, jeder Fang bringt dir +{{amount}} Fische!",
   "weather.guide.duration": "Wetterereignisse dauern einige Tage. Sieh im Kalender nach, was bevorsteht.",
   "weather.guide.bountifulHarvest": "+{{amount}} Feldfrüchte & Obst",
-  "weather.guide.fishFrenzy": "+{{amount}} Fische",
   "weather.guide.guardianDoubles": "Verdoppelt, wenn der Wächter der Saison zu Beginn aufgestellt ist.",
   "auction.noWallet": "Du musst eine Wallet verknüpfen, bevor du bei einer Auktion bieten kannst.",
   "auction.walletRequired": "Zum Bieten ist eine Wallet erforderlich",
   "boostsDisplay.weatherEvent": "{{value}} {{event}}",
-  "betty.market-intro.freeSeeds": "Deine ersten Felder sind bereit zum Bepflanzen! Besuche meinen Markt und ich schenke dir deine ersten Sonnenblumensamen."
+  "betty.market-intro.freeSeeds": "Deine ersten Felder sind bereit zum Bepflanzen! Besuche meinen Markt und ich schenke dir deine ersten Sonnenblumensamen.",
+  "fishermanModal.bonusFishChance": "Beeil dich, jeder Fang hat eine Chance von {{chance}}% auf einen zusätzlichen Fisch!",
+  "skill.frenziedFish.chance.ranked": "Im Fischrausch {{chance}}% Chance auf +1 Fisch",
+  "weather.guide.fishFrenzyChance": "{{chance}}% Chance auf +1 Fisch"
 }

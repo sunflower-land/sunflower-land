@@ -9044,13 +9044,14 @@
   "weather.effects.heavyRains": "Cosechas más pequeñas sin aislamiento de lana merina",
   "weather.effects.bountifulHarvest": "Cosechas de cultivos y frutas más grandes",
   "weather.effects.fishFrenzy": "Capturas más grandes al pescar",
-  "fishermanModal.bonusFishWeather": "¡Rápido, cada captura te da +{{amount}} peces!",
   "weather.guide.duration": "Los eventos meteorológicos duran unos días. Consulta el calendario para ver los próximos.",
   "weather.guide.bountifulHarvest": "+{{amount}} cultivos y frutas",
-  "weather.guide.fishFrenzy": "+{{amount}} peces",
   "weather.guide.guardianDoubles": "Se duplica si el Guardián de la temporada está colocado cuando empieza.",
   "auction.noWallet": "Debes vincular una billetera antes de poder pujar en una subasta.",
   "auction.walletRequired": "Necesitas una billetera para pujar",
   "boostsDisplay.weatherEvent": "{{value}} {{event}}",
-  "betty.market-intro.freeSeeds": "¡Tus primeras parcelas están listas para plantar! Visita mi mercado y te daré gratis tus primeras semillas de girasol."
+  "betty.market-intro.freeSeeds": "¡Tus primeras parcelas están listas para plantar! Visita mi mercado y te daré gratis tus primeras semillas de girasol.",
+  "fishermanModal.bonusFishChance": "¡Date prisa, cada captura tiene un {{chance}}% de probabilidad de conseguir un pez más!",
+  "skill.frenziedFish.chance.ranked": "Durante el frenesí de peces, {{chance}}% de probabilidad de +1 pez",
+  "weather.guide.fishFrenzyChance": "{{chance}}% de probabilidad de +1 pez"
 }

@@ -9044,13 +9044,14 @@
   "weather.effects.heavyRains": "メリノウール断熱材がないと作物の収穫量が減る",
   "weather.effects.bountifulHarvest": "作物と果物の収穫量が増える",
   "weather.effects.fishFrenzy": "釣りの漁獲量が増える",
-  "fishermanModal.bonusFishWeather": "急いで！1回釣るごとに魚が+{{amount}}匹！",
   "weather.guide.duration": "天候イベントは数日間続きます。今後の予定はカレンダーで確認できます。",
   "weather.guide.bountifulHarvest": "作物・果物 +{{amount}}個",
-  "weather.guide.fishFrenzy": "魚 +{{amount}}匹",
   "weather.guide.guardianDoubles": "開始時にそのシーズンのガーディアンが設置されていると2倍になります。",
   "auction.noWallet": "オークションに入札するには、ウォレットを連携してください。",
   "auction.walletRequired": "入札にはウォレットが必要",
   "boostsDisplay.weatherEvent": "{{value}} {{event}}",
-  "betty.market-intro.freeSeeds": "最初の畑はもう植えられるよ！私の市場に来てくれたら、最初のひまわりの種を無料であげるね。"
+  "betty.market-intro.freeSeeds": "最初の畑はもう植えられるよ！私の市場に来てくれたら、最初のひまわりの種を無料であげるね。",
+  "fishermanModal.bonusFishChance": "急いで！釣るたびに{{chance}}%の確率で魚がもう1匹！",
+  "skill.frenziedFish.chance.ranked": "フィッシュフレンジー中、{{chance}}%の確率で魚 +1",
+  "weather.guide.fishFrenzyChance": "{{chance}}%の確率で魚 +1"
 }

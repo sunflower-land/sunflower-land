@@ -9044,13 +9044,14 @@
   "weather.effects.heavyRains": "Récoltes réduites sans isolation en laine mérinos",
   "weather.effects.bountifulHarvest": "Récoltes de cultures et de fruits plus grosses",
   "weather.effects.fishFrenzy": "Plus grosses prises à la pêche",
-  "fishermanModal.bonusFishWeather": "Vite, chaque prise vous rapporte +{{amount}} poisson !",
   "weather.guide.duration": "Les événements météo durent quelques jours. Consultez le calendrier pour voir les prochains.",
   "weather.guide.bountifulHarvest": "+{{amount}} cultures et fruits",
-  "weather.guide.fishFrenzy": "+{{amount}} poissons",
   "weather.guide.guardianDoubles": "Doublé si le Gardien de la saison est en place au début.",
   "auction.noWallet": "Vous devez lier un portefeuille avant de pouvoir enchérir.",
   "auction.walletRequired": "Portefeuille requis pour enchérir",
   "boostsDisplay.weatherEvent": "{{value}} {{event}}",
-  "betty.market-intro.freeSeeds": "Tes premières parcelles sont prêtes ! Visite mon marché et je t’offrirai tes premières graines de tournesol."
+  "betty.market-intro.freeSeeds": "Tes premières parcelles sont prêtes ! Visite mon marché et je t’offrirai tes premières graines de tournesol.",
+  "fishermanModal.bonusFishChance": "Vite, chaque prise a {{chance}}% de chance de rapporter un poisson de plus !",
+  "skill.frenziedFish.chance.ranked": "Pendant la frénésie de poissons, {{chance}}% de chance d'obtenir +1 poisson",
+  "weather.guide.fishFrenzyChance": "{{chance}}% de chance d'obtenir +1 poisson"
 }
