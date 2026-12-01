@@ -130,18 +130,20 @@ export const CHINESE_FONT_CONFIG: Partial<Record<Font, FontSettings>> = {
   },
 };
 
-// HintVi.ttf ("BasicVi") extends m5x7 with all 134 Vietnamese letters, using
-// taller line heights so stacked uppercase tones never touch the previous
-// line's descenders. Bold keeps Born2bSporty; Paytone One ships a subset.
+// HintVi.ttf ("BasicVi") extends m5x7 with all 134 Vietnamese letters and
+// uses the same sizes and line heights as Basic. Toned lowercase (ế, ầ, ỗ)
+// reaches the same 10px height as É/Ñ, which Basic already ships with at these
+// line heights; only stacked capitals (Ấ, Ể) sit higher. Bold keeps
+// Born2bSporty; Paytone One ships a subset.
 export const VIETNAMESE_FONT_CONFIG: Partial<Record<Font, FontSettings>> = {
   Default: {
     fontFamily: "BasicVi",
-    xxxs: [14, 14],
-    xxs: [20, 19],
-    xs: [24, 23],
-    sm: [30, 28],
-    base: [36, 34],
-    lg: [42, 39],
+    xxxs: [14, 10],
+    xxs: [20, 14],
+    xs: [24, 16],
+    sm: [30, 20],
+    base: [36, 26],
+    lg: [42, 32],
   },
   "Sans Serif": {
     fontFamily: "sans-serif",
