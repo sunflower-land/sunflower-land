@@ -30,6 +30,10 @@ import { Guide } from "features/helios/components/hayseedHank/components/Guide";
 import type { GuidePath } from "features/helios/components/hayseedHank/lib/guide";
 import { hasFulfilledFirstDelivery } from "features/island/delivery/lib/onboarding";
 import { getTutorialNudge } from "features/island/lib/tutorialNudge";
+import {
+  getTotalCropsHarvested,
+  TUTORIAL_PLOT_COUNT,
+} from "features/island/plots/lib/tutorialPlots";
 
 const expansions = (state: MachineState) =>
   state.context.state.inventory["Basic Land"]?.toNumber() ?? 0;
@@ -145,7 +149,12 @@ const hint = (state: MachineState) => {
     case "workbench-scarecrow":
       return translate("pete.teaser.seven");
     case "harvest-plot":
-      return translate("pete.teaser.three");
+      // The Rhubarb walk after the next expansion is a harvest step too; the
+      // hints below cover it.
+      if (getTotalCropsHarvested(game) < TUTORIAL_PLOT_COUNT) {
+        return translate("pete.teaser.three");
+      }
+      break;
     case "travel-first-delivery":
       return translate("pete.teaser.deliver");
     case "workbench-axes":
