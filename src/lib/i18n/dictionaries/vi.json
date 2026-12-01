@@ -862,7 +862,6 @@
   "home-intro.two": "Trong suốt chuyến phiêu lưu, bạn có thể cất ở đây những vật phẩm sưu tầm hiếm tìm được.",
   "home-intro.three": "Nhà càng lớn, càng nhiều Bumpkin có thể sống trên đảo của bạn.",
   "betty.market-intro.one": "Làm tốt lắm Bumpkin! Bạn vừa khám phá ra cây trồng!",
-  "betty.market-intro.harvest": "Chúng đã sẵn sàng! Nhấn vào từng cây để thu hoạch.",
   "betty.market-intro.delivery": "Vụ mùa tuyệt quá! Peggy sẽ trả nhiều xu cho số hoa hướng dương đó! Du hành đến Quảng trường để giao cho cô ấy.",
   "betty.market-intro.buy": "Rất vui được làm ăn! Giờ hãy tiêu số xu đó mua ít hạt giống hoa hướng dương.",
   "firstDelivery.title": "Hoàn thành đơn giao hàng đầu tiên!",
@@ -9052,5 +9051,6 @@
   "weather.guide.guardianDoubles": "Tăng gấp đôi nếu đặt Guardian của mùa khi sự kiện bắt đầu.",
   "auction.noWallet": "Bạn cần liên kết ví trước khi có thể đấu giá.",
   "auction.walletRequired": "Cần có ví để đấu giá",
-  "boostsDisplay.weatherEvent": "{{value}} {{event}}"
+  "boostsDisplay.weatherEvent": "{{value}} {{event}}",
+  "betty.market-intro.freeSeeds": "Những ô đất đầu tiên của bạn đã sẵn sàng để trồng! Ghé chợ của tôi, tôi sẽ tặng bạn những hạt giống hoa hướng dương đầu tiên miễn phí."
 }

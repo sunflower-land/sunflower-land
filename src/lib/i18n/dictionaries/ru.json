@@ -8458,7 +8458,6 @@
   "description.factionShop.flowerBoost.speed": "Ускоряет рост цветов в 1.35 раза в течение {{hours}} ч.",
   "tools.freeLeft": "{{amount}} бесплатно",
   "description.pigpen": "Грязная лужа, где твои свиньи ищут трюфели.",
-  "betty.market-intro.harvest": "Урожай созрел! Нажми на каждое растение, чтобы собрать его.",
   "betty.market-intro.buy": "Приятно иметь с тобой дело! А теперь потрать эти монеты на семена подсолнуха.",
   "betty.market-intro.plant": "Семена в руках! Возвращайся на свои грядки и нажми на каждую, чтобы посадить.",
   "firepit-intro.rhubarb": "Ревень, моё любимое! Собери для меня все 8 штук.",
@@ -9052,5 +9051,6 @@
   "weather.guide.guardianDoubles": "Удваивается, если Страж сезона размещён к началу события.",
   "auction.noWallet": "Чтобы делать ставки на аукционе, нужно привязать кошелёк.",
   "auction.walletRequired": "Для ставки нужен кошелёк",
-  "boostsDisplay.weatherEvent": "{{value}} {{event}}"
+  "boostsDisplay.weatherEvent": "{{value}} {{event}}",
+  "betty.market-intro.freeSeeds": "Твои первые грядки готовы к посадке! Загляни на мой рынок, и я бесплатно дам тебе первые семена подсолнуха."
 }

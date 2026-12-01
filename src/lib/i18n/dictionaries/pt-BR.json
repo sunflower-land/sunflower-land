@@ -8458,7 +8458,6 @@
   "description.factionShop.flowerBoost.speed": "Flores crescem 1.35x mais rápido por {{hours}} horas.",
   "tools.freeLeft": "{{amount}} grátis",
   "description.pigpen": "Um lamaçal onde seus porcos fuçam atrás de trufas.",
-  "betty.market-intro.harvest": "Estão prontos para colher! Toque em cada cultivo para colhê-lo.",
   "betty.market-intro.buy": "Foi um prazer negociar! Agora gaste essas moedas em Sementes de Girassol.",
   "betty.market-intro.plant": "Sementes na mão! Volte aos seus canteiros e toque em cada um para plantar.",
   "firepit-intro.rhubarb": "Ruibarbo, o meu favorito! Colha todos os 8 para mim.",
@@ -9052,5 +9051,6 @@
   "weather.guide.guardianDoubles": "Dobra se o Guardião da temporada estiver colocado quando o evento começar.",
   "auction.noWallet": "Você precisa vincular uma carteira antes de dar um lance em um leilão.",
   "auction.walletRequired": "Carteira necessária para dar lances",
-  "boostsDisplay.weatherEvent": "{{value}} {{event}}"
+  "boostsDisplay.weatherEvent": "{{value}} {{event}}",
+  "betty.market-intro.freeSeeds": "Seus primeiros canteiros estão prontos para o plantio! Visite meu mercado e eu darei suas primeiras Sementes de Girassol de graça."
 }

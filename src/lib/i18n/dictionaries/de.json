@@ -8458,7 +8458,6 @@
   "description.factionShop.flowerBoost.speed": "Blumen wachsen {{hours}} Stunden lang 1.35x schneller.",
   "tools.freeLeft": "{{amount}} gratis",
   "description.pigpen": "Eine schlammige Suhle, in der deine Schweine nach Trüffeln wühlen.",
-  "betty.market-intro.harvest": "Sie sind reif! Tippe auf jede Pflanze, um sie zu ernten.",
   "betty.market-intro.buy": "Freut mich, Geschäfte mit dir zu machen! Jetzt gib die Münzen für Sonnenblumensamen aus.",
   "betty.market-intro.plant": "Samen in der Hand! Geh zurück zu deinen Feldern und tippe auf jedes, um zu pflanzen.",
   "firepit-intro.rhubarb": "Rhabarber, mein Liebling! Ernte alle 8 für mich.",
@@ -9052,5 +9051,6 @@
   "weather.guide.guardianDoubles": "Verdoppelt, wenn der Wächter der Saison zu Beginn aufgestellt ist.",
   "auction.noWallet": "Du musst eine Wallet verknüpfen, bevor du bei einer Auktion bieten kannst.",
   "auction.walletRequired": "Zum Bieten ist eine Wallet erforderlich",
-  "boostsDisplay.weatherEvent": "{{value}} {{event}}"
+  "boostsDisplay.weatherEvent": "{{value}} {{event}}",
+  "betty.market-intro.freeSeeds": "Deine ersten Felder sind bereit zum Bepflanzen! Besuche meinen Markt und ich schenke dir deine ersten Sonnenblumensamen."
 }

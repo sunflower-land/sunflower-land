@@ -8458,7 +8458,6 @@
   "description.factionShop.flowerBoost.speed": "Les fleurs poussent 1.35x plus vite pendant {{hours}} heures.",
   "tools.freeLeft": "{{amount}} gratuit(s)",
   "description.pigpen": "Une souille boueuse où tes cochons fouillent pour trouver des truffes.",
-  "betty.market-intro.harvest": "Elles sont prêtes à être cueillies ! Touche chaque culture pour la récolter.",
   "betty.market-intro.buy": "Un plaisir de faire affaire ! Maintenant, dépense ces pièces en graines de tournesol.",
   "betty.market-intro.plant": "Graines en main ! Retourne à tes parcelles et touche-les une à une pour planter.",
   "firepit-intro.rhubarb": "De la rhubarbe, ma préférée ! Récoltez-en les 8 pour moi.",
@@ -9052,5 +9051,6 @@
   "weather.guide.guardianDoubles": "Doublé si le Gardien de la saison est en place au début.",
   "auction.noWallet": "Vous devez lier un portefeuille avant de pouvoir enchérir.",
   "auction.walletRequired": "Portefeuille requis pour enchérir",
-  "boostsDisplay.weatherEvent": "{{value}} {{event}}"
+  "boostsDisplay.weatherEvent": "{{value}} {{event}}",
+  "betty.market-intro.freeSeeds": "Tes premières parcelles sont prêtes ! Visite mon marché et je t’offrirai tes premières graines de tournesol."
 }

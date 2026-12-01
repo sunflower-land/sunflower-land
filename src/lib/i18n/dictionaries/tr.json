@@ -8458,7 +8458,6 @@
   "description.factionShop.flowerBoost.speed": "{{hours}} saat boyunca çiçekleri 1.35x hızlı büyütür.",
   "tools.freeLeft": "{{amount}} ücretsiz",
   "description.pigpen": "Domuzlarının trüf için eşelendiği çamurlu bir alan.",
-  "betty.market-intro.harvest": "Toplamaya hazırlar! Hasat etmek için her ekine dokun.",
   "betty.market-intro.buy": "Seninle iş yapmak bir zevk! Şimdi o madeni paraları biraz Ayçiçeği tohumuna harca.",
   "betty.market-intro.plant": "Tohumlar elinde! Tarlalarına dön ve ekmek için her birine dokun.",
   "firepit-intro.rhubarb": "Ravent, en sevdiğim! 8'inin hepsini benim için hasat et.",
@@ -9052,5 +9051,6 @@
   "weather.guide.guardianDoubles": "Başladığında sezonun Koruyucusu yerleştirilmişse iki katına çıkar.",
   "auction.noWallet": "Müzayedede teklif vermeden önce bir cüzdan bağlamalısınız.",
   "auction.walletRequired": "Teklif vermek için cüzdan gerekli",
-  "boostsDisplay.weatherEvent": "{{value}} {{event}}"
+  "boostsDisplay.weatherEvent": "{{value}} {{event}}",
+  "betty.market-intro.freeSeeds": "İlk tarlaların ekime hazır! Pazarımı ziyaret et, ilk Ayçiçeği tohumlarını sana bedava vereyim."
 }

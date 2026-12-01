@@ -8458,7 +8458,6 @@
   "description.factionShop.flowerBoost.speed": "花卉生长速度加快至 1.35x，持续 {{hours}} 小时。",
   "tools.freeLeft": "剩余免费：{{amount}}",
   "description.pigpen": "一处泥泞的泥潭，您的猪会在里面拱土寻找松露。",
-  "betty.market-intro.harvest": "它们可以收获了！点击每种作物进行收割。",
   "betty.market-intro.buy": "合作愉快！现在用那些金币买些向日葵种子吧。",
   "betty.market-intro.plant": "种子到手！回到您的田坑，点击每一个田坑进行播种。",
   "firepit-intro.rhubarb": "大黄，我的最爱！帮我把全部 8 个都收割了吧。",
@@ -9052,5 +9051,6 @@
   "weather.guide.guardianDoubles": "开始时若已放置本季守护者，效果翻倍。",
   "auction.noWallet": "参与竞拍前，你需要先绑定钱包。",
   "auction.walletRequired": "竞拍需要绑定钱包",
-  "boostsDisplay.weatherEvent": "{{value}} {{event}}"
+  "boostsDisplay.weatherEvent": "{{value}} {{event}}",
+  "betty.market-intro.freeSeeds": "你的第一批田坑已经可以播种了！来我的市场吧，我会免费送你第一批向日葵种子。"
 }

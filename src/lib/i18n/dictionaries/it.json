@@ -8458,7 +8458,6 @@
   "description.factionShop.flowerBoost.speed": "I fiori crescono 1.35x più veloci per {{hours}} ore.",
   "tools.freeLeft": "{{amount}} gratis",
   "description.pigpen": "Un pantano fangoso dove i tuoi maiali cercano tartufi.",
-  "betty.market-intro.harvest": "Sono pronte da raccogliere! Tocca ogni coltura per raccoglierla.",
   "betty.market-intro.buy": "È un piacere fare affari con te! Ora spendi quelle monete in Semi di girasole.",
   "betty.market-intro.plant": "Semi in mano! Torna ai tuoi appezzamenti e tocca ognuno per piantare.",
   "firepit-intro.rhubarb": "Rabarbaro, il mio preferito! Raccoglili tutti e 8 per me.",
@@ -9052,5 +9051,6 @@
   "weather.guide.guardianDoubles": "Raddoppia se il Guardiano stagionale è presente all'inizio.",
   "auction.noWallet": "Devi collegare un wallet prima di poter fare un'offerta all'asta.",
   "auction.walletRequired": "Wallet richiesto per fare offerte",
-  "boostsDisplay.weatherEvent": "{{value}} {{event}}"
+  "boostsDisplay.weatherEvent": "{{value}} {{event}}",
+  "betty.market-intro.freeSeeds": "I tuoi primi appezzamenti sono pronti per la semina! Visita il mio mercato e ti darò gratis i tuoi primi Semi di girasole."
 }

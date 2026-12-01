@@ -8458,7 +8458,6 @@
   "description.factionShop.flowerBoost.speed": "Bunga tumbuh 1.35x lebih cepat selama {{hours}} jam.",
   "tools.freeLeft": "{{amount}} gratis",
   "description.pigpen": "Kubangan lumpur tempat babimu mengendus truffle.",
-  "betty.market-intro.harvest": "Sudah siap dipetik! Ketuk setiap tanaman untuk memanennya.",
   "betty.market-intro.buy": "Senang berbisnis denganmu! Sekarang belanjakan koin itu untuk Benih bunga matahari.",
   "betty.market-intro.plant": "Benih sudah di tangan! Kembali ke petakmu dan ketuk masing-masing untuk menanam.",
   "firepit-intro.rhubarb": "Rhubarb, favoritku! Panen kedelapannya untukku ya.",
@@ -9052,5 +9051,6 @@
   "weather.guide.guardianDoubles": "Dua kali lipat jika Penjaga musim ditempatkan saat peristiwa dimulai.",
   "auction.noWallet": "Kamu perlu menautkan dompet sebelum bisa menawar di lelang.",
   "auction.walletRequired": "Dompet diperlukan untuk menawar",
-  "boostsDisplay.weatherEvent": "{{value}} {{event}}"
+  "boostsDisplay.weatherEvent": "{{value}} {{event}}",
+  "betty.market-intro.freeSeeds": "Petak pertamamu siap ditanami! Kunjungi pasarku dan akan kuberikan Benih bunga matahari pertamamu secara gratis."
 }

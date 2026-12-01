@@ -8458,7 +8458,6 @@
   "description.factionShop.flowerBoost.speed": "Las flores crecen 1.35x más rápido durante {{hours}} horas.",
   "tools.freeLeft": "{{amount}} gratis",
   "description.pigpen": "Un lodazal donde tus cerdos hozan en busca de trufas.",
-  "betty.market-intro.harvest": "¡Ya están listos! Toca cada cultivo para cosecharlo.",
   "betty.market-intro.buy": "¡Un placer hacer negocios! Ahora gasta esas monedas en semillas de girasol.",
   "betty.market-intro.plant": "¡Ya tienes semillas! Vuelve a tus parcelas y toca cada una para plantar.",
   "firepit-intro.rhubarb": "¡Ruibarbo, mi favorito! Cosecha los 8 para mí.",
@@ -9052,5 +9051,6 @@
   "weather.guide.guardianDoubles": "Se duplica si el Guardián de la temporada está colocado cuando empieza.",
   "auction.noWallet": "Debes vincular una billetera antes de poder pujar en una subasta.",
   "auction.walletRequired": "Necesitas una billetera para pujar",
-  "boostsDisplay.weatherEvent": "{{value}} {{event}}"
+  "boostsDisplay.weatherEvent": "{{value}} {{event}}",
+  "betty.market-intro.freeSeeds": "¡Tus primeras parcelas están listas para plantar! Visita mi mercado y te daré gratis tus primeras semillas de girasol."
 }

@@ -8458,7 +8458,6 @@
   "description.factionShop.flowerBoost.speed": "{{hours}}時間、花が1.35倍速く育つ。",
   "tools.freeLeft": "無料 {{amount}}個",
   "description.pigpen": "ブタたちがトリュフを探す、泥んこの水浴び場。",
-  "betty.market-intro.harvest": "収穫できるよ！作物をタップして収穫しよう。",
   "betty.market-intro.buy": "取引ありがとう！そのコインでひまわりの種を買ってね。",
   "betty.market-intro.plant": "種を手に入れたね！畑に戻って、区画をタップして植えよう。",
   "firepit-intro.rhubarb": "ルバーブ、大好物なんだ！8本全部収穫してね。",
@@ -9052,5 +9051,6 @@
   "weather.guide.guardianDoubles": "開始時にそのシーズンのガーディアンが設置されていると2倍になります。",
   "auction.noWallet": "オークションに入札するには、ウォレットを連携してください。",
   "auction.walletRequired": "入札にはウォレットが必要",
-  "boostsDisplay.weatherEvent": "{{value}} {{event}}"
+  "boostsDisplay.weatherEvent": "{{value}} {{event}}",
+  "betty.market-intro.freeSeeds": "最初の畑はもう植えられるよ！私の市場に来てくれたら、最初のひまわりの種を無料であげるね。"
 }
