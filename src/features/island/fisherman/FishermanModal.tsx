@@ -23,7 +23,6 @@ import {
   isWeatherOverlayActive,
 } from "features/game/lib/weatherOverlays";
 import { useNow } from "lib/utils/hooks/useNow";
-import { formatNumber } from "lib/utils/formatNumber";
 import { capitalizeFirstLetters } from "lib/utils/capitalize";
 import { FishermanExtras } from "./FishermanExtras";
 import type { MachineState } from "features/game/lib/gameMachine";
@@ -136,11 +135,11 @@ export const FishermanModal: React.FC<Props> = ({
               text: t("fishermanModal.crazyHappening"),
             },
             {
-              // The weather Fish Frenzy adds a fraction of a fish per catch.
+              // The weather Fish Frenzy gives a chance of one more fish.
               text:
-                fishFrenzy.bonus !== undefined
-                  ? t("fishermanModal.bonusFishWeather", {
-                      amount: formatNumber(fishFrenzy.bonus),
+                fishFrenzy.chance !== undefined
+                  ? t("fishermanModal.bonusFishChance", {
+                      chance: fishFrenzy.chance,
                     })
                   : t("fishermanModal.bonusFish"),
             },

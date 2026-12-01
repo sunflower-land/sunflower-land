@@ -317,14 +317,18 @@ export type WindfallName = Extract<
   "bountifulHarvest" | "fishFrenzy"
 >;
 
-/** What each windfall adds per harvest or catch, before the Guardian. */
+/**
+ * Each windfall's strength before the Guardian: what Bountiful Harvest adds to
+ * every crop and fruit harvest, and Fish Frenzy's chance of one more fish per
+ * catch (fish are always whole).
+ */
 export const WINDFALL_BONUS: Record<WindfallName, number> = {
   bountifulHarvest: 0.4,
   fishFrenzy: 0.4,
 };
 
 /**
- * What the windfall `name` adds at `now`: its bonus while it runs, doubled
+ * The windfall `name`'s strength at `now` (WINDFALL_BONUS) while it runs, doubled
  * when its season's Guardian was out when it started (the Guardian is
  * decided at the start, like for threats).
  */

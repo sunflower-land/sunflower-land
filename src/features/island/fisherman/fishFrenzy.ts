@@ -7,9 +7,9 @@ import type { GameState } from "features/game/types/game";
 import { hasFeatureAccess } from "lib/flags";
 
 /**
- * Whether a Fish Frenzy is on at `now`, and what the weather one adds per
- * catch. Under the Weather flag the weather Fish Frenzy decides; otherwise
- * the calendar does.
+ * Whether a Fish Frenzy is on at `now`, and the weather one's chance (in %)
+ * of one more fish per catch. Under the Weather flag the weather Fish Frenzy
+ * decides; otherwise the calendar does.
  */
 export function getFishFrenzy({
   game,
@@ -17,7 +17,7 @@ export function getFishFrenzy({
 }: {
   game: GameState;
   now: number;
-}): { isActive: boolean; bonus?: number } {
+}): { isActive: boolean; chance?: number } {
   if (!hasFeatureAccess(game, "WEATHER")) {
     return {
       isActive:
@@ -32,5 +32,5 @@ export function getFishFrenzy({
     now,
   });
 
-  return { isActive: amount > 0, bonus: amount };
+  return { isActive: amount > 0, chance: Math.round(amount * 100) };
 }
