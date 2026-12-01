@@ -199,22 +199,26 @@ describe("garbageSold", () => {
       "Protective Pesticide",
     ] as const;
 
-    it.each(LEGACY)("sells an unplaced %s", (name) => {
+    it.each([
+      ["Tornado Pinwheel", "Balk"],
+      ["Mangrove", "Sandbag"],
+      ["Thermal Stone", "Thaw Stone"],
+      ["Protective Pesticide", "Pest Smoker"],
+    ] as const)("exchanges an unplaced %s for a %s", (name, replacement) => {
       const state = sellGarbage({
         state: {
           ...GAME_STATE,
           coins: 50,
-          inventory: { [name]: new Decimal(2) },
+          inventory: { [name]: new Decimal(1), Gem: new Decimal(3) },
         },
-        action: { type: "garbage.sold", item: name, amount: 2 },
+        action: { type: "garbage.sold", item: name, amount: 1 },
       });
 
       expect(state.inventory[name]).toEqual(new Decimal(0));
-      // PENDING BRYN: Garbo pays 0 coins and no items until the exchange
-      // values are set. Update this when they are.
+      expect(state.inventory[replacement]).toEqual(new Decimal(1));
       expect(state.coins).toEqual(50);
-      expect(state.inventory.Wood).toBeUndefined();
-      expect(state.farmActivity[`${name} Sold`]).toEqual(2);
+      expect(state.inventory.Gem).toEqual(new Decimal(3));
+      expect(state.farmActivity[`${name} Sold`]).toEqual(1);
     });
 
     it("doesn't sell a placed one", () => {
