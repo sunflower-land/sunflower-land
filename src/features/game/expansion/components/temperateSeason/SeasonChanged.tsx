@@ -21,8 +21,77 @@ import { SeasonDayDetails } from "./SeasonDayDetails";
 import { SUNNYSIDE } from "assets/sunnyside";
 import { DateCard } from "./DateCard";
 import { getCalendarDays, type LocalCalendarDetails } from "./GameCalendar";
+import {
+  ForecastDayCard,
+  ForecastDayDetails,
+  getForecastDays,
+  useForecastState,
+} from "./WeatherForecast";
+import { PRE_ACTION_TICK_MS } from "features/game/lib/timerDisplay";
+import { hasFeatureAccess } from "lib/flags";
+import { useNow } from "lib/utils/hooks/useNow";
+import { populateSeason } from "features/game/lib/season";
+
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 const _calendar = (state: MachineState) => state.context.state.calendar;
+const _weatherOn = (state: MachineState) =>
+  hasFeatureAccess(state.context.state, "WEATHER");
+
+/** This week from the weather forecast: each day's event and overlays. */
+const ForecastWeek = () => {
+  const { gameService } = useContext(Context);
+
+  const season = useSelector(gameService, _season);
+  const now = useNow({ live: true, intervalMs: PRE_ACTION_TICK_MS });
+  const forecast = useForecastState(now);
+
+  const [selectedAt, setSelectedAt] = useState<number>();
+
+  const monday = populateSeason(now).startedAt;
+  const days = getForecastDays({
+    events: forecast.events,
+    overlays: forecast.overlays,
+    from: monday,
+    count: 7,
+  });
+  const selectedDay = days.find((day) => day.startAt === selectedAt);
+  const hasForecast =
+    !!selectedDay && (!!selectedDay.event || selectedDay.overlays.length > 0);
+
+  return (
+    <div>
+      <ModalOverlay
+        show={selectedAt !== undefined}
+        onBackdropClick={() => setSelectedAt(undefined)}
+        className="inset-3 top-4"
+      >
+        <SeasonDayDetails
+          season={season.season}
+          timestamp={selectedAt ?? 0}
+          onClose={() => setSelectedAt(undefined)}
+          forecast={
+            hasForecast && (
+              <ForecastDayDetails {...forecast} day={selectedDay} now={now} />
+            )
+          }
+        />
+      </ModalOverlay>
+
+      <div className="grid grid-cols-7 gap-1">
+        {days.map((day) => (
+          <ForecastDayCard
+            key={day.startAt}
+            day={day}
+            selected={day.startAt <= now && now < day.startAt + DAY_MS}
+            isPast={day.startAt + DAY_MS <= now}
+            onClick={() => setSelectedAt(day.startAt)}
+          />
+        ))}
+      </div>
+    </div>
+  );
+};
 
 const SeasonWeek = () => {
   const { gameService } = useContext(Context);
@@ -109,6 +178,7 @@ const SeasonChangedContent = () => {
   const { t } = useTranslation();
 
   const season = useSelector(gameService, _season);
+  const weatherOn = useSelector(gameService, _weatherOn);
 
   const seasonDetails = SEASON_DETAILS[season.season];
 
@@ -159,7 +229,7 @@ const SeasonChangedContent = () => {
           {t("season.7daysOfSeason", { name: season.season })}
         </Label>
 
-        <SeasonWeek />
+        {weatherOn ? <ForecastWeek /> : <SeasonWeek />}
       </div>
       <Button className="mt-1 capitalize" onClick={acknowledgeSeason}>
         {t("temperateSeason.enterSeason", { season: season.season })}
