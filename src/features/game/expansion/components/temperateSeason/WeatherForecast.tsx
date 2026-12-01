@@ -36,7 +36,7 @@ import {
   isWeatherItemGreyed,
 } from "features/game/lib/weatherItemCover";
 import { getCollectiblesAcrossLocations } from "features/game/lib/collectibleBuilt";
-import type { GameState } from "features/game/types/game";
+import type { GameState, TemperateSeasonName } from "features/game/types/game";
 import { getKeys } from "lib/object";
 
 import calendarIcon from "assets/icons/calendar.webp";
@@ -201,6 +201,86 @@ export const useForecastState = (now: number): ForecastState => {
   );
 };
 
+export type ForecastDay = {
+  startAt: number;
+  dateNumber: number;
+  season: TemperateSeasonName;
+  event?: ScheduledWeatherEvent;
+  overlays: ScheduledWeatherOverlay[];
+};
+
+/** `count` days from `from` (a day's start), each with its event and overlays. */
+export const getForecastDays = ({
+  events,
+  overlays,
+  from,
+  count,
+}: {
+  events: readonly ScheduledWeatherEvent[];
+  overlays: readonly ScheduledWeatherOverlay[];
+  from: number;
+  count: number;
+}): ForecastDay[] =>
+  Array.from({ length: count }, (_, index) => {
+    const startAt = from + index * DAY_MS;
+
+    return {
+      startAt,
+      dateNumber: new Date(startAt).getUTCDate(),
+      season: populateSeason(startAt).season,
+      event: events.find(
+        (event) => event.startAt <= startAt && startAt < event.endAt,
+      ),
+      // Overlays can share a day.
+      overlays: overlays.filter(
+        (overlay) =>
+          overlay.startAt >= startAt && overlay.startAt < startAt + DAY_MS,
+      ),
+    };
+  });
+
+/** One day of the forecast: its date, season, event and overlays. */
+export const ForecastDayCard: React.FC<{
+  day: ForecastDay;
+  selected: boolean;
+  isPast: boolean;
+  onClick: () => void;
+}> = ({ day, selected, isPast, onClick }) => (
+  <ButtonPanel
+    selected={selected}
+    variant={isPast ? "secondary" : "primary"}
+    className="min-h-[58px] w-full relative"
+    onClick={onClick}
+  >
+    <div className="flex items-center justify-center w-full h-full">
+      <span className="absolute text-xxs -top-1 -left-0.5">
+        {day.dateNumber}
+      </span>
+      {day.event && (
+        <img
+          src={WEATHER_EVENT_ICONS[day.event.name]}
+          className="w-5 mt-2.5 mb-1 object-contain"
+        />
+      )}
+      <img
+        src={SEASON_DETAILS[day.season].icon}
+        className="absolute h-[20px] -top-[11px] -right-[11px]"
+      />
+      {day.overlays.length > 0 && (
+        <div className="absolute flex -bottom-[9px] -right-[9px]">
+          {day.overlays.map((overlay) => (
+            <img
+              key={overlay.name}
+              src={OVERLAY_ICONS[overlay.name]}
+              className="w-4 object-contain"
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  </ButtonPanel>
+);
+
 interface Props {
   now: number;
 }
@@ -227,22 +307,11 @@ export const WeatherForecast: React.FC<Props> = ({ now }) => {
   // back to today instead of keeping an index into the old week.
   const [pickedAt, setPickedAt] = useState<number>();
 
-  const days = Array.from({ length: CALENDAR_DAYS }, (_, index) => {
-    const startAt = monday + index * DAY_MS;
-
-    return {
-      startAt,
-      dateNumber: new Date(startAt).getUTCDate(),
-      season: populateSeason(startAt).season,
-      event: events.find(
-        (event) => event.startAt <= startAt && startAt < event.endAt,
-      ),
-      // Overlays can share a day.
-      overlays: overlays.filter(
-        (overlay) =>
-          overlay.startAt >= startAt && overlay.startAt < startAt + DAY_MS,
-      ),
-    };
+  const days = getForecastDays({
+    events,
+    overlays,
+    from: monday,
+    count: CALENDAR_DAYS,
   });
 
   const pickedIndex = days.findIndex((date) => date.startAt === pickedAt);
@@ -293,40 +362,13 @@ export const WeatherForecast: React.FC<Props> = ({ now }) => {
         </div>
         <div className="grid grid-cols-7 gap-1 sm:gap-2">
           {days.map((date, index) => (
-            <ButtonPanel
+            <ForecastDayCard
               key={date.startAt}
+              day={date}
               selected={index === selected}
-              variant={index < todayIndex ? "secondary" : "primary"}
-              className="min-h-[58px] w-full relative"
+              isPast={index < todayIndex}
               onClick={() => setPickedAt(date.startAt)}
-            >
-              <div className="flex items-center justify-center w-full h-full">
-                <span className="absolute text-xxs -top-1 -left-0.5">
-                  {date.dateNumber}
-                </span>
-                {date.event && (
-                  <img
-                    src={WEATHER_EVENT_ICONS[date.event.name]}
-                    className="w-5 mt-2.5 mb-1 object-contain"
-                  />
-                )}
-                <img
-                  src={SEASON_DETAILS[date.season].icon}
-                  className="absolute h-[20px] -top-[11px] -right-[11px]"
-                />
-                {date.overlays.length > 0 && (
-                  <div className="absolute flex -bottom-[9px] -right-[9px]">
-                    {date.overlays.map((overlay) => (
-                      <img
-                        key={overlay.name}
-                        src={OVERLAY_ICONS[overlay.name]}
-                        className="w-4 object-contain"
-                      />
-                    ))}
-                  </div>
-                )}
-              </div>
-            </ButtonPanel>
+            />
           ))}
         </div>
       </InnerPanel>
