@@ -165,7 +165,7 @@ const FEATURE_FLAGS = {
   // Buddy slots and the Community Garden (reducers, effects and UI)
   BUDDIES: betaFeatureFlag,
   LEDGER: testnetLocalStorageFeatureFlag("ledger"),
-  WEATHER: testnetFeatureFlag,
+  WEATHER: usernameFeatureFlag,
 
   EASTER: () => false,
 

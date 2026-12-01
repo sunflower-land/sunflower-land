@@ -19,6 +19,7 @@ import {
   mergeTranslations,
   planTranslation,
   validateTranslations,
+  withEnglishSpacing,
 } from "./translation/terms";
 import {
   findKeyUsages,
@@ -129,10 +130,13 @@ async function translateLanguage(
           returned,
         });
 
-        Object.assign(translated, accepted);
-        getKeys(accepted).forEach((key) =>
-          console.log(`[${language}] '${key}': '${accepted[key]}'`),
-        );
+        getKeys(accepted).forEach((key) => {
+          translated[key] = withEnglishSpacing(
+            ENGLISH_TERMS[key],
+            accepted[key] ?? "",
+          );
+          console.log(`[${language}] '${key}': '${translated[key]}'`);
+        });
         rejected.forEach(({ key, reason }) =>
           console.warn(
             `[${language}] Rejected '${key}' (${reason}), attempt ${attempt}`,

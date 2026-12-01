@@ -133,6 +133,17 @@ export function validateTranslations<K extends string>({
   return { accepted, rejected };
 }
 
+/**
+ * Gives a translation the English string's leading and trailing whitespace.
+ * The English is sent trimmed, but a string such as "Join our " sits right
+ * before a link and needs its space back.
+ */
+export function withEnglishSpacing(english: string, translation: string) {
+  const leading = /^\s*/.exec(english)?.[0] ?? "";
+  const trailing = /\s*$/.exec(english)?.[0] ?? "";
+  return `${leading}${translation.trim()}${trailing}`;
+}
+
 export type ReferenceTerm = {
   key: string;
   english: string;

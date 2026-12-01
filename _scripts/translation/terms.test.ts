@@ -6,6 +6,7 @@ import {
   mergeTranslations,
   planTranslation,
   validateTranslations,
+  withEnglishSpacing,
 } from "./terms";
 
 describe("getPlaceholders", () => {
@@ -593,5 +594,20 @@ describe("getContextReferences", () => {
       "crop.potato",
       "crop.wheat",
     ]);
+  });
+});
+
+describe("withEnglishSpacing", () => {
+  // The English is sent trimmed and the reply is trimmed, but a string such
+  // as "Join our " is followed by a link and needs its space.
+  it("copies the English string's leading and trailing spaces", () => {
+    expect(withEnglishSpacing("Join our ", "Rejoins notre")).toBe(
+      "Rejoins notre ",
+    );
+    expect(withEnglishSpacing(" and more", "et plus")).toBe(" et plus");
+  });
+
+  it("leaves no edge spaces when the English has none", () => {
+    expect(withEnglishSpacing("Clear", " Effacer ")).toBe("Effacer");
   });
 });
