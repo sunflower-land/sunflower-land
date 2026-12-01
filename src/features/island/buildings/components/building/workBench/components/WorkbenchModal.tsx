@@ -30,8 +30,8 @@ type WorkbenchTab = "Tools" | "boosts" | "build" | "guide";
 const _needsWell = (state: MachineState) => needsWaterWell(state.context.state);
 const _needsScarecrow = (state: MachineState) =>
   needsBasicScarecrow(state.context.state);
-// The scarecrow step sends a player without Wood or an Axe here for Axes
-// first, so the Tools tab wins while the farm pointer asks for them.
+// While the farm pointer sends the player here for Axes (e.g. the scarecrow
+// step without Wood or an Axe), the Tools tab wins over every other default.
 const _needsAxes = (state: MachineState) =>
   getTutorialNudge(state.context.state) === "workbench-axes";
 
@@ -48,7 +48,13 @@ export const WorkbenchModal: React.FC<Props> = ({ onClose, show }) => {
   // is open, so this initializer runs (and re-evaluates the default) on each
   // open without an effect-driven state reset.
   const [tab, setTab] = useState<WorkbenchTab>(
-    needsWell ? "build" : needsScarecrow && !needsAxes ? "boosts" : "Tools",
+    needsAxes
+      ? "Tools"
+      : needsWell
+        ? "build"
+        : needsScarecrow
+          ? "boosts"
+          : "Tools",
   );
 
   return (
