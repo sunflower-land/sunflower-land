@@ -62,16 +62,30 @@ export type Garbage = {
 
 /**
  * The Weather Shop items, exchanged at Garbo once the Weather flag is on (they
- * no longer protect). Only unplaced copies sell.
- *
- * PENDING BRYN: the exchange values aren't set yet. Until they are, Garbo pays
- * 0 coins and no items.
+ * no longer protect). Each gives the weather item that replaces it. Only
+ * unplaced copies sell.
  */
 export const LEGACY_WEATHER_ITEM_GARBAGE: Record<WeatherShopItem, Garbage> = {
-  "Tornado Pinwheel": { sellPrice: 0, gems: 0 },
-  Mangrove: { sellPrice: 0, gems: 0 },
-  "Thermal Stone": { sellPrice: 0, gems: 0 },
-  "Protective Pesticide": { sellPrice: 0, gems: 0 },
+  "Tornado Pinwheel": {
+    sellPrice: 0,
+    gems: 0,
+    items: { Balk: new Decimal(1) },
+  },
+  Mangrove: {
+    sellPrice: 0,
+    gems: 0,
+    items: { Sandbag: new Decimal(1) },
+  },
+  "Thermal Stone": {
+    sellPrice: 0,
+    gems: 0,
+    items: { "Thaw Stone": new Decimal(1) },
+  },
+  "Protective Pesticide": {
+    sellPrice: 0,
+    gems: 0,
+    items: { "Pest Smoker": new Decimal(1) },
+  },
 };
 
 export const isLegacyWeatherItemGarbage = (
