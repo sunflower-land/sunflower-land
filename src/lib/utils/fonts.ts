@@ -130,9 +130,9 @@ export const CHINESE_FONT_CONFIG: Partial<Record<Font, FontSettings>> = {
   },
 };
 
-// HintVi.ttf ("BasicVi") extends m5x7 with all 134 Vietnamese
-// letters using taller line heights so stacked uppercase tones never touch the
-// previous line's descenders. Bold keeps Born2bSporty; Paytone One ships a subset.
+// HintVi.ttf ("BasicVi") extends m5x7 with all 134 Vietnamese letters, using
+// taller line heights so stacked uppercase tones never touch the previous
+// line's descenders. Bold keeps Born2bSporty; Paytone One ships a subset.
 export const VIETNAMESE_FONT_CONFIG: Partial<Record<Font, FontSettings>> = {
   Default: {
     fontFamily: "BasicVi",
@@ -270,7 +270,8 @@ function setFontProperties(config: FontSettings) {
 
 /**
  * The font shown for `lang`. If a saved font is missing from the Vietnamese
- * config, Vietnamese uses its own Default rather than a system font. The saved choice itself is kept for when the language changes.
+ * config, Vietnamese uses its own Default rather than a system font. The saved
+ * choice itself is kept for when the language changes.
  */
 export function getActiveFont(font: Font, lang: string): Font {
   return lang === "vi" && !VIETNAMESE_FONT_CONFIG[font] ? "Default" : font;
