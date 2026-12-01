@@ -3215,7 +3215,7 @@
   "tornado.destroyed.two": "作物の一部がダメになりました。",
   "tornado.destroyed.three": "建物の一部が被害を受けました。",
   "tornado.specialEvent": "特別イベント - 竜巻",
-  "guide.factionPet.two": "派閥には毎週達成すべき目標XPがあります。目標を達成すると、翌週の目標は前週より25%増えます！達成できなかった場合は、1.000 x 派閥メンバー数にリセットされます。",
+  "guide.factionPet.two": "派閥には毎週達成すべき目標XPがあります。目標を達成すると、翌週の目標は前週より25%増えます！達成できなかった場合は、1000 x 派閥メンバー数にリセットされます。",
   "flowerBedGuide.buySeeds": "市場で種を買おう。",
   "searchHere": "ここで検索...",
   "description.mangrove": "津波から守ってくれるマングローブ！1回限り。",
