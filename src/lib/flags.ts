@@ -162,6 +162,8 @@ const FEATURE_FLAGS = {
   FACE_RECOGNITION_TEST: betaFeatureFlag,
   // The developer-options button that forces a captcha on your own farm
   TRIGGER_CAPTCHA: betaFeatureFlag,
+  // Buddy slots and the Community Garden (reducers, effects and UI)
+  BUDDIES: betaFeatureFlag,
   LEDGER: testnetLocalStorageFeatureFlag("ledger"),
   WEATHER: testnetFeatureFlag,
 

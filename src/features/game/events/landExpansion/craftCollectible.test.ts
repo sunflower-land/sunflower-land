@@ -3,6 +3,7 @@ import Decimal from "decimal.js-light";
 import { TEST_FARM } from "../../lib/constants";
 import type { GameState } from "../../types/game";
 import { craftCollectible } from "./craftCollectible";
+import { CONFIG } from "lib/config";
 import { ARTEFACT_SHOP_KEYS } from "features/game/types/collectibles";
 
 const GAME_STATE: GameState = TEST_FARM;
@@ -349,5 +350,56 @@ describe("craftCollectible", () => {
         },
       }),
     ).toThrow("Inventory limit reached");
+  });
+
+  describe("Community Garden", () => {
+    const action = {
+      type: "collectible.crafted",
+      name: "Community Garden",
+    } as const;
+
+    it("costs 100 coins", () => {
+      const state = { ...GAME_STATE, coins: 101, inventory: {} };
+      const result = craftCollectible({ state, action });
+
+      expect(result.coins).toBe(1);
+      expect(result.inventory["Community Garden"]).toEqual(new Decimal(1));
+    });
+
+    it("is limited to one per farm", () => {
+      const state = {
+        ...GAME_STATE,
+        coins: 100,
+        inventory: { "Community Garden": new Decimal(1) },
+      };
+
+      expect(() => craftCollectible({ state, action })).toThrow(
+        "Inventory limit reached",
+      );
+    });
+
+    describe("on mainnet", () => {
+      const network = CONFIG.NETWORK;
+      beforeEach(() => ((CONFIG as any).NETWORK = "mainnet"));
+      afterEach(() => ((CONFIG as any).NETWORK = network));
+
+      it("requires a Beta Pass", () => {
+        const state = { ...GAME_STATE, coins: 100, inventory: {} };
+
+        expect(() => craftCollectible({ state, action })).toThrow(
+          "Community Garden is not available",
+        );
+      });
+
+      it("can be bought with a Beta Pass", () => {
+        const state = {
+          ...GAME_STATE,
+          coins: 100,
+          inventory: { "Beta Pass": new Decimal(1) },
+        };
+
+        expect(craftCollectible({ state, action }).coins).toBe(0);
+      });
+    });
   });
 });

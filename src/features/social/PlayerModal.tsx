@@ -27,6 +27,8 @@ import { FollowerFeed } from "./components/FollowerFeed";
 import { FollowList } from "./components/FollowList";
 import type { Player } from "./types/types";
 import { usePlayerNavigation } from "./hooks/usePlayerNavigation";
+import { BuddyList } from "./components/BuddyList";
+import { useBuddies } from "./hooks/useBuddies";
 import { CheersGuide } from "./components/CheersGuide";
 
 interface Props {
@@ -42,6 +44,7 @@ type Tab =
   | "Activity"
   | "Followers"
   | "Following"
+  | "Buddies"
   | "Guide";
 
 export const mergeResponse = (current: Player, update: Player) => {
@@ -58,6 +61,7 @@ export const PlayerModal: React.FC<Props> = ({
   const { t } = useAppTranslation();
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const [tab, setTab] = useState<Tab>("Player");
+  const { hasAccess: hasBuddiesAccess } = useBuddies();
 
   const {
     currentPlayerId,
@@ -159,8 +163,15 @@ export const PlayerModal: React.FC<Props> = ({
     id: "Guide",
   };
 
+  const buddiesTab: PanelTabs<Tab> = {
+    icon: SUNNYSIDE.icons.heart,
+    name: t("buddies"),
+    id: "Buddies",
+  };
+
   const tabs: PanelTabs<Tab>[] = [
     playerTab,
+    ...(isSelf && hasBuddiesAccess ? [buddiesTab] : []),
     ...(isMobile && !isSelf ? [activityTab] : []),
     followersTab,
     followingTab,
@@ -288,6 +299,9 @@ export const PlayerModal: React.FC<Props> = ({
                   scrollContainerRef={scrollContainerRef}
                 />
               </InnerPanel>
+            )}
+            {tab === "Buddies" && (
+              <BuddyList navigateToPlayer={navigateToPlayer} />
             )}
             {tab === "Guide" && <CheersGuide />}
             <div className="flex items-center p-1 space-x-3 justify-end">

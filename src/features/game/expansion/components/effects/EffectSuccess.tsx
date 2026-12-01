@@ -47,6 +47,10 @@ export const EFFECT_SUCCESS_COMPONENTS: Partial<
   ),
   marketplaceBuyingBulkResourcesSuccess: <BulkPurchaseSuccess />,
   claimingAuctionRaffleSuccess: <SuccessSkip />,
+  // The plant appearing (or the buddy leaving the list) is the feedback
+  plantingGardenSuccess: <SuccessSkip />,
+  decliningBuddySuccess: <SuccessSkip />,
+  decliningBuddyVisitingSuccess: <SuccessSkip />,
 };
 
 function camelToDotCase(str: string): string {

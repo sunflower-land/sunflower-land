@@ -43,7 +43,8 @@ export type HeliosBlacksmithItem =
   | "Squirrel"
   | "Macaw"
   | "Butterfly"
-  | "Salt Sculpture";
+  | "Salt Sculpture"
+  | "Community Garden";
 
 export type TreasureCollectibleItem =
   | "Treasure Map"
@@ -355,6 +356,12 @@ export const HELIOS_BLACKSMITH_ITEMS: Record<
     ingredients: {
       "Refined Salt": new Decimal(30),
     },
+    inventoryLimit: 1,
+  },
+  "Community Garden": {
+    description: translate("description.communityGarden"),
+    coins: 100,
+    ingredients: {},
     inventoryLimit: 1,
   },
 };

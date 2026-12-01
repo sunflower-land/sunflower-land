@@ -31,6 +31,12 @@ export const ERRORS = {
   // AbortController reason so the failure is self-describing, see autosave.ts
   AUTOSAVE_TIMEOUT: "AUTOSAVE_TIMEOUT",
 
+  // Buddy errors
+  BUDDY_NOT_AVAILABLE: "BUDDY_NOT_AVAILABLE",
+  BUDDY_REQUEST_EXISTS: "BUDDY_REQUEST_EXISTS",
+  BUDDY_REQUEST_NOT_FOUND: "BUDDY_REQUEST_NOT_FOUND",
+  BUDDY_SLOTS_FULL: "BUDDY_SLOTS_FULL",
+
   // Trade errors
   TRADE_NOT_FOUND: "TRADE_NOT_FOUND",
 

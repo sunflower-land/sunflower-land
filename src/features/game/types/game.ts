@@ -1,4 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import type { Buddies } from "./buddies";
+import type { CommunityGarden } from "./communityGarden";
 import type { Decimal } from "decimal.js-light";
 
 import type {
@@ -2421,6 +2423,7 @@ export type SocialFarming = {
     farms: number[];
   };
   helpIncrease?: { boughtAt: number[] };
+  buddies?: Buddies;
   clutter?: {
     spawnedAt: number;
     locations: { [clutterId: string]: ClutterCoordinates };
@@ -2838,6 +2841,7 @@ export interface GameState {
 
   aoe: AOE;
   socialFarming: SocialFarming;
+  communityGarden?: CommunityGarden;
   pets?: Pets;
 
   saltFarm: SaltFarm;

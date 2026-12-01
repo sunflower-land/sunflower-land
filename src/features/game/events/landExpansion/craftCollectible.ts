@@ -24,6 +24,7 @@ import {
   type PetShopItemName,
 } from "features/game/types/petShop";
 import type { Coordinates } from "features/game/expansion/components/MapPlacement";
+import { hasFeatureAccess } from "lib/flags";
 import { mfTrack } from "lib/moonforgeAnalytics";
 
 type CraftableCollectibleItem =
@@ -91,6 +92,13 @@ export function craftCollectible({
 
     if (!item) {
       throw new Error("Item does not exist");
+    }
+
+    if (
+      action.name === "Community Garden" &&
+      !hasFeatureAccess(stateCopy, "BUDDIES")
+    ) {
+      throw new Error("Community Garden is not available");
     }
 
     if (item.disabled) {

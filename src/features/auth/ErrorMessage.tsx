@@ -25,6 +25,7 @@ import { LinkedWalletHasFarm } from "./components/LinkedWalletHasFarm";
 import { GoogleLoginDisabled } from "./components/GoogleLoginDisabled";
 import { TwitterShowcaseError } from "./components/TwitterShowcaseError";
 import { MarketplaceWithdrawCooldown } from "./components/MarketplaceWithdrawCooldown";
+import { BuddyError } from "./components/BuddyError";
 import { SocialLinkError } from "./components/SocialLinkError";
 
 interface Props {
@@ -83,6 +84,15 @@ export const ErrorMessage: React.FC<Props> = ({ errorCode }) => {
     errorCode === ERRORS.TWITTER_INVALID_URL
   ) {
     return <TwitterShowcaseError errorCode={errorCode} />;
+  }
+
+  if (
+    errorCode === ERRORS.BUDDY_NOT_AVAILABLE ||
+    errorCode === ERRORS.BUDDY_REQUEST_EXISTS ||
+    errorCode === ERRORS.BUDDY_REQUEST_NOT_FOUND ||
+    errorCode === ERRORS.BUDDY_SLOTS_FULL
+  ) {
+    return <BuddyError errorCode={errorCode} />;
   }
 
   if (errorCode === ERRORS.DISCORD_NOT_ON_SERVER) {

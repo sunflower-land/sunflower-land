@@ -27,6 +27,7 @@ import { capitalize } from "lib/utils/capitalize";
 import { isMobile } from "mobile-device-detect";
 import { Button } from "components/ui/Button";
 import { SUNNYSIDE } from "assets/sunnyside";
+import { AddBuddyButton } from "./AddBuddyButton";
 import { FollowerFeed } from "./FollowerFeed";
 import type { InventoryItemName, IslandType } from "features/game/types/game";
 import { getIslandName } from "features/game/types/game";
@@ -443,6 +444,7 @@ export const PlayerDetails: React.FC<Props> = ({
               </Button>
             </div>
           </div>
+          {!isSelf && <AddBuddyButton farmId={player.id} />}
           {!isSelf && (
             <div className="flex flex-col gap-1 p-1 mb-1 w-full">
               <div className="text-xs cursor-pointer">
