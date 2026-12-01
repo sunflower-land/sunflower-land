@@ -163,7 +163,7 @@ const FEATURE_FLAGS = {
   // The developer-options button that forces a captcha on your own farm
   TRIGGER_CAPTCHA: betaFeatureFlag,
   LEDGER: testnetLocalStorageFeatureFlag("ledger"),
-  WEATHER: testnetFeatureFlag,
+  WEATHER: usernameFeatureFlag,
 
   EASTER: () => false,
 
