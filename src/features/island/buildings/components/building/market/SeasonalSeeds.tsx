@@ -60,7 +60,7 @@ import { formatNumber, setPrecision } from "lib/utils/formatNumber";
 import { useVipAccess } from "lib/utils/hooks/useVipAccess";
 import { VIPAccess } from "features/game/components/VipAccess";
 import { ModalContext } from "features/game/components/modal/ModalProvider";
-import { isFirstSeedPurchase, needsFirstSeedPurchase } from "./lib/onboarding";
+import { isFirstSeedPurchase, showsFirstSeedHelpers } from "./lib/onboarding";
 import vipIcon from "assets/icons/vip.webp";
 
 import { Restock } from "./restock/Restock";
@@ -143,7 +143,7 @@ export const SeasonalSeeds: React.FC = () => {
 
   // Tutorial: point a new player at their first batch of Sunflower Seeds.
   const showBuyHelper =
-    selectedName === "Sunflower Seed" && needsFirstSeedPurchase(state);
+    selectedName === "Sunflower Seed" && showsFirstSeedHelpers(state);
   const [confirmBuyAllModal, showConfirmBuyAllModal] = useState(false);
   const [buyAllFailures, setBuyAllFailures] = useState<SeedName[]>([]);
 
@@ -256,6 +256,21 @@ export const SeasonalSeeds: React.FC = () => {
       );
     }
 
+    // The tutorial hand goes on "Buy 10", or on "Buy 1" when the player
+    // can't afford 10 (e.g. fewer than 10 free seeds left at 0 coins).
+    const helperOnBuyTen = bulkSeedBuyAmount > 10 && !lessFunds(10);
+    const buyHelperIcon = (
+      <img
+        className="absolute pointer-events-none z-30 animate-pulsate"
+        src={SUNNYSIDE.icons.click_icon}
+        style={{
+          width: `${PIXEL_SCALE * 18}px`,
+          right: `${PIXEL_SCALE * -4}px`,
+          top: `${PIXEL_SCALE * 2}px`,
+        }}
+      />
+    );
+
     // return buy buttons otherwise
     return (
       <>
@@ -265,28 +280,21 @@ export const SeasonalSeeds: React.FC = () => {
           </Label>
         )}
         <div className="flex space-x-1 sm:space-x-0 sm:space-y-1 sm:flex-col w-full">
-          <Button
-            disabled={lessFunds() || stock.lessThan(1)}
-            onClick={() => buy(1)}
-          >
-            {t("buy")} {"1"}
-          </Button>
+          <div className="relative w-full">
+            <Button
+              disabled={lessFunds() || stock.lessThan(1)}
+              onClick={() => buy(1)}
+            >
+              {t("buy")} {"1"}
+            </Button>
+            {showBuyHelper && !helperOnBuyTen && buyHelperIcon}
+          </div>
           {bulkSeedBuyAmount > 10 && (
             <div className="relative w-full">
               <Button disabled={lessFunds(10)} onClick={() => buy(10)}>
                 {t("buy")} {`10`}
               </Button>
-              {showBuyHelper && (
-                <img
-                  className="absolute pointer-events-none z-30 animate-pulsate"
-                  src={SUNNYSIDE.icons.click_icon}
-                  style={{
-                    width: `${PIXEL_SCALE * 18}px`,
-                    right: `${PIXEL_SCALE * -4}px`,
-                    top: `${PIXEL_SCALE * 2}px`,
-                  }}
-                />
-              )}
+              {showBuyHelper && helperOnBuyTen && buyHelperIcon}
             </div>
           )}
           {bulkSeedBuyAmount > 1 && bulkSeedBuyAmount <= 10 && (

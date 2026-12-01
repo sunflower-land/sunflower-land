@@ -5,7 +5,7 @@ import { BuildingImageWrapper } from "../BuildingImageWrapper";
 import type { BuildingProps } from "../Building";
 import { Modal } from "components/ui/Modal";
 import { ShopItems } from "./ShopItems";
-import { needsFirstSeedPurchase } from "./lib/onboarding";
+import { showsFirstSeedHelpers } from "./lib/onboarding";
 import { SUNNYSIDE } from "assets/sunnyside";
 import { Context } from "features/game/GameProvider";
 import { useActor, useSelector } from "@xstate/react";
@@ -86,7 +86,7 @@ export const Market: React.FC<BuildingProps> = ({ isBuilt, island }) => {
   const hasSoldBefore = hasSoldCropsBefore(
     gameState.context.state.farmActivity,
   );
-  const showBuyHelper = needsFirstSeedPurchase(gameState.context.state);
+  const showBuyHelper = showsFirstSeedHelpers(gameState.context.state);
 
   const { totalSeconds: cropShortageSecondsLeft } = useCountdown(
     gameState.context.state.createdAt + CROP_SHORTAGE_HOURS * 60 * 60 * 1000,
@@ -141,7 +141,7 @@ export const Market: React.FC<BuildingProps> = ({ isBuilt, island }) => {
           onClose={() => setIsOpen(false)}
           hasSoldBefore={hasSoldBefore}
           showBuyHelper={showBuyHelper}
-          showBuyTabHelper={needsFirstSeedPurchase(gameState.context.state)}
+          showBuyTabHelper={showBuyHelper}
         />
         {isCropShortage && (
           <Label

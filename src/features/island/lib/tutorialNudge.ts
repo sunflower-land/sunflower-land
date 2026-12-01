@@ -67,7 +67,8 @@ const afterGatheringWood = (
  *
  * Ordered by the tutorial's own sequence: claim axes, collect the free
  * Sunflower Seeds, plant the first plots, craft a scarecrow (the Blacksmith
- * asks as the last seed goes in), harvest the Sunflowers, deliver them, spend
+ * asks as the last seed goes in; skipped until after the delivery if the
+ * Sunflowers are harvested first), harvest the Sunflowers, deliver them, spend
  * the coins on the next expansion (chopping the Wood for both first), harvest
  * the Rhubarb and cook, with the (non-tutorial) water well hint last.
  *
@@ -80,6 +81,9 @@ export function getTutorialNudge(game: GameState): TutorialNudge | undefined {
   if (needsFirstAxes(game)) return "workbench-axes";
   if (needsFirstSeedPurchase(game)) return "market-seeds";
   if (isTutorialPlantPhase(game)) return "plant-plot";
+  // Ahead of the scarecrow: the Sunflowers ripen in a minute, so a player can
+  // harvest them all before crafting it, and Peggy's popup has already fired.
+  if (needsFirstDelivery(game)) return "travel-first-delivery";
 
   if (needsBasicScarecrow(game)) {
     // Players past the tutorial island keep the plain Workbench pointer.
@@ -94,7 +98,6 @@ export function getTutorialNudge(game: GameState): TutorialNudge | undefined {
   }
 
   if (isTutorialHarvestPhase(game)) return "harvest-plot";
-  if (needsFirstDelivery(game)) return "travel-first-delivery";
 
   if (needsPostDeliveryExpansion(game)) {
     const nextExpansion = (game.inventory["Basic Land"]?.toNumber() ?? 3) + 1;

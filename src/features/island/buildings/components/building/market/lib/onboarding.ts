@@ -7,6 +7,7 @@ import {
   holdsCropSeeds,
   TUTORIAL_PLOT_COUNT,
 } from "features/island/plots/lib/tutorialPlots";
+import { hasFulfilledFirstDelivery } from "features/island/delivery/lib/onboarding";
 
 /**
  * Shared onboarding predicates for Betty's market, kept in one place so the
@@ -62,3 +63,15 @@ export const needsFirstSeedPurchase = (game: GameState): boolean => {
 
   return Object.values(game.crops).every((plot) => !plot.crop);
 };
+
+/**
+ * Betty's in-shop helpers (the Buy tab and the Buy hand). They follow the
+ * tutorial's seed step, and also keep the old first-seeds cue for farms that
+ * were past their preloaded Sunflowers when the first plots started arriving
+ * empty: delivered (or sold a crop) and never bought a seed. Those farms keep
+ * their expansion pointer on the farm; only the shop helps them.
+ */
+export const showsFirstSeedHelpers = (game: GameState): boolean =>
+  needsFirstSeedPurchase(game) ||
+  (isFirstSeedPurchase(game) &&
+    (hasFulfilledFirstDelivery(game) || hasSoldAnyCrop(game)));

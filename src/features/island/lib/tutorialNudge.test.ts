@@ -2,6 +2,7 @@ import Decimal from "decimal.js-light";
 import { INITIAL_FARM } from "features/game/lib/constants";
 import type { GameState } from "features/game/types/game";
 import { getTutorialNudge } from "./tutorialNudge";
+import { showsFirstSeedHelpers } from "features/island/buildings/components/building/market/lib/onboarding";
 
 /**
  * The moment the tutorial island's ninth Sunflower is harvested: trees
@@ -125,6 +126,12 @@ describe("getTutorialNudge", () => {
     expect(getTutorialNudge(game)).toBe("harvest-plot");
   });
 
+  it("hands the pointer to the travel button if the Sunflowers are in before the scarecrow", () => {
+    expect(getTutorialNudge(firstPlots({ planted: 9, harvested: 9 }))).toBe(
+      "travel-first-delivery",
+    );
+  });
+
   it("sends the player back to Betty if they run out of seeds part-way", () => {
     expect(getTutorialNudge(firstPlots({ planted: 4, harvested: 4 }))).toBe(
       "market-seeds",
@@ -218,5 +225,26 @@ describe("getTutorialNudge", () => {
     };
 
     expect(getTutorialNudge(game)).toBe("harvest-plot");
+  });
+});
+
+describe("showsFirstSeedHelpers", () => {
+  it("shows Betty's seed helpers while the tutorial sends the player for seeds", () => {
+    expect(showsFirstSeedHelpers(firstPlots())).toBe(true);
+  });
+
+  it("keeps the helpers for a farm that delivered its preloaded Sunflowers without buying seeds", () => {
+    expect(showsFirstSeedHelpers(delivered())).toBe(true);
+  });
+
+  it("keeps that farm's pointer on the expansion rather than the Market", () => {
+    expect(getTutorialNudge(delivered())).not.toBe("market-seeds");
+  });
+
+  it("hides the helpers once seeds have been bought", () => {
+    const game = delivered();
+    game.farmActivity["Sunflower Seed Bought"] = 10;
+
+    expect(showsFirstSeedHelpers(game)).toBe(false);
   });
 });
