@@ -107,7 +107,7 @@ const getItemStatus = (
   return fresh ? "placed" : "used";
 };
 
-type ForecastState = {
+export type ForecastState = {
   events: ScheduledWeatherEvent[];
   overlays: ScheduledWeatherOverlay[];
   items: Record<WeatherItemName, ItemStatus>;
@@ -317,7 +317,6 @@ export const WeatherForecast: React.FC<Props> = ({ now }) => {
   const pickedIndex = days.findIndex((date) => date.startAt === pickedAt);
   const selected = pickedIndex === -1 ? todayIndex : pickedIndex;
   const day = days[selected];
-  const { event } = day;
   const today = days[todayIndex];
 
   return (
@@ -383,67 +382,100 @@ export const WeatherForecast: React.FC<Props> = ({ now }) => {
           </Label>
         </div>
 
-        {event && (
-          <>
-            <div className="flex flex-wrap items-center gap-1">
-              <Label type="vibrant">{t(`weather.events.${event.name}`)}</Label>
-              <EventTimeLabel event={event} now={now} />
-            </div>
-            <div className="flex items-center gap-2 ml-1">
-              <img
-                src={WEATHER_EVENT_ICONS[event.name]}
-                className="w-8 object-contain"
-              />
-              <div className="flex flex-col">
-                <span className="text-xs">
-                  {t(`weather.effects.${event.name}`)}
-                </span>
-                <span className="text-xxs">
-                  {t("weather.dateRange", {
-                    start: formatDay(event.startAt),
-                    end: formatDay(event.endAt - 1),
-                  })}
-                </span>
-              </div>
-            </div>
-            {event.endAt > now && (
-              <ProtectionRow
-                event={event}
-                now={now}
-                events={events}
-                items={items}
-                unprotected={unprotected}
-                guardianCovered={guardianCovered}
-                guardiansPlaced={guardiansPlaced}
-              />
-            )}
-          </>
-        )}
-
-        {day.overlays.map((overlay) => (
-          <React.Fragment key={overlay.name}>
-            <div className="flex flex-wrap items-center gap-1">
-              <Label type="vibrant">
-                {t(`calendar.events.${overlay.name}.title`)}
-              </Label>
-              <EventTimeLabel event={overlay} now={now} />
-            </div>
-            <div className="flex items-center gap-2 ml-1">
-              <img
-                src={OVERLAY_ICONS[overlay.name]}
-                className="w-8 object-contain"
-              />
-              <div className="flex flex-col">
-                <span className="text-xs">
-                  {t(`calendar.events.${overlay.name}.description`)}
-                </span>
-                <span className="text-xxs">{formatDay(overlay.startAt)}</span>
-              </div>
-            </div>
-          </React.Fragment>
-        ))}
+        <ForecastDayDetails
+          day={day}
+          now={now}
+          events={events}
+          items={items}
+          unprotected={unprotected}
+          guardianCovered={guardianCovered}
+          guardiansPlaced={guardiansPlaced}
+        />
       </InnerPanel>
     </OuterPanel>
+  );
+};
+
+/** The picked day's event, whether the farm is ready for it, and overlays. */
+export const ForecastDayDetails: React.FC<
+  Pick<
+    ForecastState,
+    "events" | "items" | "unprotected" | "guardianCovered" | "guardiansPlaced"
+  > & { day: ForecastDay; now: number }
+> = ({
+  day,
+  now,
+  events,
+  items,
+  unprotected,
+  guardianCovered,
+  guardiansPlaced,
+}) => {
+  const { t } = useAppTranslation();
+  const { event } = day;
+
+  return (
+    <>
+      {event && (
+        <>
+          <div className="flex flex-wrap items-center gap-1">
+            <Label type="vibrant">{t(`weather.events.${event.name}`)}</Label>
+            <EventTimeLabel event={event} now={now} />
+          </div>
+          <div className="flex items-center gap-2 ml-1">
+            <img
+              src={WEATHER_EVENT_ICONS[event.name]}
+              className="w-8 object-contain"
+            />
+            <div className="flex flex-col">
+              <span className="text-xs">
+                {t(`weather.effects.${event.name}`)}
+              </span>
+              <span className="text-xxs">
+                {t("weather.dateRange", {
+                  start: formatDay(event.startAt),
+                  end: formatDay(event.endAt - 1),
+                })}
+              </span>
+            </div>
+          </div>
+          {event.endAt > now && (
+            <ProtectionRow
+              event={event}
+              now={now}
+              events={events}
+              items={items}
+              unprotected={unprotected}
+              guardianCovered={guardianCovered}
+              guardiansPlaced={guardiansPlaced}
+            />
+          )}
+        </>
+      )}
+
+      {day.overlays.map((overlay) => (
+        <React.Fragment key={overlay.name}>
+          <div className="flex flex-wrap items-center gap-1">
+            <Label type="vibrant">
+              {t(`calendar.events.${overlay.name}.title`)}
+            </Label>
+            <EventTimeLabel event={overlay} now={now} />
+          </div>
+          <div className="flex items-center gap-2 ml-1">
+            <img
+              src={OVERLAY_ICONS[overlay.name]}
+              className="w-8 object-contain"
+            />
+            <div className="flex flex-col">
+              <span className="text-xs">
+                {t(`calendar.events.${overlay.name}.description`)}
+              </span>
+              <span className="text-xxs">{formatDay(overlay.startAt)}</span>
+            </div>
+          </div>
+        </React.Fragment>
+      ))}
+    </>
   );
 };
 

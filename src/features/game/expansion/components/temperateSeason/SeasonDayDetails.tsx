@@ -35,6 +35,8 @@ type Props = {
   event?: CalendarEventDetails;
   timestamp: number;
   onClose: () => void;
+  /** Shown instead of the calendar event: the day's weather forecast. */
+  forecast?: React.ReactNode;
 };
 
 // TODO: Finalise the information for the events
@@ -177,6 +179,7 @@ export const SeasonDayDetails: React.FC<Props> = ({
   season,
   timestamp,
   onClose,
+  forecast,
 }) => {
   const { t } = useTranslation();
   const [page, setPage] = useState(0);
@@ -226,12 +229,16 @@ export const SeasonDayDetails: React.FC<Props> = ({
         </Label>
         <div className="text-xs mb-1">{seasonDetails.description}</div>
       </div>
-      {event && (
-        <SeasonDaySpecialEvent
-          event={event}
-          timestamp={timestamp}
-          season={season}
-        />
+      {forecast ? (
+        <div className="flex flex-col gap-2 px-1 mb-2">{forecast}</div>
+      ) : (
+        event && (
+          <SeasonDaySpecialEvent
+            event={event}
+            timestamp={timestamp}
+            season={season}
+          />
+        )
       )}
       <div className="flex mt-1">
         <Button onClick={onClose}>{t("close")}</Button>

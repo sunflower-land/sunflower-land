@@ -21,7 +21,13 @@ import { SeasonDayDetails } from "./SeasonDayDetails";
 import { SUNNYSIDE } from "assets/sunnyside";
 import { DateCard } from "./DateCard";
 import { getCalendarDays, type LocalCalendarDetails } from "./GameCalendar";
-import { ForecastDayCard, getForecastDays } from "./WeatherForecast";
+import {
+  ForecastDayCard,
+  ForecastDayDetails,
+  getForecastDays,
+  useForecastState,
+} from "./WeatherForecast";
+import { PRE_ACTION_TICK_MS } from "features/game/lib/timerDisplay";
 import { hasFeatureAccess } from "lib/flags";
 import { useNow } from "lib/utils/hooks/useNow";
 import { populateSeason } from "features/game/lib/season";
@@ -29,7 +35,6 @@ import { populateSeason } from "features/game/lib/season";
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 const _calendar = (state: MachineState) => state.context.state.calendar;
-const _weather = (state: MachineState) => state.context.state.weather;
 const _weatherOn = (state: MachineState) =>
   hasFeatureAccess(state.context.state, "WEATHER");
 
@@ -38,23 +43,21 @@ const ForecastWeek = () => {
   const { gameService } = useContext(Context);
 
   const season = useSelector(gameService, _season);
-  const calendar = useSelector(gameService, _calendar);
-  const weather = useSelector(gameService, _weather);
-  const now = useNow();
+  const now = useNow({ live: true, intervalMs: PRE_ACTION_TICK_MS });
+  const forecast = useForecastState(now);
 
   const [selectedAt, setSelectedAt] = useState<number>();
 
   const monday = populateSeason(now).startedAt;
   const days = getForecastDays({
-    events: weather?.forecast ?? [],
-    overlays: weather?.overlays ?? [],
+    events: forecast.events,
+    overlays: forecast.overlays,
     from: monday,
     count: 7,
   });
-  const selectedDate =
-    selectedAt === undefined
-      ? undefined
-      : new Date(selectedAt).toISOString().slice(0, 10);
+  const selectedDay = days.find((day) => day.startAt === selectedAt);
+  const hasForecast =
+    !!selectedDay && (!!selectedDay.event || selectedDay.overlays.length > 0);
 
   return (
     <div>
@@ -65,9 +68,13 @@ const ForecastWeek = () => {
       >
         <SeasonDayDetails
           season={season.season}
-          event={calendar.dates.find((date) => date.date === selectedDate)}
           timestamp={selectedAt ?? 0}
           onClose={() => setSelectedAt(undefined)}
+          forecast={
+            hasForecast && (
+              <ForecastDayDetails {...forecast} day={selectedDay} now={now} />
+            )
+          }
         />
       </ModalOverlay>
 
