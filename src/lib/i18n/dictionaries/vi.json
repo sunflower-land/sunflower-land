@@ -4104,7 +4104,6 @@
   "cave.merchant.backSoon": "Sắp quay lại",
   "cave.merchant.returns": "{{date}} · ở lại {{time}}",
   "cave.merchant.generous": "Lần ghé hào phóng",
-  "cave.merchant.curiosity": "Đồ lạ",
   "cave.merchant.for": "giá {{cost}}",
   "cave.merchant.needMore": "Cần thêm {{amount}} {{item}}",
   "cave.tutorial.startBatch.one": "Suỵt... thợ đào mới đây! Ta là Gloomwick.",

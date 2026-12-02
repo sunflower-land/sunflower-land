@@ -8671,7 +8671,6 @@
   "cave.merchant.backSoon": "Gleich zurück",
   "cave.merchant.returns": "{{date}} · bleibt {{time}}",
   "cave.merchant.generous": "Großzügiger Besuch",
-  "cave.merchant.curiosity": "Kuriosität",
   "cave.merchant.for": "für {{cost}}",
   "cave.merchant.needMore": "Noch {{amount}} {{item}} nötig",
   "description.greenBeetle": "Ein gewöhnlicher Käfer. Verfüttere ihn an ein beliebiges Tier für {{xp}} XP.",

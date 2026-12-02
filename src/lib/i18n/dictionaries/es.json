@@ -8671,7 +8671,6 @@
   "cave.merchant.backSoon": "Vuelve en cualquier momento",
   "cave.merchant.returns": "{{date}} · se queda {{time}}",
   "cave.merchant.generous": "Visita generosa",
-  "cave.merchant.curiosity": "Curiosidad",
   "cave.merchant.for": "por {{cost}}",
   "cave.merchant.needMore": "Necesitas {{amount}} más de {{item}}",
   "description.greenBeetle": "Un escarabajo común. Dáselo a cualquier animal para obtener {{xp}} XP.",

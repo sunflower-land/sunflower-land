@@ -8671,7 +8671,6 @@
   "cave.merchant.backSoon": "随时可能回来",
   "cave.merchant.returns": "{{date}} · 停留 {{time}}",
   "cave.merchant.generous": "慷慨来访",
-  "cave.merchant.curiosity": "稀罕玩意",
   "cave.merchant.for": "需 {{cost}}",
   "cave.merchant.needMore": "还需要 {{amount}} 个 {{item}}",
   "description.greenBeetle": "一种常见的甲虫。喂给任意动物可获得 {{xp}} 经验值。",

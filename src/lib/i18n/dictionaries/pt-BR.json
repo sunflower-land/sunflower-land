@@ -8671,7 +8671,6 @@
   "cave.merchant.backSoon": "Volta a qualquer momento",
   "cave.merchant.returns": "{{date}} · fica {{time}}",
   "cave.merchant.generous": "Visita generosa",
-  "cave.merchant.curiosity": "Curiosidade",
   "cave.merchant.for": "por {{cost}}",
   "cave.merchant.needMore": "Faltam {{amount}} {{item}}",
   "description.greenBeetle": "Um besouro comum. Dê a qualquer animal para ganhar {{xp}} XP.",

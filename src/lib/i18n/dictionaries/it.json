@@ -8671,7 +8671,6 @@
   "cave.merchant.backSoon": "Torna a momenti",
   "cave.merchant.returns": "{{date}} · resta {{time}}",
   "cave.merchant.generous": "Visita generosa",
-  "cave.merchant.curiosity": "Curiosità",
   "cave.merchant.for": "per {{cost}}",
   "cave.merchant.needMore": "Servono altri {{amount}} {{item}}",
   "description.greenBeetle": "Uno scarabeo comune. Dallo a un animale qualsiasi per {{xp}} XP.",

@@ -8671,7 +8671,6 @@
   "cave.merchant.backSoon": "もうすぐ戻る",
   "cave.merchant.returns": "{{date}}・滞在{{time}}",
   "cave.merchant.generous": "大盤振る舞い",
-  "cave.merchant.curiosity": "珍品",
   "cave.merchant.for": "→ {{cost}}",
   "cave.merchant.needMore": "{{item}}があと{{amount}}個必要",
   "description.greenBeetle": "よくいる甲虫。どの動物に与えても{{xp}} XP獲得。",

@@ -8671,7 +8671,6 @@
   "cave.merchant.backSoon": "Her an dönebilir",
   "cave.merchant.returns": "{{date}} · {{time}} kalır",
   "cave.merchant.generous": "Cömert ziyaret",
-  "cave.merchant.curiosity": "Nadide",
   "cave.merchant.for": "{{cost}} karşılığında",
   "cave.merchant.needMore": "{{amount}} {{item}} daha gerekli",
   "description.greenBeetle": "Sıradan bir böcek. Herhangi bir hayvana yedir, {{xp}} XP kazansın.",

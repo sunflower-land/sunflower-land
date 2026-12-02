@@ -8671,7 +8671,6 @@
   "cave.merchant.backSoon": "Вернётся с минуты на минуту",
   "cave.merchant.returns": "{{date}} · пробудет {{time}}",
   "cave.merchant.generous": "Щедрый визит",
-  "cave.merchant.curiosity": "Диковинка",
   "cave.merchant.for": "за {{cost}}",
   "cave.merchant.needMore": "Нужно ещё {{item}}: {{amount}}",
   "description.greenBeetle": "Обычный жук. Скорми любому животному, чтобы получить {{xp}} XP.",
