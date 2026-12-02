@@ -7,6 +7,7 @@ import { MONUMENTS, REWARD_ITEMS } from "features/game/types/monuments";
 import { BANNERS } from "features/game/types/banners";
 import { BED_FARMHAND_COUNT } from "features/game/types/beds";
 import { WEATHER_SHOP_ITEM_COSTS } from "features/game/types/calendar";
+import { isWeatherItemName } from "features/game/types/weatherItems";
 import { DOLLS } from "features/game/lib/crafting";
 import { LETTER_TILES } from "features/game/types/decorations";
 import { PET_TYPES } from "features/game/types/pets";
@@ -94,8 +95,9 @@ export const getChestCategories = (
   );
   const banners = collectibleNames.filter((name) => name in BANNERS);
   const beds = collectibleNames.filter((name) => name in BED_FARMHAND_COUNT);
+  // Crafted weather items, plus the legacy calendar shop items.
   const weatherItems = collectibleNames.filter(
-    (name) => name in WEATHER_SHOP_ITEM_COSTS,
+    (name) => isWeatherItemName(name) || name in WEATHER_SHOP_ITEM_COSTS,
   );
   const flowers = getChestFlowers(collectibleNames).filter(
     (name) => !hasBoost(name, state),
@@ -133,6 +135,7 @@ export const getChestCategories = (
         !monumentsSet.has(name) &&
         !villageProjectsSet.has(name) &&
         !bedsSet.has(name) &&
+        !weatherItemsSet.has(name) &&
         !flowersSet.has(name) &&
         !letterTilesSet.has(name),
     );
@@ -148,6 +151,7 @@ export const getChestCategories = (
         !monumentsSet.has(name) &&
         !villageProjectsSet.has(name) &&
         !bedsSet.has(name) &&
+        !weatherItemsSet.has(name) &&
         !flowersSet.has(name) &&
         !temporaryBoostsSet.has(name) &&
         !letterTilesSet.has(name),
