@@ -400,7 +400,7 @@ describe("renewWeatherCollectible (weather items)", () => {
         inventory: {
           Wood: new Decimal(30),
           Feather: new Decimal(30),
-          "Green Beetle": new Decimal(4),
+          "Green Beetle": new Decimal(8),
           "Pest Smoker": new Decimal(1),
         },
         collectibles: { "Pest Smoker": [smoker] },

@@ -12,7 +12,7 @@ const GAME: GameState = {
     Wood: new Decimal(40),
     Feather: new Decimal(30),
     "Green Beetle": new Decimal(10),
-    "Pink Beetle": new Decimal(2),
+    "Pink Beetle": new Decimal(4),
     Honey: new Decimal(5),
     "Purple Lotus": new Decimal(1),
   },
