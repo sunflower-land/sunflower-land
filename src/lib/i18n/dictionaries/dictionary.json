@@ -4108,7 +4108,6 @@
   "cave.merchant.backSoon": "Back any moment",
   "cave.merchant.returns": "{{date}} · stays {{time}}",
   "cave.merchant.generous": "Generous visit",
-  "cave.merchant.curiosity": "Curiosity",
   "cave.merchant.for": "for {{cost}}",
   "cave.merchant.needMore": "Need {{amount}} more {{item}}",
   "cave.tutorial.startBatch.one": "Psst... a new digger! Name's Gloomwick.",
