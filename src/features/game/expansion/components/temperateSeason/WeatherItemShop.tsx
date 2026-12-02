@@ -3,10 +3,12 @@ import React, { useContext, useState } from "react";
 import { useSelector } from "@xstate/react";
 
 import { Button } from "components/ui/Button";
+import { Label } from "components/ui/Label";
 import { StackedPanelView } from "components/ui/StackedPanelView";
 import { Context } from "features/game/GameProvider";
 import type { MachineState } from "features/game/lib/gameMachine";
 import type { GameState, InventoryItemName } from "features/game/types/game";
+import { COLLECTIBLE_BUFF_LABELS } from "features/game/types/collectibleItemBuffs";
 import {
   ITEM_DETAILS,
   getTranslatedItemName,
@@ -56,6 +58,17 @@ export const WeatherItemShop: React.FC = () => {
       selected
       details={
         <>
+          {COLLECTIBLE_BUFF_LABELS[selected]?.(game).map((label) => (
+            <Label
+              key={label.shortDescription}
+              type={label.labelType}
+              className="text-xs ml-1"
+              icon={label.boostTypeIcon}
+              secondaryIcon={label.boostedItemIcon}
+            >
+              {label.shortDescription}
+            </Label>
+          ))}
           <p className="text-xs mx-1">{ITEM_DETAILS[selected].description}</p>
           <p className="text-xxs mx-1 mb-1">{t("weatherShop.onePerFarm")}</p>
         </>
