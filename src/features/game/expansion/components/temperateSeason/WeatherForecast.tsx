@@ -38,6 +38,11 @@ import {
 import { getCollectiblesAcrossLocations } from "features/game/lib/collectibleBuilt";
 import type { GameState, TemperateSeasonName } from "features/game/types/game";
 import { getKeys } from "lib/object";
+import type { BuffLabel } from "features/game/types";
+import {
+  getWeatherEventBoosts,
+  type WeatherEventBoosts,
+} from "./weatherEventBoostLabels";
 
 import calendarIcon from "assets/icons/calendar.webp";
 import tornado from "assets/icons/tornado.webp";
@@ -120,6 +125,8 @@ export type ForecastState = {
   guardianCovered: number[];
   /** The season Guardians placed now (Heavy Rains counts them while placed). */
   guardiansPlaced: SeasonGuardianName[];
+  /** What each event does to the farm, by the event's start. */
+  boosts: Record<number, WeatherEventBoosts>;
 };
 
 /** What the calendar needs from the game state at `now`. */
@@ -149,6 +156,18 @@ const getForecastState = (game: GameState, now: number): ForecastState => {
       getGuardianPlacedPeriods(game, guardian).some(
         (period) => period.from <= now && now < period.to,
       ),
+    ),
+    boosts: events.reduce(
+      (boosts, event) => ({
+        ...boosts,
+        [event.startAt]: getWeatherEventBoosts({
+          game,
+          event,
+          events,
+          now,
+        }),
+      }),
+      {} as Record<number, WeatherEventBoosts>,
     ),
   };
 };
@@ -299,6 +318,7 @@ export const WeatherForecast: React.FC<Props> = ({ now }) => {
     unprotected,
     guardianCovered,
     guardiansPlaced,
+    boosts,
   } = useForecastState(now);
 
   const monday = populateSeason(now).startedAt;
@@ -390,6 +410,7 @@ export const WeatherForecast: React.FC<Props> = ({ now }) => {
           unprotected={unprotected}
           guardianCovered={guardianCovered}
           guardiansPlaced={guardiansPlaced}
+          boosts={boosts}
         />
       </InnerPanel>
     </OuterPanel>
@@ -400,7 +421,12 @@ export const WeatherForecast: React.FC<Props> = ({ now }) => {
 export const ForecastDayDetails: React.FC<
   Pick<
     ForecastState,
-    "events" | "items" | "unprotected" | "guardianCovered" | "guardiansPlaced"
+    | "events"
+    | "items"
+    | "unprotected"
+    | "guardianCovered"
+    | "guardiansPlaced"
+    | "boosts"
   > & { day: ForecastDay; now: number }
 > = ({
   day,
@@ -410,6 +436,7 @@ export const ForecastDayDetails: React.FC<
   unprotected,
   guardianCovered,
   guardiansPlaced,
+  boosts,
 }) => {
   const { t } = useAppTranslation();
   const { event } = day;
@@ -439,6 +466,7 @@ export const ForecastDayDetails: React.FC<
               </span>
             </div>
           </div>
+          <BoostLabels labels={boosts[event.startAt]?.labels ?? []} />
           {event.endAt > now && (
             <ProtectionRow
               event={event}
@@ -448,6 +476,7 @@ export const ForecastDayDetails: React.FC<
               unprotected={unprotected}
               guardianCovered={guardianCovered}
               guardiansPlaced={guardiansPlaced}
+              boostGuardian={boosts[event.startAt]?.guardian}
             />
           )}
         </>
@@ -478,6 +507,18 @@ export const ForecastDayDetails: React.FC<
     </>
   );
 };
+
+/** What the event does to the farm, styled like an item's boost labels. */
+export const BoostLabels: React.FC<{ labels: BuffLabel[] }> = ({ labels }) =>
+  labels.length > 0 ? (
+    <div className="flex flex-wrap gap-1 ml-1">
+      {labels.map(({ shortDescription, labelType, boostTypeIcon }) => (
+        <Label key={shortDescription} type={labelType} icon={boostTypeIcon}>
+          {shortDescription}
+        </Label>
+      ))}
+    </div>
+  ) : null;
 
 export const EventTimeLabel: React.FC<{
   event: { startAt: number; endAt: number };
@@ -515,6 +556,8 @@ export const ProtectionRow: React.FC<{
   /** The starts of the threats the season's Guardian covers. */
   guardianCovered: number[];
   guardiansPlaced: SeasonGuardianName[];
+  /** The season's Guardian, when it raises a positive event's boost. */
+  boostGuardian?: SeasonGuardianName;
 }> = ({
   event,
   now,
@@ -523,16 +566,41 @@ export const ProtectionRow: React.FC<{
   unprotected,
   guardianCovered,
   guardiansPlaced,
+  boostGuardian,
 }) => {
   const { t } = useAppTranslation();
 
   const item = EVENT_ITEMS[event.name];
-  if (!item) return null;
+  const isActive = event.startAt <= now;
+
+  // The Guardian raising a positive event, shown like it is for threats. A
+  // windfall's Guardian counts if it was out at the start; the others count
+  // while it stays placed.
+  // A running windfall keeps its doubled bonus even if the Guardian has been
+  // picked up since, so its label names the bonus rather than the placement.
+  const boostGuardianRow = boostGuardian && (
+    <GuardianRow
+      guardian={boostGuardian}
+      label={
+        !item && isActive
+          ? t("weather.bonusDoubled")
+          : t("weather.itemPlaced", { item: boostGuardian })
+      }
+      hint={
+        item
+          ? t("weather.hint.guardianBoost", { guardian: boostGuardian })
+          : isActive
+            ? t("weather.hint.guardianDoubled", { guardian: boostGuardian })
+            : t("weather.hint.guardianDouble")
+      }
+    />
+  );
+
+  if (!item) return boostGuardianRow ?? null;
 
   const isThreat = WEATHER_EVENTS[event.name].kind === "threat";
   // Heavy Rains costs harvests without its item, like a threat.
   const hurtsWithoutItem = isThreat || event.name === "heavyRains";
-  const isActive = event.startAt <= now;
   const status = items[item];
   const guardian =
     guardianCovered.includes(event.startAt) && getSeasonGuardian(event.startAt);
@@ -663,13 +731,16 @@ export const ProtectionRow: React.FC<{
   }
 
   return (
-    <div className="flex items-center gap-2 ml-1">
-      <img src={ITEM_DETAILS[item].image} className="w-8 object-contain" />
-      <div className="flex flex-col items-start gap-1">
-        {label}
-        <span className="text-xxs">{hint}</span>
+    <>
+      {boostGuardianRow}
+      <div className="flex items-center gap-2 ml-1">
+        <img src={ITEM_DETAILS[item].image} className="w-8 object-contain" />
+        <div className="flex flex-col items-start gap-1">
+          {label}
+          <span className="text-xxs">{hint}</span>
+        </div>
       </div>
-    </div>
+    </>
   );
 };
 
