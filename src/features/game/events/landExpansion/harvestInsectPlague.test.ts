@@ -26,6 +26,8 @@ const placed = (fields: Partial<PlacedItem> = {}): PlacedItem => ({
 
 const farm = (collectibles: GameState["collectibles"] = {}): GameState => ({
   ...INITIAL_FARM,
+  // Weather skips the tutorial island.
+  island: { type: "spring" },
   bumpkin: TEST_BUMPKIN,
   collectibles,
   boostHistory: undefined,

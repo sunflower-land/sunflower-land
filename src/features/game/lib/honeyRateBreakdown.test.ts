@@ -40,6 +40,8 @@ const farm = (
   fields: Partial<GameState> = {},
 ): GameState => ({
   ...TEST_FARM,
+  // Threats start on the desert island; the tutorial island has no weather.
+  island: { type: "desert" },
   inventory: {
     ...TEST_FARM.inventory,
     "Queen Bee": new Decimal(1),

@@ -37,6 +37,8 @@ const farm = (
   skills: GameState["bumpkin"]["skills"] = {},
 ): GameState => ({
   ...INITIAL_FARM,
+  // Weather skips the tutorial island.
+  island: { type: "spring" },
   bumpkin: { ...TEST_BUMPKIN, skills },
   collectibles,
   boostHistory: undefined,

@@ -49,6 +49,8 @@ const placed = (fields: Partial<PlacedItem> = {}): PlacedItem => ({
 
 const farm = (fields: Partial<GameState> = {}): GameState => ({
   ...TEST_FARM,
+  // Weather skips the tutorial island.
+  island: { type: "spring" },
   season: { season: "winter", startedAt: 0 },
   inventory: {
     ...TEST_FARM.inventory,
@@ -182,6 +184,13 @@ describe("Great Freeze", () => {
     });
 
     expect(frozen(game, MID)).toEqual([]);
+  });
+
+  it("locks nothing on the tutorial island, even with a stored pick", () => {
+    const game = farm({ island: { type: "basic" } });
+
+    expect(frozen(game, MID)).toEqual([]);
+    expect(getGreatFreezeLock({ game, now: MID })).toBeUndefined();
   });
 
   it("locks nothing without a stored pick", () => {

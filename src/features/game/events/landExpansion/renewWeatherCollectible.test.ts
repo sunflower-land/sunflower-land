@@ -318,7 +318,12 @@ describe("renewWeatherCollectible (weather items)", () => {
     } = {},
   ) =>
     renewWeatherCollectible({
-      state: { ...state, weather: { forecast: FORECAST, overlays: [] } },
+      // Weather skips the tutorial island.
+      state: {
+        ...state,
+        island: { type: "spring" },
+        weather: { forecast: FORECAST, overlays: [] },
+      },
       action: {
         type: "weatherCollectible.renewed",
         name: extra.name ?? "Sandbag",

@@ -16,6 +16,8 @@ const t0 = 1_700_000_000_000;
 
 const baseFarm: GameState = {
   ...TEST_FARM,
+  // Weather skips the tutorial island.
+  island: { type: "spring" },
   inventory: {
     ...TEST_FARM.inventory,
     "Basic Land": new Decimal(1),
