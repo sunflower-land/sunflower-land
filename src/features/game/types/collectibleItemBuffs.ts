@@ -2681,6 +2681,7 @@ export const COLLECTIBLE_BUFF_LABELS: Partial<
     {
       shortDescription: translate("weather.item.guardianCropYield", {
         amount: HEAVY_RAINS_CROP_YIELD.itemBlessed,
+        event: translate("weather.events.heavyRains"),
       }),
       labelType: "success",
       boostTypeIcon: powerup,
@@ -2700,6 +2701,7 @@ export const COLLECTIBLE_BUFF_LABELS: Partial<
     {
       shortDescription: translate("weather.item.guardianCropGrowthSpeed", {
         speed: SUN_SHOWER_SPEED.both,
+        event: translate("weather.events.sunshower"),
       }),
       labelType: "info",
       boostTypeIcon: SUNNYSIDE.icons.stopwatch,
@@ -2708,8 +2710,12 @@ export const COLLECTIBLE_BUFF_LABELS: Partial<
   ],
   "Wildflower Lure": () => [
     {
+      // Totals during the event (Bee Migration's own bonus plus the Lure's),
+      // as the forecast's event label shows them.
       shortDescription: translate("weather.item.honeyRate", {
-        amount: BEE_MIGRATION_HONEY.lure,
+        amount: new Decimal(BEE_MIGRATION_HONEY.event)
+          .add(BEE_MIGRATION_HONEY.lure)
+          .toNumber(),
         event: translate("weather.events.beeMigration"),
       }),
       labelType: "success",
@@ -2718,7 +2724,10 @@ export const COLLECTIBLE_BUFF_LABELS: Partial<
     },
     {
       shortDescription: translate("weather.item.guardianHoneyRate", {
-        amount: BEE_MIGRATION_HONEY.lureBlessed,
+        amount: new Decimal(BEE_MIGRATION_HONEY.eventBlessed)
+          .add(BEE_MIGRATION_HONEY.lureBlessed)
+          .toNumber(),
+        event: translate("weather.events.beeMigration"),
       }),
       labelType: "success",
       boostTypeIcon: powerup,
