@@ -66,10 +66,10 @@ export const WeatherItemShop: React.FC = () => {
         count: game.inventory[item],
         selected: selected === item,
         onClick: () => setSelected(item),
-        status: owned(game, item).gte(1)
-          ? undefined
-          : canAffordItem(game, item)
-            ? "ready"
+        // No ✓: players read it as "owned". Owned items show their count.
+        status:
+          owned(game, item).gte(1) || canAffordItem(game, item)
+            ? undefined
             : "missing",
       }))}
       panels={[
