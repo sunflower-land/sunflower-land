@@ -49,6 +49,8 @@ const placed = (fields: Partial<PlacedItem> = {}): PlacedItem => ({
 
 const farm = (fields: Partial<GameState> = {}): GameState => ({
   ...TEST_FARM,
+  // Weather skips the tutorial island.
+  island: { type: "spring" },
   inventory: {
     ...TEST_FARM.inventory,
     Sandbag: new Decimal(1),
@@ -174,6 +176,12 @@ describe("getWeatherFloodWindows", () => {
     const state = move(lifted, "Sandbag", "placed", MID + HOUR);
 
     expect(during(state)).toEqual([{ from: MID, to: MID + HOUR, speed: 0.5 }]);
+  });
+
+  describe("on the tutorial island", () => {
+    it("has no Flood", () => {
+      expect(during(farm({ island: { type: "basic" } }))).toEqual([]);
+    });
   });
 
   describe("without the Weather flag", () => {
@@ -431,7 +439,8 @@ describe("land expansion during a Flood", () => {
       action: { type: "land.revealed" },
       state: {
         ...farm(),
-        inventory: { ...farm().inventory, "Basic Land": new Decimal(3) },
+        // The first spring expansion is the 5th.
+        inventory: { ...farm().inventory, "Basic Land": new Decimal(4) },
         expansionConstruction: { createdAt: 0, readyAt: 0 },
         trees: {
           t: { ...node, wood: { choppedAt: createdAt - HOUR } },

@@ -8,9 +8,12 @@ import type {
 
 type WeatherOverlays = readonly Readonly<ScheduledWeatherOverlay>[];
 
-/** The overlays an action is checked against: the ones the server sent. */
+/**
+ * The overlays an action is checked against: the ones the server sent. Farms
+ * on the tutorial island have none.
+ */
 export const getWeatherOverlays = (game: GameState): WeatherOverlays =>
-  game.weather?.overlays ?? [];
+  game.island.type === "basic" ? [] : (game.weather?.overlays ?? []);
 
 /**
  * Whether the Full Moon or Double Delivery is on at `now`. Overlays run beside

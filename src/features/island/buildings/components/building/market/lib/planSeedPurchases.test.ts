@@ -212,6 +212,8 @@ describe("planSeedPurchases", () => {
         ...GAME_STATE.stock,
         "Celestine Seed": new Decimal(5),
       },
+      // Weather skips the tutorial island.
+      island: { type: "spring" },
       weather: {
         forecast: [],
         overlays: [

@@ -101,6 +101,8 @@ const placed = (id: string, placedAt: number): PlacedItem => ({
 
 const farm = (fields: Partial<GameState> = {}): GameState => ({
   ...TEST_FARM,
+  // Weather skips the tutorial island.
+  island: { type: "spring" },
   inventory: {
     ...TEST_FARM.inventory,
     Balk: new Decimal(1),
@@ -263,6 +265,13 @@ describe("weatherTornado", () => {
         now: NEXT_TORNADO.startAt + HOUR,
       }),
     ).toEqual([]);
+  });
+
+  it("disables nothing on the tutorial island, even with a stored pick", () => {
+    const game = farm({ island: { type: "basic" } });
+
+    expect(getTornadoDisabledBuildings({ game, now: MID })).toEqual([]);
+    expect(isBuildingDisabled({ game, name: "Kitchen", now: MID })).toBe(false);
   });
 
   it("disables nothing without a stored pick", () => {

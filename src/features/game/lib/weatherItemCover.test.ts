@@ -6,6 +6,7 @@ import {
   getUnprotectedThreat,
   getWindfallBonus,
   getUsedUntil,
+  getWeatherEvents,
   getWeatherItemCover,
   isWeatherItemGreyed,
 } from "./weatherItemCover";
@@ -348,6 +349,42 @@ describe("weather item cover", () => {
         now: MID_FLOOD,
       }),
     ).toEqual(FLOOD);
+  });
+
+  describe("getWeatherEvents", () => {
+    // The spring week of 2026-12-14 opens with a three-day Flood.
+    const SCHEDULED_FLOOD: ScheduledWeatherEvent = {
+      name: "flood",
+      startAt: Date.UTC(2026, 11, 14),
+      endAt: Date.UTC(2026, 11, 17),
+    };
+    const now = SCHEDULED_FLOOD.startAt + 24 * HOUR;
+    // The client reads the forecast the server sends.
+    const onIsland = (type: "basic" | "spring") =>
+      farm({
+        island: { type },
+        weather: { forecast: [SCHEDULED_FLOOD], overlays: [] },
+      });
+
+    it("gives a farm on the tutorial island no weather", () => {
+      const game = onIsland("basic");
+      const events = getWeatherEvents(game);
+
+      expect(events).toEqual([]);
+      expect(
+        getUnprotectedThreat({ game, name: "flood", events, now }),
+      ).toBeUndefined();
+    });
+
+    it("gives a farm past the tutorial island the scheduled weather", () => {
+      const game = onIsland("spring");
+      const events = getWeatherEvents(game);
+
+      expect(events).toContainEqual(SCHEDULED_FLOOD);
+      expect(
+        getUnprotectedThreat({ game, name: "flood", events, now }),
+      ).toEqual(SCHEDULED_FLOOD);
+    });
   });
 
   describe("getUnprotectedThreat", () => {

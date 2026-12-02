@@ -27,6 +27,8 @@ const MID_DOUBLE_DELIVERY = DOUBLE_DELIVERY.startAt + 12 * HOUR;
 
 const farm: GameState = {
   ...INITIAL_FARM,
+  // Weather skips the tutorial island.
+  island: { type: "spring" },
   weather: { forecast: [], overlays: [FULL_MOON, DOUBLE_DELIVERY] },
 };
 

@@ -41,6 +41,8 @@ const placed = (fields: Partial<PlacedItem> = {}): PlacedItem => ({
 
 const farm = (fields: Partial<GameState> = {}): GameState => ({
   ...TEST_FARM,
+  // Weather skips the tutorial island.
+  island: { type: "spring" },
   inventory: {
     ...TEST_FARM.inventory,
     "Wildflower Lure": new Decimal(1),

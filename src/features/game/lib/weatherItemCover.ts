@@ -22,9 +22,12 @@ export type WeatherEvents = readonly Readonly<ScheduledWeatherEvent>[];
 
 type Game = GameState;
 
-/** The events reducers read: the forecast the server sent. */
+/**
+ * The events reducers read: the forecast the server sent. Farms on the
+ * tutorial island have no weather.
+ */
 export const getWeatherEvents = (game: Game): WeatherEvents =>
-  game.weather?.forecast ?? [];
+  game.island.type === "basic" ? [] : (game.weather?.forecast ?? []);
 
 /**
  * How far back the client's forecast always reaches from any action: it

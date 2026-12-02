@@ -36,6 +36,8 @@ const place = (id: string, x: number) => [
 /** Everything windowed placed at once, so every resolver finds something. */
 const BOOSTED: GameState = {
   ...TEST_FARM,
+  // Weather skips the tutorial island.
+  island: { type: "spring" },
   collectibles: {
     ...TEST_FARM.collectibles,
     "Sparrow Shrine": place("1", 0),
@@ -537,6 +539,8 @@ describe("Sun Shower attribution", () => {
     // begins an hour later and cuts the record off there.
     const game: GameState = {
       ...TEST_FARM,
+      // Weather skips the tutorial island.
+      island: { type: "spring" },
       boostHistory: {
         Sunshower: [{ from: start - hour, to: start + 2 * hour }],
       },
