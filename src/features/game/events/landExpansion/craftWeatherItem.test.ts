@@ -14,7 +14,7 @@ const GAME: GameState = {
     "Green Beetle": new Decimal(10),
     "Pink Beetle": new Decimal(2),
     Honey: new Decimal(5),
-    "Red Pansy": new Decimal(1),
+    "Purple Lotus": new Decimal(1),
   },
 };
 
@@ -73,14 +73,14 @@ describe("craftWeatherItem", () => {
       action: {
         type: "weatherItem.crafted",
         item: "Wildflower Lure",
-        ingredient: "Red Pansy",
+        ingredient: "Purple Lotus",
       },
     });
 
     expect(state.inventory["Wildflower Lure"]).toEqual(new Decimal(1));
     expect(state.inventory.Honey).toEqual(new Decimal(0));
     expect(state.inventory["Green Beetle"]).toEqual(new Decimal(5));
-    expect(state.inventory["Red Pansy"]).toEqual(new Decimal(0));
+    expect(state.inventory["Purple Lotus"]).toEqual(new Decimal(0));
   });
 
   it("requires a choice for the Pest Smoker", () => {
@@ -162,7 +162,7 @@ describe("craftWeatherItem", () => {
         state: {
           ...GAME,
           collectibles: {
-            "Red Pansy": [
+            "Purple Lotus": [
               {
                 id: "1",
                 coordinates: { x: 0, y: 0 },
@@ -175,10 +175,10 @@ describe("craftWeatherItem", () => {
         action: {
           type: "weatherItem.crafted",
           item: "Wildflower Lure",
-          ingredient: "Red Pansy",
+          ingredient: "Purple Lotus",
         },
       }),
-    ).toThrow("Insufficient ingredient: Red Pansy");
+    ).toThrow("Insufficient ingredient: Purple Lotus");
   });
 
   describe("on mainnet", () => {

@@ -366,7 +366,7 @@ describe("honey during Bee Migration", () => {
         ...base.inventory,
         Honey: new Decimal(5),
         "Green Beetle": new Decimal(5),
-        "Red Pansy": new Decimal(1),
+        "Purple Lotus": new Decimal(1),
       },
       // Used up on an earlier Bee Migration: greyed, so it covers nothing.
       collectibles: LURE({ placedAt: 0, usedUntil: EARLIER_BEES.endAt }),
@@ -399,7 +399,7 @@ describe("honey during Bee Migration", () => {
         name: "Wildflower Lure",
         location: "farm",
         id: "1",
-        ingredient: "Red Pansy",
+        ingredient: "Purple Lotus",
       },
       createdAt: attachedAt + HOUR,
     });

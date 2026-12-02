@@ -42,19 +42,69 @@ describe("WEATHER_ITEM_RECIPES", () => {
 
   it("lets the Pest Smoker take any one kind of beetle", () => {
     expect(WEATHER_ITEM_RECIPES["Pest Smoker"].choice).toEqual({
-      "Green Beetle": 10,
+      "Green Beetle": 4,
       "Blue Beetle": 3,
       "Pink Beetle": 2,
       "Amber Beetle": 1,
     });
   });
 
-  it("lets the Wildflower Lure take one of any flower", () => {
-    const choice = WEATHER_ITEM_RECIPES["Wildflower Lure"].choice ?? {};
-
-    expect(choice["Red Pansy"]).toBe(1);
-    expect(choice["Prism Petal"]).toBe(1);
-    expect(choice["Green Beetle"]).toBeUndefined();
+  it("prices each flower the Wildflower Lure takes", () => {
+    expect(WEATHER_ITEM_RECIPES["Wildflower Lure"].choice).toEqual({
+      "Red Pansy": 14,
+      "Yellow Pansy": 14,
+      "Purple Pansy": 5,
+      "White Pansy": 5,
+      "Blue Pansy": 7,
+      "Red Cosmos": 2,
+      "Yellow Cosmos": 7,
+      "Purple Cosmos": 14,
+      "White Cosmos": 2,
+      "Blue Cosmos": 14,
+      "Prism Petal": 2,
+      "Red Balloon Flower": 7,
+      "Yellow Balloon Flower": 2,
+      "Purple Balloon Flower": 2,
+      "White Balloon Flower": 2,
+      "Blue Balloon Flower": 7,
+      "Red Daffodil": 5,
+      "Yellow Daffodil": 2,
+      "Purple Daffodil": 7,
+      "White Daffodil": 4,
+      "Blue Daffodil": 2,
+      "Celestial Frostbloom": 3,
+      "Red Carnation": 2,
+      "Yellow Carnation": 3,
+      "Purple Carnation": 3,
+      "White Carnation": 2,
+      "Blue Carnation": 2,
+      "Red Lotus": 3,
+      "Yellow Lotus": 2,
+      "Purple Lotus": 1,
+      "White Lotus": 3,
+      "Blue Lotus": 2,
+      "Primula Enigma": 1,
+      "Red Edelweiss": 5,
+      "Yellow Edelweiss": 5,
+      "Purple Edelweiss": 5,
+      "White Edelweiss": 2,
+      "Blue Edelweiss": 2,
+      "Red Gladiolus": 2,
+      "Yellow Gladiolus": 5,
+      "Purple Gladiolus": 5,
+      "White Gladiolus": 2,
+      "Blue Gladiolus": 5,
+      "Red Lavender": 5,
+      "Yellow Lavender": 2,
+      "Purple Lavender": 2,
+      "White Lavender": 5,
+      "Blue Lavender": 2,
+      "Red Clover": 2,
+      "Yellow Clover": 5,
+      "Purple Clover": 2,
+      "White Clover": 2,
+      "Blue Clover": 5,
+    });
   });
 
   it("has no choice on the other five items", () => {
@@ -101,7 +151,7 @@ describe("getWeatherItemIngredients", () => {
     expect(getWeatherItemIngredients("Wildflower Lure", "Red Pansy")).toEqual({
       Honey: 5,
       "Green Beetle": 5,
-      "Red Pansy": 1,
+      "Red Pansy": 14,
     });
   });
 

@@ -400,7 +400,7 @@ describe("renewWeatherCollectible (weather items)", () => {
         inventory: {
           Wood: new Decimal(30),
           Feather: new Decimal(30),
-          "Green Beetle": new Decimal(10),
+          "Green Beetle": new Decimal(4),
           "Pest Smoker": new Decimal(1),
         },
         collectibles: { "Pest Smoker": [smoker] },
@@ -441,11 +441,11 @@ describe("renewWeatherCollectible (weather items)", () => {
           inventory: {
             Honey: new Decimal(5),
             "Green Beetle": new Decimal(5),
-            "Red Pansy": new Decimal(1),
+            "Purple Lotus": new Decimal(1),
           },
           collectibles: {
             "Wildflower Lure": [lure],
-            "Red Pansy": [sandbag({ id: "f1" })],
+            "Purple Lotus": [sandbag({ id: "f1" })],
           },
         },
         action: {
@@ -453,11 +453,11 @@ describe("renewWeatherCollectible (weather items)", () => {
           name: "Wildflower Lure",
           location: "farm",
           id: "1",
-          ingredient: "Red Pansy",
+          ingredient: "Purple Lotus",
         },
         createdAt: AFTER_FLOOD,
       }),
-    ).toThrow("Insufficient ingredient: Red Pansy");
+    ).toThrow("Insufficient ingredient: Purple Lotus");
   });
 
   describe("without the Weather flag", () => {
