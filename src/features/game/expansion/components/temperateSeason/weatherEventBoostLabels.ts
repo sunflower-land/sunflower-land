@@ -2,10 +2,14 @@ import Decimal from "decimal.js-light";
 
 import type { BuffLabel } from "features/game/types";
 import type { BoostName, GameState } from "features/game/types/game";
-import type { ScheduledWeatherEvent } from "features/game/types/weather";
+import type {
+  ScheduledWeatherEvent,
+  WeatherEventName,
+} from "features/game/types/weather";
 import {
   getUnprotectedThreat,
   getWindfallBonus,
+  WINDFALL_BONUS,
   type WeatherEvents,
 } from "features/game/lib/weatherItemCover";
 import {
@@ -13,16 +17,21 @@ import {
   getGuardianPlacedPeriods,
   getSeasonGuardian,
   getWeatherSunShowerWindows,
+  SUN_SHOWER_SPEED,
 } from "features/game/lib/boostWindows";
 import {
   GUARDIAN_BOOST,
   type SeasonGuardianName,
 } from "features/game/lib/getActiveGuardian";
 import {
+  BEE_MIGRATION_HONEY,
   FLOOD_HONEY_FACTOR,
   getWeatherHoneyBonus,
 } from "features/game/lib/weatherHoney";
-import { getHeavyRainsCropYield } from "features/game/lib/weatherHeavyRains";
+import {
+  getHeavyRainsCropYield,
+  HEAVY_RAINS_CROP_YIELD,
+} from "features/game/lib/weatherHeavyRains";
 import { TORNADO_DISABLED_SHARE } from "features/game/lib/weatherTornado";
 import { GREAT_FREEZE_PLOT_SHARE } from "features/game/lib/weatherGreatFreeze";
 import { translate } from "lib/i18n/translate";
@@ -56,11 +65,19 @@ const loss = (shortDescription: string): BuffLabel => ({
   labelType: "danger",
 });
 
+/** For an event that leaves the farm as it is: covered, or cancelled out. */
+const NO_EFFECT = (): WeatherEventBoosts => ({
+  labels: [
+    { shortDescription: translate("weather.boost.none"), labelType: "default" },
+  ],
+});
+
 /**
  * What `event` does to the farm, as boost labels: while it runs, what applies
  * now; before it starts, what would apply at its start with what is on the
  * farm now (the effect helpers read placed items and Guardians that way).
- * Nothing once it has ended, or for a threat that is covered.
+ * "No effect" for a covered threat or a Heavy Rains the Guardian cancels out,
+ * and nothing once it has ended.
  */
 export const getWeatherEventBoosts = ({
   game,
@@ -79,7 +96,7 @@ export const getWeatherEventBoosts = ({
   const threat = (label: string): WeatherEventBoosts =>
     getUnprotectedThreat({ game, name: event.name, events, now: at })
       ? { labels: [loss(label)] }
-      : NONE;
+      : NO_EFFECT();
 
   switch (event.name) {
     case "flood":
@@ -98,7 +115,7 @@ export const getWeatherEventBoosts = ({
               ),
             ],
           }
-        : NONE;
+        : NO_EFFECT();
 
     case "tornado":
       return threat(
@@ -140,7 +157,7 @@ export const getWeatherEventBoosts = ({
           ],
         };
       }
-      return NONE;
+      return NO_EFFECT();
     }
 
     case "sunshower": {
@@ -223,4 +240,88 @@ export const getWeatherEventBoosts = ({
         : NONE;
     }
   }
+};
+
+/**
+ * What `name` gives the farm with or without its item and the season's
+ * Guardian, for the hints that say what placing one would change: Heavy
+ * Rains' crop yield, the Sun Shower's growth speed, Bee Migration's honey
+ * rate and a windfall's bonus (which has no item). Undefined for a threat,
+ * which an item or the Guardian just covers.
+ */
+export const getWeatherEventPayoff = ({
+  name,
+  item,
+  guardian,
+}: {
+  name: WeatherEventName;
+  item: boolean;
+  guardian: boolean;
+}): number | undefined => {
+  switch (name) {
+    case "heavyRains":
+      return item
+        ? guardian
+          ? HEAVY_RAINS_CROP_YIELD.itemBlessed
+          : HEAVY_RAINS_CROP_YIELD.item
+        : guardian
+          ? HEAVY_RAINS_CROP_YIELD.eventBlessed
+          : HEAVY_RAINS_CROP_YIELD.event;
+
+    case "sunshower":
+      return item && guardian
+        ? SUN_SHOWER_SPEED.both
+        : item || guardian
+          ? SUN_SHOWER_SPEED.boosted
+          : SUN_SHOWER_SPEED.base;
+
+    case "beeMigration": {
+      const amount = new Decimal(
+        guardian ? BEE_MIGRATION_HONEY.eventBlessed : BEE_MIGRATION_HONEY.event,
+      );
+      return item
+        ? amount
+            .add(
+              guardian
+                ? BEE_MIGRATION_HONEY.lureBlessed
+                : BEE_MIGRATION_HONEY.lure,
+            )
+            .toNumber()
+        : amount.toNumber();
+    }
+
+    case "bountifulHarvest":
+    case "fishFrenzy":
+      return guardian ? WINDFALL_BONUS[name] * 2 : WINDFALL_BONUS[name];
+
+    default:
+      return undefined;
+  }
+};
+
+/**
+ * What placing the item or the Guardian (`add`) adds on top of what's out, so
+ * a hint's number adds to the event's label: e.g. +0.1 Crop Yield for the
+ * Guardian during Heavy Rains with the Insulation out (+0.2 → +0.3).
+ */
+export const getWeatherEventGain = ({
+  name,
+  item,
+  guardian,
+  add,
+}: {
+  name: WeatherEventName;
+  item: boolean;
+  guardian: boolean;
+  add: "item" | "guardian";
+}): number | undefined => {
+  const current = getWeatherEventPayoff({ name, item, guardian });
+  const next = getWeatherEventPayoff({
+    name,
+    item: item || add === "item",
+    guardian: guardian || add === "guardian",
+  });
+  if (current === undefined || next === undefined) return undefined;
+
+  return new Decimal(next).sub(current).toNumber();
 };

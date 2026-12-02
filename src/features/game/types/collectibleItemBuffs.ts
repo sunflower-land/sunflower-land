@@ -2679,9 +2679,11 @@ export const COLLECTIBLE_BUFF_LABELS: Partial<
       boostedItemIcon: SUNNYSIDE.icons.water,
     },
     {
-      shortDescription: translate("weather.item.guardianCropYield", {
-        amount: HEAVY_RAINS_CROP_YIELD.itemBlessed,
-        event: translate("weather.events.heavyRains"),
+      // What the Guardian adds on top of the line above.
+      shortDescription: translate("weather.item.guardianExtraCropYield", {
+        amount: new Decimal(HEAVY_RAINS_CROP_YIELD.itemBlessed)
+          .sub(HEAVY_RAINS_CROP_YIELD.item)
+          .toNumber(),
       }),
       labelType: "success",
       boostTypeIcon: powerup,
@@ -2699,9 +2701,11 @@ export const COLLECTIBLE_BUFF_LABELS: Partial<
       boostedItemIcon: sunshowerIcon,
     },
     {
-      shortDescription: translate("weather.item.guardianCropGrowthSpeed", {
-        speed: SUN_SHOWER_SPEED.both,
-        event: translate("weather.events.sunshower"),
+      // What the Guardian adds on top of the line above.
+      shortDescription: translate("weather.item.guardianExtraCropGrowthSpeed", {
+        speed: new Decimal(SUN_SHOWER_SPEED.both)
+          .sub(SUN_SHOWER_SPEED.boosted)
+          .toNumber(),
       }),
       labelType: "info",
       boostTypeIcon: SUNNYSIDE.icons.stopwatch,
@@ -2723,11 +2727,13 @@ export const COLLECTIBLE_BUFF_LABELS: Partial<
       boostedItemIcon: bee,
     },
     {
-      shortDescription: translate("weather.item.guardianHoneyRate", {
+      // What the Guardian adds on top of the line above.
+      shortDescription: translate("weather.item.guardianExtraHoneyRate", {
         amount: new Decimal(BEE_MIGRATION_HONEY.eventBlessed)
           .add(BEE_MIGRATION_HONEY.lureBlessed)
+          .sub(BEE_MIGRATION_HONEY.event)
+          .sub(BEE_MIGRATION_HONEY.lure)
           .toNumber(),
-        event: translate("weather.events.beeMigration"),
       }),
       labelType: "success",
       boostTypeIcon: powerup,

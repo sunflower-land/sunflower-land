@@ -38,6 +38,7 @@ export const WeatherEventPopup: React.FC = () => {
     unprotected,
     guardianCovered,
     guardiansPlaced,
+    guardiansOwned,
     boosts,
   } = useForecastState(now);
 
@@ -91,6 +92,7 @@ export const WeatherEventPopup: React.FC = () => {
                   unprotected={unprotected}
                   guardianCovered={guardianCovered}
                   guardiansPlaced={guardiansPlaced}
+                  guardiansOwned={guardiansOwned}
                   boostGuardian={boosts[event.startAt]?.guardian}
                 />
               )}
