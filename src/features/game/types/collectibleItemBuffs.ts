@@ -22,6 +22,14 @@ import { BED_FARMHAND_COUNT } from "./beds";
 import { isCollectibleBuilt, EXPIRY_COOLDOWNS } from "../lib/collectibleBuilt";
 import { SKILL_RANKS, getSkillLevel } from "./bumpkinSkills";
 import { FRUITFUL_BLEND_YIELD } from "./fertilisers";
+import { HEAVY_RAINS_CROP_YIELD } from "../lib/weatherHeavyRains";
+import { SUN_SHOWER_SPEED } from "../lib/boostWindows";
+import { BEE_MIGRATION_HONEY } from "../lib/weatherHoney";
+import floodIcon from "assets/icons/flood.webp";
+import tornadoIcon from "assets/icons/tornado.webp";
+import locustIcon from "assets/icons/locust.webp";
+import greatFreezeIcon from "assets/icons/great-freeze.webp";
+import sunshowerIcon from "assets/icons/sunshower.webp";
 
 type FertiliserBuffLabelName =
   | "Sprout Mix"
@@ -2620,6 +2628,101 @@ export const COLLECTIBLE_BUFF_LABELS: Partial<
       labelType: "success",
       boostTypeIcon: powerup,
       boostedItemIcon: ITEM_DETAILS["Salt Lick"].image,
+    },
+  ],
+
+  // Weather items: each one covers a single weather event while placed.
+  Sandbag: () => [
+    {
+      shortDescription: translate("weather.item.protects", {
+        event: translate("weather.events.flood"),
+      }),
+      labelType: "success",
+      boostTypeIcon: floodIcon,
+    },
+  ],
+  Balk: () => [
+    {
+      shortDescription: translate("weather.item.protects", {
+        event: translate("weather.events.tornado"),
+      }),
+      labelType: "success",
+      boostTypeIcon: tornadoIcon,
+    },
+  ],
+  "Pest Smoker": () => [
+    {
+      shortDescription: translate("weather.item.protects", {
+        event: translate("weather.events.insectPlague"),
+      }),
+      labelType: "success",
+      boostTypeIcon: locustIcon,
+    },
+  ],
+  "Thaw Stone": () => [
+    {
+      shortDescription: translate("weather.item.protects", {
+        event: translate("weather.events.greatFreeze"),
+      }),
+      labelType: "success",
+      boostTypeIcon: greatFreezeIcon,
+    },
+  ],
+  "Merino Wool Insulation": () => [
+    {
+      shortDescription: translate("weather.item.cropYield", {
+        amount: HEAVY_RAINS_CROP_YIELD.item,
+        event: translate("weather.events.heavyRains"),
+      }),
+      labelType: "success",
+      boostTypeIcon: powerup,
+      boostedItemIcon: SUNNYSIDE.icons.water,
+    },
+    {
+      shortDescription: translate("weather.item.guardianCropYield", {
+        amount: HEAVY_RAINS_CROP_YIELD.itemBlessed,
+      }),
+      labelType: "success",
+      boostTypeIcon: powerup,
+      boostedItemIcon: SUNNYSIDE.icons.water,
+    },
+  ],
+  "Shade Cloth": () => [
+    {
+      shortDescription: translate("weather.item.cropGrowthSpeed", {
+        speed: SUN_SHOWER_SPEED.boosted,
+        event: translate("weather.events.sunshower"),
+      }),
+      labelType: "info",
+      boostTypeIcon: SUNNYSIDE.icons.stopwatch,
+      boostedItemIcon: sunshowerIcon,
+    },
+    {
+      shortDescription: translate("weather.item.guardianCropGrowthSpeed", {
+        speed: SUN_SHOWER_SPEED.both,
+      }),
+      labelType: "info",
+      boostTypeIcon: SUNNYSIDE.icons.stopwatch,
+      boostedItemIcon: sunshowerIcon,
+    },
+  ],
+  "Wildflower Lure": () => [
+    {
+      shortDescription: translate("weather.item.honeyRate", {
+        amount: BEE_MIGRATION_HONEY.lure,
+        event: translate("weather.events.beeMigration"),
+      }),
+      labelType: "success",
+      boostTypeIcon: powerup,
+      boostedItemIcon: bee,
+    },
+    {
+      shortDescription: translate("weather.item.guardianHoneyRate", {
+        amount: BEE_MIGRATION_HONEY.lureBlessed,
+      }),
+      labelType: "success",
+      boostTypeIcon: powerup,
+      boostedItemIcon: bee,
     },
   ],
 
