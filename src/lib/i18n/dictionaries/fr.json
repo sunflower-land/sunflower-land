@@ -9053,5 +9053,20 @@
   "betty.market-intro.freeSeeds": "Tes premières parcelles sont prêtes ! Visite mon marché et je t’offrirai tes premières graines de tournesol.",
   "fishermanModal.bonusFishChance": "Vite, chaque prise a {{chance}}% de chance de rapporter un poisson de plus !",
   "skill.frenziedFish.chance.ranked": "Pendant la frénésie de poissons, {{chance}}% de chance d'obtenir +1 poisson",
-  "weather.guide.fishFrenzyChance": "{{chance}}% de chance d'obtenir +1 poisson"
+  "weather.guide.fishFrenzyChance": "{{chance}}% de chance d'obtenir +1 poisson",
+  "weather.bonusDoubled": "Bonus doublé",
+  "weather.hint.guardianBoost": "Votre {{guardian}} augmente le bonus tant qu'il reste en place.",
+  "weather.hint.guardianDoubled": "Votre {{guardian}} était en place au début, le bonus est donc doublé.",
+  "weather.hint.guardianDouble": "Garde-le en place jusqu'au début de l'événement pour doubler le bonus.",
+  "weather.boost.resourceSpeed": "Vitesse de régénération des ressources x{{speed}}",
+  "weather.boost.honeySpeed": "Vitesse de production de miel x{{speed}}",
+  "weather.boost.buildingsDisabled": "{{percent}} % des bâtiments de production désactivés",
+  "weather.boost.cropYieldMultiplier": "Rendement des cultures x{{multiplier}}",
+  "weather.boost.plotsFrozen": "{{percent}} % des parcelles de culture gelées",
+  "weather.boost.cropYield": "+{{amount}} de rendement des cultures",
+  "weather.boost.cropYieldLoss": "-{{amount}} de rendement des cultures",
+  "weather.boost.fruitYield": "+{{amount}} de rendement des fruits",
+  "weather.boost.cropGrowthSpeed": "Vitesse de croissance des cultures x{{speed}}",
+  "weather.boost.honeyRate": "+{{amount}} à la vitesse de production de miel",
+  "weather.boost.fishChance": "{{chance}} % de chances d'obtenir +1 poisson"
 }

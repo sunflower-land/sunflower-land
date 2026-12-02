@@ -9053,5 +9053,20 @@
   "betty.market-intro.freeSeeds": "你的第一批田坑已经可以播种了！来我的市场吧，我会免费送你第一批向日葵种子。",
   "fishermanModal.bonusFishChance": "快点，每次捕获都有 {{chance}}% 几率多获得 1 条鱼！",
   "skill.frenziedFish.chance.ranked": "鱼潮狂欢期间，有 {{chance}}% 几率 +1 条鱼",
-  "weather.guide.fishFrenzyChance": "{{chance}}% 几率 +1 条鱼"
+  "weather.guide.fishFrenzyChance": "{{chance}}% 几率 +1 条鱼",
+  "weather.bonusDoubled": "加成翻倍",
+  "weather.hint.guardianBoost": "放置期间，你的{{guardian}}会提高加成。",
+  "weather.hint.guardianDoubled": "活动开始时，你的{{guardian}}已放置，因此加成翻倍。",
+  "weather.hint.guardianDouble": "保持放置至活动开始，即可让加成翻倍。",
+  "weather.boost.resourceSpeed": "{{speed}}x 资源恢复速度",
+  "weather.boost.honeySpeed": "{{speed}}x 蜂蜜生产速度",
+  "weather.boost.buildingsDisabled": "{{percent}}%的生产建筑停用",
+  "weather.boost.cropYieldMultiplier": "{{multiplier}}x 作物产量",
+  "weather.boost.plotsFrozen": "{{percent}}%的农田冻结",
+  "weather.boost.cropYield": "+{{amount}} 作物产量",
+  "weather.boost.cropYieldLoss": "-{{amount}} 作物产量",
+  "weather.boost.fruitYield": "+{{amount}} 水果产量",
+  "weather.boost.cropGrowthSpeed": "{{speed}}x 作物生长速度",
+  "weather.boost.honeyRate": "+{{amount}} 蜂蜜生产速度",
+  "weather.boost.fishChance": "{{chance}}%概率+1条鱼"
 }

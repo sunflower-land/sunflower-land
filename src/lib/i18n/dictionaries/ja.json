@@ -9053,5 +9053,20 @@
   "betty.market-intro.freeSeeds": "最初の畑はもう植えられるよ！私の市場に来てくれたら、最初のひまわりの種を無料であげるね。",
   "fishermanModal.bonusFishChance": "急いで！釣るたびに{{chance}}%の確率で魚がもう1匹！",
   "skill.frenziedFish.chance.ranked": "フィッシュフレンジー中、{{chance}}%の確率で魚 +1",
-  "weather.guide.fishFrenzyChance": "{{chance}}%の確率で魚 +1"
+  "weather.guide.fishFrenzyChance": "{{chance}}%の確率で魚 +1",
+  "weather.bonusDoubled": "ボーナス2倍",
+  "weather.hint.guardianBoost": "{{guardian}}を設置している間、ブーストが上がります。",
+  "weather.hint.guardianDoubled": "開始時に{{guardian}}が設置されていたので、ボーナスが2倍になります。",
+  "weather.hint.guardianDouble": "イベント開始まで設置したままにすると、ボーナスが2倍になります。",
+  "weather.boost.resourceSpeed": "{{speed}}x 資源回復速度",
+  "weather.boost.honeySpeed": "{{speed}}x ハチミツ生産速度",
+  "weather.boost.buildingsDisabled": "生産施設の{{percent}}%が無効",
+  "weather.boost.cropYieldMultiplier": "{{multiplier}}x 作物の収穫量",
+  "weather.boost.plotsFrozen": "畑の{{percent}}%が凍結",
+  "weather.boost.cropYield": "+{{amount}} 作物の収穫量",
+  "weather.boost.cropYieldLoss": "-{{amount}} 作物の収穫量",
+  "weather.boost.fruitYield": "+{{amount}} 果物の収穫量",
+  "weather.boost.cropGrowthSpeed": "{{speed}}x 作物の成長速度",
+  "weather.boost.honeyRate": "+{{amount}} ハチミツ生産速度",
+  "weather.boost.fishChance": "{{chance}}%の確率で魚+1"
 }

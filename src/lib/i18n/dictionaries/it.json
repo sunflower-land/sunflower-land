@@ -9053,5 +9053,20 @@
   "betty.market-intro.freeSeeds": "I tuoi primi appezzamenti sono pronti per la semina! Visita il mio mercato e ti darò gratis i tuoi primi Semi di girasole.",
   "fishermanModal.bonusFishChance": "Presto, ogni cattura ha il {{chance}}% di probabilità di ottenere un pesce in più!",
   "skill.frenziedFish.chance.ranked": "Durante la frenesia dei pesci, {{chance}}% di probabilità di +1 pesce",
-  "weather.guide.fishFrenzyChance": "{{chance}}% di probabilità di +1 pesce"
+  "weather.guide.fishFrenzyChance": "{{chance}}% di probabilità di +1 pesce",
+  "weather.bonusDoubled": "Bonus raddoppiato",
+  "weather.hint.guardianBoost": "{{guardian}} aumenta il bonus finché resta sulla tua terra.",
+  "weather.hint.guardianDoubled": "{{guardian}} era sulla tua terra all'inizio, quindi il bonus è raddoppiato.",
+  "weather.hint.guardianDouble": "Tienilo piazzato fino all'inizio dell'evento per raddoppiare il bonus.",
+  "weather.boost.resourceSpeed": "{{speed}}x velocità di recupero risorse",
+  "weather.boost.honeySpeed": "{{speed}}x velocità di produzione del miele",
+  "weather.boost.buildingsDisabled": "{{percent}}% di edifici di produzione disattivati",
+  "weather.boost.cropYieldMultiplier": "{{multiplier}}x resa delle colture",
+  "weather.boost.plotsFrozen": "{{percent}}% dei campi coltivabili congelati",
+  "weather.boost.cropYield": "+{{amount}} resa delle colture",
+  "weather.boost.cropYieldLoss": "-{{amount}} resa delle colture",
+  "weather.boost.fruitYield": "+{{amount}} resa della frutta",
+  "weather.boost.cropGrowthSpeed": "{{speed}}x velocità di crescita delle colture",
+  "weather.boost.honeyRate": "+{{amount}} velocità di produzione del miele",
+  "weather.boost.fishChance": "{{chance}}% di probabilità di ottenere +1 pesce"
 }

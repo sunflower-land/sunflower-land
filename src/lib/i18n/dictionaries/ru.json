@@ -9053,5 +9053,20 @@
   "betty.market-intro.freeSeeds": "Твои первые грядки готовы к посадке! Загляни на мой рынок, и я бесплатно дам тебе первые семена подсолнуха.",
   "fishermanModal.bonusFishChance": "Скорее! Каждый улов с шансом {{chance}}% принесёт ещё одну рыбу!",
   "skill.frenziedFish.chance.ranked": "Во время рыбного безумия: {{chance}}% шанс получить +1 рыбу",
-  "weather.guide.fishFrenzyChance": "{{chance}}% шанс получить +1 рыбу"
+  "weather.guide.fishFrenzyChance": "{{chance}}% шанс получить +1 рыбу",
+  "weather.bonusDoubled": "Бонус удвоен",
+  "weather.hint.guardianBoost": "Предмет «{{guardian}}» усиливает бонус, пока размещён.",
+  "weather.hint.guardianDoubled": "Предмет «{{guardian}}» был размещён к началу события, поэтому бонус удвоен.",
+  "weather.hint.guardianDouble": "Не убирайте его до начала события, чтобы удвоить бонус.",
+  "weather.boost.resourceSpeed": "{{speed}}x скорость восстановления ресурсов",
+  "weather.boost.honeySpeed": "{{speed}}x скорость производства мёда",
+  "weather.boost.buildingsDisabled": "{{percent}}% производственных зданий отключено",
+  "weather.boost.cropYieldMultiplier": "{{multiplier}}x урожай культур",
+  "weather.boost.plotsFrozen": "{{percent}}% грядок заморожено",
+  "weather.boost.cropYield": "+{{amount}} к урожаю культур",
+  "weather.boost.cropYieldLoss": "-{{amount}} к урожаю культур",
+  "weather.boost.fruitYield": "+{{amount}} к урожаю фруктов",
+  "weather.boost.cropGrowthSpeed": "{{speed}}x скорость роста культур",
+  "weather.boost.honeyRate": "+{{amount}} к скорости производства мёда",
+  "weather.boost.fishChance": "{{chance}}% шанс получить +1 рыбу"
 }

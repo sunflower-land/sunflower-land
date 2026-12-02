@@ -9053,5 +9053,20 @@
   "betty.market-intro.freeSeeds": "Seus primeiros canteiros estão prontos para o plantio! Visite meu mercado e eu darei suas primeiras Sementes de Girassol de graça.",
   "fishermanModal.bonusFishChance": "Rápido, cada pesca tem {{chance}}% de chance de render +1 peixe!",
   "skill.frenziedFish.chance.ranked": "No frenesi de peixes, {{chance}}% de chance de +1 peixe",
-  "weather.guide.fishFrenzyChance": "{{chance}}% de chance de +1 peixe"
+  "weather.guide.fishFrenzyChance": "{{chance}}% de chance de +1 peixe",
+  "weather.bonusDoubled": "Bônus dobrado",
+  "weather.hint.guardianBoost": "Com {{guardian}} no lugar, o bônus aumenta.",
+  "weather.hint.guardianDoubled": "{{guardian}} já estava na fazenda quando começou, então o bônus foi dobrado.",
+  "weather.hint.guardianDouble": "Mantenha-o no lugar até o evento começar para dobrar o bônus.",
+  "weather.boost.resourceSpeed": "{{speed}}x velocidade de recuperação de recursos",
+  "weather.boost.honeySpeed": "{{speed}}x velocidade de produção de mel",
+  "weather.boost.buildingsDisabled": "{{percent}}% dos edifícios de produção desativados",
+  "weather.boost.cropYieldMultiplier": "{{multiplier}}x rendimento das plantações",
+  "weather.boost.plotsFrozen": "{{percent}}% dos canteiros congelados",
+  "weather.boost.cropYield": "+{{amount}} de rendimento das plantações",
+  "weather.boost.cropYieldLoss": "-{{amount}} de rendimento das plantações",
+  "weather.boost.fruitYield": "+{{amount}} de rendimento de frutas",
+  "weather.boost.cropGrowthSpeed": "{{speed}}x velocidade de crescimento das plantações",
+  "weather.boost.honeyRate": "+{{amount}} de velocidade de produção de mel",
+  "weather.boost.fishChance": "{{chance}}% de chance de +1 peixe"
 }

@@ -9053,5 +9053,20 @@
   "betty.market-intro.freeSeeds": "Những ô đất đầu tiên của bạn đã sẵn sàng để trồng! Ghé chợ của tôi, tôi sẽ tặng bạn những hạt giống hoa hướng dương đầu tiên miễn phí.",
   "fishermanModal.bonusFishChance": "Nhanh lên, mỗi lần câu có {{chance}}% cơ hội được thêm 1 cá!",
   "skill.frenziedFish.chance.ranked": "Trong Cơn sốt cá, tỉ lệ {{chance}}% được thêm +1 cá",
-  "weather.guide.fishFrenzyChance": "Tỉ lệ {{chance}}% được thêm +1 cá"
+  "weather.guide.fishFrenzyChance": "Tỉ lệ {{chance}}% được thêm +1 cá",
+  "weather.bonusDoubled": "Lợi ích được nhân đôi",
+  "weather.hint.guardianBoost": "{{guardian}} tăng lợi ích khi được đặt trên đất.",
+  "weather.hint.guardianDoubled": "{{guardian}} đã được đặt khi sự kiện bắt đầu, nên lợi ích được nhân đôi.",
+  "weather.hint.guardianDouble": "Giữ nó trên đất đến khi sự kiện bắt đầu để nhân đôi lợi ích.",
+  "weather.boost.resourceSpeed": "{{speed}}x tốc độ phục hồi tài nguyên",
+  "weather.boost.honeySpeed": "{{speed}}x tốc độ sản xuất mật ong",
+  "weather.boost.buildingsDisabled": "{{percent}}% công trình sản xuất bị vô hiệu hóa",
+  "weather.boost.cropYieldMultiplier": "{{multiplier}}x sản lượng cây trồng",
+  "weather.boost.plotsFrozen": "{{percent}}% ô trồng cây bị đóng băng",
+  "weather.boost.cropYield": "+{{amount}} sản lượng cây trồng",
+  "weather.boost.cropYieldLoss": "-{{amount}} sản lượng cây trồng",
+  "weather.boost.fruitYield": "+{{amount}} sản lượng trái cây",
+  "weather.boost.cropGrowthSpeed": "{{speed}}x tốc độ phát triển cây trồng",
+  "weather.boost.honeyRate": "+{{amount}} tốc độ sản xuất mật ong",
+  "weather.boost.fishChance": "{{chance}}% cơ hội nhận +1 cá"
 }

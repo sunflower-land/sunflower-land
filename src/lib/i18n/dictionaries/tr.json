@@ -9053,5 +9053,20 @@
   "betty.market-intro.freeSeeds": "İlk tarlaların ekime hazır! Pazarımı ziyaret et, ilk Ayçiçeği tohumlarını sana bedava vereyim.",
   "fishermanModal.bonusFishChance": "Acele et, her avda %{{chance}} ihtimalle bir balık daha kazanırsın!",
   "skill.frenziedFish.chance.ranked": "Balık çılgınlığında %{{chance}} ihtimalle +1 balık",
-  "weather.guide.fishFrenzyChance": "%{{chance}} ihtimalle +1 balık"
+  "weather.guide.fishFrenzyChance": "%{{chance}} ihtimalle +1 balık",
+  "weather.bonusDoubled": "Bonus ikiye katlandı",
+  "weather.hint.guardianBoost": "{{guardian}}, yerleştirildiği sürece bonusu artırır.",
+  "weather.hint.guardianDoubled": "Etkinlik başladığında {{guardian}} arazindeydi, bu yüzden bonus ikiye katlandı.",
+  "weather.hint.guardianDouble": "Bonusu ikiye katlamak için etkinlik başlayana kadar yerinde tut.",
+  "weather.boost.resourceSpeed": "{{speed}}x kaynak yenilenme hızı",
+  "weather.boost.honeySpeed": "{{speed}}x bal üretim hızı",
+  "weather.boost.buildingsDisabled": "Üretim binalarının %{{percent}}'i devre dışı",
+  "weather.boost.cropYieldMultiplier": "{{multiplier}}x ekin verimi",
+  "weather.boost.plotsFrozen": "Ekin alanlarının %{{percent}}'i dondu",
+  "weather.boost.cropYield": "+{{amount}} ekin verimi",
+  "weather.boost.cropYieldLoss": "-{{amount}} ekin verimi",
+  "weather.boost.fruitYield": "+{{amount}} meyve verimi",
+  "weather.boost.cropGrowthSpeed": "{{speed}}x ekin büyüme hızı",
+  "weather.boost.honeyRate": "+{{amount}} bal üretim hızı",
+  "weather.boost.fishChance": "%{{chance}} ihtimalle +1 balık"
 }

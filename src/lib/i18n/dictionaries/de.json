@@ -9053,5 +9053,20 @@
   "betty.market-intro.freeSeeds": "Deine ersten Felder sind bereit zum Bepflanzen! Besuche meinen Markt und ich schenke dir deine ersten Sonnenblumensamen.",
   "fishermanModal.bonusFishChance": "Beeil dich, jeder Fang hat eine Chance von {{chance}}% auf einen zusätzlichen Fisch!",
   "skill.frenziedFish.chance.ranked": "Im Fischrausch {{chance}}% Chance auf +1 Fisch",
-  "weather.guide.fishFrenzyChance": "{{chance}}% Chance auf +1 Fisch"
+  "weather.guide.fishFrenzyChance": "{{chance}}% Chance auf +1 Fisch",
+  "weather.bonusDoubled": "Bonus verdoppelt",
+  "weather.hint.guardianBoost": "Solange {{guardian}} platziert bleibt, erhöht sich der Boost.",
+  "weather.hint.guardianDoubled": "{{guardian}} war beim Start platziert, daher ist der Bonus verdoppelt.",
+  "weather.hint.guardianDouble": "Lass es bis zum Eventstart platziert, um den Bonus zu verdoppeln.",
+  "weather.boost.resourceSpeed": "{{speed}}x Ressourcen-Regenerationstempo",
+  "weather.boost.honeySpeed": "{{speed}}x Honigproduktionstempo",
+  "weather.boost.buildingsDisabled": "{{percent}}% der Produktionsgebäude deaktiviert",
+  "weather.boost.cropYieldMultiplier": "{{multiplier}}x Ernteertrag",
+  "weather.boost.plotsFrozen": "{{percent}}% der Beete eingefroren",
+  "weather.boost.cropYield": "+{{amount}} Ernteertrag",
+  "weather.boost.cropYieldLoss": "-{{amount}} Ernteertrag",
+  "weather.boost.fruitYield": "+{{amount}} Obstertrag",
+  "weather.boost.cropGrowthSpeed": "{{speed}}x Pflanzenwachstumstempo",
+  "weather.boost.honeyRate": "+{{amount}} Honigproduktionstempo",
+  "weather.boost.fishChance": "{{chance}}% Chance auf +1 Fisch"
 }

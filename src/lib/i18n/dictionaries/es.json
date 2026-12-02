@@ -9053,5 +9053,20 @@
   "betty.market-intro.freeSeeds": "¡Tus primeras parcelas están listas para plantar! Visita mi mercado y te daré gratis tus primeras semillas de girasol.",
   "fishermanModal.bonusFishChance": "¡Date prisa, cada captura tiene un {{chance}}% de probabilidad de conseguir un pez más!",
   "skill.frenziedFish.chance.ranked": "Durante el frenesí de peces, {{chance}}% de probabilidad de +1 pez",
-  "weather.guide.fishFrenzyChance": "{{chance}}% de probabilidad de +1 pez"
+  "weather.guide.fishFrenzyChance": "{{chance}}% de probabilidad de +1 pez",
+  "weather.bonusDoubled": "Bonificación duplicada",
+  "weather.hint.guardianBoost": "Tu {{guardian}} aumenta la mejora mientras esté en tu terreno.",
+  "weather.hint.guardianDoubled": "Tu {{guardian}} ya estaba en tu terreno al comenzar, así que la bonificación se duplicó.",
+  "weather.hint.guardianDouble": "Déjalo en tu terreno hasta que empiece el evento para duplicar la bonificación.",
+  "weather.boost.resourceSpeed": "{{speed}}x velocidad de recuperación de recursos",
+  "weather.boost.honeySpeed": "{{speed}}x velocidad de producción de miel",
+  "weather.boost.buildingsDisabled": "{{percent}}% de edificios de producción desactivados",
+  "weather.boost.cropYieldMultiplier": "{{multiplier}}x producción de cultivos",
+  "weather.boost.plotsFrozen": "{{percent}}% de parcelas de cultivo congeladas",
+  "weather.boost.cropYield": "+{{amount}} producción de cultivos",
+  "weather.boost.cropYieldLoss": "-{{amount}} producción de cultivos",
+  "weather.boost.fruitYield": "+{{amount}} producción de fruta",
+  "weather.boost.cropGrowthSpeed": "{{speed}}x velocidad de crecimiento de cultivos",
+  "weather.boost.honeyRate": "+{{amount}} velocidad de producción de miel",
+  "weather.boost.fishChance": "{{chance}}% de probabilidad de +1 pescado"
 }
