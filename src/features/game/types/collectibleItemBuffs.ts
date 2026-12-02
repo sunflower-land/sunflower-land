@@ -2680,7 +2680,7 @@ export const COLLECTIBLE_BUFF_LABELS: Partial<
     },
     {
       // What the Guardian adds on top of the line above.
-      shortDescription: translate("weather.item.guardianCropYield", {
+      shortDescription: translate("weather.item.guardianExtraCropYield", {
         amount: new Decimal(HEAVY_RAINS_CROP_YIELD.itemBlessed)
           .sub(HEAVY_RAINS_CROP_YIELD.item)
           .toNumber(),
@@ -2702,7 +2702,7 @@ export const COLLECTIBLE_BUFF_LABELS: Partial<
     },
     {
       // What the Guardian adds on top of the line above.
-      shortDescription: translate("weather.item.guardianCropGrowthSpeed", {
+      shortDescription: translate("weather.item.guardianExtraCropGrowthSpeed", {
         speed: new Decimal(SUN_SHOWER_SPEED.both)
           .sub(SUN_SHOWER_SPEED.boosted)
           .toNumber(),
@@ -2728,7 +2728,7 @@ export const COLLECTIBLE_BUFF_LABELS: Partial<
     },
     {
       // What the Guardian adds on top of the line above.
-      shortDescription: translate("weather.item.guardianHoneyRate", {
+      shortDescription: translate("weather.item.guardianExtraHoneyRate", {
         amount: new Decimal(BEE_MIGRATION_HONEY.eventBlessed)
           .add(BEE_MIGRATION_HONEY.lureBlessed)
           .sub(BEE_MIGRATION_HONEY.event)

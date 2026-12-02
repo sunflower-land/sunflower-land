@@ -181,14 +181,17 @@ const getForecastState = (game: GameState, now: number): ForecastState => {
 };
 
 // The slices the forecast reads: the weather, where weather items and
-// Guardians can be placed, their placement history and the inventory (which
-// Guardians the player owns).
+// Guardians can be placed, their placement history and which season Guardians
+// the player owns (as a string, so other inventory changes don't rebuild it).
 const _weather = (state: MachineState) => state.context.state.weather;
 const _collectibles = (state: MachineState) => state.context.state.collectibles;
 const _home = (state: MachineState) => state.context.state.home;
 const _interior = (state: MachineState) => state.context.state.interior;
 const _boostHistory = (state: MachineState) => state.context.state.boostHistory;
-const _inventory = (state: MachineState) => state.context.state.inventory;
+const _ownedGuardians = (state: MachineState) =>
+  getKeys(GUARDIAN_BOOST)
+    .filter((guardian) => state.context.state.inventory[guardian]?.gte(1))
+    .join(",");
 
 const DAY_FORMAT = new Intl.DateTimeFormat(navigator.language, {
   weekday: "short",
@@ -222,12 +225,12 @@ export const useForecastState = (now: number): ForecastState => {
   const home = useSelector(gameService, _home);
   const interior = useSelector(gameService, _interior);
   const boostHistory = useSelector(gameService, _boostHistory);
-  const inventory = useSelector(gameService, _inventory);
+  const ownedGuardians = useSelector(gameService, _ownedGuardians);
 
   return useMemo(
     () => getForecastState(gameService.getSnapshot().context.state, now),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [weather, collectibles, home, interior, boostHistory, inventory, now],
+    [weather, collectibles, home, interior, boostHistory, ownedGuardians, now],
   );
 };
 
