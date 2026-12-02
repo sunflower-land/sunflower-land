@@ -2,6 +2,7 @@ import React, { useContext, useState } from "react";
 import { useSelector } from "@xstate/react";
 import classNames from "classnames";
 import { ConfirmationModal } from "components/ui/ConfirmationModal";
+import { Label } from "components/ui/Label";
 import { Modal } from "components/ui/Modal";
 import { ProgressBar } from "components/ui/ProgressBar";
 import { RequirementLabel } from "components/ui/RequirementsLabel";
@@ -161,7 +162,8 @@ export const CommunityGarden: React.FC<CollectibleProps> = ({
   const ownerId = useSelector(gameService, _farmId);
   const ownerName = useSelector(gameService, _username);
   const ownerHasAccess = useSelector(gameService, _ownerHasAccess);
-  const { hasAccess, garden, harvest } = useCommunityGarden();
+  const { hasAccess, garden, harvest, harvestFailed, dismissHarvestError } =
+    useCommunityGarden();
 
   const [dialog, setDialog] = useState<Dialog>();
   const now = useNow({ live: true });
@@ -304,6 +306,17 @@ export const CommunityGarden: React.FC<CollectibleProps> = ({
           discoveryModalManager.open("search");
         }}
       />
+
+      <Modal show={harvestFailed} onHide={dismissHarvestError}>
+        <CloseButtonPanel onClose={dismissHarvestError}>
+          <div className="flex flex-col gap-2 p-1">
+            <Label type="danger">{t("communityGarden.harvest.failed")}</Label>
+            <p className="text-sm">
+              {t("communityGarden.harvest.failed.description")}
+            </p>
+          </div>
+        </CloseButtonPanel>
+      </Modal>
 
       <Modal show={dialog?.type === "locked"} onHide={close}>
         <CloseButtonPanel title={t("buddies.lockedSlot")} onClose={close}>

@@ -59,7 +59,11 @@ export function useBuddies() {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<TranslationKeys>();
 
-  const { data, mutate } = useSWR(
+  const {
+    data,
+    error: loadError,
+    mutate,
+  } = useSWR(
     hasAccess && CONFIG.API_URL ? ["buddies", farmId, token] : null,
     ([, , token]) => getBuddies(token),
   );
@@ -94,5 +98,14 @@ export function useBuddies() {
     }
   };
 
-  return { hasAccess, buddies: data, post, pending, error };
+  return {
+    hasAccess,
+    buddies: data,
+    /** The buddies could not be loaded; `reload` tries again */
+    loadFailed: !!loadError && !data,
+    reload: () => mutate(),
+    post,
+    pending,
+    error,
+  };
 }

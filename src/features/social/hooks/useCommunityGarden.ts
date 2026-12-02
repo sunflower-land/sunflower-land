@@ -1,4 +1,4 @@
-import { useContext } from "react";
+import { useContext, useState } from "react";
 import { useSelector } from "@xstate/react";
 import useSWR from "swr";
 import { postEffect } from "features/game/actions/effect";
@@ -24,6 +24,7 @@ export function useCommunityGarden() {
   const { gameService } = useContext(Context);
   const ownerId = useSelector(gameService, _ownerId);
   const { hasAccess, farmId, token } = useBuddyAccess();
+  const [harvestFailed, setHarvestFailed] = useState(false);
 
   const { data, mutate } = useSWR(
     hasAccess && CONFIG.API_URL
@@ -73,6 +74,8 @@ export function useCommunityGarden() {
       },
     };
 
+    setHarvestFailed(false);
+
     mutate(
       async () => {
         const { data: updated } = await postEffect({
@@ -85,8 +88,18 @@ export function useCommunityGarden() {
         return updated as CommunityGardenData;
       },
       { optimisticData, rollbackOnError: true, revalidate: false },
-    ).catch(refresh);
+    ).catch(() => {
+      // The plant is back in the plot; say why and catch up with the server
+      setHarvestFailed(true);
+      refresh();
+    });
   };
 
-  return { hasAccess, garden: data, harvest };
+  return {
+    hasAccess,
+    garden: data,
+    harvest,
+    harvestFailed,
+    dismissHarvestError: () => setHarvestFailed(false),
+  };
 }

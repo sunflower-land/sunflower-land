@@ -21,7 +21,8 @@ const _visitorId = (state: MachineState) => state.context.visitorId;
 export const GardenTask: React.FC = () => {
   const { gameService } = useContext(Context);
   const { t } = useAppTranslation();
-  const now = useNow();
+  // Live, so a plot planted yesterday comes back after UTC midnight
+  const now = useNow({ live: true, intervalMs: 60_000 });
   const owner = useSelector(gameService, _state);
   const ownerId = useSelector(gameService, _ownerId);
   const planter = useSelector(gameService, _visitorState);

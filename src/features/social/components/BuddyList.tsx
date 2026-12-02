@@ -97,10 +97,19 @@ export const BuddyList: React.FC<{
 }> = ({ navigateToPlayer }) => {
   const { gameService } = useContext(Context);
   const { t } = useAppTranslation();
-  const { buddies, post, pending, error } = useBuddies();
+  const { buddies, loadFailed, reload, post, pending, error } = useBuddies();
   const now = useNow({ live: true, intervalMs: 60_000 });
   const isEligible = useSelector(gameService, _canHaveBuddies(now));
   const [removing, setRemoving] = useState<number>();
+
+  if (loadFailed) {
+    return (
+      <InnerPanel className="flex flex-col gap-2 p-1">
+        <Label type="danger">{t("buddies.error")}</Label>
+        <Button onClick={reload}>{t("reload")}</Button>
+      </InnerPanel>
+    );
+  }
 
   if (!buddies) {
     return (

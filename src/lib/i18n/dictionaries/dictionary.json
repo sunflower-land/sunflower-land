@@ -9099,6 +9099,8 @@
   "communityGarden.balance": "You planted {{given}} times for {{name}} this week. {{name}} planted {{received}} times for you.",
   "communityGarden.noBuddies": "You have no buddies yet. Add some so they can plant here.",
   "communityGarden.harvest": "Community Harvest",
+  "communityGarden.harvest.failed": "Harvest failed",
+  "communityGarden.harvest.failed.description": "The plant is still in the plot. Please try again in a moment.",
   "communityGarden.thanks": "Your bin is full, thanks to your community: {{names}}!",
   "visitorGuide.garden": "Plant in the Community Garden ({{count}})",
   "visitorGuide.garden.cost": "Each plant costs {{cost}} coins."
