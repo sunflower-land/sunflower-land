@@ -194,18 +194,25 @@ export const WeatherItem: React.FC<Props> = ({ name, id, location }) => {
             }}
           />
         </PopoverButton>
-        {isHovered && !showRenewModal && (
+        {isVisiting ? (
+          // Visitors can't renew, so a tap opens the details as usual.
           <PopoverPanel
-            static
             anchor={{ to: "left start" }}
             className="flex pointer-events-none"
           >
-            <WeatherItemDetails
-              name={name}
-              status={status}
-              canRenew={!isVisiting}
-            />
+            <WeatherItemDetails name={name} status={status} canRenew={false} />
           </PopoverPanel>
+        ) : (
+          isHovered &&
+          !showRenewModal && (
+            <PopoverPanel
+              static
+              anchor={{ to: "left start" }}
+              className="flex pointer-events-none"
+            >
+              <WeatherItemDetails name={name} status={status} canRenew />
+            </PopoverPanel>
+          )
         )}
       </Popover>
 
