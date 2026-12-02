@@ -2025,7 +2025,6 @@ export type CaveMerchantOffer = {
   reward: { item: InventoryItemName; amount: number };
   /** Claims per player per visit. */
   limit: number;
-  curiosity: boolean;
 };
 
 /**

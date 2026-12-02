@@ -38,7 +38,6 @@ const OFFERS: CaveMerchantOffer[] = [
   cost: { item: cost, amount: costAmount },
   reward: { item: reward, amount: rewardAmount },
   limit,
-  curiosity: false,
 })) as CaveMerchantOffer[];
 
 const OPENS_AT = Date.UTC(2026, 10, 2);
