@@ -45,13 +45,7 @@ describe("hasFeatureAccess", () => {
     expect(hasFeatureAccess({} as GameState, "JEST_TEST")).toBe(false);
   });
 
-  it("turns WEATHER on for a team username on mainnet", () => {
-    expect(
-      hasFeatureAccess({ ...TEST_FARM, username: "Elias" }, "WEATHER"),
-    ).toBe(true);
-  });
-
-  it("keeps WEATHER off for other players on mainnet, even with a Beta Pass", () => {
+  it("turns WEATHER on for a Beta Pass holder on mainnet", () => {
     expect(
       hasFeatureAccess(
         {
@@ -61,6 +55,12 @@ describe("hasFeatureAccess", () => {
         },
         "WEATHER",
       ),
+    ).toBe(true);
+  });
+
+  it("keeps WEATHER off on mainnet without a Beta Pass, even for a team username", () => {
+    expect(
+      hasFeatureAccess({ ...TEST_FARM, username: "Elias" }, "WEATHER"),
     ).toBe(false);
   });
 });
