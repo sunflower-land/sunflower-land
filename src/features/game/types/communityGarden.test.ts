@@ -1,5 +1,4 @@
 import { TEST_FARM } from "features/game/lib/constants";
-import Decimal from "decimal.js-light";
 import { CONFIG } from "lib/config";
 import {
   COMMUNITY_HARVEST_TIERS,
@@ -105,14 +104,14 @@ describe("getPlantError", () => {
     beforeEach(() => ((CONFIG as any).NETWORK = "mainnet"));
     afterEach(() => ((CONFIG as any).NETWORK = network));
 
-    const pass = { inventory: { "Beta Pass": new Decimal(1) } };
-    const noPass = { inventory: {} };
+    const team = { username: "adam" };
+    const player = { username: "farmer" };
 
     it.each([
-      [noPass, pass, "Community Garden is not available"],
-      [pass, noPass, "Community Garden is not available"],
-      [pass, pass, undefined],
-    ])("requires a Beta Pass on both farms", (mine, theirs, error) => {
+      [player, team, "Community Garden is not available"],
+      [team, player, "Community Garden is not available"],
+      [team, team, undefined],
+    ])("is for the team only, on both farms", (mine, theirs, error) => {
       expect(
         getPlantError({
           ...base,

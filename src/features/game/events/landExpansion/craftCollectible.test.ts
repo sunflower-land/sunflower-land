@@ -383,7 +383,7 @@ describe("craftCollectible", () => {
       beforeEach(() => ((CONFIG as any).NETWORK = "mainnet"));
       afterEach(() => ((CONFIG as any).NETWORK = network));
 
-      it("requires a Beta Pass", () => {
+      it("is for the team only", () => {
         const state = { ...GAME_STATE, coins: 100, inventory: {} };
 
         expect(() => craftCollectible({ state, action })).toThrow(
@@ -391,11 +391,12 @@ describe("craftCollectible", () => {
         );
       });
 
-      it("can be bought with a Beta Pass", () => {
+      it("can be bought by the team", () => {
         const state = {
           ...GAME_STATE,
           coins: 100,
-          inventory: { "Beta Pass": new Decimal(1) },
+          username: "adam",
+          inventory: {},
         };
 
         expect(craftCollectible({ state, action }).coins).toBe(0);

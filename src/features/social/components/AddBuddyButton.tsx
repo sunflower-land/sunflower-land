@@ -7,6 +7,7 @@ import type { MachineState } from "features/game/lib/gameMachine";
 import {
   BUDDY_REQUIRED_LEVEL,
   canHaveBuddies,
+  canSendBuddyRequest,
   getBuddySlot,
   getFreeBuddySlot,
   isBuddyRequestExpired,
@@ -59,6 +60,12 @@ export const AddBuddyButton: React.FC<{ farmId: number }> = ({ farmId }) => {
     reason = t("buddies.requirements", { level: BUDDY_REQUIRED_LEVEL.level });
   } else if (!hasFreeSlot) {
     reason = t("buddies.noSlots");
+  } else if (
+    !isReceived &&
+    !request &&
+    !canSendBuddyRequest({ slots, requests, now })
+  ) {
+    reason = t("buddies.tooManyRequests");
   }
 
   return (

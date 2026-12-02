@@ -55,6 +55,21 @@ export function isBuddySlotLocked({
   return (slots[slot]?.lockedUntil ?? 0) > now;
 }
 
+/** Slots that are neither taken nor locked. */
+export function getFreeBuddySlots({
+  slots,
+  now,
+}: {
+  slots: BuddySlots;
+  now: number;
+}): BuddySlot[] {
+  return BUDDY_SLOTS.filter(
+    (slot) =>
+      slots[slot]?.farmId === undefined &&
+      !isBuddySlotLocked({ slots, slot, now }),
+  );
+}
+
 /** The first slot that is neither taken nor locked. */
 export function getFreeBuddySlot({
   slots,
@@ -63,11 +78,28 @@ export function getFreeBuddySlot({
   slots: BuddySlots;
   now: number;
 }): BuddySlot | undefined {
-  return BUDDY_SLOTS.find(
-    (slot) =>
-      slots[slot]?.farmId === undefined &&
-      !isBuddySlotLocked({ slots, slot, now }),
+  return getFreeBuddySlots({ slots, now })[0];
+}
+
+/**
+ * Whether the player can send another request: pending requests they sent
+ * can't outnumber their free slots.
+ */
+export function canSendBuddyRequest({
+  slots,
+  requests,
+  now,
+}: {
+  slots: BuddySlots;
+  requests: BuddyRequest[];
+  now: number;
+}): boolean {
+  const sent = requests.filter(
+    (request) =>
+      request.direction === "sent" && !isBuddyRequestExpired(request, now),
   );
+
+  return sent.length < getFreeBuddySlots({ slots, now }).length;
 }
 
 export function isBuddyRequestExpired(

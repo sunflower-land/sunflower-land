@@ -15,6 +15,7 @@ import {
   BUDDY_REQUIRED_LEVEL,
   BUDDY_SLOTS,
   canHaveBuddies,
+  canSendBuddyRequest,
   getBuddySlot,
   getFreeBuddySlot,
   isBuddyRequestExpired,
@@ -359,6 +360,12 @@ const RequestBuddyModal: React.FC<{
     getFreeBuddySlot({ slots: buddies?.slots ?? {}, now }) === undefined
   ) {
     reason = t("buddies.noSlots");
+  } else if (
+    !isReceived &&
+    buddies &&
+    !canSendBuddyRequest({ ...buddies, now })
+  ) {
+    reason = t("buddies.tooManyRequests");
   }
 
   return (

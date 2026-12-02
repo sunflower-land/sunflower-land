@@ -28,6 +28,7 @@ const ERROR_MESSAGES: Record<string, TranslationKeys> = {
   BUDDY_REQUEST_EXISTS: "buddy.error.requestExists",
   BUDDY_REQUEST_NOT_FOUND: "buddy.error.requestNotFound",
   BUDDY_SLOTS_FULL: "buddy.error.slotsFull",
+  BUDDY_TOO_MANY_REQUESTS: "buddies.tooManyRequests",
 };
 
 export type BuddyEffect =

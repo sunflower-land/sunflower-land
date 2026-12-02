@@ -1,13 +1,13 @@
 import { TEST_FARM } from "features/game/lib/constants";
 import {
   canHaveBuddies,
+  canSendBuddyRequest,
   getBuddySlot,
   getFreeBuddySlot,
   isBuddyRequestExpired,
 } from "./buddies";
 import type { BuddySlots } from "./buddies";
 import type { GameState } from "./game";
-import Decimal from "decimal.js-light";
 import { CONFIG } from "lib/config";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -59,6 +59,43 @@ describe("isBuddyRequestExpired", () => {
   });
 });
 
+describe("canSendBuddyRequest", () => {
+  const sent = (createdAt = now) => ({
+    farmId: 9,
+    direction: "sent" as const,
+    createdAt,
+  });
+
+  it("allows as many sent requests as free slots", () => {
+    const slots: BuddySlots = {
+      0: { farmId: 1, since: 0 },
+      1: { lockedUntil: now + 1 },
+    };
+
+    // Slots 2 and 3 are free
+    expect(canSendBuddyRequest({ slots, requests: [sent()], now })).toBe(true);
+    expect(
+      canSendBuddyRequest({ slots, requests: [sent(), sent()], now }),
+    ).toBe(false);
+  });
+
+  it("ignores received and expired requests", () => {
+    const slots: BuddySlots = {
+      0: { farmId: 1, since: 0 },
+      1: { farmId: 2, since: 0 },
+      2: { farmId: 3, since: 0 },
+    };
+    const received = { ...sent(), direction: "received" as const };
+
+    expect(canSendBuddyRequest({ slots, requests: [received], now })).toBe(
+      true,
+    );
+    expect(
+      canSendBuddyRequest({ slots, requests: [sent(now - 3 * DAY)], now }),
+    ).toBe(true);
+  });
+});
+
 describe("canHaveBuddies", () => {
   // Basic island, level 10: Seedling (250 points) comes from VIP (600)
   const eligible: GameState = {
@@ -103,17 +140,17 @@ describe("canHaveBuddies", () => {
     ).toBe(true);
   });
 
-  it("requires a Beta Pass on mainnet", () => {
+  it("is for the team only on mainnet", () => {
     const network = CONFIG.NETWORK;
     (CONFIG as any).NETWORK = "mainnet";
 
     try {
       expect(
-        canHaveBuddies({ game: { ...eligible, inventory: {} }, now }),
+        canHaveBuddies({ game: { ...eligible, username: "farmer" }, now }),
       ).toBe(false);
       expect(
         canHaveBuddies({
-          game: { ...eligible, inventory: { "Beta Pass": new Decimal(1) } },
+          game: { ...eligible, username: "adam" },
           now,
         }),
       ).toBe(true);

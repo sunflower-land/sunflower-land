@@ -9068,6 +9068,7 @@
   "buddies.add": "Add buddy",
   "buddies.isBuddy": "Your buddy",
   "buddies.noSlots": "You have no free buddy slots.",
+  "buddies.tooManyRequests": "You have a pending request for each free slot. Wait for an answer first.",
   "buddies.requirements": "You need Seedling reputation and level {{level}} to have buddies.",
   "buddies.remove.title": "Remove {{name}} as a buddy?",
   "buddies.remove.description": "The slot will be locked on both farms for {{time}}, and your plants in each other's gardens will be cleared.",
