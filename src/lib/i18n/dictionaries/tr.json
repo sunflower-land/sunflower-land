@@ -9068,5 +9068,16 @@
   "weather.boost.fruitYield": "+{{amount}} meyve verimi",
   "weather.boost.cropGrowthSpeed": "{{speed}}x ekin büyüme hızı",
   "weather.boost.honeyRate": "+{{amount}} bal üretim hızı",
-  "weather.boost.fishChance": "%{{chance}} ihtimalle +1 balık"
+  "weather.boost.fishChance": "%{{chance}} ihtimalle +1 balık",
+  "weatherItem.status.ready": "Bir sonraki {{event}} için hazır",
+  "weatherItem.status.active": "{{event}} sırasında etkin",
+  "weatherItem.status.used": "Son {{event}} sırasında kullanıldı",
+  "weatherItem.status.usedRenew": "Son {{event}} sırasında kullanıldı. Yenilemek için dokun.",
+  "weather.item.protects": "{{event}} olayına karşı korur",
+  "weather.item.cropYield": "{{event}} sırasında +{{amount}} mahsul verimi",
+  "weather.item.cropGrowthSpeed": "{{event}} sırasında {{speed}}x mahsul büyüme hızı",
+  "weather.item.honeyRate": "{{event}} sırasında +{{amount}} bal üretim hızı",
+  "weather.item.guardianCropYield": "{{event}} sırasında Muhafızla +{{amount}} mahsul verimi",
+  "weather.item.guardianCropGrowthSpeed": "{{event}} sırasında Muhafızla {{speed}}x mahsul büyüme hızı",
+  "weather.item.guardianHoneyRate": "{{event}} sırasında Muhafızla +{{amount}} bal üretim hızı"
 }

@@ -9068,5 +9068,16 @@
   "weather.boost.fruitYield": "+{{amount}} Obstertrag",
   "weather.boost.cropGrowthSpeed": "{{speed}}x Pflanzenwachstumstempo",
   "weather.boost.honeyRate": "+{{amount}} Honigproduktionstempo",
-  "weather.boost.fishChance": "{{chance}}% Chance auf +1 Fisch"
+  "weather.boost.fishChance": "{{chance}}% Chance auf +1 Fisch",
+  "weatherItem.status.ready": "Bereit für das nächste Wetterereignis: {{event}}",
+  "weatherItem.status.active": "Aktiv bei {{event}}",
+  "weatherItem.status.used": "Beim letzten {{event}} verwendet",
+  "weatherItem.status.usedRenew": "Beim letzten {{event}} verwendet. Zum Erneuern tippen.",
+  "weather.item.protects": "Schützt vor {{event}}",
+  "weather.item.cropYield": "+{{amount}} Pflanzenertrag bei {{event}}",
+  "weather.item.cropGrowthSpeed": "{{speed}}x Pflanzenwachstumstempo bei {{event}}",
+  "weather.item.honeyRate": "+{{amount}} Tempo der Honigproduktion bei {{event}}",
+  "weather.item.guardianCropYield": "+{{amount}} Pflanzenertrag bei {{event}} mit dem Wächter",
+  "weather.item.guardianCropGrowthSpeed": "{{speed}}x Pflanzenwachstumstempo bei {{event}} mit dem Wächter",
+  "weather.item.guardianHoneyRate": "+{{amount}} Tempo der Honigproduktion bei {{event}} mit dem Wächter"
 }

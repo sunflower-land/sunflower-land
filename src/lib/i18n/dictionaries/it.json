@@ -9068,5 +9068,16 @@
   "weather.boost.fruitYield": "+{{amount}} resa della frutta",
   "weather.boost.cropGrowthSpeed": "{{speed}}x velocità di crescita delle colture",
   "weather.boost.honeyRate": "+{{amount}} velocità di produzione del miele",
-  "weather.boost.fishChance": "{{chance}}% di probabilità di ottenere +1 pesce"
+  "weather.boost.fishChance": "{{chance}}% di probabilità di ottenere +1 pesce",
+  "weatherItem.status.ready": "Pronto per il prossimo evento: {{event}}",
+  "weatherItem.status.active": "Attivo durante {{event}}",
+  "weatherItem.status.used": "Usato nell'ultimo evento: {{event}}",
+  "weatherItem.status.usedRenew": "Usato nell'ultimo evento: {{event}}. Tocca per rinnovare.",
+  "weather.item.protects": "Protegge contro {{event}}",
+  "weather.item.cropYield": "+{{amount}} resa dei raccolti durante {{event}}",
+  "weather.item.cropGrowthSpeed": "Velocità di crescita dei raccolti {{speed}}x durante {{event}}",
+  "weather.item.honeyRate": "+{{amount}} velocità di produzione del miele durante {{event}}",
+  "weather.item.guardianCropYield": "+{{amount}} resa dei raccolti durante {{event}} con il Guardiano",
+  "weather.item.guardianCropGrowthSpeed": "Velocità di crescita dei raccolti {{speed}}x durante {{event}} con il Guardiano",
+  "weather.item.guardianHoneyRate": "+{{amount}} velocità di produzione del miele durante {{event}} con il Guardiano"
 }

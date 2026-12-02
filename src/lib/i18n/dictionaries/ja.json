@@ -9068,5 +9068,16 @@
   "weather.boost.fruitYield": "+{{amount}} 果物の収穫量",
   "weather.boost.cropGrowthSpeed": "{{speed}}x 作物の成長速度",
   "weather.boost.honeyRate": "+{{amount}} ハチミツ生産速度",
-  "weather.boost.fishChance": "{{chance}}%の確率で魚+1"
+  "weather.boost.fishChance": "{{chance}}%の確率で魚+1",
+  "weatherItem.status.ready": "次の{{event}}に使用可能",
+  "weatherItem.status.active": "{{event}}中に有効",
+  "weatherItem.status.used": "前回の{{event}}で使用済み",
+  "weatherItem.status.usedRenew": "前回の{{event}}で使用済み。タップで更新。",
+  "weather.item.protects": "{{event}}から保護",
+  "weather.item.cropYield": "{{event}}中、作物の収穫量+{{amount}}",
+  "weather.item.cropGrowthSpeed": "{{event}}中、作物の成長速度{{speed}}x",
+  "weather.item.honeyRate": "{{event}}中、ハチミツの生産速度+{{amount}}",
+  "weather.item.guardianCropYield": "{{event}}中、ガーディアンと一緒なら作物の収穫量+{{amount}}",
+  "weather.item.guardianCropGrowthSpeed": "{{event}}中、ガーディアンと一緒なら作物の成長速度{{speed}}x",
+  "weather.item.guardianHoneyRate": "{{event}}中、ガーディアンと一緒ならハチミツの生産速度+{{amount}}"
 }

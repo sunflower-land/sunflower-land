@@ -9068,5 +9068,16 @@
   "weather.boost.fruitYield": "+{{amount}} 水果产量",
   "weather.boost.cropGrowthSpeed": "{{speed}}x 作物生长速度",
   "weather.boost.honeyRate": "+{{amount}} 蜂蜜生产速度",
-  "weather.boost.fishChance": "{{chance}}%概率+1条鱼"
+  "weather.boost.fishChance": "{{chance}}%概率+1条鱼",
+  "weatherItem.status.ready": "已准备好应对下次{{event}}",
+  "weatherItem.status.active": "在{{event}}期间生效",
+  "weatherItem.status.used": "已在上次{{event}}中使用",
+  "weatherItem.status.usedRenew": "已在上次{{event}}中使用。点击续订。",
+  "weather.item.protects": "抵御{{event}}",
+  "weather.item.cropYield": "{{event}}期间作物产量+{{amount}}",
+  "weather.item.cropGrowthSpeed": "{{event}}期间作物生长速度{{speed}}x",
+  "weather.item.honeyRate": "{{event}}期间蜂蜜生产速度+{{amount}}",
+  "weather.item.guardianCropYield": "有守护者时，{{event}}期间作物产量+{{amount}}",
+  "weather.item.guardianCropGrowthSpeed": "有守护者时，{{event}}期间作物生长速度{{speed}}x",
+  "weather.item.guardianHoneyRate": "有守护者时，{{event}}期间蜂蜜生产速度+{{amount}}"
 }

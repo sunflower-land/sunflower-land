@@ -9068,5 +9068,16 @@
   "weather.boost.fruitYield": "+{{amount}} producción de fruta",
   "weather.boost.cropGrowthSpeed": "{{speed}}x velocidad de crecimiento de cultivos",
   "weather.boost.honeyRate": "+{{amount}} velocidad de producción de miel",
-  "weather.boost.fishChance": "{{chance}}% de probabilidad de +1 pescado"
+  "weather.boost.fishChance": "{{chance}}% de probabilidad de +1 pescado",
+  "weatherItem.status.ready": "Listo para el próximo evento: {{event}}",
+  "weatherItem.status.active": "Activo durante el evento: {{event}}",
+  "weatherItem.status.used": "Usado en el último evento: {{event}}",
+  "weatherItem.status.usedRenew": "Usado en el último evento: {{event}}. Toca para renovar.",
+  "weather.item.protects": "Protege contra {{event}}",
+  "weather.item.cropYield": "+{{amount}} de producción de cultivos durante {{event}}",
+  "weather.item.cropGrowthSpeed": "{{speed}}x velocidad de crecimiento de cultivos durante {{event}}",
+  "weather.item.honeyRate": "+{{amount}} de velocidad de producción de miel durante {{event}}",
+  "weather.item.guardianCropYield": "+{{amount}} de producción de cultivos durante {{event}} con el Guardián",
+  "weather.item.guardianCropGrowthSpeed": "{{speed}}x velocidad de crecimiento de cultivos durante {{event}} con el Guardián",
+  "weather.item.guardianHoneyRate": "+{{amount}} de velocidad de producción de miel durante {{event}} con el Guardián"
 }

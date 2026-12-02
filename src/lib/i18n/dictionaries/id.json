@@ -9068,5 +9068,16 @@
   "weather.boost.fruitYield": "+{{amount}} hasil buah",
   "weather.boost.cropGrowthSpeed": "{{speed}}x kecepatan pertumbuhan tanaman",
   "weather.boost.honeyRate": "+{{amount}} kecepatan produksi madu",
-  "weather.boost.fishChance": "{{chance}}% peluang mendapat +1 ikan"
+  "weather.boost.fishChance": "{{chance}}% peluang mendapat +1 ikan",
+  "weatherItem.status.ready": "Siap untuk {{event}} berikutnya",
+  "weatherItem.status.active": "Aktif selama {{event}}",
+  "weatherItem.status.used": "Dipakai saat {{event}} terakhir",
+  "weatherItem.status.usedRenew": "Dipakai saat {{event}} terakhir. Ketuk untuk memperpanjang.",
+  "weather.item.protects": "Melindungi dari {{event}}",
+  "weather.item.cropYield": "+{{amount}} Hasil Panen selama {{event}}",
+  "weather.item.cropGrowthSpeed": "{{speed}}x Kecepatan Pertumbuhan Tanaman selama {{event}}",
+  "weather.item.honeyRate": "+{{amount}} Kecepatan Produksi Madu selama {{event}}",
+  "weather.item.guardianCropYield": "+{{amount}} Hasil Panen selama {{event}} dengan Penjaga",
+  "weather.item.guardianCropGrowthSpeed": "{{speed}}x Kecepatan Pertumbuhan Tanaman selama {{event}} dengan Penjaga",
+  "weather.item.guardianHoneyRate": "+{{amount}} Kecepatan Produksi Madu selama {{event}} dengan Penjaga"
 }

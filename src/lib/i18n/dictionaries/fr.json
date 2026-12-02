@@ -9068,5 +9068,16 @@
   "weather.boost.fruitYield": "+{{amount}} de rendement des fruits",
   "weather.boost.cropGrowthSpeed": "Vitesse de croissance des cultures x{{speed}}",
   "weather.boost.honeyRate": "+{{amount}} à la vitesse de production de miel",
-  "weather.boost.fishChance": "{{chance}} % de chances d'obtenir +1 poisson"
+  "weather.boost.fishChance": "{{chance}} % de chances d'obtenir +1 poisson",
+  "weatherItem.status.ready": "Prêt pour le prochain événement {{event}}",
+  "weatherItem.status.active": "Actif pendant l'événement {{event}}",
+  "weatherItem.status.used": "Utilisé lors du dernier événement {{event}}",
+  "weatherItem.status.usedRenew": "Utilisé lors du dernier événement {{event}}. Appuie pour renouveler.",
+  "weather.item.protects": "Protège contre cet événement : {{event}}",
+  "weather.item.cropYield": "Rendement des cultures : +{{amount}} pendant l'événement {{event}}",
+  "weather.item.cropGrowthSpeed": "Vitesse de croissance des cultures : {{speed}}x pendant l'événement {{event}}",
+  "weather.item.honeyRate": "Vitesse de production de miel : +{{amount}} pendant l'événement {{event}}",
+  "weather.item.guardianCropYield": "Rendement des cultures : +{{amount}} pendant l'événement {{event}} avec le Gardien",
+  "weather.item.guardianCropGrowthSpeed": "Vitesse de croissance des cultures : {{speed}}x pendant l'événement {{event}} avec le Gardien",
+  "weather.item.guardianHoneyRate": "Vitesse de production de miel : +{{amount}} pendant l'événement {{event}} avec le Gardien"
 }

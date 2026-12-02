@@ -9068,5 +9068,16 @@
   "weather.boost.fruitYield": "+{{amount}} к урожаю фруктов",
   "weather.boost.cropGrowthSpeed": "{{speed}}x скорость роста культур",
   "weather.boost.honeyRate": "+{{amount}} к скорости производства мёда",
-  "weather.boost.fishChance": "{{chance}}% шанс получить +1 рыбу"
+  "weather.boost.fishChance": "{{chance}}% шанс получить +1 рыбу",
+  "weatherItem.status.ready": "Готово к событию «{{event}}»",
+  "weatherItem.status.active": "Действует во время события «{{event}}»",
+  "weatherItem.status.used": "Использовано во время прошлого события «{{event}}»",
+  "weatherItem.status.usedRenew": "Использовано во время прошлого события «{{event}}». Нажми, чтобы обновить.",
+  "weather.item.protects": "Защищает от события «{{event}}»",
+  "weather.item.cropYield": "+{{amount}} к урожаю во время события «{{event}}»",
+  "weather.item.cropGrowthSpeed": "{{speed}}x к скорости роста урожая во время события «{{event}}»",
+  "weather.item.honeyRate": "+{{amount}} к скорости производства мёда во время события «{{event}}»",
+  "weather.item.guardianCropYield": "+{{amount}} к урожаю во время события «{{event}}» со Стражем",
+  "weather.item.guardianCropGrowthSpeed": "{{speed}}x к скорости роста урожая во время события «{{event}}» со Стражем",
+  "weather.item.guardianHoneyRate": "+{{amount}} к скорости производства мёда во время события «{{event}}» со Стражем"
 }
