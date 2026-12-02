@@ -1,5 +1,6 @@
 import React, { useCallback, useContext, useState } from "react";
 import { useSelector } from "@xstate/react";
+import { Popover, PopoverButton, PopoverPanel } from "@headlessui/react";
 import { Context } from "features/game/GameProvider";
 import { useVisiting } from "lib/utils/visitUtils";
 import {
@@ -11,19 +12,72 @@ import type { CollectibleProps } from "../Collectible";
 import { SUNNYSIDE } from "assets/sunnyside";
 import { PIXEL_SCALE } from "features/game/lib/constants";
 import type { MachineState } from "features/game/lib/gameMachine";
-import type { WeatherItemName } from "features/game/types/weatherItems";
+import {
+  WEATHER_ITEM_EVENTS,
+  type WeatherItemName,
+} from "features/game/types/weatherItems";
 import { getCollectiblesAcrossLocations } from "features/game/lib/getCollectiblesAcrossLocations";
 import {
+  getUsedUntil,
   getWeatherEvents,
-  isWeatherItemGreyed,
 } from "features/game/lib/weatherItemCover";
 import { RenewWeatherItem } from "features/game/components/RenewWeatherItem";
 import { useNow } from "lib/utils/hooks/useNow";
 import { PRE_ACTION_TICK_MS } from "features/game/lib/timerDisplay";
-import { TemplateCollectible } from "../TemplateCollectible";
+import {
+  SFTDetailPopoverBuffs,
+  SFTDetailPopoverInnerPanel,
+  SFTDetailPopoverLabel,
+  SFTDetailPopoverTradeDetails,
+} from "components/ui/SFTDetailPopover";
+import { Label } from "components/ui/Label";
+import { useAppTranslation } from "lib/i18n/useAppTranslations";
 
 type Props = CollectibleProps & {
   name: WeatherItemName;
+};
+
+/**
+ * ready: unused, waiting for its next event. active: covering the event
+ * running now. used: used on an event that has ended, shown greyed out.
+ */
+type WeatherItemStatus = "ready" | "active" | "used";
+
+const WeatherItemDetails: React.FC<{
+  name: WeatherItemName;
+  status: WeatherItemStatus;
+  canRenew: boolean;
+}> = ({ name, status, canRenew }) => {
+  const { t } = useAppTranslation();
+  const event = t(`weather.events.${WEATHER_ITEM_EVENTS[name]}`);
+
+  const label = {
+    ready: {
+      type: "default",
+      text: t("weatherItem.status.ready", { event }),
+    },
+    active: {
+      type: "success",
+      text: t("weatherItem.status.active", { event }),
+    },
+    used: {
+      type: "formula",
+      text: canRenew
+        ? t("weatherItem.status.usedRenew", { event })
+        : t("weatherItem.status.used", { event }),
+    },
+  } as const;
+
+  return (
+    <SFTDetailPopoverInnerPanel>
+      <SFTDetailPopoverLabel name={name} />
+      <Label type={label[status].type} className="mx-2">
+        <span className="text-xs">{label[status].text}</span>
+      </Label>
+      <SFTDetailPopoverBuffs name={name} />
+      <SFTDetailPopoverTradeDetails name={name} />
+    </SFTDetailPopoverInnerPanel>
+  );
 };
 
 /**
@@ -34,71 +88,126 @@ export const WeatherItem: React.FC<Props> = ({ name, id, location }) => {
   const { gameService, showAnimations } = useContext(Context);
   const { isVisiting } = useVisiting();
   const [showRenewModal, setShowRenewModal] = useState(false);
-  // Live, so the item greys out when its event ends without a reload.
+  const [isHovered, setIsHovered] = useState(false);
+  // Live, so the status changes when its event starts or ends without a
+  // reload.
   const now = useNow({ live: true, intervalMs: PRE_ACTION_TICK_MS });
 
-  const isGreyed = useSelector(
+  const status = useSelector(
     gameService,
     useCallback(
-      (state: MachineState) => {
+      (state: MachineState): WeatherItemStatus => {
         const game = state.context.state;
         const placement = getCollectiblesAcrossLocations(game, name).find(
           (collectible) => collectible.id === id,
         );
+        if (!placement) return "ready";
 
-        return (
-          !!placement &&
-          isWeatherItemGreyed({
-            game,
-            item: name,
-            placement,
-            events: getWeatherEvents(game),
-            now,
-          })
-        );
+        const usedUntil = getUsedUntil({
+          game,
+          item: name,
+          placement,
+          events: getWeatherEvents(game),
+          now,
+        });
+
+        if (usedUntil === undefined) return "ready";
+
+        return usedUntil <= now ? "used" : "active";
       },
       [name, id, now],
     ),
   );
 
-  if (!isGreyed) return <TemplateCollectible name={name} />;
-
-  return (
-    <>
-      <div
-        className={isVisiting ? undefined : "cursor-pointer"}
-        onClick={isVisiting ? undefined : () => setShowRenewModal(true)}
-      >
-        <div
-          className="flex justify-center absolute w-full pointer-events-none z-30"
-          style={{
-            top: `${PIXEL_SCALE * -12}px`,
-          }}
-        >
+  if (status !== "used") {
+    return (
+      <Popover>
+        <PopoverButton as="div" className="cursor-pointer">
           <img
-            src={SUNNYSIDE.icons.expression_alerted}
-            alt=""
-            className={showAnimations ? "ready" : ""}
+            src={ITEM_DETAILS[name].image}
+            className="absolute left-1/2 transform -translate-x-1/2"
+            alt={getTranslatedItemName(name)}
             style={{
-              width: `${PIXEL_SCALE * 4}px`,
+              maxWidth: "none",
+              bottom: 0,
+            }}
+            onLoad={(e) => {
+              setImageWidth(e.currentTarget);
             }}
           />
-        </div>
+        </PopoverButton>
+        <PopoverPanel
+          anchor={{ to: "left start" }}
+          className="flex pointer-events-none"
+        >
+          <WeatherItemDetails name={name} status={status} canRenew={false} />
+        </PopoverPanel>
+      </Popover>
+    );
+  }
 
-        <img
-          src={ITEM_DETAILS[name].image}
-          className="absolute left-1/2 transform -translate-x-1/2"
-          alt={getTranslatedItemName(name)}
-          style={{
-            maxWidth: "none",
-            bottom: 0,
-            filter: "grayscale(100%)",
-          }}
-          onLoad={(e) => {
-            setImageWidth(e.currentTarget);
-          }}
-        />
-      </div>
+  // Clicking a used item opens the renew modal, so its details show on hover.
+  return (
+    <>
+      <Popover>
+        <PopoverButton
+          as="div"
+          className={isVisiting ? undefined : "cursor-pointer"}
+          onClick={
+            isVisiting
+              ? undefined
+              : () => {
+                  setIsHovered(false);
+                  setShowRenewModal(true);
+                }
+          }
+          onMouseEnter={() => setIsHovered(true)}
+          onMouseLeave={() => setIsHovered(false)}
+        >
+          <div
+            className="flex justify-center absolute w-full pointer-events-none z-30"
+            style={{
+              top: `${PIXEL_SCALE * -12}px`,
+            }}
+          >
+            <img
+              src={SUNNYSIDE.icons.expression_alerted}
+              alt=""
+              className={showAnimations ? "ready" : ""}
+              style={{
+                width: `${PIXEL_SCALE * 4}px`,
+              }}
+            />
+          </div>
+
+          <img
+            src={ITEM_DETAILS[name].image}
+            className="absolute left-1/2 transform -translate-x-1/2"
+            alt={getTranslatedItemName(name)}
+            style={{
+              maxWidth: "none",
+              bottom: 0,
+              filter: "grayscale(100%)",
+            }}
+            onLoad={(e) => {
+              setImageWidth(e.currentTarget);
+            }}
+          />
+        </PopoverButton>
+        {isHovered && !showRenewModal && (
+          <PopoverPanel
+            static
+            anchor={{ to: "left start" }}
+            className="flex pointer-events-none"
+          >
+            <WeatherItemDetails
+              name={name}
+              status={status}
+              canRenew={!isVisiting}
+            />
+          </PopoverPanel>
+        )}
+      </Popover>
 
       <RenewWeatherItem
         show={showRenewModal}
