@@ -1,3 +1,4 @@
+import Decimal from "decimal.js-light";
 import React, { useContext, useMemo, useState } from "react";
 import { useSelector } from "@xstate/react";
 
@@ -41,6 +42,8 @@ import { getKeys } from "lib/object";
 import type { BuffLabel } from "features/game/types";
 import {
   getWeatherEventBoosts,
+  getWeatherEventGain,
+  getWeatherEventPayoff,
   type WeatherEventBoosts,
 } from "./weatherEventBoostLabels";
 
@@ -125,6 +128,8 @@ export type ForecastState = {
   guardianCovered: number[];
   /** The season Guardians placed now (Heavy Rains counts them while placed). */
   guardiansPlaced: SeasonGuardianName[];
+  /** The season Guardians the player owns, placed or not. */
+  guardiansOwned: SeasonGuardianName[];
   /** What each event does to the farm, by the event's start. */
   boosts: Record<number, WeatherEventBoosts>;
 };
@@ -157,6 +162,9 @@ const getForecastState = (game: GameState, now: number): ForecastState => {
         (period) => period.from <= now && now < period.to,
       ),
     ),
+    guardiansOwned: getKeys(GUARDIAN_BOOST).filter((guardian) =>
+      game.inventory[guardian]?.gte(1),
+    ),
     boosts: events.reduce(
       (boosts, event) => ({
         ...boosts,
@@ -173,12 +181,14 @@ const getForecastState = (game: GameState, now: number): ForecastState => {
 };
 
 // The slices the forecast reads: the weather, where weather items and
-// Guardians can be placed, and their placement history.
+// Guardians can be placed, their placement history and the inventory (which
+// Guardians the player owns).
 const _weather = (state: MachineState) => state.context.state.weather;
 const _collectibles = (state: MachineState) => state.context.state.collectibles;
 const _home = (state: MachineState) => state.context.state.home;
 const _interior = (state: MachineState) => state.context.state.interior;
 const _boostHistory = (state: MachineState) => state.context.state.boostHistory;
+const _inventory = (state: MachineState) => state.context.state.inventory;
 
 const DAY_FORMAT = new Intl.DateTimeFormat(navigator.language, {
   weekday: "short",
@@ -212,11 +222,12 @@ export const useForecastState = (now: number): ForecastState => {
   const home = useSelector(gameService, _home);
   const interior = useSelector(gameService, _interior);
   const boostHistory = useSelector(gameService, _boostHistory);
+  const inventory = useSelector(gameService, _inventory);
 
   return useMemo(
     () => getForecastState(gameService.getSnapshot().context.state, now),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [weather, collectibles, home, interior, boostHistory, now],
+    [weather, collectibles, home, interior, boostHistory, inventory, now],
   );
 };
 
@@ -318,6 +329,7 @@ export const WeatherForecast: React.FC<Props> = ({ now }) => {
     unprotected,
     guardianCovered,
     guardiansPlaced,
+    guardiansOwned,
     boosts,
   } = useForecastState(now);
 
@@ -410,6 +422,7 @@ export const WeatherForecast: React.FC<Props> = ({ now }) => {
           unprotected={unprotected}
           guardianCovered={guardianCovered}
           guardiansPlaced={guardiansPlaced}
+          guardiansOwned={guardiansOwned}
           boosts={boosts}
         />
       </InnerPanel>
@@ -426,6 +439,7 @@ export const ForecastDayDetails: React.FC<
     | "unprotected"
     | "guardianCovered"
     | "guardiansPlaced"
+    | "guardiansOwned"
     | "boosts"
   > & { day: ForecastDay; now: number }
 > = ({
@@ -436,6 +450,7 @@ export const ForecastDayDetails: React.FC<
   unprotected,
   guardianCovered,
   guardiansPlaced,
+  guardiansOwned,
   boosts,
 }) => {
   const { t } = useAppTranslation();
@@ -476,6 +491,7 @@ export const ForecastDayDetails: React.FC<
               unprotected={unprotected}
               guardianCovered={guardianCovered}
               guardiansPlaced={guardiansPlaced}
+              guardiansOwned={guardiansOwned}
               boostGuardian={boosts[event.startAt]?.guardian}
             />
           )}
@@ -546,7 +562,12 @@ export const EventTimeLabel: React.FC<{
   );
 };
 
-/** The event's item, and whether the farm is ready for it. */
+/** The events whose item or Guardian adds to a boost, and what they add to. */
+type BoostEventName = "heavyRains" | "sunshower" | "beeMigration";
+const isBoostEvent = (name: WeatherEventName): name is BoostEventName =>
+  name === "heavyRains" || name === "sunshower" || name === "beeMigration";
+
+/** The event's item and the season's Guardian, and whether the farm is ready. */
 export const ProtectionRow: React.FC<{
   event: ScheduledWeatherEvent;
   now: number;
@@ -556,6 +577,7 @@ export const ProtectionRow: React.FC<{
   /** The starts of the threats the season's Guardian covers. */
   guardianCovered: number[];
   guardiansPlaced: SeasonGuardianName[];
+  guardiansOwned: SeasonGuardianName[];
   /** The season's Guardian, when it raises a positive event's boost. */
   boostGuardian?: SeasonGuardianName;
 }> = ({
@@ -566,12 +588,31 @@ export const ProtectionRow: React.FC<{
   unprotected,
   guardianCovered,
   guardiansPlaced,
+  guardiansOwned,
   boostGuardian,
 }) => {
   const { t } = useAppTranslation();
 
   const item = EVENT_ITEMS[event.name];
   const isActive = event.startAt <= now;
+  const seasonGuardian = getSeasonGuardian(event.startAt);
+  const guardianOut =
+    !!seasonGuardian && guardiansPlaced.includes(seasonGuardian);
+  // A Guardian that isn't out is only suggested to a player who owns it.
+  const suggestGuardian =
+    !!seasonGuardian && !guardianOut && guardiansOwned.includes(seasonGuardian);
+  const payoff = (withItem: boolean, withGuardian: boolean) =>
+    getWeatherEventPayoff({
+      name: event.name,
+      item: withItem,
+      guardian: withGuardian,
+    }) ?? 0;
+  // What placing the item or the Guardian adds on top of what's out, so the
+  // hint's number adds to the event's label.
+  const gain = (
+    out: { item: boolean; guardian: boolean },
+    add: "item" | "guardian",
+  ) => getWeatherEventGain({ name: event.name, ...out, add }) ?? 0;
 
   // The Guardian raising a positive event, shown like it is for threats. A
   // windfall's Guardian counts if it was out at the start; the others count
@@ -596,11 +637,33 @@ export const ProtectionRow: React.FC<{
     />
   );
 
-  if (!item) return boostGuardianRow ?? null;
+  // The season's Guardian, owned but not out, and what placing it would do.
+  const missingGuardianRow = (hint: string) =>
+    seasonGuardian && (
+      <GuardianRow
+        guardian={seasonGuardian}
+        label={t("weather.noItem", { item: seasonGuardian })}
+        labelType="default"
+        hint={hint}
+      />
+    );
+
+  if (!item) {
+    if (boostGuardianRow) return boostGuardianRow;
+    // A windfall only counts a Guardian that is out when it starts.
+    if (!suggestGuardian || isActive) return null;
+
+    const amount = gain({ item: false, guardian: false }, "guardian");
+    return missingGuardianRow(
+      event.name === "fishFrenzy"
+        ? t("weather.hint.guardianPlaceFishChance", {
+            chance: new Decimal(amount).mul(100).toNumber(),
+          })
+        : t("weather.hint.guardianPlaceWindfall", { amount }),
+    );
+  }
 
   const isThreat = WEATHER_EVENTS[event.name].kind === "threat";
-  // Heavy Rains costs harvests without its item, like a threat.
-  const hurtsWithoutItem = isThreat || event.name === "heavyRains";
   const status = items[item];
   const guardian =
     guardianCovered.includes(event.startAt) && getSeasonGuardian(event.startAt);
@@ -645,44 +708,52 @@ export const ProtectionRow: React.FC<{
       },
     );
 
-  // Heavy Rains counts the Guardian while it's placed: it stops the loss, and
-  // the Insulation still adds the bonus.
-  const rainsGuardian =
-    event.name === "heavyRains" && getSeasonGuardian(event.startAt);
-  if (
-    rainsGuardian &&
-    (status !== "placed" || usedFirstBy) &&
-    guardiansPlaced.includes(rainsGuardian)
-  ) {
-    return (
-      <>
-        <GuardianRow
-          guardian={rainsGuardian}
-          label={t("weather.itemPlaced", { item: rainsGuardian })}
-          hint={t("weather.hint.guardianRains")}
-        />
-        <div className="flex items-center gap-2 ml-1">
-          <img src={ITEM_DETAILS[item].image} className="w-8 object-contain" />
-          <div className="flex flex-col items-start gap-1">
-            <Label type="default">
-              {status === "placed"
-                ? t("weather.itemUsedFirst", { item })
-                : status === "used"
-                  ? t("weather.itemUsed", { item })
-                  : t("weather.noItem", { item })}
-            </Label>
-            <span className="text-xxs">
-              {usedFirstBy
-                ? afterEarlierHint
-                : status === "used"
-                  ? t("weather.hint.renew")
-                  : t("weather.hint.rainsBonus", { item })}
-            </span>
-          </div>
-        </div>
-      </>
+  // What placing or renewing the item, or placing the Guardian, adds to
+  // what's out now.
+  const itemCounts = status === "placed" && !usedFirstBy;
+  const withItem = gain({ item: itemCounts, guardian: guardianOut }, "item");
+  const withGuardian = gain({ item: itemCounts, guardian: false }, "guardian");
+
+  let guardianRow: React.ReactNode = boostGuardianRow;
+  if (isThreat) {
+    // A threat only counts a Guardian that is out when it starts, and isn't
+    // worth one when its item already covers it.
+    if (suggestGuardian && !isActive && !itemCounts) {
+      guardianRow = missingGuardianRow(t("weather.hint.guardianPlaceProtect"));
+    }
+  } else if (event.name === "heavyRains" && guardianOut && !boostGuardian) {
+    // Out without the Insulation, the Guardian only stops the loss.
+    guardianRow = seasonGuardian && (
+      <GuardianRow
+        guardian={seasonGuardian}
+        label={t("weather.itemPlaced", { item: seasonGuardian })}
+        hint={t("weather.hint.guardianRainsStops", {
+          guardian: seasonGuardian,
+          amount: -payoff(false, false),
+        })}
+      />
+    );
+  } else if (suggestGuardian && isBoostEvent(event.name)) {
+    guardianRow = missingGuardianRow(
+      {
+        heavyRains: itemCounts
+          ? t("weather.hint.guardianPlaceCropYield", { amount: withGuardian })
+          : t("weather.hint.guardianPlaceStopsLoss", {
+              amount: -payoff(false, false),
+            }),
+        sunshower: t("weather.hint.guardianPlaceCropGrowthSpeed", {
+          speed: withGuardian,
+        }),
+        beeMigration: t("weather.hint.guardianPlaceHoneyRate", {
+          amount: withGuardian,
+        }),
+      }[event.name],
     );
   }
+
+  // Heavy Rains costs harvests without its item or the Guardian, like a threat.
+  const hurtsWithoutItem =
+    isThreat || (event.name === "heavyRains" && !guardianOut);
 
   let label: React.ReactNode;
   let hint: string;
@@ -714,25 +785,48 @@ export const ProtectionRow: React.FC<{
         {t("weather.itemUsed", { item })}
       </Label>
     );
-    hint = afterEarlierHint || t("weather.hint.renew");
+    hint =
+      afterEarlierHint ||
+      (isBoostEvent(event.name)
+        ? {
+            heavyRains: t("weather.hint.renewCropYield", { amount: withItem }),
+            sunshower: t("weather.hint.renewCropGrowthSpeed", {
+              speed: withItem,
+            }),
+            beeMigration: t("weather.hint.renewHoneyRate", {
+              amount: withItem,
+            }),
+          }[event.name]
+        : t("weather.hint.renew"));
   } else {
     label = (
       <Label type={hurtsWithoutItem ? "danger" : "default"}>
         {t("weather.noItem", { item })}
       </Label>
     );
-    hint = afterEarlierHint
-      ? afterEarlierHint
-      : isThreat
-        ? t("weather.hint.protect", { item })
-        : hurtsWithoutItem
-          ? t("weather.hint.avoidLoss", { item })
-          : t("weather.hint.boost", { item });
+    hint =
+      afterEarlierHint ||
+      (isBoostEvent(event.name)
+        ? {
+            heavyRains: t("weather.hint.placeCropYield", {
+              item,
+              amount: withItem,
+            }),
+            sunshower: t("weather.hint.placeCropGrowthSpeed", {
+              item,
+              speed: withItem,
+            }),
+            beeMigration: t("weather.hint.placeHoneyRate", {
+              item,
+              amount: withItem,
+            }),
+          }[event.name]
+        : t("weather.hint.protect", { item }));
   }
 
   return (
     <>
-      {boostGuardianRow}
+      {guardianRow}
       <div className="flex items-center gap-2 ml-1">
         <img src={ITEM_DETAILS[item].image} className="w-8 object-contain" />
         <div className="flex flex-col items-start gap-1">
@@ -747,12 +841,14 @@ export const ProtectionRow: React.FC<{
 const GuardianRow: React.FC<{
   guardian: SeasonGuardianName;
   label: string;
+  /** Green while it's out; grey for one the player could place. */
+  labelType?: "success" | "default";
   hint: string;
-}> = ({ guardian, label, hint }) => (
+}> = ({ guardian, label, labelType = "success", hint }) => (
   <div className="flex items-center gap-2 ml-1">
     <img src={ITEM_DETAILS[guardian].image} className="w-8 object-contain" />
     <div className="flex flex-col items-start gap-1">
-      <Label type="success">{label}</Label>
+      <Label type={labelType}>{label}</Label>
       <span className="text-xxs">{hint}</span>
     </div>
   </div>
