@@ -30,6 +30,16 @@ type Ingredients = Partial<Record<InventoryItemName, number>>;
 
 const LURE_TIERS: LureTier[] = [1, 2, 3, 4];
 
+// Flowers in the game's order, grouped by type (Pansy, Cosmos, ...).
+const FLOWER_ORDER = getKeys(LURE_FLOWER_TIERS);
+const flowerType = (flower: InventoryItemName) =>
+  flower.replace(/^(Red|Yellow|Purple|White|Blue) /, "");
+const FLOWER_TYPE_ORDER = [...new Set(FLOWER_ORDER.map(flowerType))];
+const byFlowerType = (a: InventoryItemName, b: InventoryItemName) =>
+  FLOWER_TYPE_ORDER.indexOf(flowerType(a)) -
+    FLOWER_TYPE_ORDER.indexOf(flowerType(b)) ||
+  FLOWER_ORDER.indexOf(a as FlowerName) - FLOWER_ORDER.indexOf(b as FlowerName);
+
 /** What the player can spend: placed items (flowers, for one) don't count. */
 export const available = (game: GameState, item: InventoryItemName) =>
   getChestItemCount(game, item);
@@ -226,9 +236,11 @@ export const WeatherItemChoice: React.FC<{
           <p className="text-xxs mx-1 mb-1">{t("weatherShop.lureTiers")}</p>
           <div className="overflow-auto max-h-48 scrollable">
             {LURE_TIERS.filter((tier) => tier >= minLureTier).map((tier) => {
-              const inTier = options.filter(
-                (option) => LURE_FLOWER_TIERS[option as FlowerName] === tier,
-              );
+              const inTier = options
+                .filter(
+                  (option) => LURE_FLOWER_TIERS[option as FlowerName] === tier,
+                )
+                .sort(byFlowerType);
               if (inTier.length === 0) return null;
 
               return (

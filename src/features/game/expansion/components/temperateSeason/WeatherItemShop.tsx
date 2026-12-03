@@ -43,9 +43,8 @@ export const WeatherItemShop: React.FC = () => {
   const pick = useWeatherItemPick(game, selected);
 
   const hasItem = owned(game, selected).gte(1);
-  // A Lure still to be crafted shows what the picked flower gives; an owned
-  // one shows what it gives this farm.
-  const labelGame = hasItem ? game : withLureFlower(game, pick.ingredient);
+  // A Lure's labels show what the picked flower gives.
+  const labelGame = withLureFlower(game, pick.ingredient);
   const canCraft = !hasItem && pick.canPay;
 
   const craft = () => {
