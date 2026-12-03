@@ -25,6 +25,8 @@ type Props = {
   onHide: () => void;
   id: string;
   location: PlaceableLocation;
+  /** The placed Lure's ready or active status. */
+  status: React.ReactNode;
 };
 
 const _game = (state: MachineState) => state.context.state;
@@ -44,7 +46,7 @@ export const UpgradeWildflowerLure: React.FC<Props> = ({
 
 const UpgradeWildflowerLureContent: React.FC<
   Omit<Props, "show" | "onHide"> & { onUpgraded: () => void }
-> = ({ id, location, onUpgraded }) => {
+> = ({ id, location, status, onUpgraded }) => {
   const { gameService } = useContext(Context);
   const { t } = useAppTranslation();
   const game = useSelector(gameService, _game);
@@ -74,6 +76,7 @@ const UpgradeWildflowerLureContent: React.FC<
           >
             {getTranslatedItemName("Wildflower Lure")}
           </Label>
+          {status}
           {COLLECTIBLE_BUFF_LABELS["Wildflower Lure"]?.(game).map((label) => (
             <Label
               key={label.shortDescription}

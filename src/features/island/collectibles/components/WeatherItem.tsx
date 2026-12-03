@@ -47,11 +47,12 @@ type Props = CollectibleProps & {
  */
 type WeatherItemStatus = "ready" | "active" | "used";
 
-const WeatherItemDetails: React.FC<{
+const WeatherItemStatusLabel: React.FC<{
   name: WeatherItemName;
   status: WeatherItemStatus;
   canRenew: boolean;
-}> = ({ name, status, canRenew }) => {
+  className?: string;
+}> = ({ name, status, canRenew, className }) => {
   const { t } = useAppTranslation();
   const event = t(`weather.events.${WEATHER_ITEM_EVENTS[name]}`);
 
@@ -73,11 +74,26 @@ const WeatherItemDetails: React.FC<{
   } as const;
 
   return (
+    <Label type={label[status].type} className={className}>
+      <span className="text-xs">{label[status].text}</span>
+    </Label>
+  );
+};
+
+const WeatherItemDetails: React.FC<{
+  name: WeatherItemName;
+  status: WeatherItemStatus;
+  canRenew: boolean;
+}> = ({ name, status, canRenew }) => {
+  return (
     <SFTDetailPopoverInnerPanel>
       <SFTDetailPopoverLabel name={name} />
-      <Label type={label[status].type} className="mx-2">
-        <span className="text-xs">{label[status].text}</span>
-      </Label>
+      <WeatherItemStatusLabel
+        name={name}
+        status={status}
+        canRenew={canRenew}
+        className="mx-2"
+      />
       <SFTDetailPopoverBuffs name={name} />
       <SFTDetailPopoverTradeDetails name={name} />
     </SFTDetailPopoverInnerPanel>
@@ -127,7 +143,7 @@ export const WeatherItem: React.FC<Props> = ({ name, id, location }) => {
   );
 
   // An unused Lure below the top tier opens the upgrade window on click, so
-  // its details show on hover.
+  // its details show on hover and its status in the window.
   if (
     status !== "used" &&
     name === "Wildflower Lure" &&
@@ -180,6 +196,13 @@ export const WeatherItem: React.FC<Props> = ({ name, id, location }) => {
           onHide={() => setShowUpgradeModal(false)}
           id={id}
           location={location}
+          status={
+            <WeatherItemStatusLabel
+              name={name}
+              status={status}
+              canRenew={false}
+            />
+          }
         />
       </>
     );
