@@ -52,8 +52,8 @@ const canAffordOption = (
   available(game, option).gte(WEATHER_ITEM_RECIPES[item].choice?.[option] ?? 0);
 
 /**
- * Every option `item` offers, the ones the player can afford first (flowers
- * by how many the player holds).
+ * Every option `item` offers: flowers in the picker's order (by tier, then
+ * type), anything else with the ones the player can afford first.
  */
 const sortOptions = (
   game: GameState,
@@ -62,12 +62,15 @@ const sortOptions = (
   const { choice } = WEATHER_ITEM_RECIPES[item];
   if (!choice) return [];
 
-  const options =
-    item === "Wildflower Lure"
-      ? getKeys(choice).sort((a, b) =>
-          available(game, b).cmp(available(game, a)),
-        )
-      : getKeys(choice);
+  const options = getKeys(choice);
+
+  if (item === "Wildflower Lure") {
+    return options.sort(
+      (a, b) =>
+        LURE_FLOWER_TIERS[a as FlowerName] -
+          LURE_FLOWER_TIERS[b as FlowerName] || byFlowerType(a, b),
+    );
+  }
 
   return [
     ...options.filter((option) => canAffordOption(game, item, option)),
@@ -111,15 +114,13 @@ export const canAffordItem = (game: GameState, item: WeatherItemName) => {
 /**
  * The player's pick for `item`'s recipe and what it costs. Only an option the
  * player can pay for can be picked; the pick holds while it still can be,
- * else it falls back to `preferred`, then to the first one that can.
+ * else it falls back to the first one that can.
  */
 export function useWeatherItemPick(
   game: GameState,
   item: WeatherItemName,
   /** Lure only: flowers below this tier can't be picked. */
   minLureTier: LureTier = 1,
-  /** Picked first while it can be, e.g. the Lure's current flower. */
-  preferred?: InventoryItemName,
 ) {
   const [pick, setPick] = useState<{
     item: WeatherItemName;
@@ -139,12 +140,7 @@ export function useWeatherItemPick(
     (item !== "Wildflower Lure" ||
       LURE_FLOWER_TIERS[option as FlowerName] >= minLureTier);
   const picked = pick?.item === item ? pick.option : undefined;
-  const ingredient =
-    picked && canPick(picked)
-      ? picked
-      : preferred && canPick(preferred)
-        ? preferred
-        : options.find(canPick);
+  const ingredient = picked && canPick(picked) ? picked : options.find(canPick);
 
   // With nothing pickable, still show the fixed ingredients; canPay stays
   // false because the recipe needs a pick.
@@ -243,11 +239,9 @@ export const WeatherItemChoice: React.FC<{
           <p className="text-xxs mx-1 mb-1">{t("weatherShop.lureTiers")}</p>
           <div className="overflow-auto max-h-48 scrollable">
             {LURE_TIERS.filter((tier) => tier >= minLureTier).map((tier) => {
-              const inTier = options
-                .filter(
-                  (option) => LURE_FLOWER_TIERS[option as FlowerName] === tier,
-                )
-                .sort(byFlowerType);
+              const inTier = options.filter(
+                (option) => LURE_FLOWER_TIERS[option as FlowerName] === tier,
+              );
               if (inTier.length === 0) return null;
 
               return (

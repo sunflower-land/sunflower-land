@@ -50,13 +50,7 @@ const RenewWeatherItemContent: React.FC<
   const { gameService } = useContext(Context);
   const { t } = useAppTranslation();
   const game = useSelector(gameService, _game);
-  // A Lure keeps its flower unless the player picks another.
-  const pick = useWeatherItemPick(
-    game,
-    name,
-    1,
-    name === "Wildflower Lure" ? game.weather?.lureFlower : undefined,
-  );
+  const pick = useWeatherItemPick(game, name);
   const itemName = getTranslatedItemName(name);
 
   const renew = () => {
