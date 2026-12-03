@@ -101,6 +101,23 @@ describe("interactionBelongsInFeed", () => {
     ).toBe(false);
   });
 
+  it("shows a gift from anyone under All", () => {
+    expect(
+      interactionBelongsInFeed({
+        update: interaction("gift", STRANGER),
+        filter: "all",
+        following,
+      }),
+    ).toBe(true);
+    expect(
+      interactionBelongsInFeed({
+        update: interaction("gift", STRANGER),
+        filter: "chat",
+        following,
+      }),
+    ).toBe(false);
+  });
+
   it("only shows chats under Chat", () => {
     expect(
       interactionBelongsInFeed({

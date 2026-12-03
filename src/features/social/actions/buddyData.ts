@@ -21,7 +21,7 @@ export type CommunityBinData = {
   profiles: BuddyProfiles;
 };
 
-async function getData<T>(
+export async function getData<T>(
   token: string,
   params: Record<string, string>,
 ): Promise<T> {

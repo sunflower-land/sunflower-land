@@ -59,6 +59,8 @@ type EffectName =
   | "buddy.removed"
   | "communityBin.dropped"
   | "communityBin.claimed"
+  | "gift.sent"
+  | "gift.claimed"
   | "farm.followed"
   | "farm.unfollowed"
   | "message.sent"
@@ -115,6 +117,8 @@ export type StateMachineEffectName = Exclude<
   | "buddy.accepted"
   | "buddy.declined"
   | "buddy.removed"
+  // Posted directly: sending a gift changes neither farm (see useGifts.ts)
+  | "gift.sent"
   | "message.sent"
   | "liquidity.registered"
   // Fired inline from the captcha modal - no machine state
@@ -167,6 +171,7 @@ export type StateMachineStateName =
   | "cheeringFarm"
   | "followingFarm"
   | "claimingCommunityBin"
+  | "claimingGift"
   | "completingProject"
   | "unlockingFarmhand"
   | "helpingFarm"
@@ -245,6 +250,7 @@ export const STATE_MACHINE_EFFECTS: Record<
   "farm.cheered": "cheeringFarm",
   "farm.followed": "followingFarm",
   "communityBin.claimed": "claimingCommunityBin",
+  "gift.claimed": "claimingGift",
   "project.completed": "completingProject",
   "farmHand.unlocked": "unlockingFarmhand",
   "farm.helped": "helpingFarm",
