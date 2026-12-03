@@ -8,8 +8,10 @@ import { getChestItemCount } from "features/island/hud/components/inventory/util
 import {
   getWeatherItemIngredients,
   isWeatherItemName,
+  setLureFlower,
   type WeatherItemName,
 } from "features/game/types/weatherItems";
+import type { FlowerName } from "features/game/types/flowers";
 
 export type CraftWeatherItemAction = {
   type: "weatherItem.crafted";
@@ -63,6 +65,11 @@ export function craftWeatherItem({ state, action }: Options): GameState {
     });
 
     game.inventory[action.item] = new Decimal(1);
+
+    // The recipe only offers flowers for the Lure.
+    if (action.item === "Wildflower Lure") {
+      setLureFlower(game, action.ingredient as FlowerName);
+    }
 
     game.farmActivity = trackFarmActivity(
       `${action.item} Crafted`,

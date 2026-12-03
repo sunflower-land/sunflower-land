@@ -19,10 +19,12 @@ import Decimal from "decimal.js-light";
 import { getWeatherEvents } from "./weatherItemCover";
 import {
   BEE_MIGRATION_HONEY,
+  getLureHoneyBonus,
   getWeatherHoneyBonus,
   getWeatherHoneyBoundaries,
   getWeatherHoneyFactor,
 } from "./weatherHoney";
+import { getLureTier } from "../types/weatherItems";
 
 /**
  * updateBeehives runs on any event that changes the state for bees or flowers
@@ -104,7 +106,10 @@ export const getHoneyRateAt = (
           ? {
               name,
               // The Lure's whole part, Blessed when the Guardian is out too.
-              value: `+${weather.boostsUsed.length > 1 ? BEE_MIGRATION_HONEY.lureBlessed : BEE_MIGRATION_HONEY.lure}`,
+              value: `+${getLureHoneyBonus({
+                tier: getLureTier(game),
+                blessed: weather.boostsUsed.length > 1,
+              })}`,
             }
           : {
               // The Guardian's share of the event's own part (+0.3 vs +0.2);

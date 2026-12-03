@@ -27,6 +27,7 @@ import {
   type WeatherEventName,
 } from "features/game/types/weather";
 import {
+  getLureTier,
   WEATHER_ITEM_EVENTS,
   type WeatherItemName,
 } from "features/game/types/weatherItems";
@@ -188,6 +189,7 @@ const _collectibles = (state: MachineState) => state.context.state.collectibles;
 const _home = (state: MachineState) => state.context.state.home;
 const _interior = (state: MachineState) => state.context.state.interior;
 const _boostHistory = (state: MachineState) => state.context.state.boostHistory;
+const _lureTier = (state: MachineState) => getLureTier(state.context.state);
 const _ownedGuardians = (state: MachineState) =>
   getKeys(GUARDIAN_BOOST)
     .filter((guardian) => state.context.state.inventory[guardian]?.gte(1))
@@ -596,6 +598,8 @@ export const ProtectionRow: React.FC<{
   boostGuardian,
 }) => {
   const { t } = useAppTranslation();
+  const { gameService } = useContext(Context);
+  const lureTier = useSelector(gameService, _lureTier);
 
   const item = EVENT_ITEMS[event.name];
   const isActive = event.startAt <= now;
@@ -610,13 +614,14 @@ export const ProtectionRow: React.FC<{
       name: event.name,
       item: withItem,
       guardian: withGuardian,
+      lureTier,
     }) ?? 0;
   // What placing the item or the Guardian adds on top of what's out, so the
   // hint's number adds to the event's label.
   const gain = (
     out: { item: boolean; guardian: boolean },
     add: "item" | "guardian",
-  ) => getWeatherEventGain({ name: event.name, ...out, add }) ?? 0;
+  ) => getWeatherEventGain({ name: event.name, ...out, add, lureTier }) ?? 0;
 
   // The Guardian raising a positive event, shown like it is for threats. A
   // windfall's Guardian counts if it was out at the start; the others count

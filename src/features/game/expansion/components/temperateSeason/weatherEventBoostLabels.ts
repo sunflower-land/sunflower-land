@@ -26,8 +26,10 @@ import {
 import {
   BEE_MIGRATION_HONEY,
   FLOOD_HONEY_FACTOR,
+  getLureHoneyBonus,
   getWeatherHoneyBonus,
 } from "features/game/lib/weatherHoney";
+import type { LureTier } from "features/game/types/weatherItems";
 import {
   getHeavyRainsCropYield,
   HEAVY_RAINS_CROP_YIELD,
@@ -271,16 +273,19 @@ export const getWeatherEventBoosts = ({
  * Guardian, for the hints that say what placing one would change: Heavy
  * Rains' crop yield, the Sun Shower's growth speed, Bee Migration's honey
  * rate and a windfall's bonus (which has no item). Undefined for a threat,
- * which an item or the Guardian just covers.
+ * which an item or the Guardian just covers. `lureTier` is the farm's
+ * Wildflower Lure's (see `getLureTier`).
  */
 export const getWeatherEventPayoff = ({
   name,
   item,
   guardian,
+  lureTier = 1,
 }: {
   name: WeatherEventName;
   item: boolean;
   guardian: boolean;
+  lureTier?: LureTier;
 }): number | undefined => {
   switch (name) {
     case "heavyRains":
@@ -305,11 +310,7 @@ export const getWeatherEventPayoff = ({
       );
       return item
         ? amount
-            .add(
-              guardian
-                ? BEE_MIGRATION_HONEY.lureBlessed
-                : BEE_MIGRATION_HONEY.lure,
-            )
+            .add(getLureHoneyBonus({ tier: lureTier, blessed: guardian }))
             .toNumber()
         : amount.toNumber();
     }
@@ -333,17 +334,20 @@ export const getWeatherEventGain = ({
   item,
   guardian,
   add,
+  lureTier = 1,
 }: {
   name: WeatherEventName;
   item: boolean;
   guardian: boolean;
   add: "item" | "guardian";
+  lureTier?: LureTier;
 }): number | undefined => {
-  const current = getWeatherEventPayoff({ name, item, guardian });
+  const current = getWeatherEventPayoff({ name, item, guardian, lureTier });
   const next = getWeatherEventPayoff({
     name,
     item: item || add === "item",
     guardian: guardian || add === "guardian",
+    lureTier,
   });
   if (current === undefined || next === undefined) return undefined;
 

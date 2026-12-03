@@ -16,8 +16,10 @@ import { isWeatherProtectionCollectible } from "features/game/lib/weatherProtect
 import {
   getWeatherItemIngredients,
   isWeatherItemName,
+  setLureFlower,
   type WeatherItemName,
 } from "features/game/types/weatherItems";
+import type { FlowerName } from "features/game/types/flowers";
 import { hasFeatureAccess } from "lib/flags";
 import { getChestItemCount } from "features/island/hud/components/inventory/utils/inventory";
 import { appendBoostHistory } from "features/game/lib/boostWindows";
@@ -99,6 +101,11 @@ function renewWeatherItem(
   placement.placedAt = createdAt;
   delete placement.usedUntil;
   delete placement.weatherCheckedUntil;
+
+  // The recipe only offers flowers for the Lure.
+  if (name === "Wildflower Lure") {
+    setLureFlower(game, ingredient as FlowerName);
+  }
 }
 
 export function renewWeatherCollectible({

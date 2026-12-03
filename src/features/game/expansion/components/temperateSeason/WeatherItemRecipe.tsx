@@ -11,9 +11,12 @@ import {
 } from "features/game/types/images";
 import {
   getWeatherItemIngredients,
+  LURE_FLOWER_TIERS,
   WEATHER_ITEM_RECIPES,
   type WeatherItemName,
 } from "features/game/types/weatherItems";
+import type { FlowerName } from "features/game/types/flowers";
+import { COLLECTIBLE_BUFF_LABELS } from "features/game/types/collectibleItemBuffs";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { getKeys } from "lib/object";
 import { formatNumber } from "lib/utils/formatNumber";
@@ -55,6 +58,28 @@ const sortOptions = (
     ...options.filter((option) => !canAffordOption(game, item, option)),
   ];
 };
+
+/**
+ * The farm as it would be with a Wildflower Lure made from `ingredient`, so
+ * the Lure's labels show what that flower gives. Unchanged for anything that
+ * isn't a flower.
+ */
+export const withLureFlower = (
+  game: GameState,
+  ingredient: InventoryItemName | undefined,
+): GameState =>
+  ingredient &&
+  Object.prototype.hasOwnProperty.call(LURE_FLOWER_TIERS, ingredient)
+    ? {
+        ...game,
+        weather: {
+          forecast: [],
+          overlays: [],
+          ...game.weather,
+          lureFlower: ingredient as FlowerName,
+        },
+      }
+    : game;
 
 /** Whether the player can pay for `item` with at least one of its options. */
 export const canAffordItem = (game: GameState, item: WeatherItemName) => {
@@ -113,17 +138,28 @@ export function useWeatherItemPick(game: GameState, item: WeatherItemName) {
   };
 }
 
-/** The beetle or flower picker for a recipe with a choice. */
+/**
+ * The beetle or flower picker for a recipe with a choice. `showLureBonus`
+ * adds what the picked flower makes the Lure give, for screens that don't
+ * show the Lure's labels already.
+ */
 export const WeatherItemChoice: React.FC<{
   game: GameState;
   item: WeatherItemName;
   pick: ReturnType<typeof useWeatherItemPick>;
-}> = ({ game, item, pick }) => {
+  showLureBonus?: boolean;
+}> = ({ game, item, pick, showLureBonus = false }) => {
   const { t } = useAppTranslation();
   const { choice } = WEATHER_ITEM_RECIPES[item];
   if (!choice) return null;
 
   const { options, ingredient, canPick, setPick } = pick;
+  const lureBonus =
+    showLureBonus && item === "Wildflower Lure" && ingredient
+      ? COLLECTIBLE_BUFF_LABELS["Wildflower Lure"]?.(
+          withLureFlower(game, ingredient),
+        )[0]
+      : undefined;
 
   return (
     <>
@@ -146,6 +182,16 @@ export const WeatherItemChoice: React.FC<{
           </Label>
         )}
       </div>
+      {lureBonus && (
+        <Label
+          type={lureBonus.labelType}
+          className="text-xs ml-1 mb-1"
+          icon={lureBonus.boostTypeIcon}
+          secondaryIcon={lureBonus.boostedItemIcon}
+        >
+          {lureBonus.shortDescription}
+        </Label>
+      )}
       <StackedOptionGrid
         options={options.map((option) => ({
           id: option,

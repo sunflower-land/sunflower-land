@@ -1,5 +1,6 @@
 import type { TemperateSeasonName } from "./game";
 import type { BuildingName } from "./buildings";
+import type { FlowerName } from "./flowers";
 
 export type WeatherEventName =
   | "flood"
@@ -91,6 +92,11 @@ export type Weather = {
    * shows once per event. Stored.
    */
   acknowledged?: number;
+  /**
+   * The flower the Wildflower Lure was last crafted or renewed with, which
+   * sets its honey bonus (see `getLureTier`). Stored.
+   */
+  lureFlower?: FlowerName;
 };
 
 export type GreatFreezePick = { startAt: number; plotIds: string[] };
