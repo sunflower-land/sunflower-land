@@ -36,7 +36,7 @@ interface progressStyle {
   backgroundColor: string;
 }
 
-const PROGRESS_COLORS: Record<ProgressType, progressStyle> = {
+export const PROGRESS_COLORS: Record<ProgressType, progressStyle> = {
   progress: {
     color: "#63c74d",
     backgroundColor: "#193c3e",
