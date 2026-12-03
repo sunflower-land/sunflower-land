@@ -18,15 +18,26 @@ export type AudioVolumeEventDetail = { setting: VolumeSetting; value: number };
 const clampVolume = (value: number) =>
   Number.isFinite(value) ? Math.min(Math.max(value, 0), 1) : 1;
 
-export function getVolumeSetting(setting: VolumeSetting): number {
-  const cached = localStorage.getItem(LOCAL_STORAGE_KEYS[setting]);
-  if (cached === null) return 1;
+// The latest volumes this session, so a failed save doesn't lose them
+const sessionVolumes: Partial<Record<VolumeSetting, number>> = {};
 
-  return clampVolume(Number(cached));
+export function getVolumeSetting(setting: VolumeSetting): number {
+  const sessionVolume = sessionVolumes[setting];
+  if (sessionVolume !== undefined) return sessionVolume;
+
+  try {
+    const cached = localStorage.getItem(LOCAL_STORAGE_KEYS[setting]);
+    if (cached === null) return 1;
+
+    return clampVolume(Number(cached));
+  } catch {
+    return 1;
+  }
 }
 
 export function cacheVolumeSetting(setting: VolumeSetting, value: number) {
   const volume = clampVolume(value);
+  sessionVolumes[setting] = volume;
   try {
     localStorage.setItem(LOCAL_STORAGE_KEYS[setting], String(volume));
   } catch {
