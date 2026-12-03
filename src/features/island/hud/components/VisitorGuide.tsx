@@ -24,6 +24,7 @@ import { ProgressBar } from "components/ui/ProgressBar";
 import { PIXEL_SCALE } from "features/game/lib/constants";
 import { getKeys } from "lib/object";
 import { SmallBox } from "components/ui/SmallBox";
+import { BinTask } from "features/island/collectibles/components/communityBin/BinTask";
 
 import helpIcon from "assets/icons/help.webp";
 import clutterIcon from "assets/clutter/clutter.webp";
@@ -160,6 +161,7 @@ export const VisitorGuide: React.FC<VisitorGuideProps> = ({
         <p className="text-xs sm:text-sm mb-2 p-1">
           {t("visitorGuide.alreadyHelped")}
         </p>
+        <BinTask />
       </InnerPanel>
     );
   }
@@ -189,6 +191,7 @@ export const VisitorGuide: React.FC<VisitorGuideProps> = ({
           <p className="text-xs sm:text-sm  p-1">
             {t("help.limitReached.description", { helpLimit })}
           </p>
+          <BinTask />
         </InnerPanel>
         <InnerPanel>
           <div className="p-1">
@@ -311,6 +314,7 @@ export const VisitorGuide: React.FC<VisitorGuideProps> = ({
               </div>
             </div>
           )}
+          <BinTask />
           {farmTasks.pets.length > 0 && (
             <div className="flex items-center gap-2 -ml-1 -mt-1">
               <SmallBox image={SUNNYSIDE.icons.drag} />

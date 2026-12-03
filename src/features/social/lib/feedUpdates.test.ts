@@ -84,6 +84,23 @@ describe("interactionBelongsInFeed", () => {
     ).toBe(false);
   });
 
+  it("shows buddy updates from anyone under All", () => {
+    expect(
+      interactionBelongsInFeed({
+        update: interaction("buddy", STRANGER),
+        filter: "all",
+        following,
+      }),
+    ).toBe(true);
+    expect(
+      interactionBelongsInFeed({
+        update: interaction("buddy", STRANGER),
+        filter: "follow",
+        following,
+      }),
+    ).toBe(false);
+  });
+
   it("only shows chats under Chat", () => {
     expect(
       interactionBelongsInFeed({

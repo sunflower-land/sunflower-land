@@ -1491,6 +1491,8 @@ export const COLLECTIBLES_DIMENSIONS: Record<CollectibleName, Dimensions> = {
   Macaw: { width: 1, height: 1 },
   Butterfly: { width: 1, height: 1 },
   "Salt Sculpture": { width: 3, height: 3 },
+  // Plots are 4 x 2, with the compost bin beside them
+  "Community Bin": { width: 2, height: 2 },
 
   Pufferfish: { width: 1, height: 1 },
   "Fat Crab": { width: 1, height: 1 },

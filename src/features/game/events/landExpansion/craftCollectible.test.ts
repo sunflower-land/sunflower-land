@@ -3,6 +3,7 @@ import Decimal from "decimal.js-light";
 import { TEST_FARM } from "../../lib/constants";
 import type { GameState } from "../../types/game";
 import { craftCollectible } from "./craftCollectible";
+import { CONFIG } from "lib/config";
 import { ARTEFACT_SHOP_KEYS } from "features/game/types/collectibles";
 
 const GAME_STATE: GameState = TEST_FARM;
@@ -349,5 +350,57 @@ describe("craftCollectible", () => {
         },
       }),
     ).toThrow("Inventory limit reached");
+  });
+
+  describe("Community Bin", () => {
+    const action = {
+      type: "collectible.crafted",
+      name: "Community Bin",
+    } as const;
+
+    it("costs 100 coins", () => {
+      const state = { ...GAME_STATE, coins: 101, inventory: {} };
+      const result = craftCollectible({ state, action });
+
+      expect(result.coins).toBe(1);
+      expect(result.inventory["Community Bin"]).toEqual(new Decimal(1));
+    });
+
+    it("is limited to one per farm", () => {
+      const state = {
+        ...GAME_STATE,
+        coins: 100,
+        inventory: { "Community Bin": new Decimal(1) },
+      };
+
+      expect(() => craftCollectible({ state, action })).toThrow(
+        "Inventory limit reached",
+      );
+    });
+
+    describe("on mainnet", () => {
+      const network = CONFIG.NETWORK;
+      beforeEach(() => ((CONFIG as any).NETWORK = "mainnet"));
+      afterEach(() => ((CONFIG as any).NETWORK = network));
+
+      it("is for the team only", () => {
+        const state = { ...GAME_STATE, coins: 100, inventory: {} };
+
+        expect(() => craftCollectible({ state, action })).toThrow(
+          "Community Bin is not available",
+        );
+      });
+
+      it("can be bought by the team", () => {
+        const state = {
+          ...GAME_STATE,
+          coins: 100,
+          username: "adam",
+          inventory: {},
+        };
+
+        expect(craftCollectible({ state, action }).coins).toBe(0);
+      });
+    });
   });
 });

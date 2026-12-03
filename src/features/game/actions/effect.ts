@@ -53,6 +53,12 @@ type EffectName =
   | "admin.NFTAssigned"
   | "marketplace.bulkListingsCancelled"
   | "marketplace.bulkOffersCancelled"
+  | "buddy.requested"
+  | "buddy.accepted"
+  | "buddy.declined"
+  | "buddy.removed"
+  | "communityBin.dropped"
+  | "communityBin.claimed"
   | "farm.followed"
   | "farm.unfollowed"
   | "message.sent"
@@ -83,7 +89,11 @@ type EffectName =
   | "layout.applied"
   | "arrangement.saved";
 
-type VisitEffectName = "farm.helped" | "farm.cheered" | "farm.followed";
+type VisitEffectName =
+  | "farm.helped"
+  | "farm.cheered"
+  | "farm.followed"
+  | "communityBin.dropped";
 
 // IMPORTANT: If your effect does not go via a state in the state machine then exclude it here!
 // Create a type that excludes the events that are not individual state machine states
@@ -98,6 +108,13 @@ export type StateMachineEffectName = Exclude<
   | "moderation.muted"
   | "moderation.unmuted"
   | "farm.unfollowed"
+  // Only possible while visiting the buddy
+  | "communityBin.dropped"
+  // Posted directly: these change records, not the farm (see useBuddies.ts)
+  | "buddy.requested"
+  | "buddy.accepted"
+  | "buddy.declined"
+  | "buddy.removed"
   | "message.sent"
   | "liquidity.registered"
   // Fired inline from the captcha modal - no machine state
@@ -149,6 +166,7 @@ export type StateMachineStateName =
   | "assigningNFT"
   | "cheeringFarm"
   | "followingFarm"
+  | "claimingCommunityBin"
   | "completingProject"
   | "unlockingFarmhand"
   | "helpingFarm"
@@ -173,7 +191,8 @@ export type StateMachineStateName =
 export type StateMachineVisitStateName =
   | "helpingFarm"
   | "cheeringFarmVisiting"
-  | "followingFarmVisiting";
+  | "followingFarmVisiting"
+  | "droppingCommunityBin";
 
 export type StateNameWithStatus =
   | `${StateMachineStateName}Success`
@@ -225,6 +244,7 @@ export const STATE_MACHINE_EFFECTS: Record<
   "admin.NFTAssigned": "assigningNFT",
   "farm.cheered": "cheeringFarm",
   "farm.followed": "followingFarm",
+  "communityBin.claimed": "claimingCommunityBin",
   "project.completed": "completingProject",
   "farmHand.unlocked": "unlockingFarmhand",
   "farm.helped": "helpingFarm",
@@ -253,6 +273,7 @@ export const STATE_MACHINE_VISIT_EFFECTS: Record<
   "farm.helped": "helpingFarm",
   "farm.cheered": "cheeringFarmVisiting",
   "farm.followed": "followingFarmVisiting",
+  "communityBin.dropped": "droppingCommunityBin",
 };
 
 export interface Effect {
