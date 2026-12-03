@@ -474,7 +474,8 @@ export const ForecastDayDetails: React.FC<
             />
             <div className="flex flex-col">
               <span className="text-xs">
-                {t(`weather.effects.${event.name}`)}
+                {boosts[event.startAt]?.description ??
+                  t(`weather.effects.${event.name}`)}
               </span>
               <span className="text-xxs">
                 {t("weather.dateRange", {
