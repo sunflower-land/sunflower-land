@@ -79,7 +79,8 @@ export const WeatherEventPopup: React.FC = () => {
                   className="w-8 object-contain"
                 />
                 <span className="text-xs">
-                  {t(`weather.effects.${event.name}`)}
+                  {boosts[event.startAt]?.description ??
+                    t(`weather.effects.${event.name}`)}
                 </span>
               </div>
               <BoostLabels labels={boosts[event.startAt]?.labels ?? []} />

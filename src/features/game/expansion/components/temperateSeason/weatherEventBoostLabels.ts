@@ -35,6 +35,7 @@ import {
 import { TORNADO_DISABLED_SHARE } from "features/game/lib/weatherTornado";
 import { GREAT_FREEZE_PLOT_SHARE } from "features/game/lib/weatherGreatFreeze";
 import { translate } from "lib/i18n/translate";
+import type { TranslationKeys } from "lib/i18n/dictionaries/types";
 import { SUNNYSIDE } from "assets/sunnyside";
 import powerup from "assets/icons/level_up.png";
 
@@ -43,6 +44,12 @@ const INSECT_PLAGUE_YIELD = 0.5;
 
 export type WeatherEventBoosts = {
   labels: BuffLabel[];
+  /**
+   * What the event does to this farm, in place of the event's own effect line,
+   * when that line would mislead: a threat the farm is covered against, or
+   * which way Heavy Rains goes.
+   */
+  description?: string;
   /** The season's Guardian, when it raises a positive event's boost. */
   guardian?: SeasonGuardianName;
 };
@@ -65,19 +72,28 @@ const loss = (shortDescription: string): BuffLabel => ({
   labelType: "danger",
 });
 
-/** For an event that leaves the farm as it is: covered, or cancelled out. */
-const NO_EFFECT = (): WeatherEventBoosts => ({
-  labels: [
-    { shortDescription: translate("weather.boost.none"), labelType: "default" },
-  ],
+type ThreatName = "flood" | "tornado" | "insectPlague" | "greatFreeze";
+
+const PROTECTED: Record<ThreatName, TranslationKeys> = {
+  flood: "weather.effects.protected.flood",
+  tornado: "weather.effects.protected.tornado",
+  insectPlague: "weather.effects.protected.insectPlague",
+  greatFreeze: "weather.effects.protected.greatFreeze",
+};
+
+/** For a threat the farm is covered against: what stays safe, no labels. */
+const covered = (name: ThreatName): WeatherEventBoosts => ({
+  labels: [],
+  description: translate(PROTECTED[name]),
 });
 
 /**
  * What `event` does to the farm, as boost labels: while it runs, what applies
  * now; before it starts, what would apply at its start with what is on the
  * farm now (the effect helpers read placed items and Guardians that way).
- * "No effect" for a covered threat or a Heavy Rains the Guardian cancels out,
- * and nothing once it has ended.
+ * A covered threat gets no labels and a line saying what stays safe; Heavy
+ * Rains says whether harvests are smaller, the same or bigger. Nothing once
+ * it has ended.
  */
 export const getWeatherEventBoosts = ({
   game,
@@ -93,10 +109,10 @@ export const getWeatherEventBoosts = ({
   if (event.endAt <= now) return NONE;
 
   const at = Math.max(now, event.startAt);
-  const threat = (label: string): WeatherEventBoosts =>
-    getUnprotectedThreat({ game, name: event.name, events, now: at })
+  const threat = (name: ThreatName, label: string): WeatherEventBoosts =>
+    getUnprotectedThreat({ game, name, events, now: at })
       ? { labels: [loss(label)] }
-      : NO_EFFECT();
+      : covered(name);
 
   switch (event.name) {
     case "flood":
@@ -115,10 +131,11 @@ export const getWeatherEventBoosts = ({
               ),
             ],
           }
-        : NO_EFFECT();
+        : covered("flood");
 
     case "tornado":
       return threat(
+        "tornado",
         translate("weather.boost.buildingsDisabled", {
           percent: percent(TORNADO_DISABLED_SHARE),
         }),
@@ -126,6 +143,7 @@ export const getWeatherEventBoosts = ({
 
     case "insectPlague":
       return threat(
+        "insectPlague",
         translate("weather.boost.cropYieldMultiplier", {
           multiplier: INSECT_PLAGUE_YIELD,
         }),
@@ -133,6 +151,7 @@ export const getWeatherEventBoosts = ({
 
     case "greatFreeze":
       return threat(
+        "greatFreeze",
         translate("weather.boost.plotsFrozen", {
           percent: percent(GREAT_FREEZE_PLOT_SHARE),
         }),
@@ -147,6 +166,7 @@ export const getWeatherEventBoosts = ({
       if (amount > 0) {
         return {
           labels: [gain(translate("weather.boost.cropYield", { amount }))],
+          description: translate("weather.effects.heavyRains.bigger"),
           guardian: findGuardian(boostsUsed),
         };
       }
@@ -155,9 +175,13 @@ export const getWeatherEventBoosts = ({
           labels: [
             loss(translate("weather.boost.cropYieldLoss", { amount: -amount })),
           ],
+          description: translate("weather.effects.heavyRains.smaller"),
         };
       }
-      return NO_EFFECT();
+      return {
+        labels: [],
+        description: translate("weather.effects.heavyRains.same"),
+      };
     }
 
     case "sunshower": {
