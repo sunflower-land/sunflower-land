@@ -111,13 +111,15 @@ export const canAffordItem = (game: GameState, item: WeatherItemName) => {
 /**
  * The player's pick for `item`'s recipe and what it costs. Only an option the
  * player can pay for can be picked; the pick holds while it still can be,
- * else it falls back to the first one that can.
+ * else it falls back to `preferred`, then to the first one that can.
  */
 export function useWeatherItemPick(
   game: GameState,
   item: WeatherItemName,
   /** Lure only: flowers below this tier can't be picked. */
   minLureTier: LureTier = 1,
+  /** Picked first while it can be, e.g. the Lure's current flower. */
+  preferred?: InventoryItemName,
 ) {
   const [pick, setPick] = useState<{
     item: WeatherItemName;
@@ -137,7 +139,12 @@ export function useWeatherItemPick(
     (item !== "Wildflower Lure" ||
       LURE_FLOWER_TIERS[option as FlowerName] >= minLureTier);
   const picked = pick?.item === item ? pick.option : undefined;
-  const ingredient = picked && canPick(picked) ? picked : options.find(canPick);
+  const ingredient =
+    picked && canPick(picked)
+      ? picked
+      : preferred && canPick(preferred)
+        ? preferred
+        : options.find(canPick);
 
   // With nothing pickable, still show the fixed ingredients; canPay stays
   // false because the recipe needs a pick.
