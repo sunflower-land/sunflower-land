@@ -36,7 +36,7 @@ import {
   getSelectedCollectible,
   isCollectible,
   isFlippable,
-} from "../collectibles/MovableComponent";
+} from "../collectibles/lib/moveActions";
 import { RemoveKuebikoModal } from "../collectibles/RemoveKuebikoModal";
 import type { PlaceableLocation } from "features/game/types/collectibles";
 import { HudContainer } from "components/ui/HudContainer";

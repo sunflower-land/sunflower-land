@@ -6,7 +6,7 @@ import { Label } from "./Label";
 import debounce from "lodash.debounce";
 import type { Player } from "../types/Room";
 import { type NPCName, acknowledgedNPCs } from "lib/npcs";
-import type { ReactionName } from "features/pumpkinPlaza/components/Reactions";
+import type { ReactionName } from "../types/reactions";
 import { getAnimationUrl } from "../lib/animations";
 import type {
   FactionName,
@@ -15,7 +15,7 @@ import type {
   IslandType,
   Order,
 } from "features/game/types/game";
-import { hasOrderRequirements } from "features/island/delivery/components/Orders";
+import { hasOrderRequirements } from "features/island/delivery/lib/delivery";
 import { type BumpkinItem, ITEM_IDS } from "features/game/types/bumpkin";
 import { CONFIG } from "lib/config";
 import { formatNumber } from "lib/utils/formatNumber";

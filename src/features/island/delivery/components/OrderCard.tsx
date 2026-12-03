@@ -6,7 +6,7 @@ import {
 } from "features/game/events/landExpansion/deliver";
 import { ButtonPanel } from "components/ui/Panel";
 import classNames from "classnames";
-import { hasOrderRequirements } from "./Orders";
+import { hasOrderRequirements } from "../lib/delivery";
 import { SUNNYSIDE } from "assets/sunnyside";
 
 import { PIXEL_SCALE } from "features/game/lib/constants";
