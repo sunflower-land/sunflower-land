@@ -1,10 +1,6 @@
 import type { Equipped } from "features/game/types/bumpkin";
 import type { BuddyRequest, BuddySlots } from "features/game/types/buddies";
-import type {
-  GardenCompost,
-  GardenPlantedToday,
-  GardenPlots,
-} from "features/game/types/communityGarden";
+import type { CommunityBin } from "features/game/types/communityBin";
 import { ERRORS } from "lib/errors";
 import { CONFIG } from "lib/config";
 import { fetchWithRetry } from "lib/fetchWithRetry";
@@ -18,17 +14,11 @@ export type BuddiesData = {
   profiles: BuddyProfiles;
 };
 
-/** A garden as you see it: some fields are only for its owner. */
-export type CommunityGardenData = {
+/** A bin as you see it. Slot locks are only sent to its owner. */
+export type CommunityBinData = {
+  bin: CommunityBin;
   slots: BuddySlots;
-  plots: GardenPlots;
   profiles: BuddyProfiles;
-  plantedToday?: GardenPlantedToday;
-  compost?: GardenCompost;
-  balance?: {
-    given: Record<number, number>;
-    received: Record<number, number>;
-  };
 };
 
 async function getData<T>(
@@ -55,8 +45,8 @@ async function getData<T>(
 export const getBuddies = (token: string) =>
   getData<BuddiesData>(token, { type: "buddies" });
 
-export const getCommunityGarden = (token: string, ownerId: number) =>
-  getData<CommunityGardenData>(token, {
-    type: "communityGarden",
+export const getCommunityBin = (token: string, ownerId: number) =>
+  getData<CommunityBinData>(token, {
+    type: "communityBin",
     ownerId: String(ownerId),
   });

@@ -37,7 +37,7 @@ export type BuddyEffect =
   | "buddy.declined"
   | "buddy.removed";
 
-/** Who you are, for reading and changing buddy and garden records. */
+/** Who you are, for reading and changing buddy and Community Bin records. */
 export function useBuddyAccess() {
   const { gameService } = useContext(Context);
   const { authService } = useContext(AuthProvider.Context);
@@ -82,10 +82,8 @@ export function useBuddies() {
       });
 
       await mutate(updated as BuddiesData, { revalidate: false });
-      // Columns in both gardens follow the buddies
-      await mutateAll(
-        (key) => Array.isArray(key) && key[0] === "communityGarden",
-      );
+      // Who can drop into a bin follows the buddies
+      await mutateAll((key) => Array.isArray(key) && key[0] === "communityBin");
 
       return true;
     } catch (e) {

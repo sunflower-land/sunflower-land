@@ -57,9 +57,8 @@ type EffectName =
   | "buddy.accepted"
   | "buddy.declined"
   | "buddy.removed"
-  | "garden.planted"
-  | "garden.harvested"
-  | "garden.harvestClaimed"
+  | "communityBin.dropped"
+  | "communityBin.claimed"
   | "farm.followed"
   | "farm.unfollowed"
   | "message.sent"
@@ -94,7 +93,7 @@ type VisitEffectName =
   | "farm.helped"
   | "farm.cheered"
   | "farm.followed"
-  | "garden.planted";
+  | "communityBin.dropped";
 
 // IMPORTANT: If your effect does not go via a state in the state machine then exclude it here!
 // Create a type that excludes the events that are not individual state machine states
@@ -110,13 +109,12 @@ export type StateMachineEffectName = Exclude<
   | "moderation.unmuted"
   | "farm.unfollowed"
   // Only possible while visiting the buddy
-  | "garden.planted"
+  | "communityBin.dropped"
   // Posted directly: these change records, not the farm (see useBuddies.ts)
   | "buddy.requested"
   | "buddy.accepted"
   | "buddy.declined"
   | "buddy.removed"
-  | "garden.harvested"
   | "message.sent"
   | "liquidity.registered"
   // Fired inline from the captcha modal - no machine state
@@ -168,7 +166,7 @@ export type StateMachineStateName =
   | "assigningNFT"
   | "cheeringFarm"
   | "followingFarm"
-  | "claimingCommunityHarvest"
+  | "claimingCommunityBin"
   | "completingProject"
   | "unlockingFarmhand"
   | "helpingFarm"
@@ -194,7 +192,7 @@ export type StateMachineVisitStateName =
   | "helpingFarm"
   | "cheeringFarmVisiting"
   | "followingFarmVisiting"
-  | "plantingGarden";
+  | "droppingCommunityBin";
 
 export type StateNameWithStatus =
   | `${StateMachineStateName}Success`
@@ -246,7 +244,7 @@ export const STATE_MACHINE_EFFECTS: Record<
   "admin.NFTAssigned": "assigningNFT",
   "farm.cheered": "cheeringFarm",
   "farm.followed": "followingFarm",
-  "garden.harvestClaimed": "claimingCommunityHarvest",
+  "communityBin.claimed": "claimingCommunityBin",
   "project.completed": "completingProject",
   "farmHand.unlocked": "unlockingFarmhand",
   "farm.helped": "helpingFarm",
@@ -275,7 +273,7 @@ export const STATE_MACHINE_VISIT_EFFECTS: Record<
   "farm.helped": "helpingFarm",
   "farm.cheered": "cheeringFarmVisiting",
   "farm.followed": "followingFarmVisiting",
-  "garden.planted": "plantingGarden",
+  "communityBin.dropped": "droppingCommunityBin",
 };
 
 export interface Effect {

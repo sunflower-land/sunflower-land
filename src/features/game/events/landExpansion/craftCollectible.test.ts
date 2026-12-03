@@ -352,10 +352,10 @@ describe("craftCollectible", () => {
     ).toThrow("Inventory limit reached");
   });
 
-  describe("Community Garden", () => {
+  describe("Community Bin", () => {
     const action = {
       type: "collectible.crafted",
-      name: "Community Garden",
+      name: "Community Bin",
     } as const;
 
     it("costs 100 coins", () => {
@@ -363,14 +363,14 @@ describe("craftCollectible", () => {
       const result = craftCollectible({ state, action });
 
       expect(result.coins).toBe(1);
-      expect(result.inventory["Community Garden"]).toEqual(new Decimal(1));
+      expect(result.inventory["Community Bin"]).toEqual(new Decimal(1));
     });
 
     it("is limited to one per farm", () => {
       const state = {
         ...GAME_STATE,
         coins: 100,
-        inventory: { "Community Garden": new Decimal(1) },
+        inventory: { "Community Bin": new Decimal(1) },
       };
 
       expect(() => craftCollectible({ state, action })).toThrow(
@@ -387,7 +387,7 @@ describe("craftCollectible", () => {
         const state = { ...GAME_STATE, coins: 100, inventory: {} };
 
         expect(() => craftCollectible({ state, action })).toThrow(
-          "Community Garden is not available",
+          "Community Bin is not available",
         );
       });
 

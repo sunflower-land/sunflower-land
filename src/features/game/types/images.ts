@@ -8227,10 +8227,10 @@ export const ITEM_DETAILS: Items = {
     image: theSunflowerManStatue,
     description: translate("description.theSunflowerManStatue"),
   },
-  "Community Garden": {
-    // Stand-in until the garden art lands in the images repo
+  "Community Bin": {
+    // Stand-in: the basic composter until the bin is drawn
     image: SUNNYSIDE.building.basicComposter,
-    description: translate("description.communityGarden"),
+    description: translate("description.communityBin"),
   },
   "Salt Sculpture": {
     image: SUNNYSIDE.sculptures.saltSculpture1,

@@ -44,7 +44,7 @@ export type HeliosBlacksmithItem =
   | "Macaw"
   | "Butterfly"
   | "Salt Sculpture"
-  | "Community Garden";
+  | "Community Bin";
 
 export type TreasureCollectibleItem =
   | "Treasure Map"
@@ -358,8 +358,8 @@ export const HELIOS_BLACKSMITH_ITEMS: Record<
     },
     inventoryLimit: 1,
   },
-  "Community Garden": {
-    description: translate("description.communityGarden"),
+  "Community Bin": {
+    description: translate("description.communityBin"),
     coins: 100,
     ingredients: {},
     inventoryLimit: 1,

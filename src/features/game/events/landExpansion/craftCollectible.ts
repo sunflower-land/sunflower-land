@@ -95,10 +95,10 @@ export function craftCollectible({
     }
 
     if (
-      action.name === "Community Garden" &&
+      action.name === "Community Bin" &&
       !hasFeatureAccess(stateCopy, "BUDDIES")
     ) {
-      throw new Error("Community Garden is not available");
+      throw new Error("Community Bin is not available");
     }
 
     if (item.disabled) {

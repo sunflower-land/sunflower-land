@@ -1711,7 +1711,7 @@ export const KNOWN_IDS: Record<InventoryItemName, number> = {
   "Merino Wool Insulation": 3282,
   "Shade Cloth": 3283,
   "Wildflower Lure": 3284,
-  "Community Garden": 3285,
+  "Community Bin": 3285,
 };
 
 // The reverse of above

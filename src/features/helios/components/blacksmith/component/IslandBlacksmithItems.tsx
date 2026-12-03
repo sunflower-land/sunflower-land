@@ -249,9 +249,7 @@ export const IslandBlacksmithItems: React.FC<Props> = ({ onClose }) => {
     "Squirrel",
     "Butterfly",
     "Salt Sculpture",
-    ...(hasFeatureAccess(state, "BUDDIES")
-      ? (["Community Garden"] as const)
-      : []),
+    ...(hasFeatureAccess(state, "BUDDIES") ? (["Community Bin"] as const) : []),
   ];
 
   return (
