@@ -44,6 +44,11 @@ import {
   AUDIO_MUTED_EVENT,
   getAudioMutedSetting,
 } from "lib/utils/hooks/useIsAudioMuted";
+import {
+  AUDIO_VOLUME_EVENT,
+  type AudioVolumeEventDetail,
+  getVolumeSetting,
+} from "lib/utils/hooks/useAudioVolume";
 import { NightShaderPipeline } from "../shaders/nightShader";
 import {
   PLAZA_SHADER_EVENT,
@@ -256,6 +261,12 @@ export abstract class BaseScene extends Phaser.Scene {
     this.sound.mute = event.detail;
   };
 
+  private onAudioVolume = (event: CustomEvent<AudioVolumeEventDetail>) => {
+    if (event.detail.setting === "effects") {
+      this.sound.volume = event.detail.value;
+    }
+  };
+
   /**
    * Changes the shader when the event is triggered.
    * @param event The event.
@@ -374,9 +385,11 @@ export abstract class BaseScene extends Phaser.Scene {
 
       this.initializeShaders();
 
-      // set audio mute state and listen for changes
+      // set audio mute state and volume, and listen for changes
       this.sound.mute = getAudioMutedSetting();
+      this.sound.volume = getVolumeSetting("effects");
       window.addEventListener(AUDIO_MUTED_EVENT as any, this.onAudioMuted);
+      window.addEventListener(AUDIO_VOLUME_EVENT as any, this.onAudioVolume);
 
       if (this.options.mmo.enabled) {
         this.initialiseMMO();
@@ -1574,6 +1587,10 @@ export abstract class BaseScene extends Phaser.Scene {
         removeActionListener?.();
 
         window.removeEventListener(AUDIO_MUTED_EVENT as any, this.onAudioMuted);
+        window.removeEventListener(
+          AUDIO_VOLUME_EVENT as any,
+          this.onAudioVolume,
+        );
         this.input.off("pointerdown"); // clean up pointerdown event listener
       });
     };

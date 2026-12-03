@@ -1,0 +1,59 @@
+import { useEffect, useState } from "react";
+
+/**
+ * Player volume settings, from 0 (silent) to 1 (the game's normal mix).
+ * Each sound keeps its own mix level; these scale everything in their group.
+ */
+export type VolumeSetting = "music" | "effects";
+
+const LOCAL_STORAGE_KEYS: Record<VolumeSetting, string> = {
+  music: "settings.musicVolume",
+  effects: "settings.effectsVolume",
+};
+
+export const AUDIO_VOLUME_EVENT = "audioVolumeChanged";
+
+export type AudioVolumeEventDetail = { setting: VolumeSetting; value: number };
+
+const clampVolume = (value: number) =>
+  Number.isFinite(value) ? Math.min(Math.max(value, 0), 1) : 1;
+
+export function getVolumeSetting(setting: VolumeSetting): number {
+  const cached = localStorage.getItem(LOCAL_STORAGE_KEYS[setting]);
+  if (cached === null) return 1;
+
+  return clampVolume(Number(cached));
+}
+
+export function cacheVolumeSetting(setting: VolumeSetting, value: number) {
+  const volume = clampVolume(value);
+  localStorage.setItem(LOCAL_STORAGE_KEYS[setting], String(volume));
+  window.dispatchEvent(
+    new CustomEvent<AudioVolumeEventDetail>(AUDIO_VOLUME_EVENT, {
+      detail: { setting, value: volume },
+    }),
+  );
+}
+
+export const useAudioVolume = (setting: VolumeSetting) => {
+  const [volume, setVolumeState] = useState(() => getVolumeSetting(setting));
+
+  const setVolume = (value: number) => {
+    setVolumeState(clampVolume(value));
+    cacheVolumeSetting(setting, value);
+  };
+
+  useEffect(() => {
+    const handleVolumeChange = (event: CustomEvent<AudioVolumeEventDetail>) => {
+      if (event.detail.setting === setting) setVolumeState(event.detail.value);
+    };
+
+    window.addEventListener(AUDIO_VOLUME_EVENT as any, handleVolumeChange);
+
+    return () => {
+      window.removeEventListener(AUDIO_VOLUME_EVENT as any, handleVolumeChange);
+    };
+  }, [setting]);
+
+  return { volume, setVolume };
+};
