@@ -48,10 +48,9 @@ export function useGiftAccess() {
  * are fetched. Sending one changes no farm and is posted directly; claiming
  * one changes yours, so it goes through the game machine.
  *
- * Players who can't send gifts only load them once `enabled`: when a gift
- * turns up in their feed.
+ * Loaded for everyone: a player who can't send gifts can still be sent one.
  */
-export function useGifts({ enabled }: { enabled: boolean }) {
+export function useGifts() {
   const { gameService } = useContext(Context);
   const { hasAccess, farmId, isVisiting, token } = useGiftAccess();
   const [pending, setPending] = useState(false);
@@ -61,9 +60,8 @@ export function useGifts({ enabled }: { enabled: boolean }) {
     data,
     error: loadError,
     mutate,
-  } = useSWR(
-    (hasAccess || enabled) && CONFIG.API_URL ? ["gifts", farmId, token] : null,
-    ([, , token]) => getGifts(token),
+  } = useSWR(CONFIG.API_URL ? ["gifts", farmId, token] : null, ([, , token]) =>
+    getGifts(token),
   );
 
   const refresh = () => {
@@ -76,6 +74,13 @@ export function useGifts({ enabled }: { enabled: boolean }) {
     "claimingGiftSuccess",
     refresh,
   );
+  // e.g. already opened on another device: drop the stale card
+  useOnMachineTransition(
+    gameService,
+    "claimingGift",
+    "claimingGiftFailed",
+    refresh,
+  );
 
   /** @returns whether it went through */
   const send = async (recipientId: number): Promise<boolean> => {
@@ -84,7 +89,7 @@ export function useGifts({ enabled }: { enabled: boolean }) {
 
     try {
       const { data: updated } = await postEffect({
-        effect: { type: "gift.sent", farmId: recipientId },
+        effect: { type: "playerGift.sent", farmId: recipientId },
         transactionId: randomID(),
         token,
         farmId,

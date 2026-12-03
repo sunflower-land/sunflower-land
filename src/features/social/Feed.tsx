@@ -164,9 +164,7 @@ export const Feed: React.FC<Props> = ({
   const { setUnreadCount, lastAcknowledged, clearUnread } = useFeed();
 
   // Players who can't send gifts only load theirs once one is in their feed
-  const gifts = useGifts({
-    enabled: feed.some((interaction) => interaction.type === "gift"),
-  });
+  const gifts = useGifts();
   const now = useNow({ live: true, intervalMs: 60_000 });
   /** The send modal, and who it opens on */
   const [sendingGift, setSendingGift] = useState<{ to?: number }>();

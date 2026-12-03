@@ -59,8 +59,8 @@ export const ClaimGiftModal: React.FC<Props> = ({
   );
 
   const claim = () => {
-    gameService.send("gift.claimed", {
-      effect: { type: "gift.claimed", id: gift.id },
+    gameService.send("playerGift.claimed", {
+      effect: { type: "playerGift.claimed", id: gift.id },
     });
   };
 

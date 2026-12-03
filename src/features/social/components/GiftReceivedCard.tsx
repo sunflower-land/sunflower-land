@@ -32,7 +32,10 @@ export const GiftReceivedCard: React.FC<{
             name: profile?.username ?? `#${gift.from}`,
           })}
         </span>
-        <Button className="h-10 w-10 shrink-0">
+        <Button
+          className="h-10 w-10 shrink-0"
+          aria-label={t("gifts.received.claim")}
+        >
           <img src={giftIcon} className="w-6 object-contain" alt="" />
         </Button>
       </div>
