@@ -50,6 +50,8 @@ export const EFFECT_SUCCESS_COMPONENTS: Partial<
   // The plant appearing, and the reward toasts, are the feedback
   droppingCommunityBinSuccess: <SuccessSkip />,
   claimingCommunityBinSuccess: <SuccessSkip />,
+  // The gift modal shows what was claimed
+  claimingGiftSuccess: <SuccessSkip />,
 };
 
 function camelToDotCase(str: string): string {

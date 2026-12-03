@@ -165,6 +165,8 @@ const FEATURE_FLAGS = {
   // Buddy slots and the Community Bin. Team usernames on mainnet,
   // everyone on testnet.
   BUDDIES: usernameFeatureFlag,
+  // Sending a free gift to a mutual follower. Anyone can claim one.
+  GIFTS: betaFeatureFlag,
   LEDGER: testnetLocalStorageFeatureFlag("ledger"),
   WEATHER: betaFeatureFlag,
 

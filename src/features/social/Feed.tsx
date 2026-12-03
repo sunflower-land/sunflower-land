@@ -19,6 +19,7 @@ import promote from "assets/icons/promote.webp";
 import followIcon from "assets/icons/follow.webp";
 import helpIcon from "assets/icons/help.webp";
 import cheer from "assets/icons/cheer.webp";
+import giftIcon from "assets/icons/gift.png";
 
 import type { MachineState } from "features/game/lib/gameMachine";
 import { Context } from "features/game/GameProvider";
@@ -59,6 +60,12 @@ import {
   mergeFeedUpdate,
   milestoneBelongsInFeed,
 } from "./lib/feedUpdates";
+import type { Gift } from "features/game/types/playerGifts";
+import { getGiftDay } from "features/game/types/playerGifts";
+import { useGifts } from "./hooks/useGifts";
+import { SendGiftModal } from "./components/SendGiftModal";
+import { ClaimGiftModal } from "./components/ClaimGiftModal";
+import { GiftReceivedCard } from "./components/GiftReceivedCard";
 
 type Props = {
   type: "world" | "local";
@@ -101,6 +108,9 @@ const _game = (state: MachineState) =>
   state.context.visitorState ?? state.context.state;
 const _token = (state: AuthMachineState) =>
   state.context.user.rawToken as string;
+
+/** Gifts waiting to be opened are pinned above the feed, this many at a time */
+const PINNED_GIFTS = 3;
 
 const getUTCDateKey = (timestamp: number) =>
   new Date(timestamp).toISOString().split("T")[0];
@@ -153,6 +163,16 @@ export const Feed: React.FC<Props> = ({
   } = useFeedInteractions(token, farmId, selectedFilter, type === "world");
   const { setUnreadCount, lastAcknowledged, clearUnread } = useFeed();
 
+  // Loaded for everyone: a player who can't send gifts can still be sent one
+  const gifts = useGifts();
+  const now = useNow({ live: true, intervalMs: 60_000 });
+  /** The send modal, and who it opens on */
+  const [sendingGift, setSendingGift] = useState<{ to?: number }>();
+  const [openingGift, setOpeningGift] = useState<Gift>();
+  const hasGiftToSend =
+    !gifts.gifts?.sentToday ||
+    getGiftDay(gifts.gifts.sentToday.sentAt) !== getGiftDay(now);
+
   // Handle clicks outside the feed to close it
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -199,6 +219,8 @@ export const Feed: React.FC<Props> = ({
     farmId,
     callbacks: {
       onInteraction: async (update) => {
+        if (update.type === "gift") gifts.refresh();
+
         // Only the list for the selected filter takes the entry: a cheer has
         // no place under "Helped"
         if (
@@ -335,6 +357,35 @@ export const Feed: React.FC<Props> = ({
           <PickServer onClose={() => setShowPickServer(false)} />
         </CloseButtonPanel>
       </Modal>
+      {sendingGift && (
+        <SendGiftModal
+          gifts={gifts.gifts}
+          loadFailed={gifts.loadFailed}
+          initialFarmId={sendingGift.to}
+          pending={gifts.pending}
+          error={gifts.error}
+          onReload={gifts.refresh}
+          onSend={gifts.send}
+          onClose={() => setSendingGift(undefined)}
+        />
+      )}
+      {openingGift && (
+        <ClaimGiftModal
+          gift={openingGift}
+          profile={gifts.gifts?.profiles[openingGift.from]}
+          canGiftBack={
+            gifts.hasAccess &&
+            hasGiftToSend &&
+            !!gifts.gifts?.mutuals.includes(openingGift.from)
+          }
+          onGiftBack={() => {
+            gifts.clearError();
+            setSendingGift({ to: openingGift.from });
+            setOpeningGift(undefined);
+          }}
+          onClose={() => setOpeningGift(undefined)}
+        />
+      )}
       <div className="flex flex-col gap-2 h-full w-full">
         <div className="sticky top-0 flex flex-col z-10 bg-[#e4a672]">
           <div className="flex items-center gap-2 pb-1">
@@ -365,6 +416,23 @@ export const Feed: React.FC<Props> = ({
                 </button>
               )}
             </div>
+            {gifts.hasAccess && (
+              <img
+                src={giftIcon}
+                className={classNames("cursor-pointer shrink-0", {
+                  "opacity-50": !hasGiftToSend,
+                })}
+                alt={t("gifts.send.title")}
+                title={t("gifts.send.title")}
+                style={{ height: `${PIXEL_SCALE * 9}px` }}
+                onClick={() => {
+                  gifts.clearError();
+                  // Picks up anyone followed since the gifts were loaded
+                  gifts.refresh();
+                  setSendingGift({});
+                }}
+              />
+            )}
             <img
               src={SUNNYSIDE.icons.close}
               className="cursor-pointer"
@@ -470,6 +538,19 @@ export const Feed: React.FC<Props> = ({
               />
             </div>
           </>
+        )}
+
+        {!showFollowing && !!gifts.gifts?.received.length && (
+          <div className="flex flex-col gap-1 pr-1 shrink-0">
+            {gifts.gifts.received.slice(0, PINNED_GIFTS).map((gift) => (
+              <GiftReceivedCard
+                key={gift.id}
+                gift={gift}
+                profile={gifts.gifts?.profiles[gift.from]}
+                onOpen={() => setOpeningGift(gift)}
+              />
+            ))}
+          </div>
         )}
 
         {!showFollowing && (
@@ -757,6 +838,13 @@ const FeedContent: React.FC<FeedContentProps> = ({
                           />
                         )}
                         {!!interaction.cheeredThemToday && <CheerGivenIcon />}
+                        {interaction.type === "gift" && (
+                          <img
+                            src={giftIcon}
+                            className="w-5 h-5 mx-2.5"
+                            alt=""
+                          />
+                        )}
                       </div>
                     </div>
                     {!isAtMaxFollowing && (

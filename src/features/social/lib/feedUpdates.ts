@@ -40,7 +40,12 @@ export const interactionBelongsInFeed = ({
 
   switch (filter) {
     case "all":
-      return update.type === "follow" || update.type === "buddy" || isFollowing;
+      return (
+        update.type === "follow" ||
+        update.type === "buddy" ||
+        update.type === "gift" ||
+        isFollowing
+      );
     case "help":
       return update.type === "help";
     case "follow":
