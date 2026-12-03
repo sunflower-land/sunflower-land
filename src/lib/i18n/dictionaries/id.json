@@ -9088,8 +9088,14 @@
   "weather.hint.guardianPlaceFishChance": "Pastikan terpasang saat event dimulai untuk tambahan +{{chance}}% peluang mendapat +1 ikan.",
   "weather.hint.guardianPlaceProtect": "Pastikan terpasang saat event dimulai untuk melindungi seluruh lahanmu.",
   "weather.effects.heavyRains": "Panen tanaman lebih sedikit tanpa isolasi, lebih banyak dengannya",
-  "weather.boost.none": "Tidak berpengaruh pada lahanmu",
   "weather.item.guardianExtraCropYield": "Tambahan +{{amount}} hasil tanaman dengan Penjaga",
   "weather.item.guardianExtraCropGrowthSpeed": "Tambahan +{{speed}}x kecepatan pertumbuhan tanaman dengan Penjaga",
-  "weather.item.guardianExtraHoneyRate": "Tambahan +{{amount}} kecepatan produksi madu dengan Penjaga"
+  "weather.item.guardianExtraHoneyRate": "Tambahan +{{amount}} kecepatan produksi madu dengan Penjaga",
+  "weather.effects.protected.flood": "Sumber daya dan sarang lebahmu tetap berproduksi dengan kecepatan normal",
+  "weather.effects.protected.tornado": "Bangunanmu aman dari tornado",
+  "weather.effects.protected.insectPlague": "Panen tanamanmu aman dari serangga",
+  "weather.effects.protected.greatFreeze": "Petak tanamanmu aman dari pembekuan",
+  "weather.effects.heavyRains.smaller": "Panen tanamanmu berkurang",
+  "weather.effects.heavyRains.same": "Panen tanamanmu tetap sama",
+  "weather.effects.heavyRains.bigger": "Panen tanamanmu bertambah"
 }

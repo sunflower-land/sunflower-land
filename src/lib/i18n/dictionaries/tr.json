@@ -9088,8 +9088,14 @@
   "weather.hint.guardianPlaceFishChance": "Etkinlik başladığında arazinde olursa +1 Balık kazanma şansı +%{{chance}} artar.",
   "weather.hint.guardianPlaceProtect": "Tüm çiftliğini koruması için etkinlik başladığında arazinde bulunsun.",
   "weather.effects.heavyRains": "Yalıtımsız mahsul hasadı azalır, yalıtımla artar",
-  "weather.boost.none": "Çiftliğine etkisi yok",
   "weather.item.guardianExtraCropYield": "Muhafızla +{{amount}} ek mahsul verimi",
   "weather.item.guardianExtraCropGrowthSpeed": "Muhafızla +{{speed}}x ek mahsul büyüme hızı",
-  "weather.item.guardianExtraHoneyRate": "Muhafızla +{{amount}} ek bal üretim hızı"
+  "weather.item.guardianExtraHoneyRate": "Muhafızla +{{amount}} ek bal üretim hızı",
+  "weather.effects.protected.flood": "Kaynak noktaların ve arı kovanların normal hızda çalışır",
+  "weather.effects.protected.tornado": "Binaların kasırgadan korunur",
+  "weather.effects.protected.insectPlague": "Ekin hasadın böceklerden korunur",
+  "weather.effects.protected.greatFreeze": "Ekin tarlaların dondan korunur",
+  "weather.effects.heavyRains.smaller": "Ekin hasadın azalır",
+  "weather.effects.heavyRains.same": "Ekin hasadın aynı kalır",
+  "weather.effects.heavyRains.bigger": "Ekin hasadın artar"
 }

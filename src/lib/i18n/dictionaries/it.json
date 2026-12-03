@@ -9088,8 +9088,14 @@
   "weather.hint.guardianPlaceFishChance": "Tienilo posizionato all'inizio dell'evento per +{{chance}}% di probabilità di ottenere +1 pesce.",
   "weather.hint.guardianPlaceProtect": "Tienilo posizionato all'inizio dell'evento per proteggere tutta la fattoria.",
   "weather.effects.heavyRains": "Raccolti più scarsi senza isolamento, più abbondanti con l'isolamento",
-  "weather.boost.none": "Nessun effetto sulla fattoria",
   "weather.item.guardianExtraCropYield": "+{{amount}} resa dei raccolti in più con il Guardiano",
   "weather.item.guardianExtraCropGrowthSpeed": "+{{speed}}x alla velocità di crescita dei raccolti con il Guardiano",
-  "weather.item.guardianExtraHoneyRate": "+{{amount}} alla velocità di produzione del miele con il Guardiano"
+  "weather.item.guardianExtraHoneyRate": "+{{amount}} alla velocità di produzione del miele con il Guardiano",
+  "weather.effects.protected.flood": "Risorse e alveari mantengono la velocità normale",
+  "weather.effects.protected.tornado": "I tuoi edifici sono al sicuro dal tornado",
+  "weather.effects.protected.insectPlague": "I tuoi raccolti sono al sicuro dagli insetti",
+  "weather.effects.protected.greatFreeze": "I tuoi campi sono al sicuro dal gelo",
+  "weather.effects.heavyRains.smaller": "I tuoi raccolti sono più scarsi",
+  "weather.effects.heavyRains.same": "I tuoi raccolti restano invariati",
+  "weather.effects.heavyRains.bigger": "I tuoi raccolti sono più abbondanti"
 }

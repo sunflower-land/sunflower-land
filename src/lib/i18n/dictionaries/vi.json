@@ -9088,8 +9088,14 @@
   "weather.hint.guardianPlaceFishChance": "Đặt nó sẵn khi sự kiện bắt đầu để tăng +{{chance}}% cơ hội nhận thêm +1 cá.",
   "weather.hint.guardianPlaceProtect": "Đặt nó sẵn khi sự kiện bắt đầu để bảo vệ toàn bộ nông trại.",
   "weather.effects.heavyRains": "Sản lượng cây trồng thấp hơn khi không có cách nhiệt, cao hơn khi có",
-  "weather.boost.none": "Không ảnh hưởng đến nông trại",
   "weather.item.guardianExtraCropYield": "+{{amount}} sản lượng cây trồng khi có Guardian",
   "weather.item.guardianExtraCropGrowthSpeed": "+{{speed}}x tốc độ phát triển cây trồng khi có Guardian",
-  "weather.item.guardianExtraHoneyRate": "+{{amount}} tốc độ sản xuất mật ong khi có Guardian"
+  "weather.item.guardianExtraHoneyRate": "+{{amount}} tốc độ sản xuất mật ong khi có Guardian",
+  "weather.effects.protected.flood": "Các điểm tài nguyên và tổ ong của bạn vẫn hoạt động ở tốc độ bình thường",
+  "weather.effects.protected.tornado": "Các công trình của bạn an toàn trước lốc xoáy",
+  "weather.effects.protected.insectPlague": "Cây trồng của bạn an toàn trước côn trùng",
+  "weather.effects.protected.greatFreeze": "Các ô trồng cây của bạn không bị đóng băng",
+  "weather.effects.heavyRains.smaller": "Sản lượng cây trồng của bạn giảm",
+  "weather.effects.heavyRains.same": "Sản lượng cây trồng của bạn không đổi",
+  "weather.effects.heavyRains.bigger": "Sản lượng cây trồng của bạn tăng"
 }

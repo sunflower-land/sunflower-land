@@ -9088,8 +9088,14 @@
   "weather.hint.guardianPlaceFishChance": "活动开始时放置它，获得+1条鱼的概率+{{chance}}%。",
   "weather.hint.guardianPlaceProtect": "活动开始时放置它，可保护整个农场。",
   "weather.effects.heavyRains": "无保温时作物收成减少，有保温时增加",
-  "weather.boost.none": "对农场无影响",
   "weather.item.guardianExtraCropYield": "搭配守护者，作物产量额外+{{amount}}",
   "weather.item.guardianExtraCropGrowthSpeed": "搭配守护者，作物生长速度额外+{{speed}}x",
-  "weather.item.guardianExtraHoneyRate": "搭配守护者，蜂蜜生产速度额外+{{amount}}"
+  "weather.item.guardianExtraHoneyRate": "搭配守护者，蜂蜜生产速度额外+{{amount}}",
+  "weather.effects.protected.flood": "你的资源点和蜂巢保持正常生产速度",
+  "weather.effects.protected.tornado": "你的建筑不会遭受龙卷风破坏",
+  "weather.effects.protected.insectPlague": "你的作物收成不受虫害影响",
+  "weather.effects.protected.greatFreeze": "你的耕地不会被冻结",
+  "weather.effects.heavyRains.smaller": "你的作物收成减少",
+  "weather.effects.heavyRains.same": "你的作物收成不变",
+  "weather.effects.heavyRains.bigger": "你的作物收成增加"
 }

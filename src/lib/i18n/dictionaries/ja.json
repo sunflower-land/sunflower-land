@@ -9088,8 +9088,14 @@
   "weather.hint.guardianPlaceFishChance": "イベント開始時に設置しておくと、魚+1の確率がさらに+{{chance}}%。",
   "weather.hint.guardianPlaceProtect": "イベント開始時に設置しておくと、農場全体を守れます。",
   "weather.effects.heavyRains": "断熱なしでは作物の収穫量が減り、あれば増える",
-  "weather.boost.none": "農場への影響なし",
   "weather.item.guardianExtraCropYield": "ガーディアンがいると作物の収穫量がさらに+{{amount}}",
   "weather.item.guardianExtraCropGrowthSpeed": "ガーディアンがいると作物の成長速度がさらに+{{speed}}x",
-  "weather.item.guardianExtraHoneyRate": "ガーディアンがいるとハチミツの生産速度がさらに+{{amount}}"
+  "weather.item.guardianExtraHoneyRate": "ガーディアンがいるとハチミツの生産速度がさらに+{{amount}}",
+  "weather.effects.protected.flood": "資源と巣箱の生産速度が通常のまま保たれる",
+  "weather.effects.protected.tornado": "建物が竜巻から守られる",
+  "weather.effects.protected.insectPlague": "作物の収穫が害虫から守られる",
+  "weather.effects.protected.greatFreeze": "畑が凍結から守られる",
+  "weather.effects.heavyRains.smaller": "作物の収穫量が減る",
+  "weather.effects.heavyRains.same": "作物の収穫量は変わらない",
+  "weather.effects.heavyRains.bigger": "作物の収穫量が増える"
 }

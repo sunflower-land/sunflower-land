@@ -9088,8 +9088,14 @@
   "weather.hint.guardianPlaceFishChance": "Platziere es vor Eventbeginn für eine um +{{chance}}% höhere Chance auf +1 Fisch.",
   "weather.hint.guardianPlaceProtect": "Platziere es vor Eventbeginn, um deine ganze Farm zu schützen.",
   "weather.effects.heavyRains": "Weniger Pflanzenertrag ohne Isolierung, mehr mit Isolierung",
-  "weather.boost.none": "Keine Auswirkung auf deine Farm",
   "weather.item.guardianExtraCropYield": "+{{amount}} Pflanzenertrag mit dem Wächter",
   "weather.item.guardianExtraCropGrowthSpeed": "+{{speed}}x Pflanzenwachstumstempo mit dem Wächter",
-  "weather.item.guardianExtraHoneyRate": "+{{amount}} Tempo der Honigproduktion mit dem Wächter"
+  "weather.item.guardianExtraHoneyRate": "+{{amount}} Tempo der Honigproduktion mit dem Wächter",
+  "weather.effects.protected.flood": "Deine Ressourcen und Bienenstöcke behalten ihr normales Tempo",
+  "weather.effects.protected.tornado": "Deine Gebäude sind vor dem Tornado sicher",
+  "weather.effects.protected.insectPlague": "Deine Feldfruchternten sind vor den Insekten sicher",
+  "weather.effects.protected.greatFreeze": "Deine Felder sind vor dem Frost sicher",
+  "weather.effects.heavyRains.smaller": "Deine Feldfruchternten fallen kleiner aus",
+  "weather.effects.heavyRains.same": "Deine Feldfruchternten bleiben gleich",
+  "weather.effects.heavyRains.bigger": "Deine Feldfruchternten fallen größer aus"
 }

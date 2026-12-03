@@ -9088,8 +9088,14 @@
   "weather.hint.guardianPlaceFishChance": "Deixe-o colocado quando o evento começar para +{{chance}}% de chance adicional de +1 peixe.",
   "weather.hint.guardianPlaceProtect": "Deixe-o colocado quando o evento começar para proteger toda a sua fazenda.",
   "weather.effects.heavyRains": "Colheitas menores sem isolamento e maiores com ele",
-  "weather.boost.none": "Sem efeito na sua fazenda",
   "weather.item.guardianExtraCropYield": "+{{amount}} a mais de rendimento das plantações com o Guardião",
   "weather.item.guardianExtraCropGrowthSpeed": "+{{speed}}x a mais de velocidade de crescimento das plantações com o Guardião",
-  "weather.item.guardianExtraHoneyRate": "+{{amount}} a mais de velocidade de produção de mel com o Guardião"
+  "weather.item.guardianExtraHoneyRate": "+{{amount}} a mais de velocidade de produção de mel com o Guardião",
+  "weather.effects.protected.flood": "Seus recursos e colmeias mantêm a velocidade normal",
+  "weather.effects.protected.tornado": "Suas construções estão protegidas do tornado",
+  "weather.effects.protected.insectPlague": "Suas colheitas estão protegidas dos insetos",
+  "weather.effects.protected.greatFreeze": "Seus canteiros estão protegidos do congelamento",
+  "weather.effects.heavyRains.smaller": "Suas colheitas são menores",
+  "weather.effects.heavyRains.same": "Suas colheitas continuam iguais",
+  "weather.effects.heavyRains.bigger": "Suas colheitas são maiores"
 }

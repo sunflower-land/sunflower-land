@@ -9088,8 +9088,14 @@
   "weather.hint.guardianPlaceFishChance": "Place-le avant le début de l'événement pour +{{chance}} % de chances d'obtenir +1 poisson.",
   "weather.hint.guardianPlaceProtect": "Place-le avant le début de l'événement pour protéger toute ta ferme.",
   "weather.effects.heavyRains": "Récoltes moins abondantes sans isolation, plus abondantes avec",
-  "weather.boost.none": "Aucun effet sur ta ferme",
   "weather.item.guardianExtraCropYield": "+{{amount}} de rendement des cultures supplémentaire avec le Gardien",
   "weather.item.guardianExtraCropGrowthSpeed": "+{{speed}}x de vitesse de croissance des cultures avec le Gardien",
-  "weather.item.guardianExtraHoneyRate": "+{{amount}} de vitesse de production de miel avec le Gardien"
+  "weather.item.guardianExtraHoneyRate": "+{{amount}} de vitesse de production de miel avec le Gardien",
+  "weather.effects.protected.flood": "Vos ressources et ruches gardent leur vitesse normale",
+  "weather.effects.protected.tornado": "Vos bâtiments sont à l’abri de la tornade",
+  "weather.effects.protected.insectPlague": "Vos récoltes sont à l’abri des insectes",
+  "weather.effects.protected.greatFreeze": "Vos parcelles sont à l’abri du gel",
+  "weather.effects.heavyRains.smaller": "Vos récoltes sont moins abondantes",
+  "weather.effects.heavyRains.same": "Vos récoltes restent inchangées",
+  "weather.effects.heavyRains.bigger": "Vos récoltes sont plus abondantes"
 }

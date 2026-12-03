@@ -9088,8 +9088,14 @@
   "weather.hint.guardianPlaceFishChance": "Разместите его до начала события, чтобы получить +{{chance}}% к шансу поймать +1 рыбу.",
   "weather.hint.guardianPlaceProtect": "Разместите его до начала события, чтобы защитить всю ферму.",
   "weather.effects.heavyRains": "Без изоляции урожай культур меньше, с ней — больше",
-  "weather.boost.none": "Не влияет на вашу ферму",
   "weather.item.guardianExtraCropYield": "+{{amount}} к урожаю культур со Стражем",
   "weather.item.guardianExtraCropGrowthSpeed": "+{{speed}}x к скорости роста культур со Стражем",
-  "weather.item.guardianExtraHoneyRate": "+{{amount}} к скорости производства мёда со Стражем"
+  "weather.item.guardianExtraHoneyRate": "+{{amount}} к скорости производства мёда со Стражем",
+  "weather.effects.protected.flood": "Ваши источники ресурсов и ульи работают с обычной скоростью",
+  "weather.effects.protected.tornado": "Ваши здания защищены от торнадо",
+  "weather.effects.protected.insectPlague": "Ваш урожай защищён от насекомых",
+  "weather.effects.protected.greatFreeze": "Ваши грядки защищены от заморозков",
+  "weather.effects.heavyRains.smaller": "Ваш урожай меньше",
+  "weather.effects.heavyRains.same": "Ваш урожай не меняется",
+  "weather.effects.heavyRains.bigger": "Ваш урожай больше"
 }

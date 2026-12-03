@@ -9088,8 +9088,14 @@
   "weather.hint.guardianPlaceFishChance": "Tenlo colocado cuando empiece el evento para tener un +{{chance}}% más de probabilidad de conseguir +1 pescado.",
   "weather.hint.guardianPlaceProtect": "Tenlo colocado cuando empiece el evento para proteger toda tu granja.",
   "weather.effects.heavyRains": "Cosechas más pequeñas sin aislamiento y más grandes con él",
-  "weather.boost.none": "Sin efecto en tu granja",
   "weather.item.guardianExtraCropYield": "+{{amount}} más de producción de cultivos con el Guardián",
   "weather.item.guardianExtraCropGrowthSpeed": "+{{speed}}x más de velocidad de crecimiento de cultivos con el Guardián",
-  "weather.item.guardianExtraHoneyRate": "+{{amount}} más de velocidad de producción de miel con el Guardián"
+  "weather.item.guardianExtraHoneyRate": "+{{amount}} más de velocidad de producción de miel con el Guardián",
+  "weather.effects.protected.flood": "Tus recursos y colmenas mantienen su velocidad normal",
+  "weather.effects.protected.tornado": "Tus edificios están a salvo del tornado",
+  "weather.effects.protected.insectPlague": "Tus cosechas están a salvo de los insectos",
+  "weather.effects.protected.greatFreeze": "Tus parcelas están a salvo de la helada",
+  "weather.effects.heavyRains.smaller": "Tus cosechas son más pequeñas",
+  "weather.effects.heavyRains.same": "Tus cosechas se mantienen igual",
+  "weather.effects.heavyRains.bigger": "Tus cosechas son más grandes"
 }
