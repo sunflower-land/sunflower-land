@@ -427,6 +427,8 @@ export const Feed: React.FC<Props> = ({
                 style={{ height: `${PIXEL_SCALE * 9}px` }}
                 onClick={() => {
                   gifts.clearError();
+                  // Picks up anyone followed since the gifts were loaded
+                  gifts.refresh();
                   setSendingGift({});
                 }}
               />
