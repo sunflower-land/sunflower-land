@@ -11,6 +11,7 @@ import type { GameState, PlacedItem } from "../types/game";
 import type { ScheduledWeatherEvent } from "../types/weather";
 import type { FlowerName } from "../types/flowers";
 import { placeCollectible } from "../events/landExpansion/placeCollectible";
+import { upgradeWildflowerLure } from "../events/landExpansion/upgradeWildflowerLure";
 import { removeCollectible } from "../events/landExpansion/removeCollectible";
 import { getWeatherEvents } from "./weatherItemCover";
 import { getWeatherHoneyBonus } from "./weatherHoney";
@@ -503,6 +504,59 @@ describe("honey during Bee Migration", () => {
     expect(
       state.beehives.h.flowers.find(
         ({ attachedAt }) => attachedAt >= BEES.startAt,
+      )?.rate,
+    ).toBe(2.7);
+  });
+
+  it("keeps the honey made so far when the Lure is upgraded mid-event", () => {
+    const base = farm({ collectibles: LURE() });
+    const game: GameState = {
+      ...base,
+      inventory: { ...base.inventory, "Primula Enigma": new Decimal(1) },
+      weather: {
+        forecast: [],
+        overlays: [],
+        ...base.weather,
+        lureFlower: "Red Pansy",
+      },
+    };
+    const withHive: GameState = {
+      ...game,
+      beehives: { h: hive(game) },
+      flowers: {
+        ...game.flowers,
+        flowerBeds: {
+          f: {
+            createdAt: attachedAt,
+            x: 0,
+            y: 3,
+            flower: { name: "Red Pansy", plantedAt: attachedAt },
+          },
+        },
+      },
+    };
+    const upgradedAt = BEES.startAt + HOUR;
+
+    const state = upgradeWildflowerLure({
+      state: withHive,
+      action: {
+        type: "wildflowerLure.upgraded",
+        id: "1",
+        location: "farm",
+        flower: "Primula Enigma",
+      },
+      createdAt: upgradedAt,
+    });
+
+    // Up to the upgrade: as much honey as without it, at 1 + 0.2 + 1.25.
+    expect(state.beehives.h.honey.produced).toBe(
+      updateBeehives({ game: withHive, createdAt: upgradedAt }).h.honey
+        .produced,
+    );
+    // From the upgrade: 1 + 0.2 + 1.5.
+    expect(
+      state.beehives.h.flowers.find(
+        ({ attachedAt }) => attachedAt >= upgradedAt,
       )?.rate,
     ).toBe(2.7);
   });

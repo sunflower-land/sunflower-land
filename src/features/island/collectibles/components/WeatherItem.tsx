@@ -13,6 +13,7 @@ import { SUNNYSIDE } from "assets/sunnyside";
 import { PIXEL_SCALE } from "features/game/lib/constants";
 import type { MachineState } from "features/game/lib/gameMachine";
 import {
+  getLureTier,
   WEATHER_ITEM_EVENTS,
   type WeatherItemName,
 } from "features/game/types/weatherItems";
@@ -22,6 +23,7 @@ import {
   getWeatherEvents,
 } from "features/game/lib/weatherItemCover";
 import { RenewWeatherItem } from "features/game/components/RenewWeatherItem";
+import { UpgradeWildflowerLure } from "features/game/components/UpgradeWildflowerLure";
 import { useNow } from "lib/utils/hooks/useNow";
 import { PRE_ACTION_TICK_MS } from "features/game/lib/timerDisplay";
 import {
@@ -32,6 +34,8 @@ import {
 } from "components/ui/SFTDetailPopover";
 import { Label } from "components/ui/Label";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
+
+const _lureTier = (state: MachineState) => getLureTier(state.context.state);
 
 type Props = CollectibleProps & {
   name: WeatherItemName;
@@ -82,12 +86,15 @@ const WeatherItemDetails: React.FC<{
 
 /**
  * A weather item on the farm. Once it has been used on an event that has
- * ended it shows greyed out, and clicking it opens the renew modal.
+ * ended it shows greyed out, and clicking it opens the renew modal. Clicking
+ * an unused Wildflower Lure opens its upgrade window.
  */
 export const WeatherItem: React.FC<Props> = ({ name, id, location }) => {
   const { gameService, showAnimations } = useContext(Context);
   const { isVisiting } = useVisiting();
   const [showRenewModal, setShowRenewModal] = useState(false);
+  const [showUpgradeModal, setShowUpgradeModal] = useState(false);
+  const lureTier = useSelector(gameService, _lureTier);
   const [isHovered, setIsHovered] = useState(false);
   // Live, so the status changes when its event starts or ends without a
   // reload.
@@ -118,6 +125,65 @@ export const WeatherItem: React.FC<Props> = ({ name, id, location }) => {
       [name, id, now],
     ),
   );
+
+  // An unused Lure below the top tier opens the upgrade window on click, so
+  // its details show on hover.
+  if (
+    status !== "used" &&
+    name === "Wildflower Lure" &&
+    !isVisiting &&
+    lureTier < 4
+  ) {
+    return (
+      <>
+        <Popover>
+          <PopoverButton
+            as="div"
+            className="cursor-pointer"
+            onClick={() => {
+              setIsHovered(false);
+              setShowUpgradeModal(true);
+            }}
+            onMouseEnter={() => setIsHovered(true)}
+            onMouseLeave={() => setIsHovered(false)}
+          >
+            <img
+              src={ITEM_DETAILS[name].image}
+              className="absolute left-1/2 transform -translate-x-1/2"
+              alt={getTranslatedItemName(name)}
+              style={{
+                maxWidth: "none",
+                bottom: 0,
+              }}
+              onLoad={(e) => {
+                setImageWidth(e.currentTarget);
+              }}
+            />
+          </PopoverButton>
+          {isHovered && !showUpgradeModal && (
+            <PopoverPanel
+              static
+              anchor={{ to: "left start" }}
+              className="flex pointer-events-none"
+            >
+              <WeatherItemDetails
+                name={name}
+                status={status}
+                canRenew={false}
+              />
+            </PopoverPanel>
+          )}
+        </Popover>
+
+        <UpgradeWildflowerLure
+          show={showUpgradeModal}
+          onHide={() => setShowUpgradeModal(false)}
+          id={id}
+          location={location}
+        />
+      </>
+    );
+  }
 
   if (status !== "used") {
     return (

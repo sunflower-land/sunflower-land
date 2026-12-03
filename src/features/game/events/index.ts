@@ -845,6 +845,10 @@ import {
   type RenewWeatherCollectibleAction,
 } from "./landExpansion/renewWeatherCollectible";
 import {
+  upgradeWildflowerLure,
+  type UpgradeWildflowerLureAction,
+} from "./landExpansion/upgradeWildflowerLure";
+import {
   placeWaterTrap,
   type PlaceWaterTrapAction,
 } from "./landExpansion/placeWaterTrap";
@@ -1086,6 +1090,7 @@ export type PlayingEvent =
   | RenewCollectibleAction
   | ExtendCollectibleAction
   | RenewWeatherCollectibleAction
+  | UpgradeWildflowerLureAction
   | CollectWaterTrapAction
   | PlaceWaterTrapAction
   | PlaceFarmHandAction
@@ -1308,6 +1313,7 @@ export const PLAYING_EVENTS: Handlers<PlayingEvent> = {
   "collectible.renewed": renewCollectible,
   "collectible.extended": extendCollectible,
   "weatherCollectible.renewed": renewWeatherCollectible,
+  "wildflowerLure.upgraded": upgradeWildflowerLure,
   "bonus.claimed": claimBonus,
   "dailyReward.claimed": claimDailyReward,
   "compost.accelerated": accelerateComposter,

@@ -1,4 +1,5 @@
 import React, { type ReactNode } from "react";
+import classNames from "classnames";
 import type Decimal from "decimal.js-light";
 import { Box } from "components/ui/Box";
 import { InnerPanel } from "components/ui/Panel";
@@ -41,10 +42,19 @@ const STATUS_BADGE = {
  * options; use it directly for a second pick inside a panel (a recipe
  * variant, an ingredient).
  */
-export const StackedOptionGrid: React.FC<{ options: StackedOption[] }> = ({
-  options,
-}) => (
-  <div className="flex flex-wrap gap-1 px-1 pb-1 overflow-auto max-h-48 scrollable items-start">
+/**
+ * `scroll` caps the grid's height and scrolls it; turn it off for grids
+ * stacked inside a container that scrolls them together.
+ */
+export const StackedOptionGrid: React.FC<{
+  options: StackedOption[];
+  scroll?: boolean;
+}> = ({ options, scroll = true }) => (
+  <div
+    className={classNames("flex flex-wrap gap-1 px-1 pb-1 items-start", {
+      "overflow-auto max-h-48 scrollable": scroll,
+    })}
+  >
     {options.map((option) => (
       <div
         key={option.id}
