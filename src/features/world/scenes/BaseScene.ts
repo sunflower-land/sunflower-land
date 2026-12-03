@@ -390,6 +390,13 @@ export abstract class BaseScene extends Phaser.Scene {
       this.sound.volume = getVolumeSetting("effects");
       window.addEventListener(AUDIO_MUTED_EVENT as any, this.onAudioMuted);
       window.addEventListener(AUDIO_VOLUME_EVENT as any, this.onAudioVolume);
+      this.events.once("shutdown", () => {
+        window.removeEventListener(AUDIO_MUTED_EVENT as any, this.onAudioMuted);
+        window.removeEventListener(
+          AUDIO_VOLUME_EVENT as any,
+          this.onAudioVolume,
+        );
+      });
 
       if (this.options.mmo.enabled) {
         this.initialiseMMO();
@@ -1586,11 +1593,6 @@ export abstract class BaseScene extends Phaser.Scene {
         removeReactionListener();
         removeActionListener?.();
 
-        window.removeEventListener(AUDIO_MUTED_EVENT as any, this.onAudioMuted);
-        window.removeEventListener(
-          AUDIO_VOLUME_EVENT as any,
-          this.onAudioVolume,
-        );
         this.input.off("pointerdown"); // clean up pointerdown event listener
       });
     };

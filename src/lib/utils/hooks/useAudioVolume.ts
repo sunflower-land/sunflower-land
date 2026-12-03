@@ -27,7 +27,11 @@ export function getVolumeSetting(setting: VolumeSetting): number {
 
 export function cacheVolumeSetting(setting: VolumeSetting, value: number) {
   const volume = clampVolume(value);
-  localStorage.setItem(LOCAL_STORAGE_KEYS[setting], String(volume));
+  try {
+    localStorage.setItem(LOCAL_STORAGE_KEYS[setting], String(volume));
+  } catch {
+    // Storage can be full or blocked: still apply the volume for this session
+  }
   window.dispatchEvent(
     new CustomEvent<AudioVolumeEventDetail>(AUDIO_VOLUME_EVENT, {
       detail: { setting, value: volume },
