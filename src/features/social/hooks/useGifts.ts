@@ -60,8 +60,10 @@ export function useGifts() {
     data,
     error: loadError,
     mutate,
-  } = useSWR(CONFIG.API_URL ? ["gifts", farmId, token] : null, ([, , token]) =>
-    getGifts(token),
+  } = useSWR(
+    CONFIG.API_URL ? ["gifts", farmId, token] : null,
+    ([, , token]) => getGifts(token),
+    { revalidateOnFocus: false, revalidateOnReconnect: false },
   );
 
   const refresh = () => {

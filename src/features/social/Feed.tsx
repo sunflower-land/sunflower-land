@@ -163,7 +163,7 @@ export const Feed: React.FC<Props> = ({
   } = useFeedInteractions(token, farmId, selectedFilter, type === "world");
   const { setUnreadCount, lastAcknowledged, clearUnread } = useFeed();
 
-  // Players who can't send gifts only load theirs once one is in their feed
+  // Loaded for everyone: a player who can't send gifts can still be sent one
   const gifts = useGifts();
   const now = useNow({ live: true, intervalMs: 60_000 });
   /** The send modal, and who it opens on */
