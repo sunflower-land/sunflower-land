@@ -28,9 +28,7 @@ const PEST_SMOKER_BEETLES: Record<BeetleName, number> = {
   "Amber Beetle": 2,
 };
 
-// 5 divided by the days to grow one flower, rounded, and at least 1. The days
-// count the flower's seed and any flowers it is crossbred from, but not crops
-// or fruit. Kept in FLOWERS order, which the shop's picker falls back on.
+// Kept in FLOWERS order, which the shop's picker falls back on.
 const LURE_FLOWERS: Record<FlowerName, number> = {
   "Red Pansy": 5,
   "Yellow Pansy": 5,
