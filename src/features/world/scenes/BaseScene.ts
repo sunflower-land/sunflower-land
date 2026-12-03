@@ -390,13 +390,16 @@ export abstract class BaseScene extends Phaser.Scene {
       this.sound.volume = getVolumeSetting("effects");
       window.addEventListener(AUDIO_MUTED_EVENT as any, this.onAudioMuted);
       window.addEventListener(AUDIO_VOLUME_EVENT as any, this.onAudioVolume);
-      this.events.once("shutdown", () => {
+      const removeAudioListeners = () => {
         window.removeEventListener(AUDIO_MUTED_EVENT as any, this.onAudioMuted);
         window.removeEventListener(
           AUDIO_VOLUME_EVENT as any,
           this.onAudioVolume,
         );
-      });
+      };
+      // Leaving the World destroys the game without a "shutdown" event
+      this.events.once("shutdown", removeAudioListeners);
+      this.events.once("destroy", removeAudioListeners);
 
       if (this.options.mmo.enabled) {
         this.initialiseMMO();
