@@ -144,9 +144,11 @@ export const SendGiftModal: React.FC<Props> = ({
           <div className="flex items-center justify-center gap-1">
             <img src={giftIcon} className="h-5" alt="" />
             <span>
-              {selected === undefined
-                ? t("gifts.send.button")
-                : t("gifts.send.buttonTo", { name: name(selected) })}
+              {pending
+                ? t("sending")
+                : selected === undefined
+                  ? t("gifts.send.button")
+                  : t("gifts.send.buttonTo", { name: name(selected) })}
             </span>
           </div>
         </Button>

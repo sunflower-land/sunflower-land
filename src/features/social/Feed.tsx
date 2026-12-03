@@ -109,6 +109,13 @@ const _game = (state: MachineState) =>
 const _token = (state: AuthMachineState) =>
   state.context.user.rawToken as string;
 
+/**
+ * Gifts that have already popped up this session. The feed remounts on every
+ * scene change, so this lives outside it. Once closed, a gift waits in the
+ * feed until the next load.
+ */
+const shownGifts = new Set<string>();
+
 /** Gifts waiting to be opened are pinned above the feed, this many at a time */
 const PINNED_GIFTS = 3;
 
@@ -172,6 +179,17 @@ export const Feed: React.FC<Props> = ({
   const hasGiftToSend =
     !gifts.gifts?.sentToday ||
     getGiftDay(gifts.gifts.sentToday.sentAt) !== getGiftDay(now);
+
+  // A gift pops up as soon as it is there, one at a time
+  useEffect(() => {
+    if (openingGift || sendingGift || gifts.isVisiting) return;
+
+    const gift = gifts.gifts?.received.find(({ id }) => !shownGifts.has(id));
+    if (!gift) return;
+
+    shownGifts.add(gift.id);
+    setOpeningGift(gift);
+  }, [gifts.gifts?.received, gifts.isVisiting, openingGift, sendingGift]);
 
   // Handle clicks outside the feed to close it
   useEffect(() => {
