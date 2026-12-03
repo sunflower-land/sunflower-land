@@ -9076,10 +9076,8 @@
   "weather.hint.guardianRainsStops": "{{guardian}}を設置中は、作物の収穫量-{{amount}}を防ぎます。",
   "weather.hint.placeCropYield": "{{item}}を設置すると、作物の収穫量がさらに+{{amount}}。",
   "weather.hint.placeCropGrowthSpeed": "{{item}}を設置すると、作物の成長速度がさらに+{{speed}}x。",
-  "weather.hint.placeHoneyRate": "{{item}}を設置すると、ハチミツの生産速度がさらに+{{amount}}。",
   "weather.hint.renewCropYield": "土地の上でタップして更新すると、作物の収穫量がさらに+{{amount}}。",
   "weather.hint.renewCropGrowthSpeed": "土地の上でタップして更新すると、作物の成長速度がさらに+{{speed}}x。",
-  "weather.hint.renewHoneyRate": "土地の上でタップして更新すると、ハチミツの生産速度がさらに+{{amount}}。",
   "weather.hint.guardianPlaceStopsLoss": "設置すると、作物の収穫量-{{amount}}を防ぎます。",
   "weather.hint.guardianPlaceCropYield": "設置すると、作物の収穫量がさらに+{{amount}}。",
   "weather.hint.guardianPlaceCropGrowthSpeed": "設置すると、作物の成長速度がさらに+{{speed}}x。",
@@ -9137,5 +9135,10 @@
   "communityBin.drop.button": "入れる",
   "communityBin.loadFailed": "コミュニティボックスを読み込めませんでした。",
   "visitorGuide.communityBin": "コミュニティボックスに資源を入れる",
-  "buddies.error": "問題が発生しました。もう一度お試しください。"
+  "buddies.error": "問題が発生しました。もう一度お試しください。",
+  "weatherItem.lureUpgrade.message": "より上位ティアの花に入れ替えると、ルアーが強化されます。必要なのはその花だけです。",
+  "weatherShop.lureTier": "ティア{{tier}}",
+  "weatherShop.lureTiers": "交配元の花も含め、育つのに時間がかかる花ほどティアが高く、より強力なルアーを作れます。",
+  "weather.hint.placeHoneyRateRange": "{{item}}を設置すると、花に応じてハチミツ生産速度が+{{min}}～+{{max}}上昇します。",
+  "weather.hint.renewHoneyRateRange": "土地の上でタップして更新すると、選んだ花に応じてハチミツ生産速度が+{{min}}～+{{max}}上昇します。"
 }

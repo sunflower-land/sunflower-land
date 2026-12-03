@@ -9076,10 +9076,8 @@
   "weather.hint.guardianRainsStops": "{{guardian}} của bạn ngăn hiệu ứng -{{amount}} sản lượng cây trồng khi vẫn được đặt trên đất.",
   "weather.hint.placeCropYield": "Đặt {{item}} để nhận thêm +{{amount}} sản lượng cây trồng.",
   "weather.hint.placeCropGrowthSpeed": "Đặt {{item}} để tăng thêm +{{speed}}x tốc độ phát triển cây trồng.",
-  "weather.hint.placeHoneyRate": "Đặt {{item}} để tăng thêm +{{amount}} tốc độ sản xuất mật ong.",
   "weather.hint.renewCropYield": "Chạm vào nó trên đất để gia hạn và nhận thêm +{{amount}} sản lượng cây trồng.",
   "weather.hint.renewCropGrowthSpeed": "Chạm vào nó trên đất để gia hạn và tăng thêm +{{speed}}x tốc độ phát triển cây trồng.",
-  "weather.hint.renewHoneyRate": "Chạm vào nó trên đất để gia hạn và tăng thêm +{{amount}} tốc độ sản xuất mật ong.",
   "weather.hint.guardianPlaceStopsLoss": "Đặt nó để ngăn hiệu ứng -{{amount}} sản lượng cây trồng.",
   "weather.hint.guardianPlaceCropYield": "Đặt nó để nhận thêm +{{amount}} sản lượng cây trồng.",
   "weather.hint.guardianPlaceCropGrowthSpeed": "Đặt nó để tăng thêm +{{speed}}x tốc độ phát triển cây trồng.",
@@ -9137,5 +9135,10 @@
   "communityBin.drop.button": "Bỏ vào",
   "communityBin.loadFailed": "Không thể tải Thùng cộng đồng.",
   "visitorGuide.communityBin": "Bỏ tài nguyên vào Thùng cộng đồng",
-  "buddies.error": "Đã xảy ra lỗi. Vui lòng thử lại."
+  "buddies.error": "Đã xảy ra lỗi. Vui lòng thử lại.",
+  "weatherItem.lureUpgrade.message": "Đổi sang hoa bậc cao hơn để có mồi nhử mạnh hơn. Chỉ tốn chính bông hoa đó.",
+  "weatherShop.lureTier": "Bậc {{tier}}",
+  "weatherShop.lureTiers": "Hoa mất nhiều thời gian sinh trưởng hơn, tính cả những hoa dùng để lai tạo ra chúng, sẽ có bậc cao hơn và tạo ra mồi nhử mạnh hơn.",
+  "weather.hint.placeHoneyRateRange": "Đặt {{item}} để tăng thêm +{{min}} đến +{{max}} Tốc độ sản xuất mật ong, tùy vào hoa của nó.",
+  "weather.hint.renewHoneyRateRange": "Chạm vào nó trên đất để gia hạn và tăng thêm +{{min}} đến +{{max}} Tốc độ sản xuất mật ong, tùy vào hoa bạn chọn."
 }

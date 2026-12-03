@@ -9076,10 +9076,8 @@
   "weather.hint.guardianRainsStops": "{{guardian}} milikmu mencegah -{{amount}} hasil tanaman selama tetap dipasang.",
   "weather.hint.placeCropYield": "Pasang {{item}} untuk tambahan +{{amount}} hasil tanaman.",
   "weather.hint.placeCropGrowthSpeed": "Pasang {{item}} untuk tambahan +{{speed}}x kecepatan pertumbuhan tanaman.",
-  "weather.hint.placeHoneyRate": "Pasang {{item}} untuk tambahan +{{amount}} kecepatan produksi madu.",
   "weather.hint.renewCropYield": "Ketuk di lahanmu untuk memperpanjangnya demi tambahan +{{amount}} hasil tanaman.",
   "weather.hint.renewCropGrowthSpeed": "Ketuk di lahanmu untuk memperpanjangnya demi tambahan +{{speed}}x kecepatan pertumbuhan tanaman.",
-  "weather.hint.renewHoneyRate": "Ketuk di lahanmu untuk memperpanjangnya demi tambahan +{{amount}} kecepatan produksi madu.",
   "weather.hint.guardianPlaceStopsLoss": "Pasang untuk mencegah -{{amount}} hasil tanaman.",
   "weather.hint.guardianPlaceCropYield": "Pasang untuk tambahan +{{amount}} hasil tanaman.",
   "weather.hint.guardianPlaceCropGrowthSpeed": "Pasang untuk tambahan +{{speed}}x kecepatan pertumbuhan tanaman.",
@@ -9137,5 +9135,10 @@
   "communityBin.drop.button": "Masukkan",
   "communityBin.loadFailed": "Gagal memuat Kotak Komunitas.",
   "visitorGuide.communityBin": "Masukkan sumber daya ke Kotak Komunitas",
-  "buddies.error": "Terjadi kesalahan. Silakan coba lagi."
+  "buddies.error": "Terjadi kesalahan. Silakan coba lagi.",
+  "weatherItem.lureUpgrade.message": "Ganti dengan bunga tingkat lebih tinggi untuk Umpan yang lebih kuat. Biayanya hanya bunga itu.",
+  "weatherShop.lureTier": "Tingkat {{tier}}",
+  "weatherShop.lureTiers": "Bunga yang butuh waktu lebih lama untuk tumbuh, termasuk bunga hasil persilangan, memiliki tingkat lebih tinggi dan menghasilkan Umpan yang lebih kuat.",
+  "weather.hint.placeHoneyRateRange": "Pasang {{item}} untuk menambah Kecepatan Produksi Madu sebesar +{{min}} hingga +{{max}}, tergantung bunganya.",
+  "weather.hint.renewHoneyRateRange": "Ketuk di lahanmu untuk memperpanjangnya dan menambah Kecepatan Produksi Madu sebesar +{{min}} hingga +{{max}}, tergantung bunga yang kamu pilih."
 }

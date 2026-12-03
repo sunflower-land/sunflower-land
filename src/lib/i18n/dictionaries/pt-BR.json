@@ -9076,10 +9076,8 @@
   "weather.hint.guardianRainsStops": "Seu {{guardian}} anula o efeito de -{{amount}} no rendimento das plantações enquanto estiver colocado.",
   "weather.hint.placeCropYield": "Coloque um(a) {{item}} para +{{amount}} a mais de rendimento das plantações.",
   "weather.hint.placeCropGrowthSpeed": "Coloque um(a) {{item}} para +{{speed}}x a mais de velocidade de crescimento das plantações.",
-  "weather.hint.placeHoneyRate": "Coloque um(a) {{item}} para +{{amount}} a mais de velocidade de produção de mel.",
   "weather.hint.renewCropYield": "Toque nele na sua terra para renová-lo e obter +{{amount}} a mais de rendimento das plantações.",
   "weather.hint.renewCropGrowthSpeed": "Toque nele na sua terra para renová-lo e obter +{{speed}}x a mais de velocidade de crescimento das plantações.",
-  "weather.hint.renewHoneyRate": "Toque nele na sua terra para renová-lo e obter +{{amount}} a mais de velocidade de produção de mel.",
   "weather.hint.guardianPlaceStopsLoss": "Coloque-o para anular o efeito de -{{amount}} no rendimento das plantações.",
   "weather.hint.guardianPlaceCropYield": "Coloque-o para +{{amount}} a mais de rendimento das plantações.",
   "weather.hint.guardianPlaceCropGrowthSpeed": "Coloque-o para +{{speed}}x a mais de velocidade de crescimento das plantações.",
@@ -9137,5 +9135,10 @@
   "communityBin.drop.button": "Depositar",
   "communityBin.loadFailed": "Não foi possível carregar a Caixa Comunitária.",
   "visitorGuide.communityBin": "Deposite recursos na Caixa Comunitária",
-  "buddies.error": "Algo deu errado. Tente novamente."
+  "buddies.error": "Algo deu errado. Tente novamente.",
+  "weatherItem.lureUpgrade.message": "Troque por uma flor de nível superior para fortalecer a isca. Isso custa apenas essa flor.",
+  "weatherShop.lureTier": "Nível {{tier}}",
+  "weatherShop.lureTiers": "Flores que demoram mais para crescer, incluindo as usadas em seus cruzamentos, são de nível superior e criam uma isca mais forte.",
+  "weather.hint.placeHoneyRateRange": "Coloque um(a) {{item}} para aumentar de +{{min}} a +{{max}} a velocidade de produção de mel, dependendo da flor.",
+  "weather.hint.renewHoneyRateRange": "Toque nele na sua terra para renová-lo e aumentar de +{{min}} a +{{max}} a velocidade de produção de mel, dependendo da flor escolhida."
 }

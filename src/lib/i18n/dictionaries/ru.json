@@ -9076,10 +9076,8 @@
   "weather.hint.guardianRainsStops": "Ваш {{guardian}} отменяет штраф -{{amount}} к урожаю культур, пока он размещён.",
   "weather.hint.placeCropYield": "Разместите предмет «{{item}}», чтобы получить +{{amount}} к урожаю культур.",
   "weather.hint.placeCropGrowthSpeed": "Разместите предмет «{{item}}», чтобы получить +{{speed}}x к скорости роста культур.",
-  "weather.hint.placeHoneyRate": "Разместите предмет «{{item}}», чтобы получить +{{amount}} к скорости производства мёда.",
   "weather.hint.renewCropYield": "Нажмите на него на ферме, чтобы продлить и получить +{{amount}} к урожаю культур.",
   "weather.hint.renewCropGrowthSpeed": "Нажмите на него на ферме, чтобы продлить и получить +{{speed}}x к скорости роста культур.",
-  "weather.hint.renewHoneyRate": "Нажмите на него на ферме, чтобы продлить и получить +{{amount}} к скорости производства мёда.",
   "weather.hint.guardianPlaceStopsLoss": "Разместите его, чтобы отменить штраф -{{amount}} к урожаю культур.",
   "weather.hint.guardianPlaceCropYield": "Разместите его, чтобы получить +{{amount}} к урожаю культур.",
   "weather.hint.guardianPlaceCropGrowthSpeed": "Разместите его, чтобы получить +{{speed}}x к скорости роста культур.",
@@ -9137,5 +9135,10 @@
   "communityBin.drop.button": "Положить",
   "communityBin.loadFailed": "Не удалось загрузить ящик сообщества.",
   "visitorGuide.communityBin": "Положи ресурсы в ящик сообщества",
-  "buddies.error": "Что-то пошло не так. Попробуй ещё раз."
+  "buddies.error": "Что-то пошло не так. Попробуй ещё раз.",
+  "weatherItem.lureUpgrade.message": "Замени цветок на цветок более высокого уровня, чтобы усилить приманку. Понадобится только этот цветок.",
+  "weatherShop.lureTier": "Уровень {{tier}}",
+  "weatherShop.lureTiers": "Чем дольше растёт цветок с учётом цветов, использованных для его выведения, тем выше его уровень и тем сильнее приманка.",
+  "weather.hint.placeHoneyRateRange": "Размести предмет «{{item}}», чтобы получить от +{{min}} до +{{max}} к скорости производства мёда в зависимости от цветка.",
+  "weather.hint.renewHoneyRateRange": "Нажми на него на ферме, чтобы продлить действие и получить от +{{min}} до +{{max}} к скорости производства мёда в зависимости от выбранного цветка."
 }

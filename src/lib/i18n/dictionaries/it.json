@@ -9076,10 +9076,8 @@
   "weather.hint.guardianRainsStops": "Il tuo {{guardian}} annulla il malus -{{amount}} alla resa dei raccolti finché resta posizionato.",
   "weather.hint.placeCropYield": "Piazza un {{item}} per +{{amount}} resa dei raccolti in più.",
   "weather.hint.placeCropGrowthSpeed": "Piazza un {{item}} per +{{speed}}x alla velocità di crescita dei raccolti.",
-  "weather.hint.placeHoneyRate": "Piazza un {{item}} per +{{amount}} alla velocità di produzione del miele.",
   "weather.hint.renewCropYield": "Toccalo sulla tua terra per rinnovarlo e ottenere +{{amount}} resa dei raccolti in più.",
   "weather.hint.renewCropGrowthSpeed": "Toccalo sulla tua terra per rinnovarlo e ottenere +{{speed}}x alla velocità di crescita dei raccolti.",
-  "weather.hint.renewHoneyRate": "Toccalo sulla tua terra per rinnovarlo e ottenere +{{amount}} alla velocità di produzione del miele.",
   "weather.hint.guardianPlaceStopsLoss": "Piazzalo per annullare il malus -{{amount}} alla resa dei raccolti.",
   "weather.hint.guardianPlaceCropYield": "Piazzalo per +{{amount}} resa dei raccolti in più.",
   "weather.hint.guardianPlaceCropGrowthSpeed": "Piazzalo per +{{speed}}x alla velocità di crescita dei raccolti.",
@@ -9137,5 +9135,10 @@
   "communityBin.drop.button": "Deposita",
   "communityBin.loadFailed": "Impossibile caricare il Cestino della community.",
   "visitorGuide.communityBin": "Deposita risorse nel Cestino della community",
-  "buddies.error": "Qualcosa è andato storto. Riprova."
+  "buddies.error": "Qualcosa è andato storto. Riprova.",
+  "weatherItem.lureUpgrade.message": "Sostituisci il fiore con uno di fascia superiore per un'esca più potente. Costa solo quel fiore.",
+  "weatherShop.lureTier": "Fascia {{tier}}",
+  "weatherShop.lureTiers": "I fiori che richiedono più tempo per crescere, contando anche quelli da cui sono stati incrociati, sono di fascia superiore e rendono l'esca più potente.",
+  "weather.hint.placeHoneyRateRange": "Piazza un {{item}} per aumentare la Velocità di produzione del miele da +{{min}} a +{{max}}, in base al fiore.",
+  "weather.hint.renewHoneyRateRange": "Toccalo sulla tua terra per rinnovarlo e aumentare la Velocità di produzione del miele da +{{min}} a +{{max}}, in base al fiore scelto."
 }

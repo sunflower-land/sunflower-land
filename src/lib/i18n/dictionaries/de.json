@@ -9076,10 +9076,8 @@
   "weather.hint.guardianRainsStops": "Dein {{guardian}} hebt -{{amount}} Pflanzenertrag auf, solange er platziert bleibt.",
   "weather.hint.placeCropYield": "Platziere {{item}} für +{{amount}} Pflanzenertrag.",
   "weather.hint.placeCropGrowthSpeed": "Platziere {{item}} für +{{speed}}x Pflanzenwachstumstempo.",
-  "weather.hint.placeHoneyRate": "Platziere {{item}} für +{{amount}} Tempo der Honigproduktion.",
   "weather.hint.renewCropYield": "Tippe es auf deinem Land an, um es für +{{amount}} Pflanzenertrag zu erneuern.",
   "weather.hint.renewCropGrowthSpeed": "Tippe es auf deinem Land an, um es für +{{speed}}x Pflanzenwachstumstempo zu erneuern.",
-  "weather.hint.renewHoneyRate": "Tippe es auf deinem Land an, um es für +{{amount}} Tempo der Honigproduktion zu erneuern.",
   "weather.hint.guardianPlaceStopsLoss": "Platziere es, um -{{amount}} Pflanzenertrag aufzuheben.",
   "weather.hint.guardianPlaceCropYield": "Platziere es für +{{amount}} Pflanzenertrag.",
   "weather.hint.guardianPlaceCropGrowthSpeed": "Platziere es für +{{speed}}x Pflanzenwachstumstempo.",
@@ -9137,5 +9135,10 @@
   "communityBin.drop.button": "Einwerfen",
   "communityBin.loadFailed": "Die Gemeinschaftskiste konnte nicht geladen werden.",
   "visitorGuide.communityBin": "Wirf Rohstoffe in die Gemeinschaftskiste",
-  "buddies.error": "Etwas ist schiefgelaufen. Bitte versuche es erneut."
+  "buddies.error": "Etwas ist schiefgelaufen. Bitte versuche es erneut.",
+  "weatherItem.lureUpgrade.message": "Tausche eine Blume höherer Stufe ein, um einen stärkeren Köder zu erhalten. Das kostet nur diese Blume.",
+  "weatherShop.lureTier": "Stufe {{tier}}",
+  "weatherShop.lureTiers": "Je länger eine Blume und die in sie eingekreuzten Blumen zum Wachsen brauchen, desto höher ihre Stufe und desto stärker der Köder.",
+  "weather.hint.placeHoneyRateRange": "Platziere {{item}} für +{{min}} bis +{{max}} mehr Tempo bei der Honigproduktion, abhängig von seiner Blume.",
+  "weather.hint.renewHoneyRateRange": "Tippe es auf deinem Land an, um es für +{{min}} bis +{{max}} mehr Tempo bei der Honigproduktion zu erneuern, abhängig von der gewählten Blume."
 }

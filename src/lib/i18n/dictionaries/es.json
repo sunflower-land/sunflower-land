@@ -9076,10 +9076,8 @@
   "weather.hint.guardianRainsStops": "Tu {{guardian}} evita el -{{amount}} de producción de cultivos mientras siga colocado.",
   "weather.hint.placeCropYield": "Coloca {{item}} para conseguir +{{amount}} más de producción de cultivos.",
   "weather.hint.placeCropGrowthSpeed": "Coloca {{item}} para conseguir +{{speed}}x más de velocidad de crecimiento de cultivos.",
-  "weather.hint.placeHoneyRate": "Coloca {{item}} para conseguir +{{amount}} más de velocidad de producción de miel.",
   "weather.hint.renewCropYield": "Tócalo en tu terreno para renovarlo y conseguir +{{amount}} más de producción de cultivos.",
   "weather.hint.renewCropGrowthSpeed": "Tócalo en tu terreno para renovarlo y conseguir +{{speed}}x más de velocidad de crecimiento de cultivos.",
-  "weather.hint.renewHoneyRate": "Tócalo en tu terreno para renovarlo y conseguir +{{amount}} más de velocidad de producción de miel.",
   "weather.hint.guardianPlaceStopsLoss": "Colócalo para evitar el -{{amount}} de producción de cultivos.",
   "weather.hint.guardianPlaceCropYield": "Colócalo para conseguir +{{amount}} más de producción de cultivos.",
   "weather.hint.guardianPlaceCropGrowthSpeed": "Colócalo para conseguir +{{speed}}x más de velocidad de crecimiento de cultivos.",
@@ -9137,5 +9135,10 @@
   "communityBin.drop.button": "Depositar",
   "communityBin.loadFailed": "No se pudo cargar el contenedor comunitario.",
   "visitorGuide.communityBin": "Deposita recursos en el contenedor comunitario",
-  "buddies.error": "Algo salió mal. Inténtalo de nuevo."
+  "buddies.error": "Algo salió mal. Inténtalo de nuevo.",
+  "weatherItem.lureUpgrade.message": "Cambia la flor por otra de nivel superior para obtener un señuelo más potente. Solo cuesta esa flor.",
+  "weatherShop.lureTier": "Nivel {{tier}}",
+  "weatherShop.lureTiers": "Las flores que tardan más en crecer, contando las usadas para cruzarlas, son de mayor nivel y crean un señuelo más potente.",
+  "weather.hint.placeHoneyRateRange": "Coloca {{item}} para aumentar la velocidad de producción de miel entre +{{min}} y +{{max}}, según su flor.",
+  "weather.hint.renewHoneyRateRange": "Tócalo en tu terreno para renovarlo y aumentar la velocidad de producción de miel entre +{{min}} y +{{max}}, según la flor que elijas."
 }

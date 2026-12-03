@@ -9076,10 +9076,8 @@
   "weather.hint.guardianRainsStops": "放置期间，你的{{guardian}}可抵消作物产量-{{amount}}。",
   "weather.hint.placeCropYield": "放置{{item}}，作物产量额外+{{amount}}。",
   "weather.hint.placeCropGrowthSpeed": "放置{{item}}，作物生长速度额外+{{speed}}x。",
-  "weather.hint.placeHoneyRate": "放置{{item}}，蜂蜜生产速度额外+{{amount}}。",
   "weather.hint.renewCropYield": "在农场上点击它续期，作物产量额外+{{amount}}。",
   "weather.hint.renewCropGrowthSpeed": "在农场上点击它续期，作物生长速度额外+{{speed}}x。",
-  "weather.hint.renewHoneyRate": "在农场上点击它续期，蜂蜜生产速度额外+{{amount}}。",
   "weather.hint.guardianPlaceStopsLoss": "放置它可抵消作物产量-{{amount}}。",
   "weather.hint.guardianPlaceCropYield": "放置它，作物产量额外+{{amount}}。",
   "weather.hint.guardianPlaceCropGrowthSpeed": "放置它，作物生长速度额外+{{speed}}x。",
@@ -9137,5 +9135,10 @@
   "communityBin.drop.button": "投放",
   "communityBin.loadFailed": "无法加载社区箱。",
   "visitorGuide.communityBin": "向社区箱投放资源",
-  "buddies.error": "出了点问题，请重试。"
+  "buddies.error": "出了点问题，请重试。",
+  "weatherItem.lureUpgrade.message": "换入更高阶的花可增强诱饵。只需消耗该花。",
+  "weatherShop.lureTier": "{{tier}}阶",
+  "weatherShop.lureTiers": "生长时间越长的花（包括杂交所用的花），等阶越高，制成的诱饵也越强。",
+  "weather.hint.placeHoneyRateRange": "放置{{item}}，可根据所用花朵使蜂蜜生产速度额外提升+{{min}}至+{{max}}。",
+  "weather.hint.renewHoneyRateRange": "在农场上点击它即可续期，并根据所选花朵使蜂蜜生产速度额外提升+{{min}}至+{{max}}。"
 }

@@ -9076,10 +9076,8 @@
   "weather.hint.guardianRainsStops": "{{guardian}}, yerleştirilmiş kaldığı sürece -{{amount}} mahsul verimi kaybını önler.",
   "weather.hint.placeCropYield": "+{{amount}} ek mahsul verimi için {{item}} yerleştir.",
   "weather.hint.placeCropGrowthSpeed": "+{{speed}}x ek mahsul büyüme hızı için {{item}} yerleştir.",
-  "weather.hint.placeHoneyRate": "+{{amount}} ek bal üretim hızı için {{item}} yerleştir.",
   "weather.hint.renewCropYield": "+{{amount}} ek mahsul verimi için arazinde ona dokunarak yenile.",
   "weather.hint.renewCropGrowthSpeed": "+{{speed}}x ek mahsul büyüme hızı için arazinde ona dokunarak yenile.",
-  "weather.hint.renewHoneyRate": "+{{amount}} ek bal üretim hızı için arazinde ona dokunarak yenile.",
   "weather.hint.guardianPlaceStopsLoss": "-{{amount}} mahsul verimi kaybını önlemek için yerleştir.",
   "weather.hint.guardianPlaceCropYield": "+{{amount}} ek mahsul verimi için yerleştir.",
   "weather.hint.guardianPlaceCropGrowthSpeed": "+{{speed}}x ek mahsul büyüme hızı için yerleştir.",
@@ -9137,5 +9135,10 @@
   "communityBin.drop.button": "Bırak",
   "communityBin.loadFailed": "Topluluk Kutusu yüklenemedi.",
   "visitorGuide.communityBin": "Topluluk Kutusu'na kaynak bırak",
-  "buddies.error": "Bir şeyler ters gitti. Lütfen tekrar dene."
+  "buddies.error": "Bir şeyler ters gitti. Lütfen tekrar dene.",
+  "weatherItem.lureUpgrade.message": "Daha güçlü bir Cezbedici için çiçeği daha yüksek kademeli olanla değiştir. Yalnızca o çiçek gerekir.",
+  "weatherShop.lureTier": "Kademe {{tier}}",
+  "weatherShop.lureTiers": "Yetişmesi daha uzun süren çiçekler, melezlenen çiçekler de hesaba katıldığında, daha yüksek kademeli olur ve daha güçlü bir Cezbedici yapar.",
+  "weather.hint.placeHoneyRateRange": "Çiçeğine bağlı olarak Bal Üretim Hızını +{{min}} ila +{{max}} artırmak için {{item}} yerleştir.",
+  "weather.hint.renewHoneyRateRange": "Seçtiğin çiçeğe bağlı olarak Bal Üretim Hızını +{{min}} ila +{{max}} artıracak şekilde yenilemek için arazinde ona dokun."
 }
