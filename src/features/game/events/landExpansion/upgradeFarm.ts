@@ -37,10 +37,7 @@ import {
   getMissingResources,
 } from "features/game/types/expansions";
 import { ISLAND_MAX_EXPANSION } from "features/game/expansion/lib/expansionRequirements";
-import {
-  getIslandAnchorX,
-  reAnchorToIsland,
-} from "features/game/expansion/lib/island";
+import { getIslandAnchorX, reAnchorToIsland } from "features/game/lib/island";
 
 export type UpgradeFarmAction = {
   type: "farm.upgraded";

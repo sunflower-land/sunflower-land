@@ -39,7 +39,10 @@ import {
   type FeedType,
 } from "features/game/types/animals";
 import { Label } from "components/ui/Label";
-import { getIngredients, getMaxFeedMixAmount } from "./feedMixed";
+import {
+  getIngredients,
+  getMaxFeedMixAmount,
+} from "features/game/events/landExpansion/feedMixed";
 import { InventoryItemDetails } from "components/ui/layouts/InventoryItemDetails";
 import {
   getBulkMixRequirements,
@@ -56,7 +59,7 @@ import {
 import { formatNumber } from "lib/utils/formatNumber";
 import { BulkMixModal } from "./BulkMixModal";
 import { BEETLES, type BeetleName } from "features/game/types/beetles";
-import { MAX_BULK_MIX_AMOUNT } from "./bulkMixFeed";
+import { MAX_BULK_MIX_AMOUNT } from "features/game/events/landExpansion/bulkMixFeed";
 import { PigFeedMixer } from "./PigFeedMixer";
 
 interface Props {

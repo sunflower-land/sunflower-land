@@ -10,9 +10,14 @@ import type {
   GameState,
   PlacedItem,
 } from "features/game/types/game";
-import { cook, getOilConsumption, getReadyAt, getRecipeOilBoost } from "./cook";
+import {
+  cook,
+  getCookingTime,
+  getOilConsumption,
+  getReadyAt,
+  getRecipeOilBoost,
+} from "./cook";
 import { EXPIRY_COOLDOWNS } from "features/game/lib/collectibleBuilt";
-import { getCookingTime } from "features/game/expansion/lib/boosts";
 import { CHAPTER_CROP_WEEK } from "features/game/types/chapterCropWeek";
 import { getCookingQueueReadyAts } from "features/game/lib/cookingReadiness";
 

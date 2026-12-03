@@ -45,7 +45,7 @@ import {
   SEEDS,
 } from "features/game/types/seeds";
 import { getFruitHarvests } from "features/game/events/landExpansion/utils";
-import { getFoodExpBoost } from "features/game/expansion/lib/boosts";
+import { getFoodExpBoost } from "features/game/events/landExpansion/feedBumpkin";
 import { PIXEL_SCALE } from "features/game/lib/constants";
 import { SELLABLE_TREASURES } from "features/game/types/treasure";
 import {

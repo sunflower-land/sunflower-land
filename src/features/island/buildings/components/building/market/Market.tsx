@@ -12,7 +12,7 @@ import { useActor, useSelector } from "@xstate/react";
 import { getKeys } from "lib/object";
 import { CROPS } from "features/game/types/crops";
 import type { GameState } from "features/game/types/game";
-import { CROP_SHORTAGE_HOURS } from "features/game/expansion/lib/boosts";
+import { CROP_SHORTAGE_HOURS } from "features/game/lib/pricing";
 import { MARKET_VARIANTS } from "features/island/lib/alternateArt";
 import { Label } from "components/ui/Label";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";

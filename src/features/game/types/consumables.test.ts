@@ -5,7 +5,7 @@ import {
   FIRE_PIT_COOKABLES,
   KITCHEN_COOKABLES,
 } from "./consumables";
-import { isFoodMadeWithHoney } from "features/game/expansion/lib/boosts";
+import { isFoodMadeWithHoney } from "features/game/events/landExpansion/feedBumpkin";
 
 const HOUR = 60 * 60;
 

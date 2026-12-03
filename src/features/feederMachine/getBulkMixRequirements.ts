@@ -41,8 +41,8 @@ import {
   type PigFeedName,
 } from "features/game/types/pigFeeds";
 import { getKeys } from "lib/object";
-import { getIngredients } from "./feedMixed";
-import { MAX_BULK_MIX_AMOUNT } from "./bulkMixFeed";
+import { getIngredients } from "features/game/events/landExpansion/feedMixed";
+import { MAX_BULK_MIX_AMOUNT } from "features/game/events/landExpansion/bulkMixFeed";
 
 type FeedRequestName = AnimalFoodName | AnimalMedicineName;
 type RequestTotals = Partial<Record<FeedRequestName, Decimal>>;

@@ -26,7 +26,7 @@ import {
 } from "features/game/types/consumables";
 
 import { InProgressInfo } from "./InProgressInfo";
-import { getFoodExpBoost } from "features/game/expansion/lib/boosts";
+import { getFoodExpBoost } from "features/game/events/landExpansion/feedBumpkin";
 import { SplitScreenView } from "components/ui/SplitScreenView";
 import { CraftingRequirements } from "components/ui/layouts/CraftingRequirements";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";

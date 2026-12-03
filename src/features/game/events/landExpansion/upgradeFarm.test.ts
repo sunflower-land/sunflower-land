@@ -15,7 +15,7 @@ import { getLand, TOTAL_EXPANSION_NODES } from "features/game/types/expansions";
 import {
   getIslandAnchorX,
   getIslandSpawnPositions,
-} from "features/game/expansion/lib/island";
+} from "features/game/lib/island";
 import { getExpectedAscensionCrystals } from "features/game/expansion/lib/ascension";
 
 describe("upgradeFarm", () => {
