@@ -28,6 +28,7 @@ import {
 } from "features/game/types/weather";
 import {
   getLureTier,
+  type LureTier,
   WEATHER_ITEM_EVENTS,
   type WeatherItemName,
 } from "features/game/types/weatherItems";
@@ -722,6 +723,16 @@ export const ProtectionRow: React.FC<{
   const itemCounts = status === "placed" && !usedFirstBy;
   const withItem = gain({ item: itemCounts, guardian: guardianOut }, "item");
   const withGuardian = gain({ item: itemCounts, guardian: false }, "guardian");
+  // A crafted or renewed Lure takes a new flower, so its gain is a range.
+  const lureGain = (lureTier: LureTier) =>
+    getWeatherEventGain({
+      name: event.name,
+      item: false,
+      guardian: guardianOut,
+      add: "item",
+      lureTier,
+    }) ?? 0;
+  const lureRange = { min: lureGain(1), max: lureGain(4) };
 
   let guardianRow: React.ReactNode = boostGuardianRow;
   if (isThreat) {
@@ -802,9 +813,7 @@ export const ProtectionRow: React.FC<{
             sunshower: t("weather.hint.renewCropGrowthSpeed", {
               speed: withItem,
             }),
-            beeMigration: t("weather.hint.renewHoneyRate", {
-              amount: withItem,
-            }),
+            beeMigration: t("weather.hint.renewHoneyRateRange", lureRange),
           }[event.name]
         : t("weather.hint.renew"));
   } else {
@@ -825,9 +834,9 @@ export const ProtectionRow: React.FC<{
               item,
               speed: withItem,
             }),
-            beeMigration: t("weather.hint.placeHoneyRate", {
+            beeMigration: t("weather.hint.placeHoneyRateRange", {
               item,
-              amount: withItem,
+              ...lureRange,
             }),
           }[event.name]
         : t("weather.hint.protect", { item }));
