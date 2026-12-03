@@ -63,7 +63,11 @@ export function useGifts() {
   } = useSWR(
     CONFIG.API_URL ? ["gifts", farmId, token] : null,
     ([, , token]) => getGifts(token),
-    { revalidateOnFocus: false, revalidateOnReconnect: false },
+    {
+      revalidateOnFocus: false,
+      revalidateOnReconnect: false,
+      revalidateIfStale: false,
+    },
   );
 
   const refresh = () => {
