@@ -22,6 +22,7 @@ import { getKeys } from "lib/object";
 import {
   canAffordItem,
   useWeatherItemPick,
+  withLureFlower,
   WeatherItemChoice,
   WeatherItemRequirements,
 } from "./WeatherItemRecipe";
@@ -42,6 +43,8 @@ export const WeatherItemShop: React.FC = () => {
   const pick = useWeatherItemPick(game, selected);
 
   const hasItem = owned(game, selected).gte(1);
+  // A Lure's labels show what the picked flower gives.
+  const labelGame = withLureFlower(game, pick.ingredient);
   const canCraft = !hasItem && pick.canPay;
 
   const craft = () => {
@@ -58,7 +61,7 @@ export const WeatherItemShop: React.FC = () => {
       selected
       details={
         <>
-          {COLLECTIBLE_BUFF_LABELS[selected]?.(game).map((label) => (
+          {COLLECTIBLE_BUFF_LABELS[selected]?.(labelGame).map((label) => (
             <Label
               key={label.shortDescription}
               type={label.labelType}

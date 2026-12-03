@@ -133,6 +133,26 @@ describe("getHoneyRateBreakdown", () => {
     ]);
   });
 
+  it("lists the Lure at its flower's bonus", () => {
+    // 1 + 0.2 (event) + 1.5 (Lure made with a Primula Enigma) = 2.7.
+    expect(
+      getHoneyRateBreakdown({
+        game: farm(LURE, {
+          weather: {
+            forecast: [FLOOD, BEES],
+            overlays: [],
+            lureFlower: "Primula Enigma",
+          },
+        }),
+        now: MID_BEES,
+        speed: 2.7,
+      }).rows,
+    ).toEqual([
+      { weatherEvent: "beeMigration", value: "+0.2" },
+      { name: "Wildflower Lure", value: "+1.5" },
+    ]);
+  });
+
   it("lists a Flood as a final x0.5 row that is no boost", () => {
     expect(
       getHoneyRateBreakdown({ game: farm(), now: MID_FLOOD, speed: 0.5 }),

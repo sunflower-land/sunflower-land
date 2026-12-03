@@ -169,6 +169,26 @@ describe("getWeatherEventPayoff", () => {
     });
   });
 
+  it("gives Bee Migration's honey rate for the Lure's flower", () => {
+    // Lure: 0.2 + 1.5 = 1.7; both: 0.3 + 1.5 x 1.5 = 2.55.
+    expect(
+      getWeatherEventPayoff({
+        name: "beeMigration",
+        item: true,
+        guardian: false,
+        lureTier: 4,
+      }),
+    ).toBe(1.7);
+    expect(
+      getWeatherEventPayoff({
+        name: "beeMigration",
+        item: true,
+        guardian: true,
+        lureTier: 4,
+      }),
+    ).toBe(2.55);
+  });
+
   it("doubles a windfall's bonus with the Guardian", () => {
     expect(payoffs("bountifulHarvest")).toMatchObject({
       none: 0.4,
@@ -218,6 +238,26 @@ describe("getWeatherEventGain", () => {
     expect(gain("beeMigration", GUARDIAN, "item")).toBe(1.875);
     expect(gain("beeMigration", ITEM, "guardian")).toBe(0.725);
     expect(gain("beeMigration", NONE, "guardian")).toBe(0.1);
+  });
+
+  it("adds the Lure's flower bonus to Bee Migration's honey rate", () => {
+    // 0.2 → 1.7, 1.7 → 2.55.
+    expect(
+      getWeatherEventGain({
+        name: "beeMigration",
+        ...NONE,
+        add: "item",
+        lureTier: 4,
+      }),
+    ).toBe(1.5);
+    expect(
+      getWeatherEventGain({
+        name: "beeMigration",
+        ...ITEM,
+        add: "guardian",
+        lureTier: 4,
+      }),
+    ).toBe(0.85);
   });
 
   it("adds the Guardian's half of a windfall's doubled bonus", () => {

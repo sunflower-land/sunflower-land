@@ -400,7 +400,7 @@ describe("renewWeatherCollectible (weather items)", () => {
         inventory: {
           Wood: new Decimal(30),
           Feather: new Decimal(30),
-          "Green Beetle": new Decimal(10),
+          "Green Beetle": new Decimal(8),
           "Pest Smoker": new Decimal(1),
         },
         collectibles: { "Pest Smoker": [smoker] },
@@ -429,6 +429,35 @@ describe("renewWeatherCollectible (weather items)", () => {
     expect(() =>
       renew(farm(sandbag()), AFTER_FLOOD, { ingredient: "Sunflower" }),
     ).toThrow("Invalid ingredient");
+  });
+
+  it("remembers the flower a renewed Wildflower Lure was made with", () => {
+    const state = renewWeatherCollectible({
+      state: {
+        ...TEST_FARM,
+        inventory: {
+          Honey: new Decimal(5),
+          "Green Beetle": new Decimal(5),
+          "Primula Enigma": new Decimal(1),
+          "Wildflower Lure": new Decimal(1),
+        },
+        collectibles: {
+          "Wildflower Lure": [sandbag({ usedUntil: FLOOD_END })],
+        },
+        weather: { forecast: [], overlays: [], lureFlower: "Red Pansy" },
+      },
+      action: {
+        type: "weatherCollectible.renewed",
+        name: "Wildflower Lure",
+        location: "farm",
+        id: "1",
+        ingredient: "Primula Enigma",
+      },
+      createdAt: AFTER_FLOOD,
+    });
+
+    expect(state.inventory["Primula Enigma"]).toEqual(new Decimal(0));
+    expect(state.weather?.lureFlower).toBe("Primula Enigma");
   });
 
   it("doesn't count placed flowers", () => {

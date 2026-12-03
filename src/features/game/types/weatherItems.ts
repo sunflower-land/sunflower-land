@@ -1,5 +1,5 @@
 import { getKeys } from "lib/object";
-import type { InventoryItemName } from "./game";
+import type { GameState, InventoryItemName } from "./game";
 import type { BeetleName } from "./beetles";
 import { FLOWERS, type FlowerName } from "./flowers";
 import type { WeatherEventName } from "./weather";
@@ -22,16 +22,97 @@ export type WeatherItemRecipe = {
 };
 
 const PEST_SMOKER_BEETLES: Partial<Record<BeetleName, number>> = {
-  "Green Beetle": 10,
-  "Blue Beetle": 3,
-  "Pink Beetle": 2,
-  "Amber Beetle": 1,
+  "Green Beetle": 8,
+  "Blue Beetle": 6,
+  "Pink Beetle": 4,
+  "Amber Beetle": 2,
 };
 
 const LURE_FLOWERS = getKeys(FLOWERS).reduce(
   (choice, flower) => ({ ...choice, [flower]: 1 }),
   {} as Partial<Record<FlowerName, number>>,
 );
+
+export type LureTier = 1 | 2 | 3 | 4;
+
+/** The tier each flower gives a Wildflower Lure made with it. */
+export const LURE_FLOWER_TIERS: Record<FlowerName, LureTier> = {
+  "Red Pansy": 1,
+  "Yellow Pansy": 1,
+  "Purple Pansy": 2,
+  "White Pansy": 2,
+  "Blue Pansy": 1,
+  "Red Cosmos": 4,
+  "Yellow Cosmos": 1,
+  "Purple Cosmos": 1,
+  "White Cosmos": 4,
+  "Blue Cosmos": 1,
+  "Prism Petal": 4,
+  "Red Balloon Flower": 1,
+  "Yellow Balloon Flower": 4,
+  "Purple Balloon Flower": 4,
+  "White Balloon Flower": 3,
+  "Blue Balloon Flower": 1,
+  "Red Daffodil": 2,
+  "Yellow Daffodil": 4,
+  "Purple Daffodil": 1,
+  "White Daffodil": 2,
+  "Blue Daffodil": 4,
+  "Celestial Frostbloom": 3,
+  "Red Carnation": 4,
+  "Yellow Carnation": 3,
+  "Purple Carnation": 3,
+  "White Carnation": 3,
+  "Blue Carnation": 4,
+  "Red Lotus": 3,
+  "Yellow Lotus": 3,
+  "Purple Lotus": 4,
+  "White Lotus": 3,
+  "Blue Lotus": 4,
+  "Primula Enigma": 4,
+  "Red Edelweiss": 2,
+  "Yellow Edelweiss": 2,
+  "Purple Edelweiss": 2,
+  "White Edelweiss": 3,
+  "Blue Edelweiss": 3,
+  "Red Gladiolus": 3,
+  "Yellow Gladiolus": 2,
+  "Purple Gladiolus": 2,
+  "White Gladiolus": 3,
+  "Blue Gladiolus": 2,
+  "Red Lavender": 2,
+  "Yellow Lavender": 3,
+  "Purple Lavender": 3,
+  "White Lavender": 2,
+  "Blue Lavender": 3,
+  "Red Clover": 3,
+  "Yellow Clover": 2,
+  "Purple Clover": 3,
+  "White Clover": 3,
+  "Blue Clover": 2,
+};
+
+/**
+ * The tier of the farm's Wildflower Lure, from the flower it was made with.
+ * A Lure with no flower stored (made before flowers were stored) is tier 1.
+ */
+export const getLureTier = (game: {
+  readonly weather?: { readonly lureFlower?: FlowerName };
+}): LureTier => {
+  const flower = game.weather?.lureFlower;
+
+  return flower ? LURE_FLOWER_TIERS[flower] : 1;
+};
+
+/** Stores the flower a Wildflower Lure was just made or renewed with. */
+export function setLureFlower(game: GameState, flower: FlowerName) {
+  game.weather = {
+    forecast: [],
+    overlays: [],
+    ...game.weather,
+    lureFlower: flower,
+  };
+}
 
 // Crafted in the Weather Shop, with no coin cost and the same price on every
 // island.

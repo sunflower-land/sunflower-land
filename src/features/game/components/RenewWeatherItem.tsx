@@ -81,7 +81,12 @@ const RenewWeatherItemContent: React.FC<
       </InnerPanel>
       {!!WEATHER_ITEM_RECIPES[name].choice && (
         <InnerPanel className="mb-1">
-          <WeatherItemChoice game={game} item={name} pick={pick} />
+          <WeatherItemChoice
+            game={game}
+            item={name}
+            pick={pick}
+            showLureBonus
+          />
         </InnerPanel>
       )}
       <InnerPanel className="mb-1">

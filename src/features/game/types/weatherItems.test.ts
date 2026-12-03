@@ -1,6 +1,8 @@
 import {
+  getLureTier,
   getWeatherItemIngredients,
   isWeatherItemName,
+  LURE_FLOWER_TIERS,
   WEATHER_ITEM_EVENTS,
   WEATHER_ITEM_RECIPES,
 } from "./weatherItems";
@@ -42,18 +44,18 @@ describe("WEATHER_ITEM_RECIPES", () => {
 
   it("lets the Pest Smoker take any one kind of beetle", () => {
     expect(WEATHER_ITEM_RECIPES["Pest Smoker"].choice).toEqual({
-      "Green Beetle": 10,
-      "Blue Beetle": 3,
-      "Pink Beetle": 2,
-      "Amber Beetle": 1,
+      "Green Beetle": 8,
+      "Blue Beetle": 6,
+      "Pink Beetle": 4,
+      "Amber Beetle": 2,
     });
   });
 
   it("lets the Wildflower Lure take one of any flower", () => {
     const choice = WEATHER_ITEM_RECIPES["Wildflower Lure"].choice ?? {};
 
-    expect(choice["Red Pansy"]).toBe(1);
-    expect(choice["Prism Petal"]).toBe(1);
+    expect(Object.keys(choice)).toEqual(Object.keys(LURE_FLOWER_TIERS));
+    expect(new Set(Object.values(choice))).toEqual(new Set([1]));
     expect(choice["Green Beetle"]).toBeUndefined();
   });
 
@@ -65,6 +67,85 @@ describe("WEATHER_ITEM_RECIPES", () => {
       WEATHER_ITEM_RECIPES["Merino Wool Insulation"].choice,
     ).toBeUndefined();
     expect(WEATHER_ITEM_RECIPES["Shade Cloth"].choice).toBeUndefined();
+  });
+});
+
+describe("LURE_FLOWER_TIERS", () => {
+  // Pinned by hand, so a changed tier has to be changed here on purpose.
+  it("gives every flower a tier", () => {
+    expect(LURE_FLOWER_TIERS).toEqual({
+      "Red Pansy": 1,
+      "Yellow Pansy": 1,
+      "Purple Pansy": 2,
+      "White Pansy": 2,
+      "Blue Pansy": 1,
+      "Red Cosmos": 4,
+      "Yellow Cosmos": 1,
+      "Purple Cosmos": 1,
+      "White Cosmos": 4,
+      "Blue Cosmos": 1,
+      "Prism Petal": 4,
+      "Red Balloon Flower": 1,
+      "Yellow Balloon Flower": 4,
+      "Purple Balloon Flower": 4,
+      "White Balloon Flower": 3,
+      "Blue Balloon Flower": 1,
+      "Red Daffodil": 2,
+      "Yellow Daffodil": 4,
+      "Purple Daffodil": 1,
+      "White Daffodil": 2,
+      "Blue Daffodil": 4,
+      "Celestial Frostbloom": 3,
+      "Red Carnation": 4,
+      "Yellow Carnation": 3,
+      "Purple Carnation": 3,
+      "White Carnation": 3,
+      "Blue Carnation": 4,
+      "Red Lotus": 3,
+      "Yellow Lotus": 3,
+      "Purple Lotus": 4,
+      "White Lotus": 3,
+      "Blue Lotus": 4,
+      "Primula Enigma": 4,
+      "Red Edelweiss": 2,
+      "Yellow Edelweiss": 2,
+      "Purple Edelweiss": 2,
+      "White Edelweiss": 3,
+      "Blue Edelweiss": 3,
+      "Red Gladiolus": 3,
+      "Yellow Gladiolus": 2,
+      "Purple Gladiolus": 2,
+      "White Gladiolus": 3,
+      "Blue Gladiolus": 2,
+      "Red Lavender": 2,
+      "Yellow Lavender": 3,
+      "Purple Lavender": 3,
+      "White Lavender": 2,
+      "Blue Lavender": 3,
+      "Red Clover": 3,
+      "Yellow Clover": 2,
+      "Purple Clover": 3,
+      "White Clover": 3,
+      "Blue Clover": 2,
+    });
+  });
+});
+
+describe("getLureTier", () => {
+  const withFlower = (lureFlower?: keyof typeof LURE_FLOWER_TIERS) => ({
+    weather: { forecast: [], overlays: [], lureFlower },
+  });
+
+  it("reads the tier of the flower the Lure was made with", () => {
+    expect(getLureTier(withFlower("Red Pansy"))).toBe(1);
+    expect(getLureTier(withFlower("White Daffodil"))).toBe(2);
+    expect(getLureTier(withFlower("Celestial Frostbloom"))).toBe(3);
+    expect(getLureTier(withFlower("Primula Enigma"))).toBe(4);
+  });
+
+  it("counts a Lure with no flower stored as tier 1", () => {
+    expect(getLureTier(withFlower())).toBe(1);
+    expect(getLureTier({})).toBe(1);
   });
 });
 
@@ -93,7 +174,7 @@ describe("getWeatherItemIngredients", () => {
     expect(getWeatherItemIngredients("Pest Smoker", "Pink Beetle")).toEqual({
       Wood: 30,
       Feather: 30,
-      "Pink Beetle": 2,
+      "Pink Beetle": 4,
     });
   });
 

@@ -24,7 +24,8 @@ import { SKILL_RANKS, getSkillLevel } from "./bumpkinSkills";
 import { FRUITFUL_BLEND_YIELD } from "./fertilisers";
 import { HEAVY_RAINS_CROP_YIELD } from "../lib/weatherHeavyRains";
 import { SUN_SHOWER_SPEED } from "../lib/boostWindows";
-import { BEE_MIGRATION_HONEY } from "../lib/weatherHoney";
+import { BEE_MIGRATION_HONEY, getLureHoneyBonus } from "../lib/weatherHoney";
+import { getLureTier } from "./weatherItems";
 import floodIcon from "assets/icons/flood.webp";
 import tornadoIcon from "assets/icons/tornado.webp";
 import locustIcon from "assets/icons/locust.webp";
@@ -2712,34 +2713,39 @@ export const COLLECTIBLE_BUFF_LABELS: Partial<
       boostedItemIcon: sunshowerIcon,
     },
   ],
-  "Wildflower Lure": () => [
-    {
-      // Totals during the event (Bee Migration's own bonus plus the Lure's),
-      // as the forecast's event label shows them.
-      shortDescription: translate("weather.item.honeyRate", {
-        amount: new Decimal(BEE_MIGRATION_HONEY.event)
-          .add(BEE_MIGRATION_HONEY.lure)
-          .toNumber(),
-        event: translate("weather.events.beeMigration"),
-      }),
-      labelType: "success",
-      boostTypeIcon: powerup,
-      boostedItemIcon: bee,
-    },
-    {
-      // What the Guardian adds on top of the line above.
-      shortDescription: translate("weather.item.guardianExtraHoneyRate", {
-        amount: new Decimal(BEE_MIGRATION_HONEY.eventBlessed)
-          .add(BEE_MIGRATION_HONEY.lureBlessed)
-          .sub(BEE_MIGRATION_HONEY.event)
-          .sub(BEE_MIGRATION_HONEY.lure)
-          .toNumber(),
-      }),
-      labelType: "success",
-      boostTypeIcon: powerup,
-      boostedItemIcon: bee,
-    },
-  ],
+  "Wildflower Lure": (game) => {
+    // This farm's Lure, by the flower it was made with.
+    const tier = getLureTier(game);
+    const lure = getLureHoneyBonus({ tier, blessed: false });
+    const lureBlessed = getLureHoneyBonus({ tier, blessed: true });
+
+    return [
+      {
+        // Totals during the event (Bee Migration's own bonus plus the
+        // Lure's), as the forecast's event label shows them.
+        shortDescription: translate("weather.item.honeyRate", {
+          amount: new Decimal(BEE_MIGRATION_HONEY.event).add(lure).toNumber(),
+          event: translate("weather.events.beeMigration"),
+        }),
+        labelType: "success",
+        boostTypeIcon: powerup,
+        boostedItemIcon: bee,
+      },
+      {
+        // What the Guardian adds on top of the line above.
+        shortDescription: translate("weather.item.guardianExtraHoneyRate", {
+          amount: new Decimal(BEE_MIGRATION_HONEY.eventBlessed)
+            .add(lureBlessed)
+            .sub(BEE_MIGRATION_HONEY.event)
+            .sub(lure)
+            .toNumber(),
+        }),
+        labelType: "success",
+        boostTypeIcon: powerup,
+        boostedItemIcon: bee,
+      },
+    ];
+  },
 
   // All items go above this line
 

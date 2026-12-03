@@ -12,7 +12,7 @@ const GAME: GameState = {
     Wood: new Decimal(40),
     Feather: new Decimal(30),
     "Green Beetle": new Decimal(10),
-    "Pink Beetle": new Decimal(2),
+    "Pink Beetle": new Decimal(4),
     Honey: new Decimal(5),
     "Red Pansy": new Decimal(1),
   },
@@ -81,6 +81,56 @@ describe("craftWeatherItem", () => {
     expect(state.inventory.Honey).toEqual(new Decimal(0));
     expect(state.inventory["Green Beetle"]).toEqual(new Decimal(5));
     expect(state.inventory["Red Pansy"]).toEqual(new Decimal(0));
+  });
+
+  it("remembers the flower a Wildflower Lure was made with", () => {
+    const forecast = [
+      { name: "beeMigration" as const, startAt: 1000, endAt: 2000 },
+    ];
+    const state = craftWeatherItem({
+      state: { ...GAME, weather: { forecast, overlays: [] } },
+      action: {
+        type: "weatherItem.crafted",
+        item: "Wildflower Lure",
+        ingredient: "Red Pansy",
+      },
+    });
+
+    expect(state.weather).toEqual({
+      forecast,
+      overlays: [],
+      lureFlower: "Red Pansy",
+    });
+  });
+
+  it("adds the weather record a farm without one needs for the flower", () => {
+    const state = craftWeatherItem({
+      state: { ...GAME, weather: undefined },
+      action: {
+        type: "weatherItem.crafted",
+        item: "Wildflower Lure",
+        ingredient: "Red Pansy",
+      },
+    });
+
+    expect(state.weather).toEqual({
+      forecast: [],
+      overlays: [],
+      lureFlower: "Red Pansy",
+    });
+  });
+
+  it("stores no flower for another item", () => {
+    const state = craftWeatherItem({
+      state: { ...GAME, weather: undefined },
+      action: {
+        type: "weatherItem.crafted",
+        item: "Pest Smoker",
+        ingredient: "Pink Beetle",
+      },
+    });
+
+    expect(state.weather).toBeUndefined();
   });
 
   it("requires a choice for the Pest Smoker", () => {
