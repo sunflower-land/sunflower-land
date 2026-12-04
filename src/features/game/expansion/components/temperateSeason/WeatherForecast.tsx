@@ -313,12 +313,12 @@ export const ForecastDayCard: React.FC<{
         className="absolute h-[20px] -top-[11px] -right-[11px]"
       />
       {day.overlays.length > 0 && (
-        <div className="absolute flex -bottom-[9px] -right-[9px]">
+        <div className="absolute flex -space-x-2 -bottom-[7px] -right-[11px]">
           {day.overlays.map((overlay) => (
             <img
               key={overlay.name}
               src={OVERLAY_ICONS[overlay.name]}
-              className="w-4 object-contain"
+              className="h-[20px] object-contain"
             />
           ))}
         </div>
