@@ -108,6 +108,23 @@ const placeableDimensions = (name: string) => {
   );
 };
 
+/**
+ * [MovableComponent isPixelPerfectAllowedFor] collectibles except dirt paths
+ * and fences, buildings, buds, pets and the bumpkins. Resources never.
+ */
+const isPixelPerfectAllowedFor = (name: string) =>
+  (name in COLLECTIBLES_DIMENSIONS &&
+    name !== "Dirt Path" &&
+    name !== "Fence" &&
+    name !== "Stone Fence" &&
+    name !== "Golden Fence" &&
+    name !== "Golden Stone Fence") ||
+  name in BUILDINGS_DIMENSIONS ||
+  name === "Bud" ||
+  name === "Pet" ||
+  name === "FarmHand" ||
+  name === "Bumpkin";
+
 export class LandscapingController {
   private subscriptions: Unsubscribe[] = [];
   private pollTimer: Phaser.Time.TimerEvent | undefined;
@@ -1009,8 +1026,9 @@ export class LandscapingController {
     // miss, and BLUR the selection the disc belongs to.
     if (this.selectionControls?.pressed) return;
 
-    // Clicking inside the current selection starts a drag.
-    if (this.selection) {
+    // Clicking inside the current selection starts a drag, except in
+    // pixel-perfect mode [MovableComponent: Draggable disabled].
+    if (this.selection && !this.selection.pixelPerfect) {
       const box = gridRectToWorld(
         this.selection.placement.coordinates,
         this.selection.placement.dims,
@@ -1235,6 +1253,7 @@ export class LandscapingController {
         placement.name === "Bud" ||
         placement.name === "Pet",
       isFlipped: this.isFlipped(placement),
+      hasPixelPerfect: isPixelPerfectAllowedFor(placement.name),
       canRemove: !!getRemoveAction(
         placement.name,
         Date.now(),
@@ -1365,7 +1384,7 @@ export class LandscapingController {
   }
 
   /** [MovableComponent onStop] commit the move directly to gameService. */
-  private onSelectionDrop() {
+  private onSelectionDrop({ keepSelected = false } = {}) {
     if (!this.selection) return;
     this.scene.farmCamera.panSuspended = false;
     this.selection.dragging = false;
@@ -1433,7 +1452,7 @@ export class LandscapingController {
     // placed, instead of staying hidden under the preview until a click
     // away. (A plain click still selects for flip/remove/nudge; the
     // pixel-perfect arrows commit through moveTarget, not a drag.)
-    if (!this.selection.pixelPerfect) {
+    if (!this.selection.pixelPerfect && !keepSelected) {
       this.bridge.landscaping.send({ type: "BLUR" });
       this.clearSelection();
     }
@@ -1443,13 +1462,6 @@ export class LandscapingController {
     const target = document.activeElement;
     if (target && target.tagName === "INPUT") return;
     if (!this.selection) return;
-
-    // [MovableComponent] "p" toggles pixel-perfect nudging (±8 src px,
-    // committed as oX/oY on the next drop).
-    if (event.key === "p") {
-      this.togglePixelPerfect();
-      return;
-    }
 
     let dx = 0;
     let dy = 0;
@@ -1465,8 +1477,10 @@ export class LandscapingController {
       return;
     }
 
+    // [MovableComponent keyboard] each key commits a one-tile move and the
+    // item stays selected for the next.
     this.moveTarget(dx, dy);
-    this.onSelectionDrop();
+    this.onSelectionDrop({ keepSelected: true });
   }
 
   /** One source pixel, clamped to the DOM's +/-8 total [MovableComponent]. */
@@ -1492,6 +1506,7 @@ export class LandscapingController {
 
   private togglePixelPerfect() {
     if (!this.selection) return;
+    if (!isPixelPerfectAllowedFor(this.selection.placement.name)) return;
     this.selection.pixelPerfect = !this.selection.pixelPerfect;
     this.publishControls();
   }
