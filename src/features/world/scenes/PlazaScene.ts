@@ -29,6 +29,22 @@ import { tokenUriBuilder } from "lib/utils/tokenUriBuilder";
 import type { Player } from "../types/Room";
 import { getDailyBudBoxType } from "features/game/lib/budBox";
 import { hasChapterCropWeekAccess } from "features/game/types/chapterCropWeek";
+import { getKeys } from "lib/object";
+import { npcModalManager } from "../ui/NPCModals";
+import { getPlazaNPCLabel, mayorGuideManager } from "../ui/npcs/mayorGuide";
+import {
+  MAYOR_POST,
+  NPC_TALK_DISTANCE,
+  TOUR_FOLLOW_GAP,
+  createPlazaGrid,
+  getNPCBodyRect,
+  getPathLength,
+  getPlazaRoute,
+  getPlazaTour,
+  getPointAlongPath,
+  type PlazaPoint,
+  type PlazaRect,
+} from "../lib/plazaGuide";
 
 const CHAPTER_BANNERS: Record<ChapterName, string | undefined> = {
   "Solar Flare": undefined,
@@ -99,6 +115,35 @@ const SHOWCASE_FIELD_SPOTS: {
  */
 const SHOWCASE_GARDENER_DEPTH = 100000000;
 
+/** How fast the Mayor walks on a tour, in px per second. */
+const MAYOR_TOUR_SPEED = 45;
+/** How fast the player follows him - quicker, so they catch up. */
+const PLAYER_TOUR_SPEED = 55;
+/** The Mayor stops to wait when the player is further away than this... */
+const TOUR_MAX_LEAD = 60;
+/** ...and sets off again once they are back within this. */
+const TOUR_RESUME_LEAD = 44;
+/** How long the Mayor stays with the player once they arrive. */
+const TOUR_LINGER_MS = 3000;
+
+type MayorTour =
+  | {
+      state: "leading";
+      mayorPath: PlazaPoint[];
+      mayorLength: number;
+      mayorWalked: number;
+      playerPath: PlazaPoint[];
+      playerLength: number;
+      playerWalked: number;
+      /** How far the player walks to reach the start of the Mayor's route. */
+      leadIn: number;
+      /** Stopped for a player who has fallen behind. */
+      mayorWaiting: boolean;
+      npc: NPCName;
+    }
+  | { state: "arrived" }
+  | { state: "returning"; path: PlazaPoint[]; length: number; walked: number };
+
 export const PLAZA_BUMPKINS: NPCBumpkin[] = [
   {
     x: 165,
@@ -166,8 +211,7 @@ export const PLAZA_BUMPKINS: NPCBumpkin[] = [
       ]
     : []),
   {
-    x: 442,
-    y: 173,
+    ...MAYOR_POST,
     npc: "mayor",
     direction: "left",
   },
@@ -203,6 +247,12 @@ export class PlazaScene extends BaseScene {
   } = {};
 
   public arrows: Phaser.GameObjects.Sprite | undefined;
+
+  /** The Mayor walking the player over to an NPC, if he is. */
+  private mayorTour?: MayorTour;
+  private mayorTourTimer?: Phaser.Time.TimerEvent;
+  /** Solid things this scene adds that aren't on the map's Collision layer */
+  private tourObstacles: Phaser.GameObjects.Sprite[] = [];
 
   constructor() {
     super({
@@ -484,7 +534,27 @@ export class PlazaScene extends BaseScene {
       ];
     }
 
-    this.initialiseNPCs(bumpkins);
+    this.initialiseNPCs(
+      bumpkins.map((bumpkin) =>
+        bumpkin.npc === "mayor"
+          ? { ...bumpkin, onClick: () => this.clickMayor() }
+          : bumpkin,
+      ),
+    );
+
+    const stopGuiding = mayorGuideManager.listen(
+      getKeys(this.npcs)
+        .filter((npc) => npc !== "mayor")
+        .sort((a, b) => getPlazaNPCLabel(a).localeCompare(getPlazaNPCLabel(b))),
+      (npc) => this.startMayorTour(npc),
+    );
+    this.events.once("shutdown", () => {
+      stopGuiding();
+      this.mayorTourTimer?.remove();
+      this.mayorTourTimer = undefined;
+      this.mayorTour = undefined;
+      this.tourObstacles = [];
+    });
 
     if (!this.joystick && !localStorage.getItem("mmo_introduction.read")) {
       this.arrows = this.add
@@ -506,6 +576,7 @@ export class PlazaScene extends BaseScene {
     const basicChest = this.add.sprite(106, 160, "basic_chest");
     this.physics.world.enable(basicChest);
     this.colliders?.add(basicChest);
+    this.tourObstacles.push(basicChest);
     this.triggerColliders?.add(basicChest);
     (basicChest.body as Phaser.Physics.Arcade.Body)
       .setSize(17, 20)
@@ -523,6 +594,7 @@ export class PlazaScene extends BaseScene {
     const luxuryChest = this.add.sprite(825, 70, "luxury_chest");
     this.physics.world.enable(luxuryChest);
     this.colliders?.add(luxuryChest);
+    this.tourObstacles.push(luxuryChest);
     this.triggerColliders?.add(luxuryChest);
     (luxuryChest.body as Phaser.Physics.Arcade.Body)
       .setSize(17, 20)
@@ -950,6 +1022,7 @@ export class PlazaScene extends BaseScene {
     // Only the base of the board blocks movement, so players can walk behind it
     this.physics.world.enable(board);
     this.colliders?.add(board);
+    this.tourObstacles.push(board);
     (board.body as Phaser.Physics.Arcade.Body)
       .setSize(40, 8)
       .setOffset(0, 22)
@@ -982,6 +1055,7 @@ export class PlazaScene extends BaseScene {
     // Only the base of the board blocks movement, so players can walk behind it
     this.physics.world.enable(board);
     this.colliders?.add(board);
+    this.tourObstacles.push(board);
     (board.body as Phaser.Physics.Arcade.Body)
       .setSize(40, 8)
       .setOffset(0, 22)
@@ -1199,5 +1273,264 @@ export class PlazaScene extends BaseScene {
     }
 
     this.updateDogs();
+    this.updateMayorTour();
+  }
+
+  /** The Mayor's own click: his panel as usual, unless he is out on a tour. */
+  private clickMayor() {
+    const mayor = this.npcs.mayor;
+    if (!mayor || !this.currentPlayer) return;
+
+    if (this.mayorTour) {
+      mayor.speak(
+        translate(
+          this.mayorTour.state === "leading"
+            ? "mayor.guide.followMe"
+            : "mayor.guide.backSoon",
+        ),
+      );
+      return;
+    }
+
+    const distance = Phaser.Math.Distance.BetweenPoints(
+      mayor,
+      this.currentPlayer,
+    );
+    if (distance > NPC_TALK_DISTANCE) {
+      mayor.speak(translate("base.far.away"));
+      return;
+    }
+
+    npcModalManager.open("mayor");
+  }
+
+  /**
+   * The plaza's walkable grid as it stands: the map's collisions, plus every
+   * NPC but the Mayor (who steps through people while he walks).
+   */
+  private createTourGrid() {
+    const collisions = (this.map.getObjectLayer("Collision")?.objects ??
+      []) as PlazaRect[];
+
+    const npcs = getKeys(this.npcs)
+      .filter((npc) => npc !== "mayor")
+      .map((npc) => this.npcs[npc] as BumpkinContainer)
+      .map(({ x, y }) => getNPCBodyRect({ x, y }));
+
+    // The chests and noticeboard bases, where their bodies are
+    const obstacles = this.tourObstacles
+      .map((sprite) => sprite.body as Phaser.Physics.Arcade.Body | null)
+      .filter((body) => !!body?.enable)
+      .map((body) => {
+        const { x, y, width, height } = body as Phaser.Physics.Arcade.Body;
+        return { x, y, width, height };
+      });
+
+    return createPlazaGrid({
+      width: this.map.width,
+      height: this.map.height,
+      collisions,
+      extra: [...npcs, ...obstacles],
+    });
+  }
+
+  /** The Mayor sets off for an NPC, and the player's Bumpkin follows him. */
+  private startMayorTour(npc: NPCName) {
+    const mayor = this.npcs.mayor;
+    const target = this.npcs[npc];
+    const player = this.currentPlayer;
+    if (!mayor || !target || !player || this.mayorTour) return;
+
+    const tour = getPlazaTour({
+      grid: this.createTourGrid(),
+      mayor: { x: mayor.x, y: mayor.y },
+      player: { x: player.x, y: player.y },
+      npc: { x: target.x, y: target.y },
+    });
+
+    if (!tour) {
+      mayor.speak(translate("mayor.guide.noWay"));
+      return;
+    }
+
+    // He walks through people on the way, rather than shoving the player
+    (mayor.body as Phaser.Physics.Arcade.Body).enable = false;
+    mayor.speak(translate("mayor.guide.followMe"));
+
+    this.mayorTour = {
+      state: "leading",
+      mayorPath: tour.mayor,
+      mayorLength: getPathLength(tour.mayor),
+      mayorWalked: 0,
+      playerPath: tour.player,
+      playerLength: getPathLength(tour.player),
+      playerWalked: 0,
+      leadIn: tour.leadIn,
+      mayorWaiting: false,
+      npc,
+    };
+  }
+
+  /**
+   * Puts a Bumpkin `walked` along a path, facing the way it is going, with
+   * its legs moving only while it is.
+   */
+  private walkAlong(
+    bumpkin: BumpkinContainer,
+    path: PlazaPoint[],
+    walked: number,
+    moving: boolean,
+  ) {
+    const { x, y } = getPointAlongPath(path, walked);
+
+    if (x > bumpkin.x + 0.05) bumpkin.faceRight();
+    else if (x < bumpkin.x - 0.05) bumpkin.faceLeft();
+
+    bumpkin.setPosition(x, y);
+
+    if (moving && !bumpkin.isWalkingScripted) bumpkin.startScriptedWalk();
+    if (!moving && bumpkin.isWalkingScripted) bumpkin.endScriptedWalk();
+  }
+
+  private updateMayorTour() {
+    const tour = this.mayorTour;
+    const mayor = this.npcs.mayor;
+    const player = this.currentPlayer;
+    if (!tour || !mayor || !player) return;
+
+    // Frames can stall (a hidden tab); don't jump a whole leg at once
+    const seconds = Math.min(this.game.loop.delta, 100) / 1000;
+
+    if (tour.state === "leading") {
+      // The player took the controls back - they're on their own now
+      if (this.movementAngle !== undefined) {
+        player.endScriptedWalk();
+        this.sendMayorHome();
+        return;
+      }
+
+      // The player walks the Mayor's own route, so the spacing goes by how
+      // far apart they are along it: the player never gets closer than the
+      // gap, and he stops for them when they fall behind.
+      const behind = () => tour.leadIn + tour.mayorWalked - tour.playerWalked;
+
+      if (tour.mayorWaiting) {
+        tour.mayorWaiting = behind() > TOUR_RESUME_LEAD;
+      } else {
+        tour.mayorWaiting = behind() > TOUR_MAX_LEAD;
+      }
+
+      const mayorMoves =
+        !tour.mayorWaiting && tour.mayorWalked < tour.mayorLength;
+
+      if (mayorMoves) {
+        tour.mayorWalked = Math.min(
+          tour.mayorLength,
+          tour.mayorWalked + MAYOR_TOUR_SPEED * seconds,
+        );
+      }
+      this.walkAlong(mayor, tour.mayorPath, tour.mayorWalked, mayorMoves);
+
+      // Only as far as keeps the gap - so a player at the gap walks at the
+      // Mayor's pace instead of stopping and starting. Their walk ends a gap
+      // short of his, so they stop a step behind him.
+      const mayorArrived = tour.mayorWalked >= tour.mayorLength;
+      const step = Math.max(
+        0,
+        Math.min(
+          PLAYER_TOUR_SPEED * seconds,
+          tour.playerLength - tour.playerWalked,
+          mayorArrived ? Infinity : behind() - TOUR_FOLLOW_GAP,
+        ),
+      );
+      const playerMoves = step > 0.01;
+      tour.playerWalked += step;
+
+      this.walkAlong(player, tour.playerPath, tour.playerWalked, playerMoves);
+      mayor.setDepth(Math.floor(mayor.y));
+
+      if (
+        tour.mayorWalked >= tour.mayorLength &&
+        tour.playerWalked >= tour.playerLength
+      ) {
+        this.arriveWithMayor(tour.npc);
+      }
+
+      return;
+    }
+
+    if (tour.state === "returning") {
+      tour.walked = Math.min(
+        tour.length,
+        tour.walked + MAYOR_TOUR_SPEED * seconds,
+      );
+      this.walkAlong(mayor, tour.path, tour.walked, true);
+      mayor.setDepth(Math.floor(mayor.y));
+
+      if (tour.walked >= tour.length) this.finishMayorTour();
+    }
+  }
+
+  /** Both face the NPC, the Mayor says so, and soon heads back to his post. */
+  private arriveWithMayor(npc: NPCName) {
+    const mayor = this.npcs.mayor;
+    const target = this.npcs[npc];
+    const player = this.currentPlayer;
+    if (!mayor || !player) return;
+
+    mayor.endScriptedWalk();
+    player.endScriptedWalk();
+
+    if (target) {
+      if (target.x < player.x) player.faceLeft();
+      else if (target.x > player.x) player.faceRight();
+      if (target.x < mayor.x) mayor.faceLeft();
+      else if (target.x > mayor.x) mayor.faceRight();
+    }
+
+    mayor.speak(translate("mayor.guide.hereWeAre"));
+
+    this.mayorTour = { state: "arrived" };
+    this.mayorTourTimer = this.time.delayedCall(TOUR_LINGER_MS, () => {
+      this.mayorTourTimer = undefined;
+      this.sendMayorHome();
+    });
+  }
+
+  /** The Mayor walks back to his post on his own. */
+  private sendMayorHome() {
+    const mayor = this.npcs.mayor;
+    if (!mayor) return;
+
+    const path = getPlazaRoute({
+      grid: this.createTourGrid(),
+      from: { x: mayor.x, y: mayor.y },
+      to: MAYOR_POST,
+    });
+
+    if (!path) {
+      this.finishMayorTour();
+      return;
+    }
+
+    this.mayorTour = {
+      state: "returning",
+      path,
+      length: getPathLength(path),
+      walked: 0,
+    };
+  }
+
+  /** Back at his post, solid again and facing Pete. */
+  private finishMayorTour() {
+    const mayor = this.npcs.mayor;
+    this.mayorTour = undefined;
+    if (!mayor) return;
+
+    mayor.endScriptedWalk();
+    mayor.setPosition(MAYOR_POST.x, MAYOR_POST.y);
+    mayor.setDepth(MAYOR_POST.y);
+    mayor.faceLeft();
+    (mayor.body as Phaser.Physics.Arcade.Body).enable = true;
   }
 }
