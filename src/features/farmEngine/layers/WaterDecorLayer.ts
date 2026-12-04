@@ -35,8 +35,9 @@ const decorOffset = (expansionCount: number) =>
 const SHARK_INTERVAL_MS = 45_000;
 const SHARK_FRAME_COUNT = 55;
 const SHARK_FPS = 8;
-// CSS .swimming: translateX 300 css px over 10s, looping.
-const SHARK_DRIFT_WORLD = 300 / PIXEL_SCALE;
+// CSS .swimming (the later @keyframes swimming in styles.css wins): 50 css
+// px out while fading 0.8 -> 0.1, flip, and back while fading in, over 10s.
+const SHARK_DRIFT_WORLD = 50 / PIXEL_SCALE;
 const SHARK_DRIFT_MS = 10_000;
 
 type Slice = {
@@ -111,21 +112,21 @@ export class WaterDecorLayer extends EntityRenderer<Slice> {
           grid: { x: -7 - offset, y: 9 },
           offset: { x: -3 },
           width: 17,
-          drift: { distance: 300 / PIXEL_SCALE, durationMs: 10_000 },
+          drift: { distance: 100 / PIXEL_SCALE, durationMs: 10_000 },
         });
         specs.push({
           texture: fins2,
           grid: { x: offset + 7, y: 2 },
           offset: { x: -3 },
           width: 17,
-          drift: { distance: 300 / PIXEL_SCALE, durationMs: 20_000 },
+          drift: { distance: 150 / PIXEL_SCALE, durationMs: 20_000 },
         });
         specs.push({
           texture: fins3,
           grid: { x: -6 - offset, y: -9 },
           offset: { x: -3 },
           width: 9,
-          drift: { distance: 300 / PIXEL_SCALE, durationMs: 10_000 },
+          drift: { distance: 100 / PIXEL_SCALE, durationMs: 10_000 },
         });
       }
     }
@@ -258,13 +259,18 @@ export class WaterDecorLayer extends EntityRenderer<Slice> {
         makeClickable(this.scene, sprite, spec.onClick);
       }
       if (spec.drift) {
+        // [styles.css swimming2/3] out for half the loop, flip, then back.
+        const flipX = !!spec.flipX;
         this.tweens.push(
           this.scene.tweens.add({
             targets: sprite,
             x: sprite.x + spec.drift.distance,
-            duration: spec.drift.durationMs,
+            duration: spec.drift.durationMs / 2,
+            yoyo: true,
             repeat: -1,
             ease: "Linear",
+            onYoyo: () => sprite.setFlipX(!flipX),
+            onRepeat: () => sprite.setFlipX(flipX),
           }),
         );
       }
@@ -304,13 +310,20 @@ export class WaterDecorLayer extends EntityRenderer<Slice> {
     );
 
     const surface = () => {
-      sprite.setPosition(world.x, world.y).setVisible(true);
+      sprite
+        .setPosition(world.x, world.y)
+        .setFlipX(false)
+        .setAlpha(0.8)
+        .setVisible(true);
       sprite.play(animKey);
       const tween = this.scene.tweens.add({
         targets: sprite,
         x: world.x + SHARK_DRIFT_WORLD,
-        duration: SHARK_DRIFT_MS,
+        alpha: 0.1,
+        duration: SHARK_DRIFT_MS / 2,
+        yoyo: true,
         ease: "Linear",
+        onYoyo: () => sprite.setFlipX(true),
       });
       if (this.shark) this.shark.tween = tween;
       sprite.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => {

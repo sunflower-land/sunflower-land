@@ -141,7 +141,12 @@ export class CloudsLayer extends EntityRenderer<Slice> {
 
   mount() {
     super.mount();
-    this.unsubscribeUi = this.bridge.ui.subscribe(() => this.applyFloat());
+    // [DynamicClouds.tsx] only Show Animations toggles the float; other
+    // settings must not restart it.
+    this.unsubscribeUi = this.bridge.ui.subscribe(() => {
+      const animate = this.bridge.ui.get().showAnimations;
+      if (animate !== this.floating) this.applyFloat();
+    });
   }
 
   async sync({ expansionCount }: Slice) {
@@ -185,17 +190,27 @@ export class CloudsLayer extends EntityRenderer<Slice> {
         .setOrigin(0, 0)
         .setDepth(DEPTHS.DYNAMIC_CLOUDS);
       sprite.setScale((width * xScale) / PIXEL_SCALE / sprite.width);
+      sprite.setData("restY", sprite.y);
       return sprite;
     });
 
     this.applyFloat();
   }
 
+  /** Whether the float tweens are currently running. */
+  private floating = false;
+
   private applyFloat() {
     this.tweens.forEach((tween) => tween.remove());
     this.tweens = [];
+    // A removed tween leaves its target mid-float; put each cloud back.
+    this.dynamicSprites.forEach((sprite) => {
+      const restY = sprite.getData("restY") as number | undefined;
+      if (restY !== undefined) sprite.setY(restY);
+    });
 
-    if (!this.bridge.ui.get().showAnimations) return;
+    this.floating = this.bridge.ui.get().showAnimations;
+    if (!this.floating) return;
 
     this.tweens = this.dynamicSprites.map((sprite) =>
       this.scene.tweens.add({

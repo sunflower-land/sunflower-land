@@ -38,9 +38,16 @@ export class NPCSpeechBubbleSprite {
       y: number;
       text: string;
       depth: number;
+      /**
+       * [NPCSpeechBubble `mirrored`] drawn inside a flipped NPC box: the
+       * border (and its tail) is mirrored, the text reads normally.
+       */
+      mirrored?: boolean;
     },
   ) {
-    const { x, y, text, depth } = options;
+    const { x, y, text, depth, mirrored } = options;
+    // The text starts after whichever border ends up on the left.
+    const leftBorder = mirrored ? BORDER.right : BORDER.left;
     // Teeny only has printable-ASCII glyphs; other scripts use the UI face.
     const fontFamily = isAsciiText(text) ? "Teeny, monospace" : "Basic";
     const style: Phaser.Types.GameObjects.Text.TextStyle = {
@@ -60,14 +67,14 @@ export class NPCSpeechBubbleSprite {
     probeSpaced.destroy();
 
     const words = text.toUpperCase().split(" ").map(make);
-    let cursor = BORDER.left + TEXT_LEFT;
+    let cursor = leftBorder + TEXT_LEFT;
     const middle = BORDER.top + CONTENT_HEIGHT / 2;
     words.forEach((word, index) => {
       if (index > 0) cursor += space + WORD_SPACING;
       word.setOrigin(0, 0.5).setPosition(cursor, middle);
       cursor += word.displayWidth;
     });
-    const textWidth = cursor - BORDER.left;
+    const textWidth = cursor - leftBorder;
 
     this.width = Math.round(
       BORDER.left + Math.max(MIN_WIDTH, textWidth) + BORDER.right,
@@ -91,7 +98,9 @@ export class NPCSpeechBubbleSprite {
             BORDER.top,
             BORDER.bottom,
           )
-          .setOrigin(0, 0),
+          .setOrigin(0, 0)
+          .setPosition(mirrored ? this.width : 0, 0)
+          .setScale(mirrored ? -1 : 1, 1),
       );
     }
     children.push(...words);
