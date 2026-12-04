@@ -19,6 +19,7 @@ import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { Label } from "components/ui/Label";
 import { ITEM_DETAILS } from "features/game/types/images";
 import { gameAnalytics } from "lib/gameAnalytics";
+import { useNow } from "lib/utils/hooks/useNow";
 import { getPlazaNPCLabel, mayorGuideManager } from "./mayorGuide";
 
 const COOLDOWN = 1000 * 60 * 60 * 24 * 30; // 30 days
@@ -60,6 +61,8 @@ export const Mayor: React.FC<MayorProps> = ({ onClose }) => {
   const [state, setState] = useState<
     "idle" | "loading" | "success" | "error" | "checking"
   >("idle");
+
+  const now = useNow();
 
   const alreadyHaveUsername = !!currentUsername;
   const { t } = useAppTranslation();
@@ -117,9 +120,9 @@ export const Mayor: React.FC<MayorProps> = ({ onClose }) => {
     }
   }, [usernameChangeFailed]);
 
-  const isOnCooldown = Date.now() - lastChangeAt < COOLDOWN;
+  const isOnCooldown = now - lastChangeAt < COOLDOWN;
   const daysToNextChange = Math.ceil(
-    (COOLDOWN - (Date.now() - lastChangeAt)) / (1000 * 60 * 60 * 24),
+    (COOLDOWN - (now - lastChangeAt)) / (1000 * 60 * 60 * 24),
   );
 
   const guideNPCs = mayorGuideManager.npcs;
@@ -167,6 +170,10 @@ export const Mayor: React.FC<MayorProps> = ({ onClose }) => {
                   }),
                   ...(canGuide && {
                     actions: [
+                      {
+                        text: t("no.thanks"),
+                        cb: onClose,
+                      },
                       {
                         text: t("mayor.guide.changeName"),
                         cb: () => setTab(6),
