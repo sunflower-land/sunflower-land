@@ -11,6 +11,7 @@ import type { AnimalBuildingType } from "features/game/types/animals";
 import { PIXEL_SCALE } from "features/game/lib/constants";
 import { ITEM_DETAILS } from "features/game/types/images";
 import { canApplyMud } from "features/pigpen/lib/applyMud";
+import { getAnimalReadyAt } from "features/game/lib/animals";
 import {
   getCoveredAnimalTypes,
   getFeedAllTargets,
@@ -89,6 +90,7 @@ const CONTROL_DEPTH = DEPTHS.ALWAYS_ON_TOP + 50;
 export class AnimalHouseControls extends EntityRenderer<Slice> {
   private objects: Phaser.GameObjects.Image[] = [];
   private tweens: Phaser.Tweens.Tween[] = [];
+  private wakeTimer: Phaser.Time.TimerEvent | undefined;
   private dealUnsubscribe: (() => void) | undefined;
   /** What Apply Mud last drew as, so the 1s re-check redraws only on a flip. */
   private mudEnabled: boolean | undefined;
@@ -297,6 +299,21 @@ export class AnimalHouseControls extends EntityRenderer<Slice> {
     });
     const enabled = toClaim.length + toCure.length + toFeed.length > 0;
 
+    // [FeedAllButton.tsx] re-judge when the soonest sleeping animal wakes,
+    // so the button lights up without waiting for another state change.
+    const now = Date.now();
+    const nextWakeAt = Math.min(
+      ...Object.values(slice.game[this.buildingKey].animals)
+        .filter((animal) => covered.includes(animal.type))
+        .map((animal) => getAnimalReadyAt(animal, slice.game))
+        .filter((wakeAt) => wakeAt > now),
+    );
+    if (Number.isFinite(nextWakeAt)) {
+      this.wakeTimer = this.scene.time.delayedCall(nextWakeAt - now + 100, () =>
+        this.resync(),
+      );
+    }
+
     const x = room.x + room.width / 2 + FEED_ALL_OFFSET.x;
     const y = room.y - FEED_ALL_OFFSET.y;
 
@@ -435,6 +452,8 @@ export class AnimalHouseControls extends EntityRenderer<Slice> {
   }
 
   private clear() {
+    this.wakeTimer?.remove();
+    this.wakeTimer = undefined;
     this.tweens.forEach((tween) => tween.remove());
     this.tweens = [];
     this.objects.forEach((object) => object.destroy());

@@ -66,7 +66,9 @@ import {
   animalSaleAnchorId,
   animalTradeInAnchorId,
   type AnimalBuildingKey,
+  COLLECT_SOUND,
 } from "./animalInteraction";
+import { playSound } from "../../core/sounds";
 
 /**
  * The animals inside the barn, hen house and pigpen [barn/BarnInside.tsx +
@@ -520,6 +522,12 @@ export class AnimalHouseRenderer extends EntityRenderer<Slice> {
       // machine is asleep by the time this check runs, so it never replays.
       const clicked = this.interaction?.consumeClickClaim(id) ?? false;
       if ((claimed || fedAndClaimed) && !clicked && !animating) {
+        // [Cow.tsx animateBulkClaim] the same sounds as a manual claim.
+        playSound("produce_drop");
+        this.scene.time.delayedCall(500, () =>
+          playSound(COLLECT_SOUND[animal.type]),
+        );
+        this.scene.time.delayedCall(1400, () => playSound("level_up"));
         // Already claimed: the level just paid.
         void this.playDropsVisual(
           id,
@@ -716,11 +724,9 @@ export class AnimalHouseRenderer extends EntityRenderer<Slice> {
     // Request bubble [RequestBubble.tsx] at (left 23, top 1); quantity only
     // for a hungry animal without golden cover — the whole batch one click
     // feeds [Cow.tsx requiredFoodQty].
-    // [Pig.tsx showRequestBubble] a Pig keeps its bubble while one is being
-    // picked for a bounty or a trade-in; it dims with the Pig.
-    const pigpen = this.buildingKey === "pigpen";
-    const request =
-      dealActive && !pigpen ? undefined : this.requestFor(animal, game);
+    // [Cow.tsx / Chicken.tsx / Pig.tsx showRequestBubble] the bubble does
+    // not depend on a bounty deal or trade-in; it dims with the animal.
+    const request = this.requestFor(animal, game);
     const golden = isAnimalCoveredByGoldenAsset({
       state: game,
       animalType: animal.type,

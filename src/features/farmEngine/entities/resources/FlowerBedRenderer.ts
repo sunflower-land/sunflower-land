@@ -52,6 +52,7 @@ export class FlowerBedRenderer extends ResourceNodeRenderer<FlowerBedNode> {
   protected readonly hoverKind = "flowerBed" as const;
 
   private bars = new Map<string, ProgressBarSprite>();
+  protected clickOnArt = true;
   private timings = new Map<string, BedTiming>();
   private clocks = new Map<string, () => void>();
 
@@ -226,6 +227,13 @@ export class FlowerBedRenderer extends ResourceNodeRenderer<FlowerBedNode> {
       ? 0
       : Math.max((readyAt - now) / 1000, 0);
     bar.set(pct, displaySeconds);
+  }
+
+  /** [Land.tsx] an unplaced bed unmounts with its bar. */
+  protected onNodeRemoved(id: string) {
+    this.bars.get(id)?.destroy();
+    this.bars.delete(id);
+    this.timings.delete(id);
   }
 
   update(_time: number, delta: number) {

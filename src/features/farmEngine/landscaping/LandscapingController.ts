@@ -46,6 +46,10 @@ import { DEPTHS } from "../core/depths";
 import { DPR } from "../core/rendering";
 import type { FarmScene } from "../scenes/FarmScene";
 import {
+  HOME_ROW_SELECT_KEY,
+  type HomeRowSelect,
+} from "../entities/characters/PlayerRenderer";
+import {
   BUILDING_BASE_ART,
   displayedArtWidth,
   type BuildingArtContext,
@@ -107,6 +111,23 @@ const placeableDimensions = (name: string) => {
     }[name as BuildingName] ?? { width: 1, height: 1 }
   );
 };
+
+/**
+ * [MovableComponent isPixelPerfectAllowedFor] collectibles except dirt paths
+ * and fences, buildings, buds, pets and the bumpkins. Resources never.
+ */
+const isPixelPerfectAllowedFor = (name: string) =>
+  (name in COLLECTIBLES_DIMENSIONS &&
+    name !== "Dirt Path" &&
+    name !== "Fence" &&
+    name !== "Stone Fence" &&
+    name !== "Golden Fence" &&
+    name !== "Golden Stone Fence") ||
+  name in BUILDINGS_DIMENSIONS ||
+  name === "Bud" ||
+  name === "Pet" ||
+  name === "FarmHand" ||
+  name === "Bumpkin";
 
 export class LandscapingController {
   private subscriptions: Unsubscribe[] = [];
@@ -285,6 +306,23 @@ export class LandscapingController {
       this.clearSelection();
     }
 
+    // [MovableComponent] whatever the machine starts moving is the selected
+    // item. The engine's own clicks select as they send MOVE; this picks up
+    // a MOVE sent from the DOM (the overlap menu's row pick).
+    if (
+      snapshot.active &&
+      !this.selection &&
+      snapshot.moving &&
+      (snapshot.moving.id !== previous.moving?.id ||
+        snapshot.moving.name !== previous.moving?.name)
+    ) {
+      const { id, name } = snapshot.moving;
+      const placement = this.placements(
+        this.bridge.select((state) => state.context.state),
+      ).find((candidate) => candidate.id === id && candidate.name === name);
+      if (placement) this.select(placement);
+    }
+
     this.refreshSelectionFlip();
     // The in-world control row reads live state (flip flag, nudge headroom),
     // so refresh it on the same poll the rest of the selection uses.
@@ -406,7 +444,7 @@ export class LandscapingController {
       "Laurie the Chuckle Crow",
     ] as const;
     for (const name of AOE_NAMES) {
-      for (const item of game.collectibles[name] ?? []) {
+      for (const item of collectiblesAt(game, this.location)[name] ?? []) {
         if (!item.coordinates) continue;
         const extent = getAOEExtent(name, skills);
         const left = (item.coordinates.x - extent.xLeft) * WORLD_TILE;
@@ -597,22 +635,28 @@ export class LandscapingController {
       };
     }
 
-    // Seed the ghost at the camera-centre grid cell [Placeable.tsx initial
-    // position]; a multi-place origin means the machine already re-seeded,
-    // and a quick-panel drag is already streaming its own UPDATEs.
+    // Seed the ghost [Placeable.tsx getInitialCoordinates + detect]: at the
+    // machine's origin when it has one (multi-place), otherwise at the
+    // camera-centre cell, and re-check collision either way, since an origin
+    // can be left over from an earlier session. A quick-panel drag is already
+    // streaming its own UPDATEs.
     const current = this.snapshot();
     const child = this.bridge.landscaping.get();
     const draggingAlready = !!child
       ?.getSnapshot()
       ?.matches({ editing: "dragging" });
-    if (!current.origin && !draggingAlready) {
-      const camera = this.scene.cameras.main;
-      const midX = camera.scrollX + camera.width / 2;
-      const midY = camera.scrollY + camera.height / 2;
-      this.sendUpdate(
-        Math.round(midX / WORLD_TILE),
-        Math.round(-midY / WORLD_TILE),
-      );
+    if (!draggingAlready) {
+      if (current.origin) {
+        this.sendUpdate(current.origin.x, current.origin.y);
+      } else {
+        const camera = this.scene.cameras.main;
+        const midX = camera.scrollX + camera.width / 2;
+        const midY = camera.scrollY + camera.height / 2;
+        this.sendUpdate(
+          Math.round(midX / WORLD_TILE),
+          Math.round(-midY / WORLD_TILE),
+        );
+      }
     }
     if (this.ghost) this.ghost.seeded = true;
     this.positionGhost(this.snapshot());
@@ -682,6 +726,9 @@ export class LandscapingController {
     const input = this.scene.input;
 
     const onPointerDown = (pointer: Phaser.Input.Pointer) => {
+      // [react-draggable] only the primary button drags, selects or places.
+      if (pointer.button !== 0) return;
+      if (this.last.active && this.onHomeRowPointerDown(pointer)) return;
       if (this.last.active && !this.ghost) {
         this.onEditPointerDown(pointer);
         return;
@@ -718,22 +765,10 @@ export class LandscapingController {
       this.ghost.dragging = false;
       this.scene.farmCamera.panSuspended = false;
       this.scene.input.setDefaultCursor("default");
+      // [Placeable.tsx onStop] a release only drops the ghost. Placing is the
+      // confirm bar's job [PlaceableController]: it runs the Gnome confirm,
+      // the expansion tutorial, multi-place and the purchase.
       this.bridge.landscaping.send({ type: "DROP" });
-      // Releasing on a valid (green) spot places right away — no extra
-      // confirm click [LandscapingQuickPanel's own drag does the same].
-      if (!this.last.collisionDetected) {
-        this.bridge.landscaping.send({
-          type: "PLACE",
-          location: this.location,
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        } as any);
-        if (this.last.placeableName) {
-          this.thud(
-            this.last.coordinates,
-            placeableDimensions(this.last.placeableName),
-          );
-        }
-      }
     };
 
     const onKeyDown = (event: KeyboardEvent) => {
@@ -903,7 +938,11 @@ export class LandscapingController {
       if (coordinates) out.push({ name, id, coordinates, dims });
     };
 
-    for (const [name, items] of Object.entries(game.buildings)) {
+    // Buildings only stand on the farm island [Home.tsx renders only the
+    // home's own collectibles, buds, pets and bumpkins].
+    for (const [name, items] of Object.entries(
+      this.location === "farm" ? game.buildings : {},
+    )) {
       (items ?? []).forEach((item) =>
         push(
           name as LandscapingPlaceable,
@@ -1020,6 +1059,30 @@ export class LandscapingController {
     })[0];
   }
 
+  /**
+   * [HomeBumpkins.tsx handlePlaceBumpkin / handlePlaceFarmHand] a tap on an
+   * unplaced bumpkin or farm hand in front of the house starts placing it,
+   * instead of falling through to the house behind it.
+   */
+  private onHomeRowPointerDown(pointer: Phaser.Input.Pointer): boolean {
+    const select = this.scene.input
+      .hitTestPointer(pointer)
+      .map(
+        (object) =>
+          object.getData?.(HOME_ROW_SELECT_KEY) as HomeRowSelect | undefined,
+      )
+      .find(Boolean);
+    if (!select) return false;
+    this.bridge.landscaping.send({
+      type: "SELECT",
+      placeable: select,
+      action: select.name === "Bumpkin" ? "bumpkin.placed" : "farmHand.placed",
+      requirements: { coins: 0, ingredients: {} },
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    } as any);
+    return true;
+  }
+
   /** editing.idle click: removal shovel, drag-start on selection, or MOVE. */
   private onEditPointerDown(pointer: Phaser.Input.Pointer) {
     // A press that landed on the in-world control row already did its job.
@@ -1028,8 +1091,9 @@ export class LandscapingController {
     // miss, and BLUR the selection the disc belongs to.
     if (this.selectionControls?.pressed) return;
 
-    // Clicking inside the current selection starts a drag.
-    if (this.selection) {
+    // Clicking inside the current selection starts a drag, except in
+    // pixel-perfect mode [MovableComponent: Draggable disabled].
+    if (this.selection && !this.selection.pixelPerfect) {
       const box = gridRectToWorld(
         this.selection.placement.coordinates,
         this.selection.placement.dims,
@@ -1061,9 +1125,9 @@ export class LandscapingController {
     if (this.last.removalMode) {
       // [MovableComponent removal mode] one click removes.
       const game = this.bridge.select((state) => state.context.state);
-      const collectible = game.collectibles[hit.name as CollectibleName]?.find(
-        (item) => item.id === hit.id,
-      );
+      const collectible = collectiblesAt(game, this.location)[
+        hit.name as CollectibleName
+      ]?.find((item) => item.id === hit.id);
       const action = getRemoveAction(
         hit.name,
         Date.now(),
@@ -1207,9 +1271,9 @@ export class LandscapingController {
     if (placement.name === "Pet") {
       return !!game.pets?.nfts?.[Number(placement.id)]?.flipped;
     }
-    return !!game.collectibles[placement.name as CollectibleName]?.find(
-      (item) => item.id === placement.id,
-    )?.flipped;
+    return !!collectiblesAt(game, this.location)[
+      placement.name as CollectibleName
+    ]?.find((item) => item.id === placement.id)?.flipped;
   }
 
   /** Keep the drag preview's mirror in step after a FLIP dispatch. */
@@ -1231,7 +1295,7 @@ export class LandscapingController {
     }
     const { placement, pixelDelta } = this.selection;
     const game = this.bridge.select((state) => state.context.state);
-    const collectible = game.collectibles[
+    const collectible = collectiblesAt(game, this.location)[
       placement.name as CollectibleName
     ]?.find((item) => item.id === placement.id);
 
@@ -1256,6 +1320,7 @@ export class LandscapingController {
         placement.name === "Bud" ||
         placement.name === "Pet",
       isFlipped: this.isFlipped(placement),
+      hasPixelPerfect: isPixelPerfectAllowedFor(placement.name),
       canRemove: !!getRemoveAction(
         placement.name,
         Date.now(),
@@ -1283,7 +1348,7 @@ export class LandscapingController {
         if (!this.selection) return;
         const { placement } = this.selection;
         const game = this.bridge.select((state) => state.context.state);
-        const collectible = game.collectibles[
+        const collectible = collectiblesAt(game, this.location)[
           placement.name as CollectibleName
         ]?.find((item) => item.id === placement.id);
         const action = getRemoveAction(
@@ -1414,7 +1479,7 @@ export class LandscapingController {
   }
 
   /** [MovableComponent onStop] commit the move directly to gameService. */
-  private onSelectionDrop() {
+  private onSelectionDrop({ keepSelected = false } = {}) {
     if (!this.selection) return;
     this.scene.farmCamera.panSuspended = false;
     this.selection.dragging = false;
@@ -1482,7 +1547,7 @@ export class LandscapingController {
     // placed, instead of staying hidden under the preview until a click
     // away. (A plain click still selects for flip/remove/nudge; the
     // pixel-perfect arrows commit through moveTarget, not a drag.)
-    if (!this.selection.pixelPerfect) {
+    if (!this.selection.pixelPerfect && !keepSelected) {
       this.bridge.landscaping.send({ type: "BLUR" });
       this.clearSelection();
     }
@@ -1492,13 +1557,6 @@ export class LandscapingController {
     const target = document.activeElement;
     if (target && target.tagName === "INPUT") return;
     if (!this.selection) return;
-
-    // [MovableComponent] "p" toggles pixel-perfect nudging (±8 src px,
-    // committed as oX/oY on the next drop).
-    if (event.key === "p") {
-      this.togglePixelPerfect();
-      return;
-    }
 
     let dx = 0;
     let dy = 0;
@@ -1514,8 +1572,10 @@ export class LandscapingController {
       return;
     }
 
+    // [MovableComponent keyboard] each key commits a one-tile move and the
+    // item stays selected for the next.
     this.moveTarget(dx, dy);
-    this.onSelectionDrop();
+    this.onSelectionDrop({ keepSelected: true });
   }
 
   /** One source pixel, clamped to the DOM's +/-8 total [MovableComponent]. */
@@ -1541,6 +1601,7 @@ export class LandscapingController {
 
   private togglePixelPerfect() {
     if (!this.selection) return;
+    if (!isPixelPerfectAllowedFor(this.selection.placement.name)) return;
     this.selection.pixelPerfect = !this.selection.pixelPerfect;
     this.publishControls();
   }

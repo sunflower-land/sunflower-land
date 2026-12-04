@@ -125,12 +125,28 @@ const HOWLS = {
     preload: false,
     volume: 0.05,
   }),
+  // Collectible clicks [useSound.ts configs: fountain/burning]
+  fountain: new Howl({
+    src: [SOUNDS.misc.fountain],
+    preload: false,
+    volume: 0.1,
+  }),
+  burning: new Howl({
+    src: [SOUNDS.loops.fire],
+    preload: false,
+    volume: 0.25,
+  }),
 };
 
 /** The DOM mushroom pick: one of the three squeaks at random. */
 export function playMushroomSound() {
   const pick = Math.floor(Math.random() * 3) + 1;
   playSound(`mushroom_${pick}` as keyof typeof HOWLS);
+}
+
+/** [useSound isPlaying] for the clicks that don't restart a running sound. */
+export function isSoundPlaying(name: keyof typeof HOWLS) {
+  return HOWLS[name].playing();
 }
 
 export function playSound(name: keyof typeof HOWLS) {

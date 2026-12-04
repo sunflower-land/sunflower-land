@@ -32,9 +32,14 @@ import { Modal } from "components/ui/Modal";
 import { LetterBoxModals } from "features/farming/mail/LetterBox";
 import { SaltSculptureModal } from "features/island/collectibles/components/SaltSculpture";
 import { RevealModals } from "./RevealModals";
+import {
+  useCloseWhenExpired,
+  useCloseWhenRenewed,
+} from "./useCloseWhenRenewed";
 import { WeatherPlotModal } from "./WeatherPlotModal";
 import { RenewPetShrine } from "features/game/components/RenewPetShrine";
 import { BumpkinPainting } from "features/home/components/BumpkinPainting";
+import { WardrobeWearables } from "features/home/components/WardrobeWearables";
 import { SleepingAnimalModal } from "features/barn/components/SleepingAnimalModal";
 import { OuterPanel } from "components/ui/Panel";
 import { GreenhouseOilModal } from "features/greenhouse/GreenhouseOilModal";
@@ -76,6 +81,13 @@ import {
   UPGRADE_PREVIEW,
 } from "features/game/expansion/components/IslandUpgrader";
 import { expansionRequirements } from "features/game/events/landExpansion/expandLand";
+import { loadLayouts } from "features/game/actions/loadLayouts";
+import {
+  applyLayoutEffect,
+  createLayoutEffect,
+  flushPendingActions,
+} from "features/game/actions/layoutEffects";
+import { hasRequiredIslandExpansion } from "features/game/lib/hasRequiredIslandExpansion";
 import { Context } from "features/game/GameProvider";
 import type { MachineState } from "features/game/lib/gameMachine";
 import { PIXEL_SCALE, type StockableName } from "features/game/lib/constants";
@@ -83,6 +95,7 @@ import type {
   Bumpkin,
   ExpansionRequirements as IExpansionRequirements,
   AscensionIslandType,
+  SavedLayout,
 } from "features/game/types/game";
 import { ASCENSION_ISLANDS, getIslandName } from "features/game/types/game";
 import { ITEM_DETAILS } from "features/game/types/images";
@@ -110,6 +123,7 @@ import {
 } from "./farmModalContents";
 import { BuildingModals } from "./BuildingModals";
 import { CharacterModals } from "./CharacterModals";
+import { CollectibleModals } from "./CollectibleModals";
 
 /**
  * The React half of every in-world interaction: Phaser renders the sprite and
@@ -136,6 +150,7 @@ const TemporaryCollectibleHost: React.FC<{
   const { gameService } = useContext(Context);
   const game = useSelector(gameService, _state);
   const { isVisiting } = useVisiting();
+  useCloseWhenExpired({ name: data.name, id: data.id, onClose });
   const placed = getCollectiblesAcrossLocations(game, data.name).find(
     (collectible) => collectible.id === data.id,
   );
@@ -154,6 +169,80 @@ const TemporaryCollectibleHost: React.FC<{
       canExtend={!isVisiting}
     />
   );
+};
+
+/** [ObsidianShrine.tsx] the active shrine's bulk actions, until it expires. */
+const ObsidianShrineHost: React.FC<{
+  data: { id: string; createdAt: number; location?: PlaceableLocation };
+  onClose: () => void;
+}> = ({ data, onClose }) => {
+  useCloseWhenExpired({ name: "Obsidian Shrine", id: data.id, onClose });
+  return (
+    <ObsidianShrineModal
+      show
+      onClose={onClose}
+      createdAt={data.createdAt}
+      id={data.id}
+      location={data.location ?? "farm"}
+    />
+  );
+};
+
+/** [WeatherProtection.tsx] renew a spent shield; closes once it's fresh. */
+const RenewWeatherHost: React.FC<{
+  name: WeatherShopItem;
+  id: string;
+  location?: PlaceableLocation;
+  onClose: () => void;
+}> = ({ name, id, location = "farm", onClose }) => {
+  useCloseWhenRenewed({ name, id, kind: "used", onClose });
+  return (
+    <RenewWeatherCollectible
+      show
+      onHide={onClose}
+      name={name}
+      id={id}
+      location={location}
+    />
+  );
+};
+
+/** [PetShrine.tsx / ObsidianShrine.tsx] closes once renewed or removed. */
+const RenewPetShrineHost: React.FC<{
+  name: PetShrineName | "Obsidian Shrine";
+  id: string;
+  location?: PlaceableLocation;
+  onClose: () => void;
+}> = ({ name, id, location = "farm", onClose }) => {
+  useCloseWhenRenewed({ name, id, kind: "expired", onClose });
+  return (
+    <RenewPetShrine
+      show
+      onHide={onClose}
+      name={name}
+      id={id}
+      location={location}
+    />
+  );
+};
+
+/**
+ * [SaltNodePlaceholder.tsx] the upgrade panel lives in the placeholder for
+ * the next salt node, which unmounts once the upgrade lands; close then.
+ */
+const UpgradeSaltFarmHost: React.FC<{ onClose: () => void }> = ({
+  onClose,
+}) => {
+  const { gameService } = useContext(Context);
+  const level = useSelector(
+    gameService,
+    (state: MachineState) => state.context.state.saltFarm?.level,
+  );
+  const [openedAt] = useState(level);
+  useEffect(() => {
+    if (level !== openedAt) onClose();
+  }, [level, openedAt, onClose]);
+  return <UpgradeSaltFarmModalPanel onClose={onClose} />;
 };
 
 /** [Bed.tsx] the unlock-farmhand modal against the UNCHANGED machine. */
@@ -225,11 +314,13 @@ const FishingChallengeHost: React.FC<{
             onDone();
           }}
           onMiss={() => {
-            // Keep easy fish, mark difficult fish as missed.
+            // [FishermanNPC.tsx onChallengeLost] keep easy fish, mark
+            // difficult fish as missed, and show what was caught straight
+            // away (the wharf change rebuilds the fisherman, so waiting for
+            // the caught clip would never open it).
             bridge.dispatch("map.missed" as never);
             bridge.dispatch("SAVE" as never);
-            onClose();
-            onDone();
+            bridge.farmModal.open("fisherman", { caught: true });
           }}
           onRetry={() => bridge.dispatch("fish.retried" as never)}
           maps={maps}
@@ -384,23 +475,103 @@ const FarmModalsBody: React.FC<{
   const { requirements, baseTimeSeconds, timeBoostsUsed } =
     expansionRequirements({ game: state, now });
 
-  const onUpgrade = async () => {
+  // [IslandUpgrader.tsx] the layout offered for one-tap re-apply in the
+  // post-upgrade modal (later ascensions only, when the pointer resolves).
+  const [reapplyLayout, setReapplyLayout] = useState<SavedLayout | undefined>();
+  const [reapplying, setReapplying] = useState(false);
+
+  const onUpgrade = async ({ saveLayout }: { saveLayout: boolean }) => {
+    // Captured before the upgrade mutates the island.
+    const islandBefore = gameService.getSnapshot().context.state.island.type;
+    const wasAscensionUpgrade = hasRequiredIslandExpansion(
+      islandBefore,
+      "volcano",
+    );
+    const wasFirstAscension = islandBefore === "volcano";
+
     setShowTravelAnimation(true);
-    await new Promise((resolve) => setTimeout(resolve, 2000));
+    const travelWait = new Promise((resolve) => setTimeout(resolve, 2000));
+
+    // "Save my current layout": snapshot the pre-ascension farm as the
+    // post-ascension re-apply target. Flush first so the server snapshot
+    // includes any unsent local actions.
+    if (saveLayout) {
+      try {
+        await flushPendingActions(gameService);
+        const {
+          farmId,
+          rawToken,
+          state: game,
+        } = gameService.getSnapshot().context;
+        await createLayoutEffect({
+          farmId: farmId as number,
+          token: rawToken as string,
+          state: game,
+          markAscension: true,
+        });
+      } catch {
+        // Non-fatal: the layout can be saved later from Saved Layouts.
+      }
+    }
+
+    await travelWait;
 
     close();
     gameService.send("PAUSE");
     await new Promise((resolve) => setTimeout(resolve, 1000));
 
+    // The scene recentres the camera on the land base when this lands
+    // [useScrollIntoView(Section.GenesisBlock)].
     gameService.send("farm.upgraded");
     gameService.send("SAVE");
     await new Promise((resolve) => setTimeout(resolve, 1000));
+
+    // Later ascensions reset the land: offer the saved ascension layout.
+    if (wasAscensionUpgrade && !wasFirstAscension) {
+      try {
+        const token = gameService.getSnapshot().context.rawToken as string;
+        const data = await loadLayouts({ token });
+        setReapplyLayout(
+          data.layouts.find((layout) => layout.id === data.ascensionLayoutId),
+        );
+      } catch {
+        // Non-fatal: the player can apply it from Saved Layouts.
+      }
+    }
 
     setShowUpgraded(true);
     gameService.send("PLAY");
 
     setShowTravelAnimation(false);
     if (showAnimations) confetti();
+  };
+
+  const onReapplyLayout = async () => {
+    if (!reapplyLayout || reapplying) return;
+    setReapplying(true);
+    try {
+      // Waits for the upgrade's autosave, so the server applies the layout
+      // to the post-ascension farm.
+      await flushPendingActions(gameService);
+      const {
+        farmId,
+        rawToken,
+        state: game,
+      } = gameService.getSnapshot().context;
+      const result = await applyLayoutEffect({
+        farmId: farmId as number,
+        token: rawToken as string,
+        id: reapplyLayout.id,
+        state: game,
+      });
+      gameService.send({ type: "LAYOUT_APPLIED", state: result.gameState });
+    } catch {
+      // Non-fatal: the player can apply it from Saved Layouts.
+    } finally {
+      setReapplying(false);
+      setReapplyLayout(undefined);
+      setShowUpgraded(false);
+    }
   };
 
   const islandType = state.island.type;
@@ -616,7 +787,16 @@ const FarmModalsBody: React.FC<{
             )}
             <p className="text-xs mb-2">{t("islandupgrade.itemsReturned")}</p>
           </div>
-          <Button onClick={() => setShowUpgraded(false)}>
+          {reapplyLayout && (
+            <Button
+              disabled={reapplying}
+              className="mb-1"
+              onClick={onReapplyLayout}
+            >
+              {t("islandupgrade.reapplyLayout", { name: reapplyLayout.name })}
+            </Button>
+          )}
+          <Button disabled={reapplying} onClick={() => setShowUpgraded(false)}>
             {t("continue")}
           </Button>
         </CloseButtonPanel>
@@ -770,6 +950,23 @@ const FarmModalsBody: React.FC<{
         )}
       </Modal>
 
+      {/* [Wardrobe.tsx] the wardrobe collectible's wearables panel */}
+      <Modal show={open?.name === "wardrobe"} onHide={close}>
+        <CloseButtonPanel
+          onClose={close}
+          container={OuterPanel}
+          tabs={[
+            {
+              id: "wardrobe",
+              icon: SUNNYSIDE.decorations.wardrobe,
+              name: t("wardrobe"),
+            },
+          ]}
+        >
+          <WardrobeWearables />
+        </CloseButtonPanel>
+      </Modal>
+
       {/* [GreenhouseOil.tsx] the add-oil modal */}
       <GreenhouseOilModal
         show={open?.name === "greenhouseOil"}
@@ -832,23 +1029,21 @@ const FarmModalsBody: React.FC<{
 
       {/* [WeatherProtection.tsx] renew a spent weather shield */}
       {open?.name === "renewWeather" && (
-        <RenewWeatherCollectible
-          show
-          onHide={close}
+        <RenewWeatherHost
           name={(open.data as { name: WeatherShopItem }).name}
           id={(open.data as { id: string }).id}
-          location="farm"
+          location={(open.data as { location?: PlaceableLocation }).location}
+          onClose={close}
         />
       )}
 
       {/* [PetShrine.tsx / ObsidianShrine.tsx] expired-shrine renewal */}
       {open?.name === "renewPetShrine" && (
-        <RenewPetShrine
-          show
-          onHide={close}
+        <RenewPetShrineHost
           name={(open.data as { name: PetShrineName | "Obsidian Shrine" }).name}
           id={(open.data as { id: string }).id}
-          location="farm"
+          location={(open.data as { location?: PlaceableLocation }).location}
+          onClose={close}
         />
       )}
 
@@ -896,12 +1091,15 @@ const FarmModalsBody: React.FC<{
 
       {/* [ObsidianShrine.tsx] active bulk plant/harvest/fertilise */}
       {open?.name === "obsidianShrine" && (
-        <ObsidianShrineModal
-          show
+        <ObsidianShrineHost
+          data={
+            open.data as {
+              id: string;
+              createdAt: number;
+              location?: PlaceableLocation;
+            }
+          }
           onClose={close}
-          createdAt={(open.data as { createdAt: number }).createdAt}
-          id={(open.data as { id: string }).id}
-          location="farm"
         />
       )}
 
@@ -946,7 +1144,7 @@ const FarmModalsBody: React.FC<{
       {/* [UpgradeSaltFarm] */}
       <Modal show={open?.name === "upgradeSaltFarm"} onHide={close}>
         {open?.name === "upgradeSaltFarm" && (
-          <UpgradeSaltFarmModalPanel onClose={close} />
+          <UpgradeSaltFarmHost onClose={close} />
         )}
       </Modal>
 
@@ -971,12 +1169,19 @@ const FarmModalsBody: React.FC<{
           ) : (
             <FishermanModal
               onClose={close}
-              onCast={(bait, chum, multiplier, guaranteedCatch) => {
+              onCast={(
+                bait,
+                chum,
+                multiplier,
+                guaranteedCatch,
+                reelPacksToBuy,
+              ) => {
                 gameService.send("rod.casted", {
                   bait,
                   chum,
                   multiplier,
                   guaranteedCatch,
+                  reelPacksToBuy,
                 });
                 gameService.send("SAVE");
                 close();
@@ -1043,6 +1248,9 @@ const FarmModalsBody: React.FC<{
 
       {/* Characters [PlayerRenderer/PetRenderer/AirdropRenderer clicks] */}
       <CharacterModals open={open} onClose={close} />
+
+      {/* Collectibles with a modal of their own [NyonStatue / Observatory] */}
+      <CollectibleModals open={open} onClose={close} />
     </>
   );
 };

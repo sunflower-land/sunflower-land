@@ -250,9 +250,12 @@ export class CropRenderer extends EntityRenderer<Slice> {
     await runLoader(this.scene);
     if (this.isStale(token)) return;
 
-    // Remove plots that no longer exist.
+    // Remove plots that no longer exist, or were lifted into the chest
+    // [Land.tsx draws only plots with x/y].
+    const isPlaced = (id: string) =>
+      slice.crops[id]?.x !== undefined && slice.crops[id]?.y !== undefined;
     for (const [id, objects] of this.plots) {
-      if (slice.crops[id]) continue;
+      if (isPlaced(id)) continue;
       objects.unregisterClock?.();
       objects.art.destroy();
       objects.zone.destroy();
@@ -308,6 +311,7 @@ export class CropRenderer extends EntityRenderer<Slice> {
     });
 
     for (const id of Object.keys(slice.crops)) {
+      if (!isPlaced(id)) continue;
       const fertile = isRankFertile(ranks, id, supportedPlots);
       const drawnFrom = this.plots.get(id)?.drawnFrom;
       if (
@@ -407,6 +411,7 @@ export class CropRenderer extends EntityRenderer<Slice> {
     if (!crop) {
       this.setArt(objects, world, SOIL_IMAGES[biome].regular, ART_TOP_OFFSET);
       this.clearBar(objects);
+      this.syncCornerIcons(objects, plot, world);
       return;
     }
 
@@ -489,12 +494,7 @@ export class CropRenderer extends EntityRenderer<Slice> {
       objects.bar = undefined;
     }
 
-    this.syncCornerIcons(
-      objects,
-      plot,
-      world,
-      readyAt > Date.now() && metrics.harvestSeconds > 0,
-    );
+    this.syncCornerIcons(objects, plot, world);
   }
 
   /**
@@ -585,10 +585,10 @@ export class CropRenderer extends EntityRenderer<Slice> {
     objects: PlotObjects,
     plot: GameState["crops"][string],
     world: { x: number; y: number },
-    growing: boolean,
   ) {
+    // [FertilePlot.tsx] drawn whatever the plot holds: weather, bees and
+    // fertiliser show on an empty or ready plot too.
     this.clearCornerIcons(objects);
-    if (!growing || !plot.crop) return;
 
     const game = this.gameState();
     const calendarEvent = getActiveCalendarEvent({ calendar: game.calendar });

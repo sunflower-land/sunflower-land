@@ -13,6 +13,8 @@ import {
   BudDetailPopoverTradeDetails,
 } from "features/island/collectibles/components/Bud";
 import { getBudImage } from "lib/buds/types";
+import helpIcon from "assets/icons/help.webp";
+import { ManekiNekoLabel } from "features/island/collectibles/components/ManekiNeko";
 import type { InventoryItemName } from "features/game/types/game";
 import { secondsToString } from "lib/utils/time";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
@@ -49,7 +51,7 @@ export const SftPopoverUI: React.FC<{ bridge: GameBridge }> = ({ bridge }) => {
   }, [request, bridge]);
 
   const rect = useWorldAnchor(request?.anchorId ?? "sft-popover");
-  const now = useNow({ live: !!request?.expiresAt });
+  const now = useNow({ live: !!request?.expiresAt || !!request?.readyAt });
   if (!request || !rect || !rect.visible) return null;
 
   const secondsToExpire = request.expiresAt
@@ -104,10 +106,32 @@ export const SftPopoverUI: React.FC<{ bridge: GameBridge }> = ({ bridge }) => {
                 </span>
               </Label>
             )}
-            <SFTDetailPopoverBuffs name={request.name as InventoryItemName} />
-            <SFTDetailPopoverTradeDetails
-              name={request.name as InventoryItemName}
-            />
+            {request.readyAt !== undefined ? (
+              // [Bean.tsx] a growing bean: name and time left only.
+              <Label type="info" className="mt-2 mb-2 -ml-1">
+                <span className="text-xs">
+                  {`${t("ready.in")}: ${secondsToString(
+                    Math.max((request.readyAt - now) / 1000, 0),
+                    { length: "medium" },
+                  )}`}
+                </span>
+              </Label>
+            ) : request.cheersProgress !== undefined ? (
+              // [Monument.tsx] name and cheer progress only.
+              <Label type="info" icon={helpIcon} className="ml-2 sm:ml-0">
+                {t("cheers.progress", { progress: request.cheersProgress })}
+              </Label>
+            ) : (
+              <>
+                {request.variant === "manekiNeko" && <ManekiNekoLabel />}
+                <SFTDetailPopoverBuffs
+                  name={request.name as InventoryItemName}
+                />
+                <SFTDetailPopoverTradeDetails
+                  name={request.name as InventoryItemName}
+                />
+              </>
+            )}
           </>
         ) : null}
       </SFTDetailPopoverInnerPanel>
