@@ -9,9 +9,8 @@ import Decimal from "decimal.js-light";
  *   https://<bucket>.s3.<region>.amazonaws.com/pr-123/index.html?fixture=test&patch=<b64>#/world/plaza
  *
  * and the game boots straight into the described state. This module has no
- * dependency on the game fixtures so it can be imported both by the browser
- * (`previewState.ts`) and by the CI script that validates LLM-generated
- * scenarios (`_scripts/preview/buildPreviewComment.ts`).
+ * dependency on the game fixtures, so it stays a set of pure helpers that
+ * `previewState.ts` and `previewShare.ts` build on.
  *
  * ## URL parameters
  *
