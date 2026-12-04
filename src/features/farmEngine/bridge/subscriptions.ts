@@ -5,6 +5,14 @@ import type {
 
 export type Unsubscribe = () => void;
 
+/**
+ * One shared empty record for selectors that default a missing map
+ * (`game.pets?.nfts ?? EMPTY_RECORD`). A fresh `{}` per call fails the
+ * identity check on every machine transition, so its renderer re-synced on
+ * every tap anywhere on the farm.
+ */
+export const EMPTY_RECORD: Readonly<Record<string, never>> = Object.freeze({});
+
 export type StateSelector<S> = (state: MachineState) => S;
 
 export type EqualityFn<S> = (a: S, b: S) => boolean;

@@ -12,6 +12,7 @@ import type Phaser from "phaser";
 import { Context } from "features/game/GameProvider";
 import { ModalContext } from "features/game/components/modal/ModalProvider";
 import { Hud } from "features/island/hud/Hud";
+import { useSuspendDomPinch } from "components/ZoomProvider";
 import { LandscapingHud } from "features/island/hud/LandscapingHud";
 import { VisitingHud } from "features/island/hud/VisitingHud";
 import { useVisiting } from "lib/utils/visitUtils";
@@ -23,6 +24,8 @@ import {
   devHooksEnabled,
   nextSceneKey,
   releaseEngine,
+  setEnginePaused,
+  setModalCovering,
   startScene,
   stopScene,
 } from "./core/engineHost";
@@ -119,6 +122,9 @@ const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
     state.matches("landscaping"),
   );
   const { isVisiting } = useVisiting();
+  // The camera owns pinch zoom here; the DOM pinch would only rescale the
+  // hidden board underneath on every frame of the gesture.
+  useSuspendDomPinch();
 
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -173,7 +179,8 @@ const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
   useEffect(() => {
     setNavigate((path) => {
       const scene = sceneRef.current;
-      if (scene) scene.leave(() => navigate(path));
+      // Under a nested route the engine is paused: a fade would never end.
+      if (scene && !deafGates.current.route) scene.leave(() => navigate(path));
       else navigate(path);
     });
   }, [navigate, setNavigate]);
@@ -204,6 +211,8 @@ const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
       const hooks = window as { __farmBridge?: GameBridge };
       if (hooks.__farmBridge === bridge) delete hooks.__farmBridge;
       stopScene(game, scene);
+      // A modal open at unmount never reports closing.
+      setModalCovering(game, false);
       releaseEngine(game);
       bridge.dispose();
     };
@@ -232,6 +241,8 @@ const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
     applyInputGate();
     // Scene-side feedback (yield floats) holds until the modal is gone.
     bridge.modalOpen.set(open);
+    // The world behind the backdrop steps at a lower rate meanwhile.
+    if (gameRef.current) setModalCovering(gameRef.current, open);
   };
 
   // A matched child route (marketplace, dashboards) covers the farm entirely.
@@ -242,6 +253,22 @@ const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
   useEffect(() => {
     deafGates.current.route = hasNestedRoute;
     applyInputGate();
+    // The route is opaque and full-bleed, so the engine has nothing to show:
+    // pause it until the route goes. Only once the reveal's dissolve has
+    // finished: a deep link boots the farm underneath, and pausing mid-fade
+    // would leave the canvas veiled until the route closes.
+    // Growth stages and bars read the wall clock and catch up on resume.
+    const game = gameRef.current;
+    const scene = sceneRef.current;
+    if (!game || !scene || !hasNestedRoute) return;
+    let covered = true;
+    void scene.settled.then(() => {
+      if (covered) setEnginePaused(game, "route", true);
+    });
+    return () => {
+      covered = false;
+      setEnginePaused(game, "route", false);
+    };
     // applyInputGate reads refs only; the gate value is the dependency.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hasNestedRoute]);

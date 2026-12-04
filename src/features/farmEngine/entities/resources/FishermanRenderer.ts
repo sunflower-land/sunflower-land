@@ -263,7 +263,8 @@ export class FishermanRenderer extends EntityRenderer<Slice> {
     const offset = npcOffset(slice.islandType);
     const hitX = box.x + offset.x;
     const hitY = box.y + offset.y;
-    const hitSize = 50 / 2.625; // HITBOX_SIZE_PX in CSS px -> world
+    // [FishermanNPC.tsx] HITBOX_SIZE_PX is in source px (PIXEL_SCALE * 50).
+    const hitSize = 50;
 
     const zone = this.scene.add
       .zone(hitX, hitY, hitSize, hitSize)

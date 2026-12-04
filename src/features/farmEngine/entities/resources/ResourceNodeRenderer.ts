@@ -81,10 +81,25 @@ export abstract class ResourceNodeRenderer<
   /** Click on a node (after the shared plumbing). */
   protected abstract onNodeClick(id: string): void;
 
-  /** Hook for removal effects (e.g. the ascension-crystal mining ghost). */
-  protected onNodeRemoved(_id: string, _node: N | undefined, _box: NodeBox) {
+  /**
+   * A node left the surface: removal effects (the ascension-crystal mining
+   * ghost) and per-node cleanup. `deleted` is false when it was only lifted
+   * into the chest (landscaping), which must not play gameplay effects.
+   */
+  protected onNodeRemoved(
+    _id: string,
+    _node: N | undefined,
+    _box: NodeBox | undefined,
+    _deleted: boolean,
+  ) {
     // default: nothing
   }
+
+  /**
+   * The DOM puts the click handler on the whole art, not just the placement
+   * box [FlowerBed.tsx]: the zone grows to cover the drawn art.
+   */
+  protected clickOnArt = false;
 
   protected nodes = new Map<string, NodeObjects>();
   protected prevNodes: Record<string, N> = {};
@@ -161,7 +176,7 @@ export abstract class ResourceNodeRenderer<
       const prev = this.prevNodes[id];
       const box = prev ? this.boxFor(prev) : undefined;
       this.destroyNode(id, objects);
-      if (box) this.onNodeRemoved(id, prev, box);
+      this.onNodeRemoved(id, prev, box, !slice.nodes[id]);
     }
 
     const biome = getCurrentBiome(slice.island);
@@ -179,6 +194,16 @@ export abstract class ResourceNodeRenderer<
         biome,
         season: slice.season,
       });
+      if (this.clickOnArt && objects.art?.visible) {
+        const art = objects.art.getBounds();
+        const left = Math.min(box.x, art.x);
+        const top = Math.min(box.y, art.y);
+        objects.zone.setPosition(left, top);
+        objects.zone.setSize(
+          Math.max(box.x + box.width, art.right) - left,
+          Math.max(box.y + box.height, art.bottom) - top,
+        );
+      }
     }
 
     this.prevNodes = placed;

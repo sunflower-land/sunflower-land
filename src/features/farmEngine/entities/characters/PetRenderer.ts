@@ -1,3 +1,4 @@
+import { EMPTY_RECORD } from "../../bridge/subscriptions";
 import hungerIcon from "assets/food/chicken_drumstick.png";
 import { RequestBubbleSprite } from "../../components/RequestBubbleSprite";
 import type Phaser from "phaser";
@@ -89,6 +90,14 @@ type Entry = {
   hunger?: RequestBubbleSprite;
   discs?: Phaser.GameObjects.Image[];
   zone: Phaser.GameObjects.Zone;
+  /**
+   * What the icon, bubble and discs were drawn for. The ten-second pass
+   * re-runs every refresh; one whose key is unchanged keeps its objects
+   * instead of destroying and recreating them.
+   */
+  iconKey?: string;
+  hungerKey?: string;
+  discKey?: string;
 };
 
 /** [PetSprite.tsx] the drumstick renders 18 css px wide in the bubble. */
@@ -102,8 +111,8 @@ export class PetRenderer extends EntityRenderer<Slice> {
   selector(state: MachineState): Slice {
     const game = state.context.state;
     return {
-      nfts: game.pets?.nfts ?? {},
-      common: game.pets?.common ?? {},
+      nfts: game.pets?.nfts ?? EMPTY_RECORD,
+      common: game.pets?.common ?? EMPTY_RECORD,
       collectibles: collectiblesAt(game, this.scene.location),
     };
   }
@@ -127,11 +136,43 @@ export class PetRenderer extends EntityRenderer<Slice> {
     ) as [string, PetNFT][];
   }
 
+  /** placedCommons for the last (collectibles, common) pair. */
+  private commonsMemo:
+    | {
+        collectibles: Slice["collectibles"];
+        common: Slice["common"];
+        out: ReturnType<PetRenderer["placedCommons"]>;
+      }
+    | undefined;
+
+  /**
+   * placedCommons walks every placed collectible. The ten-second pass asks
+   * again with the same objects, so keep the last answer.
+   */
+  private commonPlacements(slice: Slice) {
+    const memo = this.commonsMemo;
+    if (
+      memo &&
+      memo.collectibles === slice.collectibles &&
+      memo.common === slice.common
+    ) {
+      return memo.out;
+    }
+    const out = this.placedCommons(slice);
+    this.commonsMemo = {
+      collectibles: slice.collectibles,
+      common: slice.common,
+      out,
+    };
+    return out;
+  }
+
   private placedCommons(slice: Slice) {
     const out: {
       name: PetName;
       id: string;
       coordinates: { x: number; y: number };
+      flipped?: boolean;
     }[] = [];
     for (const [name, items] of Object.entries(slice.collectibles)) {
       if (!isCommonPetName(name)) continue;
@@ -139,7 +180,12 @@ export class PetRenderer extends EntityRenderer<Slice> {
       if (!slice.common[name]) continue;
       (items ?? []).forEach((item) => {
         if (item.coordinates) {
-          out.push({ name, id: item.id, coordinates: item.coordinates });
+          out.push({
+            name,
+            id: item.id,
+            coordinates: item.coordinates,
+            flipped: item.flipped,
+          });
         }
       });
     }
@@ -153,7 +199,7 @@ export class PetRenderer extends EntityRenderer<Slice> {
     const token = this.beginSync();
     const now = Date.now();
     const nfts = this.placedNfts(slice);
-    const commons = this.placedCommons(slice);
+    const commons = this.commonPlacements(slice);
 
     queueImage(this.scene, petEgg);
     queueImage(this.scene, SUNNYSIDE.icons.expression_stress);
@@ -285,12 +331,22 @@ export class PetRenderer extends EntityRenderer<Slice> {
     depth: number,
     needsHelp: boolean,
   ) {
-    entry.discs?.forEach((disc) => disc.destroy());
-    entry.discs = undefined;
     const visiting = this.bridge.select(
       (state) => state.context.visitorId !== undefined,
     );
-    if (!visiting || !needsHelp) return;
+    const key =
+      visiting && needsHelp
+        ? `${box.x}|${box.y}|${box.width}|${depth}`
+        : undefined;
+    if (entry.discs?.length && key !== undefined && key === entry.discKey) {
+      // Drag hiding [applyMovingVisibility] is undone by a re-sync.
+      entry.discs.forEach((disc) => disc.setVisible(true));
+      return;
+    }
+    entry.discs?.forEach((disc) => disc.destroy());
+    entry.discs = undefined;
+    entry.discKey = key;
+    if (key === undefined) return;
     entry.discs = addHelpDisc(this.scene, box, depth + 2);
   }
 
@@ -300,6 +356,7 @@ export class PetRenderer extends EntityRenderer<Slice> {
       name: PetName;
       id: string;
       coordinates: { x: number; y: number };
+      flipped?: boolean;
     },
     pet: Pet | undefined,
     now: number,
@@ -331,7 +388,15 @@ export class PetRenderer extends EntityRenderer<Slice> {
       entry.art.setVisible(true);
       entry.art.setOrigin(0, 0);
       entry.art.setScale((style?.width ?? 16) / entry.art.width);
-      entry.art.setPosition(artX, artY);
+      // [Collectible.tsx] a flipped collectible mirrors its whole box.
+      const mirrored = !!placement.flipped;
+      entry.art.setFlipX(mirrored);
+      entry.art.setPosition(
+        mirrored
+          ? box.x + box.width - (artX - box.x) - entry.art.displayWidth
+          : artX,
+        artY,
+      );
       entry.art.setDepth(depth);
     }
 
@@ -371,10 +436,28 @@ export class PetRenderer extends EntityRenderer<Slice> {
       mirrorIn?: number;
     },
   ) {
+    const { neglected, napping } = options;
+    const key =
+      neglected || napping
+        ? [
+            neglected,
+            options.x,
+            options.y,
+            options.depth,
+            options.mirrorIn,
+            options.positions?.[neglected ? "neglected" : "nap"].top,
+            options.positions?.[neglected ? "neglected" : "nap"].left,
+          ].join("|")
+        : undefined;
+    if (entry.icon && key !== undefined && key === entry.iconKey) {
+      // Drag hiding [applyMovingVisibility] is undone by a re-sync.
+      entry.icon.setVisible(true);
+      return;
+    }
     entry.icon?.destroy();
     entry.icon = undefined;
-    const { neglected, napping } = options;
-    if (!neglected && !napping) return;
+    entry.iconKey = undefined;
+    if (key === undefined) return;
 
     const texture = neglected
       ? SUNNYSIDE.icons.expression_stress
@@ -400,6 +483,7 @@ export class PetRenderer extends EntityRenderer<Slice> {
       .setDepth(options.depth);
     icon.setScale(width / icon.width);
     entry.icon = icon;
+    entry.iconKey = key;
   }
 
   /**
@@ -411,13 +495,18 @@ export class PetRenderer extends EntityRenderer<Slice> {
     entry: Entry,
     options: { hungry: boolean; centreX: number; top: number; depth: number },
   ) {
-    entry.hunger?.destroy();
-    entry.hunger = undefined;
-    if (!options.hungry) return;
     const visiting = this.bridge.select(
       (state) => state.context.visitorId !== undefined,
     );
-    if (visiting) return;
+    const key =
+      options.hungry && !visiting
+        ? `${options.centreX}|${options.top}|${options.depth}`
+        : undefined;
+    if (entry.hunger && key !== undefined && key === entry.hungerKey) return;
+    entry.hunger?.destroy();
+    entry.hunger = undefined;
+    entry.hungerKey = key;
+    if (key === undefined) return;
     entry.hunger = new RequestBubbleSprite(this.scene, {
       x: options.centreX - HUNGER_BUBBLE_WIDTH / 2,
       y: options.top - 11,

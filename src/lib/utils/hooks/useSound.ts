@@ -1,6 +1,11 @@
 import { SOUNDS } from "assets/sound-effects/soundEffects";
 import { Howl } from "howler";
 import { useEffect } from "react";
+import {
+  AUDIO_MUTED_EVENT,
+  getAudioMutedSetting,
+} from "lib/utils/hooks/useIsAudioMuted";
+import { isSoundSilenced } from "lib/utils/soundGate";
 
 const PITCH_VARIANCE = 0.1;
 
@@ -252,15 +257,44 @@ const HOWLERS = {
 
 let lastSoundPlayedAt = 0;
 
+/**
+ * Sounds load lazily. Mounting a useSound only registers its Howl; the
+ * registered set is fetched and decoded on the player's first pointer or key
+ * press (so a first click rarely waits on a fetch), and never while the game is
+ * muted. play() loads anything still missing.
+ */
+const registered = new Set<Howl>();
+let hasInteracted = false;
+
+const loadRegistered = () => {
+  if (!hasInteracted || getAudioMutedSetting()) return;
+
+  registered.forEach((howl) => {
+    if (howl.state() === "unloaded") howl.load();
+  });
+};
+
+const onFirstInteraction = () => {
+  hasInteracted = true;
+  window.removeEventListener("pointerdown", onFirstInteraction, true);
+  window.removeEventListener("keydown", onFirstInteraction, true);
+  loadRegistered();
+};
+
+window.addEventListener("pointerdown", onFirstInteraction, true);
+window.addEventListener("keydown", onFirstInteraction, true);
+window.addEventListener(AUDIO_MUTED_EVENT, loadRegistered);
+
 export const useSound = (sound: keyof typeof HOWLERS, play = false) => {
   const howl = HOWLERS[sound];
 
   useEffect(() => {
-    // Load once only
-    if (howl.state() === "unloaded") howl.load();
+    registered.add(howl);
+    loadRegistered();
 
     // Autoplay
-    if (play) {
+    if (play && !isSoundSilenced()) {
+      if (howl.state() === "unloaded") howl.load();
       howl.seek(Math.floor(howl.duration() * Math.random()));
       howl.play();
     }
@@ -273,11 +307,14 @@ export const useSound = (sound: keyof typeof HOWLERS, play = false) => {
 
   return {
     play: () => {
+      if (isSoundSilenced()) return;
+
       // Debounce
       const now = Date.now();
       if (now - lastSoundPlayedAt < 15) return;
 
       lastSoundPlayedAt = now;
+      if (howl.state() === "unloaded") howl.load();
       // Randomize pitch for variety
       howl.rate(1 - PITCH_VARIANCE / 2 + Math.random() * PITCH_VARIANCE);
       howl.play();

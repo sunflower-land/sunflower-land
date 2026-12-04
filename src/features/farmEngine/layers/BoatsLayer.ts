@@ -1,4 +1,4 @@
-import { SpeechBubbleSprite } from "../components/SpeechBubbleSprite";
+import { NPCSpeechBubbleSprite } from "../components/NPCSpeechBubbleSprite";
 import Phaser from "phaser";
 import { SUNNYSIDE } from "assets/sunnyside";
 import discordBoat from "assets/decorations/isle_boat.gif";
@@ -21,7 +21,7 @@ import { runLoader } from "../core/assets";
 import { nativeScale } from "../core/pixelArt";
 import { queueArt, resolveArtObject } from "../core/animated";
 import { makeClickable } from "../core/clickable";
-import { getGameboardWorldBounds, gridToWorld } from "../core/coordinates";
+import { gridToWorld } from "../core/coordinates";
 import { DEPTHS } from "../core/depths";
 import { EntityRenderer } from "../entities/EntityRenderer";
 import { NPCSprite } from "../entities/npc/NPCSprite";
@@ -46,6 +46,7 @@ const decorOffset = (expansionCount: number) =>
 
 type Slice = {
   landscaping: boolean;
+  visiting: boolean;
   expansionCount: number;
   islandType: IslandType;
   discordClaimed: boolean;
@@ -56,7 +57,7 @@ type Slice = {
 };
 
 export class BoatsLayer extends EntityRenderer<Slice> {
-  private bubbles: SpeechBubbleSprite[] = [];
+  private bubbles: NPCSpeechBubbleSprite[] = [];
 
   private objects: { destroy(): void }[] = [];
 
@@ -71,6 +72,7 @@ export class BoatsLayer extends EntityRenderer<Slice> {
 
     return {
       landscaping: state.matches("landscaping"),
+      visiting: state.context.visitorId !== undefined,
       expansionCount: game.inventory["Basic Land"]?.toNumber() ?? 3,
       islandType: game.island.type,
       discordClaimed: BONUSES["discord-signup"].isClaimed(game),
@@ -87,6 +89,7 @@ export class BoatsLayer extends EntityRenderer<Slice> {
 
   equals = (a: Slice, b: Slice) =>
     a.landscaping === b.landscaping &&
+    a.visiting === b.visiting &&
     a.expansionCount === b.expansionCount &&
     a.islandType === b.islandType &&
     a.discordClaimed === b.discordClaimed &&
@@ -97,14 +100,15 @@ export class BoatsLayer extends EntityRenderer<Slice> {
 
   async sync(slice: Slice) {
     const token = this.beginSync();
-    // [Land.tsx:1302-1334] the DOM unmounts this during landscaping.
-    if (slice.landscaping) {
+    // [Land.tsx:1302-1334] the DOM unmounts this during landscaping, and
+    // [Water.tsx] renders none of these boats while visiting.
+    if (slice.landscaping || slice.visiting) {
       this.clear();
       return;
     }
 
     const upgradeRaft = UPGRADE_RAFTS[slice.islandType];
-    SpeechBubbleSprite.queueAssets(this.scene);
+    NPCSpeechBubbleSprite.queueAssets(this.scene);
     [
       SUNNYSIDE.decorations.raft,
       SUNNYSIDE.icons.expression_chat,
@@ -156,20 +160,28 @@ export class BoatsLayer extends EntityRenderer<Slice> {
     if (slice.peteHint === "Explore") {
       // Chat icon in the mirrored box: DOM left 8 width 10 in a 16-wide box
       // -> mirrored x = 16 - 8 - 10 = -2; y = -5.
-      this.addImage(
-        SUNNYSIDE.icons.expression_chat,
-        base.x + 2 + 14 - 2,
-        base.y + 2 - 10 - 5,
-        10,
+      this.objects.push(
+        this.addImage(
+          SUNNYSIDE.icons.expression_chat,
+          base.x + 2 + 14 - 2,
+          base.y + 2 - 10 - 5,
+          10,
+        ),
       );
     } else if (slice.peteHint) {
-      // [TravelTeaser.tsx] Pete's speech bubble hint (tail toward Pete).
-      const bubble = new SpeechBubbleSprite(this.scene, {
-        x: base.x + 2 + 14 - 6,
-        y: base.y + 2 - 10 - 8,
+      // [TravelTeaser.tsx] NPCSpeechBubble `mirrored` at top -8, left 6 of
+      // Pete's flipped 16px box: its right edge lands 10px into the box and
+      // it grows west, tail on the right toward Pete.
+      const boxX = base.x + 2 + 14;
+      const boxY = base.y + 2 - 10;
+      const bubble = new NPCSpeechBubbleSprite(this.scene, {
+        x: 0,
+        y: boxY - 8,
         text: slice.peteHint,
         depth: DEPTHS.WATER_DECOR + 2,
+        mirrored: true,
       });
+      bubble.container.setX(boxX + 10 - bubble.width);
       this.bubbles.push(bubble);
     }
 
@@ -190,8 +202,9 @@ export class BoatsLayer extends EntityRenderer<Slice> {
 
   /** [DiscordBoat.tsx] Wobble's gift boat sailing north of the land. */
   private createDiscordBoat(slice: Slice) {
-    const bounds = getGameboardWorldBounds(slice.expansionCount);
-    const baseX = bounds.x + 650 / PIXEL_SCALE;
+    // [DiscordBoat.tsx] `left-0` + translateX(650px) inside Water's wrapper,
+    // which is the 0x0 box at the land's centre, so x is measured from 0.
+    const baseX = 650 / PIXEL_SCALE;
     const topY = -(16 * (getLandTopEdge(slice.expansionCount) + 1) + 46);
 
     const container = this.scene.add
@@ -207,7 +220,11 @@ export class BoatsLayer extends EntityRenderer<Slice> {
       this.bridge.openModal("DISCORD"),
     );
 
-    const hull = this.scene.add.image(0, 0, discordBoat).setOrigin(0, 0);
+    // The animated hull is queued under its strip's key [queueArt].
+    const hull = (
+      resolveArtObject(this.scene, undefined, discordBoat) ??
+      this.scene.add.image(0, 0, discordBoat)
+    ).setOrigin(0, 0);
     nativeScale(hull, 104);
     const chat = this.scene.add
       .image(78, -4, SUNNYSIDE.icons.expression_chat)

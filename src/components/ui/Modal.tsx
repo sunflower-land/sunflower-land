@@ -8,6 +8,7 @@ import {
   DialogBackdrop,
 } from "@headlessui/react";
 import { useSound } from "lib/utils/hooks/useSound";
+import { useCountOpenModal } from "./openModals";
 
 interface ModalProps {
   size?: "lg" | "sm";
@@ -37,6 +38,7 @@ export const Modal: React.FC<React.PropsWithChildren<ModalProps>> = ({
 
   const openSound = useSound("open");
   const closeSound = useSound("close");
+  useCountOpenModal(!!show);
 
   return (
     <Transition appear show={!!show} as={Fragment}>

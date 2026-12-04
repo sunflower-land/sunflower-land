@@ -390,7 +390,13 @@ export class FruitPatchRenderer extends ResourceNodeRenderer<FruitNode> {
     const selected = this.bridge.ui.get().selectedItem;
 
     if (status.stage === "Empty") {
-      if (selected && FRUIT_FERTILISERS.includes(selected)) {
+      // [FruitPatch.tsx plantTree] only an unfertilised patch takes it; an
+      // already fertilised one falls through to planting/quick-select.
+      if (
+        selected &&
+        FRUIT_FERTILISERS.includes(selected) &&
+        !node.fertiliser
+      ) {
         this.bridge.dispatch("fruitPatch.fertilised", {
           patchID: id,
           fertiliser: selected,
@@ -454,7 +460,8 @@ export class FruitPatchRenderer extends ResourceNodeRenderer<FruitNode> {
       });
       playSound("tree_fall");
       this.impact(id, "wood", "break");
-      if (this.bridge.ui.get().showAnimations) {
+      // [FruitPatch.tsx] the yield number shows with animations off too.
+      {
         const { woodReward } = getWoodReward({ state: game });
         const box = this.boxOf(id) ?? this.boxFor(node);
         if (woodReward) {
@@ -490,7 +497,8 @@ export class FruitPatchRenderer extends ResourceNodeRenderer<FruitNode> {
       this.bridge.dispatch("fruit.harvested", { index: id });
       playSound("harvest");
       this.impact(id, "leaf");
-      if (this.bridge.ui.get().showAnimations) {
+      // [FruitPatch.tsx] the yield number shows with animations off too.
+      {
         const box = this.boxOf(id) ?? this.boxFor(node);
         playYieldFloat(this.scene, {
           x: box.x + 4,

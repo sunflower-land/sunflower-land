@@ -88,6 +88,9 @@ export type FarmModalName =
   | "manekiNekoReveal"
   | "festiveTreeReveal"
   | "festiveTreeGifted"
+  | "magicBeanReveal"
+  | "nyonStatue"
+  | "observatory"
   | "weatherPlot"
   | "renewPetShrine"
   | "obsidianShrine"
@@ -98,6 +101,7 @@ export type FarmModalName =
   | "villageProject"
   | "renewWeather"
   | "bumpkinPainting"
+  | "wardrobe"
   | "animalDetails"
   | "animalLocked"
   | "mutantAnimal"
@@ -241,8 +245,12 @@ export type SftPopoverRequest = {
   budId?: number;
   /** Expiring boosts show a time-remaining label [PetShrine.tsx]. */
   expiresAt?: number;
-  /** Monuments show cheer progress [Monument.tsx]. */
+  /** Monuments show cheer progress instead of buffs [Monument.tsx]. */
   cheersProgress?: string;
+  /** A growing Magic Bean shows "Ready in" instead of buffs [Bean.tsx]. */
+  readyAt?: number;
+  /** Maneki Neko adds its next-shake countdown [ManekiNeko.tsx]. */
+  variant?: "manekiNeko";
 } | null;
 
 export type ValueStore<T> = {

@@ -1,5 +1,12 @@
 import Phaser from "phaser";
 import { DPR, IS_COARSE_POINTER } from "./rendering";
+import { openModals } from "components/ui/openModals";
+import {
+  installFramePacer,
+  MODAL_STEP_MS,
+  type ActivitySource,
+  type FramePacer,
+} from "./framePacer";
 
 /**
  * One Phaser.Game for the whole farm session.
@@ -17,21 +24,44 @@ import { DPR, IS_COARSE_POINTER } from "./rendering";
  */
 
 /**
- * How long the game survives with nothing mounted. A hop between surfaces
- * releases and re-acquires within one React commit, so anything above zero
- * keeps the engine across it; the grace is short because leaving for a
- * non-farm route (the plaza runs its own Phaser game) should hand the GL
- * context and texture memory back promptly.
+ * How long the game survives with nothing mounted.
+ *
+ * Release policy — keep on a hop or a load, free at once for another engine:
+ *
+ * - A hop between surfaces releases and re-acquires within one React commit,
+ *   so any grace keeps the engine across it.
+ * - The farm also unmounts while GameWrapper shows a loading screen (a visit,
+ *   the return home, a session reload). Those come back to the farm, so the
+ *   grace covers a slow load: the return reuses the warm engine instead of a
+ *   full cold boot (every texture, atlas page and FX target again).
+ * - Routes that run their own Phaser game (the world, the giveaway) call
+ *   releaseFarmEngineNow() before creating it, so two engines never hold GPU
+ *   memory side by side.
+ *
+ * The cost is a farm engine resident, with no scene, for up to this long
+ * after leaving for a plain DOM page.
  */
-const RELEASE_GRACE_MS = 1000;
+const RELEASE_GRACE_MS = 10_000;
 
 type Host = {
   game: Phaser.Game;
   onResize: () => void;
+  pacer: FramePacer;
+  stopModalWatch: () => void;
+  /** Each running scene's activity-source removal, by scene key. */
+  sceneActivity: Map<string, () => void>;
+  /** Why the game is paused; it runs only while this is empty. */
+  pauseReasons: Set<PauseReason>;
   releaseTimer: ReturnType<typeof setTimeout> | undefined;
   /** Scenes this host has run, to tell a warm engine from a cold one. */
   scenesStarted: number;
 };
+
+/**
+ * Why the engine may be paused. Each holder adds and removes only its own
+ * reason, so one resuming never un-pauses the game under another.
+ */
+export type PauseReason = "hidden" | "route";
 
 let host: Host | undefined;
 let sceneSerial = 0;
@@ -96,7 +126,16 @@ function createHost(parent: HTMLElement): Host {
       zoom: 1 / DPR,
     },
     scene: [],
+    audio: { noAudio: true }, // sounds play via Howler (core/sounds.ts)
   });
+  // Before boot: the loop binds game.step when it starts.
+  const pacer = installFramePacer(game);
+  // Any Modal primitive (HUD modals: inventory, codex, settings...) dims the
+  // world behind it; farm-launched modals also come in via setModalCovering.
+  const applyModalFloor = (count: number) =>
+    pacer.setFloor("hudModal", count > 0 ? MODAL_STEP_MS : undefined);
+  applyModalFloor(openModals.get());
+  const stopModalWatch = openModals.subscribe(applyModalFloor);
 
   // With canvas-only input, a drag released over a DOM element would lose its
   // pointerup and leave the camera panning. Capture the pointer on the canvas
@@ -108,13 +147,51 @@ function createHost(parent: HTMLElement): Host {
     keepCustomCursor(game);
   });
 
+  // Phaser's own hidden handling only shifts its clock: the loop keeps
+  // stepping and drawing wherever rAF survives a hidden document (webviews,
+  // in-app browsers). Pause properly; a pending destroy still runs.
+  const pauseReasons = new Set<PauseReason>();
+  game.events.on(Phaser.Core.Events.HIDDEN, () =>
+    setPaused(game, pauseReasons, "hidden", true),
+  );
+  game.events.on(Phaser.Core.Events.VISIBLE, () =>
+    setPaused(game, pauseReasons, "hidden", false),
+  );
+  // Created in a background tab: no HIDDEN will come until it is shown and
+  // hidden again. Phaser creates scenes inside step, so the farm finishes
+  // booting when the tab is first shown.
+  if (document.hidden) setPaused(game, pauseReasons, "hidden", true);
+
   const onResize = () => {
     const { width, height } = canvasSize();
     game.scale.resize(width, height);
   };
   window.addEventListener("resize", onResize);
 
-  return { game, onResize, releaseTimer: undefined, scenesStarted: 0 };
+  return {
+    game,
+    onResize,
+    pacer,
+    stopModalWatch,
+    sceneActivity: new Map(),
+    pauseReasons,
+    releaseTimer: undefined,
+    scenesStarted: 0,
+  };
+}
+
+function setPaused(
+  game: Phaser.Game,
+  reasons: Set<PauseReason>,
+  reason: PauseReason,
+  paused: boolean,
+) {
+  if (paused) reasons.add(reason);
+  else reasons.delete(reason);
+  // Game.pause keeps rAF ticking at ~no cost and the canvas on its last
+  // frame; unlike loop.sleep it still processes a pending destroy.
+  if (reasons.size > 0) game.pause();
+  else game.resume();
 }
 
 /** Cursors the custom-cursor stylesheet draws with its own pointer art. */
@@ -154,17 +231,42 @@ function keepCustomCursor(game: Phaser.Game) {
     setDefaultCursor(cursor === "default" || covered(cursor) ? "" : cursor);
 }
 
-function destroyHost() {
+/**
+ * Destroy the shared game. `now` tears it down synchronously, for a caller
+ * about to create another Phaser game: Phaser's own destroy only runs on the
+ * loop's next step, so the two contexts would otherwise overlap (forever, if
+ * frames are suspended).
+ */
+function destroyHost(now = false) {
   if (!host) return;
-  const { game, onResize, releaseTimer } = host;
+  const { game, onResize, pacer, stopModalWatch, releaseTimer } = host;
   host = undefined;
   if (releaseTimer !== undefined) clearTimeout(releaseTimer);
   window.removeEventListener("resize", onResize);
+  stopModalWatch();
+  pacer.dispose();
   // Clear the dev hooks — a stale global pins the destroyed game's memory.
   const hooks = window as DevHooks;
   if (hooks.__farmGame === game) delete hooks.__farmGame;
   delete hooks.__farmScene;
+  // Phaser deletes its GL objects but never loses the context, so the
+  // context and its drawing buffer live until the detached canvas is
+  // collected. Lose it once Phaser's own teardown is done.
+  const gl = (game.renderer as { gl?: WebGLRenderingContext } | null)?.gl;
+  const loseContext = gl?.getExtension("WEBGL_lose_context");
   game.destroy(true);
+  if (now) {
+    // runDestroy is what Phaser's step calls for a pending destroy; it also
+    // stops the loop, so no later step runs it again.
+    (game as Phaser.Game & { runDestroy(): void }).runDestroy();
+    loseContext?.loseContext();
+    return;
+  }
+  if (loseContext) {
+    game.events.once(Phaser.Core.Events.DESTROY, () =>
+      setTimeout(() => loseContext.loseContext(), 0),
+    );
+  }
 }
 
 /**
@@ -194,16 +296,37 @@ export function acquireEngine(parent: HTMLElement): {
   }
   // The window may have been resized while nothing was mounted.
   host.onResize();
-  // A previous mount may have left the world deaf (modal or nested route).
+  // A previous mount may have left the world deaf (modal or nested route),
+  // or paused under a nested route.
   game.input.enabled = true;
+  setPaused(game, host.pauseReasons, "route", false);
   return { game, warm: host.scenesStarted > 0 };
+}
+
+/** Pause or resume the engine for `reason`, independent of other reasons. */
+export function setEnginePaused(
+  game: Phaser.Game,
+  reason: PauseReason,
+  paused: boolean,
+) {
+  if (host?.game !== game) return;
+  setPaused(game, host.pauseReasons, reason, paused);
 }
 
 /** Give the engine back. It is destroyed if nothing re-acquires it soon. */
 export function releaseEngine(game: Phaser.Game) {
   if (!host || host.game !== game) return;
   if (host.releaseTimer !== undefined) clearTimeout(host.releaseTimer);
-  host.releaseTimer = setTimeout(destroyHost, RELEASE_GRACE_MS);
+  host.releaseTimer = setTimeout(() => destroyHost(), RELEASE_GRACE_MS);
+}
+
+/**
+ * Destroy a released engine now instead of after the grace. For routes that
+ * are about to create their own Phaser game. A no-op while a farm surface
+ * holds the engine.
+ */
+export function releaseFarmEngineNow() {
+  if (host?.releaseTimer !== undefined) destroyHost(true);
 }
 
 /** A scene key unique to this mount: removal is deferred, so keys can't repeat. */
@@ -211,10 +334,41 @@ export const nextSceneKey = (surface: string) => `${surface}#${++sceneSerial}`;
 
 type PendingScene = { key: string };
 
+/** A scene that can tell the frame pacer it needs full rate. */
+type PacedScene = Phaser.Scene & { isBusy?: ActivitySource };
+
+/**
+ * Hold the loop at full rate for a moment: a game-state change about to be
+ * drawn (floats, juice, a sprite swap) should not wait for the idle rate.
+ */
+export function noteEngineActivity(game: Phaser.Game) {
+  if (host?.game === game) host.pacer.noteActivity();
+}
+
+/**
+ * A farm modal (one the world itself opened) covers the world: step at the
+ * modal rate until it closes.
+ */
+export function setModalCovering(game: Phaser.Game, covering: boolean) {
+  if (host?.game !== game) return;
+  host.pacer.setFloor("farmModal", covering ? MODAL_STEP_MS : undefined);
+}
+
 /** Add and start a scene on the shared game. */
-export function startScene(game: Phaser.Game, scene: Phaser.Scene) {
-  if (host?.game === game) host.scenesStarted += 1;
-  game.scene.add(scene.sys.settings.key, scene, true);
+export function startScene(game: Phaser.Game, scene: PacedScene) {
+  const key = scene.sys.settings.key;
+  if (host?.game === game) {
+    host.scenesStarted += 1;
+    const isBusy = scene.isBusy;
+    if (isBusy) {
+      host.sceneActivity.set(
+        key,
+        host.pacer.addActivitySource(() => isBusy.call(scene)),
+      );
+    }
+    host.pacer.noteActivity();
+  }
+  game.scene.add(key, scene, true);
   if (devHooksEnabled()) (window as DevHooks).__farmScene = scene;
 }
 
@@ -228,6 +382,10 @@ export function stopScene(
 ) {
   scene.dispose();
   const key = scene.sys.settings.key;
+  if (host?.game === game) {
+    host.sceneActivity.get(key)?.();
+    host.sceneActivity.delete(key);
+  }
   const manager = game.scene as Phaser.Scenes.SceneManager & {
     _pending: PendingScene[];
   };

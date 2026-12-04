@@ -13,6 +13,7 @@ import { DebugGrid } from "../dev/DebugGrid";
 import { CAVE_CAMERA_VIEW } from "../entities/cave/caveGeometry";
 import { StressBumpkins } from "../dev/StressBumpkins";
 import { installCameraCulling } from "../core/culling";
+import { ACTIVE_HOLD_MS } from "../core/framePacer";
 
 /**
  * The farm scene is a thin conductor: it owns the camera, the clock, and the
@@ -114,10 +115,16 @@ export class FarmScene extends Phaser.Scene {
    */
   readonly revealed: Promise<void>;
   private resolveRevealed!: () => void;
+  /** Resolves once the reveal's camera dissolve has finished (or on dispose). */
+  readonly settled: Promise<void>;
+  private resolveSettled!: () => void;
   private stopArrivals: (() => void) | undefined;
   private created = false;
   private tornDown = false;
   private leaving = false;
+  private isRevealed = false;
+  /** Last game-state or UI-pref change, for the frame pacer. */
+  private lastChangeAt = 0;
 
   constructor(
     public readonly bridge: GameBridge,
@@ -132,6 +139,7 @@ export class FarmScene extends Phaser.Scene {
     this.rendererSet = options.renderers ?? RENDERERS;
     this.farmCamera = new FarmCameraController(this, bridge.anchors);
     this.revealed = new Promise((resolve) => (this.resolveRevealed = resolve));
+    this.settled = new Promise((resolve) => (this.resolveSettled = resolve));
   }
 
   create() {
@@ -158,6 +166,14 @@ export class FarmScene extends Phaser.Scene {
       ),
     );
 
+    // Whatever a change sets off (sprite swaps, floats, juice) plays at full
+    // rate: the pacer only drops to its idle rate once things are quiet.
+    const noteChange = () => (this.lastChangeAt = performance.now());
+    this.subscriptions.push(
+      this.bridge.subscribe((state) => state, noteChange),
+      this.bridge.ui.subscribe(noteChange),
+    );
+
     // Standard "+N with icon" for claims dispatched from anywhere — a
     // renderer click or a React modal that closes right after.
     this.yieldEventFloats = new YieldEventFloats(this, this.bridge);
@@ -174,6 +190,12 @@ export class FarmScene extends Phaser.Scene {
       this.bridge.subscribe(_expansionCount, (count) =>
         this.farmCamera.setExpansionCount(count),
       ),
+      // [IslandUpgrader.tsx onUpgrade] recentre on the new island. Next tick,
+      // once the new expansion count has reset the camera bounds.
+      this.bridge.onGameEvent((event) => {
+        if (event.type !== "farm.upgraded" || this.location !== "farm") return;
+        setTimeout(() => this.farmCamera.centreOnLandBase(), 0);
+      }),
     );
 
     this.renderers = Object.values(this.rendererSet).map((factory) =>
@@ -259,7 +281,14 @@ export class FarmScene extends Phaser.Scene {
     // their textures the GPU, so the dissolve starts on a settled frame.
     this.events.once(Phaser.Scenes.Events.POST_UPDATE, () => {
       if (this.tornDown || this.leaving) return;
+      this.cameras.main.once(
+        Phaser.Cameras.Scene2D.Events.FADE_IN_COMPLETE,
+        () => this.resolveSettled(),
+      );
+      // fadeIn is a no-op while another fade runs, and then never completes.
+      this.time.delayedCall(REVEAL_MS * 2, () => this.resolveSettled());
       this.cameras.main.fadeIn(REVEAL_MS, ...VEIL_RGB);
+      this.isRevealed = true;
       this.resolveRevealed();
       if (!allSettled) this.fadeArrivals(everything);
     });
@@ -342,6 +371,19 @@ export class FarmScene extends Phaser.Scene {
     camera.fadeOut(LEAVE_MS, ...VEIL_RGB);
   }
 
+  /**
+   * Whether this scene needs every frame right now [core/framePacer.ts].
+   * Input is covered by the pacer itself; this is what moves without it.
+   */
+  isBusy(): boolean {
+    if (!this.created || this.tornDown) return false;
+    // Boot, the reveal dissolve and the leave fade run at full rate.
+    if (!this.isRevealed || this.leaving) return true;
+    if (this.cameras.main.fadeEffect.isRunning) return true;
+    if (this.farmCamera.isMoving()) return true;
+    return performance.now() - this.lastChangeAt < ACTIVE_HOLD_MS;
+  }
+
   update(time: number, delta: number) {
     this.clock.tick(delta);
     for (const renderer of this.renderers) {
@@ -361,6 +403,7 @@ export class FarmScene extends Phaser.Scene {
     this.tornDown = true;
     // Anything still awaiting the reveal (the boot cover) must not hang.
     this.resolveRevealed();
+    this.resolveSettled();
     this.stopArrivals?.();
     // Stopped before create ran (unmounted mid-boot): nothing was built, and
     // saving the untouched camera would overwrite the player's real position.

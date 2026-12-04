@@ -1,3 +1,4 @@
+import { EMPTY_RECORD } from "../../bridge/subscriptions";
 import type Phaser from "phaser";
 import crabSpot1 from "assets/wharf/crab_spot_1.webp";
 import crabSpot2 from "assets/wharf/crab_spot_2.webp";
@@ -71,7 +72,7 @@ export class WaterTrapRenderer extends EntityRenderer<Slice> {
     const game = state.context.state;
     return {
       landscaping: state.matches("landscaping"),
-      trapSpots: game.crabTraps.trapSpots ?? {},
+      trapSpots: game.crabTraps.trapSpots ?? EMPTY_RECORD,
       basicLand: game.inventory["Basic Land"]?.toNumber() ?? 3,
       islandType: game.island.type,
     };
@@ -230,6 +231,10 @@ export class WaterTrapRenderer extends EntityRenderer<Slice> {
         });
         objects.bar.setPosition(barX, barY);
         this.updateBar(id, spot);
+      } else {
+        // [WaterTrapSpot.tsx] the bar only exists with Show Timers on.
+        objects.bar?.destroy();
+        objects.bar = undefined;
       }
     }
   }
@@ -254,8 +259,18 @@ export class WaterTrapRenderer extends EntityRenderer<Slice> {
   update(_time: number, delta: number) {
     if (!this.secondElapsed(delta)) return;
     const slice = this.bridge.select((state) => this.selector(state));
+    const now = Date.now();
+    let turnedReady = false;
     for (const [id, spot] of Object.entries(slice.trapSpots)) {
       this.updateBar(id, spot);
+      // [WaterTrapSpot.tsx live useNow] the sparkle and "!" appear when the
+      // soak ends, with or without a bar to notice it.
+      const readyAt = spot.waterTrap?.readyAt;
+      if (readyAt !== undefined && readyAt <= now && !this.traps.get(id)?.alert)
+        turnedReady = true;
+    }
+    if (turnedReady) {
+      void this.sync(this.bridge.select((state) => this.selector(state)));
     }
   }
 

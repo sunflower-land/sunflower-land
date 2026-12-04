@@ -111,9 +111,17 @@ export function makeClickable(
     endPress();
     if (flags.landscapingActive) return;
     if (flags.visitingActive && !visitClickable) return;
-    // The press has to have started on us, and stayed put.
+    // [onClick] only the primary button (and touch) clicks.
+    if (pointer.button !== 0) return;
+    // The press has to have started on us, and stayed put: neither ending
+    // away from where it began, nor having panned the farm on the way.
     if (!samePress) return;
     if (pointer.getDistance() > PAN_DEAD_ZONE_CSS_PX * DPR) return;
+    if (
+      (scene as { farmCamera?: { isPanning?: boolean } }).farmCamera?.isPanning
+    ) {
+      return;
+    }
     hideGlow();
     if (onHoverChange) {
       hoverSuppressed = true;

@@ -99,11 +99,14 @@ export function resolveArtObject(
     // delays; Phaser uses a frame's `duration` as that frame's absolute tick
     // (falling back to msPerFrame when it's 0), so this plays the GIF/WebP at
     // its authored timing instead of flattening it to one median rate.
+    // Browsers play a GIF/WebP frame delay of 10ms or less as 100ms; art
+    // authored with near-zero delays (the Gift Turtle) would strobe if
+    // played as written.
     const frames = animated.delays?.length
       ? animated.delays.map((duration, index) => ({
           key: animated.sheet,
           frame: index,
-          duration,
+          duration: duration <= 10 ? 100 : duration,
         }))
       : scene.anims.generateFrameNumbers(animated.sheet, {
           start: 0,

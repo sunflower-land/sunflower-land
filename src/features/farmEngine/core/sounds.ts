@@ -1,11 +1,12 @@
 import { Howl } from "howler";
 import { SOUNDS } from "assets/sound-effects/soundEffects";
+import { isSoundSilenced } from "lib/utils/soundGate";
 
 /**
  * World sound effects for the engine — the same Howl configs the DOM farm's
  * useSound hook builds, callable from Phaser code. Lazy-loaded on first play,
  * with the hook's small pitch variance so repeated actions don't sound
- * machine-gunned.
+ * machine-gunned. Skipped while muted or hidden (lib/utils/soundGate).
  */
 
 const PITCH_VARIANCE = 0.1;
@@ -124,6 +125,17 @@ const HOWLS = {
     preload: false,
     volume: 0.05,
   }),
+  // Collectible clicks [useSound.ts configs: fountain/burning]
+  fountain: new Howl({
+    src: [SOUNDS.misc.fountain],
+    preload: false,
+    volume: 0.1,
+  }),
+  burning: new Howl({
+    src: [SOUNDS.loops.fire],
+    preload: false,
+    volume: 0.25,
+  }),
 };
 
 /** The DOM mushroom pick: one of the three squeaks at random. */
@@ -132,7 +144,14 @@ export function playMushroomSound() {
   playSound(`mushroom_${pick}` as keyof typeof HOWLS);
 }
 
+/** [useSound isPlaying] for the clicks that don't restart a running sound. */
+export function isSoundPlaying(name: keyof typeof HOWLS) {
+  return HOWLS[name].playing();
+}
+
 export function playSound(name: keyof typeof HOWLS) {
+  if (isSoundSilenced()) return;
+
   const howl = HOWLS[name];
   if (howl.state() === "unloaded") howl.load();
   howl.rate(1 - PITCH_VARIANCE / 2 + Math.random() * PITCH_VARIANCE);

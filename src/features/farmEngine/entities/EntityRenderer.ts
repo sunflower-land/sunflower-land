@@ -1,3 +1,4 @@
+import isEqual from "lodash.isequal";
 import type { MachineState } from "features/game/lib/gameMachine";
 import type { GameBridge } from "../bridge/GameBridge";
 import type { EqualityFn, Unsubscribe } from "../bridge/subscriptions";
@@ -71,6 +72,17 @@ export abstract class EntityRenderer<Slice> {
 
   /** Change detection for the slice. Default: reference equality. */
   equals: EqualityFn<Slice> = Object.is;
+
+  /**
+   * `equals`, then a value comparison when it says "changed". An autosave
+   * response or a layout swap (LAYOUT_APPLIED) replaces the whole state tree
+   * with an equal copy: every reference changes and nothing else does, and
+   * every renderer re-synced (bar labels re-uploaded, the dirt re-stamped).
+   * isEqual returns at once on shared references, so after an ordinary event,
+   * which keeps every untouched branch, it only walks what really changed.
+   */
+  private readonly sliceEquals: EqualityFn<Slice> = (a, b) =>
+    this.equals(a, b) || isEqual(a, b);
 
   /**
    * Reconcile display objects against the slice: create for new ids, update
@@ -157,7 +169,7 @@ export abstract class EntityRenderer<Slice> {
       this.unsubscribe = this.bridge.subscribe(
         (state) => this.selector(state),
         (slice) => void this.runSync(slice),
-        this.equals,
+        this.sliceEquals,
       );
     }
     this.firstSync = this.runSync(initial);
@@ -181,7 +193,7 @@ export abstract class EntityRenderer<Slice> {
     this.deferredDirty = false;
     this.lastDeferredAt = now;
     const next = this.bridge.select((state) => this.selector(state));
-    if (this.equals(this.deferredSlice as Slice, next)) return;
+    if (this.sliceEquals(this.deferredSlice as Slice, next)) return;
     this.deferredSlice = next;
     void this.runSync(next);
   }

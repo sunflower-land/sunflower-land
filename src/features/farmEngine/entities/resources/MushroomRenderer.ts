@@ -1,3 +1,4 @@
+import { EMPTY_RECORD } from "../../bridge/subscriptions";
 import Phaser from "phaser";
 import Decimal from "decimal.js-light";
 import { SUNNYSIDE } from "assets/sunnyside";
@@ -52,7 +53,7 @@ export class MushroomRenderer extends ResourceNodeRenderer<MushroomNode> {
   private timers = new Map<string, Phaser.Time.TimerEvent>();
 
   protected selectNodes(game: GameState) {
-    return game.mushrooms?.mushrooms ?? {};
+    return game.mushrooms?.mushrooms ?? EMPTY_RECORD;
   }
 
   protected collectAssets(slice: NodeSlice<MushroomNode>) {

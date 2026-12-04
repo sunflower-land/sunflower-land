@@ -84,7 +84,7 @@ export class BudRenderer extends EntityRenderer<Slice> {
         const shadow = this.scene.add.image(0, 0, shadowArt).setOrigin(0, 1);
         // 1-tile hit box like the DOM bud wrapper [Bud.tsx].
         const zone = this.scene.add
-          .zone(0, 0, WORLD_TILE, WORLD_TILE * 2)
+          .zone(0, 0, WORLD_TILE, WORLD_TILE)
           .setOrigin(0, 0);
         makeClickable(this.scene, zone, () => this.onBudClick(id), {
           visitClickable: true,
@@ -95,7 +95,9 @@ export class BudRenderer extends EntityRenderer<Slice> {
       entry.shadow.setScale(16 / entry.shadow.width);
       entry.shadow.setPosition(world.x, world.y + 16);
       entry.shadow.setDepth(depth - 0.5);
-      entry.zone.setPosition(world.x, world.y - 16);
+      // Only the bud's own tile: the art overhangs the tile north of it, but
+      // the DOM's 16x16 click box doesn't, so that tile keeps its taps.
+      entry.zone.setPosition(world.x, world.y);
       entry.zone.setDepth(depth);
 
       // [Bud.tsx] -translate-x-1/4 of the 32-wide art, top -16 (+1.52 Retreat)

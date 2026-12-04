@@ -1,3 +1,4 @@
+import { EMPTY_RECORD } from "../../bridge/subscriptions";
 import { isPlacementSurface } from "../../core/surface";
 import Phaser from "phaser";
 import shadowArt from "assets/npcs/shadow.png";
@@ -38,6 +39,8 @@ import {
   type ArtObject,
 } from "../../core/animated";
 import { makeClickable } from "../../core/clickable";
+import { isSoundPlaying, playSound } from "../../core/sounds";
+import type { SftPopoverRequest } from "../../bridge/GameBridge";
 import { fitWidth, nativeScale } from "../../core/pixelArt";
 import {
   gridRectToWorld,
@@ -58,6 +61,7 @@ import {
 } from "features/island/lib/alternateArt";
 import { getCurrentBiome } from "features/island/biomes/biomes";
 import { canShake } from "features/island/collectibles/components/ManekiNeko";
+import { getBeanStates } from "features/island/collectibles/components/Bean";
 import type { WeatherShopItem } from "features/game/types/calendar";
 import wickerManFire from "assets/sfts/wicker_man_fire.png";
 import bombardClick from "assets/sfts/tomato_bombard_click.png";
@@ -118,6 +122,7 @@ type Slice = {
   season: GameState["season"]["season"];
   sculptures: GameState["sculptures"];
   villageProjects: GameState["socialFarming"]["villageProjects"];
+  someStonesMined: boolean;
 };
 
 const FENCES: Partial<
@@ -327,14 +332,36 @@ export const collectiblesAt = (
     case "interior":
       return game.interior.ground.collectibles;
     case "level_one":
-      return game.interior.level_one?.collectibles ?? {};
+      return game.interior.level_one?.collectibles ?? EMPTY_RECORD;
     case "petHouse":
       // [PetHouseInside.tsx] pets are the pet house's "collectibles".
-      return (game.petHouse?.pets ?? {}) as GameState["collectibles"];
+      return (game.petHouse?.pets ?? EMPTY_RECORD) as GameState["collectibles"];
     default:
       return game.collectibles;
   }
 };
+
+const CROP_POSITION_KEYS = new WeakMap<GameState["crops"], string>();
+
+/** The plot positions as one string, built once per crops object. */
+const cropPositionsKey = (crops: GameState["crops"]) => {
+  let key = CROP_POSITION_KEYS.get(crops);
+  if (key === undefined) {
+    key = "";
+    for (const id in crops) key += `${id}:${crops[id].x},${crops[id].y};`;
+    CROP_POSITION_KEYS.set(crops, key);
+  }
+  return key;
+};
+
+/**
+ * Collectibles read crops only for the autotile grid [buildGrid], which
+ * depends on plot POSITIONS. Every plant and harvest hands out a new crops
+ * object with the same positions, and comparing by identity ran a full sync
+ * of every collectible on each of them.
+ */
+const sameCropPositions = (a: GameState["crops"], b: GameState["crops"]) =>
+  a === b || cropPositionsKey(a) === cropPositionsKey(b);
 
 export class CollectibleRenderer extends EntityRenderer<Slice> {
   private movingUnsubscribe?: () => void;
@@ -374,23 +401,32 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
 
   selector(state: MachineState): Slice {
     const game = state.context.state;
+    const collectibles = collectiblesAt(game, this.scene.location);
     return {
-      collectibles: collectiblesAt(game, this.scene.location),
+      collectibles,
       crops: game.crops,
       island: game.island,
       season: game.season.season,
       sculptures: game.sculptures,
       villageProjects: game.socialFarming.villageProjects,
+      // [RockGolem.tsx] closes its eyes while any stone is mined. A
+      // primitive, so a stone change only re-syncs when the answer flips.
+      someStonesMined:
+        !!collectibles["Rock Golem"]?.length &&
+        Object.values(game.stones).some(
+          (stone) => !canMine(stone, stone.name ?? "Stone Rock", game),
+        ),
     };
   }
 
   equals = (a: Slice, b: Slice) =>
     a.collectibles === b.collectibles &&
-    a.crops === b.crops &&
+    sameCropPositions(a.crops, b.crops) &&
     a.island === b.island &&
     a.season === b.season &&
     a.sculptures === b.sculptures &&
-    a.villageProjects === b.villageProjects;
+    a.villageProjects === b.villageProjects &&
+    a.someStonesMined === b.someStonesMined;
 
   private placements(slice: Slice) {
     const out: { name: CollectibleName; item: PlacedItem }[] = [];
@@ -471,6 +507,21 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
           left: isTwoWide ? 4 : -((width - 16) / 2),
           bottom: 16 - BED_HEIGHT[bed] / 2,
         },
+      };
+    }
+    // [Bean.tsx] planted, then growing from half time, then ready.
+    if (name === "Magic Bean") {
+      const { isReady, timeLeft, plantSeconds } = getBeanStates(
+        name,
+        item.createdAt ?? 0,
+      );
+      return {
+        texture: isReady
+          ? SUNNYSIDE.crops.magicBeanready
+          : timeLeft <= plantSeconds / 2
+            ? SUNNYSIDE.crops.magicBeangrowing
+            : SUNNYSIDE.crops.magicBeanplanted,
+        spec: { width: 30, left: 1, bottom: 2 },
       };
     }
     if ((name as string) === "Festive Tree") {
@@ -593,9 +644,20 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
       }
       if (name === "Gold Egg") queueArt(this.scene, goldenCockerel);
       if (name === "Maneki Neko") queueImage(this.scene, shadow16);
+      if (name === "Magic Bean") {
+        [
+          SUNNYSIDE.crops.magicBeanplanted,
+          SUNNYSIDE.crops.magicBeangrowing,
+          SUNNYSIDE.crops.magicBeanready,
+        ].forEach((url) => queueImage(this.scene, url));
+      }
       const art = this.artFor(name, item, grid, slice, Date.now());
       if (art) queueArt(this.scene, art.texture);
     }
+    // The "!" and click helpers that beds, projects, Maneki Neko and the
+    // Magic Bean draw: plain img icons in the DOM, always available.
+    queueImage(this.scene, SUNNYSIDE.icons.expression_alerted);
+    queueImage(this.scene, SUNNYSIDE.icons.click_icon);
     await runLoader(this.scene);
     if (this.isStale(token)) return;
 
@@ -642,7 +704,26 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
       objects.zone.setDepth(DEPTHS.ENTITY_BASE + box.y);
 
       this.renderNode(objects, name, item, grid, slice, now);
+      this.fitZoneToArt(objects);
     }
+  }
+
+  /**
+   * [Collectible.tsx / each component's img onClick] the drawn art is a
+   * click target as well as the placement box, so art that overhangs its
+   * box (a scarecrow's head, a tall tree) clicks too.
+   */
+  private fitZoneToArt(objects: NodeObjects) {
+    const art = objects.sheet ?? objects.art;
+    const { box, zone } = objects;
+    if (!art?.visible) return;
+    const bounds = art.getBounds();
+    const left = Math.min(box.x, bounds.x);
+    const top = Math.min(box.y, bounds.y);
+    const right = Math.max(box.x + box.width, bounds.right);
+    const bottom = Math.max(box.y + box.height, bounds.bottom);
+    zone.setPosition(left, top);
+    zone.setSize(right - left, bottom - top);
   }
 
   private renderNode(
@@ -841,8 +922,12 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
         objects.expiryIcon?.destroy();
         objects.expiryIcon = undefined;
       }
+      const isTwoWide = name === "Double Bed" || name === "Pearl Bed";
+      // [Bed.tsx] the icon is a child of the bed, so it follows a move.
+      objects.expiryIcon
+        ?.setPosition(box.x + (isTwoWide ? 16 : 8), box.y + box.height - 14)
+        .setDepth(depth + 2);
       if (wanted && !objects.expiryIcon && this.scene.textures.exists(wanted)) {
-        const isTwoWide = name === "Double Bed" || name === "Pearl Bed";
         const icon = this.scene.add
           .image(box.x + (isTwoWide ? 16 : 8), box.y + box.height - 14, wanted)
           .setOrigin(0, 0)
@@ -861,6 +946,23 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
           });
         }
         objects.expiryIcon = icon;
+      }
+    }
+
+    // [Bean.tsx] "!" over a ready bean (width 4, left 14, bottom 26).
+    if (name === "Magic Bean") {
+      const ready = getBeanStates(name, item.createdAt ?? 0).isReady;
+      const wanted = ready ? SUNNYSIDE.icons.expression_alerted : undefined;
+      if (objects.expiryIcon?.texture.key !== wanted) {
+        objects.expiryIcon?.destroy();
+        objects.expiryIcon = undefined;
+      }
+      if (wanted && !objects.expiryIcon && this.scene.textures.exists(wanted)) {
+        objects.expiryIcon = this.scene.add
+          .image(box.x + 14, box.y + box.height - 26, wanted)
+          .setOrigin(0, 1)
+          .setDepth(depth + 1);
+        nativeScale(objects.expiryIcon, 4);
       }
     }
 
@@ -988,7 +1090,13 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
       cfg.left !== undefined
         ? box.x + cfg.left
         : box.x + (box.width - cfg.width) / 2;
-    image.setPosition(x, box.y + box.height - cfg.bottom);
+    // [Collectible.tsx] a flipped collectible mirrors its whole box.
+    const mirrored = !!item.flipped;
+    image.setFlipX(mirrored);
+    image.setPosition(
+      mirrored ? box.x + box.width - (x - box.x) - image.displayWidth : x,
+      box.y + box.height - cfg.bottom,
+    );
     image.setAlpha(1);
 
     // DOM: filter grayscale(100%) on the expired art.
@@ -1241,20 +1349,17 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
     if (!this.scene.textures.exists(cfg.sheet.url)) return;
     const depth = DEPTHS.ENTITY_BASE + box.y; // DOM sorts by placement row
 
-    if (!objects.shadow) {
-      const shadow = cfg.shadow;
-      if (shadow) {
-        const image = this.scene.add
-          .image(0, 0, shadowArt)
-          .setOrigin(0, 1)
-          .setDepth(depth - 0.5);
-        nativeScale(image, shadow.width);
-        image.setPosition(
-          box.x + shadow.left,
-          box.y + box.height - shadow.bottom,
-        );
-        objects.shadow = image;
+    const shadow = cfg.shadow;
+    if (shadow) {
+      if (!objects.shadow) {
+        objects.shadow = this.scene.add.image(0, 0, shadowArt).setOrigin(0, 1);
+        nativeScale(objects.shadow, shadow.width);
       }
+      // [SquirrelMonkey.tsx] the shadow is a child of the collectible, so it
+      // follows a move.
+      objects.shadow
+        .setPosition(box.x + shadow.left, box.y + box.height - shadow.bottom)
+        .setDepth(depth - 0.5);
     }
 
     if (!objects.sheet) {
@@ -1285,6 +1390,10 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
   ): boolean {
     if (EXPIRING_COLLECTIBLES[name]) return true;
     if (name === "Maneki Neko") return true;
+    // [Bean.tsx useUiRefresher] growth stages follow the clock.
+    if (name === "Magic Bean") {
+      return !getBeanStates(name, item.createdAt ?? 0).isReady;
+    }
     return (item.readyAt ?? 0) > now;
   }
 
@@ -1367,6 +1476,9 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
       const hasShakenRecently = all.some(
         (placed) => !canShake((placed as { shakenAt?: number }).shakenAt || 0),
       );
+      // [ManekiNeko.tsx] every click opens the popover with the cooldown;
+      // opening it also shakes when the daily shake is available.
+      this.openSftPopover(name, id, { variant: "manekiNeko" });
       if (hasShakenRecently) return;
       this.bridge.dispatch({
         type: "REVEAL",
@@ -1376,8 +1488,39 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
       this.bridge.farmModal.open("manekiNekoReveal");
       return;
     }
+    // [Bean.tsx harvest] a ready bean reveals its reward; a growing one
+    // shows its popover with the time left.
+    if (name === "Magic Bean") {
+      const { isReady, timeLeft } = getBeanStates(name, item.createdAt ?? 0);
+      if (!isReady) {
+        this.openSftPopover(name, id, {
+          readyAt: Date.now() + timeLeft * 1000,
+        });
+        return;
+      }
+      this.bridge.dispatch({
+        type: "REVEAL",
+        event: {
+          type: "bean.harvested",
+          id,
+          name,
+          createdAt: new Date(),
+        },
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      } as any);
+      this.bridge.farmModal.open("magicBeanReveal", { id });
+      return;
+    }
     if ((name as string) === "Festive Tree") {
       this.onFestiveTreeClick(game, item, id);
+      return;
+    }
+
+    // [Wardrobe.tsx] click acknowledges the "new wardrobe" hint and opens
+    // the wearables panel.
+    if (name === "Wardrobe") {
+      localStorage.setItem("hasOpenedNewWardrobe", "true");
+      this.bridge.farmModal.open("wardrobe");
       return;
     }
 
@@ -1393,6 +1536,11 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
       const cfg = EXPIRING_COLLECTIBLES[name]!;
       const expiresAt = getCollectibleExpiry({ name, collectible: item });
       const hasExpired = expiresAt <= Date.now();
+      // [TimeWarpTotem.tsx etc] every renew/remove event carries the
+      // surface the item stands on.
+      const location = isPlacementSurface(this.scene.location)
+        ? this.scene.location
+        : "farm";
       if (!hasExpired) {
         // [ObsidianShrine.tsx] the active shrine opens the bulk-actions
         // modal; other active boosts open their detail modal
@@ -1401,6 +1549,7 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
           this.bridge.farmModal.open("obsidianShrine", {
             id,
             createdAt: item.createdAt ?? 0,
+            location,
           });
           return;
         }
@@ -1409,30 +1558,32 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
         this.bridge.farmModal.open("temporaryCollectible", {
           name,
           id,
-          location: isPlacementSurface(this.scene.location)
-            ? this.scene.location
-            : "farm",
+          location,
         });
         return;
       }
       if (cfg.renewFlow === "petShrine") {
-        this.bridge.farmModal.open("renewPetShrine", { name, id });
+        this.bridge.farmModal.open("renewPetShrine", { name, id, location });
         return;
       }
       if (this.chestItems(game)[name]?.gt(0)) {
-        this.bridge.farmModal.open("renewCollectible", { name, id });
-      } else {
-        this.bridge.dispatch("collectible.burned", {
+        this.bridge.farmModal.open("renewCollectible", {
           name,
-          location: "farm",
           id,
+          location,
         });
+      } else {
+        this.bridge.dispatch("collectible.burned", { name, location, id });
       }
       return;
     }
 
     // [WickerMan.tsx / TomatoBombard.tsx] click plays the burst + popover.
     if (CLICK_SHEETS[name]) {
+      // [WickerMan.tsx burn] the fire crackles while the burst plays.
+      if (name === "Wicker Man" && !isSoundPlaying("burning")) {
+        playSound("burning");
+      }
       this.playClickSheet(name, id);
       this.openSftPopover(name, id);
       return;
@@ -1441,7 +1592,13 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
     // [WeatherProtection.tsx] a spent shield opens its renewal modal.
     if (WEATHER_PROTECTION.includes(name as WeatherShopItem)) {
       if ((item as { used?: boolean }).used) {
-        this.bridge.farmModal.open("renewWeather", { name, id });
+        this.bridge.farmModal.open("renewWeather", {
+          name,
+          id,
+          location: isPlacementSurface(this.scene.location)
+            ? this.scene.location
+            : "farm",
+        });
         return;
       }
       this.openSftPopover(name, id);
@@ -1464,9 +1621,26 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
       if (cheers >= required) {
         this.bridge.farmModal.open("projectComplete", { project });
       } else {
-        this.openSftPopover(name, id, undefined, `${cheers}/${required}`);
+        this.openSftPopover(name, id, {
+          cheersProgress: `${cheers}/${required}`,
+        });
       }
       return;
+    }
+
+    // [NyonStatue.tsx / Observatory.tsx] their own modals, no popover.
+    if (name === "Nyon Statue") {
+      this.bridge.farmModal.open("nyonStatue");
+      return;
+    }
+    if (name === "Observatory") {
+      this.bridge.farmModal.open("observatory");
+      return;
+    }
+
+    // [Fountain.tsx] the fountain splashes, then the usual popover.
+    if (name === "Fountain" && !isSoundPlaying("fountain")) {
+      playSound("fountain");
     }
 
     // Default: the SFT detail popover [SFTDetailPopover.tsx].
@@ -1499,8 +1673,7 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
   private openSftPopover(
     name: CollectibleName,
     id: string,
-    expiresAt?: number,
-    cheersProgress?: string,
+    extra: Omit<NonNullable<SftPopoverRequest>, "anchorId" | "name"> = {},
   ) {
     const objects = this.nodes.get(`${name}#${id}`);
     if (!objects) return;
@@ -1515,8 +1688,7 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
         this.bridge.sftPopover.set({
           anchorId: "sft-popover",
           name,
-          expiresAt,
-          cheersProgress,
+          ...extra,
         }),
       0,
     );
@@ -1560,7 +1732,12 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
       }
     }
 
-    if (!isFestivePeriod) return;
+    // [FestiveTree.tsx] the click is also the popover button; outside the
+    // festive window it just shows the popover.
+    if (!isFestivePeriod) {
+      this.openSftPopover("Festive Tree" as CollectibleName, id);
+      return;
+    }
     this.bridge.dispatch({
       type: "REVEAL",
       event: { type: "festiveTree.shook", id, createdAt: new Date() },

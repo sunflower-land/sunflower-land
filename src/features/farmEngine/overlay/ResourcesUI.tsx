@@ -51,7 +51,11 @@ import { formatNumber } from "lib/utils/formatNumber";
 import { secondsToString } from "lib/utils/time";
 import { useNow } from "lib/utils/hooks/useNow";
 import { RESOURCE_RECOVERY_TIME } from "features/game/lib/resourceNodes";
-import { OIL_RESERVE_RECOVERY_TIME } from "features/game/events/landExpansion/drillOilReserve";
+import {
+  getRequiredOilDrillAmount,
+  OIL_RESERVE_RECOVERY_TIME,
+} from "features/game/events/landExpansion/drillOilReserve";
+import { getRequiredAxeAmount } from "features/game/events/landExpansion/chop";
 import { useNodeTimer } from "features/game/lib/useNodeTimer";
 import type {
   GameBridge,
@@ -101,7 +105,11 @@ const readNode = (
         description: getTranslatedItemName(node.name ?? "Tree"),
         popoverTop: -10,
         tilesWide: 2,
-        hasTool: !!game.inventory.Axe?.gte(1),
+        // [Tree.tsx] the click rule: boosts can need several axes, or none.
+        hasTool: (() => {
+          const { amount } = getRequiredAxeAmount(game.inventory, game, id);
+          return amount.lte(0) || !!game.inventory.Axe?.gte(amount);
+        })(),
         noToolText: `${t("craft")} ${getTranslatedItemName("Axe").toLowerCase()}`,
       };
     }
@@ -203,7 +211,10 @@ const readNode = (
         description: getTranslatedItemName("Oil Reserve"),
         popoverTop: -16,
         tilesWide: 2,
-        hasTool: !!game.inventory["Oil Drill"]?.gte(1),
+        // [OilReserve.tsx] the click rule: boosts change the drills needed.
+        hasTool: !!game.inventory["Oil Drill"]?.gte(
+          getRequiredOilDrillAmount(game).amount,
+        ),
         noToolText: `${t("craft")} ${getTranslatedItemName("Oil Drill").toLowerCase()}`,
       };
     }

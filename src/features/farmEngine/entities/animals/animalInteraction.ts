@@ -93,7 +93,7 @@ export type AnimalEffects = {
   openMutant(id: string, mutant: string, onContinue: () => void): void;
 };
 
-const COLLECT_SOUND: Record<
+export const COLLECT_SOUND: Record<
   AnimalType,
   "cow_collect" | "sheep_collect" | "chicken_collect" | "pig_collect"
 > = {
