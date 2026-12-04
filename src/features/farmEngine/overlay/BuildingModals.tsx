@@ -76,6 +76,7 @@ import { WeatherAffectedModal } from "features/island/plots/components/AffectedM
 import { useCookingState } from "features/island/buildings/lib/useCookingState";
 import { useProcessingState } from "features/island/buildings/lib/useProcessingState";
 import { useNow } from "lib/utils/hooks/useNow";
+import { useCloseWhenRenewed } from "./useCloseWhenRenewed";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { gameAnalytics } from "lib/gameAnalytics";
 import type { CookingBuilding } from "../entities/buildings/buildingArt";
@@ -177,6 +178,24 @@ const MarketSaleLabels: React.FC = () => {
   );
 };
 
+/** [TimeWarpTotem.tsx / Hourglass.tsx] closes once renewed or removed. */
+const RenewCollectibleHost: React.FC<{
+  name: InventoryRenewableCollectibleName;
+  id: string;
+  onClose: () => void;
+}> = ({ name, id, onClose }) => {
+  useCloseWhenRenewed({ name, id, kind: "expired", onClose });
+  return (
+    <RenewCollectible
+      show
+      onHide={onClose}
+      name={name}
+      id={id}
+      location="farm"
+    />
+  );
+};
+
 export const BuildingModals: React.FC<{
   open: FarmModalRequest | undefined;
   onClose: () => void;
@@ -262,12 +281,10 @@ export const BuildingModals: React.FC<{
 
       {/* [TimeWarpTotem.tsx / Hourglass.tsx] expired boost with a replacement */}
       {open?.name === "renewCollectible" && (
-        <RenewCollectible
-          show
-          onHide={onClose}
+        <RenewCollectibleHost
           name={data.name as InventoryRenewableCollectibleName}
           id={data.id as string}
-          location="farm"
+          onClose={onClose}
         />
       )}
 
