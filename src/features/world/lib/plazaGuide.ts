@@ -551,14 +551,19 @@ export function getPlazaTour({
 
   // The best spot that leaves the player a full step behind him, in talking
   // distance and clear of the NPC - or, failing that, one that at least
-  // gets them there
-  const options = spotsNear(grid, mayorSearch, npc).map(tourTo);
+  // gets them there. Spots come best first, so stop at the first that fits.
+  let first: ReturnType<typeof tourTo> | undefined;
+  let firstClear: ReturnType<typeof tourTo> | undefined;
 
-  return (
-    options.find((option) => option.fullGap) ??
-    options.find((option) => option.clear) ??
-    options[0]
-  )?.tour;
+  for (const spot of spotsNear(grid, mayorSearch, npc)) {
+    const option = tourTo(spot);
+    if (option.fullGap) return option.tour;
+
+    first ??= option;
+    if (option.clear) firstClear ??= option;
+  }
+
+  return (firstClear ?? first)?.tour;
 }
 
 /** How long a walk is, end to end. */
