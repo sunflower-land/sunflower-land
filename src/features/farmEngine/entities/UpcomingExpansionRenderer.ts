@@ -217,7 +217,8 @@ export class UpcomingExpansionRenderer extends EntityRenderer<Slice> {
     const { createdAt, readyAt } = this.pontoonTiming;
     const now = Date.now();
     const total = (readyAt - createdAt) / 1000;
-    const secondsLeft = Math.max((readyAt - now) / 1000, 0);
+    // [Pontoon.tsx useCountdown] whole seconds, rounded up.
+    const secondsLeft = Math.max(Math.ceil((readyAt - now) / 1000), 0);
     this.pontoonBar.set(((total - secondsLeft) / total) * 100, secondsLeft);
   }
 

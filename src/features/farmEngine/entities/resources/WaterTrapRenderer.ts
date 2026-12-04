@@ -244,7 +244,11 @@ export class WaterTrapRenderer extends EntityRenderer<Slice> {
     const waterTrap = spot.waterTrap;
     if (!objects?.bar || !waterTrap) return;
     const now = Date.now();
-    const secondsLeft = Math.max((waterTrap.readyAt - now) / 1000, 0);
+    // [WaterTrapSpot.tsx useCountdown] whole seconds, rounded up.
+    const secondsLeft = Math.max(
+      Math.ceil((waterTrap.readyAt - now) / 1000),
+      0,
+    );
     const total = Math.max((waterTrap.readyAt - waterTrap.placedAt) / 1000, 1);
     const percentage = Math.min(
       (Math.max(total - secondsLeft, 0) / total) * 100,

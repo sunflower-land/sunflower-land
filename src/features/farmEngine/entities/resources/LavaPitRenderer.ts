@@ -116,7 +116,10 @@ export class LavaPitRenderer extends ResourceNodeRenderer<LavaPitNode> {
     const bar = this.bars.get(id);
     if (!bar || !node?.readyAt) return;
     const now = Date.now();
-    const secondsToReady = Math.max((node.readyAt - now) / 1000, 0);
+    // [LavaPit.tsx useCountdown] whole seconds, rounded up.
+    const secondsToReady = Math.max(Math.ceil((node.readyAt - now) / 1000), 0);
+    // [LavaPit.tsx] the format follows the countdown, not the bar's birth.
+    bar.setFormatLength(secondsToReady <= 24 * 60 * 60 ? "short" : "medium");
     const total = Math.max((node.readyAt - (node.startedAt ?? 0)) / 1000, 0);
     const percentage =
       total > 0 ? Math.min(((total - secondsToReady) / total) * 100, 100) : 0;
