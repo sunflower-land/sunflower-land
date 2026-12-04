@@ -58,15 +58,17 @@ void main() {
 
 export class HoverGlowPipeline extends Phaser.Renderer.WebGL.Pipelines
   .PostFXPipeline {
-  /** Framebuffer pixels per source pixel — set when the effect is applied. */
-  zoom = 1;
-
   constructor(game: Phaser.Game) {
     super({ game, fragShader: FRAG });
   }
 
   onPreRender() {
-    this.set1f("uZoom", this.zoom);
+    // Framebuffer pixels per source pixel, read every frame so the rim stays
+    // one hairline wide through a zoom (backing store is physical pixels;
+    // camera zoom already includes DPR).
+    const camera = (this.gameObject as Phaser.GameObjects.GameObject | null)
+      ?.scene?.cameras?.main;
+    this.set1f("uZoom", camera ? camera.zoom : 1);
     this.set2f("uTexel", 1 / this.renderer.width, 1 / this.renderer.height);
   }
 }
@@ -75,29 +77,78 @@ export const HOVER_GLOW_KEY = "HoverGlow";
 
 export type GlowTarget = Phaser.GameObjects.Image | Phaser.GameObjects.Sprite;
 
-/** Register once per game; safe to call repeatedly. */
-function ensureRegistered(scene: Phaser.Scene): boolean {
+/**
+ * Glow pipelines are pooled per game and moved between sprites:
+ * `setPostPipeline` would build (and compile) a fresh pipeline + render
+ * target on every hover, and `removePostPipeline` destroys it again. Only a
+ * handful glow at once (a hover, or a landscaping selection and its discs),
+ * so the pool stays tiny.
+ */
+type Pool = {
+  free: HoverGlowPipeline[];
+  inUse: Map<GlowTarget, { pipeline: HoverGlowPipeline; onDestroy: () => void }>;
+};
+const pools = new WeakMap<Phaser.Game, Pool>();
+
+type PipelineHost = GlowTarget & {
+  postPipelines: Phaser.Renderer.WebGL.Pipelines.PostFXPipeline[];
+  hasPostPipeline: boolean;
+};
+
+function acquire(scene: Phaser.Scene): HoverGlowPipeline | undefined {
   const renderer = scene.game.renderer;
-  if (!(renderer instanceof Phaser.Renderer.WebGL.WebGLRenderer)) return false;
+  if (!(renderer instanceof Phaser.Renderer.WebGL.WebGLRenderer)) return;
+  let pool = pools.get(scene.game);
+  if (!pool) {
+    pool = { free: [], inUse: new Map() };
+    pools.set(scene.game, pool);
+  }
+  const pooled = pool.free.pop();
+  if (pooled) return pooled;
   if (!renderer.pipelines.postPipelineClasses.has(HOVER_GLOW_KEY)) {
     renderer.pipelines.addPostPipeline(HOVER_GLOW_KEY, HoverGlowPipeline);
   }
-  return true;
+  const pipeline = renderer.pipelines.getPostPipeline(HOVER_GLOW_KEY);
+  return pipeline instanceof HoverGlowPipeline ? pipeline : undefined;
+}
+
+function release(game: Phaser.Game, target: GlowTarget) {
+  const pool = pools.get(game);
+  const entry = pool?.inUse.get(target);
+  if (!pool || !entry) return;
+  pool.inUse.delete(target);
+  target.off("destroy", entry.onDestroy);
+  const host = target as PipelineHost;
+  if (host.postPipelines) {
+    const i = host.postPipelines.indexOf(entry.pipeline);
+    if (i >= 0) host.postPipelines.splice(i, 1);
+    host.hasPostPipeline = host.postPipelines.length > 0;
+  }
+  entry.pipeline.gameObject =
+    null as unknown as Phaser.GameObjects.GameObject;
+  pool.free.push(entry.pipeline);
 }
 
 export function applyHoverGlow(scene: Phaser.Scene, target: GlowTarget) {
-  if (!ensureRegistered(scene)) return;
+  if (!target.active) return;
+  if (pools.get(scene.game)?.inUse.has(target)) return;
+  const pipeline = acquire(scene);
+  if (!pipeline) return;
   // Room for the rim to draw just outside the sprite's own quad.
   target.postFX?.setPadding(1);
-  target.setPostPipeline(HOVER_GLOW_KEY);
-  const pipeline = target.getPostPipeline(HOVER_GLOW_KEY);
-  if (pipeline instanceof HoverGlowPipeline) {
-    // Backing store is physical pixels; camera zoom already includes DPR.
-    pipeline.zoom = scene.cameras.main.zoom;
-  }
+  const host = target as PipelineHost;
+  host.postPipelines.push(pipeline);
+  host.hasPostPipeline = true;
+  pipeline.gameObject = target;
+  const game = scene.game;
+  // Hand the pipeline back before the sprite's own destroy tears down its
+  // pipelines (DESTROY is emitted first), which would destroy a pooled one.
+  const onDestroy = () => release(game, target);
+  target.once("destroy", onDestroy);
+  pools.get(game)?.inUse.set(target, { pipeline, onDestroy });
 }
 
 export function clearHoverGlow(target: GlowTarget) {
-  if (!target.active) return;
-  target.removePostPipeline(HOVER_GLOW_KEY);
+  const game = target.scene?.game;
+  if (game) release(game, target);
 }
