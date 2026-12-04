@@ -8,11 +8,18 @@ import { DPR } from "../core/rendering";
 /** [styles.css .yield-text] the React farm's yield face, from the CDN. */
 const YIELD_FONT = "Teeny";
 let yieldFontLoad: Promise<unknown> | undefined;
+/** Set once the load settles: later texts are drawn right the first time. */
+let yieldFontSettled = false;
 const loadYieldFont = () => {
   if (typeof document === "undefined" || !document.fonts?.load) {
     return Promise.resolve();
   }
-  yieldFontLoad ??= document.fonts.load(`12px ${YIELD_FONT}`).catch(() => []);
+  yieldFontLoad ??= document.fonts
+    .load(`12px ${YIELD_FONT}`)
+    .catch(() => [])
+    .finally(() => {
+      yieldFontSettled = true;
+    });
   return yieldFontLoad;
 };
 
@@ -39,9 +46,13 @@ export function yieldText(
     })
     .setLetterSpacing(1)
     .setScale(1 / PIXEL_SCALE);
-  void loadYieldFont().then(() => {
-    if (label.active) label.updateText();
-  });
+  // Re-rasterise once the face arrives, only while it is still loading.
+  const load = loadYieldFont();
+  if (!yieldFontSettled) {
+    void load.then(() => {
+      if (label.active) label.updateText();
+    });
+  }
   return label;
 }
 

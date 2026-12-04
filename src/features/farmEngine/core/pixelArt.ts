@@ -134,3 +134,53 @@ export function outlinedTexture(
   added?.setFilter(NEAREST_FILTER);
   return result;
 }
+
+/**
+ * CSS `grayscale(100%)` [Filter Effects spec luminance weights] baked into a
+ * texture once per source, so expired art draws in the normal batch instead
+ * of through a per-object preFX pass every frame. Undefined when the source
+ * can't be read (the caller falls back to the preFX).
+ */
+export function grayscaleTexture(
+  scene: Phaser.Scene,
+  key: string,
+): string | undefined {
+  const outKey = `${key}#grayscale`;
+  if (scene.textures.exists(outKey)) return outKey;
+  if (!scene.textures.exists(key)) return undefined;
+  const texture = scene.textures.get(key);
+  if (texture.frameTotal > 2) return undefined; // __BASE + one frame
+  const frame = texture.get();
+  const source = texture.getSourceImage() as CanvasImageSource;
+  const canvas = document.createElement("canvas");
+  canvas.width = frame.cutWidth;
+  canvas.height = frame.cutHeight;
+  const context = canvas.getContext("2d", { willReadFrequently: true });
+  if (!context) return undefined;
+  context.drawImage(
+    source,
+    frame.cutX,
+    frame.cutY,
+    frame.cutWidth,
+    frame.cutHeight,
+    0,
+    0,
+    frame.cutWidth,
+    frame.cutHeight,
+  );
+  try {
+    const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
+    const data = pixels.data;
+    for (let i = 0; i < data.length; i += 4) {
+      const luma =
+        0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2];
+      data[i] = data[i + 1] = data[i + 2] = luma;
+    }
+    context.putImageData(pixels, 0, 0);
+  } catch {
+    // A tainted (cross-origin) source can't be read back.
+    return undefined;
+  }
+  scene.textures.addCanvas(outKey, canvas);
+  return outKey;
+}

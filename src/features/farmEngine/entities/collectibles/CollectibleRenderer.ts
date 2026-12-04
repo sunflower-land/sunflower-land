@@ -48,7 +48,7 @@ import {
 import { makeClickable } from "../../core/clickable";
 import { isSoundPlaying, playSound } from "../../core/sounds";
 import type { SftPopoverRequest } from "../../bridge/GameBridge";
-import { fitWidth, nativeScale } from "../../core/pixelArt";
+import { fitWidth, grayscaleTexture, nativeScale } from "../../core/pixelArt";
 import {
   gridRectToWorld,
   WORLD_TILE,
@@ -1189,7 +1189,11 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
       objects.art = this.scene.add.image(0, 0, texture);
     }
     const image = objects.art;
-    image.setTexture(texture);
+    // DOM: filter grayscale(100%) on the expired art, baked once.
+    const grayKey = hasExpired
+      ? grayscaleTexture(this.scene, texture)
+      : undefined;
+    image.setTexture(grayKey ?? texture);
     image.setDepth(depth);
     image.setOrigin(0, 1);
     nativeScale(image, cfg.width);
@@ -1206,9 +1210,9 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
     );
     image.setAlpha(1);
 
-    // DOM: filter grayscale(100%) on the expired art.
+    // The preFX only when the texture couldn't be baked.
     if (hasExpired && !objects.grayscaled) {
-      cssGrayscale(image);
+      if (!grayKey) cssGrayscale(image);
       objects.grayscaled = true;
       // the countdown bar flips buff -> error at the same moment
       objects.bar?.destroy();
