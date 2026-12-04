@@ -4,7 +4,7 @@ import { CROPS } from "features/game/types/crops";
 import Decimal from "decimal.js-light";
 import { PATCH_FRUIT } from "features/game/types/fruits";
 
-describe("boosts", () => {
+describe("pricing", () => {
   it("applies crop shortage price", () => {
     expect(
       getSellPrice({

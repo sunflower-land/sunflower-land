@@ -1,35 +1,9 @@
-import type { BoostName, GameState, Inventory } from "features/game/types/game";
+import type { BoostName, GameState } from "features/game/types/game";
 import { CROPS } from "features/game/types/crops";
-import {
-  getAscensionLevel,
-  meetsLevelRequirement,
-} from "features/game/lib/level";
 import { SKILL_RANKS, getSkillLevel } from "features/game/types/bumpkinSkills";
 import type { SellableItem } from "features/game/events/landExpansion/sellCrop";
 
 const crops = CROPS;
-
-export function isCropShortage({ game }: { game: GameState }) {
-  const ascension = getAscensionLevel({
-    experience: game.bumpkin.experience ?? 0,
-    ascensionLevel: game.island.ascensionLevel ?? 0,
-  });
-
-  if (meetsLevelRequirement(ascension, { ascension: 0, level: 3 })) {
-    return false;
-  }
-
-  if (game.inventory["Basic Land"]?.gte(5)) {
-    return false;
-  }
-
-  // Crop Shortage Expired
-  if (game.createdAt + 2 * 60 * 60 * 1000 < Date.now()) {
-    return false;
-  }
-
-  return true;
-}
 
 export const CROP_SHORTAGE_HOURS = 2;
 
@@ -89,16 +63,4 @@ export const getSellPrice = ({
   }
 
   return { price: price * multiplier, boostsUsed: boostUsed };
-};
-
-/**
- * To be used as boolean flag
- * Update if more upcoming boosts
- */
-export const hasSellBoost = (inventory: Inventory) => {
-  if (inventory["Green Thumb"]?.greaterThanOrEqualTo(1)) {
-    return true;
-  }
-
-  return false;
 };
