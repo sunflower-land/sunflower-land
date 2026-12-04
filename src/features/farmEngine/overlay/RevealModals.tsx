@@ -1,4 +1,4 @@
-import React, { useContext, useState } from "react";
+import React, { useContext, useEffect, useState } from "react";
 import { useSelector } from "@xstate/react";
 
 import genieLamp from "assets/sfts/genie_lamp.png";
@@ -137,6 +137,18 @@ const GenieLampHost: React.FC<{ id: string; onClose: () => void }> = ({
   );
 };
 
+/**
+ * The renderer dispatches REVEAL before opening these hosts. A REVEAL the
+ * machine does not take (it arrived mid-autosave, say) leaves the DOM farm
+ * as it was, with nothing on screen; close the host so the input gate does
+ * not stay shut over an empty modal.
+ */
+const useCloseIfRevealDropped = (inReveal: boolean, onClose: () => void) => {
+  useEffect(() => {
+    if (!inReveal) onClose();
+  }, [inReveal, onClose]);
+};
+
 /** [ManekiNeko.tsx] REVEAL already dispatched by the renderer. */
 const ManekiNekoRevealHost: React.FC<{ onClose: () => void }> = ({
   onClose,
@@ -144,6 +156,7 @@ const ManekiNekoRevealHost: React.FC<{ onClose: () => void }> = ({
   const { gameService } = useContext(Context);
   const revealing = useSelector(gameService, _revealing);
   const revealed = useSelector(gameService, _revealed);
+  useCloseIfRevealDropped(revealing || revealed, onClose);
 
   if (revealing) {
     return (
@@ -173,6 +186,7 @@ const FestiveTreeRevealHost: React.FC<{ onClose: () => void }> = ({
   const { gameService } = useContext(Context);
   const revealing = useSelector(gameService, _revealing);
   const revealed = useSelector(gameService, _revealed);
+  useCloseIfRevealDropped(revealing || revealed, onClose);
 
   if (revealing) {
     return (
