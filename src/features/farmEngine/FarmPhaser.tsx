@@ -245,14 +245,15 @@ const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
     deafGates.current.route = hasNestedRoute;
     applyInputGate();
     // The route is opaque and full-bleed, so the engine has nothing to show:
-    // pause it until the route goes. Only once the surface has revealed — a
-    // deep link boots the farm underneath, and the reveal needs frames.
+    // pause it until the route goes. Only once the reveal's dissolve has
+    // finished: a deep link boots the farm underneath, and pausing mid-fade
+    // would leave the canvas veiled until the route closes.
     // Growth stages and bars read the wall clock and catch up on resume.
     const game = gameRef.current;
     const scene = sceneRef.current;
     if (!game || !scene || !hasNestedRoute) return;
     let covered = true;
-    void scene.revealed.then(() => {
+    void scene.settled.then(() => {
       if (covered) setEnginePaused(game, "route", true);
     });
     return () => {
