@@ -1,4 +1,5 @@
 import React, {
+  useCallback,
   useContext,
   useEffect,
   useMemo,
@@ -225,6 +226,9 @@ const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
     // per surface (keyed below), so this runs once per mount.
   }, [bridge, surface]);
 
+  // Gestures that start on overlay DOM drive this surface's camera.
+  const getCamera = useCallback(() => sceneRef.current?.farmCamera, []);
+
   // While an in-world modal is open — or a nested route like the marketplace
   // has taken the screen — the world must go deaf: Phaser also listens at
   // window level, so a tap on the UI would otherwise land in the scene too
@@ -283,7 +287,7 @@ const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
     // while HudContainer's z-10 body portal (and every modal) stays above it.
     <div className="fixed inset-0">
       <div ref={containerRef} className="absolute inset-0" />
-      <FarmOverlay registry={bridge.anchors}>
+      <FarmOverlay registry={bridge.anchors} getCamera={getCamera}>
         {surface !== "farm" && (
           <InteriorUI bridge={bridge} location={surface} />
         )}

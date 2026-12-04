@@ -343,35 +343,9 @@ export class FarmCameraController {
       deltaX: number,
       deltaY: number,
     ) => {
-      // macOS delivers a trackpad pinch as wheel + ctrlKey; a plain wheel is
-      // the two-finger scroll, which the DOM farm treats as scrolling — pan.
-      // [usePinch] only ctrl+wheel is a pinch; Cmd+wheel scrolls like any
-      // wheel in the DOM farm.
       const native = pointer.event as WheelEvent | undefined;
-      if (native?.ctrlKey) {
-        native.preventDefault?.();
-        // Ease toward the target and keep the point under the cursor fixed:
-        // a mouse wheel arrives in coarse notches, and one notch applied
-        // directly jumped most of the zoom range about the screen centre.
-        this.zoomTarget = Phaser.Math.Clamp(
-          (this.zoomTarget ?? this.userZoom) *
-            Math.exp(-deltaY * PINCH_ZOOM_SENSITIVITY),
-          MIN_USER_ZOOM,
-          MAX_USER_ZOOM,
-        );
-        this.pinZoom(pointer.x, pointer.y);
-        this.stopGlide();
-        this.onUserGesture?.();
-        return;
-      }
-      if (this.panSuspended) return;
-      this.stopGlide();
-      this.onUserGesture?.();
-      const camera = this.scene.cameras.main;
-      // Wheel deltas are CSS px; camera maths are buffer px (CSS * DPR).
-      camera.scrollX += (deltaX * DPR) / camera.zoom;
-      camera.scrollY += (deltaY * DPR) / camera.zoom;
-      this.anchorsDirty = true;
+      if (native?.ctrlKey) native.preventDefault?.();
+      this.applyWheel(deltaX, deltaY, !!native?.ctrlKey, pointer.x, pointer.y);
     };
 
     input.on(Phaser.Input.Events.POINTER_DOWN, onPointerDown);
@@ -430,6 +404,76 @@ export class FarmCameraController {
     };
 
     this.anchors.reprojectAll();
+  }
+
+  /**
+   * A wheel step. macOS delivers a trackpad pinch as wheel + ctrlKey; a plain
+   * wheel is the two-finger scroll, which the DOM farm treats as scrolling —
+   * pan. [usePinch] only ctrl+wheel is a pinch; Cmd+wheel scrolls like any
+   * wheel. `x`/`y` are the cursor in buffer px.
+   */
+  private applyWheel(
+    deltaX: number,
+    deltaY: number,
+    ctrlKey: boolean,
+    x: number,
+    y: number,
+  ) {
+    if (ctrlKey) {
+      // Ease toward the target and keep the point under the cursor fixed:
+      // a mouse wheel arrives in coarse notches, and one notch applied
+      // directly jumped most of the zoom range about the screen centre.
+      this.zoomTarget = Phaser.Math.Clamp(
+        (this.zoomTarget ?? this.userZoom) *
+          Math.exp(-deltaY * PINCH_ZOOM_SENSITIVITY),
+        MIN_USER_ZOOM,
+        MAX_USER_ZOOM,
+      );
+      this.pinZoom(x, y);
+      this.stopGlide();
+      this.onUserGesture?.();
+      return;
+    }
+    if (this.panSuspended) return;
+    this.stopGlide();
+    this.onUserGesture?.();
+    const camera = this.scene.cameras.main;
+    // Wheel deltas are CSS px; camera maths are buffer px (CSS * DPR).
+    camera.scrollX += (deltaX * DPR) / camera.zoom;
+    camera.scrollY += (deltaY * DPR) / camera.zoom;
+    this.anchorsDirty = true;
+  }
+
+  /**
+   * Gestures that start on overlay DOM (stairs, discs, popovers) instead of
+   * the canvas [Interior.tsx ScrollContainer: drag-scroll covers every
+   * child]. Positions are CSS px relative to the canvas.
+   */
+  domWheel(event: WheelEvent, cssX: number, cssY: number) {
+    if (event.ctrlKey) event.preventDefault();
+    this.applyWheel(
+      event.deltaX,
+      event.deltaY,
+      event.ctrlKey,
+      cssX * DPR,
+      cssY * DPR,
+    );
+  }
+
+  /** Drag-pan by a CSS-px pointer delta. */
+  domPan(dxCss: number, dyCss: number) {
+    if (this.panSuspended) return;
+    this.stopGlide();
+    this.onUserGesture?.();
+    const camera = this.scene.cameras.main;
+    camera.scrollX -= (dxCss * DPR) / camera.zoom;
+    camera.scrollY -= (dyCss * DPR) / camera.zoom;
+    this.anchorsDirty = true;
+  }
+
+  /** A two-finger pinch: zoom relative to the zoom when it began. */
+  domPinch(startZoom: number, ratio: number) {
+    this.setUserZoom(startZoom * ratio);
   }
 
   /** Re-clamp the viewport when land expands (bounds grow with the board). */
