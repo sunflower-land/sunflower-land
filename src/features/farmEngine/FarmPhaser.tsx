@@ -22,6 +22,7 @@ import { createGameBridge, type GameBridge } from "./bridge/GameBridge";
 import {
   acquireEngine,
   devHooksEnabled,
+  isEngineWarm,
   nextSceneKey,
   releaseEngine,
   setEnginePaused,
@@ -172,7 +173,9 @@ const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
   const [mounted, setMounted] = useState<{
     scene: FarmScene | undefined;
     warm: boolean;
-  }>({ scene: undefined, warm: false });
+    // A hop knows it is warm before the engine is acquired: the cold cover
+    // must not paint for the first frame of a warm hop.
+  }>(() => ({ scene: undefined, warm: isEngineWarm() }));
 
   // Leaving for another surface dissolves this one out first. Every route
   // change the engine or its overlay starts goes through bridge.navigateTo.

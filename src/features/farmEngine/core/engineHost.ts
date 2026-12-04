@@ -327,6 +327,13 @@ export function acquireEngine(parent: HTMLElement): {
   return { game, warm: host.scenesStarted > 0 };
 }
 
+/**
+ * Whether acquiring now would hand back a warm engine (one that has already
+ * run a scene) — known before the mount's effect runs, so its first render
+ * picks the right cover.
+ */
+export const isEngineWarm = (): boolean => !!host && host.scenesStarted > 0;
+
 /** Pause or resume the engine for `reason`, independent of other reasons. */
 export function setEnginePaused(
   game: Phaser.Game,
