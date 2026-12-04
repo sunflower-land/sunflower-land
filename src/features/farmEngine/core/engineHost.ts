@@ -165,7 +165,13 @@ function keepCustomCursor(game: Phaser.Game) {
     setDefaultCursor(cursor === "default" || covered(cursor) ? "" : cursor);
 }
 
-function destroyHost() {
+/**
+ * Destroy the shared game. `now` tears it down synchronously, for a caller
+ * about to create another Phaser game: Phaser's own destroy only runs on the
+ * loop's next step, so the two contexts would otherwise overlap (forever, if
+ * frames are suspended).
+ */
+function destroyHost(now = false) {
   if (!host) return;
   const { game, onResize, releaseTimer } = host;
   host = undefined;
@@ -177,15 +183,22 @@ function destroyHost() {
   delete hooks.__farmScene;
   // Phaser deletes its GL objects but never loses the context, so the
   // context and its drawing buffer live until the detached canvas is
-  // collected. Lose it once Phaser's own teardown (on the next step) is done.
+  // collected. Lose it once Phaser's own teardown is done.
   const gl = (game.renderer as { gl?: WebGLRenderingContext } | null)?.gl;
   const loseContext = gl?.getExtension("WEBGL_lose_context");
+  game.destroy(true);
+  if (now) {
+    // runDestroy is what Phaser's step calls for a pending destroy; it also
+    // stops the loop, so no later step runs it again.
+    (game as Phaser.Game & { runDestroy(): void }).runDestroy();
+    loseContext?.loseContext();
+    return;
+  }
   if (loseContext) {
     game.events.once(Phaser.Core.Events.DESTROY, () =>
       setTimeout(() => loseContext.loseContext(), 0),
     );
   }
-  game.destroy(true);
 }
 
 /**
@@ -224,7 +237,7 @@ export function acquireEngine(parent: HTMLElement): {
 export function releaseEngine(game: Phaser.Game) {
   if (!host || host.game !== game) return;
   if (host.releaseTimer !== undefined) clearTimeout(host.releaseTimer);
-  host.releaseTimer = setTimeout(destroyHost, RELEASE_GRACE_MS);
+  host.releaseTimer = setTimeout(() => destroyHost(), RELEASE_GRACE_MS);
 }
 
 /**
@@ -233,7 +246,7 @@ export function releaseEngine(game: Phaser.Game) {
  * holds the engine.
  */
 export function releaseFarmEngineNow() {
-  if (host?.releaseTimer !== undefined) destroyHost();
+  if (host?.releaseTimer !== undefined) destroyHost(true);
 }
 
 /** A scene key unique to this mount: removal is deferred, so keys can't repeat. */
