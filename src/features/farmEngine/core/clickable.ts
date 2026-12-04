@@ -36,13 +36,18 @@ type ClickableOptions = {
    * enableOnVisitClick] — everything else is click-dead on a visit.
    */
   visitClickable?: boolean;
+  /**
+   * Skip the generic one-pixel press sink, for art that draws its own
+   * pressed state (a round button swapping to its pressed frame).
+   */
+  ownPressArt?: boolean;
 };
 
 export function makeClickable(
   scene: Phaser.Scene,
   obj: ClickableObject,
   onClick: () => void,
-  { onHoverChange, visitClickable, glow }: ClickableOptions = {},
+  { onHoverChange, visitClickable, glow, ownPressArt }: ClickableOptions = {},
 ) {
   // Containers must have set their own hit area before this.
   if (!obj.input) {
@@ -94,7 +99,7 @@ export function makeClickable(
     if (flags.landscapingActive) return;
     if (flags.visitingActive && !visitClickable) return;
     if (flags.bridge && !flags.bridge.ui.get().showAnimations) return;
-    const art = glow?.();
+    const art = ownPressArt ? undefined : glow?.();
     if (art) releasePress = press(art);
   });
 
