@@ -402,16 +402,26 @@ export abstract class ResourceNodeRenderer<
     objects.bar?.destroy();
     objects.bar = undefined;
     // Restore the untouched look.
+    this.renderOne(id);
+  }
+
+  /**
+   * Redraw one node from its last synced data, synchronously — a strike only
+   * changes the tapped node's touch count [Tree.tsx / Crimstone.tsx keep it
+   * in local state], so it needn't re-sync (and re-await) every node.
+   */
+  protected renderOne(id: string) {
+    const objects = this.nodes.get(id);
     const node = this.prevNodes[id];
-    if (node) {
-      const slice = this.bridge.select((state) => this.selector(state));
-      this.renderNode(id, node, objects, {
-        box: this.boxFor(node),
-        depth: DEPTHS.ENTITY_BASE + this.boxFor(node).y,
-        biome: getCurrentBiome(slice.island),
-        season: slice.season,
-      });
-    }
+    if (!objects || !node) return;
+    const slice = this.bridge.select((state) => this.selector(state));
+    const box = this.boxFor(node);
+    this.renderNode(id, node, objects, {
+      box,
+      depth: DEPTHS.ENTITY_BASE + box.y,
+      biome: getCurrentBiome(slice.island),
+      season: slice.season,
+    });
   }
 
   /** DOM health bar: centred, 2 source px above the box floor overhang. */

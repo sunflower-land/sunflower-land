@@ -252,7 +252,8 @@ export class MineralRenderer extends ResourceNodeRenderer<MineralNode> {
     }
 
     const fire = this.bumpTouch(id);
-    void this.sync(this.bridge.select((state) => this.selector(state)));
+    // Only the struck node changes: redraw it alone.
+    this.renderOne(id);
     if (!fire) return;
     this.mine(id);
   }

@@ -131,7 +131,8 @@ export class AscensionCrystalRenderer extends ResourceNodeRenderer<CrystalNode> 
     this.impact(id, "crystal");
 
     const fire = this.bumpTouch(id);
-    void this.sync(this.bridge.select((state) => this.selector(state)));
+    // Only the struck node changes: redraw it alone.
+    this.renderOne(id);
     if (!fire) return;
 
     // Before the dispatch: mining deletes the node, and with it its box.

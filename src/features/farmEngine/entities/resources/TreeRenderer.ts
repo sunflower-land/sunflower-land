@@ -232,28 +232,32 @@ export class TreeRenderer extends ResourceNodeRenderer<TreeNode> {
 
     const x = ctx.box.x + ctx.box.width + 4 - 18;
     const y = ctx.box.y - 4;
+    // Centre-origin, so the pulse scales about the middle like CSS.
+    const place = (icon: Phaser.GameObjects.Image) =>
+      icon
+        .setPosition(x + icon.width / 2, y + icon.height / 2)
+        .setDepth(ctx.depth + 2);
     if (existing) {
-      existing.setPosition(x, y).setDepth(ctx.depth + 2);
+      place(existing);
       return;
     }
 
-    const icon = this.scene.add
-      .image(x, y, texture)
-      .setOrigin(0, 0)
-      .setDepth(ctx.depth + 2);
+    const icon = this.scene.add.image(0, 0, texture).setOrigin(0.5, 0.5);
     nativeScale(icon, 18);
-    if (this.bridge.ui.get().showAnimations) {
-      this.scene.tweens.add({
-        targets: icon,
-        scale: icon.scale * 1.15,
-        duration: 500,
-        yoyo: true,
-        repeat: -1,
-      });
-      icon.once(Phaser.GameObjects.Events.DESTROY, () =>
-        this.scene.tweens.killTweensOf(icon),
-      );
-    }
+    place(icon);
+    // [RecoveredTree.tsx] animate-pulsate: scale 1 -> 1.1 -> 1 over 1s,
+    // ease-in-out, whatever the animations setting.
+    this.scene.tweens.add({
+      targets: icon,
+      scale: 1.1,
+      duration: 500,
+      ease: "Sine.easeInOut",
+      yoyo: true,
+      repeat: -1,
+    });
+    icon.once(Phaser.GameObjects.Events.DESTROY, () =>
+      this.scene.tweens.killTweensOf(icon),
+    );
     objects.extras.set(HELPER_KEY, icon);
   }
 
@@ -364,7 +368,8 @@ export class TreeRenderer extends ResourceNodeRenderer<TreeNode> {
     const fire = instaChop || this.bumpTouch(id);
 
     // Re-render to show the shake sheet + health bar.
-    void this.sync(this.bridge.select((state) => this.selector(state)));
+    // Only the struck node changes: redraw it alone.
+    this.renderOne(id);
 
     if (!fire) return;
 
@@ -389,10 +394,12 @@ export class TreeRenderer extends ResourceNodeRenderer<TreeNode> {
         collectedItem: "Wood",
         onResult: (success) => {
           this.bridge.chestReward.set(null);
+          // [Tree.tsx onCollectChest] the touch count resets only with the
+          // chop: behind the captcha (and after a failed one) the tree keeps
+          // its third-hit shake and empty health bar.
           if (success) this.chop(id);
         },
       });
-      this.resetTouch(id);
       return;
     }
 
