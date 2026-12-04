@@ -5,7 +5,7 @@ import { queueImage, runLoader } from "../core/assets";
 import { gridToWorld, WORLD_TILE } from "../core/coordinates";
 import { DEPTHS } from "../core/depths";
 import { EntityRenderer } from "../entities/EntityRenderer";
-import { getDirtTiles, type DirtSlice } from "./dirtTiles";
+import { getDirtTiles, sameDirtInputs, type DirtSlice } from "./dirtTiles";
 
 /**
  * Dirt/path autotiling under crop plots and Dirt Path collectibles. The
@@ -33,10 +33,7 @@ export class DirtLayer extends EntityRenderer<DirtSlice> {
     };
   }
 
-  equals = (a: DirtSlice, b: DirtSlice) =>
-    a.crops === b.crops &&
-    a.collectibles === b.collectibles &&
-    a.biome === b.biome;
+  equals = sameDirtInputs;
 
   async sync(slice: DirtSlice) {
     const token = this.beginSync();
