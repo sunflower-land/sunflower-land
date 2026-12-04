@@ -84,6 +84,13 @@ const BACKYARD_CAPACITY: Record<IslandType, number> = {
 export const NPC_FIGURE = { above: 0, below: 8 } as const;
 
 /**
+ * The same for a PLACED bumpkin or farm hand, drawn 0.62 x 16 px higher
+ * [NPCSprite manuallyPlaced]: its hat rises ~6px above the box and its feet
+ * end inside it. Landscaping hit-tests placed NPCs with this too.
+ */
+export const PLACED_NPC_FIGURE = { above: 6, below: 0 } as const;
+
+/**
  * [HomeBumpkins.tsx] an unplaced bumpkin or farm hand standing in front of
  * the house. In landscaping a tap on it starts placing it; the landscaping
  * controller reads this off the zone under the pointer.
@@ -152,7 +159,7 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
       return;
     }
     // The zone sits at the bumpkin's world position, NPC_FIGURE.above higher.
-    const tileY = entry.zone.y + NPC_FIGURE.above - BUMPKIN_Y_NUDGE;
+    const tileY = entry.zone.y + PLACED_NPC_FIGURE.above - BUMPKIN_Y_NUDGE;
     const y = tileY - 24 / PIXEL_SCALE - 8;
     this.heart ??= this.scene.add
       .image(0, 0, SUNNYSIDE.icons.heart)
@@ -217,6 +224,8 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
         onClick: () => void;
         /** [HomeBumpkins.tsx] what a landscaping tap starts placing. */
         landscapingSelect?: HomeRowSelect;
+        /** [NPC.tsx isManuallyPlaced] placed on the farm by the player. */
+        manuallyPlaced?: boolean;
       }
     >();
 
@@ -236,6 +245,7 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
         flipped: !!bumpkin.flipped,
         helper: slice.showBumpkinHelper,
         onClick: () => this.onBumpkinClick(),
+        manuallyPlaced: true,
       });
     }
     for (const [id, hand] of Object.entries(slice.farmHands.bumpkins ?? {})) {
@@ -245,6 +255,7 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
         world: gridToWorld(hand.coordinates),
         flipped: !!hand.flipped,
         onClick: () => this.bridge.farmModal.open("farmHandEquip", { id }),
+        manuallyPlaced: true,
       });
     }
 
@@ -313,7 +324,7 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
 
     for (const [key, config] of wanted) {
       const world = config.world;
-      const signature = `${JSON.stringify(config.parts)}|${world.x},${world.y}|${config.flipped}|${!!config.helper}|${JSON.stringify(config.landscapingSelect)}`;
+      const signature = `${JSON.stringify(config.parts)}|${world.x},${world.y}|${config.flipped}|${!!config.helper}|${JSON.stringify(config.landscapingSelect)}|${!!config.manuallyPlaced}`;
       const existing = this.entries.get(key);
       if (existing) {
         if (existing.signature === signature) continue;
@@ -329,15 +340,17 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
         y: world.y,
         flipX: config.flipped,
         depth: DEPTHS.ENTITY_BASE + world.y,
+        manuallyPlaced: config.manuallyPlaced,
       });
       void sprite.create();
       // 16-wide box around the drawn figure (see NPC_FIGURE).
+      const figure = config.manuallyPlaced ? PLACED_NPC_FIGURE : NPC_FIGURE;
       const zone = this.scene.add
         .zone(
           world.x,
-          world.y - NPC_FIGURE.above,
+          world.y - figure.above,
           WORLD_TILE,
-          NPC_FIGURE.above + WORLD_TILE + NPC_FIGURE.below,
+          figure.above + WORLD_TILE + figure.below,
         )
         .setOrigin(0, 0)
         .setDepth(DEPTHS.ENTITY_BASE + world.y);
@@ -353,10 +366,14 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
       if (config.helper) {
         queueImage(this.scene, SUNNYSIDE.icons.click_icon);
         if (this.scene.textures.exists(SUNNYSIDE.icons.click_icon)) {
+          // [PlacedBumpkin.tsx] PlayerNPC sits in a `top: -24px` wrapper.
+          const helperTop = config.manuallyPlaced
+            ? world.y - BUMPKIN_Y_NUDGE - 24 / PIXEL_SCALE
+            : world.y;
           const helper = this.scene.add
             .image(
               world.x + 16 + 8 - 18,
-              world.y + 20,
+              helperTop + 20,
               SUNNYSIDE.icons.click_icon,
             )
             .setOrigin(0, 0)

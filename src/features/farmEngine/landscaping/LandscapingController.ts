@@ -33,7 +33,7 @@ import { nativeScale } from "../core/pixelArt";
 import { artTexture, queueArt } from "../core/animated";
 import { readonlyResourceArt } from "./readonlyResourceArt";
 import { collectiblesAt } from "../entities/collectibles/CollectibleRenderer";
-import { NPC_FIGURE } from "../entities/characters/PlayerRenderer";
+import { PLACED_NPC_FIGURE } from "../entities/characters/PlayerRenderer";
 import { SelectionControls } from "./SelectionControls";
 import type { PlaceableLocation } from "features/game/types/collectibles";
 import { isPlacementSurface } from "../core/surface";
@@ -1039,11 +1039,11 @@ export class LandscapingController {
     const game = this.bridge.select((state) => state.context.state);
     const candidates = this.placements(game).filter((placement) => {
       const box = gridRectToWorld(placement.coordinates, placement.dims);
-      // Bumpkins' feet overflow their tile [NPC_FIGURE], so the hit box
-      // reaches below it to cover the figure they visibly stand on.
+      // Placed bumpkins' hats rise above their tile [PLACED_NPC_FIGURE], so
+      // the hit box reaches up to cover the figure as drawn.
       const npc = placement.name === "Bumpkin" || placement.name === "FarmHand";
-      const above = npc ? NPC_FIGURE.above : 0;
-      const below = npc ? NPC_FIGURE.below : 0;
+      const above = npc ? PLACED_NPC_FIGURE.above : 0;
+      const below = npc ? PLACED_NPC_FIGURE.below : 0;
       return (
         worldX >= box.x &&
         worldX < box.x + box.width &&

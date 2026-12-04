@@ -51,6 +51,13 @@ const SHADOW_DROP = 6;
  */
 const NPC_Y_OFFSET = 8;
 
+/**
+ * [NPC.tsx NPCPlaceable `isManuallyPlaced`] a player-placed bumpkin or farm
+ * hand draws its body at top -0.31 of the 16px box instead of +0.31, and its
+ * auras at -2 / -4.8 instead of +2 / +4.8: 0.62 x 16 source px higher.
+ */
+const MANUALLY_PLACED_LIFT = 0.62 * NPC_BOX;
+
 type NPCSpriteOptions = {
   parts: BumpkinParts;
   /** DOM NPC box top-left, world units (container-relative when `container` is set). */
@@ -67,6 +74,8 @@ type NPCSpriteOptions = {
    * would bury the shadow underneath it.
    */
   shadowAboveScenery?: boolean;
+  /** [NPC.tsx isManuallyPlaced] a placed bumpkin / farm hand (see above). */
+  manuallyPlaced?: boolean;
 };
 
 /** Fade for an NPC whose sheet loaded after the scene was already showing. */
@@ -165,8 +174,9 @@ export class NPCSprite {
     // BumpkinContainer. Width matches the DOM's 12 source px (the asset is
     // 15 native), and it sits a few px below the boot row so the ellipse
     // reads as ground contact rather than hugging the ankles.
+    const lift = this.options.manuallyPlaced ? MANUALLY_PLACED_LIFT : 0;
     this.shadow = this.scene.add
-      .image(x + NPC_BOX / 2, y + NPC_BOX + SHADOW_DROP, shadowSrc)
+      .image(x + NPC_BOX / 2, y + NPC_BOX + SHADOW_DROP - lift, shadowSrc)
       .setDepth(
         // A boat NPC stands on art drawn at its own depth; nudge forward so
         // the shadow lands on the hull instead of behind it.
@@ -176,7 +186,8 @@ export class NPCSprite {
     container?.add(this.shadow);
 
     // Aura back layer (behind the bumpkin) [NPC.tsx: 20px wide, left -2,
-    // manually-placed tops -2 (back) / -4.8 (front)].
+    // tops 2 (back) / 4.8 (front), negated when manually placed].
+    const auraSign = this.options.manuallyPlaced ? -1 : 1;
     const addAura = (
       sheetUrl: string | undefined,
       top: number,
@@ -204,17 +215,17 @@ export class NPCSprite {
       container?.add(aura);
       return aura;
     };
-    this.auraBack = addAura(auraBackUrl, -2, depth - 0.25);
+    this.auraBack = addAura(auraBackUrl, 2 * auraSign, depth - 0.25);
 
     this.sprite = this.scene.add
-      .sprite(x + NPC_BOX / 2, y + NPC_BOX / 2 + NPC_Y_OFFSET, url)
+      .sprite(x + NPC_BOX / 2, y + NPC_BOX / 2 + NPC_Y_OFFSET - lift, url)
       .setOrigin(0.5, 0.5)
       .setDepth(depth)
       .setFlipX(!!flipX);
     this.sprite.play(animKey);
     container?.add(this.sprite);
 
-    this.auraFront = addAura(auraFrontUrl, -4.8, depth + 0.25);
+    this.auraFront = addAura(auraFrontUrl, 4.8 * auraSign, depth + 0.25);
 
     if (onClick) {
       makeClickable(this.scene, this.sprite, onClick, {

@@ -122,6 +122,18 @@ export class ProgressBarSprite {
   private width = LEGACY_WIDTH;
   private style: BarStyle = currentStyle();
   private parts: Parts;
+  /**
+   * [ProgressBar.tsx] the classic bar is drawn twice: a solid copy at the
+   * owner's own depth (so things standing in front cover it), and the copy
+   * in the bar band above everything at opacity 50 (frame) / 80 (inside).
+   * Together a crop in front reads as see-through over the bar.
+   */
+  private under?: {
+    container: Phaser.GameObjects.Container;
+    background: Phaser.GameObjects.Rectangle;
+    fill: Phaser.GameObjects.Rectangle;
+  };
+  private readonly ownerDepth: number;
   private unsubscribe: () => void;
   private destroyed = false;
 
@@ -130,6 +142,7 @@ export class ProgressBarSprite {
     this.scene = scene;
     this.formatLength = formatLength;
     this.colors = PROGRESS_COLORS[type];
+    this.ownerDepth = depth;
     this.container = scene.add.container(x, y).setDepth(barDepth(depth));
     this.parts = this.build();
     this.layout();
@@ -180,6 +193,8 @@ export class ProgressBarSprite {
   private restyle() {
     if (this.destroyed) return;
     this.container.removeAll(true);
+    this.under?.container.destroy();
+    this.under = undefined;
     this.style = currentStyle();
     this.width = Math.max(LEGACY_WIDTH, this.style.minWidth);
     this.parts = this.build();
@@ -289,6 +304,30 @@ export class ProgressBarSprite {
       const fill = rect(colors.color);
       const label = this.makeLabel();
       this.container.add([frame, background, fill, label]);
+      // [ProgressBar.tsx] the z-30 copies: frame opacity-50, inside 80.
+      frame.setAlpha(0.5);
+      background.setAlpha(0.8);
+      fill.setAlpha(0.8);
+      // ...over a solid copy at the owner's depth.
+      const underFrame = scene.add
+        .image(0, 0, SUNNYSIDE.ui.emptyBar)
+        .setOrigin(0, 0);
+      underFrame.setScale(LEGACY_WIDTH / underFrame.width);
+      const underBackground = rect(colors.backgroundColor);
+      const underFill = rect(colors.color);
+      const underContainer = scene.add
+        .container(this.container.x, this.container.y, [
+          underFrame,
+          underBackground,
+          underFill,
+        ])
+        .setDepth(this.ownerDepth)
+        .setVisible(this.container.visible);
+      this.under = {
+        container: underContainer,
+        background: underBackground,
+        fill: underFill,
+      };
       return { frame, background, fill, label };
     }
 
@@ -340,6 +379,9 @@ export class ProgressBarSprite {
       parts.background.setPosition(2, 2).setSize(11, 2);
       parts.fill.setPosition(2, 2).setSize(fillWidth, 2);
       parts.fill.setVisible(fillWidth > 0);
+      this.under?.background.setPosition(2, 2).setSize(11, 2);
+      this.under?.fill.setPosition(2, 2).setSize(fillWidth, 2);
+      this.under?.fill.setVisible(fillWidth > 0);
       parts.label.setPosition(centreX, 1 + font.yNudge);
       return;
     }
@@ -428,15 +470,18 @@ export class ProgressBarSprite {
 
   setVisible(visible: boolean) {
     this.container.setVisible(visible);
+    this.under?.container.setVisible(visible);
   }
 
   setPosition(x: number, y: number) {
     this.container.setPosition(x, y);
+    this.under?.container.setPosition(x, y);
   }
 
   destroy() {
     this.destroyed = true;
     this.unsubscribe();
     this.container.destroy();
+    this.under?.container.destroy();
   }
 }
