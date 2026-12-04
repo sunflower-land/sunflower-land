@@ -55,6 +55,15 @@ export class AirdropRenderer extends EntityRenderer<Slice> {
       const depth = DEPTHS.ENTITY_BASE + world.y;
 
       let entry = this.entries.get(airdrop.id);
+      // Built under the other animations setting: rebuild it.
+      if (
+        entry &&
+        entry.tweens.length > 0 !== this.bridge.ui.get().showAnimations
+      ) {
+        this.destroyEntry(entry);
+        this.entries.delete(airdrop.id);
+        entry = undefined;
+      }
       if (!entry) {
         const chest = this.scene.add
           .image(
