@@ -106,28 +106,6 @@ export function overlaps(
 }
 
 /**
- * True when a world-space rectangle touches the camera's current view. For
- * objects the cull doesn't cover, such as a progress bar's container that
- * wants to skip work while off screen.
- */
-export function isWorldRectInView(
-  camera: Phaser.Cameras.Scene2D.Camera,
-  x: number,
-  y: number,
-  width: number,
-  height: number,
-  margin = CULL_MARGIN_PX,
-) {
-  const view = camera.worldView;
-  return (
-    x + width >= view.x - margin &&
-    x <= view.right + margin &&
-    y + height >= view.y - margin &&
-    y <= view.bottom + margin
-  );
-}
-
-/**
  * The camera's view for the frame about to render, as Phaser's
  * Camera.preRender will set `worldView`. The cull runs before that (on the
  * scene's PRE_RENDER), when `worldView` still holds last frame's view, which
