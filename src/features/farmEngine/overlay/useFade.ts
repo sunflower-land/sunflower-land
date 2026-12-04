@@ -17,12 +17,12 @@ export function useLingering<T>(value: T | undefined): {
   active: boolean;
 } {
   const [last, setLast] = useState<T | undefined>(value);
+  // Remember the latest hovered value while rendering (React's "adjust state
+  // on a prop change" pattern), and forget it one fade after the hover ends.
+  if (value !== undefined && value !== last) setLast(value);
 
   useEffect(() => {
-    if (value !== undefined) {
-      setLast(value);
-      return;
-    }
+    if (value !== undefined) return;
     const timer = setTimeout(() => setLast(undefined), FADE_MS);
     return () => clearTimeout(timer);
   }, [value]);
@@ -39,12 +39,10 @@ export function useLingering<T>(value: T | undefined): {
  */
 export function useFadeIn(show: boolean): boolean {
   const [shown, setShown] = useState(false);
+  if (!show && shown) setShown(false);
 
   useEffect(() => {
-    if (!show) {
-      setShown(false);
-      return;
-    }
+    if (!show) return;
     let inner = 0;
     const outer = requestAnimationFrame(() => {
       inner = requestAnimationFrame(() => setShown(true));
