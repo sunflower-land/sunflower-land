@@ -35,7 +35,25 @@ export class DirtLayer extends EntityRenderer<DirtSlice> {
 
   equals = sameDirtInputs;
 
+  private lastSlice: DirtSlice | undefined;
+  private offRestore: (() => void) | undefined;
+
+  mount() {
+    super.mount();
+    // A RenderTexture's pixels live only on the GPU: after a lost WebGL
+    // context is restored it comes back blank, so stamp it again (the DOM's
+    // background never needed this).
+    const renderer = this.scene.game.renderer;
+    const onRestore = () => {
+      if (this.lastSlice) void this.sync(this.lastSlice);
+    };
+    renderer.on(Phaser.Renderer.Events.RESTORE_WEBGL, onRestore);
+    this.offRestore = () =>
+      renderer.off(Phaser.Renderer.Events.RESTORE_WEBGL, onRestore);
+  }
+
   async sync(slice: DirtSlice) {
+    this.lastSlice = slice;
     const token = this.beginSync();
 
     const tiles = getDirtTiles(slice);
@@ -93,6 +111,9 @@ export class DirtLayer extends EntityRenderer<DirtSlice> {
   }
 
   protected onDestroy() {
+    this.offRestore?.();
+    this.offRestore = undefined;
+    this.lastSlice = undefined;
     this.surface?.destroy();
     this.surface = undefined;
   }

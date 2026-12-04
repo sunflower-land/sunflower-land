@@ -53,7 +53,25 @@ export class OceanLayer extends EntityRenderer<OceanSlice> {
     a.islandType === b.islandType &&
     a.expansionCount === b.expansionCount;
 
+  private lastSlice: OceanSlice | undefined;
+  private offRestore: (() => void) | undefined;
+
+  mount() {
+    super.mount();
+    // A RenderTexture's pixels live only on the GPU: after a lost WebGL
+    // context is restored it comes back blank, so stamp it again (the DOM's
+    // background never needed this).
+    const renderer = this.scene.game.renderer;
+    const onRestore = () => {
+      if (this.lastSlice) void this.sync(this.lastSlice);
+    };
+    renderer.on(Phaser.Renderer.Events.RESTORE_WEBGL, onRestore);
+    this.offRestore = () =>
+      renderer.off(Phaser.Renderer.Events.RESTORE_WEBGL, onRestore);
+  }
+
   async sync(slice: OceanSlice) {
+    this.lastSlice = slice;
     const token = this.beginSync();
     const texture = getOceanTexture(slice);
     queueImage(this.scene, texture);
@@ -87,6 +105,9 @@ export class OceanLayer extends EntityRenderer<OceanSlice> {
   }
 
   protected onDestroy() {
+    this.offRestore?.();
+    this.offRestore = undefined;
+    this.lastSlice = undefined;
     this.surface?.destroy();
     this.surface = undefined;
   }

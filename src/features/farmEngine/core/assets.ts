@@ -33,6 +33,13 @@ type LoadTracker = {
   settle: (key: string) => void;
   /** URLs waiting on an atlas page this scene is loading, by page. */
   atlasWaiters: Map<number, Map<string, AtlasFrame>>;
+  /** What each key in flight was queued as. */
+  kinds: Map<string, "image" | "spritesheet">;
+  /**
+   * Keys first queued as an image and then asked for as a sheet: the image
+   * completing must not settle them — the sheet that replaces it does.
+   */
+  sheetAfterImage: Set<string>;
 };
 
 const trackers = new WeakMap<Phaser.Scene, LoadTracker>();
@@ -48,6 +55,8 @@ function trackerFor(scene: Phaser.Scene): LoadTracker {
     settled: 0,
     settle: (key) => settle(key),
     atlasWaiters: new Map(),
+    kinds: new Map(),
+    sheetAfterImage: new Set(),
   };
   trackers.set(scene, tracker);
 
@@ -55,6 +64,7 @@ function trackerFor(scene: Phaser.Scene): LoadTracker {
     const entry = tracker.pending.get(key);
     if (!entry) return;
     tracker.pending.delete(key);
+    tracker.kinds.delete(key);
     tracker.settled += 1;
     entry.resolve();
   };
@@ -63,12 +73,21 @@ function trackerFor(scene: Phaser.Scene): LoadTracker {
   // FILE_COMPLETE fires before the per-key `filecomplete-<type>-<key>` event
   // in the same call stack, and awaiters resume on a microtask — so the
   // NEAREST filter and frame extrusion below have always run by then.
-  scene.load.on(Phaser.Loader.Events.FILE_COMPLETE, settle);
+  scene.load.on(
+    Phaser.Loader.Events.FILE_COMPLETE,
+    (key: string, type: string) => {
+      if (type === "image" && tracker.sheetAfterImage.has(key)) return;
+      settle(key);
+    },
+  );
   // A failed file settles too: its renderer carries on without the texture
   // rather than hanging (and holding the boot cover up) forever.
   scene.load.on(
     Phaser.Loader.Events.FILE_LOAD_ERROR,
-    (file: Phaser.Loader.File) => settle(file.key),
+    (file: Phaser.Loader.File) => {
+      tracker.sheetAfterImage.delete(file.key);
+      settle(file.key);
+    },
   );
   // Belt and braces — nothing may stay pending once the loader is idle or
   // the scene is gone.
@@ -185,6 +204,7 @@ function addAtlasAlias(scene: Phaser.Scene, url: string, frame: AtlasFrame) {
 
 /** Queue one image the normal way: its own request, its own texture. */
 function queueOwnImage(scene: Phaser.Scene, url: string) {
+  trackerFor(scene).kinds.set(url, "image");
   scene.load.image(url, url);
   nearestOnLoad(scene, "image", url);
 }
@@ -355,16 +375,37 @@ export function queueSpritesheet(
   if (scene.textures.exists(url) && isAtlasAlias(scene.textures.get(url))) {
     scene.textures.remove(url);
   }
-  trackers.get(scene)?.atlasWaiters.forEach((waiters) => waiters.delete(url));
+  // An atlas waiter taken off its page is no longer coming from anywhere:
+  // queue the real sheet for it below.
+  let leftAtlas = false;
+  trackers.get(scene)?.atlasWaiters.forEach((waiters) => {
+    if (waiters.delete(url)) leftAtlas = true;
+  });
   if (!scene.textures.exists(url)) {
-    const inFlight = trackerFor(scene).pending.has(url);
+    const tracker = trackerFor(scene);
+    const inFlight = tracker.pending.has(url) && !leftAtlas;
+    const inFlightKind = inFlight ? tracker.kinds.get(url) : undefined;
     track(scene, url);
-    if (!inFlight) {
+    const loadSheet = () => {
+      tracker.kinds.set(url, "spritesheet");
       scene.load.spritesheet(url, url, frameConfig);
       nearestOnLoad(scene, "spritesheet", url);
       scene.load.once(`filecomplete-spritesheet-${url}`, () =>
         extrudeFrames(scene, url, frameConfig),
       );
+    };
+    if (!inFlight) {
+      loadSheet();
+    } else if (inFlightKind === "image" && !tracker.sheetAfterImage.has(url)) {
+      // The same file is already on its way as a plain image (one frame).
+      // Once it lands, swap it for the sheet, and only settle on that.
+      tracker.sheetAfterImage.add(url);
+      scene.load.once(`filecomplete-image-${url}`, () => {
+        if (!tracker.sheetAfterImage.delete(url)) return;
+        if (scene.textures.exists(url)) scene.textures.remove(url);
+        loadSheet();
+        scene.load.start();
+      });
     }
   }
   return url;

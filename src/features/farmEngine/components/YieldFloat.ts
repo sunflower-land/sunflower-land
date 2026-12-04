@@ -86,7 +86,13 @@ export function playYieldFloat(
   if (icon && !scene.textures.exists(icon)) {
     queueImage(scene, icon);
     void runLoader(scene).then(() => {
-      if (scene.sys.isActive()) playYieldFloat(scene, options);
+      if (!scene.sys.isActive()) return;
+      // One attempt: an icon that failed to load must not re-queue forever.
+      // The number still floats, like the DOM's broken <img> beside it.
+      playYieldFloat(
+        scene,
+        scene.textures.exists(icon) ? options : { ...options, icon: undefined },
+      );
     });
     return;
   }
