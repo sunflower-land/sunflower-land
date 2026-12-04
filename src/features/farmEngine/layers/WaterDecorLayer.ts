@@ -7,7 +7,11 @@ import fins3 from "assets/decorations/fins2.webp";
 import { PIXEL_SCALE } from "features/game/lib/constants";
 import type { MachineState } from "features/game/lib/gameMachine";
 import type { TemperateSeasonName } from "features/game/types/game";
-import { getActiveCalendarEvent } from "features/game/types/calendar";
+import {
+  getWeatherOverlays,
+  isWeatherOverlayActive,
+} from "features/game/lib/weatherOverlays";
+import { PRE_ACTION_TICK_MS } from "features/game/lib/timerDisplay";
 import { getIslandAnchorX } from "features/game/expansion/lib/island";
 import { queueSpritesheet, runLoader } from "../core/assets";
 import { nativeScale } from "../core/pixelArt";
@@ -39,6 +43,8 @@ const SHARK_FPS = 8;
 // px out while fading 0.8 -> 0.1, flip, and back while fading in, over 10s.
 const SHARK_DRIFT_WORLD = 50 / PIXEL_SCALE;
 const SHARK_DRIFT_MS = 10_000;
+// [SharkBumpkin.tsx onLoopComplete] goToAndPause(0), hidden 500ms later.
+const SHARK_LINGER_MS = 500;
 
 type Slice = {
   landscaping: boolean;
@@ -68,19 +74,42 @@ export class WaterDecorLayer extends EntityRenderer<Slice> {
     sprite: Phaser.GameObjects.Sprite;
     timer: Phaser.Time.TimerEvent;
     tween?: Phaser.Tweens.Tween;
+    hide?: Phaser.Time.TimerEvent;
   } | null = null;
 
+  // [Water.tsx] narrow selectors; nothing here needs to react within the
+  // same frame as the tap that changed it, so don't derive the slice (and
+  // the full-moon check) inside every gameService.send.
+  protected selectorIntervalMs = 250;
+
+  /** The slice last drawn, for the full-moon clock below. */
+  private drawn: Slice | undefined;
+
   selector(state: MachineState): Slice {
+    const game = state.context.state;
     return {
       landscaping: state.matches("landscaping"),
-      season: state.context.state.season.season,
-      expansionCount:
-        state.context.state.inventory["Basic Land"]?.toNumber() ?? 3,
-      fullMoon:
-        getActiveCalendarEvent({
-          calendar: state.context.state.calendar,
-        }) === "fullMoon",
+      season: game.season.season,
+      expansionCount: game.inventory["Basic Land"]?.toNumber() ?? 3,
+      // [Water.tsx] Full Moon is a time-windowed weather overlay.
+      fullMoon: isWeatherOverlayActive({
+        game,
+        name: "fullMoon",
+        overlays: getWeatherOverlays(game),
+        now: Date.now(),
+      }),
     };
+  }
+
+  /**
+   * [Water.tsx useNow({ live: true, intervalMs: PRE_ACTION_TICK_MS })] the
+   * overlay window opens and closes on the clock, not on a state change.
+   */
+  update(_time: number, delta: number) {
+    if (!this.secondElapsed(delta, PRE_ACTION_TICK_MS)) return;
+    if (!this.drawn) return;
+    const next = this.bridge.select((state) => this.selector(state));
+    if (next.fullMoon !== this.drawn.fullMoon) void this.sync(next);
   }
 
   equals = (a: Slice, b: Slice) =>
@@ -227,6 +256,7 @@ export class WaterDecorLayer extends EntityRenderer<Slice> {
 
   async sync(slice: Slice) {
     const token = this.beginSync();
+    this.drawn = slice;
     // [Land.tsx:1302-1334] the DOM unmounts this during landscaping.
     if (slice.landscaping) {
       this.clear();
@@ -256,7 +286,10 @@ export class WaterDecorLayer extends EntityRenderer<Slice> {
       nativeScale(sprite, spec.width);
 
       if (spec.onClick) {
-        makeClickable(this.scene, sprite, spec.onClick);
+        // [Snorkler.tsx] hover:img-highlight.
+        makeClickable(this.scene, sprite, spec.onClick, {
+          glow: () => sprite,
+        });
       }
       if (spec.drift) {
         // [styles.css swimming2/3] out for half the loop, flip, then back.
@@ -305,11 +338,16 @@ export class WaterDecorLayer extends EntityRenderer<Slice> {
       .setOrigin(0, 0)
       .setDepth(DEPTHS.WATER_DECOR)
       .setVisible(false);
-    makeClickable(this.scene, sprite, () =>
-      this.bridge.farmModal.open("sharkBumpkin"),
+    // [SharkBumpkin.tsx] hover:img-highlight.
+    makeClickable(
+      this.scene,
+      sprite,
+      () => this.bridge.farmModal.open("sharkBumpkin"),
+      { glow: () => sprite },
     );
 
     const surface = () => {
+      this.shark?.hide?.remove();
       sprite
         .setPosition(world.x, world.y)
         .setFlipX(false)
@@ -326,9 +364,15 @@ export class WaterDecorLayer extends EntityRenderer<Slice> {
         onYoyo: () => sprite.setFlipX(true),
       });
       if (this.shark) this.shark.tween = tween;
+      // [SharkBumpkin.tsx onLoopComplete] the fin holds frame 0 (still
+      // drifting, still clickable) for half a second, then goes under.
       sprite.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => {
-        tween.stop();
-        sprite.setVisible(false);
+        sprite.setFrame(0);
+        const hide = this.scene.time.delayedCall(SHARK_LINGER_MS, () => {
+          tween.stop();
+          sprite.setVisible(false);
+        });
+        if (this.shark) this.shark.hide = hide;
       });
     };
 
@@ -348,6 +392,7 @@ export class WaterDecorLayer extends EntityRenderer<Slice> {
     this.sprites = [];
     if (this.shark) {
       this.shark.timer.remove();
+      this.shark.hide?.remove();
       this.shark.tween?.remove();
       this.shark.sprite.destroy();
       this.shark = null;

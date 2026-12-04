@@ -40,7 +40,22 @@ import { EntityRenderer } from "./EntityRenderer";
  * game-layer content, all Phaser. Clicks open React modals via the bridge.
  */
 
-export const UPCOMING_EXPANSION_ANCHOR_ID = "upcoming-expansion";
+type ChipSpec = {
+  icon: string;
+  text: string;
+  type: "default" | "danger";
+};
+
+/**
+ * [UpcomingExpansion.tsx ExpandIcon] what the labels under the icon say. Part
+ * of the slice, so they follow the inventory, coins and level the way the DOM
+ * re-render did (the tutorial's "0/3 Wood" ticks up as trees fall).
+ */
+type LabelsSpec = {
+  /** The chip row (tutorial expansions only; it takes its row even empty). */
+  chips: ChipSpec[] | null;
+  badge?: { text: string; icon: string };
+};
 
 type Slice = {
   landscaping: boolean;
@@ -49,6 +64,73 @@ type Slice = {
   construction: GameState["expansionConstruction"];
   hasRequirements: boolean;
   showHelper: boolean;
+  labels: LabelsSpec | null;
+};
+
+/**
+ * The icon / pontoon / land-complete layout, i.e. all but the labels; with
+ * whether construction has finished, which the wall-clock re-sync flips.
+ */
+const layoutKey = (slice: Slice, now: number) =>
+  JSON.stringify({
+    ...slice,
+    labels: undefined,
+    constructionReady:
+      !!slice.construction && slice.construction.readyAt <= now,
+  });
+
+const labelsOf = (
+  game: GameState,
+  requirements: NonNullable<
+    ReturnType<typeof expansionRequirements>["requirements"]
+  >,
+  coinCost: number,
+): LabelsSpec => {
+  // [ExpandIcon] the coin / item chips and level lock through the tutorial
+  // expansions, then a single "Expand" label.
+  if (game.inventory["Basic Land"]?.lte(5)) {
+    const chips: ChipSpec[] = [];
+    if (requirements.coins) {
+      chips.push({
+        icon: coinsIcon,
+        text: `${formatNumber(coinCost)}`,
+        type: game.coins >= coinCost ? "default" : "danger",
+      });
+    }
+    for (const name of getKeys(requirements.resources ?? {})) {
+      if (name === "Gem") continue;
+      const required = requirements.resources[name] ?? 0;
+      const have = game.inventory[name] ?? new Decimal(0);
+      chips.push({
+        icon: ITEM_DETAILS[name].image,
+        text: `${formatNumber(have)}/${formatNumber(required)}`,
+        type: have.gte(required) ? "default" : "danger",
+      });
+    }
+    const playerLevel = getAscensionLevel({
+      experience: game.bumpkin.experience ?? 0,
+      ascensionLevel: game.island.ascensionLevel ?? 0,
+    });
+    const badge = meetsLevelRequirement(playerLevel, requirements.bumpkinLevel)
+      ? undefined
+      : {
+          text: `${translate("lvl")} ${requirements.bumpkinLevel.level}`,
+          icon: SUNNYSIDE.icons.lock,
+        };
+    return { chips, badge };
+  }
+
+  const canExpand = craftingRequirementsMet(game, {
+    ...requirements,
+    coins: coinCost,
+  });
+  return {
+    chips: null,
+    badge: {
+      text: translate("expand"),
+      icon: canExpand ? SUNNYSIDE.icons.confirm : SUNNYSIDE.icons.cancel,
+    },
+  };
 };
 
 const BLOCK_TILES = LAND_SIZE; // the 6x6 expansion block
@@ -68,14 +150,18 @@ export class UpcomingExpansionRenderer extends EntityRenderer<Slice> {
   selector(state: MachineState): Slice {
     const game = state.context.state;
     const basicLand = game.inventory["Basic Land"]?.toNumber() ?? 3;
-    const { requirements } = expansionRequirements({
-      game,
-      now: Date.now(),
-    });
+    const now = Date.now();
+    // One requirements derivation per slice [UpcomingExpansion.tsx].
+    const { requirements } = expansionRequirements({ game, now });
 
-    // ExpandIcon's pulsate helper (VIP coin discount folded in at render time
-    // via getExpansionCoinCostWithVip; the pulsate gate ignores it).
-    const canExpand = craftingRequirementsMet(game, requirements);
+    // [UpcomingExpansion.tsx] canExpand checks the VIP-discounted coins.
+    const coinCost = requirements
+      ? getExpansionCoinCostWithVip({ coins: requirements.coins, game, now })
+      : 0;
+    const canExpand = craftingRequirementsMet(
+      game,
+      requirements ? { ...requirements, coins: coinCost } : requirements,
+    );
     // [UpcomingExpansion.tsx] also pulses while the tutorial points here.
     const showHelper =
       (canExpand &&
@@ -90,6 +176,7 @@ export class UpcomingExpansionRenderer extends EntityRenderer<Slice> {
       construction: game.expansionConstruction,
       hasRequirements: !!requirements,
       showHelper,
+      labels: requirements ? labelsOf(game, requirements, coinCost) : null,
     };
   }
 
@@ -99,7 +186,12 @@ export class UpcomingExpansionRenderer extends EntityRenderer<Slice> {
     a.islandType === b.islandType &&
     a.construction === b.construction &&
     a.hasRequirements === b.hasRequirements &&
-    a.showHelper === b.showHelper;
+    a.showHelper === b.showHelper &&
+    JSON.stringify(a.labels) === JSON.stringify(b.labels);
+
+  /** The layout the current objects were built for [layoutKey]. */
+  private builtKey: string | undefined;
+  private labelBox: { x: number; y: number; size: number } | undefined;
 
   async sync(slice: Slice) {
     const token = this.beginSync();
@@ -122,16 +214,26 @@ export class UpcomingExpansionRenderer extends EntityRenderer<Slice> {
     LabelChip.queueAssets(this.scene);
     LabelBadge.queueAssets(this.scene);
 
-    // Requirement-chip item icons for the current expansion.
-    const game = this.bridge.select((state) => state.context.state);
-    const { requirements } = expansionRequirements({ game, now: Date.now() });
-    for (const name of getKeys(requirements?.resources ?? {})) {
-      queueImage(this.scene, ITEM_DETAILS[name].image);
+    // Requirement-chip icons for the current expansion.
+    for (const chip of slice.labels?.chips ?? []) {
+      queueImage(this.scene, chip.icon);
     }
     await runLoader(this.scene);
     if (this.isStale(token)) return;
 
+    // Only the labels moved on (wood chopped, coins earned): redraw them in
+    // place, leaving the icon and its pulse running.
+    const key = layoutKey(slice, Date.now());
+    if (key === this.builtKey && this.objects.length > 0) {
+      this.clearLabels();
+      if (this.labelBox && slice.labels) {
+        this.createRequirementLabels(this.labelBox, slice.labels);
+      }
+      return;
+    }
+
     this.clear();
+    this.builtKey = key;
 
     const origin = EXPANSION_ORIGINS[slice.basicLand];
     if (!origin) return;
@@ -142,13 +244,6 @@ export class UpcomingExpansionRenderer extends EntityRenderer<Slice> {
       y: origin.y + BLOCK_TILES / 2,
     });
     const blockSize = BLOCK_TILES * WORLD_TILE;
-
-    this.bridge.anchors.setAnchor(UPCOMING_EXPANSION_ANCHOR_ID, {
-      x: block.x,
-      y: block.y,
-      width: blockSize,
-      height: blockSize,
-    });
 
     if (slice.construction) {
       if (slice.construction.readyAt > Date.now()) {
@@ -167,7 +262,7 @@ export class UpcomingExpansionRenderer extends EntityRenderer<Slice> {
           : false;
 
     if (slice.hasRequirements && !maxExpanded) {
-      this.createExpandIcon(block, blockSize, slice.showHelper);
+      this.createExpandIcon(block, blockSize, slice);
     }
   }
 
@@ -236,7 +331,10 @@ export class UpcomingExpansionRenderer extends EntityRenderer<Slice> {
       .setOrigin(0, 1)
       .setDepth(DEPTHS.WATER_DECOR);
     nativeScale(land, 66);
-    makeClickable(this.scene, land, () => this.onReveal(slice));
+    // [UpcomingExpansion.tsx] hover:img-highlight.
+    makeClickable(this.scene, land, () => this.onReveal(slice), {
+      glow: () => land,
+    });
 
     // UI icons composited at chosen sizes (a badge centred on a disc), not
     // world art — they have to honour the size the layout picked.
@@ -281,7 +379,7 @@ export class UpcomingExpansionRenderer extends EntityRenderer<Slice> {
   private createExpandIcon(
     block: { x: number; y: number },
     blockSize: number,
-    showHelper: boolean,
+    { showHelper, labels }: Slice,
   ) {
     // DOM centres icon + labels as a flex column; labels are game-layer
     // content, so they render here in Phaser too.
@@ -295,8 +393,12 @@ export class UpcomingExpansionRenderer extends EntityRenderer<Slice> {
       .setDepth(DEPTHS.WATER_DECOR);
     // 18px is what the label rows below are positioned against.
     fitWidth(icon, 18);
-    makeClickable(this.scene, icon, () =>
-      this.bridge.farmModal.open("expansionRequirements"),
+    // [ExpandIcon] hover:img-highlight.
+    makeClickable(
+      this.scene,
+      icon,
+      () => this.bridge.farmModal.open("expansionRequirements"),
+      { glow: () => icon },
     );
 
     if (showHelper) {
@@ -313,7 +415,8 @@ export class UpcomingExpansionRenderer extends EntityRenderer<Slice> {
     }
 
     this.objects.push(icon);
-    this.createRequirementLabels(block, blockSize);
+    this.labelBox = { x: block.x, y: block.y, size: blockSize };
+    if (labels) this.createRequirementLabels(this.labelBox, labels);
   }
 
   /**
@@ -321,20 +424,26 @@ export class UpcomingExpansionRenderer extends EntityRenderer<Slice> {
    * game-layer content, rendered as Phaser label chips.
    */
   private createRequirementLabels(
-    block: { x: number; y: number },
-    blockSize: number,
+    box: { x: number; y: number; size: number },
+    labels: LabelsSpec,
   ) {
-    const machine = this.bridge.select((state) => state);
-    const game = machine.context.state;
-    const now = Date.now();
-    const { requirements } = expansionRequirements({ game, now });
-    if (!requirements) return;
-
-    const centreX = block.x + blockSize / 2;
-    let rowY = block.y + blockSize / 2 + 6;
+    const centreX = box.x + box.size / 2;
+    let rowY = box.y + box.size / 2 + 6;
     const depth = DEPTHS.WATER_DECOR + 1;
 
-    const addRow = (chips: LabelChip[]) => {
+    if (labels.chips) {
+      const chips = labels.chips.map(
+        (chip) =>
+          new LabelChip(this.scene, {
+            x: 0,
+            y: 0,
+            icon: chip.icon,
+            iconWidth: 6,
+            text: chip.text,
+            type: chip.type,
+            depth,
+          }),
+      );
       const gap = 2;
       const total =
         chips.reduce((sum, chip) => sum + chip.width, 0) +
@@ -346,94 +455,32 @@ export class UpcomingExpansionRenderer extends EntityRenderer<Slice> {
       }
       this.chips.push(...chips);
       rowY += 10;
-    };
+    }
+
     // The DOM's real `Label`s (expand / level lock): the box is centred and
     // its 9px icon hangs off the left edge [Label.tsx].
-    const addBadge = (text: string, icon: string) => {
+    if (labels.badge) {
       const badge = new LabelBadge(this.scene, {
         x: 0,
         y: rowY,
-        text,
-        icon,
+        text: labels.badge.text,
+        icon: labels.badge.icon,
         depth,
       });
       badge.setPosition(Math.round(centreX - badge.width / 2), rowY);
       this.chips.push(badge);
-      rowY += LabelBadge.ROW_HEIGHT;
-    };
-
-    const showRequirements = !!game.inventory["Basic Land"]?.lte(5);
-
-    if (showRequirements) {
-      const coinCost = getExpansionCoinCostWithVip({
-        coins: requirements.coins,
-        game,
-        now,
-      });
-      const chips: LabelChip[] = [];
-
-      if (requirements.coins) {
-        chips.push(
-          new LabelChip(this.scene, {
-            x: 0,
-            y: 0,
-            icon: coinsIcon,
-            iconWidth: 6,
-            text: `${formatNumber(coinCost)}`,
-            type: game.coins >= coinCost ? "default" : "danger",
-            depth,
-          }),
-        );
-      }
-      for (const name of getKeys(requirements.resources ?? {})) {
-        if (name === "Gem") continue;
-        const required = requirements.resources[name] ?? 0;
-        const have = game.inventory[name] ?? new Decimal(0);
-        chips.push(
-          new LabelChip(this.scene, {
-            x: 0,
-            y: 0,
-            icon: ITEM_DETAILS[name].image,
-            iconWidth: 6,
-            text: `${formatNumber(have)}/${formatNumber(required)}`,
-            type: have.gte(required) ? "default" : "danger",
-            depth,
-          }),
-        );
-      }
-      addRow(chips);
-
-      const playerLevel = getAscensionLevel({
-        experience: game.bumpkin?.experience ?? 0,
-        ascensionLevel: game.island.ascensionLevel ?? 0,
-      });
-      if (!meetsLevelRequirement(playerLevel, requirements.bumpkinLevel)) {
-        addBadge(
-          `${translate("lvl")} ${requirements.bumpkinLevel.level}`,
-          SUNNYSIDE.icons.lock,
-        );
-      }
-      return;
     }
+  }
 
-    const coinCost = getExpansionCoinCostWithVip({
-      coins: requirements.coins,
-      game,
-      now,
-    });
-    const canExpand = craftingRequirementsMet(game, {
-      ...requirements,
-      coins: coinCost,
-    });
-    addBadge(
-      translate("expand"),
-      canExpand ? SUNNYSIDE.icons.confirm : SUNNYSIDE.icons.cancel,
-    );
+  private clearLabels() {
+    this.chips.forEach((chip) => chip.destroy());
+    this.chips = [];
   }
 
   private clear() {
-    this.chips.forEach((chip) => chip.destroy());
-    this.chips = [];
+    this.builtKey = undefined;
+    this.labelBox = undefined;
+    this.clearLabels();
     this.pontoonBar?.destroy();
     this.pontoonBar = undefined;
     this.pontoonTiming = undefined;
@@ -443,7 +490,6 @@ export class UpcomingExpansionRenderer extends EntityRenderer<Slice> {
     this.tweens = [];
     this.objects.forEach((object) => object.destroy());
     this.objects = [];
-    this.bridge.anchors.removeAnchor(UPCOMING_EXPANSION_ANCHOR_ID);
   }
 
   protected onDestroy() {

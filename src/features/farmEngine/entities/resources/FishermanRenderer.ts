@@ -135,11 +135,25 @@ export const npcOffset = (island: IslandType): { x: number; y: number } => {
 
 const BOX_TILES = 5; // ceil(76*PIXEL_SCALE / GRID_WIDTH_PX)
 
+type Wharf = GameState["fishing"]["wharf"];
+
+/** Everything the dock is built from except the wharf (the fishing state). */
+const layoutKey = (slice: Slice) =>
+  JSON.stringify({ ...slice, wharf: undefined });
+
 export class FishermanRenderer extends EntityRenderer<Slice> {
   private objects: Phaser.GameObjects.GameObject[] = [];
   private npc: Phaser.GameObjects.Sprite | undefined;
   private reelLabel: Phaser.GameObjects.Image | undefined;
   private fishState: FishingState = "idle";
+  /** The layout the current objects were built for [layoutKey]. */
+  private builtKey: string | undefined;
+  /**
+   * The caught clip has played and the catch waits for its modal to claim
+   * it: stay idle until `caught` clears [FishermanNPC.tsx onCaughtFinish].
+   */
+  private awaitingClaim = false;
+  private cancelCaughtOpen: (() => void) | undefined;
 
   selector(state: MachineState): Slice {
     const game = state.context.state;
@@ -190,6 +204,14 @@ export class FishermanRenderer extends EntityRenderer<Slice> {
       this.clear();
       return;
     }
+    // [FishermanNPC.tsx] one persistent component: a new wharf reference
+    // (every autosave, every cast/reel) only moves the fishing animation on.
+    // Rebuilding here reset the fish and cancelled the caught reveal.
+    const key = layoutKey(slice);
+    if (key === this.builtKey && this.objects.length > 0) {
+      this.applyFishState(slice.wharf);
+      return;
+    }
     [
       springWharf,
       desertWharf,
@@ -211,6 +233,7 @@ export class FishermanRenderer extends EntityRenderer<Slice> {
     if (this.isStale(token)) return;
 
     this.clear();
+    this.builtKey = key;
 
     const wharfGrid = getWharfCoordinates(slice.expansionCount);
     const box = gridToWorld(wharfGrid);
@@ -291,7 +314,7 @@ export class FishermanRenderer extends EntityRenderer<Slice> {
         .setOrigin(0, 0)
         .setDepth(depth + 2);
       this.objects.push(this.npc);
-      this.applyFishState(slice);
+      this.applyFishState(slice.wharf, { fresh: true });
 
       // Event icons above the fisherman [FishermanNPC.tsx].
       const eventIcon = slice.readyMarvel
@@ -326,21 +349,43 @@ export class FishermanRenderer extends EntityRenderer<Slice> {
   }
 
   /** Frame-range state machine [FishermanNPC.tsx FISHING_FRAMES]. */
-  private applyFishState(slice: Slice) {
+  private applyFishState(wharf: Wharf, { fresh = false } = {}) {
     if (!this.npc) return;
-    const { wharf } = slice;
-    const desired: FishingState = wharf.caught
-      ? "reeling"
-      : wharf.castedAt
-        ? "waiting"
-        : "idle";
+    if (!wharf.caught) this.awaitingClaim = false;
+    const desired: FishingState =
+      wharf.caught && !this.awaitingClaim
+        ? "reeling"
+        : wharf.castedAt && !this.awaitingClaim
+          ? "waiting"
+          : "idle";
 
-    this.playRange(
-      desired === "waiting" && this.fishState === "idle" ? "casting" : desired,
-    );
+    // [FishermanNPC.tsx initialState] a fresh mount starts on the waiting
+    // loop when a line is out: no cast replay on load.
+    if (fresh) {
+      this.playRange(desired);
+      return;
+    }
+    // The cast and the caught clips always play out; their completion
+    // re-reads the wharf.
+    if (this.fishState === "casting" || this.fishState === "caught") return;
+    if (desired === this.fishState) return;
+    if (desired === "waiting" && this.fishState === "idle") {
+      // [onIdleFinish] the cast starts when the idle loop comes round.
+      this.npc.off(Phaser.Animations.Events.ANIMATION_REPEAT);
+      this.npc.once(Phaser.Animations.Events.ANIMATION_REPEAT, () => {
+        if (this.fishState !== "idle") return;
+        this.playRange("casting");
+      });
+      return;
+    }
+    this.playRange(desired);
   }
 
-  private playRange(state: FishingState) {
+  private currentWharf(): Wharf {
+    return this.bridge.select((state) => state.context.state.fishing.wharf);
+  }
+
+  private playRange(state: FishingState, { openCaught = true } = {}) {
     if (!this.npc) return;
     this.fishState = state;
     const range = FRAMES[state];
@@ -357,16 +402,23 @@ export class FishermanRenderer extends EntityRenderer<Slice> {
       });
     }
     this.npc.off(Phaser.Animations.Events.ANIMATION_COMPLETE);
+    this.npc.off(Phaser.Animations.Events.ANIMATION_REPEAT);
     this.npc.play(key);
 
     if (state === "casting") {
-      this.npc.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () =>
-        this.playRange("waiting"),
-      );
+      // [onCastFinish -> waiting; the caught effect -> reeling]
+      this.npc.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => {
+        const wharf = this.currentWharf();
+        this.playRange(
+          wharf.caught ? "reeling" : wharf.castedAt ? "waiting" : "idle",
+        );
+      });
     }
     if (state === "caught") {
       this.npc.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => {
-        this.bridge.farmModal.open("fisherman", { caught: true });
+        // [onCaughtFinish] caught modal + back to idle.
+        this.awaitingClaim = !!this.currentWharf().caught;
+        if (openCaught) this.openCaughtModal();
         this.playRange("idle");
       });
     }
@@ -390,6 +442,31 @@ export class FishermanRenderer extends EntityRenderer<Slice> {
     }
   }
 
+  /**
+   * [FishermanNPC.tsx] the caught modal is the fisherman's own, so it never
+   * replaces another modal: if one was opened during the clip, the catch
+   * shows once that closes.
+   */
+  private openCaughtModal() {
+    this.cancelCaughtOpen?.();
+    this.cancelCaughtOpen = undefined;
+    const open = () =>
+      this.bridge.farmModal.open("fisherman", { caught: true });
+    if (!this.bridge.modalOpen.get()) {
+      open();
+      return;
+    }
+    const unsubscribe = this.bridge.modalOpen.subscribe((isOpen) => {
+      if (isOpen) return;
+      unsubscribe();
+      this.cancelCaughtOpen = undefined;
+      open();
+    });
+    this.cancelCaughtOpen = () => {
+      unsubscribe();
+    };
+  }
+
   /** [FishermanNPC.tsx handleClick] */
   private onClick() {
     const slice = this.bridge.select((state) => this.selector(state));
@@ -404,6 +481,8 @@ export class FishermanRenderer extends EntityRenderer<Slice> {
       if (maps.length > 0) {
         this.bridge.farmModal.open("fishingChallenge", {
           onDone: () => this.playRange("caught"),
+          // [onChallengeLost] the caught modal opens at once, over the clip.
+          onMissed: () => this.playRange("caught", { openCaught: false }),
         });
         return;
       }
@@ -416,6 +495,8 @@ export class FishermanRenderer extends EntityRenderer<Slice> {
   }
 
   private clear() {
+    this.builtKey = undefined;
+    this.fishState = "idle";
     this.npc = undefined;
     this.reelLabel = undefined;
     this.objects.forEach((object) => object.destroy());
@@ -423,6 +504,8 @@ export class FishermanRenderer extends EntityRenderer<Slice> {
   }
 
   protected onDestroy() {
+    this.cancelCaughtOpen?.();
+    this.cancelCaughtOpen = undefined;
     this.clear();
   }
 

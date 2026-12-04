@@ -34,6 +34,10 @@ const getOceanTexture = ({ season, islandType }: OceanSlice): string => {
   return SUNNYSIDE.decorations.ocean;
 };
 
+/** What the stamped surface depends on: the tile art and the board size. */
+const surfaceKey = (slice: OceanSlice) =>
+  `${getOceanTexture(slice)}|${slice.expansionCount}`;
+
 export class OceanLayer extends EntityRenderer<OceanSlice> {
   readonly gatesReveal = true;
 
@@ -48,13 +52,17 @@ export class OceanLayer extends EntityRenderer<OceanSlice> {
     };
   }
 
-  equals = (a: OceanSlice, b: OceanSlice) =>
-    a.season === b.season &&
-    a.islandType === b.islandType &&
-    a.expansionCount === b.expansionCount;
+  // [Land.tsx] the DOM background URL stays put across basic/spring/desert
+  // (and across non-winter seasons), so only a different tile or board size
+  // re-stamps the ocean.
+  equals = (a: OceanSlice, b: OceanSlice) => surfaceKey(a) === surfaceKey(b);
+
+  private stampedKey: string | undefined;
 
   async sync(slice: OceanSlice) {
     const token = this.beginSync();
+    const key = surfaceKey(slice);
+    if (this.surface && key === this.stampedKey) return;
     const texture = getOceanTexture(slice);
     queueImage(this.scene, texture);
     await runLoader(this.scene);
@@ -84,10 +92,12 @@ export class OceanLayer extends EntityRenderer<OceanSlice> {
     }
     this.surface.endDraw();
     stamp.destroy();
+    this.stampedKey = key;
   }
 
   protected onDestroy() {
     this.surface?.destroy();
     this.surface = undefined;
+    this.stampedKey = undefined;
   }
 }

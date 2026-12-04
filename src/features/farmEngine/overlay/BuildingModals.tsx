@@ -180,6 +180,18 @@ const MarketSaleLabels: React.FC = () => {
   );
 };
 
+// Narrow selectors for the host itself, which stays mounted while any farm
+// modal is open: a whole-state subscription re-rendered every building modal
+// branch on each craft, cook or sale.
+const _hasSoldCropsBefore = (state: MachineState) =>
+  hasSoldCropsBefore(state.context.state.farmActivity);
+const _needsFirstSeedPurchase = (state: MachineState) =>
+  needsFirstSeedPurchase(state.context.state);
+const _tornadoStartedAt = (state: MachineState) =>
+  state.context.state.calendar.tornado?.startedAt ?? 0;
+const _tsunamiStartedAt = (state: MachineState) =>
+  state.context.state.calendar.tsunami?.startedAt ?? 0;
+
 /** [TimeWarpTotem.tsx / Hourglass.tsx] closes once renewed or removed. */
 const RenewCollectibleHost: React.FC<{
   name: InventoryRenewableCollectibleName;
@@ -204,7 +216,10 @@ export const BuildingModals: React.FC<{
   onClose: () => void;
 }> = ({ open, onClose }) => {
   const { gameService } = useContext(Context);
-  const state = useSelector(gameService, _state);
+  const hasSoldBefore = useSelector(gameService, _hasSoldCropsBefore);
+  const showBuyHelper = useSelector(gameService, _needsFirstSeedPurchase);
+  const tornadoStartedAt = useSelector(gameService, _tornadoStartedAt);
+  const tsunamiStartedAt = useSelector(gameService, _tsunamiStartedAt);
   const { t } = useAppTranslation();
 
   const data = (open?.data ?? {}) as Record<string, unknown>;
@@ -223,9 +238,9 @@ export const BuildingModals: React.FC<{
       <Modal show={open?.name === "market"} onHide={onClose}>
         <ShopItems
           onClose={onClose}
-          hasSoldBefore={hasSoldCropsBefore(state.farmActivity)}
-          showBuyHelper={needsFirstSeedPurchase(state)}
-          showBuyTabHelper={needsFirstSeedPurchase(state)}
+          hasSoldBefore={hasSoldBefore}
+          showBuyHelper={showBuyHelper}
+          showBuyTabHelper={showBuyHelper}
         />
         <MarketSaleLabels />
       </Modal>
@@ -302,7 +317,7 @@ export const BuildingModals: React.FC<{
             `${data.event as "tornado" | "tsunami"}.building.destroyed.description`,
           )}
           startedAt={
-            state.calendar[data.event as "tornado" | "tsunami"]?.startedAt ?? 0
+            data.event === "tornado" ? tornadoStartedAt : tsunamiStartedAt
           }
         />
       )}
