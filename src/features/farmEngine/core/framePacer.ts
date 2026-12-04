@@ -47,6 +47,16 @@ const INPUT_EVENTS = [
 export const shouldStep = (owedMs: number, minStepMs: number): boolean =>
   minStepMs <= 0 || owedMs + SLACK_MS >= minStepMs;
 
+/**
+ * Scheduling time kept after a step. Keeping the overshoot (instead of
+ * zeroing it) is what makes refresh rates that don't divide by 30 (75, 100,
+ * 144, 165 Hz) average the target rate rather than round down to fewer steps.
+ * It never exceeds one period, so a long frame can't be followed by a burst.
+ * Pure, for the tests.
+ */
+export const carryAfterStep = (schedMs: number, minStepMs: number): number =>
+  minStepMs <= 0 ? 0 : Math.min(schedMs - minStepMs, minStepMs);
+
 /** True while something in a scene is moving and needs every frame. */
 export type ActivitySource = () => boolean;
 
@@ -65,7 +75,10 @@ export type FramePacer = {
 export function installFramePacer(game: Phaser.Game): FramePacer {
   const sources = new Set<ActivitySource>();
   let lastActivity = performance.now();
+  /** Time not yet handed to Phaser: the next step's delta. */
   let owed = 0;
+  /** Time towards the next scheduled step; keeps the remainder after one. */
+  let sched = 0;
 
   const noteActivity = () => {
     lastActivity = performance.now();
@@ -94,10 +107,13 @@ export function installFramePacer(game: Phaser.Game): FramePacer {
   const game_ = game as Phaser.Game & { pendingDestroy: boolean };
   game.step = (time: number, delta: number) => {
     owed += delta;
+    sched += delta;
+    const min = minStepMs();
     // A pending destroy runs on the next step; never hold it back.
-    if (!game_.pendingDestroy && !shouldStep(owed, minStepMs())) return;
+    if (!game_.pendingDestroy && !shouldStep(sched, min)) return;
     const total = owed;
     owed = 0;
+    sched = carryAfterStep(sched, min);
     step(time, total);
   };
 
