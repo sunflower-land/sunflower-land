@@ -1,6 +1,6 @@
 import React, { useContext, useEffect } from "react";
 import { Modal } from "components/ui/Modal";
-import { useActor, useSelector } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 
 import { useInterval } from "lib/utils/hooks/useInterval";
 import * as AuthProvider from "features/auth/lib/Provider";
@@ -76,7 +76,7 @@ import {
   STATE_MACHINE_VISIT_EFFECTS,
 } from "../actions/effect";
 import type { TranslationKeys } from "lib/i18n/dictionaries/types";
-import type { GameState } from "../types/game";
+import type { PlacedItem } from "../types/game";
 import { Ocean } from "features/world/ui/Ocean";
 import { OffersAcceptedPopup } from "./components/OffersAcceptedPopup";
 import { Marketplace } from "features/marketplace/Marketplace";
@@ -344,6 +344,36 @@ const isRoninMigration = (state: MachineState) =>
 const _isVisiting = (state: MachineState) =>
   state.context.visitorId !== undefined;
 
+/**
+ * What GameContent's route table reads: the Phaser flag and which buildings
+ * with an interior are ready. Selected as values so a harvest or any other
+ * transition that leaves them alone does not re-render every route.
+ */
+const _phaserFarm = (state: MachineState) =>
+  hasFeatureAccess(state.context.state, "PHASER_FARM");
+
+const isReady = (buildings?: PlacedItem[]) =>
+  !!buildings && isBuildingReady(buildings);
+
+const _routeAccess = (state: MachineState) => {
+  const { buildings } = state.context.state;
+  return {
+    GreenHouse: isReady(buildings.Greenhouse),
+    Barn: isReady(buildings.Barn),
+    Pigpen: isReady(buildings.Pigpen),
+    HenHouse: isReady(buildings["Hen House"]),
+    PetHouse: isReady(buildings["Pet House"]),
+  };
+};
+type RouteAccess = ReturnType<typeof _routeAccess>;
+
+const sameRouteAccess = (a: RouteAccess, b: RouteAccess) =>
+  a.GreenHouse === b.GreenHouse &&
+  a.Barn === b.Barn &&
+  a.Pigpen === b.Pigpen &&
+  a.HenHouse === b.HenHouse &&
+  a.PetHouse === b.PetHouse;
+
 const GameContent: React.FC = () => {
   const { gameService } = useContext(Context);
 
@@ -351,28 +381,10 @@ const GameContent: React.FC = () => {
 
   const landToVisitNotFound = useSelector(gameService, isLandToVisitNotFound);
   const { t } = useAppTranslation();
-  const [gameState] = useActor(gameService);
+  const phaserFarm = useSelector(gameService, _phaserFarm);
+  const routeAccess = useSelector(gameService, _routeAccess, sameRouteAccess);
 
-  const PATH_ACCESS: Partial<Record<string, (game: GameState) => boolean>> = {
-    GreenHouse: (game) =>
-      !!game.buildings.Greenhouse && isBuildingReady(game.buildings.Greenhouse),
-    Barn: (game) =>
-      !!game.buildings.Barn && isBuildingReady(game.buildings.Barn),
-    Pigpen: (game) =>
-      !!game.buildings.Pigpen && isBuildingReady(game.buildings.Pigpen),
-    HenHouse: (game) =>
-      !!game.buildings["Hen House"] &&
-      isBuildingReady(game.buildings["Hen House"]),
-    PetHouse: (game) =>
-      !!game.buildings["Pet House"] &&
-      isBuildingReady(game.buildings["Pet House"]),
-  };
-
-  const hasAccess = (pathName: string) => {
-    return (
-      PATH_ACCESS[pathName] && PATH_ACCESS[pathName](gameState.context.state)
-    );
-  };
+  const hasAccess = (pathName: keyof RouteAccess) => routeAccess[pathName];
 
   if (landToVisitNotFound) {
     return (
@@ -414,13 +426,7 @@ const GameContent: React.FC = () => {
           <Routes>
             <Route
               path="/:id"
-              element={
-                hasFeatureAccess(gameState.context.state, "PHASER_FARM") ? (
-                  <FarmPhaser key="visit" />
-                ) : (
-                  <Land />
-                )
-              }
+              element={phaserFarm ? <FarmPhaser key="visit" /> : <Land />}
             />
             <Route path="/:id/home" element={<Home />} />
             {hasAccess("PetHouse") && (
@@ -436,45 +442,24 @@ const GameContent: React.FC = () => {
     <>
       <div className="absolute w-full h-full z-10">
         <Routes>
-          <Route
-            path="/"
-            element={
-              hasFeatureAccess(gameState.context.state, "PHASER_FARM") ? (
-                <FarmPhaser />
-              ) : (
-                <Land />
-              )
-            }
-          >
+          <Route path="/" element={phaserFarm ? <FarmPhaser /> : <Land />}>
             <Route path="marketplace/*" element={<Marketplace />} />
           </Route>
           {/* Legacy route; hosts the Phaser farm while it's behind its flag
               (see docs/phaser-farm-migration/) */}
           <Route
             path="/farm"
-            element={
-              hasFeatureAccess(gameState.context.state, "PHASER_FARM") ? (
-                <FarmPhaser />
-              ) : (
-                <Land />
-              )
-            }
+            element={phaserFarm ? <FarmPhaser /> : <Land />}
           />
           <Route
             path="/home"
-            element={
-              hasFeatureAccess(gameState.context.state, "PHASER_FARM") ? (
-                <FarmPhaser surface="home" />
-              ) : (
-                <Home />
-              )
-            }
+            element={phaserFarm ? <FarmPhaser surface="home" /> : <Home />}
           />
           {hasAccess("GreenHouse") && (
             <Route
               path="/greenhouse"
               element={
-                hasFeatureAccess(gameState.context.state, "PHASER_FARM") ? (
+                phaserFarm ? (
                   <FarmPhaser surface="greenhouse" />
                 ) : (
                   <GreenhouseInside />
@@ -486,11 +471,7 @@ const GameContent: React.FC = () => {
             <Route
               path="/barn"
               element={
-                hasFeatureAccess(gameState.context.state, "PHASER_FARM") ? (
-                  <FarmPhaser surface="barn" />
-                ) : (
-                  <BarnInside />
-                )
+                phaserFarm ? <FarmPhaser surface="barn" /> : <BarnInside />
               }
             />
           )}
@@ -498,11 +479,7 @@ const GameContent: React.FC = () => {
             <Route
               path="/pigpen"
               element={
-                hasFeatureAccess(gameState.context.state, "PHASER_FARM") ? (
-                  <FarmPhaser surface="pigpen" />
-                ) : (
-                  <PigpenInside />
-                )
+                phaserFarm ? <FarmPhaser surface="pigpen" /> : <PigpenInside />
               }
             />
           )}
@@ -510,7 +487,7 @@ const GameContent: React.FC = () => {
             <Route
               path="/hen-house"
               element={
-                hasFeatureAccess(gameState.context.state, "PHASER_FARM") ? (
+                phaserFarm ? (
                   <FarmPhaser surface="henHouse" />
                 ) : (
                   <HenHouseInside />
@@ -522,7 +499,7 @@ const GameContent: React.FC = () => {
             <Route
               path="/pet-house"
               element={
-                hasFeatureAccess(gameState.context.state, "PHASER_FARM") ? (
+                phaserFarm ? (
                   <FarmPhaser surface="petHouse" />
                 ) : (
                   <PetHouseInside />
