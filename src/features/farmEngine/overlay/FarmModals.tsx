@@ -30,7 +30,10 @@ import sharkBumpkin from "assets/npcs/shark.png";
 import { SUNNYSIDE } from "assets/sunnyside";
 
 import { Modal } from "components/ui/Modal";
-import { LetterBoxModals } from "features/farming/mail/LetterBox";
+import {
+  DiscordNewsPreloader,
+  LetterBoxModals,
+} from "features/farming/mail/LetterBox";
 import { SaltSculptureModal } from "features/island/collectibles/components/SaltSculpture";
 import { RevealModals } from "./RevealModals";
 import {
@@ -452,6 +455,9 @@ export const FarmModals: React.FC<{
           mounted. */}
       {/* [Land.tsx] nested pages mount their own player modal. */}
       {!hasNestedRoute && <PlayerModalHost />}
+      {/* [LetterBox.tsx useDiscordNewsAlert] the DOM mailbox preloads the
+          Discord news on farm load so the unread alert shows straight away. */}
+      <DiscordNewsPreloader />
       {(anyOpen || lingering) && (
         <FarmModalsBody
           bridge={bridge}

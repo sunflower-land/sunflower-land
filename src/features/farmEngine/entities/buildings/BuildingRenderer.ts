@@ -1439,7 +1439,11 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
         this.scene,
         objects.letterZone,
         () => this.bridge.farmModal.open("letterBox"),
-        { glow: () => objects.extras.get("mailbox") },
+        {
+          // [TownCenter.tsx / House.tsx] the DOM mailbox opens on a visit too.
+          visitClickable: true,
+          glow: () => objects.extras.get("mailbox"),
+        },
       );
     }
 
