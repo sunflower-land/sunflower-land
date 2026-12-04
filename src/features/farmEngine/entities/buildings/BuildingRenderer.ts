@@ -1683,14 +1683,16 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
       return;
     }
 
-    // Level gate [BuildingImageWrapper]. Toolshed/Warehouse/Tent are
-    // non-interactive in the DOM; skip their click entirely.
-    if (name === "Toolshed" || name === "Warehouse" || name === "Tent") return;
-
+    // [Building.tsx InProgressBuilding] every building under construction
+    // opens the Constructing panel, Toolshed/Warehouse/Tent included.
     if ((item.readyAt ?? 0) > now) {
       this.bridge.farmModal.open("buildingConstructing", { name, id });
       return;
     }
+
+    // Level gate [BuildingImageWrapper]. Built Toolshed/Warehouse/Tent are
+    // non-interactive in the DOM; skip their click entirely.
+    if (name === "Toolshed" || name === "Warehouse" || name === "Tent") return;
 
     const destroyedBy = isBuildingDestroyed({ name, calendar: game.calendar });
     if (destroyedBy) {
