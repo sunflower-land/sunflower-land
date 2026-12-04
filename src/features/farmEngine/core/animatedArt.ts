@@ -36,6 +36,7 @@ import sftsSapoTravessuraGif from "assets/sfts/sapo_travessura.gif";
 import sftsRevelingLemonGif from "assets/sfts/reveling_lemon.gif";
 import sftsEasterEasterBunnyGif from "assets/sfts/easter/easter_bunny.gif";
 import decorationsSnowglobeGif from "assets/decorations/snowglobe.gif";
+import decorationsSparkleGif from "assets/decorations/sparkle.gif";
 import decorationsBannersSpringBannerGif from "assets/decorations/banners/spring_banner.gif";
 import decorationsBannersWindsOfChangeBannerLoopGif from "assets/decorations/banners/winds-of-change_banner_loop.gif";
 import decorationsIsleBoatGif from "assets/decorations/isle_boat.gif";
@@ -282,6 +283,7 @@ import sftsSapoTravessura from "assets/animations/sfts_sapo_travessura.png";
 import sftsRevelingLemon from "assets/animations/sfts_reveling_lemon.png";
 import sftsEasterEasterBunny from "assets/animations/sfts_easter_easter_bunny.png";
 import decorationsSnowglobe from "assets/animations/decorations_snowglobe.png";
+import decorationsSparkle from "assets/animations/decorations_sparkle.png";
 import decorationsBannersSpringBanner from "assets/animations/decorations_banners_spring_banner.png";
 import decorationsBannersWindsOfChangeBannerLoop from "assets/animations/decorations_banners_winds-of-change_banner_loop.png";
 import decorationsIsleBoat from "assets/animations/decorations_isle_boat.png";
@@ -829,6 +831,16 @@ export const ANIMATED_ART: Record<string, AnimatedArt> = Object.fromEntries([
       frameHeight: 24,
       frames: 6,
       fps: 7,
+    },
+  ],
+  [
+    decorationsSparkleGif,
+    {
+      sheet: decorationsSparkle,
+      frameWidth: 20,
+      frameHeight: 19,
+      frames: 7,
+      fps: 10,
     },
   ],
   [

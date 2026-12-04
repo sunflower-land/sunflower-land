@@ -70,6 +70,8 @@ const LOCAL = [
   "assets/sfts/reveling_lemon.gif",
   "assets/sfts/easter/easter_bunny.gif",
   "assets/decorations/snowglobe.gif",
+  // [FishermanNPC.tsx] the treasure-map sparkle on the wharf.
+  "assets/decorations/sparkle.gif",
   "assets/decorations/banners/spring_banner.gif",
   "assets/decorations/banners/winds-of-change_banner_loop.gif",
   "assets/decorations/isle_boat.gif",

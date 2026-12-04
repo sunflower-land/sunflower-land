@@ -1310,16 +1310,23 @@ const FarmModalsBody: React.FC<{
       >
         {open?.name === "fisherman" &&
           ((open.data as { locked?: boolean } | undefined)?.locked ? (
+            // [FishermanNPC.tsx:505-517]
             <CloseButtonPanel onClose={close}>
-              <div className="p-2 flex flex-col items-center">
+              <div className="flex flex-col items-center">
                 <Label
-                  type="danger"
+                  className="mt-2"
                   icon={SUNNYSIDE.icons.lock}
-                  className="mb-2"
+                  type="danger"
                 >
                   {t("warning.level.required", { lvl: 5 })}
                 </Label>
-                <img src={SUNNYSIDE.icons.fish_icon} className="w-10 mb-2" />
+                <img
+                  src={ITEM_DETAILS.Rod.image}
+                  className="w-10 mx-auto my-2"
+                />
+                <p className="text-sm text-center mb-2">
+                  {t("statements.visit.firePit")}
+                </p>
               </div>
             </CloseButtonPanel>
           ) : (open.data as { caught?: boolean } | undefined)?.caught ? (

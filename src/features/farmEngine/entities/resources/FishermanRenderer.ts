@@ -1,7 +1,8 @@
 import lightningIcon from "assets/icons/lightning.png";
 import fullMoonIcon from "assets/icons/full_moon.png";
 import mapIcon from "assets/icons/map.webp";
-import { isFishFrenzy } from "features/game/types/calendar";
+import sparkle from "assets/decorations/sparkle.gif";
+import { getFishFrenzy } from "features/island/fisherman/fishFrenzy";
 import {
   getWeatherOverlays,
   isWeatherOverlayActive,
@@ -30,6 +31,8 @@ import {
   meetsLevelRequirement,
 } from "features/game/lib/level";
 import { queueImage, runLoader } from "../../core/assets";
+import { queueArt, resolveArtObject } from "../../core/animated";
+import { floatBob } from "../../core/juice";
 import { makeClickable } from "../../core/clickable";
 import { gridToWorld } from "../../core/coordinates";
 import { DEPTHS } from "../../core/depths";
@@ -41,10 +44,10 @@ import { queueSheet, type SheetSpec } from "./lib";
  * Dock art per island with the DOM's exact offsets, bubble/fish decor, and
  * the 56-frame fishing sheet driven as a frame-range state machine
  * (idle -> casting -> waiting -> reeling -> caught). Clicks open the cast
- * modal; the reel label collects the catch.
- *
- * DEFERRED: fish frenzy / full moon / marvel-hunt / treasure-map icons, and
- * the map puzzle challenge (reeling collects directly).
+ * modal; the reel label collects the catch, through the map puzzle when a
+ * treasure map is on the line. Fish frenzy, full moon and marvel icons draw
+ * independently and hide while a catch waits, which shows the "!" instead
+ * [FishermanNPC.tsx:374-456].
  */
 
 type Slice = {
@@ -139,20 +142,19 @@ export class FishermanRenderer extends EntityRenderer<Slice> {
   private objects: Phaser.GameObjects.GameObject[] = [];
   private npc: Phaser.GameObjects.Sprite | undefined;
   private reelLabel: Phaser.GameObjects.Image | undefined;
+  /** [FishermanNPC.tsx:432-443] the "!" shown with the reel label. */
+  private reelAlert: Phaser.GameObjects.Image | undefined;
+  /** Frenzy / full moon / marvel icons, hidden while a catch waits. */
+  private eventIcons: Phaser.GameObjects.GameObject[] = [];
+  private hit = { x: 0, y: 0 };
+  private lastSlice: Slice | undefined;
   private fishState: FishingState = "idle";
 
   selector(state: MachineState): Slice {
     const game = state.context.state;
     return {
       landscaping: state.matches("landscaping"),
-      fishFrenzy: isFishFrenzy(game),
-      // [FishermanNPC.tsx] Full Moon is a time-windowed weather overlay.
-      fullMoon: isWeatherOverlayActive({
-        game,
-        name: "fullMoon",
-        overlays: getWeatherOverlays(game),
-        now: Date.now(),
-      }),
+      ...this.timedEvents(game, Date.now()),
       readyMarvel: !!MAP_PIECE_MARVELS.find(
         (marvel) =>
           !game.farmActivity[`${marvel} Caught`] &&
@@ -172,6 +174,41 @@ export class FishermanRenderer extends EntityRenderer<Slice> {
     };
   }
 
+  /**
+   * [FishermanNPC.tsx:139-146] both follow a live clock: Full Moon is a
+   * time-windowed weather overlay, and Fish Frenzy is the weather (or
+   * calendar) window at `now`.
+   */
+  private timedEvents(game: GameState, now: number) {
+    return {
+      fishFrenzy: getFishFrenzy({ game, now }).isActive,
+      fullMoon: isWeatherOverlayActive({
+        game,
+        name: "fullMoon",
+        overlays: getWeatherOverlays(game),
+        now,
+      }),
+    };
+  }
+
+  /** The 1s tick re-checks the time windows, not only state changes. */
+  update(_time: number, delta: number) {
+    if (!this.secondElapsed(delta)) return;
+    const last = this.lastSlice;
+    if (!last || last.landscaping) return;
+    const events = this.timedEvents(
+      this.bridge.select((state) => state.context.state),
+      Date.now(),
+    );
+    if (
+      events.fishFrenzy === last.fishFrenzy &&
+      events.fullMoon === last.fullMoon
+    ) {
+      return;
+    }
+    void this.sync({ ...last, ...events });
+  }
+
   equals = (a: Slice, b: Slice) =>
     a.landscaping === b.landscaping &&
     a.fishFrenzy === b.fishFrenzy &&
@@ -185,6 +222,7 @@ export class FishermanRenderer extends EntityRenderer<Slice> {
 
   async sync(slice: Slice) {
     const token = this.beginSync();
+    this.lastSlice = slice;
     // [Land.tsx:1302-1334] the DOM unmounts this during landscaping.
     if (slice.landscaping) {
       this.clear();
@@ -206,6 +244,7 @@ export class FishermanRenderer extends EntityRenderer<Slice> {
       SUNNYSIDE.icons.expression_alerted,
       SUNNYSIDE.ui.reel,
     ].forEach((url) => queueImage(this.scene, url));
+    queueArt(this.scene, sparkle);
     queueSheet(this.scene, FISHING_SHEET);
     await runLoader(this.scene);
     if (this.isStale(token)) return;
@@ -275,6 +314,7 @@ export class FishermanRenderer extends EntityRenderer<Slice> {
     const hitY = box.y + offset.y;
     // [FishermanNPC.tsx] HITBOX_SIZE_PX is in source px (PIXEL_SCALE * 50).
     const hitSize = 50;
+    this.hit = { x: hitX, y: hitY };
 
     const zone = this.scene.add
       .zone(hitX, hitY, hitSize, hitSize)
@@ -291,24 +331,28 @@ export class FishermanRenderer extends EntityRenderer<Slice> {
         .setOrigin(0, 0)
         .setDepth(depth + 2);
       this.objects.push(this.npc);
-      this.applyFishState(slice);
 
-      // Event icons above the fisherman [FishermanNPC.tsx].
-      const eventIcon = slice.readyMarvel
-        ? { src: mapIcon, width: 12, left: 3 }
-        : slice.fishFrenzy
-          ? { src: lightningIcon, width: 8, left: 5 }
-          : slice.fullMoon
-            ? { src: fullMoonIcon, width: 10, left: 3 }
-            : undefined;
-      if (eventIcon && this.scene.textures.exists(eventIcon.src)) {
-        const icon = this.scene.add
-          .image(hitX + eventIcon.left, hitY - 19, eventIcon.src)
+      // Event icons above the fisherman [FishermanNPC.tsx:374-416]: each
+      // drawn on its own (they share a spot, in DOM order), the marvel map
+      // floating. playRange hides them while a catch waits.
+      const icons = [
+        slice.fishFrenzy && { src: lightningIcon, width: 8, left: 5 },
+        slice.fullMoon && { src: fullMoonIcon, width: 10, left: 3 },
+        slice.readyMarvel && { src: mapIcon, width: 12, left: 3, float: true },
+      ];
+      for (const icon of icons) {
+        if (!icon || !this.scene.textures.exists(icon.src)) continue;
+        const image = this.scene.add
+          .image(hitX + icon.left, hitY - 19, icon.src)
           .setOrigin(0, 0)
           .setDepth(depth + 3);
-        icon.setScale(eventIcon.width / icon.width);
-        this.objects.push(icon);
+        image.setScale(icon.width / image.width);
+        // [animate-float] ungated here, as in FishermanNPC.
+        if ("float" in icon) floatBob(this.scene, image);
+        this.eventIcons.push(image);
+        this.objects.push(image);
       }
+      this.applyFishState(slice);
     } else {
       // Locked overlay [FishermanNPC.tsx].
       const fishIcon = this.scene.add
@@ -322,6 +366,18 @@ export class FishermanRenderer extends EntityRenderer<Slice> {
         .setDepth(depth + 3);
       lock.setScale(12 / lock.width);
       this.objects.push(fishIcon, lock);
+    }
+
+    // [FishermanNPC.tsx:418-430] the sparkle while a treasure map waits:
+    // width 20 at left 26, top 16 of the hitbox, above the fisherman.
+    if (slice.wharf.maps) {
+      const glint = resolveArtObject(this.scene, undefined, sparkle);
+      if (glint) {
+        glint.setOrigin(0, 0).setPosition(hitX + 26, hitY + 16);
+        glint.setDepth(depth + 3);
+        glint.setScale(20 / glint.width);
+        this.objects.push(glint);
+      }
     }
   }
 
@@ -371,12 +427,32 @@ export class FishermanRenderer extends EntityRenderer<Slice> {
       });
     }
 
-    // Reel label while a catch waits [FishermanNPC.tsx].
+    // Reel label while a catch waits [FishermanNPC.tsx:432-456], with the
+    // "!" at left 7, top -15; the event icons step aside meanwhile.
     this.reelLabel?.destroy();
     this.reelLabel = undefined;
-    if (state === "reeling") {
+    this.reelAlert?.destroy();
+    this.reelAlert = undefined;
+    const reeling = state === "reeling";
+    this.eventIcons.forEach((icon) =>
+      (icon as Phaser.GameObjects.Image).setVisible(!reeling),
+    );
+    if (reeling) {
+      const alert = this.scene.add
+        .image(
+          this.hit.x + 7,
+          this.hit.y - 15,
+          SUNNYSIDE.icons.expression_alerted,
+        )
+        .setOrigin(0, 0)
+        .setDepth(this.npc.depth + 1);
+      alert.setScale(4 / alert.width);
+      this.reelAlert = alert;
+      this.objects.push(alert);
+      // Left 16, top 36 of the hitbox (not of the sheet, which sits at
+      // -10, -14 from it).
       const reel = this.scene.add
-        .image(this.npc.x + 16, this.npc.y + 36, SUNNYSIDE.ui.reel)
+        .image(this.hit.x + 16, this.hit.y + 36, SUNNYSIDE.ui.reel)
         .setOrigin(0, 0)
         .setDepth(this.npc.depth + 1);
       reel.setScale(39 / reel.width);
@@ -418,6 +494,8 @@ export class FishermanRenderer extends EntityRenderer<Slice> {
   private clear() {
     this.npc = undefined;
     this.reelLabel = undefined;
+    this.reelAlert = undefined;
+    this.eventIcons = [];
     this.objects.forEach((object) => object.destroy());
     this.objects = [];
   }
