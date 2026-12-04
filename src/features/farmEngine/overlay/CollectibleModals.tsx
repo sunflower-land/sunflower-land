@@ -11,6 +11,7 @@ import { GRID_WIDTH_PX, PIXEL_SCALE } from "features/game/lib/constants";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { useSound } from "lib/utils/hooks/useSound";
 import type { FarmModalRequest } from "../bridge/GameBridge";
+import { MODAL_EXIT_MS, useKeptRequests } from "./keptModals";
 
 /**
  * Collectibles whose click opens a modal of their own instead of the SFT
@@ -19,10 +20,13 @@ import type { FarmModalRequest } from "../bridge/GameBridge";
  */
 
 /** [NyonStatue.tsx] the lore panel. */
-const NyonStatueModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
+const NyonStatueModal: React.FC<{ show: boolean; onClose: () => void }> = ({
+  show,
+  onClose,
+}) => {
   const { t } = useAppTranslation();
   return (
-    <Modal show onHide={onClose}>
+    <Modal show={show} onHide={onClose}>
       <Panel>
         <img
           src={SUNNYSIDE.icons.close}
@@ -62,7 +66,10 @@ const NyonStatueModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
  * [Observatory.tsx] the telescope animation with its looping sound; closes
  * itself 26s after the animation loads.
  */
-const ObservatoryModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
+const ObservatoryModal: React.FC<{ show: boolean; onClose: () => void }> = ({
+  show,
+  onClose,
+}) => {
   // A fresh query string replays the animation from its first frame.
   const [playRand] = useState(() => Math.random() + 1);
   const [loading, setLoading] = useState(true);
@@ -85,7 +92,7 @@ const ObservatoryModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   );
 
   return (
-    <Modal show onHide={close}>
+    <Modal show={show} onHide={close}>
       <CloseButtonPanel onClose={close}>
         {loading && <Loading />}
         <div className="bg-[#1b1c1b] pb-3" hidden={loading}>
@@ -109,9 +116,21 @@ const ObservatoryModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
 export const CollectibleModals: React.FC<{
   open: FarmModalRequest | undefined;
   onClose: () => void;
-}> = ({ open, onClose }) => (
-  <>
-    {open?.name === "nyonStatue" && <NyonStatueModal onClose={onClose} />}
-    {open?.name === "observatory" && <ObservatoryModal onClose={onClose} />}
-  </>
-);
+}> = ({ open, onClose }) => {
+  // [Observatory.tsx] a fresh animation per open: fade out, then unmount.
+  const observatory = useKeptRequests(
+    open,
+    "observatory",
+    undefined,
+    MODAL_EXIT_MS,
+  );
+  return (
+    <>
+      {/* [NyonStatue.tsx] always mounted */}
+      <NyonStatueModal show={open?.name === "nyonStatue"} onClose={onClose} />
+      {observatory.map(({ key, show }) => (
+        <ObservatoryModal key={key} show={show} onClose={onClose} />
+      ))}
+    </>
+  );
+};

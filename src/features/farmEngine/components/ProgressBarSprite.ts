@@ -136,6 +136,8 @@ export class ProgressBarSprite {
   private readonly ownerDepth: number;
   private unsubscribe: () => void;
   private destroyed = false;
+  /** The time last drawn into the label; undefined forces a redraw. */
+  private drawnText: string | undefined;
 
   constructor(scene: Phaser.Scene, options: Options) {
     const { x, y, type = "progress", formatLength, depth } = options;
@@ -177,6 +179,13 @@ export class ProgressBarSprite {
             isShortFormat: true,
           })
         : "";
+    // [FruitPatch.tsx:96-100] the DOM bar re-renders only when its own
+    // value changes: redraw (and re-upload) the text only when it changes.
+    if (text === this.drawnText) {
+      this.layout();
+      return;
+    }
+    this.drawnText = text;
     for (const part of [label, outline]) {
       if (!part) continue;
       part.setText(text);
@@ -205,6 +214,7 @@ export class ProgressBarSprite {
     this.style = currentStyle();
     this.width = Math.max(LEGACY_WIDTH, this.style.minWidth);
     this.parts = this.build();
+    this.drawnText = undefined;
     this.refreshText();
   }
 

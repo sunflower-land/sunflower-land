@@ -18,7 +18,7 @@ import { Modal } from "components/ui/Modal";
 import { CloseButtonPanel } from "features/game/components/CloseablePanel";
 import { Context } from "features/game/GameProvider";
 import type { MachineState } from "features/game/lib/gameMachine";
-import type { CookableName } from "features/game/types/consumables";
+import { COOKABLES, type CookableName } from "features/game/types/consumables";
 import type {
   BuildingProduct,
   CompostBuilding,
@@ -77,6 +77,12 @@ import { useCookingState } from "features/island/buildings/lib/useCookingState";
 import { useProcessingState } from "features/island/buildings/lib/useProcessingState";
 import { useNow } from "lib/utils/hooks/useNow";
 import { useCloseWhenRenewed } from "./useCloseWhenRenewed";
+import {
+  MODAL_EXIT_MS,
+  useCloseWhenMissing,
+  useKeptRequests,
+  useStateWhileShown,
+} from "./keptModals";
 import type { PlaceableLocation } from "features/game/types/collectibles";
 import { getCollectiblesAcrossLocations } from "features/game/lib/collectibleBuilt";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
@@ -93,8 +99,6 @@ import type { FarmModalRequest } from "../bridge/GameBridge";
  * over the shop modal; the water well's auto-opening constructing modal on
  * the upgrade edge (opens on click here).
  */
-
-const _state = (state: MachineState) => state.context.state;
 
 // [Market.tsx:37-47]
 const hasSoldCropsBefore = (farmActivity: GameState["farmActivity"]) =>
@@ -194,15 +198,16 @@ const _tsunamiStartedAt = (state: MachineState) =>
 
 /** [TimeWarpTotem.tsx / Hourglass.tsx] closes once renewed or removed. */
 const RenewCollectibleHost: React.FC<{
+  show: boolean;
   name: InventoryRenewableCollectibleName;
   id: string;
   location?: PlaceableLocation;
   onClose: () => void;
-}> = ({ name, id, location = "farm", onClose }) => {
-  useCloseWhenRenewed({ name, id, kind: "expired", onClose });
+}> = ({ show, name, id, location = "farm", onClose }) => {
+  useCloseWhenRenewed({ name, id, kind: "expired", onClose, active: show });
   return (
     <RenewCollectible
-      show
+      show={show}
       onHide={onClose}
       name={name}
       id={id}
@@ -210,6 +215,11 @@ const RenewCollectibleHost: React.FC<{
     />
   );
 };
+
+type HostData = Record<string, unknown>;
+const _byBuildingId = (data: HostData) => String(data.buildingId);
+const _byName = (data: HostData) => String(data.name);
+const _byNameAndId = (data: HostData) => `${data.name}#${data.id}`;
 
 export const BuildingModals: React.FC<{
   open: FarmModalRequest | undefined;
@@ -222,17 +232,57 @@ export const BuildingModals: React.FC<{
   const tsunamiStartedAt = useSelector(gameService, _tsunamiStartedAt);
   const { t } = useAppTranslation();
 
-  const data = (open?.data ?? {}) as Record<string, unknown>;
+  const data = (open?.data ?? {}) as HostData;
+
+  // [FirePit.tsx & siblings, Composter.tsx, FishMarket.tsx, CropMachine.tsx,
+  // WaterWell.tsx] one always-mounted modal per building instance.
+  const cooking = useKeptRequests<HostData>(open, "cooking", _byBuildingId);
+  const composters = useKeptRequests<HostData>(open, "composter", _byName);
+  const fishMarkets = useKeptRequests<HostData>(
+    open,
+    "fishMarket",
+    _byBuildingId,
+  );
+  const cropMachines = useKeptRequests<HostData>(
+    open,
+    "cropMachine",
+    _byBuildingId,
+  );
+  const waterWell = useKeptRequests<HostData>(open, "waterWell");
+  const destroyed = useKeptRequests<HostData>(open, "buildingDestroyed");
+  // [Building.tsx InProgressBuilding / Collectible.tsx InProgressCollectible
+  // / TimeWarpTotem.tsx] these live in components that unmount once built or
+  // renewed: they fade out, then start fresh next time.
+  const buildingConstructing = useKeptRequests<HostData>(
+    open,
+    "buildingConstructing",
+    _byNameAndId,
+    MODAL_EXIT_MS,
+  );
+  const collectibleConstructing = useKeptRequests<HostData>(
+    open,
+    "collectibleConstructing",
+    _byNameAndId,
+    MODAL_EXIT_MS,
+  );
+  const renewCollectible = useKeptRequests<HostData>(
+    open,
+    "renewCollectible",
+    _byNameAndId,
+    MODAL_EXIT_MS,
+  );
 
   return (
     <>
-      {open?.name === "cooking" && (
+      {cooking.map(({ key, data, show }) => (
         <CookingModalHost
+          key={key}
+          show={show}
           building={data.building as CookingBuilding}
           buildingId={data.buildingId as string}
           onClose={onClose}
         />
-      )}
+      ))}
 
       {/* [Market.tsx] */}
       <Modal show={open?.name === "market"} onHide={onClose}>
@@ -248,79 +298,94 @@ export const BuildingModals: React.FC<{
       {/* [WorkBench.tsx] mounted only while open so the default tab resets */}
       {open?.name === "workbench" && <WorkbenchModal show onClose={onClose} />}
 
-      {open?.name === "waterWell" && <WaterWellModalHost onClose={onClose} />}
+      {waterWell.map(({ key, show }) => (
+        <WaterWellModalHost key={key} show={show} onClose={onClose} />
+      ))}
 
-      {open?.name === "composter" && (
+      {composters.map(({ key, data, show }) => (
         <ComposterModalHost
+          key={key}
+          show={show}
           name={data.name as ComposterName}
           onClose={onClose}
         />
-      )}
+      ))}
 
       {/* [CraftingBox.tsx] */}
       <Modal show={open?.name === "craftingBox"} onHide={onClose}>
-        {open?.name === "craftingBox" && (
-          <CraftingBoxModalContent onClose={onClose} />
-        )}
+        <CraftingBoxModalContent onClose={onClose} />
       </Modal>
 
-      {open?.name === "fishMarket" && (
+      {fishMarkets.map(({ key, data, show }) => (
         <FishMarketModalHost
+          key={key}
+          show={show}
           buildingId={data.buildingId as string}
           onClose={onClose}
         />
-      )}
+      ))}
 
       {/* [AgingShed.tsx] */}
       <AgingShedModal isOpen={open?.name === "agingShed"} onClose={onClose} />
 
-      {open?.name === "cropMachine" && (
+      {cropMachines.map(({ key, data, show }) => (
         <CropMachineModalHost
+          key={key}
+          show={show}
           buildingId={data.buildingId as string}
           onClose={onClose}
         />
-      )}
+      ))}
 
-      {open?.name === "buildingConstructing" && (
+      {buildingConstructing.map(({ key, data, show }) => (
         <ConstructingModalHost
+          key={key}
+          show={show}
           name={data.name as BuildingName}
           id={data.id as string}
           onClose={onClose}
         />
-      )}
+      ))}
 
-      {open?.name === "collectibleConstructing" && (
+      {collectibleConstructing.map(({ key, data, show }) => (
         <CollectibleConstructingHost
+          key={key}
+          show={show}
           name={data.name as CollectibleName}
           id={data.id as string}
           onClose={onClose}
         />
-      )}
+      ))}
 
       {/* [TimeWarpTotem.tsx / Hourglass.tsx] expired boost with a replacement */}
-      {open?.name === "renewCollectible" && (
+      {renewCollectible.map(({ key, data, show }) => (
         <RenewCollectibleHost
+          key={key}
+          show={show}
           name={data.name as InventoryRenewableCollectibleName}
           id={data.id as string}
           location={data.location as PlaceableLocation | undefined}
           onClose={onClose}
         />
-      )}
+      ))}
 
-      {open?.name === "buildingDestroyed" && (
+      {destroyed.map(({ key, data: destroyedData, show }) => (
         <WeatherAffectedModal
-          showModal
-          setShowModal={(show) => !show && onClose()}
-          icon={data.event === "tornado" ? tornadoIcon : tsunamiIcon}
-          title={t(data.event as "tornado" | "tsunami")}
+          key={key}
+          showModal={show}
+          setShowModal={(next) => !next && onClose()}
+          icon={destroyedData.event === "tornado" ? tornadoIcon : tsunamiIcon}
+          title={t(destroyedData.event as "tornado" | "tsunami")}
           description={t(
-            `${data.event as "tornado" | "tsunami"}.building.destroyed.description`,
+            `${destroyedData.event as "tornado" | "tsunami"}.building.destroyed.description`,
           )}
           startedAt={
-            data.event === "tornado" ? tornadoStartedAt : tsunamiStartedAt
+            destroyedData.event === "tornado"
+              ? tornadoStartedAt
+              : tsunamiStartedAt
           }
         />
-      )}
+      ))}
 
       {/* [BuildingImageWrapper] level-lock panel */}
       {/* [BuildingImageWrapper] no onHide: only the panel's close button
@@ -346,13 +411,14 @@ export const BuildingModals: React.FC<{
 
 /** [FirePit.tsx & siblings] shared cook flow around the five exported modals. */
 const CookingModalHost: React.FC<{
+  show: boolean;
   building: CookingBuilding;
   buildingId: string;
   onClose: () => void;
-}> = ({ building, buildingId, onClose }) => {
+}> = ({ show, building, buildingId, onClose }) => {
   const { gameService } = useContext(Context);
   const { openModal } = useContext(ModalContext);
-  const state = useSelector(gameService, _state);
+  const state = useStateWhileShown(show);
   const entry = state.buildings[building]?.find((b) => b.id === buildingId);
   const { cooking, queuedRecipes, readyRecipes } = useCookingState(
     entry ?? {},
@@ -360,6 +426,11 @@ const CookingModalHost: React.FC<{
   );
 
   const CookingModal = COOKING_MODALS[building];
+  // [FirePit.tsx:65-68] only a cookable in progress preselects its recipe.
+  const itemInProgress =
+    cooking?.name && cooking.name in COOKABLES
+      ? (cooking.name as CookableName)
+      : undefined;
 
   const handleCook = (item: CookableName) => {
     gameService.send({
@@ -387,11 +458,11 @@ const CookingModalHost: React.FC<{
 
   return (
     <CookingModal
-      isOpen
+      isOpen={show}
       onClose={onClose}
       onCook={handleCook}
       cooking={cooking}
-      itemInProgress={cooking?.name as CookableName | undefined}
+      itemInProgress={itemInProgress}
       buildingId={buildingId}
       queue={queuedRecipes}
       readyRecipes={readyRecipes}
@@ -400,9 +471,12 @@ const CookingModalHost: React.FC<{
 };
 
 /** [WaterWell.tsx] upgrade modal, or the constructing panel mid-upgrade. */
-const WaterWellModalHost: React.FC<{ onClose: () => void }> = ({ onClose }) => {
+const WaterWellModalHost: React.FC<{
+  show: boolean;
+  onClose: () => void;
+}> = ({ show, onClose }) => {
   const { gameService } = useContext(Context);
-  const state = useSelector(gameService, _state);
+  const state = useStateWhileShown(show);
   const { level, upgradeReadyAt, upgradedAt } = state.waterWell;
   const now = useNow({ live: true, autoEndAt: upgradeReadyAt ?? 0 });
 
@@ -420,9 +494,38 @@ const WaterWellModalHost: React.FC<{ onClose: () => void }> = ({ onClose }) => {
     onClose();
   };
 
-  if (isUpgrading) {
-    return (
-      <Modal show onHide={onClose}>
+  // [WaterWell.tsx:34-53,80-102] both modals stay mounted. A click opens
+  // the one that matches the well; starting an upgrade swaps the upgrade
+  // modal for the constructing one, which closes when the upgrade lands.
+  const [openedAs, setOpenedAs] = useState<"upgrade" | "constructing">(
+    isUpgrading ? "constructing" : "upgrade",
+  );
+  const [wasShown, setWasShown] = useState(show);
+  if (show !== wasShown) {
+    setWasShown(show);
+    if (show) setOpenedAs(isUpgrading ? "constructing" : "upgrade");
+  }
+  if (show && openedAs === "upgrade" && isUpgrading) {
+    setOpenedAs("constructing");
+  }
+  const upgradeEnded = show && openedAs === "constructing" && !isUpgrading;
+  useEffect(() => {
+    if (upgradeEnded) onClose();
+  }, [upgradeEnded, onClose]);
+
+  return (
+    <>
+      <UpgradeBuildingModal
+        buildingName="Water Well"
+        currentLevel={currentLevel}
+        nextLevel={Math.min(currentLevel + 1, 4)}
+        show={show && openedAs === "upgrade"}
+        onClose={onClose}
+      />
+      <Modal
+        show={show && openedAs === "constructing" && isUpgrading}
+        onHide={onClose}
+      >
         <CloseButtonPanel onClose={onClose}>
           <Constructing
             name="Water Well"
@@ -434,38 +537,32 @@ const WaterWellModalHost: React.FC<{ onClose: () => void }> = ({ onClose }) => {
           />
         </CloseButtonPanel>
       </Modal>
-    );
-  }
-
-  return (
-    <UpgradeBuildingModal
-      buildingName="Water Well"
-      currentLevel={currentLevel}
-      nextLevel={Math.min(currentLevel + 1, 4)}
-      show
-      onClose={onClose}
-    />
+    </>
   );
 };
 
 /** [Composter.tsx] start/collect handlers around the exported modal. */
 const ComposterModalHost: React.FC<{
+  show: boolean;
   name: ComposterName;
   onClose: () => void;
-}> = ({ name, onClose }) => {
+}> = ({ show, name, onClose }) => {
   const { gameService } = useContext(Context);
-  const state = useSelector(gameService, _state);
+  const state = useStateWhileShown(show);
   const composter = state.buildings[name]?.[0] as CompostBuilding | undefined;
   const [, setRender] = useState(0);
   // [Composter.tsx] the DOM mounts ComposterModal long before it opens, with
   // showModal false, and the modal picks its first tab once, on mount — so
-  // players always land on the composter, not the guide. Mount hidden and
-  // open on the next frame to get the same first tab.
-  const [shown, setShown] = useState(false);
+  // players land on the composter, not the guide. Mount hidden and open on
+  // the next frame to get the same first tab; it then stays mounted.
+  const [mounted, setMounted] = useState(false);
   useEffect(() => {
-    const frame = requestAnimationFrame(() => setShown(true));
+    const frame = requestAnimationFrame(() => setMounted(true));
     return () => cancelAnimationFrame(frame);
   }, []);
+  const shown = mounted && show;
+
+  useCloseWhenMissing(show, !!composter, onClose);
 
   if (!composter) return null;
 
@@ -507,11 +604,12 @@ const ComposterModalHost: React.FC<{
 
 /** [FishMarket.tsx] process/collect/speed-up handlers around the modal. */
 const FishMarketModalHost: React.FC<{
+  show: boolean;
   buildingId: string;
   onClose: () => void;
-}> = ({ buildingId, onClose }) => {
+}> = ({ show, buildingId, onClose }) => {
   const { gameService } = useContext(Context);
-  const state = useSelector(gameService, _state);
+  const state = useStateWhileShown(show);
   const entry = state.buildings["Fish Market"]?.find(
     (b) => b.id === buildingId,
   );
@@ -519,7 +617,7 @@ const FishMarketModalHost: React.FC<{
 
   return (
     <FishMarketModal
-      isOpen
+      isOpen={show}
       buildingId={buildingId}
       onClose={onClose}
       onProcess={(item: ProcessedResource) =>
@@ -554,17 +652,18 @@ const FishMarketModalHost: React.FC<{
 
 /** [CropMachine.tsx] the local crop machine interpreter, modal-scoped. */
 const CropMachineModalHost: React.FC<{
+  show: boolean;
   buildingId: string;
   onClose: () => void;
-}> = ({ buildingId, onClose }) => {
+}> = ({ show, buildingId, onClose }) => {
   const { gameService } = useContext(Context);
-  const state = useSelector(gameService, _state);
+  const state = useStateWhileShown(show);
   const cropMachine = state.buildings["Crop Machine"]?.find(
     (machine) => machine.id === buildingId,
   ) as CropMachineBuilding | undefined;
   // [CropMachine.tsx] resolved queue: derived timings on a windowed machine.
   const { queue, windowed, windows } = useCropMachineView(cropMachine);
-  const now = useCropMachineLiveNow(queue);
+  const now = useCropMachineLiveNow(queue, { enabled: show });
 
   const cropMachineContext: CropMachineContext = {
     growingCropPackIndex: findGrowingCropPackIndex(queue, now),
@@ -634,11 +733,13 @@ const CropMachineModalHost: React.FC<{
 
   const growingCropPackIndex = findGrowingCropPackIndex(queue, now);
 
+  useCloseWhenMissing(show, !!cropMachine, onClose);
+
   if (!cropMachine) return null;
 
   return (
     <CropMachineModal
-      show
+      show={show}
       queue={queue}
       unallocatedOilTime={cropMachine.unallocatedOilTime ?? 0}
       machine={cropMachine}
@@ -688,12 +789,13 @@ const CropMachineModalHost: React.FC<{
 
 /** [Building.tsx InProgressBuilding] the constructing panel + speed-up. */
 const ConstructingModalHost: React.FC<{
+  show: boolean;
   name: BuildingName;
   id: string;
   onClose: () => void;
-}> = ({ name, id, onClose }) => {
+}> = ({ show, name, id, onClose }) => {
   const { gameService, showAnimations } = useContext(Context);
-  const state = useSelector(gameService, _state);
+  const state = useStateWhileShown(show);
   const building = state.buildings[name]?.find((b) => b.id === id);
 
   const isUpgradable =
@@ -721,10 +823,12 @@ const ConstructingModalHost: React.FC<{
     }
   };
 
+  useCloseWhenMissing(show, !!building, onClose);
+
   if (!building) return null;
 
   return (
-    <Modal show onHide={onClose}>
+    <Modal show={show} onHide={onClose}>
       <CloseButtonPanel onClose={onClose}>
         <Constructing
           name={name}
@@ -741,12 +845,13 @@ const ConstructingModalHost: React.FC<{
 
 /** [Collectible.tsx InProgressCollectible] speed-up panel for placing SFTs. */
 const CollectibleConstructingHost: React.FC<{
+  show: boolean;
   name: CollectibleName;
   id: string;
   onClose: () => void;
-}> = ({ name, id, onClose }) => {
+}> = ({ show, name, id, onClose }) => {
   const { gameService, showAnimations } = useContext(Context);
-  const state = useSelector(gameService, _state);
+  const state = useStateWhileShown(show);
   // [Home.tsx] collectibles under construction can stand on any surface;
   // collectible.spedUp looks them up the same way.
   const item = getCollectiblesAcrossLocations(state, name).find(
@@ -770,10 +875,12 @@ const CollectibleConstructingHost: React.FC<{
     }
   };
 
+  useCloseWhenMissing(show, !!item, onClose);
+
   if (!item) return null;
 
   return (
-    <Modal show onHide={onClose}>
+    <Modal show={show} onHide={onClose}>
       <CloseButtonPanel onClose={onClose}>
         <CollectibleConstructingPanel
           name={name}

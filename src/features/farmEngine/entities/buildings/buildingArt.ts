@@ -400,3 +400,13 @@ export const COOKING_LAYOUT: Record<CookingBuilding, CookingLayout> = {
     readyLeftOffsetCss: 10,
   },
 };
+
+/**
+ * [WaterWell.tsx:32] the level the well shows: mid-upgrade it is still the
+ * old one, until upgradeReadyAt.
+ */
+export const displayedWaterWellLevel = (
+  waterWell: { level: number; upgradeReadyAt?: number },
+  now: number,
+) =>
+  (waterWell.upgradeReadyAt ?? 0) > now ? waterWell.level - 1 : waterWell.level;

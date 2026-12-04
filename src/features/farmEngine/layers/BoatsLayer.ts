@@ -62,6 +62,7 @@ type Slice = {
 export class BoatsLayer extends EntityRenderer<Slice> {
   private bubbles: NPCSpeechBubbleSprite[] = [];
 
+  /** [RestockBoat.tsx] returns null the moment the shipment lands. */
   private restockBoat: Phaser.GameObjects.GameObject | undefined;
   private unsubscribeRestock: (() => void) | undefined;
 
@@ -126,6 +127,11 @@ export class BoatsLayer extends EntityRenderer<Slice> {
 
   async sync(slice: Slice) {
     const token = this.beginSync();
+    // Gone at once, not after the loader: a second tap would replenish twice.
+    if (!slice.restockVisible && this.restockBoat) {
+      this.restockBoat.destroy();
+      this.restockBoat = undefined;
+    }
     // [Land.tsx:1302-1334] the DOM unmounts this during landscaping, and
     // [Water.tsx] renders none of these boats while visiting.
     if (slice.landscaping || slice.visiting) {
@@ -219,13 +225,12 @@ export class BoatsLayer extends EntityRenderer<Slice> {
     const wharf = getWharfCoordinates(slice.expansionCount);
     const base = gridToWorld({ x: wharf.x + 17, y: wharf.y - 1.5 });
     // [RestockBoat.tsx] hover:img-highlight on the boat.
-    const boat = this.addImage(restockBoat, base.x, base.y, 68, {
+    this.restockBoat = this.addImage(restockBoat, base.x, base.y, 68, {
       flipX: true,
       glow: true,
       onClick: () => this.bridge.farmModal.open("restockBoat"),
     });
-    this.restockBoat = boat;
-    this.objects.push(boat);
+    this.objects.push(this.restockBoat);
   }
 
   /** [DiscordBoat.tsx] Wobble's gift boat sailing north of the land. */
@@ -442,6 +447,7 @@ export class BoatsLayer extends EntityRenderer<Slice> {
     this.bubbles = [];
     this.objects.forEach((object) => object.destroy());
     this.objects = [];
+    this.restockBoat = undefined;
   }
 
   protected onDestroy() {

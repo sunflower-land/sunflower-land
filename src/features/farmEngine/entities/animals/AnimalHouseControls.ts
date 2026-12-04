@@ -20,6 +20,7 @@ import { queueImage, runLoader } from "../../core/assets";
 import { makeClickable } from "../../core/clickable";
 import { DEPTHS } from "../../core/depths";
 import { fitWidth } from "../../core/pixelArt";
+import { pulsate } from "../../core/juice";
 import { playSound } from "../../core/sounds";
 import { interiorRoomRect } from "../../layers/InteriorBackdropLayer";
 import { EntityRenderer } from "../EntityRenderer";
@@ -270,17 +271,9 @@ export class AnimalHouseControls extends EntityRenderer<Slice> {
     );
   }
 
+  /** [FeedAllButton.tsx:115 / ApplyMudButton.tsx:140] animate-pulsate. */
   private pulse(target: Phaser.GameObjects.Image) {
-    this.tweens.push(
-      this.scene.tweens.add({
-        targets: target,
-        scale: target.scale * 1.15,
-        duration: 500,
-        yoyo: true,
-        repeat: -1,
-        ease: "Sine.easeInOut",
-      }),
-    );
+    this.tweens.push(pulsate(this.scene, target));
   }
 
   /**

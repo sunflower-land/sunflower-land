@@ -52,6 +52,7 @@ import {
 import {
   BUILDING_BASE_ART,
   displayedArtWidth,
+  displayedWaterWellLevel,
   type BuildingArtContext,
 } from "../entities/buildings/buildingArt";
 import { STATIC_COLLECTIBLES } from "../entities/collectibles/staticCollectibles";
@@ -614,7 +615,8 @@ export class LandscapingController {
         henHouseLevel: game.henHouse.level,
         barnLevel: game.barn.level,
         pigpenLevel: game.pigpen.level,
-        waterWellLevel: game.waterWell.level,
+        // [WaterWell.tsx:32] mid-upgrade it still shows the old level.
+        waterWellLevel: displayedWaterWellLevel(game.waterWell, Date.now()),
         petHouseLevel: game.petHouse.level ?? 1,
         agingShedLevel: game.agingShed.level,
       };

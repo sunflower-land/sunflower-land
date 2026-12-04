@@ -4,6 +4,7 @@ import type { MachineState } from "features/game/lib/gameMachine";
 import type { GameState } from "features/game/types/game";
 import { queueImage, runLoader } from "../../core/assets";
 import { makeClickable } from "../../core/clickable";
+import { bulgeRepeat } from "../../core/juice";
 import { gridToWorld } from "../../core/coordinates";
 import { DEPTHS } from "../../core/depths";
 import { EntityRenderer } from "../EntityRenderer";
@@ -76,21 +77,9 @@ export class AirdropRenderer extends EntityRenderer<Slice> {
           .setOrigin(0, 0);
         alert.setScale(4 / alert.width);
 
-        const tweens: Phaser.Tweens.Tween[] = [];
+        // [Airdrop.tsx:64 bulge-repeat] ungated, about the chest's centre.
+        const tweens: Phaser.Tweens.Tween[] = [bulgeRepeat(this.scene, chest)];
         if (this.bridge.ui.get().showAnimations) {
-          // [styles.css bulgeRepeat] quick squash at the top of a 1200ms loop.
-          const base = chest.scale;
-          tweens.push(
-            this.scene.tweens.add({
-              targets: chest,
-              scaleX: base * 1.15,
-              scaleY: base * 0.9,
-              duration: 150,
-              yoyo: true,
-              repeat: -1,
-              repeatDelay: 900,
-            }),
-          );
           // [tailwind animate-float]
           tweens.push(
             this.scene.tweens.add({

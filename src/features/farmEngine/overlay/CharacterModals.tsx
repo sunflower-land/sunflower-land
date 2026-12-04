@@ -5,8 +5,8 @@ import { SUNNYSIDE } from "assets/sunnyside";
 import { Modal } from "components/ui/Modal";
 import { CloseButtonPanel } from "features/game/components/CloseablePanel";
 import { Context } from "features/game/GameProvider";
-import { ModalContext } from "features/game/components/modal/ModalProvider";
 import type { MachineState } from "features/game/lib/gameMachine";
+import { ModalContext } from "features/game/components/modal/ModalProvider";
 import type { Bumpkin, Airdrop as IAirdrop } from "features/game/types/game";
 import type { BumpkinParts } from "lib/utils/tokenUriBuilder";
 import type { PetName } from "features/game/types/pets";
@@ -19,6 +19,11 @@ import { FarmHelped } from "features/island/hud/components/FarmHelped";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { useNow } from "lib/utils/hooks/useNow";
 import type { FarmModalRequest } from "../bridge/GameBridge";
+import {
+  useCloseWhenMissing,
+  useKeptRequests,
+  useStateWhileShown,
+} from "./keptModals";
 
 /**
  * The React halves of character clicks [PlayerRenderer/PetRenderer/
@@ -26,17 +31,86 @@ import type { FarmModalRequest } from "../bridge/GameBridge";
  * [PlayerNPC.tsx / FarmHand.tsx / LandPetNFT.tsx / Airdrop.tsx].
  */
 
-const _state = (state: MachineState) => state.context.state;
 const _pets = (state: MachineState) => state.context.state.pets;
 const _bumpkinEquipped = (state: MachineState) =>
   state.context.state.bumpkin.equipped;
 
-/** [PlayerNPC.tsx] own-bumpkin modal; whole state only while it is open. */
-const BumpkinPlayerHost: React.FC<{ onClose: () => void }> = ({ onClose }) => {
+type HostData = Record<string, unknown>;
+const _byId = (data: HostData) => String(data.id);
+const _byPet = (data: HostData) =>
+  data.nftId !== undefined ? `nft#${data.nftId}` : `common#${data.commonName}`;
+
+export const CharacterModals: React.FC<{
+  open: FarmModalRequest | undefined;
+  onClose: () => void;
+}> = ({ open, onClose }) => {
   const { gameService } = useContext(Context);
-  const state = useSelector(gameService, _state);
+  const bumpkinEquipped = useSelector(gameService, _bumpkinEquipped);
+
+  // [FarmHand.tsx / LandPet.tsx / Airdrop.tsx] one always-mounted modal per
+  // instance, so each closes with its sound and fade.
+  const farmHands = useKeptRequests<HostData>(open, "farmHandEquip", _byId);
+  const pets = useKeptRequests<HostData>(open, "pet", _byPet);
+  const airdrops = useKeptRequests<HostData>(open, "airdrop", _byId);
+
   return (
-    <Modal show onHide={onClose} size="lg">
+    <>
+      {/* [PlayerNPC.tsx] own-bumpkin modal */}
+      <BumpkinPlayerHost
+        show={open?.name === "bumpkinPlayer"}
+        onClose={onClose}
+      />
+
+      {/* [FarmHand.tsx] equip modal */}
+      {farmHands.map(({ key, data, show }) => (
+        <FarmHandEquipHost
+          key={key}
+          show={show}
+          id={data.id as string}
+          onClose={onClose}
+        />
+      ))}
+
+      {/* [LandPetNFT.tsx / LandPet.tsx] */}
+      {pets.map(({ key, data, show }) => (
+        <PetModalHost
+          key={key}
+          show={show}
+          nftId={data.nftId as number | undefined}
+          commonName={data.commonName as PetName | undefined}
+          onClose={onClose}
+        />
+      ))}
+
+      {/* [Airdrop.tsx] */}
+      {airdrops.map(({ key, data, show }) => (
+        <AirdropModalHost
+          key={key}
+          show={show}
+          id={data.id as string}
+          onClose={onClose}
+        />
+      ))}
+
+      {/* [Clutter.tsx / VisitingPet.tsx onComplete] no backdrop, Escape or
+          X close: FarmHelped's own button sends farm.helped. */}
+      <Modal show={open?.name === "farmHelped"}>
+        <CloseButtonPanel bumpkinParts={bumpkinEquipped}>
+          <FarmHelped onClose={onClose} />
+        </CloseButtonPanel>
+      </Modal>
+    </>
+  );
+};
+
+/** [PlayerNPC.tsx] own-bumpkin modal; whole state only while it is open. */
+const BumpkinPlayerHost: React.FC<{ show: boolean; onClose: () => void }> = ({
+  show,
+  onClose,
+}) => {
+  const state = useStateWhileShown(show);
+  return (
+    <Modal show={show} onHide={onClose} size="lg">
       <BumpkinModal
         initialTab="feed"
         forceTab
@@ -50,68 +124,22 @@ const BumpkinPlayerHost: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   );
 };
 
-export const CharacterModals: React.FC<{
-  open: FarmModalRequest | undefined;
+const FarmHandEquipHost: React.FC<{
+  show: boolean;
+  id: string;
   onClose: () => void;
-}> = ({ open, onClose }) => {
-  const { gameService } = useContext(Context);
-  const bumpkinEquipped = useSelector(gameService, _bumpkinEquipped);
-
-  const data = (open?.data ?? {}) as Record<string, unknown>;
-
-  return (
-    <>
-      {/* [PlayerNPC.tsx] own-bumpkin modal */}
-      {open?.name === "bumpkinPlayer" && (
-        <BumpkinPlayerHost onClose={onClose} />
-      )}
-
-      {/* [FarmHand.tsx] equip modal */}
-      {open?.name === "farmHandEquip" && (
-        <FarmHandEquipHost id={data.id as string} onClose={onClose} />
-      )}
-
-      {/* [LandPetNFT.tsx / LandPet.tsx] */}
-      {open?.name === "pet" && (
-        <PetModalHost
-          nftId={data.nftId as number | undefined}
-          commonName={data.commonName as PetName | undefined}
-          onClose={onClose}
-        />
-      )}
-
-      {/* [Airdrop.tsx] */}
-      {open?.name === "airdrop" && (
-        <AirdropModalHost id={data.id as string} onClose={onClose} />
-      )}
-
-      {/* [Clutter.tsx / VisitingPet.tsx onComplete] no backdrop, Escape or
-          X close: FarmHelped's own button sends farm.helped. */}
-      {open?.name === "farmHelped" && (
-        <Modal show>
-          <CloseButtonPanel bumpkinParts={bumpkinEquipped}>
-            <FarmHelped onClose={onClose} />
-          </CloseButtonPanel>
-        </Modal>
-      )}
-    </>
-  );
-};
-
-const FarmHandEquipHost: React.FC<{ id: string; onClose: () => void }> = ({
-  id,
-  onClose,
-}) => {
+}> = ({ show, id, onClose }) => {
   const { gameService } = useContext(Context);
   const farmHand = useSelector(
     gameService,
     (state: MachineState) => state.context.state.farmHands.bumpkins?.[id],
   );
   const { t } = useAppTranslation();
+  useCloseWhenMissing(show, !!farmHand, onClose);
   if (!farmHand) return null;
 
   return (
-    <Modal show onHide={onClose} size="lg">
+    <Modal show={show} onHide={onClose} size="lg">
       <CloseButtonPanel
         onClose={onClose}
         tabs={[
@@ -144,20 +172,28 @@ const FarmHandEquipHost: React.FC<{ id: string; onClose: () => void }> = ({
 };
 
 const PetModalHost: React.FC<{
+  show: boolean;
   nftId?: number;
   commonName?: PetName;
   onClose: () => void;
-}> = ({ nftId, commonName, onClose }) => {
+}> = ({ show, nftId, commonName, onClose }) => {
   const { gameService } = useContext(Context);
   const pets = useSelector(gameService, _pets);
-  const now = useNow();
+  // Fresh on every open: the host stays mounted between visits.
+  const now = useNow({ live: show });
+
+  const present =
+    nftId !== undefined
+      ? !!pets?.nfts?.[nftId]?.traits
+      : !!commonName && !!pets?.common?.[commonName];
+  useCloseWhenMissing(show, present, onClose);
 
   if (nftId !== undefined) {
     const pet = pets?.nfts?.[nftId];
     if (!pet?.traits) return null;
     return (
       <PetModal
-        show
+        show={show}
         onClose={onClose}
         data={pet}
         isNeglected={isPetNeglected(pet, now)}
@@ -177,7 +213,7 @@ const PetModalHost: React.FC<{
     if (!pet) return null;
     return (
       <PetModal
-        show
+        show={show}
         onClose={onClose}
         data={pet}
         isNeglected={isPetNeglected(pet, now)}
@@ -188,15 +224,17 @@ const PetModalHost: React.FC<{
   return null;
 };
 
-const AirdropModalHost: React.FC<{ id: string; onClose: () => void }> = ({
-  id,
-  onClose,
-}) => {
-  const { gameService } = useContext(Context);
+const AirdropModalHost: React.FC<{
+  show: boolean;
+  id: string;
+  onClose: () => void;
+}> = ({ show, id, onClose }) => {
   const { openModal } = useContext(ModalContext);
+  const { gameService } = useContext(Context);
   const airdrop = useSelector(gameService, (state: MachineState) =>
     state.context.state.airdrops?.find((candidate) => candidate.id === id),
   ) as IAirdrop | undefined;
+  useCloseWhenMissing(show, !!airdrop, onClose);
   if (!airdrop) return null;
 
   // [Airdrop.tsx onClaimed] the expansion-seven airdrop leads into the
@@ -209,13 +247,11 @@ const AirdropModalHost: React.FC<{ id: string; onClose: () => void }> = ({
   };
 
   return (
-    <Modal show onHide={onClose}>
+    <Modal show={show} onHide={onClose}>
       <CloseButtonPanel onClose={onClose}>
-        <AirdropModal
-          airdrop={airdrop}
-          onClose={onClose}
-          onClaimed={onClaimed}
-        />
+        {/* [Airdrop.tsx:48-52] no onClose: ClaimReward then has no extra
+            Close button beside Claim; the panel's X closes it. */}
+        <AirdropModal airdrop={airdrop} onClaimed={onClaimed} />
       </CloseButtonPanel>
     </Modal>
   );

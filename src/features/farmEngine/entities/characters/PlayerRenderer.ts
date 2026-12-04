@@ -19,6 +19,7 @@ import {
 import { DEPTHS } from "../../core/depths";
 import { makeClickable } from "../../core/clickable";
 import { nativeScale } from "../../core/pixelArt";
+import { fadeOpacity, pulsate } from "../../core/juice";
 import { EntityRenderer } from "../EntityRenderer";
 import { NPCSprite } from "../npc/NPCSprite";
 
@@ -176,17 +177,28 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
       !this.bridge.select((state) => state.matches("landscaping")) &&
       this.scene.textures.exists(SUNNYSIDE.icons.heart);
     if (!show || !entry) {
-      this.heartTween?.remove();
-      this.heartTween = undefined;
-      this.heart?.destroy();
+      // [PlacedBumpkin.tsx] opacity 0 with transition-opacity: fade out.
+      const heart = this.heart;
+      const float = this.heartTween;
       this.heart = undefined;
+      this.heartTween = undefined;
+      if (heart) {
+        fadeOpacity(this.scene, heart, 0, () => {
+          float?.remove();
+          heart.destroy();
+        });
+      }
       return;
     }
     const tileY = entry.tileY;
     const y = tileY - 24 / PIXEL_SCALE - 8;
-    this.heart ??= this.scene.add
-      .image(0, 0, SUNNYSIDE.icons.heart)
-      .setOrigin(0, 0);
+    if (!this.heart) {
+      this.heart = this.scene.add
+        .image(0, 0, SUNNYSIDE.icons.heart)
+        .setOrigin(0, 0)
+        .setAlpha(0);
+      fadeOpacity(this.scene, this.heart, 1);
+    }
     const x = entry.zone.x + 3 + nativeScale(this.heart, 10);
     // Just in front of the bumpkin's row, as before the zone was trimmed.
     this.heart.setDepth(DEPTHS.ENTITY_BASE + tileY - 14);
@@ -456,17 +468,8 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
             glow: () => sprite.body(),
             visitClickable: config.visitClickable,
           });
-          if (this.bridge.ui.get().showAnimations) {
-            // [styles.css pulsate] 1 -> 1.1 -> 1 over 1s.
-            entry.helperTween = this.scene.tweens.add({
-              targets: helper,
-              scale: helper.scale * 1.1,
-              duration: 500,
-              ease: "Sine.easeInOut",
-              yoyo: true,
-              repeat: -1,
-            });
-          }
+          // [PlayerNPC.tsx:80] animate-pulsate, ungated.
+          entry.helperTween = pulsate(this.scene, helper);
           entry.helper = helper;
         }
       }

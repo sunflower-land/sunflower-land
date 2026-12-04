@@ -1,4 +1,4 @@
-import Phaser from "phaser";
+import type Phaser from "phaser";
 import { callAtWallTime } from "../../core/wallClock";
 import { SUNNYSIDE } from "assets/sunnyside";
 import type { MachineState } from "features/game/lib/gameMachine";
@@ -27,6 +27,7 @@ import { gameAnalytics } from "lib/gameAnalytics";
 import { getCurrentBiome } from "features/island/biomes/biomes";
 import { queueImage } from "../../core/assets";
 import { nativeScale } from "../../core/pixelArt";
+import { pulsate } from "../../core/juice";
 import { DEPTHS } from "../../core/depths";
 import { playSound } from "../../core/sounds";
 import { playYieldFloat } from "../../components/YieldFloat";
@@ -242,18 +243,8 @@ export class TreeRenderer extends ResourceNodeRenderer<TreeNode> {
       .setOrigin(0, 0)
       .setDepth(ctx.depth + 2);
     nativeScale(icon, 18);
-    if (this.bridge.ui.get().showAnimations) {
-      this.scene.tweens.add({
-        targets: icon,
-        scale: icon.scale * 1.15,
-        duration: 500,
-        yoyo: true,
-        repeat: -1,
-      });
-      icon.once(Phaser.GameObjects.Events.DESTROY, () =>
-        this.scene.tweens.killTweensOf(icon),
-      );
-    }
+    // [RecoveredTree.tsx:107] animate-pulsate, ungated.
+    pulsate(this.scene, icon);
     objects.extras.set(HELPER_KEY, icon);
   }
 

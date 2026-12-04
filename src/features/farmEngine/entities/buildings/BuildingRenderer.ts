@@ -83,7 +83,7 @@ import {
 } from "../../core/animated";
 import { makeClickable } from "../../core/clickable";
 import { nativeScale, outlinedTexture } from "../../core/pixelArt";
-import { floatBob } from "../../core/juice";
+import { fadeOpacity, floatBob, pulsate, type Pulse } from "../../core/juice";
 import { gridRectToWorld, type WorldRect } from "../../core/coordinates";
 import { DEPTHS } from "../../core/depths";
 import { playSound } from "../../core/sounds";
@@ -94,6 +94,7 @@ import {
   COOKING_LAYOUT,
   composterBase,
   displayedArtWidth,
+  displayedWaterWellLevel,
   isCookingBuilding,
   type BuildingArtContext,
   type CookingBuilding,
@@ -135,18 +136,21 @@ type BuildingObjects = {
   box: WorldRect;
   zone: Phaser.GameObjects.Zone;
   base?: ArtObject;
+  /** Under construction at the last refresh. */
+  constructing?: boolean;
   extras: Map<string, ArtObject>;
   bar?: ProgressBarSprite;
   alertTween?: Phaser.Tweens.Tween;
   /** Pulse on the tutorial click pointer [FirePit.tsx / WorkBench.tsx]. */
-  helperTween?: Phaser.Tweens.Tween;
+  helperTween?: Pulse;
+  /** [PetHouse.tsx] the napping zZ's pulse; stops with its icon. */
+  sleepPulse?: Pulse;
   /** Crop Machine growth-stage loop sheet. */
   stageSheet?: Phaser.GameObjects.Sprite;
   /**
-   * The letterbox's click target. Deliberately larger than the 8px mailbox
-   * art and taller than the DOM's 16px hit div so the news icon above it is
-   * clickable too — both used to fall through to the house door underneath.
-   * A Zone, not art, so it lives outside `extras`.
+   * The letterbox's click target [LetterBox.tsx]: the DOM's 16px hit div,
+   * grown up over the news icon while it shows (the icon is a child of the
+   * div, so it clicks too). A Zone, not art, so it lives outside `extras`.
    */
   letterZone?: Phaser.GameObjects.Zone;
   /** Unread-news icon, kept alive across ticks so its hop can run. */
@@ -212,14 +216,43 @@ export const HOME_EXTRA_OFFSETS: Record<
   },
 };
 
+/**
+ * getHelpRequired walks the whole farm; the 1s tick asks per building. The
+ * answer only changes with the state object, so it is cached per state.
+ */
+const helpRequiredCache = new WeakMap<
+  GameState,
+  ReturnType<typeof getHelpRequired>
+>();
+const helpRequired = (game: GameState) => {
+  let help = helpRequiredCache.get(game);
+  if (!help) {
+    help = getHelpRequired({ game });
+    helpRequiredCache.set(game, help);
+  }
+  return help;
+};
+
 export class BuildingRenderer extends EntityRenderer<Slice> {
   private nodes = new Map<string, BuildingObjects>();
   /** Composed-bumpkin building NPCs (fish market's Neville). */
   private npcSprites = new Map<string, NPCSprite>();
-  /** [House.tsx] transient heart after recipes.collected. */
-  private heartShownUntil = 0;
+  /**
+   * [House.tsx] the heart after recipes.collected: shown for 3000ms on a
+   * timer (not the 1s tick), fading with transition-opacity.
+   */
+  private heart?: Phaser.GameObjects.Image;
+  private heartFloat?: Phaser.Time.TimerEvent;
+  private heartHide?: Phaser.Time.TimerEvent;
+  /** Where the home building wants the heart, set by refreshHomeExtras. */
+  private heartAnchor?: { x: number; y: number; depth: number };
   /** Extra keys re-added by the pass in flight; the rest are swept after it. */
   private claimedExtras = new Set<string>();
+  /** Parsed cave-merchant "seen" record, re-parsed only when it changes. */
+  private caveSeen?: {
+    raw: string;
+    parsed: ReturnType<typeof parseCaveMerchantSeen>;
+  };
   private unsubscribeEvents: (() => void) | undefined;
 
   /**
@@ -246,7 +279,12 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
     this.unsubscribeEvents = this.bridge.onGameEvent((event) => {
       this.extrasDirty = true;
       if (event.type === "recipes.collected") {
-        this.heartShownUntil = Date.now() + 3000;
+        this.heartHide?.remove();
+        this.heartHide = this.scene.time.delayedCall(3000, () => {
+          this.heartHide = undefined;
+          this.syncHouseHeart();
+        });
+        this.syncHouseHeart();
       }
       // [WaterWell.tsx] starting an upgrade auto-opens the constructing panel.
       if (
@@ -293,19 +331,18 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
     a.calendar === b.calendar &&
     a.craftingBoxQueue === b.craftingBoxQueue &&
     a.greenhousePots === b.greenhousePots &&
-    a.bumpkinLevel === b.bumpkinLevel;
+    // A fresh object every select: compare what the level gates read.
+    a.bumpkinLevel.ascension === b.bumpkinLevel.ascension &&
+    a.bumpkinLevel.level === b.bumpkinLevel.level;
 
   private artContext(slice: Slice, now: number): BuildingArtContext {
-    const upgrading = (slice.waterWell.upgradeReadyAt ?? 0) > now;
     return {
       biome: getCurrentBiome(slice.island),
       season: slice.season,
       henHouseLevel: slice.henHouseLevel,
       barnLevel: slice.barnLevel,
       pigpenLevel: slice.pigpenLevel,
-      waterWellLevel: upgrading
-        ? slice.waterWell.level - 1
-        : slice.waterWell.level,
+      waterWellLevel: displayedWaterWellLevel(slice.waterWell, now),
       petHouseLevel: slice.petHouseLevel,
       agingShedLevel: slice.agingShedLevel,
     };
@@ -454,7 +491,12 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
               "Mansion",
               "Pet House",
             ].includes(name),
-            glow: () => this.nodes.get(key)?.base,
+            // [Tent.tsx] a built Tent is nonInteractible: no highlight.
+            glow: () => {
+              const node = this.nodes.get(key);
+              if (name === "Tent" && !node?.constructing) return undefined;
+              return node?.base;
+            },
             onHoverChange: (hovered) => this.onBuildingHover(key, hovered),
           },
         );
@@ -498,9 +540,13 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
   }
 
   /** Full visual state pass for one building — also the 1s tick body. */
-  private refreshBuilding(objects: BuildingObjects, slice: Slice, now: number) {
+  private refreshBuilding(
+    objects: BuildingObjects,
+    slice: Slice,
+    now: number,
+    ctx: BuildingArtContext = this.artContext(slice, now),
+  ) {
     const { name, box } = objects;
-    const ctx = this.artContext(slice, now);
     const item = this.itemOf(slice, name, objects.id);
     if (!item) return;
 
@@ -513,6 +559,7 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
     // [Building.tsx BuildingComponent] a weather-destroyed building renders
     // as DestroyedBuilding (live art + badge) even while it is being built.
     const constructing = !destroyedBy && (item.readyAt ?? 0) > now;
+    objects.constructing = constructing;
 
     // ----- base art
     let art = BUILDING_BASE_ART[name]?.(ctx);
@@ -619,6 +666,36 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
       objects.helperTween.remove();
       objects.helperTween = undefined;
     }
+    this.fitZone(objects);
+  }
+
+  /**
+   * The click target is the DOM's clickable element, not always the grid
+   * box: the Water Well's wrapper is nonInteractible and its 25px img is
+   * the target, art above the box included [WaterWell.tsx:70-80]; an animal
+   * house's alert icons sit inside its clickable div and overflow above the
+   * roof [BuildingImageWrapper.tsx:103-121, HenHouse.tsx:114].
+   */
+  private fitZone(objects: BuildingObjects) {
+    const { box, zone, name } = objects;
+    let left = box.x;
+    let top = box.y;
+    let right = box.x + box.width;
+    let bottom = box.y + box.height;
+    if (name === "Water Well" && objects.base) {
+      const art = objects.base.getBounds();
+      ({ left, top, right, bottom } = art);
+    } else if (name === "Hen House" || name === "Barn" || name === "Pigpen") {
+      objects.extras.forEach((art, key) => {
+        if (!key.startsWith("animal-alert-")) return;
+        const bounds = art.getBounds();
+        left = Math.min(left, bounds.left);
+        top = Math.min(top, bounds.top);
+        right = Math.max(right, bounds.right);
+      });
+    }
+    zone.setPosition(left, top);
+    zone.setSize(right - left, bottom - top);
   }
 
   /**
@@ -701,7 +778,7 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
         hasUnseenCaveMerchantOffers(
           cave,
           now,
-          parseCaveMerchantSeen(readCaveMerchantSeen(machine.context.farmId)),
+          this.caveMerchantSeen(machine.context.farmId),
         );
       if (hasReadyPatch || hasIdleCaveMachine(cave) || hasUnseenOffers) {
         this.addReadyAlert(objects, depth);
@@ -713,7 +790,7 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
       const machine = this.bridge.select((state) => state);
       if (
         machine.context.visitorId !== undefined &&
-        getHelpRequired({ game: machine.context.state }).tasks.home.count > 0
+        helpRequired(machine.context.state).tasks.home.count > 0
       ) {
         this.addVisitHelpDisc(objects, depth);
       }
@@ -833,6 +910,8 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
       // [useCraftingQueue.ts] each craft's stored readyAt is only a cache of
       // the boost windows; ready / in-progress key off the derived value.
       const rawQueue = slice.craftingBoxQueue ?? [];
+      // [useCraftingQueue.ts] nothing queued: no alert, no bar.
+      if (rawQueue.length === 0) return null;
       const windows = getCraftingBoostWindows(this.game());
       const timings = resolveCraftingQueueTimings({ queue: rawQueue, windows });
       const queue = rawQueue.map((craft, index) =>
@@ -933,16 +1012,13 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
       return null;
     }
 
-    // [PetHouse.tsx] zZ over the house while a pet inside is napping (own
-    // farm only): width 10, top -8, left 1. Static — the DOM's
-    // animate-pulsate is a scale pulse, which the house rules rule out
-    // [core/juice.ts].
+    // [PetHouse.tsx:121-134] zZ over the house while a pet inside is napping
+    // (own farm only): width 10, top -8, left 1, animate-pulsate.
     if (name === "Pet House") {
       const machine = this.bridge.select((state) => state);
       if (
         machine.context.visitorId !== undefined &&
-        getHelpRequired({ game: machine.context.state }).tasks.petHouse.count >
-          0
+        helpRequired(machine.context.state).tasks.petHouse.count > 0
       ) {
         this.addVisitHelpDisc(objects, depth);
       }
@@ -950,13 +1026,21 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
         machine.context.visitorId === undefined &&
         this.hasNappingPetInHouse(machine.context.state, now)
       ) {
-        this.addExtra(objects, "sleeping", SUNNYSIDE.icons.sleeping, {
-          x: box.x + 1,
-          y: box.y - 8,
-          width: 10,
-          topAnchored: true,
-          depth: depth + 2,
-        });
+        const previous = objects.extras.get("sleeping");
+        const zz = this.addExtra(
+          objects,
+          "sleeping",
+          SUNNYSIDE.icons.sleeping,
+          {
+            x: box.x + 1,
+            y: box.y - 8,
+            width: 10,
+            topAnchored: true,
+            depth: depth + 2,
+          },
+        );
+        if (zz && zz !== previous) objects.sleepPulse = pulsate(this.scene, zz);
+        else objects.sleepPulse?.reapply();
       }
       return null;
     }
@@ -1230,9 +1314,6 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
   private addTutorialHelper(objects: BuildingObjects, depth: number) {
     const { box } = objects;
     const previous = objects.extras.get(TUTORIAL_HELPER);
-    // addExtra re-applies native scale every pass; hand the running pulse its
-    // value back so the icon doesn't snap to rest once a second.
-    const pulseScale = objects.helperTween ? previous?.scale : undefined;
     const icon = this.addExtra(
       objects,
       TUTORIAL_HELPER,
@@ -1247,23 +1328,14 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
       },
     );
     if (!icon) return;
-    const animate = this.bridge.ui.get().showAnimations;
-    if (icon !== previous || !animate) {
+    if (icon !== previous) {
       objects.helperTween?.remove();
       objects.helperTween = undefined;
     }
-    if (!animate) return;
-    if (objects.helperTween) {
-      if (pulseScale !== undefined) icon.setScale(pulseScale);
-      return;
-    }
-    objects.helperTween = this.scene.tweens.add({
-      targets: icon,
-      scale: icon.scale * 1.15,
-      duration: 500,
-      yoyo: true,
-      repeat: -1,
-    });
+    // [FirePit.tsx:179 / WorkBench.tsx:81] animate-pulsate, ungated. addExtra
+    // re-applies the rest scale every pass; put the running pulse back.
+    if (objects.helperTween) objects.helperTween.reapply();
+    else objects.helperTween = pulsate(this.scene, icon);
   }
 
   /** [ReadyRecipes.tsx] floating item icons hanging below the box. */
@@ -1332,6 +1404,14 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
       });
       lineTop += lineHeight;
     }
+  }
+
+  private caveMerchantSeen(farmId: number) {
+    const raw = readCaveMerchantSeen(farmId);
+    if (this.caveSeen?.raw !== raw) {
+      this.caveSeen = { raw, parsed: parseCaveMerchantSeen(raw) };
+    }
+    return this.caveSeen.parsed;
   }
 
   /**
@@ -1483,19 +1563,13 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
       objects.mailAlert = undefined;
     }
 
-    // One generous hit zone for the whole letterbox cluster (mailbox + news
-    // icon). The 8px art alone was near-impossible to hit, and the icon above
-    // it had no zone at all, so clicks landed on the house behind it.
-    const LETTER_HIT = { width: 18, top: 16, height: 32 };
-    objects.letterZone ??= this.scene.add
-      .zone(0, 0, LETTER_HIT.width, LETTER_HIT.height)
-      .setOrigin(0, 0);
+    // [LetterBox.tsx] the 16px hit div; the news icon (13px, 13px above it)
+    // is its child and clicks too. No wider: the chest sits beside it.
+    const iconTop = hasNews ? 13 : 0;
+    objects.letterZone ??= this.scene.add.zone(0, 0, 16, 16).setOrigin(0, 0);
     objects.letterZone
-      .setPosition(
-        mailX + 4 - (LETTER_HIT.width - 8) / 2,
-        mailY - LETTER_HIT.top,
-      )
-      .setSize(LETTER_HIT.width, LETTER_HIT.height)
+      .setPosition(mailX, mailY - iconTop)
+      .setSize(16, 16 + iconTop)
       .setDepth(topDepth + 4);
     if (!objects.letterZone.input) {
       makeClickable(
@@ -1506,16 +1580,56 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
       );
     }
 
-    // Collect heart [recipes.collected], shown for 3s — only while the
-    // Bumpkin stands by the house [House.tsx]; a Bumpkin placed on the farm
-    // gets the heart above it instead [PlacedBumpkin.tsx -> PlayerRenderer].
-    if (this.heartShownUntil > now && !game.bumpkin.coordinates) {
-      this.addExtra(objects, "collect-heart", SUNNYSIDE.icons.heart, {
-        x: box.x + 8,
-        y: box.y + 10,
-        width: 10,
-        depth: topDepth + 3,
-      });
+    this.heartAnchor = { x: box.x + 8, y: box.y + 10, depth: topDepth + 3 };
+    if (this.heart || this.heartHide) this.syncHouseHeart();
+  }
+
+  /**
+   * Collect heart [House.tsx], for 3s after recipes.collected — only while
+   * the Bumpkin stands by the house; a Bumpkin placed on the farm gets the
+   * heart above it instead [PlacedBumpkin.tsx -> PlayerRenderer]. Fades in
+   * and out over 150ms and floats with animations on [animate-float].
+   */
+  private syncHouseHeart() {
+    const anchor = this.heartAnchor;
+    const placed = this.bridge.select(
+      (state) => !!state.context.state.bumpkin.coordinates,
+    );
+    const show =
+      !!this.heartHide &&
+      !!anchor &&
+      !placed &&
+      this.scene.textures.exists(SUNNYSIDE.icons.heart);
+    if (!show || !anchor) {
+      const heart = this.heart;
+      const float = this.heartFloat;
+      this.heart = undefined;
+      this.heartFloat = undefined;
+      if (heart) {
+        fadeOpacity(this.scene, heart, 0, () => {
+          float?.remove();
+          heart.destroy();
+        });
+      }
+      return;
+    }
+    if (!this.heart) {
+      this.heart = this.scene.add
+        .image(0, 0, SUNNYSIDE.icons.heart)
+        .setOrigin(0, 0)
+        .setAlpha(0);
+      nativeScale(this.heart, 10);
+      fadeOpacity(this.scene, this.heart, 1);
+    }
+    this.heart.setDepth(anchor.depth);
+    if (this.heart.x === anchor.x && this.heart.getData("restY") === anchor.y) {
+      return;
+    }
+    this.heartFloat?.remove();
+    this.heartFloat = undefined;
+    this.heart.setPosition(anchor.x, anchor.y).setData("restY", anchor.y);
+    if (this.bridge.ui.get().showAnimations) {
+      this.heartFloat = floatBob(this.scene, this.heart);
     }
   }
 
@@ -1789,8 +1903,10 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
     if (!elapsed && !extrasChanged) return;
     const slice = this.bridge.select((state) => this.selector(state));
     const now = Date.now();
+    // One art context and help count per tick, not per building.
+    const ctx = this.artContext(slice, now);
     for (const objects of this.nodes.values()) {
-      this.refreshBuilding(objects, slice, now);
+      this.refreshBuilding(objects, slice, now, ctx);
     }
     this.applyMovingVisibility();
   }
@@ -1869,16 +1985,15 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
       return;
     }
 
-    // Visiting [PetHouse.tsx:67-82 / Manor.tsx etc]: home set navigates into
-    // the visited interior; Pet House helps all pets first when needed. A
-    // destroyed or constructing building renders [Building.tsx]'s own
-    // component instead, on a visit too, so those checks come first.
+    // Visiting [PetHouse.tsx:67-82 / Manor.tsx etc]: once built and intact
+    // (the checks above come first, as the DOM's wrappers do), the home set
+    // navigates into the visited interior; Pet House helps all pets first
+    // when needed. A built Tent is non-interactive [Tent.tsx:46-66].
     if (machine.context.visitorId !== undefined) {
-      const farmId = machine.context.farmId;
-      // [Tent.tsx] no wallet bumpkin, so the tent is nonInteractible.
       if (name === "Tent") return;
+      const farmId = machine.context.farmId;
       if (name === "Pet House") {
-        if (getHelpRequired({ game }).tasks.petHouse.count > 0) {
+        if (helpRequired(game).tasks.petHouse.count > 0) {
           this.bridge.dispatch({
             type: "pet.helpAllPetsInHouse",
             totalHelpedToday: machine.context.totalHelpedToday ?? 0,
@@ -2101,6 +2216,9 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
     this.npcSprites.clear();
     this.unsubscribeEvents?.();
     this.unsubscribeEvents = undefined;
+    this.heartHide?.remove();
+    this.heartFloat?.remove();
+    this.heart?.destroy();
     this.nodes.forEach((objects) => this.destroyNode(objects));
     this.nodes.clear();
   }
