@@ -2773,6 +2773,8 @@ export interface GameState {
     isAuthorised?: boolean;
     verifiedPostsAt?: number;
     tweets?: Partial<Record<TwitterPostName, TwitterPost>>;
+    /** Our X posts this farm has reposted for a reward, newest last. */
+    boostedTweetIds?: string[];
   };
   discord?: {
     connected: boolean;

@@ -93,6 +93,14 @@ export const ERRORS = {
   TWITTER_ALREADY_SHOWCASED: "TWITTER_ALREADY_SHOWCASED",
   TWITTER_INVALID_URL: "TWITTER_INVALID_URL",
 
+  // "Boost for Rewards" (reposting our X posts). Shown inline in the
+  // mailbox Community tab.
+  TWITTER_BOOST_NOT_LINKED: "TWITTER_BOOST_NOT_LINKED",
+  TWITTER_BOOST_NOT_BOOSTABLE: "TWITTER_BOOST_NOT_BOOSTABLE",
+  TWITTER_BOOST_ALREADY_BOOSTED: "TWITTER_BOOST_ALREADY_BOOSTED",
+  TWITTER_BOOST_REPOST_NOT_FOUND: "TWITTER_BOOST_REPOST_NOT_FOUND",
+  TWITTER_BOOST_RELINK_REQUIRED: "TWITTER_BOOST_RELINK_REQUIRED",
+
   // Linking / unlinking Discord, Telegram and X. Cooldown and reclaimed
   // errors carry `availableAt` (epoch ms) - as `data.availableAt` on a
   // Telegram 400, or `?availableAt=` on the Discord / X OAuth redirect.
