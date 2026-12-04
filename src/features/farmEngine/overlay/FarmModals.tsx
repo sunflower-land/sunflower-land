@@ -641,9 +641,7 @@ const FarmModalsBody: React.FC<{
     return !state[building].animals[id];
   })();
   useCloseWhenMissing(
-    open?.name === "laTomatina" ||
-      open?.name === "pontoon" ||
-      animalGone,
+    open?.name === "laTomatina" || open?.name === "pontoon" || animalGone,
     (open?.name !== "laTomatina" || !!laTomatina) &&
       (open?.name !== "pontoon" || !!state.expansionConstruction) &&
       !animalGone,
@@ -1215,12 +1213,7 @@ const FarmModalsBody: React.FC<{
 
       {/* [ObsidianShrine.tsx] active bulk plant/harvest/fertilise */}
       {obsidianShrines.map(({ key, data, show }) => (
-        <ObsidianShrineHost
-          key={key}
-          show={show}
-          data={data}
-          onClose={close}
-        />
+        <ObsidianShrineHost key={key} show={show} data={data} onClose={close} />
       ))}
 
       {/* [SaltSculpture.tsx] level buffs + upgrade */}

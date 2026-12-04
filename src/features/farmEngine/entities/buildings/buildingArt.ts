@@ -409,6 +409,4 @@ export const displayedWaterWellLevel = (
   waterWell: { level: number; upgradeReadyAt?: number },
   now: number,
 ) =>
-  (waterWell.upgradeReadyAt ?? 0) > now
-    ? waterWell.level - 1
-    : waterWell.level;
+  (waterWell.upgradeReadyAt ?? 0) > now ? waterWell.level - 1 : waterWell.level;

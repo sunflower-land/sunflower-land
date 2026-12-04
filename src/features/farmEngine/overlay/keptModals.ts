@@ -1,4 +1,4 @@
-import { useContext, useEffect, useReducer, useRef } from "react";
+import { useContext, useEffect, useState } from "react";
 import { useSelector } from "@xstate/react";
 
 import { Context } from "features/game/GameProvider";
@@ -34,31 +34,40 @@ export function useKeptRequests<T = unknown>(
   keyOf: (data: T) => string = () => name,
   lingerMs?: number,
 ): Kept<T>[] {
-  const kept = useRef(new Map<string, T>());
-  const [, rerender] = useReducer((count: number) => count + 1, 0);
+  const [kept, setKept] = useState<ReadonlyMap<string, T>>(() => new Map());
 
   const openKey =
     open?.name === name ? keyOf((open.data ?? {}) as T) : undefined;
-  // Idempotent: the same request always lands on the same key.
-  if (openKey !== undefined) kept.current.set(openKey, open?.data as T);
-
-  const openKeyRef = useRef(openKey);
-  openKeyRef.current = openKey;
+  // Adopt a newly opened instance in this render [React: storing
+  // information from previous renders], so it never misses a frame.
+  if (
+    openKey !== undefined &&
+    (!kept.has(openKey) || kept.get(openKey) !== open?.data)
+  ) {
+    const next = new Map(kept);
+    next.set(openKey, open?.data as T);
+    setKept(next);
+  }
 
   useEffect(() => {
     if (lingerMs === undefined) return;
-    const stale = [...kept.current.keys()].filter((key) => key !== openKey);
-    if (stale.length === 0) return;
-    const timer = setTimeout(() => {
-      stale.forEach((key) => {
-        if (key !== openKeyRef.current) kept.current.delete(key);
-      });
-      rerender();
-    }, lingerMs);
+    if (![...kept.keys()].some((key) => key !== openKey)) return;
+    // Cleared if another instance opens first, so `openKey` is current.
+    const timer = setTimeout(
+      () =>
+        setKept((current) => {
+          const next = new Map<string, T>();
+          if (openKey !== undefined && current.has(openKey)) {
+            next.set(openKey, current.get(openKey) as T);
+          }
+          return next;
+        }),
+      lingerMs,
+    );
     return () => clearTimeout(timer);
-  }, [openKey, lingerMs]);
+  }, [kept, openKey, lingerMs]);
 
-  return [...kept.current].map(([key, data]) => ({
+  return [...kept].map(([key, data]) => ({
     key,
     data,
     show: key === openKey,
@@ -66,21 +75,18 @@ export function useKeptRequests<T = unknown>(
 }
 
 const _state = (state: MachineState) => state.context.state;
-const _none = () => undefined;
+/** While hidden, every new state counts as "unchanged": no re-render. */
+const _unchanged = () => true;
 
 /**
- * The game state while `show` is true; the last seen state otherwise. A host
- * kept mounted behind a closed modal then does not re-render on every game
- * transition, and its content still has data during the exit fade.
+ * The game state while `show` is true; the last state seen while shown
+ * otherwise. A host kept mounted behind a closed modal then does not
+ * re-render on every game transition, and its content still has data
+ * during the exit fade.
  */
 export function useStateWhileShown(show: boolean): GameState {
   const { gameService } = useContext(Context);
-  const live = useSelector(gameService, show ? _state : _none);
-  const last = useRef<GameState>(
-    live ?? gameService.getSnapshot().context.state,
-  );
-  if (live) last.current = live;
-  return last.current;
+  return useSelector(gameService, _state, show ? undefined : _unchanged);
 }
 
 /**

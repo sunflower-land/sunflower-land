@@ -1135,7 +1135,11 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
    * In-progress [Collectible.tsx InProgressCollectible]: the art (and what
    * rides on it) at opacity 50, plus the build bar while timers show.
    */
-  private syncConstructing(objects: NodeObjects, item: PlacedItem, now: number) {
+  private syncConstructing(
+    objects: NodeObjects,
+    item: PlacedItem,
+    now: number,
+  ) {
     const { box } = objects;
     const constructing = (item.readyAt ?? 0) > now;
     const art = objects.sheet ?? objects.art;

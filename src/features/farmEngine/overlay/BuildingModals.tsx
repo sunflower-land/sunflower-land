@@ -18,10 +18,7 @@ import { Modal } from "components/ui/Modal";
 import { CloseButtonPanel } from "features/game/components/CloseablePanel";
 import { Context } from "features/game/GameProvider";
 import type { MachineState } from "features/game/lib/gameMachine";
-import {
-  COOKABLES,
-  type CookableName,
-} from "features/game/types/consumables";
+import { COOKABLES, type CookableName } from "features/game/types/consumables";
 import type {
   BuildingProduct,
   CompostBuilding,
@@ -478,15 +475,24 @@ const WaterWellModalHost: React.FC<{
     onClose();
   };
 
-  // [WaterWell.tsx:80-102] both modals stay mounted. Starting an upgrade
-  // swaps the upgrade modal for the constructing one; the constructing one
-  // closes when the upgrade lands.
-  const wasUpgrading = useRef(false);
-  const upgradeEnded = show && wasUpgrading.current && !isUpgrading;
+  // [WaterWell.tsx:34-53,80-102] both modals stay mounted. A click opens
+  // the one that matches the well; starting an upgrade swaps the upgrade
+  // modal for the constructing one, which closes when the upgrade lands.
+  const [openedAs, setOpenedAs] = useState<"upgrade" | "constructing">(
+    isUpgrading ? "constructing" : "upgrade",
+  );
+  const [wasShown, setWasShown] = useState(show);
+  if (show !== wasShown) {
+    setWasShown(show);
+    if (show) setOpenedAs(isUpgrading ? "constructing" : "upgrade");
+  }
+  if (show && openedAs === "upgrade" && isUpgrading) {
+    setOpenedAs("constructing");
+  }
+  const upgradeEnded = show && openedAs === "constructing" && !isUpgrading;
   useEffect(() => {
     if (upgradeEnded) onClose();
-    wasUpgrading.current = show && isUpgrading;
-  });
+  }, [upgradeEnded, onClose]);
 
   return (
     <>
@@ -494,10 +500,13 @@ const WaterWellModalHost: React.FC<{
         buildingName="Water Well"
         currentLevel={currentLevel}
         nextLevel={Math.min(currentLevel + 1, 4)}
-        show={show && !isUpgrading && !upgradeEnded}
+        show={show && openedAs === "upgrade"}
         onClose={onClose}
       />
-      <Modal show={show && isUpgrading} onHide={onClose}>
+      <Modal
+        show={show && openedAs === "constructing" && isUpgrading}
+        onHide={onClose}
+      >
         <CloseButtonPanel onClose={onClose}>
           <Constructing
             name="Water Well"

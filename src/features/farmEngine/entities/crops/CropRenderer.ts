@@ -70,12 +70,7 @@ import { gridToWorld, WORLD_TILE } from "../../core/coordinates";
 import { DEPTHS } from "../../core/depths";
 import { playSound } from "../../core/sounds";
 import { playYieldFloat } from "../../components/YieldFloat";
-import {
-  burst,
-  hop,
-  pulsate,
-  type ChipMaterial,
-} from "../../core/juice";
+import { burst, hop, pulsate, type ChipMaterial } from "../../core/juice";
 import { ProgressBarSprite } from "../../components/ProgressBarSprite";
 import { EntityRenderer } from "../EntityRenderer";
 import { getPlotRanks, isRankFertile } from "./plotFertility";

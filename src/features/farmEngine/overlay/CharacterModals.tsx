@@ -225,11 +225,9 @@ const AirdropModalHost: React.FC<{
   return (
     <Modal show={show} onHide={onClose}>
       <CloseButtonPanel onClose={onClose}>
-        <AirdropModal
-          airdrop={airdrop}
-          onClose={onClose}
-          onClaimed={onClaimed}
-        />
+        {/* [Airdrop.tsx:48-52] no onClose: ClaimReward then has no extra
+            Close button beside Claim; the panel's X closes it. */}
+        <AirdropModal airdrop={airdrop} onClaimed={onClaimed} />
       </CloseButtonPanel>
     </Modal>
   );

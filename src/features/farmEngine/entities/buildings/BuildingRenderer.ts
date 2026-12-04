@@ -955,8 +955,7 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
       const machine = this.bridge.select((state) => state);
       if (
         machine.context.visitorId !== undefined &&
-        helpRequired(machine.context.state).tasks.petHouse.count >
-          0
+        helpRequired(machine.context.state).tasks.petHouse.count > 0
       ) {
         this.addVisitHelpDisc(objects, depth);
       }
@@ -965,13 +964,18 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
         this.hasNappingPetInHouse(machine.context.state, now)
       ) {
         const previous = objects.extras.get("sleeping");
-        const zz = this.addExtra(objects, "sleeping", SUNNYSIDE.icons.sleeping, {
-          x: box.x + 1,
-          y: box.y - 8,
-          width: 10,
-          topAnchored: true,
-          depth: depth + 2,
-        });
+        const zz = this.addExtra(
+          objects,
+          "sleeping",
+          SUNNYSIDE.icons.sleeping,
+          {
+            x: box.x + 1,
+            y: box.y - 8,
+            width: 10,
+            topAnchored: true,
+            depth: depth + 2,
+          },
+        );
         if (zz && zz !== previous) objects.sleepPulse = pulsate(this.scene, zz);
         else objects.sleepPulse?.reapply();
       }
