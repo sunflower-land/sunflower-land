@@ -68,7 +68,8 @@ export class AirdropRenderer extends EntityRenderer<Slice> {
           this.scene,
           chest,
           () => this.bridge.farmModal.open("airdrop", { id: airdrop.id }),
-          { glow: () => chest },
+          // [Land.tsx] airdrops stay rendered and clickable in landscaping.
+          { glow: () => chest, landscapingClickable: true },
         );
 
         const alert = this.scene.add

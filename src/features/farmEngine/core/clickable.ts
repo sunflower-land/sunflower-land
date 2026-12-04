@@ -37,6 +37,12 @@ type ClickableOptions = {
    */
   visitClickable?: boolean;
   /**
+   * Stays clickable in landscaping: things the DOM keeps rendering (and
+   * clickable) in edit mode that are not placements themselves [Land.tsx
+   * mushrooms and airdrops, Home.tsx painting, Boulder.tsx].
+   */
+  landscapingClickable?: boolean;
+  /**
    * What hovering offers right now [the DOM's cursor-pointer +
    * hover:img-highlight, cursor-not-allowed while a "no tool" warning shows,
    * or neither on a no-op state such as a growing crop]. Only "pointer"
@@ -51,7 +57,13 @@ export function makeClickable(
   scene: Phaser.Scene,
   obj: ClickableObject,
   onClick: () => void,
-  { onHoverChange, visitClickable, glow, affordance }: ClickableOptions = {},
+  {
+    onHoverChange,
+    visitClickable,
+    glow,
+    affordance,
+    landscapingClickable,
+  }: ClickableOptions = {},
 ) {
   // Containers must have set their own hit area before this.
   if (!obj.input) {
@@ -103,7 +115,7 @@ export function makeClickable(
       visitingActive?: boolean;
       bridge?: { ui: { get(): { showAnimations: boolean } } };
     };
-    if (flags.landscapingActive) return;
+    if (flags.landscapingActive && !landscapingClickable) return;
     if (flags.visitingActive && !visitClickable) return;
     if (flags.bridge && !flags.bridge.ui.get().showAnimations) return;
     const art = glow?.();
@@ -121,7 +133,7 @@ export function makeClickable(
       pressStamp !== undefined && pressStamp === pointer.downTime;
     pressStamp = undefined;
     endPress();
-    if (flags.landscapingActive) return;
+    if (flags.landscapingActive && !landscapingClickable) return;
     if (flags.visitingActive && !visitClickable) return;
     // [onClick] only the primary button (and touch) clicks.
     if (pointer.button !== 0) return;

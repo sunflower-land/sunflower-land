@@ -314,8 +314,12 @@ export class InteriorBackdropLayer extends EntityRenderer<Slice> {
           .setOrigin(0, 0)
           .setDepth(DEPTHS.LAND_BASE + 1);
         nativeScale(art, 11);
-        makeClickable(this.scene, art, () =>
-          this.bridge.farmModal.open("bumpkinPainting"),
+        makeClickable(
+          this.scene,
+          art,
+          () => this.bridge.farmModal.open("bumpkinPainting"),
+          // [Home.tsx] the painting's onClick has no landscaping gate.
+          { landscapingClickable: true },
         );
         this.objects.push(art);
       }

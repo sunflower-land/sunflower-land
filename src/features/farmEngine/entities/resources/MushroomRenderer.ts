@@ -44,6 +44,8 @@ export class MushroomRenderer extends ResourceNodeRenderer<MushroomNode> {
   protected readonly rendererKey = "mushroom";
   protected readonly tileDims = { width: 1, height: 1 };
   protected readonly hoverKind = null;
+  // [Land.tsx] mushrooms stay rendered and clickable in landscaping.
+  protected landscapingClickable = true;
 
   private sprites = new Map<string, Phaser.GameObjects.Sprite>();
 
