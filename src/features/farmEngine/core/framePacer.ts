@@ -20,6 +20,13 @@ import type Phaser from "phaser";
 /** Step period while idle: 30 fps, every other frame on a 60 Hz display. */
 export const IDLE_STEP_MS = 1000 / 30;
 
+/**
+ * Step period while a modal covers the world: 15 fps. The world is dimmed
+ * behind the backdrop and deaf to input, and its sprite sheets run at 14 fps
+ * or less, so only slow tweens get (slightly) steppier.
+ */
+export const MODAL_STEP_MS = 1000 / 15;
+
 /** How long after the last input or state change the loop stays at full rate. */
 export const ACTIVE_HOLD_MS = 500;
 
@@ -55,6 +62,11 @@ export type FramePacer = {
   noteActivity(): void;
   /** Register a source polled each frame; returns its removal. */
   addActivitySource(source: ActivitySource): () => void;
+  /**
+   * Hold the step period at no less than `stepMs` for `reason` (undefined
+   * lifts it), whatever the activity. The slowest floor wins.
+   */
+  setFloor(reason: string, stepMs: number | undefined): void;
   dispose(): void;
 };
 
@@ -64,6 +76,8 @@ export type FramePacer = {
  */
 export function installFramePacer(game: Phaser.Game): FramePacer {
   const sources = new Set<ActivitySource>();
+  const floors = new Map<string, number>();
+  let floorMs = 0;
   let lastActivity = performance.now();
   let owed = 0;
 
@@ -88,7 +102,10 @@ export function installFramePacer(game: Phaser.Game): FramePacer {
     return true;
   };
 
-  const minStepMs = () => (isIdle() ? IDLE_STEP_MS : 0);
+  const minStepMs = () =>
+    floorMs >= IDLE_STEP_MS
+      ? floorMs
+      : Math.max(floorMs, isIdle() ? IDLE_STEP_MS : 0);
 
   const step = game.step.bind(game);
   const game_ = game as Phaser.Game & { pendingDestroy: boolean };
@@ -109,11 +126,19 @@ export function installFramePacer(game: Phaser.Game): FramePacer {
         sources.delete(source);
       };
     },
+    setFloor(reason, stepMs) {
+      if (stepMs === undefined) floors.delete(reason);
+      else floors.set(reason, stepMs);
+      floorMs = Math.max(0, ...floors.values());
+      // Leaving a floor restores full rate on the very next frame.
+      if (stepMs === undefined) noteActivity();
+    },
     dispose() {
       INPUT_EVENTS.forEach((type) =>
         window.removeEventListener(type, noteActivity, { capture: true }),
       );
       sources.clear();
+      floors.clear();
     },
   };
 }

@@ -1,7 +1,9 @@
 import Phaser from "phaser";
 import { DPR, IS_COARSE_POINTER } from "./rendering";
+import { openModals } from "components/ui/openModals";
 import {
   installFramePacer,
+  MODAL_STEP_MS,
   type ActivitySource,
   type FramePacer,
 } from "./framePacer";
@@ -34,6 +36,7 @@ type Host = {
   game: Phaser.Game;
   onResize: () => void;
   pacer: FramePacer;
+  stopModalWatch: () => void;
   /** Each running scene's activity-source removal, by scene key. */
   sceneActivity: Map<string, () => void>;
   releaseTimer: ReturnType<typeof setTimeout> | undefined;
@@ -107,6 +110,12 @@ function createHost(parent: HTMLElement): Host {
   });
   // Before boot: the loop binds game.step when it starts.
   const pacer = installFramePacer(game);
+  // Any Modal primitive (HUD modals: inventory, codex, settings...) dims the
+  // world behind it; farm-launched modals also come in via setModalCovering.
+  const applyModalFloor = (count: number) =>
+    pacer.setFloor("hudModal", count > 0 ? MODAL_STEP_MS : undefined);
+  applyModalFloor(openModals.get());
+  const stopModalWatch = openModals.subscribe(applyModalFloor);
 
   // With canvas-only input, a drag released over a DOM element would lose its
   // pointerup and leave the camera panning. Capture the pointer on the canvas
@@ -128,6 +137,7 @@ function createHost(parent: HTMLElement): Host {
     game,
     onResize,
     pacer,
+    stopModalWatch,
     sceneActivity: new Map(),
     releaseTimer: undefined,
     scenesStarted: 0,
@@ -173,10 +183,11 @@ function keepCustomCursor(game: Phaser.Game) {
 
 function destroyHost() {
   if (!host) return;
-  const { game, onResize, pacer, releaseTimer } = host;
+  const { game, onResize, pacer, stopModalWatch, releaseTimer } = host;
   host = undefined;
   if (releaseTimer !== undefined) clearTimeout(releaseTimer);
   window.removeEventListener("resize", onResize);
+  stopModalWatch();
   pacer.dispose();
   // Clear the dev hooks — a stale global pins the destroyed game's memory.
   const hooks = window as DevHooks;
@@ -238,6 +249,15 @@ type PacedScene = Phaser.Scene & { isBusy?: ActivitySource };
  */
 export function noteEngineActivity(game: Phaser.Game) {
   if (host?.game === game) host.pacer.noteActivity();
+}
+
+/**
+ * A farm modal (one the world itself opened) covers the world: step at the
+ * modal rate until it closes.
+ */
+export function setModalCovering(game: Phaser.Game, covering: boolean) {
+  if (host?.game !== game) return;
+  host.pacer.setFloor("farmModal", covering ? MODAL_STEP_MS : undefined);
 }
 
 /** Add and start a scene on the shared game. */

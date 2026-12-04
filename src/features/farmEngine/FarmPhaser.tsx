@@ -23,6 +23,7 @@ import {
   devHooksEnabled,
   nextSceneKey,
   releaseEngine,
+  setModalCovering,
   startScene,
   stopScene,
 } from "./core/engineHost";
@@ -204,6 +205,8 @@ const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
       const hooks = window as { __farmBridge?: GameBridge };
       if (hooks.__farmBridge === bridge) delete hooks.__farmBridge;
       stopScene(game, scene);
+      // A modal open at unmount never reports closing.
+      setModalCovering(game, false);
       releaseEngine(game);
       bridge.dispose();
     };
@@ -232,6 +235,8 @@ const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
     applyInputGate();
     // Scene-side feedback (yield floats) holds until the modal is gone.
     bridge.modalOpen.set(open);
+    // The world behind the backdrop steps at a lower rate meanwhile.
+    if (gameRef.current) setModalCovering(gameRef.current, open);
   };
 
   // A matched child route (marketplace, dashboards) covers the farm entirely.
