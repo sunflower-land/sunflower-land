@@ -305,6 +305,8 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
       this.applyMovingVisibility(),
     );
     const token = this.beginSync();
+    // Also when this state arrived: a new building's art may take a while to
+    // load, and "just placed" is judged against the arrival, not the load.
     const now = Date.now();
     const ctx = this.artContext(slice, now);
     const placements = this.placements(slice);
@@ -424,7 +426,7 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
           extras: new Map(),
         };
         this.nodes.set(key, objects);
-        this.openConstructingIfJustPlaced(name, item);
+        this.openConstructingIfJustPlaced(name, item, now);
       }
       objects.box = box;
       objects.index = index;
@@ -1664,9 +1666,15 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
    * of being placed opens its Constructing panel. The DOM only mounts it once
    * the game is back out of landscaping, so wait for that transition.
    */
-  private openConstructingIfJustPlaced(name: BuildingName, item: PlacedItem) {
-    const now = Date.now();
-    if ((item.readyAt ?? 0) <= now || now - (item.createdAt ?? 0) >= 1000) {
+  private openConstructingIfJustPlaced(
+    name: BuildingName,
+    item: PlacedItem,
+    arrivedAt: number,
+  ) {
+    if (
+      (item.readyAt ?? 0) <= Date.now() ||
+      arrivedAt - (item.createdAt ?? 0) >= 1000
+    ) {
       return;
     }
     this.scene.time.delayedCall(300, () => {
