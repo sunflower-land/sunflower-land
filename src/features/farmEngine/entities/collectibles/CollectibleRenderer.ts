@@ -336,6 +336,28 @@ export const collectiblesAt = (
   }
 };
 
+const CROP_POSITION_KEYS = new WeakMap<GameState["crops"], string>();
+
+/** The plot positions as one string, built once per crops object. */
+const cropPositionsKey = (crops: GameState["crops"]) => {
+  let key = CROP_POSITION_KEYS.get(crops);
+  if (key === undefined) {
+    key = "";
+    for (const id in crops) key += `${id}:${crops[id].x},${crops[id].y};`;
+    CROP_POSITION_KEYS.set(crops, key);
+  }
+  return key;
+};
+
+/**
+ * Collectibles read crops only for the autotile grid [buildGrid], which
+ * depends on plot POSITIONS. Every plant and harvest hands out a new crops
+ * object with the same positions, and comparing by identity ran a full sync
+ * of every collectible on each of them.
+ */
+const sameCropPositions = (a: GameState["crops"], b: GameState["crops"]) =>
+  a === b || cropPositionsKey(a) === cropPositionsKey(b);
+
 export class CollectibleRenderer extends EntityRenderer<Slice> {
   private movingUnsubscribe?: () => void;
   private nodes = new Map<string, NodeObjects>();
@@ -386,7 +408,7 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
 
   equals = (a: Slice, b: Slice) =>
     a.collectibles === b.collectibles &&
-    a.crops === b.crops &&
+    sameCropPositions(a.crops, b.crops) &&
     a.island === b.island &&
     a.season === b.season &&
     a.sculptures === b.sculptures &&
