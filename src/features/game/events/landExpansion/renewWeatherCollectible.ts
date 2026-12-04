@@ -20,7 +20,7 @@ import {
   type WeatherItemName,
 } from "features/game/types/weatherItems";
 import type { FlowerName } from "features/game/types/flowers";
-import { hasFeatureAccess } from "lib/flags";
+import { hasTimeBasedFeatureAccess } from "lib/flags";
 import { getChestItemCount } from "features/island/hud/components/inventory/utils/inventory";
 import { appendBoostHistory } from "features/game/lib/boostWindows";
 import { refreshBasicScarecrowTimeAOE } from "features/game/lib/aoe";
@@ -116,7 +116,14 @@ export function renewWeatherCollectible({
   const gameAfter = produce(state, (game) => {
     const isWeatherItem = isWeatherItemName(action.name);
 
-    if (isWeatherItem && !hasFeatureAccess(game, "WEATHER")) {
+    if (
+      isWeatherItem &&
+      !hasTimeBasedFeatureAccess({
+        featureName: "WEATHER",
+        game,
+        now: createdAt,
+      })
+    ) {
       throw new Error("Weather items are not available");
     }
 
@@ -125,7 +132,14 @@ export function renewWeatherCollectible({
     }
 
     // With the Weather flag on, the Weather Shop items are decorations.
-    if (!isWeatherItem && hasFeatureAccess(game, "WEATHER")) {
+    if (
+      !isWeatherItem &&
+      hasTimeBasedFeatureAccess({
+        featureName: "WEATHER",
+        game,
+        now: createdAt,
+      })
+    ) {
       throw new Error("This item no longer protects");
     }
 

@@ -12,7 +12,7 @@ import { useSelector } from "@xstate/react";
 import { NPC_WEARABLES } from "lib/npcs";
 import { WeatherGuide } from "./WeatherGuide";
 import { SpeakingModal } from "features/game/components/SpeakingModal";
-import { hasFeatureAccess } from "lib/flags";
+import { useTimeBasedFeatureAccess } from "lib/utils/hooks/useTimeBasedFeatureAccess";
 import { WeatherItemShop } from "./WeatherItemShop";
 import { LegacyWeatherShop } from "./LegacyWeatherShop";
 import { Label } from "components/ui/Label";
@@ -43,7 +43,7 @@ export const WeatherShop: React.FC<Props> = ({ onClose }) => {
 
   const state = useSelector(gameService, _state);
 
-  const hasWeather = hasFeatureAccess(state, "WEATHER");
+  const hasWeather = useTimeBasedFeatureAccess("WEATHER");
   // Weather items are for the rougher weather from the Desert onward.
   const isLocked =
     hasWeather && !hasRequiredIslandExpansion(state.island.type, "desert");

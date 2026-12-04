@@ -36,7 +36,8 @@ import {
 import { useNodeTimer } from "features/game/lib/useNodeTimer";
 import { useNow } from "lib/utils/hooks/useNow";
 import { PRE_ACTION_TICK_MS } from "features/game/lib/timerDisplay";
-import { hasFeatureAccess } from "lib/flags";
+import { hasTimeBasedFeatureAccess } from "lib/flags";
+import { useTimeBasedFeatureAccess } from "lib/utils/hooks/useTimeBasedFeatureAccess";
 import {
   getUnprotectedThreat,
   getWeatherEvents,
@@ -58,13 +59,11 @@ interface Props {
 const _island = (state: MachineState) => state.context.state.island;
 const _calendar = (state: MachineState) => state.context.state.calendar;
 
-const _weatherOn = (state: MachineState) =>
-  hasFeatureAccess(state.context.state, "WEATHER");
-
 /** The weather insect plague is running and nothing covers it. */
 const isWeatherPlagueAt = (state: MachineState, now: number) => {
   const game = state.context.state;
-  if (!hasFeatureAccess(game, "WEATHER")) return false;
+  if (!hasTimeBasedFeatureAccess({ featureName: "WEATHER", game, now }))
+    return false;
 
   return !!getUnprotectedThreat({
     game,
@@ -142,7 +141,7 @@ export const FertilePlot: React.FC<Props> = ({
 
   const island = useSelector(gameService, _island);
   const calendar = useSelector(gameService, _calendar);
-  const weatherOn = useSelector(gameService, _weatherOn);
+  const weatherOn = useTimeBasedFeatureAccess("WEATHER");
 
   const [showTimerPopover, setShowTimerPopover] = useState(false);
   const { harvestSeconds, startAt, baseDurationMs } = useMemo(

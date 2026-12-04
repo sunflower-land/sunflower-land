@@ -703,7 +703,7 @@ export function applyFarmLayout(
   layout: SavedLayout,
   createdAt: number,
 ): { applied: number; skipped: number; noInventory: number } {
-  const guardiansBefore = snapshotGuardianPlacements(state);
+  const guardiansBefore = snapshotGuardianPlacements(state, createdAt);
   const cookingBefore = snapshotCookingPlacements(state);
   const honeyRateBefore = getHoneyRateSchedule(state, createdAt);
   const slots: LayoutSlot[] = [];

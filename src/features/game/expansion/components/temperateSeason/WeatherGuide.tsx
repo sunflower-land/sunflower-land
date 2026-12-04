@@ -1,6 +1,5 @@
 import { NoticeboardItems } from "features/world/ui/kingdom/KingdomNoticeboard";
-import React, { useContext } from "react";
-import { useSelector } from "@xstate/react";
+import React from "react";
 
 import lightingIcon from "assets/icons/lightning.png";
 import page from "public/world/page.png";
@@ -19,9 +18,7 @@ import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { SEASON_ICONS } from "features/island/buildings/components/building/market/SeasonalSeeds";
 import { Label } from "components/ui/Label";
 import type { BuffLabel } from "features/game/types";
-import { Context } from "features/game/GameProvider";
-import type { MachineState } from "features/game/lib/gameMachine";
-import { hasFeatureAccess } from "lib/flags";
+import { useTimeBasedFeatureAccess } from "lib/utils/hooks/useTimeBasedFeatureAccess";
 import {
   WEATHER_EVENTS,
   type WeatherEventName,
@@ -145,13 +142,9 @@ export const CALEDNAR_EVENT_INFORMATION: Partial<
   },
 };
 
-const _weatherOn = (state: MachineState) =>
-  hasFeatureAccess(state.context.state, "WEATHER");
-
 export const WeatherGuide: React.FC = () => {
   const { t } = useAppTranslation();
-  const { gameService } = useContext(Context);
-  const weatherOn = useSelector(gameService, _weatherOn);
+  const weatherOn = useTimeBasedFeatureAccess("WEATHER");
 
   return (
     <div className="max-h-[300px] overflow-y-auto scrollable pr-0.5">

@@ -1,6 +1,6 @@
 import Decimal from "decimal.js-light";
 import type { BoostName, GameState } from "../types/game";
-import { hasFeatureAccess } from "lib/flags";
+import { hasTimeBasedFeatureAccess } from "lib/flags";
 import {
   getWeatherItemCoverWindows,
   type WeatherEvents,
@@ -64,13 +64,25 @@ export function getWeatherHoneyBonus({
   events: WeatherEvents;
   at: number;
 }): { amount: number; boostsUsed: BoostName[] } {
-  if (!hasFeatureAccess(game, "WEATHER")) return { amount: 0, boostsUsed: [] };
+  if (!hasTimeBasedFeatureAccess({ featureName: "WEATHER", game, now: at })) {
+    return { amount: 0, boostsUsed: [] };
+  }
 
   const event = events.find(
     (event) =>
       event.name === "beeMigration" && event.startAt <= at && at < event.endAt,
   );
-  if (!event) return { amount: 0, boostsUsed: [] };
+  // As in the boundaries: an event counts only if it started with Weather on.
+  if (
+    !event ||
+    !hasTimeBasedFeatureAccess({
+      featureName: "WEATHER",
+      game,
+      now: event.startAt,
+    })
+  ) {
+    return { amount: 0, boostsUsed: [] };
+  }
 
   const guardian = getSeasonGuardian(event.startAt);
   const blessed =
@@ -131,9 +143,15 @@ export function getWeatherHoneyBoundaries({
   events: WeatherEvents;
   from: number;
 }): number[] {
-  if (!hasFeatureAccess(game, "WEATHER")) return [];
-
-  const bees = events.filter((event) => event.name === "beeMigration");
+  // Only the events that start once the Weather flag is on for the farm.
+  const liveEvents = events.filter(({ startAt }) =>
+    hasTimeBasedFeatureAccess({
+      featureName: "WEATHER",
+      game,
+      now: startAt,
+    }),
+  );
+  const bees = liveEvents.filter((event) => event.name === "beeMigration");
 
   const periods: Period[] = [
     ...getWeatherFloodWindows(game),
@@ -144,7 +162,7 @@ export function getWeatherHoneyBoundaries({
           ...getWeatherItemCoverWindows({
             game,
             item: "Wildflower Lure",
-            events,
+            events: liveEvents,
           }),
           ...bees.flatMap((event) => {
             const guardian = getSeasonGuardian(event.startAt);

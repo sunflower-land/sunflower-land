@@ -1,4 +1,4 @@
-import { hasFeatureAccess } from "lib/flags";
+import { hasTimeBasedFeatureAccess } from "lib/flags";
 import type { BuildingName } from "../types/buildings";
 import type { GameState } from "../types/game";
 import { getUnprotectedThreat, getWeatherEvents } from "./weatherItemCover";
@@ -42,7 +42,8 @@ export function getTornadoDisabledBuildings({
   now: number;
   events?: WeatherEvents;
 }): readonly Readonly<{ name: BuildingName; id: string }>[] {
-  if (!hasFeatureAccess(game, "WEATHER")) return [];
+  if (!hasTimeBasedFeatureAccess({ featureName: "WEATHER", game, now }))
+    return [];
 
   const tornado = getUnprotectedThreat({ game, name: "tornado", events, now });
   const pick = game.weather?.tornado;

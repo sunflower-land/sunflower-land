@@ -1,4 +1,4 @@
-import { hasFeatureAccess } from "lib/flags";
+import { hasTimeBasedFeatureAccess } from "lib/flags";
 import type { GameState } from "../types/game";
 import { getActiveWeather, type ScheduledWeatherEvent } from "../types/weather";
 
@@ -13,7 +13,8 @@ export function getUnacknowledgedWeather({
   game: GameState;
   now: number;
 }): Readonly<ScheduledWeatherEvent> | undefined {
-  if (!hasFeatureAccess(game, "WEATHER")) return undefined;
+  if (!hasTimeBasedFeatureAccess({ featureName: "WEATHER", game, now }))
+    return undefined;
   if (game.island.type === "basic") return undefined;
 
   const event = getActiveWeather({ weather: game.weather, now });

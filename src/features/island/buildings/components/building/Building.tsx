@@ -37,8 +37,9 @@ import {
   makeUpgradableBuildingKey,
 } from "features/game/events/landExpansion/upgradeBuilding";
 import { useNow } from "lib/utils/hooks/useNow";
+import { useTimeBasedFeatureAccess } from "lib/utils/hooks/useTimeBasedFeatureAccess";
 import { WeatherAffectedModal } from "features/island/plots/components/AffectedModal";
-import { hasFeatureAccess } from "lib/flags";
+import { hasTimeBasedFeatureAccess } from "lib/flags";
 import { isBuildingDisabled } from "features/game/lib/weatherTornado";
 import {
   getUnprotectedThreat,
@@ -235,18 +236,25 @@ const DESTROYED_BUILDINGS: BuildingName[] = [
 ];
 
 /**
- * The Tornado the stored pick belongs to, with the Weather flag on. Its pick
- * lists the buildings it disables.
+ * The Tornado the stored pick belongs to, if the Weather flag was on when it
+ * started. Its pick lists the buildings it disables.
  */
 function getStoredTornado(game: GameState) {
-  if (!hasFeatureAccess(game, "WEATHER")) return undefined;
-
   const pick = game.weather?.tornado;
   if (!pick) return undefined;
 
-  return game.weather?.forecast.find(
+  const tornado = game.weather?.forecast.find(
     (event) => event.name === "tornado" && event.startAt === pick.startAt,
   );
+  if (!tornado) return undefined;
+
+  return hasTimeBasedFeatureAccess({
+    featureName: "WEATHER",
+    game,
+    now: tornado.startAt,
+  })
+    ? tornado
+    : undefined;
 }
 
 /**
@@ -265,7 +273,7 @@ export function isBuildingDestroyed({
   game: GameState;
   now: number;
 }): DestructiveEvent | false {
-  if (hasFeatureAccess(game, "WEATHER")) {
+  if (hasTimeBasedFeatureAccess({ featureName: "WEATHER", game, now })) {
     return isBuildingDisabled({ game, name, id, now }) ? "tornado" : false;
   }
 
@@ -347,11 +355,13 @@ const BuildingComponent: React.FC<Prop> = ({
   const inProgress = readyAt > now;
 
   // Ticks only while the Tornado disables this building, so it opens again
-  // the moment the Tornado ends.
+  // the moment the Tornado ends. Weather turning on resyncs it once, so the
+  // check moves off the calendar's Tornado at that moment.
   const tornadoEndAt = useSelector(gameService, _tornadoEndAt(name, id));
+  const weatherOn = useTimeBasedFeatureAccess("WEATHER");
   const tornadoNow = useNow({
-    live: tornadoEndAt !== undefined,
-    autoEndAt: tornadoEndAt,
+    live: tornadoEndAt !== undefined || weatherOn,
+    autoEndAt: tornadoEndAt ?? 0,
   });
   const destroyedBy = useSelector(
     gameService,

@@ -1,4 +1,4 @@
-import { hasFeatureAccess } from "lib/flags";
+import { hasTimeBasedFeatureAccess } from "lib/flags";
 import type { GameState } from "../types/game";
 import type { ScheduledWeatherEvent } from "../types/weather";
 import { getUnprotectedThreat, getWeatherEvents } from "./weatherItemCover";
@@ -20,7 +20,8 @@ export function getGreatFreezeLock({
 }):
   | { event: Readonly<ScheduledWeatherEvent>; plotIds: readonly string[] }
   | undefined {
-  if (!hasFeatureAccess(game, "WEATHER")) return undefined;
+  if (!hasTimeBasedFeatureAccess({ featureName: "WEATHER", game, now }))
+    return undefined;
 
   const pick = game.weather?.greatFreeze;
   if (!pick) return undefined;

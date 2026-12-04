@@ -67,7 +67,7 @@ export const isPetCollectible = (name: CollectibleName): name is PetName =>
 
 export function placeCollectible(options: Options): GameState {
   const { state, createdAt = Date.now() } = options;
-  const guardiansBefore = snapshotGuardianPlacements(state);
+  const guardiansBefore = snapshotGuardianPlacements(state, createdAt);
 
   const gameAfter = produce(placeCollectibleOnLand(options), (game) => {
     syncGuardianPlacements(game, guardiansBefore, createdAt);

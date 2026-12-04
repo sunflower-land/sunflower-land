@@ -4,7 +4,7 @@ import {
 } from "features/game/lib/weatherItemCover";
 import { getActiveCalendarEvent } from "features/game/types/calendar";
 import type { GameState } from "features/game/types/game";
-import { hasFeatureAccess } from "lib/flags";
+import { hasTimeBasedFeatureAccess } from "lib/flags";
 
 /**
  * Whether a Fish Frenzy is on at `now`, and the weather one's chance (in %)
@@ -18,7 +18,7 @@ export function getFishFrenzy({
   game: GameState;
   now: number;
 }): { isActive: boolean; chance?: number } {
-  if (!hasFeatureAccess(game, "WEATHER")) {
+  if (!hasTimeBasedFeatureAccess({ featureName: "WEATHER", game, now })) {
     return {
       isActive:
         getActiveCalendarEvent({ calendar: game.calendar }) === "fishFrenzy",

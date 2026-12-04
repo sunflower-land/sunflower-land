@@ -15,7 +15,9 @@ describe("renewWeatherCollectible (legacy items, without the Weather flag)", () 
     CONFIG.NETWORK = network;
   });
 
-  const now = Date.now();
+  // Weather is on for everyone from Mon 7 Dec 2026, so it's off here only
+  // before then.
+  const now = Date.UTC(2026, 11, 6, 12);
 
   const usedPinwheelFarm = (overrides?: Partial<GameState>): GameState => ({
     ...TEST_FARM,

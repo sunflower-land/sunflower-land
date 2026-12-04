@@ -8,7 +8,7 @@ import {
   LURE_FLOWER_TIERS,
   setLureFlower,
 } from "features/game/types/weatherItems";
-import { hasFeatureAccess } from "lib/flags";
+import { hasTimeBasedFeatureAccess } from "lib/flags";
 import { getChestItemCount } from "features/island/hud/components/inventory/utils/inventory";
 import {
   getWeatherEvents,
@@ -39,7 +39,13 @@ export function upgradeWildflowerLure({
   createdAt = Date.now(),
 }: Options): GameState {
   const gameAfter = produce(state, (game) => {
-    if (!hasFeatureAccess(game, "WEATHER")) {
+    if (
+      !hasTimeBasedFeatureAccess({
+        featureName: "WEATHER",
+        game,
+        now: createdAt,
+      })
+    ) {
       throw new Error("Weather items are not available");
     }
 
