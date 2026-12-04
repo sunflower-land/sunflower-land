@@ -971,12 +971,19 @@ const FarmModalsBody: React.FC<{
           ) : (
             <FishermanModal
               onClose={close}
-              onCast={(bait, chum, multiplier, guaranteedCatch) => {
+              onCast={(
+                bait,
+                chum,
+                multiplier,
+                guaranteedCatch,
+                reelPacksToBuy,
+              ) => {
                 gameService.send("rod.casted", {
                   bait,
                   chum,
                   multiplier,
                   guaranteedCatch,
+                  reelPacksToBuy,
                 });
                 gameService.send("SAVE");
                 close();
