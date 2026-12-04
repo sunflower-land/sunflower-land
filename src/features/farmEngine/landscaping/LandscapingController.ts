@@ -447,8 +447,13 @@ export class LandscapingController {
       for (const item of collectiblesAt(game, this.location)[name] ?? []) {
         if (!item.coordinates) continue;
         const extent = getAOEExtent(name, skills);
-        const left = (item.coordinates.x - extent.xLeft) * WORLD_TILE;
-        const top = -(item.coordinates.y - 1) * WORLD_TILE;
+        // [MapPlacement] the overlay is inside the placed subtree, so it
+        // moves with a pixel-nudged scarecrow.
+        const left =
+          (item.coordinates.x - extent.xLeft) * WORLD_TILE +
+          (item.coordinates.oX ?? 0);
+        const top =
+          -(item.coordinates.y - 1) * WORLD_TILE - (item.coordinates.oY ?? 0);
         const width = (extent.xLeft + extent.xRight + 1) * WORLD_TILE;
         const height = extent.depth * WORLD_TILE;
         const rect = this.scene.add
@@ -996,10 +1001,13 @@ export class LandscapingController {
       for (const [id, node] of Object.entries(map ?? {})) {
         if (node?.x === undefined || node?.y === undefined) continue;
         const name = (node.name ?? fallbackName) as LandscapingPlaceable;
+        // [Land.tsx -> MapPlacement] the click target carries the node's
+        // saved pixel offset.
+        const { oX, oY } = node as { oX?: number; oY?: number };
         push(
           name,
           id,
-          { x: node.x, y: node.y },
+          { x: node.x, y: node.y, oX, oY },
           RESOURCE_DIMENSIONS[
             (name in RESOURCE_DIMENSIONS
               ? name
@@ -1199,9 +1207,22 @@ export class LandscapingController {
 
   private select(placement: Placement) {
     this.clearSelection();
+    // The item's box carries its saved pixel offset; the tint stays on the
+    // integer collision tile [MovableComponent translates it back].
     const box = gridRectToWorld(placement.coordinates, placement.dims);
+    const tileBox = gridRectToWorld(
+      { x: placement.coordinates.x, y: placement.coordinates.y },
+      placement.dims,
+    );
     const tint = this.scene.add
-      .rectangle(box.x, box.y, box.width, box.height, GHOST_OK, 0.5)
+      .rectangle(
+        tileBox.x,
+        tileBox.y,
+        tileBox.width,
+        tileBox.height,
+        GHOST_OK,
+        0.5,
+      )
       .setOrigin(0, 0)
       .setDepth(DEPTHS.ALWAYS_ON_TOP + 102);
     this.selection = {
@@ -1294,6 +1315,8 @@ export class LandscapingController {
       return;
     }
     const { placement, pixelDelta } = this.selection;
+    const offsetX = (placement.coordinates.oX ?? 0) + pixelDelta.x;
+    const offsetY = (placement.coordinates.oY ?? 0) + pixelDelta.y;
     const game = this.bridge.select((state) => state.context.state);
     const collectible = collectiblesAt(game, this.location)[
       placement.name as CollectibleName
@@ -1307,10 +1330,11 @@ export class LandscapingController {
     );
 
     this.selectionControls?.sync({
+      // Saved offset + pending nudge: the arrows ride the item.
       box: {
         ...box,
-        x: box.x + pixelDelta.x,
-        y: box.y - pixelDelta.y,
+        x: box.x + offsetX,
+        y: box.y - offsetY,
       },
       // [MovableComponent isFlippable]
       hasFlip:
@@ -1396,9 +1420,13 @@ export class LandscapingController {
     this.selection.target = { x, y };
     this.selection.colliding = colliding;
     const box = gridRectToWorld({ x, y }, placement.dims);
-    const offsetX = this.selection.pixelDelta.x;
-    const offsetY = this.selection.pixelDelta.y;
-    this.selection.tint.setPosition(box.x + offsetX, box.y - offsetY);
+    // The item (and its preview) sits at the saved offset plus any pending
+    // nudge; the tint stays on the integer tile.
+    const offsetX =
+      (placement.coordinates.oX ?? 0) + this.selection.pixelDelta.x;
+    const offsetY =
+      (placement.coordinates.oY ?? 0) + this.selection.pixelDelta.y;
+    this.selection.tint.setPosition(box.x, box.y);
     this.selection.tint.setFillStyle(colliding ? GHOST_BAD : GHOST_OK, 0.5);
     if (this.selection.art) {
       this.positionArt(

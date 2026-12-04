@@ -213,14 +213,15 @@ export abstract class ResourceNodeRenderer<
     for (const [id, node] of Object.entries(placed)) {
       const objects = this.ensureNode(id);
       const box = this.boxFor(node);
+      const depth = this.depthFor(node);
       objects.zone.setPosition(box.x, box.y);
       objects.zone.setSize(box.width, box.height);
-      objects.zone.setDepth(DEPTHS.ENTITY_BASE + box.y);
+      objects.zone.setDepth(depth);
       objects.zone.setInteractive(); // refresh hit area after resize
       this.bridge.anchors.setAnchor(this.anchorId(id), box);
       this.renderNode(id, node, objects, {
         box,
-        depth: DEPTHS.ENTITY_BASE + box.y,
+        depth,
         biome,
         season: slice.season,
       });
@@ -241,14 +242,24 @@ export abstract class ResourceNodeRenderer<
     this.applyMovingVisibility();
   }
 
+  /**
+   * [Land.tsx -> MapPlacement] the node's box, shifted by its saved pixel
+   * offset (oX/oY, written by saved layouts).
+   */
   protected boxFor(node: N): NodeBox {
-    const world = gridToWorld({ x: node.x ?? 0, y: node.y ?? 0 });
+    const { oX, oY } = node as { oX?: number; oY?: number };
+    const world = gridToWorld({ x: node.x ?? 0, y: node.y ?? 0, oX, oY });
     return {
       x: world.x,
       y: world.y,
       width: this.tileDims.width * 16,
       height: this.tileDims.height * 16,
     };
+  }
+
+  /** Depth from the integer row: the DOM sorts by y, not by the offset. */
+  protected depthFor(node: N) {
+    return DEPTHS.ENTITY_BASE + gridToWorld({ x: 0, y: node.y ?? 0 }).y;
   }
 
   protected boxOf(id: string): NodeBox | undefined {
@@ -402,7 +413,7 @@ export abstract class ResourceNodeRenderer<
     const box = this.boxFor(node);
     this.renderNode(id, node, objects, {
       box,
-      depth: DEPTHS.ENTITY_BASE + box.y,
+      depth: this.depthFor(node),
       biome: getCurrentBiome(slice.island),
       season: slice.season,
     });

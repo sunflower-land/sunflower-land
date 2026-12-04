@@ -408,7 +408,7 @@ export class BeehiveRenderer extends ResourceNodeRenderer<HiveNode> {
         node,
         {
           box,
-          depth: DEPTHS.ENTITY_BASE + box.y,
+          depth: this.depthFor(node),
           biome: "Basic Biome",
           season: slice.season,
         },

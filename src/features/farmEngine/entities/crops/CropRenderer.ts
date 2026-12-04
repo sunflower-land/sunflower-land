@@ -181,6 +181,26 @@ const DRY_TOP_OFFSET = 2; // non-fertile soil sits low in it
 
 export const cropAnchorId = (id: string) => `plot-${id}`;
 
+/**
+ * [Land.tsx -> MapPlacement] a plot's top-left with its saved pixel offset
+ * (oX/oY), and `rowY`, its row without the offset: the DOM sorts by the
+ * integer y, so the offset moves the art but not its depth.
+ */
+const plotWorld = (plot: {
+  x?: number;
+  y?: number;
+  oX?: number;
+  oY?: number;
+}) => {
+  const world = gridToWorld({
+    x: plot.x ?? 0,
+    y: plot.y ?? 0,
+    oX: plot.oX,
+    oY: plot.oY,
+  });
+  return { ...world, rowY: gridToWorld({ x: 0, y: plot.y ?? 0 }).y };
+};
+
 export class CropRenderer extends EntityRenderer<Slice> {
   private plots = new Map<string, PlotObjects>();
   // Per-plot, like the DOM's per-component clickedAt — a global buffer would
@@ -377,7 +397,7 @@ export class CropRenderer extends EntityRenderer<Slice> {
     getPlotWindows: () => ReturnType<typeof getCropPlotBoostWindows>,
   ) {
     const plot = slice.crops[id];
-    const world = gridToWorld({ x: plot.x ?? 0, y: plot.y ?? 0 });
+    const world = plotWorld(plot);
 
     let objects = this.plots.get(id);
     if (!objects) {
@@ -398,8 +418,8 @@ export class CropRenderer extends EntityRenderer<Slice> {
     }
 
     objects.zone.setPosition(world.x, world.y);
-    objects.zone.setDepth(DEPTHS.ENTITY_BASE + world.y);
-    objects.art.setDepth(DEPTHS.ENTITY_BASE + world.y);
+    objects.zone.setDepth(DEPTHS.ENTITY_BASE + world.rowY);
+    objects.art.setDepth(DEPTHS.ENTITY_BASE + world.rowY);
 
     this.bridge.anchors.setAnchor(cropAnchorId(id), {
       x: world.x,
@@ -450,7 +470,7 @@ export class CropRenderer extends EntityRenderer<Slice> {
         if (icon.texture.key !== iconSrc) icon.setTexture(iconSrc);
         icon
           .setPosition(world.x + WORLD_TILE - 12, world.y - 4)
-          .setDepth(DEPTHS.ENTITY_BASE + world.y + 1);
+          .setDepth(DEPTHS.ENTITY_BASE + world.rowY + 1);
         nativeScale(icon, 12);
       }
       return;
@@ -536,7 +556,7 @@ export class CropRenderer extends EntityRenderer<Slice> {
         x: world.x,
         y: world.y + 9,
         formatLength: "short",
-        depth: DEPTHS.ENTITY_BASE + world.y + 0.5,
+        depth: DEPTHS.ENTITY_BASE + world.rowY + 0.5,
       });
       objects.bar.setPosition(world.x, world.y + 9);
       this.updateBar(objects);
@@ -587,11 +607,11 @@ export class CropRenderer extends EntityRenderer<Slice> {
     }
 
     const src = SUNNYSIDE.icons.click_icon;
-    const world = gridToWorld({ x: plot.x ?? 0, y: plot.y ?? 0 });
+    const world = plotWorld(plot);
     // 18px, right -8 / top 6 of the tile, pulsating.
     const x = world.x + WORLD_TILE + 8 - 18;
     const y = world.y + 6;
-    const depth = DEPTHS.ENTITY_BASE + world.y + 2;
+    const depth = DEPTHS.ENTITY_BASE + world.rowY + 2;
 
     // Built under the other animations setting: rebuild it.
     if (
@@ -650,7 +670,7 @@ export class CropRenderer extends EntityRenderer<Slice> {
   private syncCornerIcons(
     objects: PlotObjects,
     plot: GameState["crops"][string],
-    world: { x: number; y: number },
+    world: { x: number; y: number; rowY: number },
   ) {
     // [FertilePlot.tsx] drawn whatever the plot holds: weather, bees and
     // fertiliser show on an empty or ready plot too.
@@ -687,7 +707,7 @@ export class CropRenderer extends EntityRenderer<Slice> {
       const image = this.scene.add
         .image(0, 0, icon.src)
         .setOrigin(0, 0)
-        .setDepth(DEPTHS.ENTITY_BASE + world.y + 1);
+        .setDepth(DEPTHS.ENTITY_BASE + world.rowY + 1);
       // UI icons at the DOM's exact width [FertilePlot.tsx], not native
       // size — a 16px stopwatch at native size swamped the plot.
       fitWidth(image, icon.size);
@@ -795,7 +815,7 @@ export class CropRenderer extends EntityRenderer<Slice> {
 
   private setArt(
     objects: PlotObjects,
-    world: { x: number; y: number },
+    world: { x: number; y: number; rowY: number },
     texture: string,
     topOffset: number,
   ) {
@@ -948,12 +968,12 @@ export class CropRenderer extends EntityRenderer<Slice> {
     if (!this.bridge.ui.get().showAnimations) return;
     const plot = this.gameState().crops[id];
     if (!plot) return;
-    const world = gridToWorld({ x: plot.x ?? 0, y: plot.y ?? 0 });
+    const world = plotWorld(plot);
     burst(this.scene, {
       x: world.x + WORLD_TILE / 2,
       y: world.y + WORLD_TILE / 2 - 2,
       material,
-      depth: DEPTHS.ENTITY_BASE + world.y + WORLD_TILE + 4,
+      depth: DEPTHS.ENTITY_BASE + world.rowY + WORLD_TILE + 4,
       count: 5,
       spread: 7,
       lift: 7,
@@ -1019,7 +1039,7 @@ export class CropRenderer extends EntityRenderer<Slice> {
     }
 
     if (showAnimations) {
-      const world = gridToWorld({ x: plot.x ?? 0, y: plot.y ?? 0 });
+      const world = plotWorld(plot);
       playYieldFloat(this.scene, {
         x: world.x + 16 * 0.4,
         y: world.y - 2,
@@ -1056,11 +1076,11 @@ export class CropRenderer extends EntityRenderer<Slice> {
       });
     }
 
-    const world = gridToWorld({ x: plot.x ?? 0, y: plot.y ?? 0 });
+    const world = plotWorld(plot);
     const sprite = this.scene.add
       .sprite(world.x - 10, world.y - 23, sheet)
       .setOrigin(0, 0)
-      .setDepth(DEPTHS.ENTITY_BASE + world.y + 1);
+      .setDepth(DEPTHS.ENTITY_BASE + world.rowY + 1);
     sprite.play(animKey);
     sprite.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () =>
       sprite.destroy(),
