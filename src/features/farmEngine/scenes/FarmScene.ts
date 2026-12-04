@@ -12,6 +12,7 @@ import { LandscapingController } from "../landscaping/LandscapingController";
 import { DebugGrid } from "../dev/DebugGrid";
 import { CAVE_CAMERA_VIEW } from "../entities/cave/caveGeometry";
 import { StressBumpkins } from "../dev/StressBumpkins";
+import { ACTIVE_HOLD_MS } from "../core/framePacer";
 
 /**
  * The farm scene is a thin conductor: it owns the camera, the clock, and the
@@ -117,6 +118,9 @@ export class FarmScene extends Phaser.Scene {
   private created = false;
   private tornDown = false;
   private leaving = false;
+  private isRevealed = false;
+  /** Last game-state or UI-pref change, for the frame pacer. */
+  private lastChangeAt = 0;
 
   constructor(
     public readonly bridge: GameBridge,
@@ -153,6 +157,14 @@ export class FarmScene extends Phaser.Scene {
           this.visitingActive = visiting;
         },
       ),
+    );
+
+    // Whatever a change sets off (sprite swaps, floats, juice) plays at full
+    // rate: the pacer only drops to its idle rate once things are quiet.
+    const noteChange = () => (this.lastChangeAt = performance.now());
+    this.subscriptions.push(
+      this.bridge.subscribe((state) => state, noteChange),
+      this.bridge.ui.subscribe(noteChange),
     );
 
     // Standard "+N with icon" for claims dispatched from anywhere — a
@@ -257,6 +269,7 @@ export class FarmScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.POST_UPDATE, () => {
       if (this.tornDown || this.leaving) return;
       this.cameras.main.fadeIn(REVEAL_MS, ...VEIL_RGB);
+      this.isRevealed = true;
       this.resolveRevealed();
       if (!allSettled) this.fadeArrivals(everything);
     });
@@ -337,6 +350,19 @@ export class FarmScene extends Phaser.Scene {
     const camera = this.cameras.main;
     camera.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, then);
     camera.fadeOut(LEAVE_MS, ...VEIL_RGB);
+  }
+
+  /**
+   * Whether this scene needs every frame right now [core/framePacer.ts].
+   * Input is covered by the pacer itself; this is what moves without it.
+   */
+  isBusy(): boolean {
+    if (!this.created || this.tornDown) return false;
+    // Boot, the reveal dissolve and the leave fade run at full rate.
+    if (!this.isRevealed || this.leaving) return true;
+    if (this.cameras.main.fadeEffect.isRunning) return true;
+    if (this.farmCamera.isMoving()) return true;
+    return performance.now() - this.lastChangeAt < ACTIVE_HOLD_MS;
   }
 
   update(time: number, delta: number) {

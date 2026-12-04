@@ -469,6 +469,16 @@ export class FarmCameraController {
     return !!(this.scene as { visitingActive?: boolean }).visitingActive;
   }
 
+  /** A glide, a centre-on-node ease or an eased zoom is in progress. */
+  isMoving(): boolean {
+    return (
+      this.glideVx !== 0 ||
+      this.glideVy !== 0 ||
+      this.panTween !== undefined ||
+      this.zoomTarget !== undefined
+    );
+  }
+
   private stopGlide() {
     this.glideVx = 0;
     this.glideVy = 0;
