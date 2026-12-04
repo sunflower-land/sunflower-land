@@ -12,8 +12,10 @@ import { getActiveCalendarEvent } from "features/game/types/calendar";
 import type { MachineState } from "features/game/lib/gameMachine";
 import type { GameState } from "features/game/types/game";
 import { CROPS, type CropName } from "features/game/types/crops";
+import isEqual from "lodash.isequal";
 import {
   getAffectedWeather,
+  getSupportedPlots,
   isPlotFertile,
 } from "features/game/events/landExpansion/plant";
 import {
@@ -70,8 +72,8 @@ import { playSound } from "../../core/sounds";
 import { playYieldFloat } from "../../components/YieldFloat";
 import { burst, hop, type ChipMaterial } from "../../core/juice";
 import { ProgressBarSprite } from "../../components/ProgressBarSprite";
-import type { Unsubscribe } from "../../bridge/subscriptions";
 import { EntityRenderer } from "../EntityRenderer";
+import { getPlotRanks, isRankFertile } from "./plotFertility";
 
 /**
  * Crop plots [Plot.tsx / FertilePlot.tsx / Soil.tsx]. The template entity
@@ -128,7 +130,38 @@ type PlotObjects = {
   /** Tutorial click arrow [Plot.tsx showHarvestArrow / showPlantArrow]. */
   tutorialIcon?: Phaser.GameObjects.Image;
   tutorialTween?: Phaser.Tweens.Tween;
+  /** What this plot was last drawn from; an unchanged plot is not redrawn. */
+  drawnFrom?: { plot: GameState["crops"][string]; fertile: boolean };
 };
+
+/**
+ * Farm-wide inputs every plot's drawing reads: biome, fertility, the boost
+ * windows [getCropPlotBoostWindows reads collectibles, home collectibles,
+ * buffs and boost history], weather and the timers setting. When any of them
+ * changes, every plot is redrawn.
+ */
+type FarmInputs = {
+  island: GameState["island"];
+  waterWell: GameState["waterWell"];
+  buildings: GameState["buildings"];
+  collectibles: GameState["collectibles"];
+  homeCollectibles: GameState["home"]["collectibles"] | undefined;
+  buffs: GameState["buffs"];
+  boostHistory: GameState["boostHistory"];
+  calendar: GameState["calendar"];
+  showTimers: boolean;
+};
+
+/**
+ * Same reference, or the same value: an autosave or layout swap hands back
+ * an equal copy of the whole tree, which must not count as a change.
+ * lodash's isEqual returns at once on identical references, so the usual
+ * case costs a comparison per field.
+ */
+const same = <T>(a: T, b: T) => a === b || isEqual(a, b);
+
+const sameFarm = (a: FarmInputs, b: FarmInputs) =>
+  (Object.keys(a) as (keyof FarmInputs)[]).every((key) => same(a[key], b[key]));
 
 const ART_TOP_OFFSET = -12; // fertile soil/crop art rides above the tile
 const DRY_TOP_OFFSET = 2; // non-fertile soil sits low in it
@@ -140,17 +173,16 @@ export class CropRenderer extends EntityRenderer<Slice> {
   // Per-plot, like the DOM's per-component clickedAt — a global buffer would
   // swallow rapid taps across DIFFERENT plots.
   private clickedAt = new Map<string, number>();
-  private unsubscribeUi: Unsubscribe | undefined;
   /** A crop just became ready — the tutorial arrow may have a new target. */
   private tutorialDirty = false;
+  /** The farm-wide inputs of the last sync. */
+  private drawnFarm: FarmInputs | undefined;
+  /** The plot ids of the last sync, joined. */
+  private drawnPlotIds = "";
 
-  mount() {
-    super.mount();
-    // showTimers changes re-shape the bars.
-    this.unsubscribeUi = this.bridge.ui.subscribe(
-      () => void this.sync(this.bridge.select((state) => this.selector(state))),
-    );
-  }
+  // showTimers changes re-shape the bars: EntityRenderer.mount re-syncs on
+  // them, and showTimers is a farm input, so every plot is redrawn. (A second
+  // subscription here used to redraw all the plots on ANY ui change.)
 
   selector(state: MachineState): Slice {
     const game = state.context.state;
@@ -234,12 +266,59 @@ export class CropRenderer extends EntityRenderer<Slice> {
     }
 
     // Farm-wide, so resolved once per sync (on first use) rather than once
-    // per plot: every harvest re-syncs all the plots.
+    // per plot.
+    const game = this.gameState();
     let plotWindows: ReturnType<typeof getCropPlotBoostWindows> | undefined;
     const getPlotWindows = () =>
       (plotWindows ??= getCropPlotBoostWindows(this.gameState()));
+
+    // A harvest changes one plot. Redraw only the plots whose own data or
+    // fertility changed, unless a farm-wide input changed too; redrawing
+    // all of them re-registered every clock and re-set every bar per tap.
+    const farm: FarmInputs = {
+      island: slice.island,
+      waterWell: slice.waterWell,
+      buildings: slice.buildings,
+      collectibles: slice.collectibles,
+      homeCollectibles: game.home?.collectibles,
+      buffs: game.buffs,
+      boostHistory: game.boostHistory,
+      calendar: game.calendar,
+      showTimers: this.bridge.ui.get().showTimers,
+    };
+    // Adding or removing a plot can move other plots in or out of a
+    // weather event's damage [isCropDestroyed ranks every plot], so it
+    // redraws them all too.
+    const plotIds = Object.keys(slice.crops).join();
+    const farmChanged =
+      !this.drawnFarm ||
+      plotIds !== this.drawnPlotIds ||
+      !sameFarm(this.drawnFarm, farm);
+    this.drawnFarm = farm;
+    this.drawnPlotIds = plotIds;
+
+    // Fertility ranks once per sync, not a full sort per plot.
+    const ranks = getPlotRanks(slice.crops);
+    const supportedPlots = getSupportedPlots({
+      wellLevel: slice.waterWell.level,
+      buildings: slice.buildings,
+      upgradeReadyAt: slice.waterWell.upgradeReadyAt ?? 0,
+      createdAt: Date.now(),
+      island: slice.island.type,
+    });
+
     for (const id of Object.keys(slice.crops)) {
-      this.syncPlot(id, slice, biome, getPlotWindows);
+      const fertile = isRankFertile(ranks, id, supportedPlots);
+      const drawnFrom = this.plots.get(id)?.drawnFrom;
+      if (
+        !farmChanged &&
+        drawnFrom &&
+        drawnFrom.fertile === fertile &&
+        same(drawnFrom.plot, slice.crops[id])
+      ) {
+        continue;
+      }
+      this.syncPlot(id, slice, biome, fertile, getPlotWindows);
     }
 
     this.tutorialDirty = false;
@@ -250,6 +329,7 @@ export class CropRenderer extends EntityRenderer<Slice> {
     id: string,
     slice: Slice,
     biome: LandBiomeName,
+    fertile: boolean,
     getPlotWindows: () => ReturnType<typeof getCropPlotBoostWindows>,
   ) {
     const plot = slice.crops[id];
@@ -285,17 +365,9 @@ export class CropRenderer extends EntityRenderer<Slice> {
 
     objects.unregisterClock?.();
     objects.unregisterClock = undefined;
+    objects.drawnFrom = { plot, fertile };
 
     const game = this.gameState();
-    const fertile = isPlotFertile({
-      plotIndex: id,
-      crops: slice.crops,
-      wellLevel: slice.waterWell.level,
-      buildings: slice.buildings,
-      upgradeReadyAt: slice.waterWell.upgradeReadyAt ?? 0,
-      createdAt: Date.now(),
-      island: slice.island.type,
-    });
 
     // Weather-destroyed plot [TornadoPlot/TsunamiPlot/GreatFreezePlot]: dry
     // soil + the event icon top-right; click opens the affected modal.
@@ -888,8 +960,7 @@ export class CropRenderer extends EntityRenderer<Slice> {
   }
 
   protected onDestroy() {
-    this.unsubscribeUi?.();
-    this.unsubscribeUi = undefined;
+    this.drawnFarm = undefined;
     for (const [id, objects] of this.plots) {
       objects.unregisterClock?.();
       objects.art.destroy();
