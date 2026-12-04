@@ -86,6 +86,12 @@ export abstract class ResourceNodeRenderer<
     // default: nothing
   }
 
+  /**
+   * The DOM puts the click handler on the whole art, not just the placement
+   * box [FlowerBed.tsx]: the zone grows to cover the drawn art.
+   */
+  protected clickOnArt = false;
+
   protected nodes = new Map<string, NodeObjects>();
   protected prevNodes: Record<string, N> = {};
   private outsideClickHandler:
@@ -179,6 +185,16 @@ export abstract class ResourceNodeRenderer<
         biome,
         season: slice.season,
       });
+      if (this.clickOnArt && objects.art?.visible) {
+        const art = objects.art.getBounds();
+        const left = Math.min(box.x, art.x);
+        const top = Math.min(box.y, art.y);
+        objects.zone.setPosition(left, top);
+        objects.zone.setSize(
+          Math.max(box.x + box.width, art.right) - left,
+          Math.max(box.y + box.height, art.bottom) - top,
+        );
+      }
     }
 
     this.prevNodes = placed;

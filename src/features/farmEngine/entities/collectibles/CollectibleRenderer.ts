@@ -642,7 +642,26 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
       objects.zone.setDepth(DEPTHS.ENTITY_BASE + box.y);
 
       this.renderNode(objects, name, item, grid, slice, now);
+      this.fitZoneToArt(objects);
     }
+  }
+
+  /**
+   * [Collectible.tsx / each component's img onClick] the drawn art is a
+   * click target as well as the placement box, so art that overhangs its
+   * box (a scarecrow's head, a tall tree) clicks too.
+   */
+  private fitZoneToArt(objects: NodeObjects) {
+    const art = objects.sheet ?? objects.art;
+    const { box, zone } = objects;
+    if (!art?.visible) return;
+    const bounds = art.getBounds();
+    const left = Math.min(box.x, bounds.x);
+    const top = Math.min(box.y, bounds.y);
+    const right = Math.max(box.x + box.width, bounds.right);
+    const bottom = Math.max(box.y + box.height, bounds.bottom);
+    zone.setPosition(left, top);
+    zone.setSize(right - left, bottom - top);
   }
 
   private renderNode(
