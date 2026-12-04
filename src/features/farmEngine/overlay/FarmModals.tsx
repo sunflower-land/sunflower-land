@@ -110,6 +110,7 @@ import {
 } from "./farmModalContents";
 import { BuildingModals } from "./BuildingModals";
 import { CharacterModals } from "./CharacterModals";
+import { CollectibleModals } from "./CollectibleModals";
 
 /**
  * The React half of every in-world interaction: Phaser renders the sprite and
@@ -1043,6 +1044,9 @@ const FarmModalsBody: React.FC<{
 
       {/* Characters [PlayerRenderer/PetRenderer/AirdropRenderer clicks] */}
       <CharacterModals open={open} onClose={close} />
+
+      {/* Collectibles with a modal of their own [NyonStatue / Observatory] */}
+      <CollectibleModals open={open} onClose={close} />
     </>
   );
 };

@@ -38,6 +38,8 @@ import {
   type ArtObject,
 } from "../../core/animated";
 import { makeClickable } from "../../core/clickable";
+import { isSoundPlaying, playSound } from "../../core/sounds";
+import type { SftPopoverRequest } from "../../bridge/GameBridge";
 import { fitWidth, nativeScale } from "../../core/pixelArt";
 import {
   gridRectToWorld,
@@ -119,6 +121,7 @@ type Slice = {
   season: GameState["season"]["season"];
   sculptures: GameState["sculptures"];
   villageProjects: GameState["socialFarming"]["villageProjects"];
+  someStonesMined: boolean;
 };
 
 const FENCES: Partial<
@@ -375,13 +378,21 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
 
   selector(state: MachineState): Slice {
     const game = state.context.state;
+    const collectibles = collectiblesAt(game, this.scene.location);
     return {
-      collectibles: collectiblesAt(game, this.scene.location),
+      collectibles,
       crops: game.crops,
       island: game.island,
       season: game.season.season,
       sculptures: game.sculptures,
       villageProjects: game.socialFarming.villageProjects,
+      // [RockGolem.tsx] closes its eyes while any stone is mined. A
+      // primitive, so a stone change only re-syncs when the answer flips.
+      someStonesMined:
+        !!collectibles["Rock Golem"]?.length &&
+        Object.values(game.stones).some(
+          (stone) => !canMine(stone, stone.name ?? "Stone Rock", game),
+        ),
     };
   }
 
@@ -391,7 +402,8 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
     a.island === b.island &&
     a.season === b.season &&
     a.sculptures === b.sculptures &&
-    a.villageProjects === b.villageProjects;
+    a.villageProjects === b.villageProjects &&
+    a.someStonesMined === b.someStonesMined;
 
   private placements(slice: Slice) {
     const out: { name: CollectibleName; item: PlacedItem }[] = [];
@@ -472,6 +484,21 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
           left: isTwoWide ? 4 : -((width - 16) / 2),
           bottom: 16 - BED_HEIGHT[bed] / 2,
         },
+      };
+    }
+    // [Bean.tsx] planted, then growing from half time, then ready.
+    if (name === "Magic Bean") {
+      const { isReady, timeLeft, plantSeconds } = getBeanStates(
+        name,
+        item.createdAt ?? 0,
+      );
+      return {
+        texture: isReady
+          ? SUNNYSIDE.crops.magicBeanready
+          : timeLeft <= plantSeconds / 2
+            ? SUNNYSIDE.crops.magicBeangrowing
+            : SUNNYSIDE.crops.magicBeanplanted,
+        spec: { width: 30, left: 1, bottom: 2 },
       };
     }
     if ((name as string) === "Festive Tree") {
@@ -594,9 +621,20 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
       }
       if (name === "Gold Egg") queueArt(this.scene, goldenCockerel);
       if (name === "Maneki Neko") queueImage(this.scene, shadow16);
+      if (name === "Magic Bean") {
+        [
+          SUNNYSIDE.crops.magicBeanplanted,
+          SUNNYSIDE.crops.magicBeangrowing,
+          SUNNYSIDE.crops.magicBeanready,
+        ].forEach((url) => queueImage(this.scene, url));
+      }
       const art = this.artFor(name, item, grid, slice, Date.now());
       if (art) queueArt(this.scene, art.texture);
     }
+    // The "!" and click helpers that beds, projects, Maneki Neko and the
+    // Magic Bean draw: plain img icons in the DOM, always available.
+    queueImage(this.scene, SUNNYSIDE.icons.expression_alerted);
+    queueImage(this.scene, SUNNYSIDE.icons.click_icon);
     await runLoader(this.scene);
     if (this.isStale(token)) return;
 
@@ -862,6 +900,23 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
           });
         }
         objects.expiryIcon = icon;
+      }
+    }
+
+    // [Bean.tsx] "!" over a ready bean (width 4, left 14, bottom 26).
+    if (name === "Magic Bean") {
+      const ready = getBeanStates(name, item.createdAt ?? 0).isReady;
+      const wanted = ready ? SUNNYSIDE.icons.expression_alerted : undefined;
+      if (objects.expiryIcon?.texture.key !== wanted) {
+        objects.expiryIcon?.destroy();
+        objects.expiryIcon = undefined;
+      }
+      if (wanted && !objects.expiryIcon && this.scene.textures.exists(wanted)) {
+        objects.expiryIcon = this.scene.add
+          .image(box.x + 14, box.y + box.height - 26, wanted)
+          .setOrigin(0, 1)
+          .setDepth(depth + 1);
+        nativeScale(objects.expiryIcon, 4);
       }
     }
 
@@ -1286,6 +1341,10 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
   ): boolean {
     if (EXPIRING_COLLECTIBLES[name]) return true;
     if (name === "Maneki Neko") return true;
+    // [Bean.tsx useUiRefresher] growth stages follow the clock.
+    if (name === "Magic Bean") {
+      return !getBeanStates(name, item.createdAt ?? 0).isReady;
+    }
     return (item.readyAt ?? 0) > now;
   }
 
@@ -1368,6 +1427,9 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
       const hasShakenRecently = all.some(
         (placed) => !canShake((placed as { shakenAt?: number }).shakenAt || 0),
       );
+      // [ManekiNeko.tsx] every click opens the popover with the cooldown;
+      // opening it also shakes when the daily shake is available.
+      this.openSftPopover(name, id, { variant: "manekiNeko" });
       if (hasShakenRecently) return;
       this.bridge.dispatch({
         type: "REVEAL",
@@ -1378,11 +1440,15 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
       return;
     }
     // [Bean.tsx harvest] a ready bean reveals its reward; a growing one
-    // falls through to the popover.
-    if (
-      name === "Magic Bean" &&
-      getBeanStates(name, item.createdAt ?? 0).isReady
-    ) {
+    // shows its popover with the time left.
+    if (name === "Magic Bean") {
+      const { isReady, timeLeft } = getBeanStates(name, item.createdAt ?? 0);
+      if (!isReady) {
+        this.openSftPopover(name, id, {
+          readyAt: Date.now() + timeLeft * 1000,
+        });
+        return;
+      }
       this.bridge.dispatch({
         type: "REVEAL",
         event: {
@@ -1453,6 +1519,10 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
 
     // [WickerMan.tsx / TomatoBombard.tsx] click plays the burst + popover.
     if (CLICK_SHEETS[name]) {
+      // [WickerMan.tsx burn] the fire crackles while the burst plays.
+      if (name === "Wicker Man" && !isSoundPlaying("burning")) {
+        playSound("burning");
+      }
       this.playClickSheet(name, id);
       this.openSftPopover(name, id);
       return;
@@ -1484,9 +1554,26 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
       if (cheers >= required) {
         this.bridge.farmModal.open("projectComplete", { project });
       } else {
-        this.openSftPopover(name, id, undefined, `${cheers}/${required}`);
+        this.openSftPopover(name, id, {
+          cheersProgress: `${cheers}/${required}`,
+        });
       }
       return;
+    }
+
+    // [NyonStatue.tsx / Observatory.tsx] their own modals, no popover.
+    if (name === "Nyon Statue") {
+      this.bridge.farmModal.open("nyonStatue");
+      return;
+    }
+    if (name === "Observatory") {
+      this.bridge.farmModal.open("observatory");
+      return;
+    }
+
+    // [Fountain.tsx] the fountain splashes, then the usual popover.
+    if (name === "Fountain" && !isSoundPlaying("fountain")) {
+      playSound("fountain");
     }
 
     // Default: the SFT detail popover [SFTDetailPopover.tsx].
@@ -1519,8 +1606,7 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
   private openSftPopover(
     name: CollectibleName,
     id: string,
-    expiresAt?: number,
-    cheersProgress?: string,
+    extra: Omit<NonNullable<SftPopoverRequest>, "anchorId" | "name"> = {},
   ) {
     const objects = this.nodes.get(`${name}#${id}`);
     if (!objects) return;
@@ -1535,8 +1621,7 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
         this.bridge.sftPopover.set({
           anchorId: "sft-popover",
           name,
-          expiresAt,
-          cheersProgress,
+          ...extra,
         }),
       0,
     );
@@ -1580,7 +1665,12 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
       }
     }
 
-    if (!isFestivePeriod) return;
+    // [FestiveTree.tsx] the click is also the popover button; outside the
+    // festive window it just shows the popover.
+    if (!isFestivePeriod) {
+      this.openSftPopover("Festive Tree" as CollectibleName, id);
+      return;
+    }
     this.bridge.dispatch({
       type: "REVEAL",
       event: { type: "festiveTree.shook", id, createdAt: new Date() },

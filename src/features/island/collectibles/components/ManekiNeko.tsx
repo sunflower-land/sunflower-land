@@ -36,7 +36,7 @@ interface Props {
   open: boolean;
 }
 
-const ManekiNekoLabel = () => {
+export const ManekiNekoLabel = () => {
   const { t } = useAppTranslation();
   useUiRefresher();
 
