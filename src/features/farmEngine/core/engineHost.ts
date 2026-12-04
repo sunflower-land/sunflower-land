@@ -24,13 +24,24 @@ import {
  */
 
 /**
- * How long the game survives with nothing mounted. A hop between surfaces
- * releases and re-acquires within one React commit, so anything above zero
- * keeps the engine across it; the grace is short because leaving for a
- * non-farm route (the plaza runs its own Phaser game) should hand the GL
- * context and texture memory back promptly.
+ * How long the game survives with nothing mounted.
+ *
+ * Release policy — keep on a hop or a load, free at once for another engine:
+ *
+ * - A hop between surfaces releases and re-acquires within one React commit,
+ *   so any grace keeps the engine across it.
+ * - The farm also unmounts while GameWrapper shows a loading screen (a visit,
+ *   the return home, a session reload). Those come back to the farm, so the
+ *   grace covers a slow load: the return reuses the warm engine instead of a
+ *   full cold boot (every texture, atlas page and FX target again).
+ * - Routes that run their own Phaser game (the world, the giveaway) call
+ *   releaseFarmEngineNow() before creating it, so two engines never hold GPU
+ *   memory side by side.
+ *
+ * The cost is a farm engine resident, with no scene, for up to this long
+ * after leaving for a plain DOM page.
  */
-const RELEASE_GRACE_MS = 1000;
+const RELEASE_GRACE_MS = 10_000;
 
 type Host = {
   game: Phaser.Game;
@@ -219,7 +230,13 @@ function keepCustomCursor(game: Phaser.Game) {
     setDefaultCursor(cursor === "default" || covered(cursor) ? "" : cursor);
 }
 
-function destroyHost() {
+/**
+ * Destroy the shared game. `now` tears it down synchronously, for a caller
+ * about to create another Phaser game: Phaser's own destroy only runs on the
+ * loop's next step, so the two contexts would otherwise overlap (forever, if
+ * frames are suspended).
+ */
+function destroyHost(now = false) {
   if (!host) return;
   const { game, onResize, pacer, stopModalWatch, releaseTimer } = host;
   host = undefined;
@@ -231,7 +248,24 @@ function destroyHost() {
   const hooks = window as DevHooks;
   if (hooks.__farmGame === game) delete hooks.__farmGame;
   delete hooks.__farmScene;
+  // Phaser deletes its GL objects but never loses the context, so the
+  // context and its drawing buffer live until the detached canvas is
+  // collected. Lose it once Phaser's own teardown is done.
+  const gl = (game.renderer as { gl?: WebGLRenderingContext } | null)?.gl;
+  const loseContext = gl?.getExtension("WEBGL_lose_context");
   game.destroy(true);
+  if (now) {
+    // runDestroy is what Phaser's step calls for a pending destroy; it also
+    // stops the loop, so no later step runs it again.
+    (game as Phaser.Game & { runDestroy(): void }).runDestroy();
+    loseContext?.loseContext();
+    return;
+  }
+  if (loseContext) {
+    game.events.once(Phaser.Core.Events.DESTROY, () =>
+      setTimeout(() => loseContext.loseContext(), 0),
+    );
+  }
 }
 
 /**
@@ -282,7 +316,16 @@ export function setEnginePaused(
 export function releaseEngine(game: Phaser.Game) {
   if (!host || host.game !== game) return;
   if (host.releaseTimer !== undefined) clearTimeout(host.releaseTimer);
-  host.releaseTimer = setTimeout(destroyHost, RELEASE_GRACE_MS);
+  host.releaseTimer = setTimeout(() => destroyHost(), RELEASE_GRACE_MS);
+}
+
+/**
+ * Destroy a released engine now instead of after the grace. For routes that
+ * are about to create their own Phaser game. A no-op while a farm surface
+ * holds the engine.
+ */
+export function releaseFarmEngineNow() {
+  if (host?.releaseTimer !== undefined) destroyHost(true);
 }
 
 /** A scene key unique to this mount: removal is deferred, so keys can't repeat. */
