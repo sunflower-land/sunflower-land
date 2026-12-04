@@ -51,8 +51,23 @@ export class AnchorRegistry {
 
   /** Register or move an anchor. Idempotent; notifies subscribers on change. */
   setAnchor(id: string, world: WorldRect) {
+    const prev = this.anchors.get(id);
     this.anchors.set(id, world);
-    this.reproject(id);
+    if (this.listeners.has(id)) {
+      this.reproject(id);
+      return;
+    }
+    // Unwatched (renderers re-set every node's anchor on each sync): just
+    // mark a moved rect stale; getRect/subscribe project it on demand.
+    if (
+      !prev ||
+      prev.x !== world.x ||
+      prev.y !== world.y ||
+      prev.width !== world.width ||
+      prev.height !== world.height
+    ) {
+      this.projectedAt.delete(id);
+    }
   }
 
   removeAnchor(id: string) {
