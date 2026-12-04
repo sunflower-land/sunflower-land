@@ -71,8 +71,6 @@ const PlotStatus: React.FC<{
   const { t } = useAppTranslation();
   const crop = plot.crop;
   const fertiliser = plot.fertiliser;
-  const weather = getAffectedWeather({ id, game });
-
   const windows = useMemo(
     () => [
       ...getCropPlotBoostWindows(game),
@@ -97,6 +95,7 @@ const PlotStatus: React.FC<{
     windows,
     live: metrics.startAt > 0,
   });
+  const weather = getAffectedWeather({ id, game, createdAt: now });
 
   // [TornadoPlot/TsunamiPlot/GreatFreezePlot] hover warning.
   if (

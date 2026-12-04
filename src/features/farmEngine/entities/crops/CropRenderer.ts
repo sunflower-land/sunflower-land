@@ -375,7 +375,7 @@ export class CropRenderer extends EntityRenderer<Slice> {
 
     // Weather-destroyed plot [TornadoPlot/TsunamiPlot/GreatFreezePlot]: dry
     // soil + the event icon top-right; click opens the affected modal.
-    const weather = getAffectedWeather({ id, game });
+    const weather = getAffectedWeather({ id, game, createdAt: Date.now() });
     const weatherAffected =
       weather === "tornado" ||
       weather === "tsunami" ||
@@ -510,7 +510,7 @@ export class CropRenderer extends EntityRenderer<Slice> {
       nudge === "harvest-plot"
         ? getTutorialHarvestPlot({ game, now })
         : nudge === "plant-plot"
-          ? getTutorialPlantPlot({ game, now })
+          ? getTutorialPlantPlot({ game })
           : undefined;
 
     for (const [id, objects] of this.plots) {
@@ -708,7 +708,7 @@ export class CropRenderer extends EntityRenderer<Slice> {
     const now = Date.now();
 
     // [Plot.tsx] weather-destroyed plots open the affected modal.
-    const weather = getAffectedWeather({ id, game });
+    const weather = getAffectedWeather({ id, game, createdAt: now });
     if (
       weather === "tornado" ||
       weather === "tsunami" ||

@@ -210,8 +210,14 @@ export class ProgressBarSprite {
           : font.stroke
         : 0;
     const color = variant === "outline" ? TEXT_DARK : "#ffffff";
-    const style: Phaser.Types.GameObjects.Text.TextStyle =
-      font.id === "grandstander"
+    const style: Phaser.Types.GameObjects.Text.TextStyle = font.dropShadow
+      ? {
+          fontFamily: `"${font.family}", monospace`,
+          fontSize: `${px}px`,
+          color: variant === "outline" ? TEXT_DARK : "#ffffff",
+          resolution: DPR * PIXEL_SCALE,
+        }
+      : font.id === "grandstander"
         ? {
             ...outlinedDisplayStyle({
               fontPx: px,
@@ -244,6 +250,10 @@ export class ProgressBarSprite {
     const label = this.scene.add
       .text(0, 0, "", style)
       .setScale(grid ? 1 : 1 / PIXEL_SCALE);
+    // [ProgressBar.tsx] text-shadow: 1px 1px black (CSS px).
+    if (font.dropShadow && variant !== "light") {
+      label.setShadow(1, 1, "#000000", 0);
+    }
     if (grid) label.setOrigin(0, 0);
     else label.setOrigin(0.5, this.style.text === "above" ? 1 : 0.5);
     return label;

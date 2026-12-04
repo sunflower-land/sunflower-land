@@ -38,9 +38,9 @@ import { isCollectibleBuilt } from "features/game/lib/collectibleBuilt";
 import { isWearableActive } from "features/game/lib/wearables";
 import { getCrimstoneDropAmount } from "features/game/events/landExpansion/mineCrimstone";
 import {
-  getCrimstoneResetAt,
   getCrimstoneStage,
 } from "features/game/expansion/components/resources/crimstone/getCrimstoneStage";
+import { getCrimstoneResetAt } from "features/game/lib/resourceNodes";
 import { getSunstoneStage } from "features/game/expansion/components/resources/sunstone/getSunstoneStage";
 import type { GameBridge } from "../../bridge/GameBridge";
 import type { ResourceHoverKind } from "../../bridge/GameBridge";
@@ -90,7 +90,7 @@ export type MineralConfig = {
    * When a RECOVERED node's art next changes on its own (crimstone's reset
    * to stage 1) — the renderer re-syncs just after it.
    */
-  nextArtChangeAt?: (node: MineralNode) => number;
+  nextArtChangeAt?: (node: MineralNode, game: GameState) => number;
   isDepleted: (node: MineralNode, game: GameState, now: number) => boolean;
   hasTool: (game: GameState, node: MineralNode) => boolean;
   /** Item to auto-select on strike (undefined = skip, per Quarry rule). */
@@ -210,7 +210,7 @@ export class MineralRenderer extends ResourceNodeRenderer<MineralNode> {
 
     // [Crimstone.tsx resetClock] art that changes with no state change (the
     // reset to stage 1) needs its own wake-up once the rock has recovered.
-    const artChangeAt = this.config.nextArtChangeAt?.(node);
+    const artChangeAt = this.config.nextArtChangeAt?.(node, game);
     if (artChangeAt !== undefined && now <= artChangeAt) {
       this.recoveryTimers.set(
         id,
@@ -503,6 +503,13 @@ const SUNSTONE_STAGES = [
 const crimstoneReadyAt = (node: MineralNode, game: GameState) =>
   getMineReadyAt(node as never, "Crimstone Rock", game);
 
+/** [Crimstone.tsx] reset counts from the windowed ready time. */
+const crimstoneResetAt = (node: MineralNode, game: GameState) =>
+  getCrimstoneResetAt({
+    minedAt: node.stone.minedAt,
+    readyAt: crimstoneReadyAt(node, game),
+  });
+
 export const CRIMSTONE_CONFIG: MineralConfig = {
   key: "crimstone",
   hoverKind: "crimstone",
@@ -513,7 +520,7 @@ export const CRIMSTONE_CONFIG: MineralConfig = {
       node.minesLeft ?? 5,
       now,
       crimstoneReadyAt(node, game),
-      getCrimstoneResetAt(node.stone.minedAt),
+      crimstoneResetAt(node, game),
     );
     return {
       texture: CRIMSTONE_STAGES[stage - 1],
@@ -537,7 +544,7 @@ export const CRIMSTONE_CONFIG: MineralConfig = {
         node.minesLeft ?? 5,
         now,
         crimstoneReadyAt(node, game),
-        getCrimstoneResetAt(node.stone.minedAt),
+        crimstoneResetAt(node, game),
       ) === 6
         ? crimstoneThreeDrop
         : crimstoneOneDrop,
@@ -568,7 +575,7 @@ export const CRIMSTONE_CONFIG: MineralConfig = {
     },
   ],
   rockName: () => "Crimstone Rock",
-  nextArtChangeAt: (node) => getCrimstoneResetAt(node.stone.minedAt),
+  nextArtChangeAt: (node, game) => crimstoneResetAt(node, game),
   isDepleted: (node, game, now) => !canMine(node, "Crimstone Rock", game, now),
   hasTool: (game) =>
     isWearableActive({ name: "Crimstone Spikes Hair", game }) ||
@@ -584,7 +591,7 @@ export const CRIMSTONE_CONFIG: MineralConfig = {
       node.minesLeft ?? 5,
       now,
       crimstoneReadyAt(node, game),
-      getCrimstoneResetAt(node.stone.minedAt),
+      crimstoneResetAt(node, game),
     );
     const amount = getCrimstoneDropAmount({
       game,

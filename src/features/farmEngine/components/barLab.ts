@@ -135,6 +135,8 @@ export type BarFont = {
   stroke: number;
   /** Nudge in source px to centre the digits optically. */
   yNudge: number;
+  /** [ProgressBar.tsx] React's 1px black drop shadow instead of an outline. */
+  dropShadow?: boolean;
   /** Self-hosted file to register; omitted for faces styles.css declares. */
   url?: string;
   /** Lazily resolved file URL (local fonts) — see LOCAL_FONTS. */
@@ -210,6 +212,17 @@ const LOCAL_FONTS: BarFont[] = Object.entries(LOCAL_FONT_FILES)
 // Pixel faces are sized so one font pixel lands on (or near) one source
 // pixel: PIXEL_SCALE 2.625 CSS px per source px.
 export const BAR_FONTS: BarFont[] = [
+  {
+    // [ProgressBar.tsx] the React farm's timer: `font-pixel` ("Secondary") at
+    // the inherited 16px em with `text-shadow: 1px 1px black`.
+    id: "react",
+    name: "React (/play pixel)",
+    family: "Secondary",
+    basePx: 16,
+    stroke: 0,
+    yNudge: 0,
+    dropShadow: true,
+  },
   {
     id: "grandstander",
     name: "Grandstander",
@@ -318,17 +331,20 @@ export type BarLabChoice = { style: string; font: string; size: string };
 
 const STORAGE_KEY = "phaserFarm.barLab.choice";
 /**
- * The bar that shipped before the lab (owner's call, 2026-11-20): the React
- * emptyBar frame with the Grandstander timer above it at 12px. Slim + Habit
- * Narrow stays in the lab; Habit Narrow is a local, licensed font.
+ * Owner's call (2026-12-05): timers look exactly like the React farm — the
+ * emptyBar frame with the `font-pixel` time above it [ProgressBar.tsx].
+ * The other styles and faces stay in the lab.
  */
 const DEFAULT: BarLabChoice = {
   style: "classic",
-  font: "grandstander",
+  font: "react",
   size: "m",
 };
 
 const read = (): BarLabChoice => {
+  // Outside the lab, always the default: a choice saved while trying the lab
+  // must not restyle every timer for good.
+  if (!barLabEnabled()) return DEFAULT;
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     return raw ? { ...DEFAULT, ...JSON.parse(raw) } : DEFAULT;

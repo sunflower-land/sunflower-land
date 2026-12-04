@@ -1,4 +1,5 @@
 import React, { useContext } from "react";
+import { useNow } from "lib/utils/hooks/useNow";
 import { useSelector } from "@xstate/react";
 import { useNavigate } from "react-router";
 
@@ -84,13 +85,16 @@ export const InteriorUI: React.FC<{
     pigpen: "Pigpen",
   };
   const buildingName = DESTRUCTIBLE[location];
+  // [PigpenInside.tsx] same clock as the React interiors.
+  const now = useNow({ live: true, intervalMs: 60_000 });
   const destroyed = useSelector(
     gameService,
     (state: MachineState) =>
       !!buildingName &&
       isBuildingDestroyed({
         name: buildingName,
-        calendar: state.context.state.calendar,
+        game: state.context.state,
+        now,
       }),
   );
   React.useEffect(() => {

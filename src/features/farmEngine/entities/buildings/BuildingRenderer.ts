@@ -455,7 +455,9 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
 
     const destroyedBy = isBuildingDestroyed({
       name,
-      calendar: slice.calendar,
+      id: objects.id,
+      game: this.bridge.select((state) => state.context.state),
+      now,
     });
     // [Building.tsx BuildingComponent] a weather-destroyed building renders
     // as DestroyedBuilding (live art + badge) even while it is being built.
@@ -1790,7 +1792,12 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
     }
 
     // [Building.tsx BuildingComponent] destroyed wins over constructing.
-    const destroyedBy = isBuildingDestroyed({ name, calendar: game.calendar });
+    const destroyedBy = isBuildingDestroyed({
+      name,
+      id,
+      game,
+      now: Date.now(),
+    });
     if (destroyedBy) {
       this.bridge.farmModal.open("buildingDestroyed", {
         name,

@@ -2,14 +2,53 @@ import type Phaser from "phaser";
 import { formatNumber } from "lib/utils/formatNumber";
 import { queueImage, runLoader } from "../core/assets";
 import { fitWidth } from "../core/pixelArt";
-import { GAIN_YELLOW, outlinedText } from "./outlinedText";
+import { PIXEL_SCALE } from "features/game/lib/constants";
+import { DPR } from "../core/rendering";
+
+/** [styles.css .yield-text] the React farm's yield face, from the CDN. */
+const YIELD_FONT = "Teeny";
+let yieldFontLoad: Promise<unknown> | undefined;
+const loadYieldFont = () => {
+  if (typeof document === "undefined" || !document.fonts?.load) {
+    return Promise.resolve();
+  }
+  yieldFontLoad ??= document.fonts.load(`12px ${YIELD_FONT}`).catch(() => []);
+  return yieldFontLoad;
+};
+
+/**
+ * [styles.css .yield-text] white Teeny at 12 CSS px, 1px letter spacing and
+ * a 2px black outline (the 8-way text-shadow), counter-scaled by
+ * PIXEL_SCALE so it reads the same size as the DOM text.
+ */
+function yieldText(
+  scene: Phaser.Scene,
+  x: number,
+  text: string,
+  color: string,
+): Phaser.GameObjects.Text {
+  const label = scene.add
+    .text(x, 0, text, {
+      fontFamily: `"${YIELD_FONT}", monospace`,
+      fontSize: "12px",
+      color,
+      stroke: "#000000",
+      strokeThickness: 4,
+      resolution: DPR * PIXEL_SCALE,
+    })
+    .setLetterSpacing(1)
+    .setScale(1 / PIXEL_SCALE);
+  void loadYieldFont().then(() => {
+    if (label.active) label.updateText();
+  });
+  return label;
+}
 
 /**
  * Transient in-scene "+N" feedback (the DOM Depleting-component and Plot
- * yield floats), dressed like project-ii's battle numbers: chunky
- * Grandstander-900 with a black outline and hard extruded shadow, popping
- * past full size, settling, then drifting up and fading. Optional leading
- * icon; self-destroys.
+ * yield floats), in the React farm's yield text [styles.css .yield-text],
+ * popping past full size, settling, then drifting up and fading. Optional
+ * leading icon; self-destroys.
  */
 export function playYieldFloat(
   scene: Phaser.Scene,
@@ -32,7 +71,8 @@ export function playYieldFloat(
     y,
     amount,
     suffix = "",
-    color = GAIN_YELLOW,
+    // [DepletingTree.tsx] `yield-text text-white`; crops pass their colour.
+    color = "#ffffff",
     icon,
     iconWidth = 10,
     depth,
@@ -63,16 +103,11 @@ export function playYieldFloat(
   }
 
   const sign = amount < 0 ? "-" : "+";
-  const label = outlinedText(
+  const label = yieldText(
     scene,
     cursor,
-    0,
     `${sign}${formatNumber(Math.abs(amount))}${suffix}`,
-    {
-      fontPx: 14,
-      fill: color,
-      shadowOffsetY: 2,
-    },
+    color,
   );
   label.setOrigin(0, 0.55);
   children.push(label);

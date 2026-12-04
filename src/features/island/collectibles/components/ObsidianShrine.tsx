@@ -859,7 +859,7 @@ export const ObsidianShrineModal: React.FC<{
   const farmId = useSelector(gameService, (s) => s.context.farmId);
   const isSeasoned = isSeasonedPlayer({ game: state, verified, now });
 
-  const availablePlots = getAvailablePlots(state);
+  const availablePlots = getAvailablePlots(state, now);
   const { readyCrops, readyPlots } = getCropsToHarvest(state, now);
   const hasReadyCrops = Object.keys(readyCrops).length > 0;
 
