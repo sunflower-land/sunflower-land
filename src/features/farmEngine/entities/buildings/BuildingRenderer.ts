@@ -1578,6 +1578,7 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
       width: 20,
       depth: depth + 3,
       onClick,
+      visitClickable: true,
     });
     this.addExtra(objects, "help-drag", SUNNYSIDE.icons.drag, {
       x: box.x + 3,
@@ -1585,6 +1586,7 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
       width: 14,
       depth: depth + 3.1,
       onClick,
+      visitClickable: true,
     });
   }
 
@@ -1608,6 +1610,8 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
        * object would stack a fresh handler every second.
        */
       onClick?: () => void;
+      /** [pointer-events-auto] still clickable on a visit (help discs). */
+      visitClickable?: boolean;
     },
   ): ArtObject | undefined {
     // Animated art (cooking NPCs, smoke) plays its converted strip.
@@ -1639,7 +1643,9 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
       );
     }
     if (options.onClick && image !== previous) {
-      makeClickable(this.scene, image, options.onClick);
+      makeClickable(this.scene, image, options.onClick, {
+        visitClickable: options.visitClickable,
+      });
     }
     objects.extras.set(key, image);
     this.claimedExtras.add(key);

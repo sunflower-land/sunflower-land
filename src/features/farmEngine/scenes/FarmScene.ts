@@ -13,6 +13,7 @@ import { DebugGrid } from "../dev/DebugGrid";
 import { CAVE_CAMERA_VIEW } from "../entities/cave/caveGeometry";
 import { StressBumpkins } from "../dev/StressBumpkins";
 import { installCameraCulling } from "../core/culling";
+import { VISITING_CHANGED } from "../core/clickable";
 import { ACTIVE_HOLD_MS } from "../core/framePacer";
 
 /**
@@ -162,6 +163,7 @@ export class FarmScene extends Phaser.Scene {
         (state) => state.context.visitorId !== undefined,
         (visiting) => {
           this.visitingActive = visiting;
+          this.events.emit(VISITING_CHANGED, visiting);
         },
       ),
     );

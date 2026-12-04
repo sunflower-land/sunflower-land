@@ -8,7 +8,7 @@ import {
   getAscensionLevel,
   meetsLevelRequirement,
 } from "features/game/lib/level";
-import { queueImage } from "../../core/assets";
+import { queueImage, runLoader } from "../../core/assets";
 import { BUILDINGS_DIMENSIONS } from "features/game/types/buildings";
 import { HOME_EXTRA_OFFSETS } from "../buildings/BuildingRenderer";
 import {
@@ -31,9 +31,14 @@ import { NPCSprite } from "../npc/NPCSprite";
  * Clicks: the bumpkin opens the BumpkinModal (feed tab); a farm hand opens
  * its equip modal — both via the farmModal bridge.
  *
- * DEFERRED: aura back/front layers (20×19 8-frame 14fps sheets); the
- * tutorial click helper; visiting player modal; the DOM's 0.78 src px
- * bumpkin-vs-farmhand vertical delta (both use NPCSprite's anchor).
+ * Visiting [MapPlacement pointer-events-none]: placed characters and the
+ * unplaced farm hands let clicks fall through; the unplaced bumpkin in the
+ * home row (inside the visit-clickable home building) opens the host's
+ * PlayerModal [PlayerNPC.tsx handleClick].
+ *
+ * DEFERRED: aura back/front layers (20×19 8-frame 14fps sheets); the DOM's
+ * 0.78 src px bumpkin-vs-farmhand vertical delta (both use NPCSprite's
+ * anchor).
  */
 
 type Slice = {
@@ -116,6 +121,7 @@ type Entry = {
 
 export class PlayerRenderer extends EntityRenderer<Slice> {
   private entries = new Map<string, Entry>();
+  private lastSlice: Slice | undefined;
   /**
    * [PlacedBumpkin.tsx] heart over the PLACED bumpkin for 3s after
    * recipes.collected (by the house it is drawn by BuildingRenderer).
@@ -226,8 +232,26 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
         landscapingSelect?: HomeRowSelect;
         /** [NPC.tsx isManuallyPlaced] placed on the farm by the player. */
         manuallyPlaced?: boolean;
+        /** [MapPlacement enableOnVisitClick] clickable while visiting. */
+        visitClickable?: boolean;
       }
     >();
+    this.lastSlice = slice;
+
+    // [PlayerNPC.tsx showHelper] the click helper always renders in the DOM.
+    // When its texture isn't loaded yet, load it and re-sync — the helper's
+    // presence is part of the signature, so the entry is rebuilt with it.
+    if (
+      slice.showBumpkinHelper &&
+      !this.scene.textures.exists(SUNNYSIDE.icons.click_icon)
+    ) {
+      queueImage(this.scene, SUNNYSIDE.icons.click_icon);
+      void runLoader(this.scene).then(() => {
+        if (this.destroyed || this.lastSlice !== slice) return;
+        if (!this.scene.textures.exists(SUNNYSIDE.icons.click_icon)) return;
+        void this.sync(slice);
+      });
+    }
 
     const bumpkin = slice.bumpkin;
     const onThisSurface = (location?: string) =>
@@ -295,8 +319,12 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
           parts: bumpkin.equipped,
           world: { x: advance(), y: rowTop },
           flipped: false,
-          onClick: () => this.bridge.farmModal.open("bumpkinPlayer"),
+          // [HomeBumpkins.tsx PlayerNPC handleClick] the feed modal at home,
+          // the host's PlayerModal on a visit (the home building is
+          // visit-clickable and this row sits inside it).
+          onClick: () => this.onBumpkinClick(),
           landscapingSelect: { name: "Bumpkin" },
+          visitClickable: true,
         });
       }
       Object.entries(slice.farmHands.bumpkins ?? {})
@@ -324,7 +352,10 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
 
     for (const [key, config] of wanted) {
       const world = config.world;
-      const signature = `${JSON.stringify(config.parts)}|${world.x},${world.y}|${config.flipped}|${!!config.helper}|${JSON.stringify(config.landscapingSelect)}|${!!config.manuallyPlaced}`;
+      const helperReady =
+        !!config.helper &&
+        this.scene.textures.exists(SUNNYSIDE.icons.click_icon);
+      const signature = `${JSON.stringify(config.parts)}|${world.x},${world.y}|${config.flipped}|${!!config.helper}|${helperReady}|${JSON.stringify(config.landscapingSelect)}|${!!config.manuallyPlaced}|${!!config.visitClickable}`;
       const existing = this.entries.get(key);
       if (existing) {
         if (existing.signature === signature) continue;
@@ -356,6 +387,7 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
         .setDepth(DEPTHS.ENTITY_BASE + world.y);
       makeClickable(this.scene, zone, config.onClick, {
         glow: () => sprite.body(),
+        visitClickable: config.visitClickable,
       });
       if (config.landscapingSelect) {
         zone.setData(HOME_ROW_SELECT_KEY, config.landscapingSelect);
@@ -364,29 +396,33 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
       // [PlayerNPC.tsx showHelper] pulsating click icon (18px, right -8,
       // top 20 of the NPC box).
       if (config.helper) {
-        queueImage(this.scene, SUNNYSIDE.icons.click_icon);
-        if (this.scene.textures.exists(SUNNYSIDE.icons.click_icon)) {
+        if (helperReady) {
           // [PlacedBumpkin.tsx] PlayerNPC sits in a `top: -24px` wrapper.
           const helperTop = config.manuallyPlaced
             ? world.y - BUMPKIN_Y_NUDGE - 24 / PIXEL_SCALE
             : world.y;
+          // [animate-pulsate] scales about the icon's centre, so the icon
+          // is placed by its centre: 18 wide, right -8, top 20.
           const helper = this.scene.add
-            .image(
-              world.x + 16 + 8 - 18,
-              helperTop + 20,
-              SUNNYSIDE.icons.click_icon,
-            )
-            .setOrigin(0, 0)
+            .image(0, 0, SUNNYSIDE.icons.click_icon)
+            .setOrigin(0.5, 0.5)
             .setDepth(DEPTHS.ENTITY_BASE + world.y + 2);
           helper.setScale(18 / helper.width);
+          helper.setPosition(
+            world.x + 16 + 8 - 18 + 9,
+            helperTop + 20 + helper.displayHeight / 2,
+          );
           makeClickable(this.scene, helper, config.onClick, {
             glow: () => sprite.body(),
+            visitClickable: config.visitClickable,
           });
           if (this.bridge.ui.get().showAnimations) {
+            // [styles.css pulsate] 1 -> 1.1 -> 1 over 1s.
             entry.helperTween = this.scene.tweens.add({
               targets: helper,
-              scale: helper.scale * 1.15,
+              scale: helper.scale * 1.1,
               duration: 500,
+              ease: "Sine.easeInOut",
               yoyo: true,
               repeat: -1,
             });
@@ -425,6 +461,7 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
   }
 
   protected onDestroy() {
+    this.lastSlice = undefined;
     this.unsubscribeEvents?.();
     this.unsubscribeEvents = undefined;
     this.heartHide?.remove();
