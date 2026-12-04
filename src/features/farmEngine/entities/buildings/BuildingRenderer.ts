@@ -226,7 +226,7 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
       // [WaterWell.tsx] starting an upgrade auto-opens the constructing panel.
       if (
         event.type === "building.upgraded" &&
-        (event as { name?: string }).name === "Water Well"
+        (event as { buildingType?: string }).buildingType === "Water Well"
       ) {
         this.bridge.farmModal.open("waterWell");
       }
@@ -333,6 +333,7 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
       SUNNYSIDE.building.shadowCropMachine,
       SUNNYSIDE.building.harvestedCropsImage,
       SMOOTHIE_SHACK_DESK_VARIANTS[slice.season],
+      SUNNYSIDE.npcs.fishMarket_npc_doing,
     ].forEach((url) => queueArt(this.scene, url));
     // Crop Machine growth-stage sheets (80x70).
     [
@@ -423,6 +424,7 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
           extras: new Map(),
         };
         this.nodes.set(key, objects);
+        this.openConstructingIfJustPlaced(name, item);
       }
       objects.box = box;
       objects.index = index;
@@ -447,11 +449,13 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
     const item = this.itemOf(slice, name, objects.id);
     if (!item) return;
 
-    const constructing = (item.readyAt ?? 0) > now;
     const destroyedBy = isBuildingDestroyed({
       name,
       calendar: slice.calendar,
     });
+    // [Building.tsx BuildingComponent] a weather-destroyed building renders
+    // as DestroyedBuilding (live art + badge) even while it is being built.
+    const constructing = !destroyedBy && (item.readyAt ?? 0) > now;
 
     // ----- base art
     let art = BUILDING_BASE_ART[name]?.(ctx);
@@ -515,17 +519,19 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
           seconds: 0,
         };
       }
-    } else if (destroyedBy) {
-      // [Building.tsx DestroyedBuilding] badge top -4, right 0, width 12.
-      const icon = destroyedBy === "tornado" ? tornadoIcon : tsunamiIcon;
-      this.addExtra(objects, "destroyed", icon, {
-        x: box.x + box.width - 12,
-        y: box.y - 4,
-        width: 12,
-        depth: depth + 2,
-      });
     } else {
+      // [Building.tsx DestroyedBuilding] the full live building, plus the
+      // badge at top -4, right 0, width 12.
       barConfig = this.refreshStateExtras(objects, slice, item, now, depth);
+      if (destroyedBy) {
+        const icon = destroyedBy === "tornado" ? tornadoIcon : tsunamiIcon;
+        this.addExtra(objects, "destroyed", icon, {
+          x: box.x + box.width - 12,
+          y: box.y - 4,
+          width: 12,
+          depth: depth + 2,
+        });
+      }
     }
 
     if (barConfig) {
@@ -668,6 +674,7 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
           // The sprite is cached across refreshes, so it has to be told when
           // its building moves (landscaping) or it stays at the old spot.
           existing.setPosition(box.x - 4, box.y + 11);
+          existing.setBaseDepth(depth + 1);
         }
       } else {
         const key = `${objects.name}-neville`;
@@ -1652,6 +1659,44 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
     this.applyMovingVisibility();
   }
 
+  /**
+   * [Building.tsx InProgressBuilding] a building that mounts within a second
+   * of being placed opens its Constructing panel. The DOM only mounts it once
+   * the game is back out of landscaping, so wait for that transition.
+   */
+  private openConstructingIfJustPlaced(name: BuildingName, item: PlacedItem) {
+    const now = Date.now();
+    if ((item.readyAt ?? 0) <= now || now - (item.createdAt ?? 0) >= 1000) {
+      return;
+    }
+    this.scene.time.delayedCall(300, () => {
+      const machine = this.bridge.select((state) => state);
+      if (machine.matches("landscaping") || machine.context.visitorId) return;
+      const placed = machine.context.state.buildings[name]?.find(
+        (building) => building.id === item.id,
+      );
+      if (!placed || (placed.readyAt ?? 0) <= Date.now()) return;
+      this.bridge.farmModal.open("buildingConstructing", {
+        name,
+        id: item.id,
+      });
+    });
+  }
+
+  /** [SFTDetailPopover.tsx] the name/buff popover beside the building. */
+  private openSftPopover(name: BuildingName, id: string) {
+    const objects = this.nodes.get(`${name}#${id}`);
+    if (!objects) return;
+    this.bridge.anchors.setAnchor("sft-popover", objects.box);
+    this.scene.farmCamera.panToWorldRect(objects.box);
+    // Deferred past this click's event burst: the popover's outside-click
+    // closer is a document pointerdown listener.
+    setTimeout(
+      () => this.bridge.sftPopover.set({ anchorId: "sft-popover", name }),
+      0,
+    );
+  }
+
   /** [Building.tsx + each component's handleClick] */
   private onBuildingClick(name: BuildingName, id: string, index: number) {
     const machine = this.bridge.select((state) => state);
@@ -1683,17 +1728,7 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
       return;
     }
 
-    // [Building.tsx InProgressBuilding] every building under construction
-    // opens the Constructing panel, Toolshed/Warehouse/Tent included.
-    if ((item.readyAt ?? 0) > now) {
-      this.bridge.farmModal.open("buildingConstructing", { name, id });
-      return;
-    }
-
-    // Level gate [BuildingImageWrapper]. Built Toolshed/Warehouse/Tent are
-    // non-interactive in the DOM; skip their click entirely.
-    if (name === "Toolshed" || name === "Warehouse" || name === "Tent") return;
-
+    // [Building.tsx BuildingComponent] destroyed wins over constructing.
     const destroyedBy = isBuildingDestroyed({ name, calendar: game.calendar });
     if (destroyedBy) {
       this.bridge.farmModal.open("buildingDestroyed", {
@@ -1702,6 +1737,22 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
       });
       return;
     }
+
+    // [Building.tsx InProgressBuilding] every building under construction
+    // opens the Constructing panel, Toolshed/Warehouse/Tent included.
+    if ((item.readyAt ?? 0) > now) {
+      this.bridge.farmModal.open("buildingConstructing", { name, id });
+      return;
+    }
+
+    // [Toolshed.tsx / Warehouse.tsx] the built art sits in an SFT popover.
+    if (name === "Toolshed" || name === "Warehouse") {
+      this.openSftPopover(name, id);
+      return;
+    }
+    // Level gate [BuildingImageWrapper]. A built Tent is non-interactive in
+    // the DOM; skip its click entirely.
+    if (name === "Tent") return;
 
     const level = getAscensionLevel({
       experience: game.bumpkin?.experience ?? 0,
@@ -1843,6 +1894,10 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
   }
 
   private destroyNode(objects: BuildingObjects) {
+    // [FishMarket.tsx] Neville is a child of the building; he goes with it.
+    const npcKey = `${objects.name}-neville`;
+    this.npcSprites.get(npcKey)?.destroy();
+    this.npcSprites.delete(npcKey);
     objects.stageSheet?.destroy();
     objects.zone.destroy();
     objects.base?.destroy();
