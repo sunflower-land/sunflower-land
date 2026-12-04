@@ -13,6 +13,7 @@ import {
   setLastTemperateSeasonStartedAt,
 } from "features/game/lib/temperateSeason";
 import { SeasonsIntroduction } from "./SeasonsIntroduction";
+import { WeatherIntroduction } from "./WeatherIntroduction";
 import { useTranslation } from "react-i18next";
 import { ModalOverlay } from "components/ui/ModalOverlay";
 import { SEASON_DETAILS } from "features/game/types/calendar";
@@ -193,7 +194,15 @@ const SeasonChangedContent = () => {
   };
 
   if (!hasReadTutorial) {
-    return <SeasonsIntroduction onClose={acknowledgeTutorial} />;
+    // The week's forecast follows in the panel below, not in the intro.
+    return weatherOn ? (
+      <WeatherIntroduction
+        onClose={acknowledgeTutorial}
+        onAcknowledge={acknowledgeTutorial}
+      />
+    ) : (
+      <SeasonsIntroduction onClose={acknowledgeTutorial} />
+    );
   }
 
   return (

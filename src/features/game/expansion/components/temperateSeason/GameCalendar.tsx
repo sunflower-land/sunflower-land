@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-non-null-assertion */
-import React, { useContext, useState } from "react";
+import React, { useContext, useState, useSyncExternalStore } from "react";
 import { Context } from "../../../GameProvider";
 import type { MachineState } from "../../../lib/gameMachine";
 import { useSelector } from "@xstate/react";
@@ -20,6 +20,7 @@ import { SeasonDayDetails } from "./SeasonDayDetails";
 import {
   getHasReadTemperateSeasonTutorial,
   setHasReadTemperateSeasonTutorial,
+  subscribeTemperateSeasonTutorial,
 } from "features/game/lib/temperateSeason";
 import { SeasonsIntroduction } from "./SeasonsIntroduction";
 import { RoundButton } from "components/ui/RoundButton";
@@ -30,6 +31,7 @@ import { useNow } from "lib/utils/hooks/useNow";
 import { PRE_ACTION_TICK_MS } from "features/game/lib/timerDisplay";
 import { getActiveWeather } from "features/game/types/weather";
 import { WeatherForecast, WEATHER_EVENT_ICONS } from "./WeatherForecast";
+import { WeatherIntroduction } from "./WeatherIntroduction";
 
 export type LocalCalendarDetails = {
   dateNumber: number;
@@ -204,8 +206,11 @@ export const GameCalendar: React.FC = () => {
   const badge = activeWeather && WEATHER_EVENT_ICONS[activeWeather.name];
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
   const [selectedDate, setSelectedDate] = useState<LocalCalendarDetails>();
-  const [hasReadTutorial, setHasReadTutorial] = useState(
-    getHasReadTemperateSeasonTutorial(),
+  // Synced with storage so an intro shown elsewhere (after the spring
+  // upgrade) clears the pulsing hand too.
+  const hasReadTutorial = useSyncExternalStore(
+    subscribeTemperateSeasonTutorial,
+    getHasReadTemperateSeasonTutorial,
   );
 
   const { t } = useAppTranslation();
@@ -236,35 +241,34 @@ export const GameCalendar: React.FC = () => {
     return lowerCaseTime.replace(/\s/g, "");
   };
 
-  const acknowledgeTutorial = () => {
-    setHasReadTemperateSeasonTutorial();
-    setHasReadTutorial(true);
-  };
-
-  if (!hasReadTutorial) {
+  if (weatherOn) {
     return (
       <>
         <Modal show={isCalendarOpen} onHide={() => setIsCalendarOpen(false)}>
-          <SeasonsIntroduction onClose={acknowledgeTutorial} />
+          {hasReadTutorial ? (
+            <WeatherForecast now={weatherNow} />
+          ) : (
+            <WeatherIntroduction onClose={() => setIsCalendarOpen(false)} />
+          )}
         </Modal>
         <GameCalendarButton
           onClick={() => setIsCalendarOpen(!isCalendarOpen)}
-          showTutorial={true}
+          showTutorial={!hasReadTutorial}
           badge={badge}
         />
       </>
     );
   }
 
-  if (weatherOn) {
+  if (!hasReadTutorial) {
     return (
       <>
         <Modal show={isCalendarOpen} onHide={() => setIsCalendarOpen(false)}>
-          <WeatherForecast now={weatherNow} />
+          <SeasonsIntroduction onClose={setHasReadTemperateSeasonTutorial} />
         </Modal>
         <GameCalendarButton
           onClick={() => setIsCalendarOpen(!isCalendarOpen)}
-          showTutorial={false}
+          showTutorial={true}
           badge={badge}
         />
       </>
