@@ -36,11 +36,14 @@ import {
   TradeInPigModal,
 } from "features/pigpen/components/TradeInPig";
 import { Label } from "components/ui/Label";
+import { InfoPopover } from "features/island/common/InfoPopover";
+import { PIXEL_SCALE } from "features/game/lib/constants";
 import { useNow } from "lib/utils/hooks/useNow";
 import { getValues } from "lib/object";
 import type { AnimalDealState, GameBridge } from "../bridge/GameBridge";
 import { useWorldAnchor } from "../bridge/useWorldAnchor";
 import {
+  animalMessageAnchorId,
   animalSaleAnchorId,
   animalTradeInAnchorId,
 } from "../entities/animals/animalInteraction";
@@ -148,6 +151,69 @@ const AnchoredTradeInLabel: React.FC<{ amount: number; animalId: string }> = ({
   );
 };
 
+/** An animal's 2x2 cell in CSS px at zoom 1 [Cow.tsx GRID_WIDTH_PX * 2]. */
+const CELL_CSS = 2 * 16 * PIXEL_SCALE;
+
+/**
+ * [Cow.tsx / Chicken.tsx InfoPopover] an animal's 1s notice, on the cell
+ * anchor the renderer registers. The cell is scaled with the camera zoom, as
+ * the DOM board scaled the popover with the animal.
+ */
+const AnchoredAnimalNotice: React.FC<{
+  animalId: string;
+  message: string;
+  show: boolean;
+}> = ({ animalId, message, show }) => {
+  const rect = useWorldAnchor(animalMessageAnchorId(animalId));
+  if (!rect?.visible) return null;
+
+  return (
+    <div
+      className="absolute pointer-events-none"
+      style={{
+        left: `${rect.left}px`,
+        top: `${rect.top}px`,
+        width: 0,
+        height: 0,
+        transform: `scale(${rect.width / CELL_CSS})`,
+        transformOrigin: "0 0",
+      }}
+    >
+      <div
+        className="relative"
+        style={{ width: `${CELL_CSS}px`, height: `${CELL_CSS}px` }}
+      >
+        <InfoPopover
+          showPopover={show}
+          className="-top-10 left-1/2 transform -translate-x-1/2 z-20"
+        >
+          <p className="text-xs p-0.5 py-1 font-secondary">{message}</p>
+        </InfoPopover>
+      </div>
+    </div>
+  );
+};
+
+/** The InfoPopover notices the renderer has up. */
+const AnimalNotices: React.FC<{ bridge: GameBridge }> = ({ bridge }) => {
+  const messages = useSyncExternalStore(
+    (onChange) => bridge.animalMessages.subscribe(onChange),
+    () => bridge.animalMessages.get(),
+  );
+  return (
+    <>
+      {Object.entries(messages).map(([id, { message, show }]) => (
+        <AnchoredAnimalNotice
+          key={id}
+          animalId={id}
+          message={message}
+          show={show}
+        />
+      ))}
+    </>
+  );
+};
+
 /**
  * [ApplyMudButton.tsx] the in-room disc is Phaser [AnimalHouseControls]; its
  * click runs the button's own flow [useApplyMud] — the explain-and-confirm
@@ -173,6 +239,7 @@ const ApplyMudHost: React.FC<{ bridge: GameBridge; requested: boolean }> = ({
 const _building = (key: AnimalBuildingKey) => (state: MachineState) =>
   state.context.state[key];
 const _state = (state: MachineState) => state.context.state;
+const _none = () => null;
 
 export const AnimalHouseUI: React.FC<{
   bridge: GameBridge;
@@ -182,7 +249,6 @@ export const AnimalHouseUI: React.FC<{
   const buildingName = BUILDING_NAME[building];
   const isPigpen = building === "pigpen";
   const buildingState = useSelector(gameService, _building(building));
-  const game = useSelector(gameService, _state);
 
   // [BarnInside.tsx] the buy/sell modal auto-opens until the guide is read.
   const [showShop, setShowShop] = useState(!hasReadGuide());
@@ -193,6 +259,10 @@ export const AnimalHouseUI: React.FC<{
     () => bridge.animalDeal.get(),
   );
   const deal = dealState?.deal;
+  // The whole game is only read while a deal or a trade-in pick is live;
+  // otherwise this host would re-render on every transition in the room.
+  const needsGame = !!deal || (isPigpen && !!dealState?.tradeIn);
+  const game = useSelector(gameService, needsGame ? _state : _none);
   // [BarnInside.tsx showSellPanel] the quick-sell flow: the skull disc docks
   // the bounty cards at the bottom of the screen instead of opening the shop
   // modal's Sell tab.
@@ -301,7 +371,7 @@ export const AnimalHouseUI: React.FC<{
   );
 
   const validAnimalsCount = useMemo(() => {
-    if (!deal) return 0;
+    if (!deal || !game) return 0;
     return getValues(buildingState.animals).filter((animal) =>
       isValidDeal({ animal, deal, game }),
     ).length;
@@ -310,7 +380,7 @@ export const AnimalHouseUI: React.FC<{
   // [PigpenInside.tsx tradeableCount / isTradeable] a Pig marked for a bulk
   // sale can't also be traded in.
   const tradeablePigs = useMemo(() => {
-    if (!tradeInMode) return [];
+    if (!tradeInMode || !game) return [];
     const marked = new Set(Object.values(pending));
     return getValues(buildingState.animals)
       .filter((pig) => canTradeInPig({ pig, game, now }))
@@ -436,6 +506,8 @@ export const AnimalHouseUI: React.FC<{
         />
       )}
 
+      <AnimalNotices bridge={bridge} />
+
       {/* Bulk marks [BarnInside.tsx PendingSaleTag] */}
       {Object.entries(pending).map(([dealId, animalId]) => (
         <AnchoredSaleTag key={animalId} animalId={animalId} dealId={dealId} />
@@ -448,7 +520,7 @@ export const AnimalHouseUI: React.FC<{
             <AnchoredTradeInLabel
               key={pig.id}
               animalId={pig.id}
-              amount={getPigBristles({ game, pig }).amount}
+              amount={game ? getPigBristles({ game, pig }).amount : 0}
             />
           ),
       )}

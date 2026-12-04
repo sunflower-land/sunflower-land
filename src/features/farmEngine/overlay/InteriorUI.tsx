@@ -1,13 +1,11 @@
 import React, { useContext } from "react";
-import { useNow } from "lib/utils/hooks/useNow";
 import { useSelector } from "@xstate/react";
 
 import { Button } from "components/ui/Button";
+import { PIXEL_SCALE } from "features/game/lib/constants";
 import { Modal } from "components/ui/Modal";
 import { SpeakingModal } from "features/game/components/SpeakingModal";
 import { NPC_WEARABLES } from "lib/npcs";
-import { isBuildingDestroyed } from "features/island/buildings/components/building/Building";
-import type { BuildingName } from "features/game/types/buildings";
 import { Context } from "features/game/GameProvider";
 import type { MachineState } from "features/game/lib/gameMachine";
 import type { FarmSurface } from "../core/surface";
@@ -37,32 +35,6 @@ function acknowledgeHomeIntro() {
 
 const _island = (state: MachineState) => state.context.state.island;
 const _landscaping = (state: MachineState) => state.matches("landscaping");
-
-/**
- * [BarnInside.tsx / GreenhouseInside.tsx / PigpenInside.tsx] the rooms whose
- * building a calendar event can destroy; each sends the player back to the
- * farm when it is.
- */
-const DESTRUCTIBLE: Partial<Record<FarmSurface, BuildingName>> = {
-  barn: "Barn",
-  greenhouse: "Greenhouse",
-  pigpen: "Pigpen",
-};
-
-/** Is this room's building destroyed at `now`? One selector per pair. */
-const destroyedSelectors = new Map<string, (state: MachineState) => boolean>();
-const _destroyed = (location: FarmSurface, now: number) => {
-  const key = `${location}|${now}`;
-  const cached = destroyedSelectors.get(key);
-  if (cached) return cached;
-  const name = DESTRUCTIBLE[location];
-  const selector = (state: MachineState) =>
-    !!name && !!isBuildingDestroyed({ name, game: state.context.state, now });
-  // Only the current clock's selectors are needed.
-  if (destroyedSelectors.size > 8) destroyedSelectors.clear();
-  destroyedSelectors.set(key, selector);
-  return selector;
-};
 
 export const InteriorUI: React.FC<{
   bridge: GameBridge;
@@ -95,20 +67,12 @@ export const InteriorUI: React.FC<{
     return () => bridge.anchors.removeAnchor(ROOM_ANCHOR);
   }, [bridge, room?.x, room?.y, room?.width, room?.height]);
 
-  const dealActive = !!React.useSyncExternalStore(
+  // A boolean snapshot: clickedId/selectedId/pending writes must not
+  // re-render this tree, only a deal starting or ending.
+  const dealActive = React.useSyncExternalStore(
     (onChange) => bridge.animalDeal.subscribe(onChange),
-    () => bridge.animalDeal.get(),
+    () => bridge.animalDeal.get() !== null,
   );
-
-  // A calendar event that destroyed this room's building kicks the player
-  // back to the farm [DESTRUCTIBLE]. Same clock as the React interiors
-  // [PigpenInside.tsx].
-  const now = useNow({ live: true, intervalMs: 60_000 });
-  const destroyed = useSelector(gameService, _destroyed(location, now));
-  React.useEffect(() => {
-    // Through the bridge, like every other way out of the room.
-    if (destroyed) bridge.navigateTo("/");
-  }, [destroyed, bridge]);
 
   const [showIntro, setShowIntro] = React.useState(
     () => location === "home" && !hasReadHomeIntro() && !isVisiting,
@@ -134,50 +98,61 @@ export const InteriorUI: React.FC<{
           }}
         />
       </Modal>
-      {/* Only the house has the unplaced-bumpkin row [Home.tsx]. */}
-      {location === "home" && !isVisiting && (
+      {/* The chrome lives inside the room's own box, scaled with the camera
+          zoom as the DOM board scaled it [Home.tsx / BarnInside.tsx]. */}
+      {room && (
         <div
-          className="absolute pointer-events-auto"
+          className="absolute pointer-events-none"
           style={{
             left: `${rect.left}px`,
-            top: `${rect.top - 64}px`,
-            width: `${rect.width}px`,
+            top: `${rect.top}px`,
+            width: 0,
+            height: 0,
+            transform: `scale(${rect.width / (room.width * PIXEL_SCALE)})`,
+            transformOrigin: "0 0",
           }}
         >
-          <InteriorBumpkins />
-        </div>
-      )}
-
-      {/* The interior floors navigate by stairs + HUD, not an exit button
-          [Interior.tsx]. */}
-      {!landscaping &&
-        !dealActive &&
-        location !== "interior" &&
-        location !== "level_one" &&
-        // [Cave.tsx] the cave is left by its ladder, drawn in the scene.
-        location !== "cave" && (
           <div
-            className="absolute pointer-events-auto"
+            className="relative"
             style={{
-              left: `${rect.left}px`,
-              top: `${rect.top + rect.height + 16}px`,
-              width: `${rect.width}px`,
+              width: `${room.width * PIXEL_SCALE}px`,
+              height: `${room.height * PIXEL_SCALE}px`,
             }}
           >
-            <Button
-              onClick={() =>
-                // Through the bridge so the room dissolves out first.
-                bridge.navigateTo(
-                  isVisiting
-                    ? `/visit/${gameService.getSnapshot().context.farmId}`
-                    : "/",
-                )
-              }
-            >
-              {t("exit")}
-            </Button>
+            {/* Only the house has the unplaced-bumpkin row [Home.tsx]. */}
+            {location === "home" && !isVisiting && (
+              <div className="absolute -top-16 left-0 w-full pointer-events-auto">
+                <InteriorBumpkins />
+              </div>
+            )}
+
+            {/* The interior floors navigate by stairs + HUD, not an exit
+                button [Interior.tsx]. */}
+            {!landscaping &&
+              !dealActive &&
+              location !== "interior" &&
+              location !== "level_one" &&
+              // [Cave.tsx] the cave is left by its ladder, drawn in the scene.
+              location !== "cave" && (
+                <Button
+                  className={`absolute -bottom-16 pointer-events-auto ${
+                    location === "petHouse" ? "left-[18px]" : ""
+                  }`}
+                  onClick={() =>
+                    // Through the bridge so the room dissolves out first.
+                    bridge.navigateTo(
+                      isVisiting
+                        ? `/visit/${gameService.getSnapshot().context.farmId}`
+                        : "/",
+                    )
+                  }
+                >
+                  {t("exit")}
+                </Button>
+              )}
           </div>
-        )}
+        </div>
+      )}
     </>
   );
 };

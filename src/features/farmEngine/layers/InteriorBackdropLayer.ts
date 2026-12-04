@@ -285,11 +285,20 @@ export class InteriorBackdropLayer extends EntityRenderer<Slice> {
       this.backdropKey = backdropKey;
       if (backdropKey) {
         // [Home.tsx bg repeat, 96px tiles] one repeating sprite, comfortably
-        // larger than any room.
+        // larger than any room. [BarnInside.tsx `backgroundPosition:
+        // center`] the pattern is centred on the room, so a tile (not a
+        // seam) sits on the origin: half a tile off.
         const span = 60 * WORLD_TILE;
+        const phase = BACKDROP_TILE / 2;
         const frame = this.scene.textures.getFrame(backdropKey);
         this.backdrop = this.scene.add
-          .tileSprite(-span, -span, span * 2, span * 2, backdropKey)
+          .tileSprite(
+            -span - phase,
+            -span - phase,
+            span * 2,
+            span * 2,
+            backdropKey,
+          )
           .setOrigin(0, 0)
           .setTileScale(
             BACKDROP_TILE / frame.width,
@@ -330,8 +339,17 @@ export class InteriorBackdropLayer extends EntityRenderer<Slice> {
           .setOrigin(0, 0)
           .setDepth(DEPTHS.LAND_BASE + 1);
         nativeScale(art, 11);
-        makeClickable(this.scene, art, () =>
-          this.bridge.farmModal.open("bumpkinPainting"),
+        // [Home.tsx] a plain <img> with its own onClick: it stays live in
+        // landscaping and on a visit, and glows on hover.
+        makeClickable(
+          this.scene,
+          art,
+          () => this.bridge.farmModal.open("bumpkinPainting"),
+          {
+            glow: () => art,
+            landscapingClickable: true,
+            visitClickable: true,
+          },
         );
         this.roomObjects.push(art);
       }

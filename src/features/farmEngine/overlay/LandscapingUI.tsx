@@ -29,13 +29,16 @@ const OverlapMenu: React.FC<{ bridge: GameBridge }> = ({ bridge }) => {
   useEffect(() => bridge.overlapMenu.subscribe(setRequest), [bridge]);
   useEffect(() => {
     if (!request) return;
-    const close = (event: MouseEvent) => {
+    // pointerdown, not mousedown: the canvas cancels touch defaults, so a
+    // tap on the world never produces the compatibility mousedown the DOM
+    // farm's tap outside relied on.
+    const close = (event: PointerEvent) => {
       if (ref.current && !ref.current.contains(event.target as Node)) {
         bridge.overlapMenu.set(null);
       }
     };
-    document.addEventListener("mousedown", close);
-    return () => document.removeEventListener("mousedown", close);
+    document.addEventListener("pointerdown", close);
+    return () => document.removeEventListener("pointerdown", close);
   }, [request, bridge]);
   const rect = useWorldAnchor(request?.anchorId ?? "landscaping-overlap");
   if (!request || !rect?.visible) return null;

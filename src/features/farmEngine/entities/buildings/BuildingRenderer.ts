@@ -18,7 +18,10 @@ import { getCurrentBiome } from "features/island/biomes/biomes";
 import { isBuildingDestroyed } from "features/island/buildings/components/building/Building";
 import { COMPOSTER_IMAGES } from "features/island/buildings/components/building/composters/ComposterModal";
 import { SMOOTHIE_SHACK_DESK_VARIANTS } from "features/island/lib/alternateArt";
-import { isBuildingEnabled } from "features/game/expansion/lib/buildingRequirements";
+import {
+  getBuildingBumpkinLevelRequired,
+  isBuildingEnabled,
+} from "features/game/expansion/lib/buildingRequirements";
 import {
   getAscensionLevel,
   meetsLevelRequirement,
@@ -452,6 +455,7 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
               "Pet House",
             ].includes(name),
             glow: () => this.nodes.get(key)?.base,
+            onHoverChange: (hovered) => this.onBuildingHover(key, hovered),
           },
         );
         objects = {
@@ -2028,6 +2032,39 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
       if (npc && objects.name === moving?.name) npc.setVisible(!hidden);
       else npc?.setVisible(true);
     }
+  }
+
+  /**
+   * [BuildingImageWrapper handleHover] "Bumpkin level N required." over a
+   * building the Bumpkin is too low to use; React draws it off the anchor.
+   */
+  private onBuildingHover(key: string, hovered: boolean) {
+    const anchorId = `building-locked-${key}`;
+    const objects = this.nodes.get(key);
+    if (!hovered || !objects) {
+      const current = this.bridge.hover.get();
+      if (current?.type === "buildingLocked" && current.anchorId === anchorId) {
+        this.bridge.hover.set(null);
+      }
+      this.bridge.anchors.removeAnchor(anchorId);
+      return;
+    }
+    const required = getBuildingBumpkinLevelRequired(objects.name);
+    const game = this.bridge.select((state) => state.context.state);
+    const level = getAscensionLevel({
+      experience: game.bumpkin.experience ?? 0,
+      ascensionLevel: game.island.ascensionLevel ?? 0,
+    });
+    // Infinity-level buildings aren't level-gated.
+    if (required.level === Infinity || meetsLevelRequirement(level, required)) {
+      return;
+    }
+    this.bridge.anchors.setAnchor(anchorId, objects.box);
+    this.bridge.hover.set({
+      type: "buildingLocked",
+      name: objects.name,
+      anchorId,
+    });
   }
 
   private destroyNode(objects: BuildingObjects) {

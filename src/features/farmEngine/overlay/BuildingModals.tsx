@@ -323,7 +323,9 @@ export const BuildingModals: React.FC<{
       )}
 
       {/* [BuildingImageWrapper] level-lock panel */}
-      <Modal show={open?.name === "buildingLevelLocked"} onHide={onClose}>
+      {/* [BuildingImageWrapper] no onHide: only the panel's close button
+          dismisses the lock warning, not the backdrop or Escape. */}
+      <Modal show={open?.name === "buildingLevelLocked"}>
         {open?.name === "buildingLevelLocked" && (
           <CloseButtonPanel onClose={onClose}>
             <div className="p-2 flex flex-col items-center">

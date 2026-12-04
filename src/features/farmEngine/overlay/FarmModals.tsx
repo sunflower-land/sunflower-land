@@ -45,6 +45,7 @@ import { SleepingAnimalModal } from "features/barn/components/SleepingAnimalModa
 import { OuterPanel } from "components/ui/Panel";
 import { GreenhouseOilModal } from "features/greenhouse/GreenhouseOilModal";
 import { LockedAnimalModal } from "features/barn/components/LockedAnimalModal";
+import { resolveAnimal } from "features/game/lib/animals";
 import { MutantAnimalModal } from "features/farming/animals/components/MutantAnimalModal";
 import type { AnimalBuildingKey, MutantAnimal } from "features/game/types/game";
 import { PlayerModal } from "features/social/PlayerModal";
@@ -617,11 +618,12 @@ const AnimalInfoHost: React.FC<{
   onClose: () => void;
 }> = ({ building, id, locked, onClose }) => {
   const { gameService } = useContext(Context);
-  const animal = useSelector(
-    gameService,
-    (state: MachineState) => state.context.state[building].animals[id],
-  );
-  if (!animal) return null;
+  const state = useSelector(gameService, _state);
+  const stored = state[building].animals[id];
+  if (!stored) return null;
+  // [Cow.tsx] the modal gets the animal with its live windowed wake time,
+  // not the stored (possibly stale) awakeAt.
+  const animal = resolveAnimal(stored, state);
   return (
     <CloseButtonPanel container={OuterPanel} onClose={onClose}>
       {locked ? (
@@ -740,6 +742,17 @@ export const FarmModals: React.FC<{
 
   useEffect(
     () => bridge.farmModal.subscribe((request) => setOpen(request)),
+    [bridge],
+  );
+  useEffect(
+    () =>
+      bridge.farmModal.subscribeClose((modal, matches) =>
+        setOpen((current) =>
+          current?.name === modal && (!matches || matches(current.data))
+            ? undefined
+            : current,
+        ),
+      ),
     [bridge],
   );
 

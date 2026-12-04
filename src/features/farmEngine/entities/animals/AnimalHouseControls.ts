@@ -94,6 +94,13 @@ export class AnimalHouseControls extends EntityRenderer<Slice> {
   private dealUnsubscribe: (() => void) | undefined;
   /** What Apply Mud last drew as, so the 1s re-check redraws only on a flip. */
   private mudEnabled: boolean | undefined;
+  /**
+   * Everything the chrome was last drawn from. The DOM controls are
+   * persistent elements [BarnInside.tsx], so a transition that changes none
+   * of it must not destroy and rebuild them — a press spanning a rebuild
+   * lost its click.
+   */
+  private drawnKey: string | undefined;
 
   private get buildingKey(): AnimalBuildingKey {
     const { location } = this.scene;
@@ -123,10 +130,20 @@ export class AnimalHouseControls extends EntityRenderer<Slice> {
 
   mount() {
     super.mount();
-    // The exchange HUD replaces this chrome while a deal is live.
-    this.dealUnsubscribe = this.bridge.animalDeal.subscribe(() =>
-      this.resync(),
-    );
+    // The exchange HUD replaces this chrome while a deal is live. Only the
+    // deal's presence and the sell panel change what is drawn; clicks and
+    // marks inside a deal leave it alone.
+    const dealShape = () => {
+      const sale = this.bridge.animalDeal.get();
+      return `${!!sale}:${!!sale?.sellPanel}`;
+    };
+    let shape = dealShape();
+    this.dealUnsubscribe = this.bridge.animalDeal.subscribe(() => {
+      const next = dealShape();
+      if (next === shape) return;
+      shape = next;
+      this.resync();
+    });
   }
 
   private resync() {
@@ -148,13 +165,35 @@ export class AnimalHouseControls extends EntityRenderer<Slice> {
     await runLoader(this.scene);
     if (this.isStale(token)) return;
 
-    this.clear();
-
     const room = interiorRoomRect(
       this.scene.location,
       slice.islandType,
       slice.level,
     );
+    const sale0 = this.bridge.animalDeal.get();
+    const building = this.building;
+    const covered = getCoveredAnimalTypes({ state: slice.game, building });
+    const targets = getFeedAllTargets({
+      state: slice.game,
+      building,
+      createdAt: Date.now(),
+    });
+    const key = JSON.stringify([
+      room,
+      !!sale0,
+      !!sale0?.sellPanel,
+      covered.length,
+      targets.toClaim.length + targets.toCure.length + targets.toFeed.length >
+        0,
+      this.buildingKey === "pigpen" ? canApplyMud(slice.game, Date.now()) : 0,
+    ]);
+    if (key === this.drawnKey) {
+      this.armWakeTimer(slice, covered);
+      return;
+    }
+    this.drawnKey = key;
+
+    this.clear();
     if (!room) return;
 
     // [BarnInside.tsx] the feeder machine always stays; Feed All hides while
@@ -299,20 +338,7 @@ export class AnimalHouseControls extends EntityRenderer<Slice> {
     });
     const enabled = toClaim.length + toCure.length + toFeed.length > 0;
 
-    // [FeedAllButton.tsx] re-judge when the soonest sleeping animal wakes,
-    // so the button lights up without waiting for another state change.
-    const now = Date.now();
-    const nextWakeAt = Math.min(
-      ...Object.values(slice.game[this.buildingKey].animals)
-        .filter((animal) => covered.includes(animal.type))
-        .map((animal) => getAnimalReadyAt(animal, slice.game))
-        .filter((wakeAt) => wakeAt > now),
-    );
-    if (Number.isFinite(nextWakeAt)) {
-      this.wakeTimer = this.scene.time.delayedCall(nextWakeAt - now + 100, () =>
-        this.resync(),
-      );
-    }
+    this.armWakeTimer(slice, covered);
 
     const x = room.x + room.width / 2 + FEED_ALL_OFFSET.x;
     const y = room.y - FEED_ALL_OFFSET.y;
@@ -361,6 +387,28 @@ export class AnimalHouseControls extends EntityRenderer<Slice> {
       },
       { glow: () => grinder },
     );
+  }
+
+  /**
+   * [FeedAllButton.tsx] re-judge when the soonest sleeping animal wakes, so
+   * the button lights up without waiting for another state change.
+   */
+  private armWakeTimer(slice: Slice, covered: string[]) {
+    this.wakeTimer?.remove();
+    this.wakeTimer = undefined;
+    if (covered.length === 0) return;
+    const now = Date.now();
+    const nextWakeAt = Math.min(
+      ...Object.values(slice.game[this.buildingKey].animals)
+        .filter((animal) => covered.includes(animal.type))
+        .map((animal) => getAnimalReadyAt(animal, slice.game))
+        .filter((wakeAt) => wakeAt > now),
+    );
+    if (Number.isFinite(nextWakeAt)) {
+      this.wakeTimer = this.scene.time.delayedCall(nextWakeAt - now + 100, () =>
+        this.resync(),
+      );
+    }
   }
 
   /**

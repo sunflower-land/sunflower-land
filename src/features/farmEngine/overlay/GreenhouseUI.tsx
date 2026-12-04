@@ -87,7 +87,6 @@ const GreenhouseQuickSelect: React.FC<{
                 id: Number(potId),
                 seed: seed as GreenHouseCropSeedName,
               });
-              playSound("plant");
             }
             bridge.quickSelect.set(null);
           }}

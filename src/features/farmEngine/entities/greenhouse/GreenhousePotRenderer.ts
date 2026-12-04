@@ -27,7 +27,6 @@ import { queueImage, runLoader } from "../../core/assets";
 import { makeClickable } from "../../core/clickable";
 import { readNodeTimer } from "../../core/clock";
 import { DEPTHS } from "../../core/depths";
-import { playSound } from "../../core/sounds";
 import { ProgressBarSprite } from "../../components/ProgressBarSprite";
 import { EntityRenderer } from "../EntityRenderer";
 
@@ -295,7 +294,6 @@ export class GreenhousePotRenderer extends EntityRenderer<Slice> {
       }
 
       this.bridge.dispatch("greenhouse.planted", { id, seed });
-      playSound("plant");
       return;
     }
 
@@ -313,7 +311,6 @@ export class GreenhousePotRenderer extends EntityRenderer<Slice> {
       return;
     }
     this.bridge.dispatch("greenhouse.harvested", { id });
-    playSound("harvest");
   }
 
   /** [GreenhousePotFertiliserBadges] powerup for Goodie, stopwatch for Glow. */

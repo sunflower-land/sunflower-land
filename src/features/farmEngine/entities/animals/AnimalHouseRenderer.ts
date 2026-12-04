@@ -57,17 +57,25 @@ import { gridToWorld, WORLD_TILE } from "../../core/coordinates";
 import { DEPTHS } from "../../core/depths";
 import { EntityRenderer } from "../EntityRenderer";
 import { RequestBubbleSprite } from "../../components/RequestBubbleSprite";
-import { playYieldFloat, yieldText } from "../../components/YieldFloat";
-import { pixelText } from "../../components/pixelText";
+import { yieldText } from "../../components/YieldFloat";
 import type { AnimalDealState } from "../../bridge/GameBridge";
 import {
+  DROPS_SHOWN_MS,
+  playProduceDrop,
+  playTransitionText,
+  SPRING_SETTLE_MS,
+  springStep,
+} from "./animalEffects";
+import {
   AnimalInteraction,
+  animalMessageAnchorId,
   animalSaleAnchorId,
   animalTradeInAnchorId,
   type AnimalBuildingKey,
   COLLECT_SOUND,
 } from "./animalInteraction";
 import { playSound } from "../../core/sounds";
+import { translate } from "lib/i18n/translate";
 
 /**
  * The animals inside the barn, hen house and pigpen [barn/BarnInside.tsx +
@@ -244,7 +252,14 @@ type AnimalObjects = {
   barFill?: Phaser.GameObjects.Rectangle;
   barFill2?: Phaser.GameObjects.Rectangle;
   levelText?: Phaser.GameObjects.Text;
-  sparkle?: Phaser.GameObjects.Sprite;
+  /** [LevelProgress.tsx pulse-no-fade] while the animal has levelled up. */
+  levelPulse?: Phaser.Tweens.Tween;
+  /** [AnimatedBar] the bar's displayed percentage and its spring. */
+  barShown?: number;
+  barTarget?: number;
+  barTween?: Phaser.Tweens.Tween;
+  /** [MutantSparkles.tsx] the two looping bursts. */
+  sparkles?: Phaser.GameObjects.Sprite[];
   /** What was last synced, for bulk-claim detection [Cow.tsx lastSynced]. */
   last?: {
     visual: AnimalVisualState;
@@ -252,8 +267,6 @@ type AnimalObjects = {
     experience: number;
     claimedExperience?: number;
   };
-  /** The 1s info message currently over the animal. */
-  message?: Phaser.GameObjects.Container;
   /** Anchor the React PendingSaleTag hangs off while marked for bulk sale. */
   saleAnchor?: string;
   /** Anchor the React trade-in Label hangs off while the Pig is pickable. */
@@ -272,6 +285,22 @@ export class AnimalHouseRenderer extends EntityRenderer<Slice> {
     string,
     { state: "happy" | "sad"; until: number }
   >();
+  /**
+   * id -> the look a bulk claim holds while its drops play [Cow.tsx
+   * animateBulkClaim: the machine keeps its state for 1.4s, clicks are
+   * ignored and no request bubble shows].
+   */
+  private held = new Map<
+    string,
+    { visual: AnimalVisualState; until: number }
+  >();
+  /** Pending InfoPopover timers per animal. */
+  private messageTimers = new Map<string, ReturnType<typeof setTimeout>[]>();
+  /** Window timers for exact reaction/hold expiry. */
+  private expiryTimers = new Set<ReturnType<typeof setTimeout>>();
+  /** What the last sync drew from the clock, for the 1s re-check. */
+  private timeKey?: string;
+  private ticks = 0;
   private unsubscribeDeal?: () => void;
   /** The room order, recomputed only when herd membership changes. */
   private sortedIds?: { key: string; ids: string[] };
@@ -372,6 +401,8 @@ export class AnimalHouseRenderer extends EntityRenderer<Slice> {
    * sleeps and the machine's sleeping state still moves it to needsLove.
    */
   private stateOf(animal: Animal): AnimalVisualState {
+    const held = this.held.get(animal.id);
+    if (held && held.until > Date.now()) return held.visual;
     const reaction = this.reactions.get(animal.id);
     if (reaction && reaction.until > Date.now()) return reaction.state;
 
@@ -462,11 +493,7 @@ export class AnimalHouseRenderer extends EntityRenderer<Slice> {
     // [Cow.tsx `sick`] a sick animal asks for medicine even while asleep.
     if (state === "sick" || animal.state === "sick") return "Barn Delight";
     if (state === "needsLove" && !golden) return animal.item;
-    if (
-      state === "idle" &&
-      !locked &&
-      !this.interaction?.isAnimating(animal.id)
-    ) {
+    if (state === "idle" && !locked && !this.isBusy(animal.id)) {
       return getAnimalFavoriteFood(animal.type, animal.experience);
     }
     return undefined;
@@ -484,7 +511,6 @@ export class AnimalHouseRenderer extends EntityRenderer<Slice> {
     // [PigpenInside.tsx `selecting`] a bounty deal or the trade-in pick.
     const tradeIn = !deal && !!sale?.tradeIn;
     const dealActive = !!deal || tradeIn;
-    const state = this.stateOf(animal);
     const locked = !isAnimalFeedable(this.buildingKey, game, id);
     const animating = this.interaction?.isAnimating(id) ?? false;
 
@@ -521,19 +547,40 @@ export class AnimalHouseRenderer extends EntityRenderer<Slice> {
       // machine is asleep by the time this check runs, so it never replays.
       const clicked = this.interaction?.consumeClickClaim(id) ?? false;
       if ((claimed || fedAndClaimed) && !clicked && !animating) {
-        // [Cow.tsx animateBulkClaim] the same sounds as a manual claim.
+        // [Cow.tsx animateBulkClaim] the machine keeps its look (ready, or
+        // idle for a feed that claimed) until the drops finish, then moves
+        // on; clicks are ignored meanwhile.
+        this.held.set(id, {
+          visual: prev.visual,
+          until: Date.now() + DROPS_SHOWN_MS,
+        });
+        this.expireAt(DROPS_SHOWN_MS);
+        // The same sounds as a manual claim, on the window clock.
         playSound("produce_drop");
-        this.scene.time.delayedCall(500, () =>
-          playSound(COLLECT_SOUND[animal.type]),
-        );
-        this.scene.time.delayedCall(1400, () => playSound("level_up"));
+        this.windowTimer(500, () => playSound(COLLECT_SOUND[animal.type]));
+        this.windowTimer(DROPS_SHOWN_MS, () => playSound("level_up"));
         // Already claimed: the level just paid.
-        void this.playDropsVisual(
+        this.playDropsVisual(
           id,
           getAnimalLevel(getClaimedExperience(animal), animal.type),
         );
       }
+
+      // [Cow.tsx lastSynced effect -> FEED] a bulk feed puts an awake
+      // animal through the same 2s happy/sad reaction a click feed does.
+      if (
+        (prev.visual === "idle" ||
+          prev.visual === "happy" ||
+          prev.visual === "sad") &&
+        (animal.state === "happy" || animal.state === "sad") &&
+        !asleep &&
+        prev.visual !== animal.state
+      ) {
+        this.setReaction(id, animal.state);
+      }
     }
+
+    const state = this.stateOf(animal);
 
     const artState =
       state === "ready"
@@ -556,6 +603,15 @@ export class AnimalHouseRenderer extends EntityRenderer<Slice> {
       });
       objects = { container, zone };
       this.animals.set(id, objects);
+    }
+    // [LevelProgress.tsx] ready -> sleeping is the level-up: "Level Up!"
+    // rises over the animal, and its details modal closes [onLevelUp].
+    if (prev?.visual === "ready" && state === "sleeping") {
+      this.showLevelUp(objects, animal);
+      this.bridge.farmModal.close(
+        "animalDetails",
+        (data) => (data as { id?: string } | undefined)?.id === id,
+      );
     }
     objects.last = {
       visual: state,
@@ -610,7 +666,11 @@ export class AnimalHouseRenderer extends EntityRenderer<Slice> {
     const validForDeal = deal
       ? !pendingSale && isValidDeal({ animal, deal, game })
       : tradeable;
-    objects.container.setAlpha(dealActive && !validForDeal ? 0.5 : 1);
+    const dimmed = dealActive && !validForDeal;
+    objects.container.setAlpha(dimmed ? 0.5 : 1);
+    // [BarnInside.tsx `pointer-events-none`] a dimmed animal is inert: no
+    // hover glow, no pointer cursor, no click.
+    if (objects.zone.input) objects.zone.input.enabled = !dimmed;
 
     // [PigpenInside.tsx] what a tradeable Pig pays: the Label is React
     // (overlay/AnimalHouseUI.tsx), anchored to the Pig's cell like the
@@ -771,19 +831,32 @@ export class AnimalHouseRenderer extends EntityRenderer<Slice> {
     // The bubble sits outside the animal's container, so it dims separately.
     objects.bubble?.container.setAlpha(objects.container.alpha);
 
-    // Mutant sparkles [MutantSparkles.tsx] when a mutant reward is waiting.
+    // Mutant sparkles [MutantSparkles.tsx] when a mutant reward is waiting:
+    // two 20px bursts filling the inner div, one off its top-left
+    // (`-top-1 -left-2`, a 1.05s loop) and a mirrored one off its
+    // bottom-right (`-bottom-1 -right-2`, 1.4s) so they don't twinkle in
+    // unison. Gone with the mutant, like the unmounted DOM component.
     const mutant = animal.reward?.items?.[0]?.name;
     if (mutant && this.scene.textures.exists(SPARKLE_KEY)) {
-      if (!objects.sparkle) {
-        objects.sparkle = this.scene.add
-          .sprite(CELL / 2, CELL / 2, SPARKLE_KEY, 0)
-          .setOrigin(0.5, 0.5);
-        objects.sparkle.play(`${SPARKLE_KEY}-loop`);
-        objects.container.add(objects.sparkle);
+      if (!objects.sparkles) {
+        const top = INNER_TOP[this.style];
+        const bottom = INNER_BOTTOM[this.style];
+        const first = this.scene.add
+          .sprite(-2, top - 1, SPARKLE_KEY, 0)
+          .setOrigin(0, 0);
+        const second = this.scene.add
+          .sprite(CELL + 2, bottom + 1, SPARKLE_KEY, 0)
+          .setOrigin(1, 1)
+          .setFlipX(true);
+        // [styles.css sparkle-burst] 7 steps per loop.
+        first.play({ key: `${SPARKLE_KEY}-loop`, frameRate: 7 / 1.05 });
+        second.play({ key: `${SPARKLE_KEY}-loop`, frameRate: 7 / 1.4 });
+        objects.sparkles = [first, second];
+        objects.container.add(objects.sparkles);
       }
-      objects.sparkle.setVisible(true);
-    } else {
-      objects.sparkle?.setVisible(false);
+    } else if (objects.sparkles) {
+      objects.sparkles.forEach((sparkle) => sparkle.destroy());
+      objects.sparkles = undefined;
     }
 
     this.syncLevelProgress(objects, animal, state);
@@ -863,32 +936,106 @@ export class AnimalHouseRenderer extends EntityRenderer<Slice> {
         objects.barFill2,
       ]);
     }
-    const fillWidth = Math.floor(
-      (BAR.innerWidth * Math.max(0, Math.min(percentage, 100))) / 100,
-    );
-    // setSize, NOT `.width` — a Shape renders from its geom/pathData, and only
-    // setSize regenerates it. Assigning `.width` left the fill painting at its
-    // construction width, so the XP bar under every animal read as full and
-    // sat wrong against the frame's inset.
-    objects.barFill.setSize(fillWidth, BAR.innerHeight);
-    objects.barFill.setVisible(fillWidth > 0);
-    objects.barFill2?.setSize(fillWidth, BAR.innerHeight);
-    objects.barFill2?.setVisible(fillWidth > 0);
+    this.setBarPercentage(objects, Math.max(0, Math.min(percentage, 100)));
 
     // [LevelProgress.tsx] the number overlaps the bar's left cap (right: 85%,
     // centre at top 11px) in `yield-text` (Teeny 12px, outlined), green.
     if (!objects.levelText) {
       objects.levelText = yieldText(this.scene, 0, "", "#71e358").setOrigin(
-        1,
+        0.5,
         0.5,
       );
       objects.container.add(objects.levelText);
     }
-    objects.levelText.setText(`${displayLevel}`);
-    objects.levelText.setPosition(
-      barX + BAR.width * 0.15,
+    const levelText = objects.levelText;
+    levelText.setText(`${displayLevel}`);
+    // Right-aligned at 85% from the right; centred origin so the pulse
+    // grows in place [pulse-no-fade transform-origin: center].
+    levelText.setPosition(
+      barX + BAR.width * 0.15 - levelText.width / PIXEL_SCALE / 2,
       barY + 11 / PIXEL_SCALE,
     );
+
+    // [LevelProgress.tsx hasLeveledUp] the number pulses (1 -> 1.15 -> 1
+    // every second) while the animal is ready or has a claim banked.
+    const leveledUp =
+      state === "ready" || (state === "sleeping" && animal.state === "ready");
+    if (leveledUp && !objects.levelPulse) {
+      const base = 1 / PIXEL_SCALE;
+      objects.levelPulse = this.scene.tweens.add({
+        targets: levelText,
+        scale: base * 1.15,
+        duration: 500,
+        yoyo: true,
+        repeat: -1,
+        ease: "Sine.easeInOut",
+      });
+    } else if (!leveledUp && objects.levelPulse) {
+      objects.levelPulse.remove();
+      objects.levelPulse = undefined;
+      levelText.setScale(1 / PIXEL_SCALE);
+    }
+  }
+
+  /**
+   * [AnimatedBar] the fill springs to a new percentage, and a decrease (the
+   * level wrapping round) restarts it from empty. Widths land on CSS px, the
+   * DOM's own grid.
+   */
+  private setBarPercentage(objects: AnimalObjects, target: number) {
+    const draw = (percentage: number) => {
+      objects.barShown = percentage;
+      const width =
+        Math.round(((BAR.innerWidth * percentage) / 100) * PIXEL_SCALE) /
+        PIXEL_SCALE;
+      // setSize, NOT `.width` — a Shape renders from its geom/pathData, and
+      // only setSize regenerates it.
+      objects.barFill?.setSize(width, BAR.innerHeight);
+      objects.barFill?.setVisible(width > 0);
+      objects.barFill2?.setSize(width, BAR.innerHeight);
+      objects.barFill2?.setVisible(width > 0);
+    };
+
+    if (objects.barTarget === undefined) {
+      objects.barTarget = target;
+      draw(target);
+      return;
+    }
+    if (objects.barTarget === target) return;
+
+    const from = target < objects.barTarget ? 0 : (objects.barShown ?? 0);
+    objects.barTarget = target;
+    objects.barTween?.remove();
+    objects.barTween = this.scene.tweens.addCounter({
+      from: 0,
+      to: SPRING_SETTLE_MS,
+      duration: SPRING_SETTLE_MS,
+      onUpdate: (counter) => {
+        if (!objects.container.active) return;
+        const step = springStep((counter.getValue() ?? 0) / 1000);
+        draw(from + (target - from) * step);
+      },
+      onComplete: () => {
+        if (objects.container.active) draw(target);
+        objects.barTween = undefined;
+      },
+    });
+  }
+
+  /** [LevelProgress.tsx] "Level Up!" (or "Max Level!") for 600ms. */
+  private showLevelUp(objects: AnimalObjects, animal: Animal) {
+    const shown = getAnimalShownLevel(animal);
+    playTransitionText(this.scene, {
+      // `-top-1 left-1/2 -translate-x-1/2 ml-2` against the cell.
+      x: objects.container.x + CELL / 2 + 2,
+      y: objects.container.y - 1,
+      text: translate(
+        isMaxLevel(animal.type, shown) ? "levelUpMax" : "levelUp",
+      ),
+      color: "#71e358",
+      depth: objects.container.depth + 2_100,
+      shownMs: 600,
+    });
   }
 
   /**
@@ -899,6 +1046,8 @@ export class AnimalHouseRenderer extends EntityRenderer<Slice> {
   private onAnimalClick(id: string) {
     const sale = this.bridge.animalDeal.get();
     if (!sale) {
+      // [Cow.tsx `if (showDrops) return`] a bulk claim's drops are playing.
+      if (this.isHeld(id)) return;
       void this.interaction?.onClick(id);
       return;
     }
@@ -948,19 +1097,20 @@ export class AnimalHouseRenderer extends EntityRenderer<Slice> {
     if (this.interaction) return;
     this.interaction = new AnimalInteraction(this.bridge, this.buildingKey, {
       showReaction: (id, reaction) => {
-        this.reactions.set(id, { state: reaction, until: Date.now() + 2000 });
+        this.setReaction(id, reaction);
         this.resync();
       },
       showXP: (id, amount, color) => {
         const objects = this.animals.get(id);
         if (!objects) return;
-        playYieldFloat(this.scene, {
-          x: objects.container.x + CELL / 2 - 2,
-          y: objects.container.y - 2,
-          amount,
+        // [Cow.tsx feed XP <Transition>] `-top-1 left-1/2`, shown 700ms.
+        playTransitionText(this.scene, {
+          x: objects.container.x + CELL / 2,
+          y: objects.container.y - 1,
+          text: `+${amount}`,
           color,
-          depth: objects.container.depth + 5,
-          durationMs: 700,
+          depth: objects.container.depth + 2_100,
+          shownMs: 700,
         });
       },
       showMessage: (id, message) => this.showMessage(id, message),
@@ -979,62 +1129,128 @@ export class AnimalHouseRenderer extends EntityRenderer<Slice> {
       openMutant: (id, mutant, onContinue) =>
         this.bridge.farmModal.open("mutantAnimal", { mutant, onContinue }),
     });
-    this.unsubscribeDeal = this.bridge.animalDeal.subscribe(() =>
-      this.resync(),
-    );
-  }
-
-  /** [InfoPopover] 1s text message above the animal. */
-  private showMessage(id: string, message: string) {
-    const objects = this.animals.get(id);
-    if (!objects) return;
-    // One message per animal [Cow.tsx InfoPopover] — a newer one replaces it.
-    this.clearMessage(id);
-    const label = pixelText(this.scene, 0, 0, message, {
-      color: "#ffffff",
-    }).setOrigin(0.5, 1);
-    const pad = 2;
-    const back = this.scene.add
-      .rectangle(
-        0,
-        0,
-        label.displayWidth + pad * 2,
-        label.displayHeight + pad * 2,
-        0x181425,
-        0.85,
-      )
-      .setOrigin(0.5, 1);
-    back.setPosition(0, pad);
-    const group = this.scene.add.container(
-      objects.container.x + CELL / 2,
-      objects.container.y - 2,
-      [back, label],
-    );
-    group.setDepth(objects.container.depth + 6);
-    objects.message = group;
-    this.scene.time.delayedCall(1000, () => {
-      if (objects.message === group) objects.message = undefined;
-      group.destroy();
+    // Only what the room draws from the deal: the dim, the marks and the
+    // trade-in picks — not React's clickedId/selectedId bookkeeping.
+    let drawn = this.dealKey(this.bridge.animalDeal.get());
+    this.unsubscribeDeal = this.bridge.animalDeal.subscribe((sale) => {
+      const next = this.dealKey(sale);
+      if (next === drawn) return;
+      drawn = next;
+      this.resync();
     });
   }
 
-  private clearMessage(id: string) {
-    const objects = this.animals.get(id);
-    objects?.message?.destroy();
-    if (objects) objects.message = undefined;
+  private dealKey(sale: AnimalDealState) {
+    if (!sale) return "";
+    return JSON.stringify([
+      sale.deal?.id ?? null,
+      !!sale.tradeIn,
+      !!sale.sellPanel,
+      sale.pending ?? null,
+    ]);
+  }
+
+  private isHeld(id: string) {
+    const held = this.held.get(id);
+    return !!held && held.until > Date.now();
+  }
+
+  /** A claim animation (click or bulk) is running on this animal. */
+  private isBusy(id: string) {
+    return (this.interaction?.isAnimating(id) ?? false) || this.isHeld(id);
+  }
+
+  /** [animalMachine happy/sad] the 2s reaction, ending on the dot. */
+  private setReaction(id: string, state: "happy" | "sad") {
+    this.reactions.set(id, { state, until: Date.now() + 2000 });
+    this.expireAt(2000);
+  }
+
+  /** Re-derive the room the moment a reaction or hold runs out. */
+  private expireAt(ms: number) {
+    this.windowTimer(ms + 1, () => this.resync());
+  }
+
+  private windowTimer(ms: number, run: () => void) {
+    const timer = setTimeout(() => {
+      this.expiryTimers.delete(timer);
+      if (!this.destroyed) run();
+    }, ms);
+    this.expiryTimers.add(timer);
   }
 
   /**
-   * [ProduceDrops.tsx + Cow.tsx onReadyClick timing] the 1.4s drop
-   * animation: each of `level`'s drop items floats up staggered by 400ms.
+   * [Cow.tsx / Chicken.tsx InfoPopover] the 1s notice over the animal. React
+   * draws the popover itself (overlay/AnimalHouseUI.tsx) off this cell's
+   * anchor; it fades out over 200ms. A newer notice replaces the older one.
    */
-  private playDropsVisual(id: string, level: AnimalLevel): Promise<void> {
+  private showMessage(id: string, message: string) {
+    const objects = this.animals.get(id);
+    if (!objects) return;
+    this.cancelMessageTimers(id);
+    this.bridge.anchors.setAnchor(animalMessageAnchorId(id), {
+      x: objects.container.x,
+      y: objects.container.y,
+      width: CELL,
+      height: CELL,
+    });
+    this.setMessage(id, { message, show: true });
+    this.messageTimers.set(id, [setTimeout(() => this.clearMessage(id), 1000)]);
+  }
+
+  private clearMessage(id: string) {
+    const current = this.bridge.animalMessages.get()[id];
+    this.cancelMessageTimers(id);
+    if (!current) return;
+    this.setMessage(id, { ...current, show: false });
+    this.messageTimers.set(id, [setTimeout(() => this.removeMessage(id), 200)]);
+  }
+
+  private removeMessage(id: string) {
+    this.cancelMessageTimers(id);
+    this.messageTimers.delete(id);
+    this.setMessage(id, undefined);
+    this.bridge.anchors.removeAnchor(animalMessageAnchorId(id));
+  }
+
+  private cancelMessageTimers(id: string) {
+    this.messageTimers.get(id)?.forEach((timer) => clearTimeout(timer));
+  }
+
+  private setMessage(
+    id: string,
+    entry: { message: string; show: boolean } | undefined,
+  ) {
+    const next = { ...this.bridge.animalMessages.get() };
+    if (entry) next[id] = entry;
+    else delete next[id];
+    this.bridge.animalMessages.set(next);
+  }
+
+  /**
+   * [ProduceDrops.tsx] each of `level`'s drop items bounces out, staggered
+   * by 400ms, for the 1.4s the claim takes.
+   */
+  private playDropsVisual(id: string, level: AnimalLevel) {
     const objects = this.animals.get(id);
     const game = this.bridge.select((state) => state.context.state);
     const animal = game[this.buildingKey].animals[id];
-    if (!objects || !animal) return Promise.resolve();
+    if (!objects || !animal) return;
 
     const drops = ANIMAL_RESOURCE_DROP[animal.type][level] ?? {};
+    // [Cow.tsx `bottom-0 left-4 top-4`] the row is centred in the box from
+    // 4px down the cell to its bottom; [Chicken.tsx `bottom-0 left-1/2`] it
+    // sits on the bottom of the 19px inner div, its left edge on the centre
+    // (the animation's transform replaces the -translate-x-1/2).
+    const { x, y } = objects.container;
+    const box =
+      this.style === "barn"
+        ? { left: x + 4, bottom: y + CELL, centreY: y + (CELL + 4) / 2 }
+        : {
+            left: x + CELL / 2,
+            bottom: y + INNER_BOTTOM.henHouse,
+            centreY: y + INNER_BOTTOM.henHouse - 16 / PIXEL_SCALE / 2,
+          };
 
     Object.entries(drops).forEach(([item, amount], index) => {
       const { amount: boosted } = getResourceDropAmount({
@@ -1045,24 +1261,16 @@ export class AnimalHouseRenderer extends EntityRenderer<Slice> {
         multiplier: animal.multiplier ?? 0,
         animal,
       });
-      this.scene.time.delayedCall(index * 400, () => {
-        if (!objects.container.active) return;
-        playYieldFloat(this.scene, {
-          x: objects.container.x + 6,
-          y: objects.container.y + CELL / 2 + index * 6,
-          amount: boosted,
-          icon: ITEM_DETAILS[item as InventoryItemName]?.image,
-          iconWidth: 8,
-          depth: objects.container.depth + 5,
-          durationMs: 1400,
-        });
+      playProduceDrop(this.scene, {
+        box,
+        amount: boosted,
+        icon: ITEM_DETAILS[item as InventoryItemName]?.image,
+        index,
+        depth: objects.container.depth + 5,
       });
     });
 
     this.resync();
-    return new Promise((resolve) =>
-      this.scene.time.delayedCall(1400, () => resolve()),
-    );
   }
 
   private ensureSparkleAnim() {
@@ -1084,19 +1292,47 @@ export class AnimalHouseRenderer extends EntityRenderer<Slice> {
     void this.sync(this.bridge.select((state) => this.selector(state)));
   }
 
-  /** States are time-gated (awakeAt, love window), so re-derive each second. */
+  /**
+   * What the room draws from the clock (wake times, love windows, the
+   * transient reactions and holds) — the once-a-second pass re-syncs only
+   * when this moves. Boost-windowed numbers (feed quantities) also follow
+   * the clock, so a full re-sync still runs every minute
+   * [Cow.tsx PRE_ACTION_TICK_MS].
+   */
+  private clockKey() {
+    const game = this.bridge.select((state) => state.context.state);
+    return getKeys(game[this.buildingKey].animals)
+      .map((id) => {
+        const animal = resolveAnimal(game[this.buildingKey].animals[id], game);
+        return `${id}:${this.stateOf(animal)}:${this.isBusy(id)}`;
+      })
+      .join("|");
+  }
+
+  /** States are time-gated (awakeAt, love window), so re-check each second. */
   update(_time: number, delta: number) {
     if (!this.secondElapsed(delta)) return;
     // Drop expired reactions so the derived state takes back over.
+    const now = Date.now();
     for (const [id, reaction] of this.reactions) {
-      if (reaction.until <= Date.now()) this.reactions.delete(id);
+      if (reaction.until <= now) this.reactions.delete(id);
     }
+    for (const [id, held] of this.held) {
+      if (held.until <= now) this.held.delete(id);
+    }
+    this.ticks += 1;
+    const key = this.clockKey();
+    // A trade-in pick reads the clock too [canTradeInPig].
+    const tradeIn = !!this.bridge.animalDeal.get()?.tradeIn;
+    if (key === this.timeKey && !tradeIn && this.ticks % 60 !== 0) return;
+    this.timeKey = key;
     this.resync();
   }
 
   private destroyAnimal(objects: AnimalObjects) {
     objects.bubble?.destroy();
-    objects.message?.destroy();
+    objects.levelPulse?.remove();
+    objects.barTween?.remove();
     if (objects.saleAnchor)
       this.bridge.anchors.removeAnchor(objects.saleAnchor);
     if (objects.tradeInAnchor)
@@ -1109,5 +1345,13 @@ export class AnimalHouseRenderer extends EntityRenderer<Slice> {
     this.animals.forEach((objects) => this.destroyAnimal(objects));
     this.animals.clear();
     this.unsubscribeDeal?.();
+    this.expiryTimers.forEach((timer) => clearTimeout(timer));
+    this.expiryTimers.clear();
+    for (const id of this.messageTimers.keys()) {
+      this.cancelMessageTimers(id);
+      this.bridge.anchors.removeAnchor(animalMessageAnchorId(id));
+    }
+    this.messageTimers.clear();
+    this.bridge.animalMessages.set({});
   }
 }
