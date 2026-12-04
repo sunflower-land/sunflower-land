@@ -5,6 +5,7 @@ import {
   AUDIO_MUTED_EVENT,
   getAudioMutedSetting,
 } from "lib/utils/hooks/useIsAudioMuted";
+import { isSoundSilenced } from "lib/utils/soundGate";
 
 const PITCH_VARIANCE = 0.1;
 
@@ -292,7 +293,7 @@ export const useSound = (sound: keyof typeof HOWLERS, play = false) => {
     loadRegistered();
 
     // Autoplay
-    if (play) {
+    if (play && !isSoundSilenced()) {
       if (howl.state() === "unloaded") howl.load();
       howl.seek(Math.floor(howl.duration() * Math.random()));
       howl.play();
@@ -306,6 +307,8 @@ export const useSound = (sound: keyof typeof HOWLERS, play = false) => {
 
   return {
     play: () => {
+      if (isSoundSilenced()) return;
+
       // Debounce
       const now = Date.now();
       if (now - lastSoundPlayedAt < 15) return;

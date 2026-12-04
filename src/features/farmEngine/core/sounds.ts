@@ -1,11 +1,12 @@
 import { Howl } from "howler";
 import { SOUNDS } from "assets/sound-effects/soundEffects";
+import { isSoundSilenced } from "lib/utils/soundGate";
 
 /**
  * World sound effects for the engine — the same Howl configs the DOM farm's
  * useSound hook builds, callable from Phaser code. Lazy-loaded on first play,
  * with the hook's small pitch variance so repeated actions don't sound
- * machine-gunned.
+ * machine-gunned. Skipped while muted or hidden (lib/utils/soundGate).
  */
 
 const PITCH_VARIANCE = 0.1;
@@ -133,6 +134,8 @@ export function playMushroomSound() {
 }
 
 export function playSound(name: keyof typeof HOWLS) {
+  if (isSoundSilenced()) return;
+
   const howl = HOWLS[name];
   if (howl.state() === "unloaded") howl.load();
   howl.rate(1 - PITCH_VARIANCE / 2 + Math.random() * PITCH_VARIANCE);
