@@ -3,6 +3,7 @@ import { useSelector } from "@xstate/react";
 
 import genieLamp from "assets/sfts/genie_lamp.png";
 import genieImg from "assets/npcs/genie.png";
+import { SUNNYSIDE } from "assets/sunnyside";
 import { PIXEL_SCALE } from "features/game/lib/constants";
 import { Context } from "features/game/GameProvider";
 import type { MachineState } from "features/game/lib/gameMachine";
@@ -29,6 +30,7 @@ import type { GameBridge, FarmModalRequest } from "../bridge/GameBridge";
 const _revealing = (state: MachineState) => state.matches("revealing");
 const _revealed = (state: MachineState) => state.matches("revealed");
 const _genieRevealed = (state: MachineState) => state.matches("genieRevealed");
+const _beanRevealed = (state: MachineState) => state.matches("beanRevealed");
 
 /** [GenieLamp.tsx] confirm -> REVEAL -> genieRevealed. */
 const GenieLampHost: React.FC<{ id: string; onClose: () => void }> = ({
@@ -209,6 +211,42 @@ const FestiveTreeRevealHost: React.FC<{ onClose: () => void }> = ({
   return null;
 };
 
+/** [Bean.tsx] REVEAL bean.harvested already dispatched by the renderer. */
+const MagicBeanRevealHost: React.FC<{ id: string; onClose: () => void }> = ({
+  id,
+  onClose,
+}) => {
+  const { gameService } = useContext(Context);
+  const revealing = useSelector(gameService, _revealing);
+  const revealed = useSelector(gameService, _beanRevealed);
+
+  // A REVEAL the machine did not take (mid-autosave, say) shows nothing in
+  // the DOM farm; don't hold the input gate shut over an empty host.
+  useEffect(() => {
+    if (!revealing && !revealed) onClose();
+  }, [revealing, revealed, onClose]);
+
+  if (revealing) {
+    return (
+      <Modal show backdrop="static">
+        <Panel className="z-10">
+          <Revealing icon={SUNNYSIDE.crops.magicBean} />
+        </Panel>
+      </Modal>
+    );
+  }
+  if (revealed) {
+    return (
+      <Modal show backdrop="static">
+        <Panel className="z-10">
+          <Revealed id={id} onAcknowledged={onClose} />
+        </Panel>
+      </Modal>
+    );
+  }
+  return null;
+};
+
 /** [FestiveTree.tsx] already shaken this festive season. */
 const FestiveTreeGiftedHost: React.FC<{ onClose: () => void }> = ({
   onClose,
@@ -242,6 +280,9 @@ export const RevealModals: React.FC<{
       )}
       {open?.name === "festiveTreeReveal" && (
         <FestiveTreeRevealHost onClose={onClose} />
+      )}
+      {open?.name === "magicBeanReveal" && data.id && (
+        <MagicBeanRevealHost id={data.id} onClose={onClose} />
       )}
       {open?.name === "festiveTreeGifted" && (
         <FestiveTreeGiftedHost onClose={onClose} />

@@ -58,6 +58,7 @@ import {
 } from "features/island/lib/alternateArt";
 import { getCurrentBiome } from "features/island/biomes/biomes";
 import { canShake } from "features/island/collectibles/components/ManekiNeko";
+import { getBeanStates } from "features/island/collectibles/components/Bean";
 import type { WeatherShopItem } from "features/game/types/calendar";
 import wickerManFire from "assets/sfts/wicker_man_fire.png";
 import bombardClick from "assets/sfts/tomato_bombard_click.png";
@@ -1374,6 +1375,25 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
       } as any);
       this.bridge.farmModal.open("manekiNekoReveal");
+      return;
+    }
+    // [Bean.tsx harvest] a ready bean reveals its reward; a growing one
+    // falls through to the popover.
+    if (
+      name === "Magic Bean" &&
+      getBeanStates(name, item.createdAt ?? 0).isReady
+    ) {
+      this.bridge.dispatch({
+        type: "REVEAL",
+        event: {
+          type: "bean.harvested",
+          id,
+          name,
+          createdAt: new Date(),
+        },
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      } as any);
+      this.bridge.farmModal.open("magicBeanReveal", { id });
       return;
     }
     if ((name as string) === "Festive Tree") {
