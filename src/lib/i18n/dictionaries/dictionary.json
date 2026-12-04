@@ -6190,6 +6190,7 @@
   "weatherShop.amount": "x{{amount}}",
   "weatherShop.chooseBeetle": "Choose a beetle",
   "weatherShop.chooseFlower": "Choose a flower",
+  "weatherShop.desertOnly": "Welcome to the Weather Shop! My equipment is built for the rougher weather on the Desert, so come back once you get there.",
   "weatherShop.ingredientAmount": "{{item}} x{{amount}}",
   "weatherShop.lureTier": "Tier {{tier}}",
   "weatherShop.lureTiers": "Flowers that take longer to grow, counting any flowers crossbred into them, are a higher tier and make a stronger Lure.",

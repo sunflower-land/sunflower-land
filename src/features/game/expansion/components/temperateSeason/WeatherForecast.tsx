@@ -39,6 +39,7 @@ import {
   isWeatherItemGreyed,
 } from "features/game/lib/weatherItemCover";
 import { getCollectiblesAcrossLocations } from "features/game/lib/collectibleBuilt";
+import { hasRequiredIslandExpansion } from "features/game/lib/hasRequiredIslandExpansion";
 import type { GameState, TemperateSeasonName } from "features/game/types/game";
 import { getKeys } from "lib/object";
 import type { BuffLabel } from "features/game/types";
@@ -191,6 +192,9 @@ const _home = (state: MachineState) => state.context.state.home;
 const _interior = (state: MachineState) => state.context.state.interior;
 const _boostHistory = (state: MachineState) => state.context.state.boostHistory;
 const _lureTier = (state: MachineState) => getLureTier(state.context.state);
+// Weather items are sold from the Desert onward.
+const _hasWeatherShop = (state: MachineState) =>
+  hasRequiredIslandExpansion(state.context.state.island.type, "desert");
 const _ownedGuardians = (state: MachineState) =>
   getKeys(GUARDIAN_BOOST)
     .filter((guardian) => state.context.state.inventory[guardian]?.gte(1))
@@ -601,6 +605,7 @@ export const ProtectionRow: React.FC<{
   const { t } = useAppTranslation();
   const { gameService } = useContext(Context);
   const lureTier = useSelector(gameService, _lureTier);
+  const hasWeatherShop = useSelector(gameService, _hasWeatherShop);
 
   const item = EVENT_ITEMS[event.name];
   const isActive = event.startAt <= now;
@@ -770,6 +775,10 @@ export const ProtectionRow: React.FC<{
       }[event.name],
     );
   }
+
+  // Before the Desert the player can't get the item, so only a copy they
+  // already have (to keep or renew) gets a row.
+  if (!hasWeatherShop && status === "none") return <>{guardianRow}</>;
 
   // Heavy Rains costs harvests without its item or the Guardian, like a threat.
   const hurtsWithoutItem =

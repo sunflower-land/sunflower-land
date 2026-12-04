@@ -26,9 +26,13 @@ import { WEATHER_EVENTS } from "features/game/types/weather";
 import { getKeys } from "lib/object";
 import { SUNNYSIDE } from "assets/sunnyside";
 import { useNow } from "lib/utils/hooks/useNow";
+import { hasRequiredIslandExpansion } from "features/game/lib/hasRequiredIslandExpansion";
 
 const _weatherOn = (state: MachineState) =>
   hasFeatureAccess(state.context.state, "WEATHER");
+// Weather items are sold from the Desert onward.
+const _hasWeatherShop = (state: MachineState) =>
+  hasRequiredIslandExpansion(state.context.state.island.type, "desert");
 
 type Props = {
   season: TemperateSeasonName;
@@ -185,6 +189,7 @@ export const SeasonDayDetails: React.FC<Props> = ({
   const [page, setPage] = useState(0);
   const { gameService } = useContext(Context);
   const weatherOn = useSelector(gameService, _weatherOn);
+  const hasWeatherShop = useSelector(gameService, _hasWeatherShop);
 
   const seasonDetails = SEASON_DETAILS[season];
 
@@ -198,11 +203,14 @@ export const SeasonDayDetails: React.FC<Props> = ({
         <Label type="default" className="mb-2">
           {t("temperateSeason.possibleEvents")}
         </Label>
-        <p className="text-xs mb-2 ml-1">
-          {t("temperateSeason.possibleEventsDescription")}
-        </p>
+        {(!weatherOn || hasWeatherShop) && (
+          <p className="text-xs mb-2 ml-1">
+            {t("temperateSeason.possibleEventsDescription")}
+          </p>
+        )}
         {weatherOn ? (
           <WeatherEvents
+            showItems={hasWeatherShop}
             names={getKeys(WEATHER_EVENTS).filter((name) =>
               WEATHER_EVENTS[name].seasons.includes(season),
             )}

@@ -253,9 +253,11 @@ const isWindfall = (name: WeatherEventName): name is WindfallName =>
   name in WINDFALL_BONUS;
 
 /** The weather events, with the item that covers each and what it does. */
-export const WeatherEvents: React.FC<{ names: WeatherEventName[] }> = ({
-  names,
-}) => {
+export const WeatherEvents: React.FC<{
+  names: WeatherEventName[];
+  /** False hides the item rows, for a farm that can't get the items yet. */
+  showItems?: boolean;
+}> = ({ names, showItems = true }) => {
   const { t } = useAppTranslation();
 
   return (
@@ -293,7 +295,7 @@ export const WeatherEvents: React.FC<{ names: WeatherEventName[] }> = ({
                 </p>
               </div>
             )}
-            {item && (
+            {item && showItems && (
               <div className="flex items-center gap-1 mt-1">
                 <img
                   src={ITEM_DETAILS[item].image}
