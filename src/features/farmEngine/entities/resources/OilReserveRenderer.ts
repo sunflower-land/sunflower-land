@@ -147,7 +147,8 @@ export class OilReserveRenderer extends ResourceNodeRenderer<OilNode> {
     const amount = Number(getOilDropAmount(game, node, now).amount);
     this.bridge.dispatch({ type: "oilReserve.drilled", id });
 
-    if (this.bridge.ui.get().showAnimations) {
+    // [OilReserve.tsx] the yield number shows with animations off too.
+    {
       const box = this.boxOf(id) ?? this.boxFor(node);
       playYieldFloat(this.scene, {
         x: box.x + 12,
