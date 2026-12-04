@@ -15,7 +15,7 @@ import {
   type TemporaryCollectibleName,
 } from "./collectibleBuilt";
 import { getCollectiblesAcrossLocations } from "./getCollectiblesAcrossLocations";
-import { hasFeatureAccess } from "lib/flags";
+import { hasTimeBasedFeatureAccess } from "lib/flags";
 import {
   getWeatherEvents,
   getWeatherItemCoverWindows,
@@ -333,6 +333,19 @@ export const getGuardianPlacedPeriods = (
 ];
 
 /**
+ * The farm's weather events that start once the Weather flag is on for it,
+ * so a window never applies from before the farm had weather.
+ */
+const getLiveWeatherEvents = (game: GameState) =>
+  getWeatherEvents(game).filter(({ startAt }) =>
+    hasTimeBasedFeatureAccess({
+      featureName: "WEATHER",
+      game,
+      now: startAt,
+    }),
+  );
+
+/**
  * `windows` from `WEATHER_LOOKBACK_MS` before `now` on, when `now` is given:
  * what a node placed back at `now` banks its lifted work against. Without
  * `now`, every window.
@@ -369,9 +382,7 @@ export const getWeatherSunShowerWindows = (
   withinWeatherLookback(getEveryWeatherSunShowerWindow(game), now);
 
 const getEveryWeatherSunShowerWindow = (game: GameState): BoostWindow[] => {
-  if (!hasFeatureAccess(game, "WEATHER")) return [];
-
-  const events = getWeatherEvents(game);
+  const events = getLiveWeatherEvents(game);
   const cloth = getWeatherItemCoverWindows({
     game,
     item: "Shade Cloth",
@@ -433,9 +444,7 @@ export const getWeatherFloodWindows = (
   withinWeatherLookback(getEveryWeatherFloodWindow(game), now);
 
 const getEveryWeatherFloodWindow = (game: GameState): BoostWindow[] => {
-  if (!hasFeatureAccess(game, "WEATHER")) return [];
-
-  const events = getWeatherEvents(game);
+  const events = getLiveWeatherEvents(game);
   const floods = events
     .filter((event) => event.name === "flood")
     .filter((event) => !isCoveredByGuardian(game, event))

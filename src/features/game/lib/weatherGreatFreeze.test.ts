@@ -396,9 +396,27 @@ describe("Great Freeze", () => {
       CONFIG.NETWORK = network;
     });
 
+    // Weather goes live for everyone on Mon 7 Dec 2026, so without a Beta
+    // Pass it is off only for an event before then.
+    const EARLY_FREEZE: ScheduledWeatherEvent = {
+      name: "greatFreeze",
+      startAt: Date.UTC(2026, 10, 13),
+      endAt: Date.UTC(2026, 10, 16),
+    };
+    const EARLY_MID = EARLY_FREEZE.startAt + 24 * HOUR;
+    const before = farm({
+      weather: {
+        forecast: [EARLY_FREEZE],
+        overlays: [],
+        greatFreeze: { startAt: EARLY_FREEZE.startAt, plotIds: LOCKED },
+      },
+    });
+
     it("locks nothing", () => {
-      expect(frozen(farm(), MID)).toEqual([]);
-      expect(plantOn(farm(), "1", MID).crops["1"].crop?.name).toBe("Potato");
+      expect(frozen(before, EARLY_MID)).toEqual([]);
+      expect(plantOn(before, "1", EARLY_MID).crops["1"].crop?.name).toBe(
+        "Potato",
+      );
     });
   });
 });

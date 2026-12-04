@@ -228,8 +228,17 @@ describe("getWeatherHoneyBonus", () => {
       CONFIG.NETWORK = network;
     });
 
+    // Weather goes live for everyone on Mon 7 Dec 2026, so without a Beta
+    // Pass it is off only for an event before then.
     it("adds nothing", () => {
-      expect(bonus(farm({ collectibles: LURE() })).amount).toBe(0);
+      expect(
+        bonus(
+          farm({
+            collectibles: LURE({ placedAt: EARLIER_BEES.startAt - HOUR }),
+          }),
+          EARLIER_BEES.startAt + 24 * HOUR,
+        ).amount,
+      ).toBe(0);
     });
   });
 });

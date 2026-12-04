@@ -1,5 +1,5 @@
 import type { BoostName, GameState } from "../types/game";
-import { hasFeatureAccess } from "lib/flags";
+import { hasTimeBasedFeatureAccess } from "lib/flags";
 import {
   getWeatherItemCoverWindows,
   type WeatherEvents,
@@ -37,7 +37,8 @@ export function getHeavyRainsCropYield({
   events: WeatherEvents;
   at: number;
 }): { amount: number; boostsUsed: BoostName[] } {
-  if (!hasFeatureAccess(game, "WEATHER")) return { amount: 0, boostsUsed: [] };
+  if (!hasTimeBasedFeatureAccess({ featureName: "WEATHER", game, now: at }))
+    return { amount: 0, boostsUsed: [] };
 
   const event = events.find(
     (event) =>

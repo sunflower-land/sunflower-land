@@ -21,15 +21,13 @@ import { CALEDNAR_EVENT_INFORMATION } from "./WeatherGuide";
 import { SpecialEvents, WeatherEvents } from "./WeatherGuide";
 import { Context } from "features/game/GameProvider";
 import type { MachineState } from "features/game/lib/gameMachine";
-import { hasFeatureAccess } from "lib/flags";
+import { useTimeBasedFeatureAccess } from "lib/utils/hooks/useTimeBasedFeatureAccess";
 import { WEATHER_EVENTS } from "features/game/types/weather";
 import { getKeys } from "lib/object";
 import { SUNNYSIDE } from "assets/sunnyside";
 import { useNow } from "lib/utils/hooks/useNow";
 import { hasRequiredIslandExpansion } from "features/game/lib/hasRequiredIslandExpansion";
 
-const _weatherOn = (state: MachineState) =>
-  hasFeatureAccess(state.context.state, "WEATHER");
 // Weather items are sold from the Desert onward.
 const _hasWeatherShop = (state: MachineState) =>
   hasRequiredIslandExpansion(state.context.state.island.type, "desert");
@@ -188,7 +186,7 @@ export const SeasonDayDetails: React.FC<Props> = ({
   const { t } = useTranslation();
   const [page, setPage] = useState(0);
   const { gameService } = useContext(Context);
-  const weatherOn = useSelector(gameService, _weatherOn);
+  const weatherOn = useTimeBasedFeatureAccess("WEATHER");
   const hasWeatherShop = useSelector(gameService, _hasWeatherShop);
 
   const seasonDetails = SEASON_DETAILS[season];

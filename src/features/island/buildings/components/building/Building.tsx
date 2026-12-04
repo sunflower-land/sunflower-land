@@ -38,7 +38,7 @@ import {
 } from "features/game/events/landExpansion/upgradeBuilding";
 import { useNow } from "lib/utils/hooks/useNow";
 import { WeatherAffectedModal } from "features/island/plots/components/AffectedModal";
-import { hasFeatureAccess } from "lib/flags";
+import { hasTimeBasedFeatureAccess } from "lib/flags";
 import { isBuildingDisabled } from "features/game/lib/weatherTornado";
 import {
   getUnprotectedThreat,
@@ -235,18 +235,25 @@ const DESTROYED_BUILDINGS: BuildingName[] = [
 ];
 
 /**
- * The Tornado the stored pick belongs to, with the Weather flag on. Its pick
- * lists the buildings it disables.
+ * The Tornado the stored pick belongs to, if the Weather flag was on when it
+ * started. Its pick lists the buildings it disables.
  */
 function getStoredTornado(game: GameState) {
-  if (!hasFeatureAccess(game, "WEATHER")) return undefined;
-
   const pick = game.weather?.tornado;
   if (!pick) return undefined;
 
-  return game.weather?.forecast.find(
+  const tornado = game.weather?.forecast.find(
     (event) => event.name === "tornado" && event.startAt === pick.startAt,
   );
+  if (!tornado) return undefined;
+
+  return hasTimeBasedFeatureAccess({
+    featureName: "WEATHER",
+    game,
+    now: tornado.startAt,
+  })
+    ? tornado
+    : undefined;
 }
 
 /**
@@ -265,7 +272,7 @@ export function isBuildingDestroyed({
   game: GameState;
   now: number;
 }): DestructiveEvent | false {
-  if (hasFeatureAccess(game, "WEATHER")) {
+  if (hasTimeBasedFeatureAccess({ featureName: "WEATHER", game, now })) {
     return isBuildingDisabled({ game, name, id, now }) ? "tornado" : false;
   }
 

@@ -12,7 +12,7 @@ import {
 } from "features/game/types/bumpkinSkills";
 import { getSkillRankDescription } from "./getSkillRankDescription";
 import { useSelector } from "@xstate/react";
-import { hasFeatureAccess } from "lib/flags";
+import { useTimeBasedFeatureAccess } from "lib/utils/hooks/useTimeBasedFeatureAccess";
 import { Context } from "features/game/GameProvider";
 import { PIXEL_SCALE } from "features/game/lib/constants";
 
@@ -256,7 +256,7 @@ export const SkillPathDetails: React.FC<Props> = ({
     rankSkillName === "Fry Frenzy";
   // With the Weather flag Frenzied Fish has its weather ranks, so it always
   // takes the ranked wording instead of the static (calendar) copy.
-  const weather = hasFeatureAccess(state, "WEATHER");
+  const weather = useTimeBasedFeatureAccess("WEATHER");
   const isWeatherFrenziedFish = weather && rankSkillName === "Frenzied Fish";
   const currentRankDescription =
     rankSkillName &&

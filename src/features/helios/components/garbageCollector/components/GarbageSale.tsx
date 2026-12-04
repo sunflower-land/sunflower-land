@@ -14,7 +14,7 @@ import {
   type GarbageName,
   isLegacyWeatherItemGarbage,
 } from "features/game/types/garbage";
-import { hasFeatureAccess } from "lib/flags";
+import { useTimeBasedFeatureAccess } from "lib/utils/hooks/useTimeBasedFeatureAccess";
 import { SplitScreenView } from "components/ui/SplitScreenView";
 import { ShopSellDetails } from "components/ui/layouts/ShopSellDetails";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
@@ -35,7 +35,7 @@ export const GarbageSale: React.FC = () => {
   ] = useActor(gameService);
 
   // The Weather Shop items sell only once the Weather flag is on.
-  const hasWeather = hasFeatureAccess(state, "WEATHER");
+  const hasWeather = useTimeBasedFeatureAccess("WEATHER");
   const garbage = getKeys(GARBAGE)
     .filter((name) => hasWeather || !isLegacyWeatherItemGarbage(name))
     .sort((a, b) => GARBAGE[a].sellPrice - GARBAGE[b].sellPrice);

@@ -4006,6 +4006,16 @@ describe("harvest", () => {
     // The calendar Bountiful Harvest: with the Weather flag (on in jest) it comes
     // from the weather schedule instead (weatherWindfalls.test.ts).
     describe("calendar Bountiful Harvest (Weather flag off)", () => {
+      // Weather is on for everyone from Mon 7 Dec 2026, so it's off here only
+      // before then.
+      const BEFORE_GO_LIVE = Date.UTC(2026, 11, 6, 12);
+      beforeEach(() => {
+        jest.useFakeTimers({ now: BEFORE_GO_LIVE });
+      });
+      afterEach(() => {
+        jest.useRealTimers();
+      });
+
       const network = CONFIG.NETWORK;
       beforeAll(() => {
         CONFIG.NETWORK = "mainnet";
@@ -4024,17 +4034,17 @@ describe("harvest", () => {
             calendar: {
               ...GAME_STATE.calendar,
               bountifulHarvest: {
-                startedAt: dateNow - 1000,
-                triggeredAt: dateNow,
+                startedAt: BEFORE_GO_LIVE - 1000,
+                triggeredAt: BEFORE_GO_LIVE,
               },
             },
             collectibles: {
               "Spring Guardian": [
                 {
                   id: "123",
-                  createdAt: dateNow,
+                  createdAt: BEFORE_GO_LIVE,
                   coordinates: { x: 1, y: 1 },
-                  readyAt: dateNow - 5 * 60 * 1000,
+                  readyAt: BEFORE_GO_LIVE - 5 * 60 * 1000,
                 },
               ],
             },
@@ -4044,12 +4054,13 @@ describe("harvest", () => {
                 crop: {
                   name: "Sunflower",
                   plantedAt:
-                    dateNow - (CROPS["Sunflower"].harvestSeconds ?? 0) * 1000,
+                    BEFORE_GO_LIVE -
+                    (CROPS["Sunflower"].harvestSeconds ?? 0) * 1000,
                 },
               },
             },
           },
-          createdAt: dateNow,
+          createdAt: BEFORE_GO_LIVE,
           action: { type: "crop.harvested", index: firstId },
         });
         expect(state.crops[firstId].crop).toBeUndefined();
@@ -4060,6 +4071,16 @@ describe("harvest", () => {
     // The calendar plague: with the Weather flag (on in jest) the plague comes
     // from the weather schedule instead (harvestInsectPlague.test.ts).
     describe("calendar insect plague (Weather flag off)", () => {
+      // Weather is on for everyone from Mon 7 Dec 2026, so it's off here only
+      // before then.
+      const BEFORE_GO_LIVE = Date.UTC(2026, 11, 6, 12);
+      beforeEach(() => {
+        jest.useFakeTimers({ now: BEFORE_GO_LIVE });
+      });
+      afterEach(() => {
+        jest.useRealTimers();
+      });
+
       const network = CONFIG.NETWORK;
       beforeAll(() => {
         CONFIG.NETWORK = "mainnet";
@@ -4094,7 +4115,8 @@ describe("harvest", () => {
                 crop: {
                   name: "Sunflower",
                   plantedAt:
-                    dateNow - (CROPS["Sunflower"].harvestSeconds ?? 0) * 1000,
+                    BEFORE_GO_LIVE -
+                    (CROPS["Sunflower"].harvestSeconds ?? 0) * 1000,
                 },
               },
             },
@@ -4103,7 +4125,7 @@ describe("harvest", () => {
             type: "crop.harvested",
             index: firstId,
           },
-          createdAt: dateNow,
+          createdAt: BEFORE_GO_LIVE,
         });
 
         const crops = state.crops;
@@ -4138,7 +4160,8 @@ describe("harvest", () => {
                 crop: {
                   name: "Sunflower",
                   plantedAt:
-                    dateNow - (CROPS["Sunflower"].harvestSeconds ?? 0) * 1000,
+                    BEFORE_GO_LIVE -
+                    (CROPS["Sunflower"].harvestSeconds ?? 0) * 1000,
                 },
               },
             },
@@ -4147,7 +4170,7 @@ describe("harvest", () => {
             type: "crop.harvested",
             index: firstId,
           },
-          createdAt: dateNow,
+          createdAt: BEFORE_GO_LIVE,
         });
 
         const crops = state.crops;

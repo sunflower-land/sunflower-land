@@ -26,7 +26,7 @@ import { SeasonsIntroduction } from "./SeasonsIntroduction";
 import { RoundButton } from "components/ui/RoundButton";
 import { isMobile } from "mobile-device-detect";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
-import { hasFeatureAccess } from "lib/flags";
+import { useTimeBasedFeatureAccess } from "lib/utils/hooks/useTimeBasedFeatureAccess";
 import { useNow } from "lib/utils/hooks/useNow";
 import { PRE_ACTION_TICK_MS } from "features/game/lib/timerDisplay";
 import { getActiveWeather } from "features/game/types/weather";
@@ -49,9 +49,6 @@ const _season = (state: MachineState) => {
 const _calendar = (state: MachineState) => {
   return state.context.state.calendar;
 };
-
-const _weatherOn = (state: MachineState) =>
-  hasFeatureAccess(state.context.state, "WEATHER");
 
 const _weather = (state: MachineState) => state.context.state.weather;
 
@@ -194,7 +191,7 @@ export const GameCalendar: React.FC = () => {
 
   const season = useSelector(gameService, _season);
   const calendar = useSelector(gameService, _calendar);
-  const weatherOn = useSelector(gameService, _weatherOn);
+  const weatherOn = useTimeBasedFeatureAccess("WEATHER");
   const weather = useSelector(gameService, _weather);
   const weatherNow = useNow({
     live: weatherOn,

@@ -51,7 +51,7 @@ import { EXPIRY_COOLDOWNS } from "features/game/lib/collectibleBuilt";
 import type { MachineState } from "features/game/lib/gameMachine";
 import { hasRequiredIslandExpansion } from "features/game/lib/hasRequiredIslandExpansion";
 import { ModalContext } from "features/game/components/modal/ModalProvider";
-import { hasFeatureAccess } from "lib/flags";
+import { useTimeBasedFeatureAccess } from "lib/utils/hooks/useTimeBasedFeatureAccess";
 
 export const UPGRADE_RAFTS: Record<IslandType, string | null> = {
   basic: SUNNYSIDE.land.springRaft,
@@ -404,8 +404,6 @@ const _ascensionLevel = (state: MachineState) =>
   state.context.state.island?.ascensionLevel ?? 0;
 const _expansionCount = (state: MachineState) =>
   state.context.state.inventory["Basic Land"]?.toNumber() ?? 3;
-const _weatherOn = (state: MachineState) =>
-  hasFeatureAccess(state.context.state, "WEATHER");
 export const IslandUpgrader: React.FC<Props> = ({ offset }) => {
   const { t } = useAppTranslation();
 
@@ -414,7 +412,7 @@ export const IslandUpgrader: React.FC<Props> = ({ offset }) => {
   const islandType = useSelector(gameService, _islandType);
   const ascensionLevel = useSelector(gameService, _ascensionLevel);
   const expansionCount = useSelector(gameService, _expansionCount);
-  const weatherOn = useSelector(gameService, _weatherOn);
+  const weatherOn = useTimeBasedFeatureAccess("WEATHER");
   const { openModal } = useContext(ModalContext);
 
   const [showModal, setShowModal] = useState(false);
