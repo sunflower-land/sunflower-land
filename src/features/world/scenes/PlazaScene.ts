@@ -251,6 +251,8 @@ export class PlazaScene extends BaseScene {
   /** The Mayor walking the player over to an NPC, if he is. */
   private mayorTour?: MayorTour;
   private mayorTourTimer?: Phaser.Time.TimerEvent;
+  /** Solid things this scene adds that aren't on the map's Collision layer */
+  private tourObstacles: Phaser.GameObjects.Sprite[] = [];
 
   constructor() {
     super({
@@ -551,6 +553,7 @@ export class PlazaScene extends BaseScene {
       this.mayorTourTimer?.remove();
       this.mayorTourTimer = undefined;
       this.mayorTour = undefined;
+      this.tourObstacles = [];
     });
 
     if (!this.joystick && !localStorage.getItem("mmo_introduction.read")) {
@@ -573,6 +576,7 @@ export class PlazaScene extends BaseScene {
     const basicChest = this.add.sprite(106, 160, "basic_chest");
     this.physics.world.enable(basicChest);
     this.colliders?.add(basicChest);
+    this.tourObstacles.push(basicChest);
     this.triggerColliders?.add(basicChest);
     (basicChest.body as Phaser.Physics.Arcade.Body)
       .setSize(17, 20)
@@ -590,6 +594,7 @@ export class PlazaScene extends BaseScene {
     const luxuryChest = this.add.sprite(825, 70, "luxury_chest");
     this.physics.world.enable(luxuryChest);
     this.colliders?.add(luxuryChest);
+    this.tourObstacles.push(luxuryChest);
     this.triggerColliders?.add(luxuryChest);
     (luxuryChest.body as Phaser.Physics.Arcade.Body)
       .setSize(17, 20)
@@ -1017,6 +1022,7 @@ export class PlazaScene extends BaseScene {
     // Only the base of the board blocks movement, so players can walk behind it
     this.physics.world.enable(board);
     this.colliders?.add(board);
+    this.tourObstacles.push(board);
     (board.body as Phaser.Physics.Arcade.Body)
       .setSize(40, 8)
       .setOffset(0, 22)
@@ -1049,6 +1055,7 @@ export class PlazaScene extends BaseScene {
     // Only the base of the board blocks movement, so players can walk behind it
     this.physics.world.enable(board);
     this.colliders?.add(board);
+    this.tourObstacles.push(board);
     (board.body as Phaser.Physics.Arcade.Body)
       .setSize(40, 8)
       .setOffset(0, 22)
@@ -1310,11 +1317,20 @@ export class PlazaScene extends BaseScene {
       .map((npc) => this.npcs[npc] as BumpkinContainer)
       .map(({ x, y }) => getNPCBodyRect({ x, y }));
 
+    // The chests and noticeboard bases, where their bodies are
+    const obstacles = this.tourObstacles
+      .map((sprite) => sprite.body as Phaser.Physics.Arcade.Body | null)
+      .filter((body) => !!body?.enable)
+      .map((body) => {
+        const { x, y, width, height } = body as Phaser.Physics.Arcade.Body;
+        return { x, y, width, height };
+      });
+
     return createPlazaGrid({
       width: this.map.width,
       height: this.map.height,
       collisions,
-      extra: npcs,
+      extra: [...npcs, ...obstacles],
     });
   }
 
