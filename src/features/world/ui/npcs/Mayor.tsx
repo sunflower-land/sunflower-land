@@ -62,7 +62,9 @@ export const Mayor: React.FC<MayorProps> = ({ onClose }) => {
     "idle" | "loading" | "success" | "error" | "checking"
   >("idle");
 
-  const now = useNow();
+  // Ticks until the name-change cooldown ends, so the option opens up even
+  // if it runs out while the panel is open
+  const now = useNow({ live: true, autoEndAt: lastChangeAt + COOLDOWN });
 
   const alreadyHaveUsername = !!currentUsername;
   const { t } = useAppTranslation();
