@@ -284,6 +284,25 @@ const CLICK_SHEETS: Partial<
   },
 };
 
+/**
+ * Collectibles whose DOM component is plain art: no SFTDetailPopover, no
+ * onClick, so no hand cursor [PlaceableFlower.tsx, Bed.tsx (only its unlock
+ * icon clicks), Lunalist.tsx, the faction eggs and goblets].
+ */
+const INERT_COLLECTIBLES = new Set<string>([
+  "Lunalist",
+  "Goblin Mischief Egg",
+  "Bumpkin Charm Egg",
+  "Nightshade Veil Egg",
+  "Opal Sunflorian Goblet",
+  "Sapphire Bumpkin Goblet",
+]);
+
+const isInertCollectible = (name: CollectibleName) =>
+  INERT_COLLECTIBLES.has(name) ||
+  isPlaceableFlower(name) ||
+  name in BED_FARMHAND_COUNT;
+
 /** [WeatherProtection.tsx] one-shot weather shields; `used` greys them out. */
 const WEATHER_PROTECTION: WeatherShopItem[] = [
   "Tornado Pinwheel",
@@ -451,6 +470,7 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
     const out: { name: CollectibleName; item: PlacedItem }[] = [];
     for (const [name, items] of Object.entries(slice.collectibles)) {
       if (name === "Dirt Path") continue; // painted by DirtLayer
+      if (name === "Egg Basket") continue; // [CollectibleCollection.tsx] null
       if (isCommonPetName(name)) continue; // PetRenderer owns placed pets
       (items ?? []).forEach((item) => {
         if (item.coordinates) {
@@ -732,6 +752,7 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
       objects.zone.setPosition(box.x, box.y);
       objects.zone.setSize(box.width, box.height);
       objects.zone.setDepth(DEPTHS.ENTITY_BASE + box.y);
+      this.applyCursor(objects, name, item, now);
 
       this.renderNode(objects, name, item, grid, slice, now);
       this.fitZoneToArt(objects);
@@ -1480,6 +1501,7 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
       }
       const { name, item } = placement;
       this.renderNode(objects, name, item, grid, slice, now);
+      this.applyCursor(objects, name, item, now);
       // A build that has just finished got its final pass above (full alpha,
       // bar destroyed) and has nothing left to animate.
       if (!this.isTimeSensitive(name, item, now)) this.timed.delete(key);
@@ -1525,6 +1547,7 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
       this.bridge.farmModal.open("collectibleConstructing", { name, id });
       return;
     }
+    if (this.isInert(name, item, Date.now())) return;
 
     // Reveal collectibles [GenieLamp.tsx / ManekiNeko.tsx / FestiveTree.tsx].
     if (name === "Genie Lamp") {
@@ -1711,6 +1734,27 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
 
     // Default: the SFT detail popover [SFTDetailPopover.tsx].
     this.openSftPopover(name, id);
+  }
+
+  /**
+   * Art-only components have no click, popover or hand cursor; an
+   * in-progress one still opens its speed-up [Collectible.tsx].
+   */
+  private applyCursor(
+    objects: NodeObjects,
+    name: CollectibleName,
+    item: PlacedItem,
+    now: number,
+  ) {
+    if (!objects.zone.input) return;
+    objects.zone.input.cursor = this.isInert(name, item, now)
+      ? false
+      : "pointer";
+  }
+
+  /** No click or cursor: plain-art components, once built. */
+  private isInert(name: CollectibleName, item: PlacedItem, now: number) {
+    return isInertCollectible(name) && (item.readyAt ?? 0) <= now;
   }
 
   /** [Bed.tsx] can this bed unlock the next farmhand? */
