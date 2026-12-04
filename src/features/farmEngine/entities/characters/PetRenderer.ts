@@ -132,6 +132,7 @@ export class PetRenderer extends EntityRenderer<Slice> {
       name: PetName;
       id: string;
       coordinates: { x: number; y: number };
+      flipped?: boolean;
     }[] = [];
     for (const [name, items] of Object.entries(slice.collectibles)) {
       if (!isCommonPetName(name)) continue;
@@ -139,7 +140,12 @@ export class PetRenderer extends EntityRenderer<Slice> {
       if (!slice.common[name]) continue;
       (items ?? []).forEach((item) => {
         if (item.coordinates) {
-          out.push({ name, id: item.id, coordinates: item.coordinates });
+          out.push({
+            name,
+            id: item.id,
+            coordinates: item.coordinates,
+            flipped: item.flipped,
+          });
         }
       });
     }
@@ -300,6 +306,7 @@ export class PetRenderer extends EntityRenderer<Slice> {
       name: PetName;
       id: string;
       coordinates: { x: number; y: number };
+      flipped?: boolean;
     },
     pet: Pet | undefined,
     now: number,
@@ -331,7 +338,15 @@ export class PetRenderer extends EntityRenderer<Slice> {
       entry.art.setVisible(true);
       entry.art.setOrigin(0, 0);
       entry.art.setScale((style?.width ?? 16) / entry.art.width);
-      entry.art.setPosition(artX, artY);
+      // [Collectible.tsx] a flipped collectible mirrors its whole box.
+      const mirrored = !!placement.flipped;
+      entry.art.setFlipX(mirrored);
+      entry.art.setPosition(
+        mirrored
+          ? box.x + box.width - (artX - box.x) - entry.art.displayWidth
+          : artX,
+        artY,
+      );
       entry.art.setDepth(depth);
     }
 
