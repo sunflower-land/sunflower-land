@@ -1,5 +1,10 @@
 import Phaser from "phaser";
 import { DPR, IS_COARSE_POINTER } from "./rendering";
+import {
+  installFramePacer,
+  type ActivitySource,
+  type FramePacer,
+} from "./framePacer";
 
 /**
  * One Phaser.Game for the whole farm session.
@@ -28,6 +33,9 @@ const RELEASE_GRACE_MS = 1000;
 type Host = {
   game: Phaser.Game;
   onResize: () => void;
+  pacer: FramePacer;
+  /** Each running scene's activity-source removal, by scene key. */
+  sceneActivity: Map<string, () => void>;
   releaseTimer: ReturnType<typeof setTimeout> | undefined;
   /** Scenes this host has run, to tell a warm engine from a cold one. */
   scenesStarted: number;
@@ -97,6 +105,8 @@ function createHost(parent: HTMLElement): Host {
     },
     scene: [],
   });
+  // Before boot: the loop binds game.step when it starts.
+  const pacer = installFramePacer(game);
 
   // With canvas-only input, a drag released over a DOM element would lose its
   // pointerup and leave the camera panning. Capture the pointer on the canvas
@@ -114,7 +124,14 @@ function createHost(parent: HTMLElement): Host {
   };
   window.addEventListener("resize", onResize);
 
-  return { game, onResize, releaseTimer: undefined, scenesStarted: 0 };
+  return {
+    game,
+    onResize,
+    pacer,
+    sceneActivity: new Map(),
+    releaseTimer: undefined,
+    scenesStarted: 0,
+  };
 }
 
 /** Cursors the custom-cursor stylesheet draws with its own pointer art. */
@@ -156,10 +173,11 @@ function keepCustomCursor(game: Phaser.Game) {
 
 function destroyHost() {
   if (!host) return;
-  const { game, onResize, releaseTimer } = host;
+  const { game, onResize, pacer, releaseTimer } = host;
   host = undefined;
   if (releaseTimer !== undefined) clearTimeout(releaseTimer);
   window.removeEventListener("resize", onResize);
+  pacer.dispose();
   // Clear the dev hooks — a stale global pins the destroyed game's memory.
   const hooks = window as DevHooks;
   if (hooks.__farmGame === game) delete hooks.__farmGame;
@@ -211,10 +229,32 @@ export const nextSceneKey = (surface: string) => `${surface}#${++sceneSerial}`;
 
 type PendingScene = { key: string };
 
+/** A scene that can tell the frame pacer it needs full rate. */
+type PacedScene = Phaser.Scene & { isBusy?: ActivitySource };
+
+/**
+ * Hold the loop at full rate for a moment: a game-state change about to be
+ * drawn (floats, juice, a sprite swap) should not wait for the idle rate.
+ */
+export function noteEngineActivity(game: Phaser.Game) {
+  if (host?.game === game) host.pacer.noteActivity();
+}
+
 /** Add and start a scene on the shared game. */
-export function startScene(game: Phaser.Game, scene: Phaser.Scene) {
-  if (host?.game === game) host.scenesStarted += 1;
-  game.scene.add(scene.sys.settings.key, scene, true);
+export function startScene(game: Phaser.Game, scene: PacedScene) {
+  const key = scene.sys.settings.key;
+  if (host?.game === game) {
+    host.scenesStarted += 1;
+    const isBusy = scene.isBusy;
+    if (isBusy) {
+      host.sceneActivity.set(
+        key,
+        host.pacer.addActivitySource(() => isBusy.call(scene)),
+      );
+    }
+    host.pacer.noteActivity();
+  }
+  game.scene.add(key, scene, true);
   if (devHooksEnabled()) (window as DevHooks).__farmScene = scene;
 }
 
@@ -228,6 +268,10 @@ export function stopScene(
 ) {
   scene.dispose();
   const key = scene.sys.settings.key;
+  if (host?.game === game) {
+    host.sceneActivity.get(key)?.();
+    host.sceneActivity.delete(key);
+  }
   const manager = game.scene as Phaser.Scenes.SceneManager & {
     _pending: PendingScene[];
   };
