@@ -24,7 +24,7 @@ const ERROR_MESSAGES: Partial<Record<string, TranslationKeys>> = {
   [ERRORS.TWITTER_BOOST_ALREADY_BOOSTED]:
     "community.official.error.alreadyBoosted",
   [ERRORS.TWITTER_BOOST_NOT_BOOSTABLE]: "community.official.error.notBoostable",
-  [ERRORS.TWITTER_BOOST_RELINK_REQUIRED]: "community.official.error.relink",
+  [ERRORS.TWITTER_BOOST_RELINK_REQUIRED]: "community.official.error.reconnect",
 };
 
 /**
