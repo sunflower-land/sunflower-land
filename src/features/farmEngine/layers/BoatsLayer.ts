@@ -57,9 +57,18 @@ type Slice = {
 };
 
 export class BoatsLayer extends EntityRenderer<Slice> {
-  private bubbles: NPCSpeechBubbleSprite[] = [];
-
+  /** Collects what a create* call builds, for its group [build]. */
   private objects: { destroy(): void }[] = [];
+
+  /**
+   * Each boat (and Pete's hint) is its own group, rebuilt only when what it
+   * draws changes — any slice change used to clear and recreate the whole
+   * coastal cast, so Pete blinked and the Discord boat's sail restarted.
+   */
+  private groups = new Map<
+    string,
+    { key: string; objects: { destroy(): void }[] }
+  >();
 
   // Derived from several farm-wide checks; nothing here needs to react
   // within the same frame as the tap that changed it.
@@ -121,13 +130,47 @@ export class BoatsLayer extends EntityRenderer<Slice> {
     await runLoader(this.scene);
     if (this.isStale(token)) return;
 
-    this.clear();
+    const at = `${slice.expansionCount}`;
+    const wanted = new Set<string>();
+    const build = (name: string, key: string, create: () => void) => {
+      wanted.add(name);
+      const existing = this.groups.get(name);
+      if (existing?.key === key) return;
+      existing?.objects.forEach((object) => object.destroy());
+      this.objects = [];
+      create();
+      this.groups.set(name, { key, objects: this.objects });
+      this.objects = [];
+    };
 
-    this.createTravelTeaser(slice);
-    if (slice.restockVisible) this.createRestockBoat(slice);
-    if (!slice.discordClaimed) this.createDiscordBoat(slice);
-    if (upgradeRaft) this.createUpgradeRaft(slice, upgradeRaft);
-    if (slice.laTomatinaActive) this.createLaTomatina(slice);
+    build("teaser", at, () => this.createTravelTeaser(slice));
+    if (slice.peteHint) {
+      build("peteHint", `${at}|${slice.peteHint}`, () =>
+        this.createPeteHint(slice),
+      );
+    }
+    if (slice.restockVisible) {
+      build("restock", at, () => this.createRestockBoat(slice));
+    }
+    if (!slice.discordClaimed) {
+      build("discord", `${at}|${slice.discordConnected}`, () =>
+        this.createDiscordBoat(slice),
+      );
+    }
+    if (upgradeRaft) {
+      build("upgrade", `${at}|${upgradeRaft}`, () =>
+        this.createUpgradeRaft(slice, upgradeRaft),
+      );
+    }
+    if (slice.laTomatinaActive) {
+      build("laTomatina", at, () => this.createLaTomatina(slice));
+    }
+
+    for (const [name, group] of this.groups) {
+      if (wanted.has(name)) continue;
+      group.objects.forEach((object) => object.destroy());
+      this.groups.delete(name);
+    }
   }
 
   /** [TravelTeaser.tsx] Pete's raft east of the wharf. */
@@ -157,6 +200,14 @@ export class BoatsLayer extends EntityRenderer<Slice> {
     });
     void npc.create();
 
+    this.objects.push(raft, npc);
+  }
+
+  /** [TravelTeaser.tsx] Pete's hint: a chat icon, or his speech bubble. */
+  private createPeteHint(slice: Slice) {
+    const wharf = getWharfCoordinates(slice.expansionCount);
+    const base = gridToWorld({ x: wharf.x + 13, y: wharf.y - 1.5 });
+
     if (slice.peteHint === "Explore") {
       // Chat icon in the mirrored box: DOM left 8 width 10 in a 16-wide box
       // -> mirrored x = 16 - 8 - 10 = -2; y = -5.
@@ -182,10 +233,8 @@ export class BoatsLayer extends EntityRenderer<Slice> {
         mirrored: true,
       });
       bubble.container.setX(boxX + 10 - bubble.width);
-      this.bubbles.push(bubble);
+      this.objects.push(bubble);
     }
-
-    this.objects.push(raft, npc);
   }
 
   /** [RestockBoat.tsx] gem-shipment boat east of Pete. */
@@ -357,10 +406,10 @@ export class BoatsLayer extends EntityRenderer<Slice> {
   }
 
   private clear() {
-    this.bubbles.forEach((bubble) => bubble.destroy());
-    this.bubbles = [];
-    this.objects.forEach((object) => object.destroy());
-    this.objects = [];
+    this.groups.forEach((group) =>
+      group.objects.forEach((object) => object.destroy()),
+    );
+    this.groups.clear();
   }
 
   protected onDestroy() {
