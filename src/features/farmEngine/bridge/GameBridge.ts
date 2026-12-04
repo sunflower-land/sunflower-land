@@ -114,7 +114,12 @@ export type FarmModalName =
   // Visiting (Phase 9)
   | "farmHelped";
 
-export type FarmModalRequest = { name: FarmModalName; data?: unknown };
+export type FarmModalRequest = {
+  name: FarmModalName;
+  data?: unknown;
+  /** Close this modal if it is the one open (see FarmModalBridge.close). */
+  close?: true;
+};
 
 /**
  * Pixel-perfect nudging for the selected placement [MovableComponent's
@@ -178,6 +183,11 @@ export type CaveUiState = {
 
 export type FarmModalBridge = {
   open(modal: FarmModalName, data?: unknown): void;
+  /**
+   * Close `modal` if it is the one open and `matches` (default: any data)
+   * accepts its data; any other modal stays [Cow.tsx onLevelUp].
+   */
+  close(modal: FarmModalName, matches?: (data: unknown) => boolean): void;
   subscribe(listener: (request: FarmModalRequest) => void): Unsubscribe;
 };
 
@@ -470,6 +480,10 @@ export function createGameBridge({
       open: (modal, data) =>
         farmModalListeners.forEach((listener) =>
           listener({ name: modal, data }),
+        ),
+      close: (modal, matches) =>
+        farmModalListeners.forEach((listener) =>
+          listener({ name: modal, data: matches, close: true }),
         ),
       subscribe: (listener) => {
         farmModalListeners.add(listener);

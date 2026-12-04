@@ -58,6 +58,7 @@ import { DEPTHS } from "../../core/depths";
 import { EntityRenderer } from "../EntityRenderer";
 import { RequestBubbleSprite } from "../../components/RequestBubbleSprite";
 import { playYieldFloat, yieldText } from "../../components/YieldFloat";
+import { translate } from "lib/i18n/translate";
 import { pixelText } from "../../components/pixelText";
 import type { AnimalDealState } from "../../bridge/GameBridge";
 import {
@@ -244,6 +245,8 @@ type AnimalObjects = {
   barFill?: Phaser.GameObjects.Rectangle;
   barFill2?: Phaser.GameObjects.Rectangle;
   levelText?: Phaser.GameObjects.Text;
+  /** [LevelProgress.tsx pulse-no-fade] on the level number while ready. */
+  levelPulse?: Phaser.Tweens.Tween;
   sparkle?: Phaser.GameObjects.Sprite;
   /** What was last synced, for bulk-claim detection [Cow.tsx lastSynced]. */
   last?: {
@@ -557,6 +560,8 @@ export class AnimalHouseRenderer extends EntityRenderer<Slice> {
       objects = { container, zone };
       this.animals.set(id, objects);
     }
+    // [LevelProgress.tsx] the machine going ready -> sleeping is a level up.
+    const leveledUp = prev?.visual === "ready" && state === "sleeping";
     objects.last = {
       visual: state,
       state: animal.state,
@@ -787,6 +792,46 @@ export class AnimalHouseRenderer extends EntityRenderer<Slice> {
     }
 
     this.syncLevelProgress(objects, animal, state);
+    if (leveledUp) {
+      this.playLevelUp(objects, animal);
+      // [Cow.tsx onLevelUp] don't leave the level up behind its details.
+      this.bridge.farmModal.close(
+        "animalDetails",
+        (data) => (data as { id?: string } | undefined)?.id === id,
+      );
+    }
+  }
+
+  /**
+   * [LevelProgress.tsx level-up Transition] green "Level Up!" / "Max
+   * Level!" centred over the cell (left-1/2 ml-2, -top-1): it rises 16 CSS
+   * px as it fades in over 200ms, shows until 600ms, then fades in 100ms.
+   */
+  private playLevelUp(objects: AnimalObjects, animal: Animal) {
+    const text = isMaxLevel(animal.type, getAnimalShownLevel(animal))
+      ? translate("levelUpMax")
+      : translate("levelUp");
+    const top = -4 / PIXEL_SCALE;
+    const label = yieldText(this.scene, 0, text, "#71e358")
+      .setOrigin(0.5, 0)
+      .setPosition(CELL / 2 + 8 / PIXEL_SCALE, top + 16 / PIXEL_SCALE)
+      .setAlpha(0);
+    objects.container.add(label);
+    this.scene.tweens.add({
+      targets: label,
+      alpha: 1,
+      y: top,
+      duration: 200,
+    });
+    this.scene.time.delayedCall(600, () => {
+      if (!label.active) return;
+      this.scene.tweens.add({
+        targets: label,
+        alpha: 0,
+        duration: 100,
+        onComplete: () => label.destroy(),
+      });
+    });
   }
 
   /**
@@ -889,6 +934,26 @@ export class AnimalHouseRenderer extends EntityRenderer<Slice> {
       barX + BAR.width * 0.15,
       barY + 11 / PIXEL_SCALE,
     );
+
+    // [LevelProgress.tsx hasLeveledUp] the number pulses (1 -> 1.15 -> 1
+    // over 1s, looping) while the animal is ready, or asleep with a banked
+    // claim still waiting.
+    const hasLeveledUp =
+      state === "ready" || (state === "sleeping" && animal.state === "ready");
+    const restScale = 1 / PIXEL_SCALE;
+    if (hasLeveledUp && !objects.levelPulse) {
+      objects.levelPulse = this.scene.tweens.add({
+        targets: objects.levelText,
+        scale: restScale * 1.15,
+        duration: 500,
+        yoyo: true,
+        repeat: -1,
+      });
+    } else if (!hasLeveledUp && objects.levelPulse) {
+      objects.levelPulse.remove();
+      objects.levelPulse = undefined;
+      objects.levelText.setScale(restScale);
+    }
   }
 
   /**
@@ -1095,6 +1160,7 @@ export class AnimalHouseRenderer extends EntityRenderer<Slice> {
   }
 
   private destroyAnimal(objects: AnimalObjects) {
+    objects.levelPulse?.remove();
     objects.bubble?.destroy();
     objects.message?.destroy();
     if (objects.saleAnchor)

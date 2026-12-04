@@ -423,7 +423,19 @@ export const FarmModals: React.FC<{
   const [busy, setBusy] = useState(false);
 
   useEffect(
-    () => bridge.farmModal.subscribe((request) => setOpen(request)),
+    () =>
+      bridge.farmModal.subscribe((request) =>
+        setOpen((current) => {
+          if (!request.close) return request;
+          const matches = request.data as
+            | ((data: unknown) => boolean)
+            | undefined;
+          return current?.name === request.name &&
+            (!matches || matches(current.data))
+            ? undefined
+            : current;
+        }),
+      ),
     [bridge],
   );
 

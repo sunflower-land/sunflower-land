@@ -112,6 +112,9 @@ export abstract class ResourceNodeRenderer<
    */
   protected clickOnArt = false;
 
+  /** Stays clickable while visiting [clickable.ts visitClickable]. */
+  protected visitClickable = false;
+
   protected nodes = new Map<string, NodeObjects>();
   protected prevNodes: Record<string, N> = {};
   private outsideClickHandler:
@@ -265,6 +268,7 @@ export abstract class ResourceNodeRenderer<
       },
       // The node's primary art object.
       glow: () => this.glowTarget(id),
+      visitClickable: this.visitClickable,
     });
     objects = { zone, extras: new Map(), touch: 0 };
     this.nodes.set(id, objects);
