@@ -6,7 +6,6 @@ import {
 } from "features/game/events/landExpansion/deliver";
 import { ButtonPanel } from "components/ui/Panel";
 import classNames from "classnames";
-import { hasOrderRequirements } from "../lib/delivery";
 import { SUNNYSIDE } from "assets/sunnyside";
 
 import { PIXEL_SCALE } from "features/game/lib/constants";
@@ -20,7 +19,10 @@ import { Label } from "components/ui/Label";
 import type { Decimal } from "decimal.js-light";
 import { formatNumber } from "lib/utils/formatNumber";
 import { getBumpkinHoliday } from "lib/utils/getSeasonWeek";
-import { isTicketNPC } from "features/island/delivery/lib/delivery";
+import {
+  hasOrderRequirements,
+  isTicketNPC,
+} from "features/island/delivery/lib/delivery";
 
 import token from "assets/icons/flower_token.webp";
 import deliveryIcon from "assets/icons/delivery_heart.webp";
