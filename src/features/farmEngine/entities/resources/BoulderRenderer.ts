@@ -1,3 +1,4 @@
+import { EMPTY_RECORD } from "../../bridge/subscriptions";
 import { SUNNYSIDE } from "assets/sunnyside";
 import type { GameState } from "features/game/types/game";
 import { queueImage } from "../../core/assets";
@@ -20,7 +21,10 @@ export class BoulderRenderer extends ResourceNodeRenderer<BoulderNode> {
   protected readonly hoverKind = null;
 
   protected selectNodes(game: GameState) {
-    return (game as { boulders?: Record<string, BoulderNode> }).boulders ?? {};
+    return (
+      (game as { boulders?: Record<string, BoulderNode> }).boulders ??
+      EMPTY_RECORD
+    );
   }
 
   protected collectAssets(_slice: NodeSlice<BoulderNode>) {
