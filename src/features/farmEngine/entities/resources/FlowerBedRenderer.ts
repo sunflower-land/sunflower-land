@@ -47,6 +47,7 @@ const growthStage = (pct: number, dirty: boolean | undefined) => {
 };
 
 export class FlowerBedRenderer extends ResourceNodeRenderer<FlowerBedNode> {
+  protected readonly rowKind = "flowerBeds" as const;
   protected readonly rendererKey = "flowerBed";
   protected readonly tileDims = { width: 3, height: 1 };
   protected readonly hoverKind = "flowerBed" as const;

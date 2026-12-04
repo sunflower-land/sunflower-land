@@ -11,7 +11,7 @@ import {
 } from "../../core/animated";
 import { makeClickable } from "../../core/clickable";
 import { gridToWorld, WORLD_TILE } from "../../core/coordinates";
-import { DEPTHS } from "../../core/depths";
+import { rowDepth } from "../../core/depths";
 import { EntityRenderer } from "../EntityRenderer";
 
 /**
@@ -76,7 +76,7 @@ export class BudRenderer extends EntityRenderer<Slice> {
 
     for (const [id, bud] of placed) {
       const world = gridToWorld(bud.coordinates!);
-      const depth = DEPTHS.ENTITY_BASE + world.y;
+      const depth = rowDepth(world.y, "buds");
       const texture = getBudImage(Number(id));
 
       let entry = this.entries.get(id);

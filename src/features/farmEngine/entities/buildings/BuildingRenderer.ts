@@ -80,7 +80,7 @@ import { makeClickable } from "../../core/clickable";
 import { nativeScale, outlinedTexture } from "../../core/pixelArt";
 import { floatBob } from "../../core/juice";
 import { gridRectToWorld, type WorldRect } from "../../core/coordinates";
-import { DEPTHS } from "../../core/depths";
+import { DEPTHS, rowDepth } from "../../core/depths";
 import { playSound } from "../../core/sounds";
 import { ProgressBarSprite } from "../../components/ProgressBarSprite";
 import { EntityRenderer } from "../EntityRenderer";
@@ -447,7 +447,7 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
       objects.zone.setSize(box.width, box.height);
       // Input hit-testing follows depth too — without this a tall building's
       // zone would swallow clicks meant for entities in rows below it.
-      objects.zone.setDepth(DEPTHS.ENTITY_BASE + box.y);
+      objects.zone.setDepth(rowDepth(box.y, "buildings"));
 
       this.refreshBuilding(objects, slice, Date.now());
     }
@@ -487,7 +487,7 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
     // [Land.tsx:1193-1237] the DOM sorts by the PLACEMENT row (grid y of the
     // origin cell), not the box bottom — entities in rows below a tall
     // building paint (and click) over it.
-    const depth = DEPTHS.ENTITY_BASE + box.y;
+    const depth = rowDepth(box.y, "buildings");
     if (!objects.base) {
       objects.base = this.scene.add.image(0, 0, art.texture).setOrigin(0, 1);
     }

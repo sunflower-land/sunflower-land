@@ -41,6 +41,7 @@ const sheetSpec = (name: string): SheetSpec => ({
 const IDLE_GAP_MAX_MS = 15_000;
 
 export class MushroomRenderer extends ResourceNodeRenderer<MushroomNode> {
+  protected readonly rowKind = "mushrooms" as const;
   protected readonly rendererKey = "mushroom";
   protected readonly tileDims = { width: 1, height: 1 };
   protected readonly hoverKind = null;
@@ -105,6 +106,9 @@ export class MushroomRenderer extends ResourceNodeRenderer<MushroomNode> {
       ctx.box.y + ctx.box.height / 2,
     );
     sprite.setDepth(DEPTHS.ALWAYS_ON_TOP);
+    // The DOM's z=99999 is on the MapPlacement, so the click target wins
+    // over its neighbours too, not just the art.
+    objects.zone.setDepth(DEPTHS.ALWAYS_ON_TOP);
   }
 
   protected onNodeClick(id: string) {

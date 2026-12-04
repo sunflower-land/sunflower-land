@@ -33,7 +33,7 @@ import {
 import { collectiblesAt } from "../collectibles/CollectibleRenderer";
 import { makeClickable } from "../../core/clickable";
 import { gridRectToWorld } from "../../core/coordinates";
-import { DEPTHS } from "../../core/depths";
+import { rowDepth } from "../../core/depths";
 import { EntityRenderer } from "../EntityRenderer";
 
 /**
@@ -244,7 +244,7 @@ export class PetRenderer extends EntityRenderer<Slice> {
     const key = `nft#${id}`;
     const numeric = Number(id);
     const box = gridRectToWorld(pet.coordinates!, { width: 2, height: 2 });
-    const depth = DEPTHS.ENTITY_BASE + box.y;
+    const depth = rowDepth(box.y, "pets");
 
     const entry = this.ensureEntry(key, box, () => this.onNftClick(id));
 
@@ -367,7 +367,7 @@ export class PetRenderer extends EntityRenderer<Slice> {
       height: 1,
     };
     const box = gridRectToWorld(placement.coordinates, dims);
-    const depth = DEPTHS.ENTITY_BASE + box.y;
+    const depth = rowDepth(box.y, "pets");
 
     const entry = this.ensureEntry(key, box, () =>
       this.onCommonClick(placement.name),
@@ -540,7 +540,7 @@ export class PetRenderer extends EntityRenderer<Slice> {
     entry.zone.setSize(box.width, box.height);
     // Depth-parity rule: input follows depth — an unset (0) zone depth
     // swallows clicks for every entity placed below row 0.
-    entry.zone.setDepth(DEPTHS.ENTITY_BASE + box.y);
+    entry.zone.setDepth(rowDepth(box.y, "pets"));
     return entry;
   }
 

@@ -54,7 +54,7 @@ import {
   WORLD_TILE,
   type WorldRect,
 } from "../../core/coordinates";
-import { DEPTHS } from "../../core/depths";
+import { DEPTHS, rowDepth } from "../../core/depths";
 import { DPR } from "../../core/rendering";
 import { PIXEL_SCALE } from "features/game/lib/constants";
 import { ProgressBarSprite } from "../../components/ProgressBarSprite";
@@ -731,7 +731,7 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
       objects.box = box;
       objects.zone.setPosition(box.x, box.y);
       objects.zone.setSize(box.width, box.height);
-      objects.zone.setDepth(DEPTHS.ENTITY_BASE + box.y);
+      objects.zone.setDepth(rowDepth(box.y, "collectibles"));
 
       this.renderNode(objects, name, item, grid, slice, now);
       this.fitZoneToArt(objects);
@@ -802,7 +802,7 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
       ? DEPTHS.DIRT + 100
       : nonColliding
         ? DEPTHS.DIRT + 200
-        : DEPTHS.ENTITY_BASE + box.y; // DOM sorts by placement row
+        : rowDepth(box.y, "collectibles"); // DOM sorts by placement row
 
     // The click zone follows the art's band so a ground tile under an
     // entity (e.g. the plaza tile beneath a Town Sign) never steals the
@@ -1107,7 +1107,7 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
   ) {
     if (!isExpiringCollectible(name)) return;
     const { box } = objects;
-    const depth = DEPTHS.ENTITY_BASE + box.y;
+    const depth = rowDepth(box.y, "collectibles");
     const game = this.bridge.select((state) => state.context.state);
 
     // Extensions bank extra time on the placement [getCollectibleExpiry].
@@ -1296,7 +1296,7 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
   ) {
     const { box } = objects;
     if (!this.scene.textures.exists(cfg.url)) return;
-    const depth = DEPTHS.ENTITY_BASE + box.y;
+    const depth = rowDepth(box.y, "collectibles");
 
     if (!objects.sheet) {
       const burstKey = `${cfg.url}-burst`;
@@ -1367,7 +1367,7 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
   private renderRockGolem(objects: NodeObjects, item: PlacedItem) {
     const { box } = objects;
     if (!this.scene.textures.exists(golemSheet)) return;
-    const depth = DEPTHS.ENTITY_BASE + box.y;
+    const depth = rowDepth(box.y, "collectibles");
     const game = this.bridge.select((state) => state.context.state);
     const someStonesMined = Object.values(game.stones).some(
       (stone) => !canMine(stone, stone.name ?? "Stone Rock", game),
@@ -1413,7 +1413,7 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
   ) {
     const { box } = objects;
     if (!this.scene.textures.exists(cfg.sheet.url)) return;
-    const depth = DEPTHS.ENTITY_BASE + box.y; // DOM sorts by placement row
+    const depth = rowDepth(box.y, "collectibles"); // DOM sorts by placement row
 
     const shadow = cfg.shadow;
     if (shadow) {

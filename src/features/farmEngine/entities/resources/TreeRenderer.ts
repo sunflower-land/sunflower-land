@@ -77,6 +77,7 @@ type TreeSlice = NodeSlice<TreeNode> & {
 const HELPER_KEY = "helper";
 
 export class TreeRenderer extends ResourceNodeRenderer<TreeNode> {
+  protected readonly rowKind = "trees" as const;
   protected readonly rendererKey = "tree";
   protected readonly tileDims = { width: 2, height: 2 };
   protected readonly hoverKind = "tree" as const;

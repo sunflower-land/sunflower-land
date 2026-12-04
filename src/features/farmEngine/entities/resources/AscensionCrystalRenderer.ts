@@ -54,6 +54,7 @@ const DROP: SheetSpec = {
 };
 
 export class AscensionCrystalRenderer extends ResourceNodeRenderer<CrystalNode> {
+  protected readonly rowKind = "ascensionCrystals" as const;
   protected readonly rendererKey = "ascensionCrystal";
   protected readonly tileDims = { width: 2, height: 2 };
   protected readonly hoverKind = "ascensionCrystal" as const;

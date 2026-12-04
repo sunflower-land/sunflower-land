@@ -37,9 +37,7 @@ import { canMine, getMineReadyAt } from "features/game/lib/resourceNodes";
 import { isCollectibleBuilt } from "features/game/lib/collectibleBuilt";
 import { isWearableActive } from "features/game/lib/wearables";
 import { getCrimstoneDropAmount } from "features/game/events/landExpansion/mineCrimstone";
-import {
-  getCrimstoneStage,
-} from "features/game/expansion/components/resources/crimstone/getCrimstoneStage";
+import { getCrimstoneStage } from "features/game/expansion/components/resources/crimstone/getCrimstoneStage";
 import { getCrimstoneResetAt } from "features/game/lib/resourceNodes";
 import { getSunstoneStage } from "features/game/expansion/components/resources/sunstone/getSunstoneStage";
 import type { GameBridge } from "../../bridge/GameBridge";
@@ -105,6 +103,7 @@ export type MineralConfig = {
 };
 
 export class MineralRenderer extends ResourceNodeRenderer<MineralNode> {
+  protected readonly rowKind = "minerals" as const;
   /** Chip colours for strike feedback, by mineral. */
   private chipMaterial(): ChipMaterial {
     return this.config.key in CHIPS
