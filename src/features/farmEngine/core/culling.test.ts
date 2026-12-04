@@ -75,81 +75,110 @@ describe("culling overlaps", () => {
 });
 
 describe("installCameraCulling", () => {
-  type Child = Cullable & { willRender: () => boolean };
+  type Child = Cullable & { cameraFilter: number };
   const child = (fields: Partial<Cullable>) =>
     ({
       ...object(fields),
       type: "Image",
       scrollFactorX: 1,
       scrollFactorY: 1,
-      willRender: () => true,
+      cameraFilter: 0,
     }) as unknown as Child;
 
-  const setup = () => {
+  /** A camera of id 1 showing world x 0..100, y 0..100 (zoom 2). */
+  const setup = (list: Child[]) => {
     const camera = {
-      worldView: {
-        x: 0,
-        y: 0,
-        width: 100,
-        height: 100,
-        right: 100,
-        bottom: 100,
-      },
+      id: 1,
+      scrollX: -50,
+      scrollY: -50,
+      width: 200,
+      height: 200,
+      zoomX: 2,
+      zoomY: 2,
+      useBounds: false,
     };
-    const cameras = {} as {
-      getVisibleChildren: (children: Child[], camera: unknown) => Child[];
+    let handler = () => {};
+    const scene = {
+      cameras: { main: camera },
+      children: { list },
+      events: { on: (_event: string, fn: () => void) => (handler = fn) },
     };
-    installCameraCulling({ cameras } as unknown as Phaser.Scene);
-    const draw = (children: Child[]) => [
-      ...cameras.getVisibleChildren(children, camera),
-    ];
-    const moveCamera = (x: number) => {
-      camera.worldView = { ...camera.worldView, x, right: x + 100 };
+    installCameraCulling(scene as unknown as Phaser.Scene);
+    /** One frame: returns what Phaser would draw for the main camera. */
+    const render = () => {
+      handler();
+      return list.filter((c) => !(c.cameraFilter & camera.id));
     };
-    return { draw, moveCamera };
+    return { camera, render };
   };
 
   it("leaves out objects off screen and keeps those on it", () => {
-    const { draw } = setup();
     const near = child({ x: 50, y: 50 });
     const far = child({ x: 500, y: 50 });
-    expect(draw([near, far])).toEqual([near]);
+    const { render } = setup([near, far]);
+    expect(render()).toEqual([near]);
+  });
+
+  it("uses this frame's scroll, clamped to the camera bounds", () => {
+    const far = child({ x: 500, y: 50 });
+    const { camera, render } = setup([far]);
+    expect(render()).toEqual([]);
+    // Scrolled past the bounds: Phaser will clamp the view to x 0..100.
+    Object.assign(camera, {
+      scrollX: 400,
+      useBounds: true,
+      clampX: () => -50,
+      clampY: (y: number) => y,
+    });
+    expect(render()).toEqual([]);
+    camera.useBounds = false;
+    expect(render()).toEqual([far]);
   });
 
   it("keeps objects of other types and parallax objects whatever their position", () => {
-    const { draw } = setup();
     const container = { ...child({ x: 500 }), type: "Container" } as Child;
     const parallax = { ...child({ x: 500 }), scrollFactorX: 0.5 } as Child;
-    expect(draw([container, parallax])).toEqual([container, parallax]);
+    const { render } = setup([container, parallax]);
+    expect(render()).toEqual([container, parallax]);
+  });
+
+  it("touches only the main camera's bit", () => {
+    const far = child({ x: 500, y: 50 });
+    far.cameraFilter = 4; // ignored by another camera
+    const near = child({ x: 50, y: 50 });
+    near.cameraFilter = 4;
+    const { render } = setup([far, near]);
+    render();
+    expect(far.cameraFilter).toBe(5);
+    expect(near.cameraFilter).toBe(4);
   });
 
   it("re-tests everything on the frame the camera moves", () => {
-    const { draw, moveCamera } = setup();
     const far = child({ x: 500, y: 50 });
-    expect(draw([far])).toEqual([]);
-    moveCamera(450);
-    expect(draw([far])).toEqual([far]);
+    const { camera, render } = setup([far]);
+    expect(render()).toEqual([]);
+    camera.scrollX = 400;
+    expect(render()).toEqual([far]);
   });
 
   it("finds an object that moved into view on its own within RETEST_FRAMES frames", () => {
-    const { draw } = setup();
     const walker = child({ x: 500, y: 50 });
-    const list = [walker];
-    expect(draw(list)).toEqual([]);
+    const { render } = setup([walker]);
+    expect(render()).toEqual([]);
     walker.x = 50;
     const seen: boolean[] = [];
-    for (let i = 0; i < RETEST_FRAMES; i++) seen.push(draw(list).length > 0);
+    for (let i = 0; i < RETEST_FRAMES; i++) seen.push(render().length > 0);
     expect(seen).toContain(true);
     // And from then on it stays drawn.
-    expect(draw(list)).toEqual([walker]);
+    expect(render()).toEqual([walker]);
   });
 
   it("does not re-test every object every frame while the camera is still", () => {
-    const { draw } = setup();
     const objects = Array.from({ length: 8 }, () => child({ x: 500, y: 50 }));
-    draw(objects); // the camera "moved" (first frame): all tested, all culled
+    const { render } = setup(objects);
+    render(); // first frame counts as a move: all tested, all culled
     objects.forEach((o) => (o.x = 50));
     // Next still frame: only a quarter are re-tested and come back.
-    expect(draw(objects)).toHaveLength(8 / RETEST_FRAMES);
+    expect(render()).toHaveLength(8 / RETEST_FRAMES);
   });
 });
