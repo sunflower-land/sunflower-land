@@ -58,6 +58,18 @@ type Slice = {
  */
 const BUMPKIN_Y_NUDGE = 2 / PIXEL_SCALE;
 
+/**
+ * [PlacedBumpkin.tsx] PlayerNPC renders NPCPlaceable WITHOUT
+ * isManuallyPlaced inside the `top: -24px` wrapper, so its auras sit at the
+ * default tops (2 / 4.8) below that wrapper's top — not the placed farm
+ * hand's negated ones. Relative to the bumpkin's box (the tile plus
+ * BUMPKIN_Y_NUDGE).
+ */
+const PLACED_BUMPKIN_AURA_TOPS = {
+  back: -24 / PIXEL_SCALE + 2 - BUMPKIN_Y_NUDGE,
+  front: -24 / PIXEL_SCALE + 4.8 - BUMPKIN_Y_NUDGE,
+};
+
 /** [HomeBumpkins.tsx] unplaced-slot capacity per island. */
 const BACKYARD_CAPACITY: Record<IslandType, number> = {
   basic: 2,
@@ -72,28 +84,30 @@ const BACKYARD_CAPACITY: Record<IslandType, number> = {
 };
 
 /**
- * How far a composed bumpkin's visible figure spills out of its 1x1 grid box,
- * in world px. Measured from the drawn frames: the figure (16-18px wide,
- * 15-19px tall) starts 4-8px inside the box top — hats reach the top — and
- * its feet end ~7px below the box. The click zone is the box plus this.
+ * The click box of an NPC, relative to its 1x1 grid box, in world px. It is
+ * the DOM's own clickable element [NPC.tsx NPCPlaceable]: 16 wide and 32
+ * tall (`width * 2`), or 16 tall when `isManuallyPlaced`. The whole box
+ * clicks, transparent corners included, exactly like the div.
  *
- * It was 16 above and 16 below (a 16x48 zone over a ~16x18 figure), which
- * swallowed clicks on whatever stood above and below a bumpkin.
+ * An unplaced bumpkin or farm hand in the home row renders a 16x32 box.
  *
  * Exported because landscaping hit-tests these NPCs itself
  * [LandscapingController.hitTest] — normal click zones are inert in edit mode
- * — and the two must describe the same figure. They didn't: landscaping
- * granted only the headroom, so a bumpkin could be grabbed by the head and
- * the air above it but not by the body it appears to stand on.
+ * — and the two must describe the same box.
  */
-export const NPC_FIGURE = { above: 0, below: 8 } as const;
+export const NPC_FIGURE = { above: 0, below: 16 } as const;
 
 /**
- * The same for a PLACED bumpkin or farm hand, drawn 0.62 x 16 px higher
- * [NPCSprite manuallyPlaced]: its hat rises ~6px above the box and its feet
- * end inside it. Landscaping hit-tests placed NPCs with this too.
+ * A PLACED farm hand [FarmHand.tsx], and any placed NPC in landscaping
+ * [MoveableComponent > NPCPlaceable isManuallyPlaced]: the 16x16 tile.
  */
-export const PLACED_NPC_FIGURE = { above: 6, below: 0 } as const;
+export const PLACED_NPC_FIGURE = { above: 0, below: 0 } as const;
+
+/**
+ * [PlacedBumpkin.tsx] the placed bumpkin renders PlayerNPC (no
+ * isManuallyPlaced, so a 16x32 box) inside a `top: -24px` wrapper.
+ */
+const PLACED_BUMPKIN_BOX = { above: 24 / PIXEL_SCALE, below: 16 } as const;
 
 /**
  * [HomeBumpkins.tsx] an unplaced bumpkin or farm hand standing in front of
@@ -117,6 +131,10 @@ type Entry = {
   zone: Phaser.GameObjects.Zone;
   /** Recreate when this changes (position/equipment/flip). */
   signature: string;
+  /** The grid tile's top, in world px. */
+  tileY: number;
+  /** The outfit the sprite was built for. */
+  partsKey: string;
 };
 
 export class PlayerRenderer extends EntityRenderer<Slice> {
@@ -164,8 +182,7 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
       this.heart = undefined;
       return;
     }
-    // The zone sits at the bumpkin's world position, NPC_FIGURE.above higher.
-    const tileY = entry.zone.y + PLACED_NPC_FIGURE.above - BUMPKIN_Y_NUDGE;
+    const tileY = entry.tileY;
     const y = tileY - 24 / PIXEL_SCALE - 8;
     this.heart ??= this.scene.add
       .image(0, 0, SUNNYSIDE.icons.heart)
@@ -359,9 +376,17 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
         this.scene.textures.exists(SUNNYSIDE.icons.click_icon);
       const signature = `${JSON.stringify(config.parts)}|${world.x},${world.y}|${config.flipped}|${!!config.helper}|${helperReady}|${JSON.stringify(config.landscapingSelect)}|${!!config.manuallyPlaced}|${!!config.visitClickable}`;
       const existing = this.entries.get(key);
+      // [NPC.tsx] the DOM keeps the old outfit's <img> until the new one has
+      // loaded; destroying it first left the NPC missing while the animation
+      // service composed the new sheet.
+      let outgoing: NPCSprite | undefined;
       if (existing) {
         if (existing.signature === signature) continue;
-        existing.sprite.destroy();
+        if (existing.partsKey !== JSON.stringify(config.parts)) {
+          outgoing = existing.sprite;
+        } else {
+          existing.sprite.destroy();
+        }
         existing.zone.destroy();
         existing.helperTween?.remove();
         existing.helper?.destroy();
@@ -374,14 +399,21 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
         flipX: config.flipped,
         depth: DEPTHS.ENTITY_BASE + world.y,
         manuallyPlaced: config.manuallyPlaced,
+        auraTops: key === "bumpkin" ? PLACED_BUMPKIN_AURA_TOPS : undefined,
       });
-      void sprite.create();
-      // 16-wide box around the drawn figure (see NPC_FIGURE).
-      const figure = config.manuallyPlaced ? PLACED_NPC_FIGURE : NPC_FIGURE;
+      void sprite.create().finally(() => outgoing?.destroy());
+      // The DOM's clickable box (see NPC_FIGURE), from the tile's top.
+      const tileY = key === "bumpkin" ? world.y - BUMPKIN_Y_NUDGE : world.y;
+      const figure =
+        key === "bumpkin"
+          ? PLACED_BUMPKIN_BOX
+          : config.manuallyPlaced
+            ? PLACED_NPC_FIGURE
+            : NPC_FIGURE;
       const zone = this.scene.add
         .zone(
           world.x,
-          world.y - figure.above,
+          tileY - figure.above,
           WORLD_TILE,
           figure.above + WORLD_TILE + figure.below,
         )
@@ -394,7 +426,13 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
       if (config.landscapingSelect) {
         zone.setData(HOME_ROW_SELECT_KEY, config.landscapingSelect);
       }
-      const entry: Entry = { sprite, zone, signature };
+      const entry: Entry = {
+        sprite,
+        zone,
+        signature,
+        tileY,
+        partsKey: JSON.stringify(config.parts),
+      };
       // [PlayerNPC.tsx showHelper] pulsating click icon (18px, right -8,
       // top 20 of the NPC box).
       if (config.helper) {
