@@ -71,6 +71,10 @@ export class GreenhouseOilRenderer extends EntityRenderer<Slice> {
         .setOrigin(0, 0)
         .setDepth(depth);
       nativeScale(this.barrels, BARRELS.width);
+    }
+    // [GreenhouseOil.tsx] the clickable div doesn't wait on the image: the
+    // machine opens even if the barrels art failed to load.
+    if (!this.zone) {
       this.zone = this.scene.add
         .zone(BARRELS.x, BARRELS.y - 8, BARRELS.width, BARRELS.height + 8)
         .setOrigin(0, 0)

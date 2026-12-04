@@ -235,6 +235,15 @@ export type PotTimerRequest = {
 } | null;
 
 /**
+ * [GreenhousePot.tsx showOilWarning] an empty pot can't take the chosen seed
+ * for lack of oil: React shows the danger label beside the pot for 2s.
+ */
+export type PotOilWarning = {
+  anchorId: string;
+  oilRequired: number;
+} | null;
+
+/**
  * A clicked SFT's detail popover [SFTDetailPopover.tsx / Bud.tsx]: Phaser
  * detects the click and registers the shared anchor; React renders the
  * name/buffs/trade panel beside it.
@@ -315,6 +324,7 @@ export interface GameBridge {
   hover: ValueStore<HoveredEntity>;
   quickSelect: ValueStore<QuickSelectRequest>;
   potTimer: ValueStore<PotTimerRequest>;
+  potOilWarning: ValueStore<PotOilWarning>;
   sftPopover: ValueStore<SftPopoverRequest>;
   overlapMenu: ValueStore<OverlapMenuRequest>;
   /**
@@ -480,6 +490,7 @@ export function createGameBridge({
     hover: createValueStore<HoveredEntity>(null),
     quickSelect: createValueStore<QuickSelectRequest>(null),
     potTimer: createValueStore<PotTimerRequest>(null),
+    potOilWarning: createValueStore<PotOilWarning>(null),
     modalOpen: createValueStore<boolean>(false),
     animalHouseModal: createValueStore<AnimalHouseModal>(null),
     caveUi: createValueStore<CaveUiState>({ modal: null }),
@@ -541,4 +552,19 @@ export function createGameBridge({
   };
 
   return { bridge, setUiPrefs, setOpenModal, setSelectItem, setNavigate };
+}
+
+/** [GreenhousePot.tsx plantSeed] the oil warning, shown for 2s. */
+export function flashPotOilWarning(
+  bridge: Pick<GameBridge, "potOilWarning">,
+  anchorId: string,
+  oilRequired: number,
+) {
+  const request: PotOilWarning = { anchorId, oilRequired };
+  bridge.potOilWarning.set(request);
+  setTimeout(() => {
+    if (bridge.potOilWarning.get() === request) {
+      bridge.potOilWarning.set(null);
+    }
+  }, 2000);
 }

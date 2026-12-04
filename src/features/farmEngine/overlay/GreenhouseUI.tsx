@@ -1,5 +1,8 @@
 import React, { useContext, useEffect, useState } from "react";
 import { useSelector } from "@xstate/react";
+import { Transition } from "@headlessui/react";
+import barrelIcon from "assets/resources/oil_barrel.webp";
+import { Label } from "components/ui/Label";
 
 import { QuickSelect } from "features/greenhouse/QuickSelect";
 import { PIXEL_SCALE } from "features/game/lib/constants";
@@ -15,12 +18,15 @@ import {
 } from "features/game/types/images";
 import { TimerPopover } from "features/island/common/TimerPopover";
 import { useNow } from "lib/utils/hooks/useNow";
-import type {
-  GameBridge,
-  PotTimerRequest,
-  QuickSelectRequest,
+import {
+  flashPotOilWarning,
+  type GameBridge,
+  type PotOilWarning,
+  type PotTimerRequest,
+  type QuickSelectRequest,
 } from "../bridge/GameBridge";
 import { useWorldAnchor } from "../bridge/useWorldAnchor";
+import { useLastShown } from "./useLastShown";
 import { playSound } from "../core/sounds";
 
 /**
@@ -39,6 +45,8 @@ const GreenhouseQuickSelect: React.FC<{
   if (!rect?.visible) return null;
 
   const boxCss = 28 * PIXEL_SCALE; // the pot box the DOM anchors against
+  // The pot box's height at that scale: the pot image drawn 28 wide.
+  const heightCss = (rect.height * boxCss) / rect.width;
 
   return (
     <div
@@ -55,7 +63,7 @@ const GreenhouseQuickSelect: React.FC<{
       {/* [GreenhousePot.tsx] discs float above the pot: top-[-200%] left-1/2 */}
       <div
         className="flex absolute z-40 shadow-md"
-        style={{ top: `${-boxCss * 2}px`, left: `${boxCss / 2}px` }}
+        style={{ top: `${-heightCss * 2}px`, left: `${boxCss / 2}px` }}
       >
         <QuickSelect
           options={[
@@ -65,15 +73,16 @@ const GreenhouseQuickSelect: React.FC<{
           ]}
           onClose={() => bridge.quickSelect.set(null)}
           onSelected={(seed) => {
-            // [GreenhousePot.tsx plantSeed] the oil guard also applies here;
-            // an insufficient-oil pick closes the picker, and the next pot
-            // click surfaces the oil warning.
+            // [GreenhousePot.tsx plantSeed] the oil guard also applies here:
+            // an insufficient-oil pick shows the oil warning.
             const game = bridge.select((state) => state.context.state);
             const { usage } = getOilUsage({
               seed: seed as GreenHouseCropSeedName,
               game,
             });
-            if (usage <= game.greenhouse.oil) {
+            if (usage > game.greenhouse.oil) {
+              flashPotOilWarning(bridge, anchorId, usage);
+            } else {
               bridge.dispatch("greenhouse.planted", {
                 id: Number(potId),
                 seed: seed as GreenHouseCropSeedName,
@@ -89,6 +98,42 @@ const GreenhouseQuickSelect: React.FC<{
     </div>
   );
 };
+
+/**
+ * [GreenhousePot.tsx Oil Warning] the danger label with the barrel icon,
+ * -top-4 left-[80%] of the pot box.
+ */
+const GreenhouseOilWarning: React.FC<{ warning: NonNullable<PotOilWarning> }> =
+  ({ warning }) => {
+    const { t } = useAppTranslation();
+    const rect = useWorldAnchor(warning.anchorId);
+    if (!rect?.visible) return null;
+
+    const boxCss = 28 * PIXEL_SCALE;
+
+    return (
+      <div
+        className="absolute pointer-events-none"
+        style={{
+          left: `${rect.left}px`,
+          top: `${rect.top}px`,
+          width: 0,
+          height: 0,
+          transform: `scale(${rect.width / boxCss})`,
+          transformOrigin: "0 0",
+        }}
+      >
+        <div
+          className="flex -top-4 absolute z-40 shadow-md w-auto"
+          style={{ left: `${boxCss * 0.8}px` }}
+        >
+          <Label type="danger" icon={barrelIcon} className="whitespace-nowrap">
+            {`${warning.oilRequired} ${t("greenhouse.oilRequired")}`}
+          </Label>
+        </div>
+      </div>
+    );
+  };
 
 const _state = (state: MachineState) => state.context.state;
 
@@ -145,16 +190,51 @@ export const GreenhouseUI: React.FC<{ bridge: GameBridge }> = ({ bridge }) => {
     bridge.potTimer.get(),
   );
   useEffect(() => bridge.potTimer.subscribe(setPotTimer), [bridge]);
+  const [oilWarning, setOilWarning] = useState<PotOilWarning>(
+    bridge.potOilWarning.get(),
+  );
+  useEffect(() => bridge.potOilWarning.subscribe(setOilWarning), [bridge]);
+
+  // Kept through the fade-out.
+  const shownRequest = useLastShown(request);
+  const shownOilWarning = useLastShown(oilWarning);
 
   return (
     <>
-      {request && (
-        <GreenhouseQuickSelect
-          bridge={bridge}
-          anchorId={request.anchorId}
-          potId={request.patchId}
-        />
-      )}
+      {/* [GreenhousePot.tsx Quick Select] fades in and out over 300ms. */}
+      <Transition
+        appear={true}
+        show={!!request}
+        enter="transition-opacity duration-300"
+        enterFrom="opacity-0"
+        enterTo="opacity-100"
+        leave="transition-opacity duration-300"
+        leaveFrom="opacity-100"
+        leaveTo="opacity-0"
+        as="div"
+      >
+        {shownRequest && (
+          <GreenhouseQuickSelect
+            bridge={bridge}
+            anchorId={shownRequest.anchorId}
+            potId={shownRequest.patchId}
+          />
+        )}
+      </Transition>
+      {/* [GreenhousePot.tsx Oil Warning] 200ms in, 100ms out. */}
+      <Transition
+        appear={true}
+        show={!!oilWarning}
+        enter="transition-opacity transition-transform duration-200"
+        enterFrom="opacity-0"
+        enterTo="opacity-100"
+        leave="transition-opacity duration-100"
+        leaveFrom="opacity-100"
+        leaveTo="opacity-0"
+        as="div"
+      >
+        {shownOilWarning && <GreenhouseOilWarning warning={shownOilWarning} />}
+      </Transition>
       {potTimer && (
         <GreenhousePotTimer
           anchorId={potTimer.anchorId}

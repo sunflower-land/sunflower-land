@@ -21,9 +21,8 @@ import { GREENHOUSE_COMPOST } from "features/game/types/composters";
 import type { GreenhouseCompostName } from "features/game/types/composters";
 import { SUNNYSIDE as SUNNY } from "assets/sunnyside";
 import powerup from "assets/icons/level_up.png";
-import { translate } from "lib/i18n/translate";
 import Decimal from "decimal.js-light";
-import { LabelChip, type LabelChipType } from "../../components/LabelSprite";
+import { flashPotOilWarning } from "../../bridge/GameBridge";
 import { queueImage, runLoader } from "../../core/assets";
 import { makeClickable } from "../../core/clickable";
 import { readNodeTimer } from "../../core/clock";
@@ -75,6 +74,8 @@ type PotObjects = {
   fertiliserName?: string;
   /** The "nothing planted" ! over an empty pot [GreenhousePot.tsx]. */
   alert?: Phaser.GameObjects.Image;
+  /** Height of the pot's DOM box last published as its anchor. */
+  anchorHeight?: number;
 };
 
 export class GreenhousePotRenderer extends EntityRenderer<Slice> {
@@ -106,7 +107,6 @@ export class GreenhousePotRenderer extends EntityRenderer<Slice> {
     queueImage(this.scene, powerup);
     queueImage(this.scene, SUNNY.icons.stopwatch);
     queueImage(this.scene, SUNNYSIDE.icons.expression_alerted);
-    LabelChip.queueAssets(this.scene);
     for (const pot of Object.values(slice.pots)) {
       const name = pot?.plant?.name;
       if (!name) continue;
@@ -140,14 +140,6 @@ export class GreenhousePotRenderer extends EntityRenderer<Slice> {
       makeClickable(this.scene, zone, () => this.onPotClick(id), {
         glow: () => this.pots.get(id)?.art,
       });
-      // Anchor for the React quick-select disc row [GreenhousePot.tsx].
-      const { x: ax, bottom: abottom } = this.potOrigin(id);
-      this.bridge.anchors.setAnchor(`greenhouse-pot-${id}`, {
-        x: ax,
-        y: abottom - POT_WIDTH,
-        width: POT_WIDTH,
-        height: POT_WIDTH,
-      });
       objects = { art, zone };
       this.pots.set(id, objects);
     }
@@ -163,6 +155,7 @@ export class GreenhousePotRenderer extends EntityRenderer<Slice> {
       objects.art.setTexture(GREENHOUSE_EMPTY_POT);
       objects.art.setScale(1);
       objects.art.setX(x + (POT_WIDTH - objects.art.width) / 2);
+      this.syncBox(id, objects, x, bottom);
       this.clearExtras(objects);
       this.syncEmptyAlert(objects, x, bottom, depth);
       return;
@@ -207,6 +200,7 @@ export class GreenhousePotRenderer extends EntityRenderer<Slice> {
       objects.art.setScale(1);
       objects.art.setX(x + (POT_WIDTH - objects.art.width) / 2);
     }
+    this.syncBox(id, objects, x, bottom);
 
     const now = Date.now();
     const secondsLeft = Math.max(Math.ceil((readyAt - now) / 1000), 0);
@@ -225,6 +219,25 @@ export class GreenhousePotRenderer extends EntityRenderer<Slice> {
       objects.bar?.destroy();
       objects.bar = undefined;
     }
+  }
+
+  /**
+   * [GreenhousePot.tsx] the pot's box is its image drawn 28 wide: that is
+   * what takes the click, and what the quick-select discs (top -200%), the
+   * oil warning and the timer popover are placed against.
+   */
+  private syncBox(id: number, objects: PotObjects, x: number, bottom: number) {
+    const { width, height: native } = objects.art.frame;
+    const height = Math.round((POT_WIDTH * native) / width);
+    if (objects.anchorHeight === height) return;
+    objects.anchorHeight = height;
+    objects.zone.setSize(POT_WIDTH, height);
+    this.bridge.anchors.setAnchor(`greenhouse-pot-${id}`, {
+      x,
+      y: bottom - height,
+      width: POT_WIDTH,
+      height,
+    });
   }
 
   /**
@@ -277,11 +290,7 @@ export class GreenhousePotRenderer extends EntityRenderer<Slice> {
 
       const { usage: oilRequired } = getOilUsage({ seed, game });
       if (oilRequired > game.greenhouse.oil) {
-        this.showPotLabel(
-          id,
-          `${oilRequired} ${translate("greenhouse.oilRequired")}`,
-          "danger",
-        );
+        flashPotOilWarning(this.bridge, `greenhouse-pot-${id}`, oilRequired);
         return;
       }
 
@@ -353,20 +362,6 @@ export class GreenhousePotRenderer extends EntityRenderer<Slice> {
     const potHeight = (POT_WIDTH * objects.art.height) / objects.art.width;
     objects.alert.setPosition(x + POT_WIDTH / 2 - 2, bottom - potHeight - 10);
     objects.alert.setDepth(depth + 2);
-  }
-
-  /** Transient chip over a pot (oil warning / time remaining), 2s. */
-  private showPotLabel(id: number, text: string, type: LabelChipType) {
-    const { x, bottom } = this.potOrigin(id);
-    const chip = new LabelChip(this.scene, {
-      x,
-      y: bottom - POT_WIDTH - 8,
-      text,
-      type,
-      depth: DEPTHS.ENTITY_BASE + bottom + 20,
-    });
-    chip.container.x += (POT_WIDTH - chip.width) / 2;
-    this.scene.time.delayedCall(2000, () => chip.destroy());
   }
 
   /** Bars tick once a second like every other timed renderer. */
