@@ -39,7 +39,7 @@ type Host = {
  * Why the engine may be paused. Each holder adds and removes only its own
  * reason, so one resuming never un-pauses the game under another.
  */
-export type PauseReason = "hidden";
+export type PauseReason = "hidden" | "route";
 
 let host: Host | undefined;
 let sceneSerial = 0;
@@ -233,9 +233,21 @@ export function acquireEngine(parent: HTMLElement): {
   }
   // The window may have been resized while nothing was mounted.
   host.onResize();
-  // A previous mount may have left the world deaf (modal or nested route).
+  // A previous mount may have left the world deaf (modal or nested route),
+  // or paused under a nested route.
   game.input.enabled = true;
+  setPaused(game, host.pauseReasons, "route", false);
   return { game, warm: host.scenesStarted > 0 };
+}
+
+/** Pause or resume the engine for `reason`, independent of other reasons. */
+export function setEnginePaused(
+  game: Phaser.Game,
+  reason: PauseReason,
+  paused: boolean,
+) {
+  if (host?.game !== game) return;
+  setPaused(game, host.pauseReasons, reason, paused);
 }
 
 /** Give the engine back. It is destroyed if nothing re-acquires it soon. */

@@ -23,6 +23,7 @@ import {
   devHooksEnabled,
   nextSceneKey,
   releaseEngine,
+  setEnginePaused,
   startScene,
   stopScene,
 } from "./core/engineHost";
@@ -173,7 +174,8 @@ const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
   useEffect(() => {
     setNavigate((path) => {
       const scene = sceneRef.current;
-      if (scene) scene.leave(() => navigate(path));
+      // Under a nested route the engine is paused: a fade would never end.
+      if (scene && !deafGates.current.route) scene.leave(() => navigate(path));
       else navigate(path);
     });
   }, [navigate, setNavigate]);
@@ -242,6 +244,21 @@ const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
   useEffect(() => {
     deafGates.current.route = hasNestedRoute;
     applyInputGate();
+    // The route is opaque and full-bleed, so the engine has nothing to show:
+    // pause it until the route goes. Only once the surface has revealed — a
+    // deep link boots the farm underneath, and the reveal needs frames.
+    // Growth stages and bars read the wall clock and catch up on resume.
+    const game = gameRef.current;
+    const scene = sceneRef.current;
+    if (!game || !scene || !hasNestedRoute) return;
+    let covered = true;
+    void scene.revealed.then(() => {
+      if (covered) setEnginePaused(game, "route", true);
+    });
+    return () => {
+      covered = false;
+      setEnginePaused(game, "route", false);
+    };
     // applyInputGate reads refs only; the gate value is the dependency.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hasNestedRoute]);
