@@ -315,8 +315,7 @@ const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
           (greenhouse, animal houses) pass location="home" and isFarming=false,
           exactly as their DOM screens do. Like the DOM farm, the HUD stays
           mounted under a nested route (marketplace, dashboards), so its state
-          survives the visit; the route's wrapper below is rendered after it
-          and covers it. */}
+          survives the visit; the route's body portal below covers it. */}
       {isLandscaping ? (
         <LandscapingHud location={hudLocation} />
       ) : isVisiting ? (
@@ -328,23 +327,29 @@ const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
           farm, in the same wrapper the DOM farm gives them [Land.tsx]: a
           full-bleed, opaque-by-its-own-background surface that swallows
           pointer events so they never reach the canvas underneath. */}
-      {hasNestedRoute && (
-        <div
-          data-html2canvas-ignore="true"
-          aria-label="Hud"
-          className="fixed inset-safe-area z-10"
-        >
+      {hasNestedRoute &&
+        // Its own body portal, like the DOM farm's [Land.tsx]: the HUD's
+        // z-10 portal sits at body level too, and this one, mounted after
+        // it, paints above it. Inside the farm's fixed root it would sit
+        // under the HUD whatever its z-index.
+        createPortal(
           <div
-            onMouseDown={(e) => e.stopPropagation()}
-            onMouseUp={(e) => e.stopPropagation()}
-            onTouchStart={(e) => e.stopPropagation()}
-            onTouchEnd={(e) => e.stopPropagation()}
-            className="pointer-events-auto w-full h-full"
+            data-html2canvas-ignore="true"
+            aria-label="Hud"
+            className="fixed inset-safe-area z-10"
           >
-            {outlet}
-          </div>
-        </div>
-      )}
+            <div
+              onMouseDown={(e) => e.stopPropagation()}
+              onMouseUp={(e) => e.stopPropagation()}
+              onTouchStart={(e) => e.stopPropagation()}
+              onTouchEnd={(e) => e.stopPropagation()}
+              className="pointer-events-auto w-full h-full"
+            >
+              {outlet}
+            </div>
+          </div>,
+          document.body,
+        )}
       {/* Boot cover — above the HUD until the engine's first loads settle */}
       <FarmLoading scene={mounted.scene} warm={mounted.warm} />
     </div>,
