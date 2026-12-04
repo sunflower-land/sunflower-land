@@ -24,9 +24,20 @@ import type Phaser from "phaser";
  *     say in world space).
  *
  * The test reads plain fields only (`width`, `_scaleX`, `originX`, ...),
- * never Phaser's getters such as `displayWidth`: on ~1,350 objects of mixed
- * classes those getter calls cost more script time than the cull saved on
- * desktop, where most of the farm is in view.
+ * never Phaser's getters such as `displayWidth`, which cost more script time
+ * than the cull saved on desktop, where most of the farm is in view.
+ *
+ * Even plain reads allocate here: the farm's Images alone come in a dozen
+ * hidden classes, so V8 reads their fields through a megamorphic cache that
+ * boxes every fractional number it returns. Testing all ~1,350 objects every
+ * frame made ~85 KB of garbage a frame. So while the camera is still, each
+ * frame re-tests only a quarter of the list (RETEST_FRAMES) and reuses the
+ * others' last answer. When the camera moves (pan, zoom, glide), everything
+ * is re-tested that frame, because every answer may have changed.
+ *
+ * An object that moves by itself is re-tested within RETEST_FRAMES frames,
+ * and CULL_MARGIN_PX lets it travel 4 px a frame before a stale "culled"
+ * could show. A new object is drawn until its first test.
  *
  * Input is unaffected: Phaser's hit test checks `willRender`, not this list.
  * It does use the list to order overlapping hits (`sortGameObjects`), but an
@@ -39,6 +50,9 @@ import type Phaser from "phaser";
  * few), and a pixel of rounding at fractional zoom.
  */
 export const CULL_MARGIN_PX = 16;
+
+/** While the camera is still, each object is re-tested once per this many frames. */
+export const RETEST_FRAMES = 4;
 
 const CULLABLE = new Set(["Image", "Sprite", "Zone", "Text", "Rectangle"]);
 
@@ -105,18 +119,11 @@ export function isWorldRectInView(
   );
 }
 
-export type CullStats = {
-  /** Top-level objects left out of the last frame for being off screen. */
-  culled: number;
-};
-
 /**
- * Install the cull on a scene's camera manager. Returns live stats (read by
- * the dev perf panel and the rig). The override lives on the scene's own
- * CameraManager instance, so it goes when the scene does.
+ * Install the cull on a scene's camera manager. The override lives on the
+ * scene's own CameraManager instance, so it goes when the scene does.
  */
-export function installCameraCulling(scene: Phaser.Scene): CullStats {
-  const stats: CullStats = { culled: 0 };
+export function installCameraCulling(scene: Phaser.Scene) {
   const out: Phaser.GameObjects.GameObject[] = [];
   const cameras = scene.cameras as Phaser.Cameras.Scene2D.CameraManager & {
     getVisibleChildren: (
@@ -125,36 +132,59 @@ export function installCameraCulling(scene: Phaser.Scene): CullStats {
     ) => Phaser.GameObjects.GameObject[];
   };
 
+  // Objects last found off screen. Keyed by object, so a re-sort or an
+  // addition to the display list can't misapply an answer.
+  const offScreen = new WeakSet<Phaser.GameObjects.GameObject>();
+  let lastCamera: Phaser.Cameras.Scene2D.Camera | undefined;
+  let lastX = NaN;
+  let lastY = NaN;
+  let lastW = NaN;
+  let lastH = NaN;
+  let frame = 0;
+
   cameras.getVisibleChildren = (children, camera) => {
     // worldView was refreshed by camera.preRender just before this call.
     const view = camera.worldView;
+    const moved =
+      camera !== lastCamera ||
+      view.x !== lastX ||
+      view.y !== lastY ||
+      view.width !== lastW ||
+      view.height !== lastH;
+    if (moved) {
+      lastCamera = camera;
+      lastX = view.x;
+      lastY = view.y;
+      lastW = view.width;
+      lastH = view.height;
+    }
+    frame = (frame + 1) % RETEST_FRAMES;
     const left = view.x - CULL_MARGIN_PX;
     const top = view.y - CULL_MARGIN_PX;
     const right = view.right + CULL_MARGIN_PX;
     const bottom = view.bottom + CULL_MARGIN_PX;
     let n = 0;
-    let culled = 0;
     for (let i = 0; i < children.length; i++) {
       const child = children[i];
       if (!child.willRender(camera)) continue;
-      const candidate = child as Cullable;
-      if (
-        candidate.scrollFactorX === 1 &&
-        candidate.scrollFactorY === 1 &&
-        CULLABLE.has(child.type) &&
-        !overlaps(candidate, left, top, right, bottom)
-      ) {
-        culled++;
-        continue;
+      let hidden: boolean;
+      if (moved || i % RETEST_FRAMES === frame) {
+        const candidate = child as Cullable;
+        hidden =
+          candidate.scrollFactorX === 1 &&
+          candidate.scrollFactorY === 1 &&
+          CULLABLE.has(child.type) &&
+          !overlaps(candidate, left, top, right, bottom);
+        if (hidden) offScreen.add(child);
+        else offScreen.delete(child);
+      } else {
+        hidden = offScreen.has(child);
       }
-      out[n++] = child;
+      if (!hidden) out[n++] = child;
     }
     out.length = n;
-    stats.culled = culled;
-    // Phaser copies this into camera.renderList as it draws; the array is
-    // not kept past the frame, so reusing it is safe.
+    // Phaser draws from this array and keeps its own renderList; nothing
+    // holds on to it past the frame, so reusing it is safe.
     return out;
   };
-
-  return stats;
 }
