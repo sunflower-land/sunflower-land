@@ -189,7 +189,10 @@ export class CloudsLayer extends EntityRenderer<Slice> {
         )
         .setOrigin(0, 0)
         .setDepth(DEPTHS.DYNAMIC_CLOUDS);
-      sprite.setScale((width * xScale) / PIXEL_SCALE / sprite.width);
+      // [DynamicClouds.tsx] only cloud3's width is rounded to whole CSS px.
+      const cssWidth =
+        cloudNumber === 3 ? Math.round(width * xScale) : width * xScale;
+      sprite.setScale(cssWidth / PIXEL_SCALE / sprite.width);
       sprite.setData("restY", sprite.y);
       return sprite;
     });
