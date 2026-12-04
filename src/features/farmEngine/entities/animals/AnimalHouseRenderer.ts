@@ -57,8 +57,7 @@ import { gridToWorld, WORLD_TILE } from "../../core/coordinates";
 import { DEPTHS } from "../../core/depths";
 import { EntityRenderer } from "../EntityRenderer";
 import { RequestBubbleSprite } from "../../components/RequestBubbleSprite";
-import { playYieldFloat } from "../../components/YieldFloat";
-import { outlinedText } from "../../components/outlinedText";
+import { playYieldFloat, yieldText } from "../../components/YieldFloat";
 import { pixelText } from "../../components/pixelText";
 import type { AnimalDealState } from "../../bridge/GameBridge";
 import {
@@ -877,14 +876,12 @@ export class AnimalHouseRenderer extends EntityRenderer<Slice> {
     objects.barFill2?.setVisible(fillWidth > 0);
 
     // [LevelProgress.tsx] the number overlaps the bar's left cap (right: 85%,
-    // centre at top 11px), in the HD display face the yield floats use.
+    // centre at top 11px) in `yield-text` (Teeny 12px, outlined), green.
     if (!objects.levelText) {
-      objects.levelText = outlinedText(this.scene, 0, 0, "", {
-        // Sized to the DOM render: 12px Teeny digits stand ~12 CSS px tall,
-        // which Grandstander-900 reaches at ~17px.
-        fontPx: 17,
-        fill: "#71e358",
-      }).setOrigin(1, 0.55);
+      objects.levelText = yieldText(this.scene, 0, "", "#71e358").setOrigin(
+        1,
+        0.5,
+      );
       objects.container.add(objects.levelText);
     }
     objects.levelText.setText(`${displayLevel}`);

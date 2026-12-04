@@ -250,9 +250,11 @@ export class ProgressBarSprite {
     const label = this.scene.add
       .text(0, 0, "", style)
       .setScale(grid ? 1 : 1 / PIXEL_SCALE);
-    // [ProgressBar.tsx] text-shadow: 1px 1px black (CSS px).
+    // [ProgressBar.tsx] text-shadow: 1px 1px black (CSS px). Canvas shadow
+    // offsets ignore the resolution scale, so 1 CSS px is `resolution` px.
     if (font.dropShadow && variant !== "light") {
-      label.setShadow(1, 1, "#000000", 0);
+      const offset = DPR * PIXEL_SCALE;
+      label.setShadow(offset, offset, "#000000", 0);
     }
     if (grid) label.setOrigin(0, 0);
     else label.setOrigin(0.5, this.style.text === "above" ? 1 : 0.5);

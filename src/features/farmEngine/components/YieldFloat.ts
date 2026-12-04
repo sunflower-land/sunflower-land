@@ -21,14 +21,15 @@ const loadYieldFont = () => {
  * a 2px black outline (the 8-way text-shadow), counter-scaled by
  * PIXEL_SCALE so it reads the same size as the DOM text.
  */
-function yieldText(
+export function yieldText(
   scene: Phaser.Scene,
   x: number,
   text: string,
   color: string,
+  y = 0,
 ): Phaser.GameObjects.Text {
   const label = scene.add
-    .text(x, 0, text, {
+    .text(x, y, text, {
       fontFamily: `"${YIELD_FONT}", monospace`,
       fontSize: "12px",
       color,

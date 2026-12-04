@@ -213,12 +213,13 @@ const LOCAL_FONTS: BarFont[] = Object.entries(LOCAL_FONT_FILES)
 // pixel: PIXEL_SCALE 2.625 CSS px per source px.
 export const BAR_FONTS: BarFont[] = [
   {
-    // [ProgressBar.tsx] the React farm's timer: `font-pixel` ("Secondary") at
-    // the inherited 16px em with `text-shadow: 1px 1px black`.
+    // [ProgressBar.tsx] the React farm's timer: `font-pixel` ("Secondary")
+    // with `text-shadow: 1px 1px black`. Its computed size on the farm is
+    // 22px (inherited), measured in the React farm at zoom 1.
     id: "react",
     name: "React (/play pixel)",
     family: "Secondary",
-    basePx: 16,
+    basePx: 22,
     stroke: 0,
     yNudge: 0,
     dropShadow: true,
