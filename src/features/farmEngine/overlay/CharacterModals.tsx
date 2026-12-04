@@ -27,13 +27,35 @@ import type { FarmModalRequest } from "../bridge/GameBridge";
  */
 
 const _state = (state: MachineState) => state.context.state;
+const _pets = (state: MachineState) => state.context.state.pets;
+const _bumpkinEquipped = (state: MachineState) =>
+  state.context.state.bumpkin.equipped;
+
+/** [PlayerNPC.tsx] own-bumpkin modal; whole state only while it is open. */
+const BumpkinPlayerHost: React.FC<{ onClose: () => void }> = ({ onClose }) => {
+  const { gameService } = useContext(Context);
+  const state = useSelector(gameService, _state);
+  return (
+    <Modal show onHide={onClose} size="lg">
+      <BumpkinModal
+        initialTab="feed"
+        forceTab
+        onClose={onClose}
+        bumpkin={state.bumpkin as Bumpkin}
+        inventory={state.inventory}
+        readonly={false}
+        gameState={state}
+      />
+    </Modal>
+  );
+};
 
 export const CharacterModals: React.FC<{
   open: FarmModalRequest | undefined;
   onClose: () => void;
 }> = ({ open, onClose }) => {
   const { gameService } = useContext(Context);
-  const state = useSelector(gameService, _state);
+  const bumpkinEquipped = useSelector(gameService, _bumpkinEquipped);
 
   const data = (open?.data ?? {}) as Record<string, unknown>;
 
@@ -41,17 +63,7 @@ export const CharacterModals: React.FC<{
     <>
       {/* [PlayerNPC.tsx] own-bumpkin modal */}
       {open?.name === "bumpkinPlayer" && (
-        <Modal show onHide={onClose} size="lg">
-          <BumpkinModal
-            initialTab="feed"
-            forceTab
-            onClose={onClose}
-            bumpkin={state.bumpkin as Bumpkin}
-            inventory={state.inventory}
-            readonly={false}
-            gameState={state}
-          />
-        </Modal>
+        <BumpkinPlayerHost onClose={onClose} />
       )}
 
       {/* [FarmHand.tsx] equip modal */}
@@ -77,7 +89,7 @@ export const CharacterModals: React.FC<{
           X close: FarmHelped's own button sends farm.helped. */}
       {open?.name === "farmHelped" && (
         <Modal show>
-          <CloseButtonPanel bumpkinParts={state.bumpkin?.equipped}>
+          <CloseButtonPanel bumpkinParts={bumpkinEquipped}>
             <FarmHelped onClose={onClose} />
           </CloseButtonPanel>
         </Modal>
@@ -91,9 +103,11 @@ const FarmHandEquipHost: React.FC<{ id: string; onClose: () => void }> = ({
   onClose,
 }) => {
   const { gameService } = useContext(Context);
-  const state = useSelector(gameService, _state);
+  const farmHand = useSelector(
+    gameService,
+    (state: MachineState) => state.context.state.farmHands.bumpkins?.[id],
+  );
   const { t } = useAppTranslation();
-  const farmHand = state.farmHands.bumpkins?.[id];
   if (!farmHand) return null;
 
   return (
@@ -135,11 +149,11 @@ const PetModalHost: React.FC<{
   onClose: () => void;
 }> = ({ nftId, commonName, onClose }) => {
   const { gameService } = useContext(Context);
-  const state = useSelector(gameService, _state);
+  const pets = useSelector(gameService, _pets);
   const now = useNow();
 
   if (nftId !== undefined) {
-    const pet = state.pets?.nfts?.[nftId];
+    const pet = pets?.nfts?.[nftId];
     if (!pet?.traits) return null;
     return (
       <PetModal
@@ -148,7 +162,7 @@ const PetModalHost: React.FC<{
         data={pet}
         isNeglected={isPetNeglected(pet, now)}
         isTypeFed={isPetOfTypeFed({
-          nftPets: state.pets?.nfts ?? {},
+          nftPets: pets?.nfts ?? {},
           petType: pet.traits.type,
           id: nftId,
           now,
@@ -159,7 +173,7 @@ const PetModalHost: React.FC<{
   }
 
   if (commonName) {
-    const pet = state.pets?.common?.[commonName];
+    const pet = pets?.common?.[commonName];
     if (!pet) return null;
     return (
       <PetModal
@@ -180,10 +194,9 @@ const AirdropModalHost: React.FC<{ id: string; onClose: () => void }> = ({
 }) => {
   const { gameService } = useContext(Context);
   const { openModal } = useContext(ModalContext);
-  const state = useSelector(gameService, _state);
-  const airdrop = state.airdrops?.find((candidate) => candidate.id === id) as
-    | IAirdrop
-    | undefined;
+  const airdrop = useSelector(gameService, (state: MachineState) =>
+    state.context.state.airdrops?.find((candidate) => candidate.id === id),
+  ) as IAirdrop | undefined;
   if (!airdrop) return null;
 
   // [Airdrop.tsx onClaimed] the expansion-seven airdrop leads into the

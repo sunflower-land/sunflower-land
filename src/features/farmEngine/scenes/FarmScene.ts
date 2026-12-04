@@ -6,7 +6,11 @@ import { FarmCameraController } from "../core/camera";
 import { YieldEventFloats } from "../components/YieldEventFloats";
 import { FarmClock } from "../core/clock";
 import type { EntityRenderer } from "../entities/EntityRenderer";
-import { RENDERERS, type RendererFactory } from "../entities/registry";
+import {
+  ISLAND_ELEMENT_RENDERERS,
+  RENDERERS,
+  type RendererFactory,
+} from "../entities/registry";
 import type { FarmSurface } from "../core/surface";
 import { LandscapingController } from "../landscaping/LandscapingController";
 import { DebugGrid } from "../dev/DebugGrid";
@@ -90,6 +94,8 @@ export class FarmScene extends Phaser.Scene {
   readonly clock = new FarmClock(500);
 
   private renderers: EntityRenderer<unknown>[] = [];
+  /** Island renderers torn down while the game is PAUSEd, by slot. */
+  private pausedSlots = new Map<number, RendererFactory>();
   private subscriptions: Unsubscribe[] = [];
   private debugGrid: DebugGrid | undefined;
   private stressBumpkins: StressBumpkins | undefined;
@@ -199,10 +205,31 @@ export class FarmScene extends Phaser.Scene {
       }),
     );
 
-    this.renderers = Object.values(this.rendererSet).map((factory) =>
-      factory(this, this.bridge),
-    );
+    const entries = Object.entries(this.rendererSet);
+    this.renderers = entries.map(([, factory]) => factory(this, this.bridge));
     this.renderers.forEach((renderer) => renderer.mount());
+
+    // [Land.tsx] `{!paused && islandElements}`: PAUSE (the island upgrade)
+    // unmounts the island's entities and PLAY mounts them afresh on the
+    // upgraded farm, so nothing from the old layout lingers.
+    if (this.rendererSet === RENDERERS) {
+      const _paused = (state: MachineState) => !!state.context.paused;
+      const onPaused = (paused: boolean) => {
+        entries.forEach(([key, factory], slot) => {
+          if (!ISLAND_ELEMENT_RENDERERS.has(key)) return;
+          if (paused && !this.pausedSlots.has(slot)) {
+            this.renderers[slot].destroy();
+            this.pausedSlots.set(slot, factory);
+          } else if (!paused && this.pausedSlots.has(slot)) {
+            this.pausedSlots.delete(slot);
+            this.renderers[slot] = factory(this, this.bridge);
+            this.renderers[slot].mount();
+          }
+        });
+      };
+      if (this.bridge.select(_paused)) onPaused(true);
+      this.subscriptions.push(this.bridge.subscribe(_paused, onPaused));
+    }
 
     this.landscaping = new LandscapingController(this, this.bridge);
     this.landscaping.mount();
@@ -387,10 +414,11 @@ export class FarmScene extends Phaser.Scene {
 
   update(time: number, delta: number) {
     this.clock.tick(delta);
-    for (const renderer of this.renderers) {
+    this.renderers.forEach((renderer, slot) => {
+      if (this.pausedSlots.has(slot)) return;
       renderer.flushDeferred(time);
       renderer.update(time, delta);
-    }
+    });
   }
 
   /**
@@ -411,8 +439,11 @@ export class FarmScene extends Phaser.Scene {
     if (!this.created) return;
     this.landscaping?.destroy();
     this.landscaping = undefined;
-    this.renderers.forEach((renderer) => renderer.destroy());
+    this.renderers.forEach((renderer, slot) => {
+      if (!this.pausedSlots.has(slot)) renderer.destroy();
+    });
     this.renderers = [];
+    this.pausedSlots.clear();
     this.subscriptions.forEach((unsubscribe) => unsubscribe());
     this.subscriptions = [];
     this.debugGrid?.destroy();

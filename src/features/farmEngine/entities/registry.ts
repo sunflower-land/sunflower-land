@@ -155,3 +155,34 @@ export const RENDERERS: Record<string, RendererFactory> = {
   airdrops: (scene, bridge) => new AirdropRenderer(scene, bridge),
   clutter: (scene, bridge) => new ClutterRenderer(scene, bridge),
 };
+
+/**
+ * [Land.tsx islandElements] the farm renderers the DOM unmounts while the
+ * game is PAUSEd (the island upgrade's travel cover): `{!paused &&
+ * islandElements}`. Land, dirt, water, boats, the upcoming expansion, the
+ * fisherman, water traps and salt stay up.
+ */
+export const ISLAND_ELEMENT_RENDERERS = new Set([
+  "crops",
+  "trees",
+  "stones",
+  "iron",
+  "gold",
+  "crimstones",
+  "sunstones",
+  "ascensionCrystals",
+  "oilReserves",
+  "lavaPits",
+  "boulders",
+  "fruitPatches",
+  "flowerBeds",
+  "beehives",
+  "mushrooms",
+  "buildings",
+  "collectibles",
+  "players",
+  "buds",
+  "pets",
+  "airdrops",
+  "clutter",
+]);

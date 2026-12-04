@@ -109,7 +109,11 @@ import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { translate } from "lib/i18n/translate";
 import { useNow } from "lib/utils/hooks/useNow";
 import type { FarmModalRequest, GameBridge } from "../bridge/GameBridge";
-import { getRestockLists, getShipmentAmount } from "../lib/restock";
+import {
+  getRestockLists,
+  getShipmentAmount,
+  isRestockBoatVisible,
+} from "../lib/restock";
 import { SeasonalSeed } from "features/island/plots/components/SeasonalSeed";
 import type { SeedName } from "features/game/types/seeds";
 import { LavaPitModalContent } from "features/game/expansion/components/lavaPit/LavaPitModalContent";
@@ -308,8 +312,9 @@ const BedFarmhandHost: React.FC<{ name: BedName; onClose: () => void }> = ({
 const FishingChallengeHost: React.FC<{
   bridge: GameBridge;
   onDone: () => void;
+  onMissed?: () => void;
   onClose: () => void;
-}> = ({ bridge, onDone, onClose }) => {
+}> = ({ bridge, onDone, onMissed, onClose }) => {
   const { gameService } = useContext(Context);
   const maps = useSelector(
     gameService,
@@ -331,9 +336,9 @@ const FishingChallengeHost: React.FC<{
           }}
           onMiss={() => {
             // [FishermanNPC.tsx onChallengeLost] keep easy fish, mark
-            // difficult fish as missed, and show what was caught straight
-            // away (the wharf change rebuilds the fisherman, so waiting for
-            // the caught clip would never open it).
+            // difficult fish as missed, play the caught clip and show what
+            // was caught straight away.
+            onMissed?.();
             bridge.dispatch("map.missed" as never);
             bridge.dispatch("SAVE" as never);
             bridge.farmModal.open("fisherman", { caught: true });
@@ -398,6 +403,316 @@ const RemoveWarningHost: React.FC<{
   return <RemoveHungryCaterpillarModal onClose={onClose} onRemove={onRemove} />;
 };
 
+// Narrow, module-scope selectors for the always-mounted body: it must not
+// re-render on every game event while some unrelated modal is open.
+const _islandType = (state: MachineState) => state.context.state.island.type;
+const _ascensionLevel = (state: MachineState) =>
+  state.context.state.island.ascensionLevel ?? 0;
+const _laTomatina = (state: MachineState) =>
+  state.context.state.specialEvents.current["La Tomatina"];
+const _season = (state: MachineState) => state.context.state.season.season;
+const _bumpkin = (state: MachineState) => state.context.state.bumpkin;
+const _restockVisible = (state: MachineState) =>
+  isRestockBoatVisible(state.context.state);
+const _waterWellBuilt = (state: MachineState) =>
+  (state.context.state.buildings["Water Well"] ?? []).length > 0;
+const _hasWaterWell = (state: MachineState) =>
+  !!state.context.state.inventory["Water Well"]?.gte(1);
+
+/** [RestockBoat.tsx] the shipment list + Replenish. */
+const RestockBoatHost: React.FC<{ show: boolean; onClose: () => void }> = ({
+  show,
+  onClose,
+}) => {
+  const { t } = useAppTranslation();
+  const { gameService, showAnimations } = useContext(Context);
+  const visible = useSelector(gameService, _restockVisible);
+  const state = useSelector(gameService, _state);
+  // One shipment per tap: a second click before the unmount below lands
+  // would send a second (rejected) restock.
+  const sent = useRef(false);
+  // [RestockBoat.tsx] the boat AND its modal unmount at once once the
+  // shipment has landed - no exit fade over an emptied list.
+  if (!visible) return null;
+
+  const { tools: restockTools, seeds: restockSeeds } = getRestockLists(state);
+
+  return (
+    <Modal show={show} onHide={onClose}>
+      <CloseButtonPanel
+        bumpkinParts={NPC_WEARABLES["pumpkin' pete"]}
+        onClose={onClose}
+      >
+        <div className="p-1">
+          <Label type="default" className="mb-2">
+            {t("gems.shipment.arrived")}
+          </Label>
+          <p className="text-sm mb-2">{t("gems.shipment.success")}</p>
+          <p className="text-sm mb-2">{t("gems.shipment.shops")}</p>
+        </div>
+        <div className="mt-1 h-auto overflow-y-auto overflow-x-hidden scrollable pl-1">
+          {restockTools.length > 0 && (
+            <Label
+              icon={ITEM_DETAILS.Axe.image}
+              type="default"
+              className="ml-2 mb-1"
+            >
+              {t("tools")}
+            </Label>
+          )}
+          <div className="flex flex-wrap mb-2">
+            {restockTools.map(([item, amount]) => (
+              <Box
+                key={item}
+                count={getShipmentAmount(
+                  state,
+                  item as StockableName,
+                  amount as number,
+                )}
+                image={ITEM_DETAILS[item as StockableName].image}
+              />
+            ))}
+          </div>
+          {restockSeeds.length > 0 && (
+            <Label
+              icon={CROP_LIFECYCLE["Basic Biome"].Sunflower.seed}
+              type="default"
+              className="ml-2 mb-1"
+            >
+              {t("seeds")}
+            </Label>
+          )}
+          <div className="flex flex-wrap mb-2">
+            {restockSeeds.map(([item, amount]) => (
+              <Box
+                key={item}
+                count={getShipmentAmount(
+                  state,
+                  item as StockableName,
+                  amount as number,
+                )}
+                image={ITEM_DETAILS[item as StockableName].image}
+              />
+            ))}
+          </div>
+        </div>
+        <Button
+          onClick={() => {
+            if (sent.current) return;
+            sent.current = true;
+            gameService.send("shipment.restocked");
+            if (showAnimations) confetti();
+            onClose();
+          }}
+        >
+          {t("gems.replenish")}
+        </Button>
+      </CloseButtonPanel>
+    </Modal>
+  );
+};
+
+/** [UpcomingExpansion.tsx] the requirements modal. */
+const ExpansionRequirementsHost: React.FC<{
+  show: boolean;
+  onClose: () => void;
+}> = ({ show, onClose }) => {
+  const { gameService } = useContext(Context);
+  const state = useSelector(gameService, _state);
+  const now = useNow();
+  const { requirements, baseTimeSeconds, timeBoostsUsed } =
+    expansionRequirements({ game: state, now });
+  return (
+    <Modal show={show} onHide={onClose}>
+      <CloseButtonPanel
+        bumpkinParts={NPC_WEARABLES.grimbly}
+        onClose={onClose}
+        container={OuterPanel}
+      >
+        {requirements && (
+          <ExpansionRequirements
+            state={state}
+            inventory={state.inventory}
+            coins={state.coins}
+            bumpkin={state.bumpkin as Bumpkin}
+            details={{ description: translate("landscape.expansion.one") }}
+            onClose={onClose}
+            requirements={requirements as IExpansionRequirements}
+            baseTimeSeconds={baseTimeSeconds}
+            timeBoostsUsed={timeBoostsUsed}
+          />
+        )}
+      </CloseButtonPanel>
+    </Modal>
+  );
+};
+
+/** [Pontoon.tsx] speed up the expansion under construction. */
+const PontoonHost: React.FC<{ show: boolean; onClose: () => void }> = ({
+  show,
+  onClose,
+}) => {
+  const { gameService } = useContext(Context);
+  const state = useSelector(gameService, _state);
+  return (
+    <Modal show={show && !!state.expansionConstruction} onHide={onClose}>
+      <Panel>
+        {state.expansionConstruction && (
+          <Expanding
+            onClose={onClose}
+            state={state}
+            readyAt={state.expansionConstruction.readyAt}
+            onInstantExpanded={(cost, paymentMethod = "gems") => {
+              gameService.send("expansion.spedUp", { paymentMethod });
+              gameAnalytics.trackSink({
+                currency: paymentMethod === "coins" ? "Coins" : "Gem",
+                amount: cost,
+                item: "Instant Expand",
+                type: "Fee",
+              });
+              onClose();
+            }}
+          />
+        )}
+      </Panel>
+    </Modal>
+  );
+};
+
+/** [Beehive.tsx] the swarm bonus, worked out only while it is showing. */
+const BeehiveSwarmHost: React.FC<{ show: boolean; onClose: () => void }> = ({
+  show,
+  onClose,
+}) => {
+  const { t } = useAppTranslation();
+  const { gameService } = useContext(Context);
+  const state = useSelector(gameService, _state);
+  return (
+    <Modal show={show} onHide={onClose}>
+      <Panel className="relative space-y-1" bumpkinParts={NPC_WEARABLES.stevie}>
+        <Label type="vibrant" icon={lightning}>
+          {t("beehive.beeSwarm")}
+        </Label>
+        <SpeakingText
+          message={[
+            {
+              text: t("beehive.pollinationCelebration", {
+                amount: formatNumber(calculateSwarmBoost(0, state)),
+              }),
+            },
+          ]}
+          onClose={onClose}
+        />
+        <BeeSwarm />
+      </Panel>
+    </Modal>
+  );
+};
+
+/** [Cow.tsx] sleeping / locked animal details. */
+const AnimalInfoHost: React.FC<{
+  building: AnimalBuildingKey;
+  id: string;
+  locked: boolean;
+  onClose: () => void;
+}> = ({ building, id, locked, onClose }) => {
+  const { gameService } = useContext(Context);
+  const animal = useSelector(
+    gameService,
+    (state: MachineState) => state.context.state[building].animals[id],
+  );
+  if (!animal) return null;
+  return (
+    <CloseButtonPanel container={OuterPanel} onClose={onClose}>
+      {locked ? (
+        <LockedAnimalModal animal={animal} />
+      ) : (
+        <SleepingAnimalModal
+          id={id}
+          animal={animal}
+          awakeAt={animal.awakeAt}
+          onClose={onClose}
+        />
+      )}
+    </CloseButtonPanel>
+  );
+};
+
+/** [Monument.tsx] a completed monument's boost details. */
+const ProjectCompleteHost: React.FC<{
+  project: MonumentName;
+  onClose: () => void;
+}> = ({ project, onClose }) => {
+  const { gameService } = useContext(Context);
+  const state = useSelector(gameService, _state);
+  return (
+    <ProjectModal
+      project={project}
+      onClose={onClose}
+      state={state}
+      cheers={state.socialFarming.villageProjects[project]?.cheers ?? 0}
+    />
+  );
+};
+
+/** [WaterTrapSpot.tsx] place a trap. */
+const WaterTrapHost: React.FC<{ trapId: string; onClose: () => void }> = ({
+  trapId,
+  onClose,
+}) => {
+  const { gameService } = useContext(Context);
+  const waterTrap = useSelector(
+    gameService,
+    (state: MachineState) =>
+      state.context.state.crabTraps.trapSpots?.[trapId]?.waterTrap,
+  );
+  return (
+    <WaterTrapModal
+      waterTrap={waterTrap ?? undefined}
+      onPlace={(trapType, chum) => {
+        gameService.send({
+          type: "waterTrap.placed",
+          trapId,
+          waterTrap: trapType,
+          chum,
+        });
+        gameService.send("SAVE");
+        onClose();
+      }}
+      onClose={onClose}
+    />
+  );
+};
+
+/** [NonFertilePlot.tsx] the water well warning. */
+const NonFertilePlotContent: React.FC<{ onClose: () => void }> = ({
+  onClose,
+}) => {
+  const { t } = useAppTranslation();
+  const { gameService } = useContext(Context);
+  const wellBuilt = useSelector(gameService, _waterWellBuilt);
+  const hasWell = useSelector(gameService, _hasWaterWell);
+  return (
+    <CloseButtonPanel title={t("statements.crop.water")} onClose={onClose}>
+      <div className="p-2">
+        {t(
+          wellBuilt
+            ? "statements.upgrade.water.well"
+            : hasWell
+              ? "statements.water.well.needed.three"
+              : "statements.water.well.needed.one",
+        )}
+        <img
+          src={SUNNYSIDE.building.well}
+          alt="well"
+          width={PIXEL_SCALE * 25}
+          className="mx-auto mt-4 mb-2"
+        />
+      </div>
+    </CloseButtonPanel>
+  );
+};
+
 /** How long the body stays mounted after closing, for the Modal's exit fade. */
 const EXIT_LINGER_MS = 400;
 
@@ -406,9 +721,11 @@ const EXIT_LINGER_MS = 400;
  * tracks which modal is open and mounts the body only while one is (plus the
  * exit fade).
  *
- * The body subscribes to the whole game state and holds ~40 <Modal>s. Left
- * mounted, it re-rendered all of them after every harvest, chop and plant —
- * React work on each in-world action for modals nobody had open.
+ * The body holds ~40 <Modal>s. Left mounted, it re-rendered all of them
+ * after every harvest, chop and plant — React work on each in-world action
+ * for modals nobody had open. The body itself reads only narrow slices; the
+ * modals that need the whole state (restock, expansion requirements, the
+ * swarm bonus...) select it in their own hosts, mounted while they show.
  */
 export const FarmModals: React.FC<{
   bridge: GameBridge;
@@ -472,7 +789,18 @@ const FarmModalsBody: React.FC<{
 }> = ({ bridge, open, close, onBusyChange }) => {
   const { t } = useAppTranslation();
   const { gameService, showAnimations, selectedItem } = useContext(Context);
-  const state = useSelector(gameService, _state);
+  const islandType = useSelector(gameService, _islandType);
+  const ascensionLevel = useSelector(gameService, _ascensionLevel);
+  const laTomatina = useSelector(gameService, _laTomatina);
+  const season = useSelector(gameService, _season);
+  const bumpkin = useSelector(gameService, _bumpkin);
+
+  // The modal on show, or (while closing) the one fading out: per-modal
+  // hosts mount only then, so their state work runs for that modal alone.
+  const lastOpen = useRef<FarmModalRequest["name"] | undefined>(undefined);
+  if (open) lastOpen.current = open.name;
+  const active = (name: FarmModalRequest["name"]) =>
+    open ? open.name === name : lastOpen.current === name;
   // [FishermanNPC.tsx] the caught modal claims once it has finished closing.
   const claimOnExit = useRef(false);
 
@@ -490,17 +818,13 @@ const FarmModalsBody: React.FC<{
   // weather, then the forecast.
   const onUpgradedContinue = () => {
     setShowUpgraded(false);
-    if (state.island.type === "spring" && weatherOn) openModal("WEATHER_INTRO");
+    if (islandType === "spring" && weatherOn) openModal("WEATHER_INTRO");
   };
 
   const busy = showTravelAnimation || showUpgraded;
   useEffect(() => {
     onBusyChange(busy);
   }, [busy, onBusyChange]);
-
-  const now = useNow();
-  const { requirements, baseTimeSeconds, timeBoostsUsed } =
-    expansionRequirements({ game: state, now });
 
   // [IslandUpgrader.tsx] the layout offered for one-tap re-apply in the
   // post-upgrade modal (later ascensions only, when the pointer resolves).
@@ -601,20 +925,16 @@ const FarmModalsBody: React.FC<{
     }
   };
 
-  const islandType = state.island.type;
   const isAscensionIsland = ASCENSION_ISLANDS.includes(
     islandType as AscensionIslandType,
   );
   const welcomeMessage = isAscensionIsland
     ? t("islandupgrade.welcomeAscensionIsland", {
         island: getIslandName(islandType),
-        level: state.island.ascensionLevel ?? 0,
+        level: ascensionLevel,
       })
     : UPGRADE_MESSAGES[islandType];
   const upgradePreview = UPGRADE_PREVIEW[islandType];
-
-  const laTomatina = state.specialEvents.current["La Tomatina"];
-  const { tools: restockTools, seeds: restockSeeds } = getRestockLists(state);
 
   const closeIcon = (onClick: () => void) => (
     <img
@@ -694,75 +1014,9 @@ const FarmModalsBody: React.FC<{
       </Modal>
 
       {/* [RestockBoat.tsx] */}
-      <Modal show={open?.name === "restockBoat"} onHide={close}>
-        <CloseButtonPanel
-          bumpkinParts={NPC_WEARABLES["pumpkin' pete"]}
-          onClose={close}
-        >
-          <div className="p-1">
-            <Label type="default" className="mb-2">
-              {t("gems.shipment.arrived")}
-            </Label>
-            <p className="text-sm mb-2">{t("gems.shipment.success")}</p>
-            <p className="text-sm mb-2">{t("gems.shipment.shops")}</p>
-          </div>
-          <div className="mt-1 h-auto overflow-y-auto overflow-x-hidden scrollable pl-1">
-            {restockTools.length > 0 && (
-              <Label
-                icon={ITEM_DETAILS.Axe.image}
-                type="default"
-                className="ml-2 mb-1"
-              >
-                {t("tools")}
-              </Label>
-            )}
-            <div className="flex flex-wrap mb-2">
-              {restockTools.map(([item, amount]) => (
-                <Box
-                  key={item}
-                  count={getShipmentAmount(
-                    state,
-                    item as StockableName,
-                    amount as number,
-                  )}
-                  image={ITEM_DETAILS[item as StockableName].image}
-                />
-              ))}
-            </div>
-            {restockSeeds.length > 0 && (
-              <Label
-                icon={CROP_LIFECYCLE["Basic Biome"].Sunflower.seed}
-                type="default"
-                className="ml-2 mb-1"
-              >
-                {t("seeds")}
-              </Label>
-            )}
-            <div className="flex flex-wrap mb-2">
-              {restockSeeds.map(([item, amount]) => (
-                <Box
-                  key={item}
-                  count={getShipmentAmount(
-                    state,
-                    item as StockableName,
-                    amount as number,
-                  )}
-                  image={ITEM_DETAILS[item as StockableName].image}
-                />
-              ))}
-            </div>
-          </div>
-          <Button
-            onClick={() => {
-              gameService.send("shipment.restocked");
-              if (showAnimations) confetti();
-              close();
-            }}
-          >
-            {t("gems.replenish")}
-          </Button>
-        </CloseButtonPanel>
-      </Modal>
+      {active("restockBoat") && (
+        <RestockBoatHost show={open?.name === "restockBoat"} onClose={close} />
+      )}
 
       {/* [LaTomatina.tsx] */}
       <Modal show={open?.name === "laTomatina" && !!laTomatina} onHide={close}>
@@ -830,59 +1084,22 @@ const FarmModalsBody: React.FC<{
       </Modal>
 
       {/* [Pontoon.tsx] speed-up */}
-      <Modal
-        show={open?.name === "pontoon" && !!state.expansionConstruction}
-        onHide={close}
-      >
-        <Panel>
-          {state.expansionConstruction && (
-            <Expanding
-              onClose={close}
-              state={state}
-              readyAt={state.expansionConstruction.readyAt}
-              onInstantExpanded={(cost, paymentMethod = "gems") => {
-                gameService.send("expansion.spedUp", { paymentMethod });
-                gameAnalytics.trackSink({
-                  currency: paymentMethod === "coins" ? "Coins" : "Gem",
-                  amount: cost,
-                  item: "Instant Expand",
-                  type: "Fee",
-                });
-                close();
-              }}
-            />
-          )}
-        </Panel>
-      </Modal>
+      {active("pontoon") && (
+        <PontoonHost show={open?.name === "pontoon"} onClose={close} />
+      )}
 
       {/* [Plot.tsx] out-of-season seed warning */}
       <Modal show={open?.name === "seasonalSeed"} onHide={close}>
         <SeasonalSeed
           seed={selectedItem as SeedName}
-          season={state.season.season}
+          season={season}
           onClose={close}
         />
       </Modal>
 
       {/* [NonFertilePlot.tsx] water well warning */}
       <Modal show={open?.name === "nonFertilePlot"} onHide={close}>
-        <CloseButtonPanel title={t("statements.crop.water")} onClose={close}>
-          <div className="p-2">
-            {t(
-              (state.buildings["Water Well"] ?? []).length > 0
-                ? "statements.upgrade.water.well"
-                : state.inventory["Water Well"]?.gte(1)
-                  ? "statements.water.well.needed.three"
-                  : "statements.water.well.needed.one",
-            )}
-            <img
-              src={SUNNYSIDE.building.well}
-              alt="well"
-              width={PIXEL_SCALE * 25}
-              className="mx-auto mt-4 mb-2"
-            />
-          </div>
-        </CloseButtonPanel>
+        {active("nonFertilePlot") && <NonFertilePlotContent onClose={close} />}
       </Modal>
 
       {/* [LavaPit.tsx] start/collect flow */}
@@ -951,6 +1168,7 @@ const FarmModalsBody: React.FC<{
         <FishingChallengeHost
           bridge={bridge}
           onDone={(open.data as { onDone: () => void }).onDone}
+          onMissed={(open.data as { onMissed?: () => void }).onMissed}
           onClose={close}
         />
       )}
@@ -972,8 +1190,8 @@ const FarmModalsBody: React.FC<{
 
       {/* [Home.tsx] the bumpkin painting on the interior wall */}
       <Modal show={open?.name === "bumpkinPainting"} onHide={close}>
-        {open?.name === "bumpkinPainting" && state.bumpkin && (
-          <BumpkinPainting bumpkin={state.bumpkin} onClose={close} />
+        {open?.name === "bumpkinPainting" && bumpkin && (
+          <BumpkinPainting bumpkin={bumpkin} onClose={close} />
         )}
       </Modal>
 
@@ -1002,43 +1220,24 @@ const FarmModalsBody: React.FC<{
 
       {/* [Cow.tsx] sleeping-animal details, opened from the animal houses */}
       <Modal show={open?.name === "animalDetails"} onHide={close}>
-        {open?.name === "animalDetails" &&
-          (() => {
-            const { building, id } = open.data as {
-              building: AnimalBuildingKey;
-              id: string;
-            };
-            const animal = state[building].animals[id];
-            if (!animal) return null;
-            return (
-              <CloseButtonPanel container={OuterPanel} onClose={close}>
-                <SleepingAnimalModal
-                  id={id}
-                  animal={animal}
-                  awakeAt={animal.awakeAt}
-                  onClose={close}
-                />
-              </CloseButtonPanel>
-            );
-          })()}
+        {open?.name === "animalDetails" && (
+          <AnimalInfoHost
+            {...(open.data as { building: AnimalBuildingKey; id: string })}
+            locked={false}
+            onClose={close}
+          />
+        )}
       </Modal>
 
       {/* [Cow.tsx] over-capacity (locked) animal info */}
       <Modal show={open?.name === "animalLocked"} onHide={close}>
-        {open?.name === "animalLocked" &&
-          (() => {
-            const { building, id } = open.data as {
-              building: AnimalBuildingKey;
-              id: string;
-            };
-            const animal = state[building].animals[id];
-            if (!animal) return null;
-            return (
-              <CloseButtonPanel container={OuterPanel} onClose={close}>
-                <LockedAnimalModal animal={animal} />
-              </CloseButtonPanel>
-            );
-          })()}
+        {open?.name === "animalLocked" && (
+          <AnimalInfoHost
+            {...(open.data as { building: AnimalBuildingKey; id: string })}
+            locked
+            onClose={close}
+          />
+        )}
       </Modal>
 
       {/* [Cow.tsx] mutant-animal reveal before the claim */}
@@ -1090,20 +1289,12 @@ const FarmModalsBody: React.FC<{
 
       {/* [Monument.tsx] a completed monument's boost details */}
       <Modal show={open?.name === "projectComplete"} onHide={close}>
-        {open?.name === "projectComplete" &&
-          (() => {
-            const { project } = open.data as { project: MonumentName };
-            return (
-              <ProjectModal
-                project={project}
-                onClose={close}
-                state={state}
-                cheers={
-                  state.socialFarming.villageProjects[project]?.cheers ?? 0
-                }
-              />
-            );
-          })()}
+        {open?.name === "projectComplete" && (
+          <ProjectCompleteHost
+            project={(open.data as { project: MonumentName }).project}
+            onClose={close}
+          />
+        )}
       </Modal>
 
       {/* [Project.tsx] a village project's details: start, progress, collect */}
@@ -1155,7 +1346,8 @@ const FarmModalsBody: React.FC<{
             onHarvest={() => {
               // [Beehive.tsx handleHarvestHoney]
               const id = open.data as string;
-              const hadSwarm = state.beehives[id]?.swarm;
+              const hadSwarm =
+                gameService.getSnapshot().context.state.beehives[id]?.swarm;
               const next = bridge.dispatch("beehive.harvested", { id });
               if (
                 hadSwarm &&
@@ -1171,27 +1363,12 @@ const FarmModalsBody: React.FC<{
       </Modal>
 
       {/* [Beehive.tsx] swarm bonus */}
-      <Modal show={open?.name === "beehiveSwarm"} onHide={close}>
-        <Panel
-          className="relative space-y-1"
-          bumpkinParts={NPC_WEARABLES.stevie}
-        >
-          <Label type="vibrant" icon={lightning}>
-            {t("beehive.beeSwarm")}
-          </Label>
-          <SpeakingText
-            message={[
-              {
-                text: t("beehive.pollinationCelebration", {
-                  amount: formatNumber(calculateSwarmBoost(0, state)),
-                }),
-              },
-            ]}
-            onClose={close}
-          />
-          <BeeSwarm />
-        </Panel>
-      </Modal>
+      {active("beehiveSwarm") && (
+        <BeehiveSwarmHost
+          show={open?.name === "beehiveSwarm"}
+          onClose={close}
+        />
+      )}
 
       {/* [UpgradeSaltFarm] */}
       <Modal show={open?.name === "upgradeSaltFarm"} onHide={close}>
@@ -1263,22 +1440,7 @@ const FarmModalsBody: React.FC<{
       {/* [WaterTrapSpot.tsx] place a trap */}
       <Modal show={open?.name === "waterTrap"} onHide={close}>
         {open?.name === "waterTrap" && typeof open.data === "string" && (
-          <WaterTrapModal
-            waterTrap={
-              state.crabTraps.trapSpots?.[open.data]?.waterTrap ?? undefined
-            }
-            onPlace={(trapType, chum) => {
-              gameService.send({
-                type: "waterTrap.placed",
-                trapId: open.data as string,
-                waterTrap: trapType,
-                chum,
-              });
-              gameService.send("SAVE");
-              close();
-            }}
-            onClose={close}
-          />
+          <WaterTrapHost trapId={open.data} onClose={close} />
         )}
       </Modal>
 
@@ -1295,23 +1457,12 @@ const FarmModalsBody: React.FC<{
       </Modal>
 
       {/* [UpcomingExpansion.tsx] requirements */}
-      <Modal show={open?.name === "expansionRequirements"} onHide={close}>
-        <CloseButtonPanel bumpkinParts={NPC_WEARABLES.grimbly} onClose={close}>
-          {requirements && (
-            <ExpansionRequirements
-              state={state}
-              inventory={state.inventory}
-              coins={state.coins}
-              bumpkin={state.bumpkin as Bumpkin}
-              details={{ description: translate("landscape.expansion.one") }}
-              onClose={close}
-              requirements={requirements as IExpansionRequirements}
-              baseTimeSeconds={baseTimeSeconds}
-              timeBoostsUsed={timeBoostsUsed}
-            />
-          )}
-        </CloseButtonPanel>
-      </Modal>
+      {active("expansionRequirements") && (
+        <ExpansionRequirementsHost
+          show={open?.name === "expansionRequirements"}
+          onClose={close}
+        />
+      )}
 
       {/* Buildings [BuildingRenderer clicks] */}
       <BuildingModals open={open} onClose={close} />
