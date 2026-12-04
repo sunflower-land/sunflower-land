@@ -45,9 +45,38 @@ type Props = CollectibleProps & {
  * ready: unused, waiting for its next event. active: covering the event
  * running now. used: used on an event that has ended, shown greyed out.
  */
-type WeatherItemStatus = "ready" | "active" | "used";
+export type WeatherItemStatus = "ready" | "active" | "used";
 
-const WeatherItemStatusLabel: React.FC<{
+/**
+ * A placed weather item's status as of `now`. Exported for the Phaser farm
+ * [farmEngine CollectibleRenderer].
+ */
+export const getWeatherItemStatus = (
+  game: MachineState["context"]["state"],
+  name: WeatherItemName,
+  id: string,
+  now: number,
+): WeatherItemStatus => {
+  const placement = getCollectiblesAcrossLocations(game, name).find(
+    (collectible) => collectible.id === id,
+  );
+  if (!placement) return "ready";
+
+  const usedUntil = getUsedUntil({
+    game,
+    item: name,
+    placement,
+    events: getWeatherEvents(game),
+    now,
+  });
+
+  if (usedUntil === undefined) return "ready";
+
+  return usedUntil <= now ? "used" : "active";
+};
+
+/** Exported for the Phaser farm's SFT popover [farmEngine SftPopoverUI]. */
+export const WeatherItemStatusLabel: React.FC<{
   name: WeatherItemName;
   status: WeatherItemStatus;
   canRenew: boolean;
@@ -119,25 +148,8 @@ export const WeatherItem: React.FC<Props> = ({ name, id, location }) => {
   const status = useSelector(
     gameService,
     useCallback(
-      (state: MachineState): WeatherItemStatus => {
-        const game = state.context.state;
-        const placement = getCollectiblesAcrossLocations(game, name).find(
-          (collectible) => collectible.id === id,
-        );
-        if (!placement) return "ready";
-
-        const usedUntil = getUsedUntil({
-          game,
-          item: name,
-          placement,
-          events: getWeatherEvents(game),
-          now,
-        });
-
-        if (usedUntil === undefined) return "ready";
-
-        return usedUntil <= now ? "used" : "active";
-      },
+      (state: MachineState): WeatherItemStatus =>
+        getWeatherItemStatus(state.context.state, name, id, now),
       [name, id, now],
     ),
   );

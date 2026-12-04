@@ -132,6 +132,10 @@ import { BeeSwarm } from "features/game/expansion/components/resources/beehive/B
 import { calculateSwarmBoost } from "features/game/events/landExpansion/harvestBeehive";
 import { formatNumber } from "lib/utils/formatNumber";
 import { BoulderPanel } from "features/island/boulder/Boulder";
+import { RenewWeatherItem } from "features/game/components/RenewWeatherItem";
+import { UpgradeWildflowerLure } from "features/game/components/UpgradeWildflowerLure";
+import { WeatherItemStatusLabel } from "features/island/collectibles/components/WeatherItem";
+import type { WeatherItemName } from "features/game/types/weatherItems";
 import { BuildingModals } from "./BuildingModals";
 import { CharacterModals } from "./CharacterModals";
 import { CollectibleModals } from "./CollectibleModals";
@@ -1064,6 +1068,45 @@ const FarmModalsBody: React.FC<{
           onClose={close}
         />
       )}
+
+      {/* [WeatherItem.tsx] renew a used weather item */}
+      <RenewWeatherItem
+        show={open?.name === "renewWeatherItem"}
+        onHide={close}
+        name={
+          (open?.data as { name?: WeatherItemName } | undefined)?.name ??
+          "Sandbag"
+        }
+        id={(open?.data as { id?: string } | undefined)?.id ?? ""}
+        location={
+          (open?.data as { location?: PlaceableLocation } | undefined)
+            ?.location ?? "farm"
+        }
+      />
+
+      {/* [WeatherItem.tsx] swap an unused Wildflower Lure's flower */}
+      <UpgradeWildflowerLure
+        show={open?.name === "upgradeWildflowerLure"}
+        onHide={close}
+        id={(open?.data as { id?: string } | undefined)?.id ?? ""}
+        location={
+          (open?.data as { location?: PlaceableLocation } | undefined)
+            ?.location ?? "farm"
+        }
+        status={
+          <WeatherItemStatusLabel
+            name="Wildflower Lure"
+            status={
+              (
+                open?.data as
+                  | { status?: "ready" | "active" | "used" }
+                  | undefined
+              )?.status ?? "ready"
+            }
+            canRenew={false}
+          />
+        }
+      />
 
       {/* [PetShrine.tsx / ObsidianShrine.tsx] expired-shrine renewal */}
       {open?.name === "renewPetShrine" && (

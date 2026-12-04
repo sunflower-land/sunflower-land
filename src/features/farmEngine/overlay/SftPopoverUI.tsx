@@ -15,6 +15,8 @@ import {
 import { getBudImage } from "lib/buds/types";
 import helpIcon from "assets/icons/help.webp";
 import { ManekiNekoLabel } from "features/island/collectibles/components/ManekiNeko";
+import { WeatherItemStatusLabel } from "features/island/collectibles/components/WeatherItem";
+import type { WeatherItemName } from "features/game/types/weatherItems";
 import type { InventoryItemName } from "features/game/types/game";
 import { secondsToString } from "lib/utils/time";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
@@ -89,6 +91,14 @@ export const SftPopoverUI: React.FC<{ bridge: GameBridge }> = ({ bridge }) => {
         ) : request.name ? (
           <>
             <SFTDetailPopoverLabel name={request.name as InventoryItemName} />
+            {request.weatherStatus && (
+              <WeatherItemStatusLabel
+                name={request.name as WeatherItemName}
+                status={request.weatherStatus}
+                canRenew={!!request.weatherCanRenew}
+                className="mx-2"
+              />
+            )}
             {secondsToExpire !== undefined && secondsToExpire > 0 && (
               <Label
                 type="info"

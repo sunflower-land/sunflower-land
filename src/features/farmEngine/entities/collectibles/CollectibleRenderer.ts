@@ -70,6 +70,13 @@ import { getCurrentBiome } from "features/island/biomes/biomes";
 import { canShake } from "features/island/collectibles/components/ManekiNeko";
 import { getBeanStates } from "features/island/collectibles/components/Bean";
 import type { WeatherShopItem } from "features/game/types/calendar";
+import {
+  getLureTier,
+  WEATHER_ITEM_EVENTS,
+  type WeatherItemName,
+} from "features/game/types/weatherItems";
+import { getWeatherItemStatus } from "features/island/collectibles/components/WeatherItem";
+import { readyShake } from "../../core/juice";
 import wickerManFire from "assets/sfts/wicker_man_fire.png";
 import bombardClick from "assets/sfts/tomato_bombard_click.png";
 import bombardIdle from "assets/sfts/tomato_bombard_idle.png";
@@ -214,6 +221,8 @@ type NodeObjects = {
   /** Expiring boosts: status icon + its tween, and the grayscale flag. */
   expiryIcon?: Phaser.GameObjects.Image;
   expiryIconTween?: Phaser.Tweens.Tween;
+  /** Where expiryIcon was placed, for icons that must follow a move. */
+  expiryIconAt?: string;
   grayscaled?: boolean;
   /** [Sign.tsx] the Town Sign's painted display name. */
   signText?: Phaser.GameObjects.Text;
@@ -291,6 +300,10 @@ const WEATHER_PROTECTION: WeatherShopItem[] = [
   "Thermal Stone",
   "Protective Pesticide",
 ];
+
+/** [CollectibleCollection.tsx -> WeatherItem.tsx] the weather items. */
+const isWeatherItem = (name: string): name is WeatherItemName =>
+  name in WEATHER_ITEM_EVENTS;
 
 /**
  * CSS `saturate(s)` as a colour matrix (Filter Effects spec weights). Phaser's
@@ -722,8 +735,13 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
           this.scene,
           zone,
           () => this.onCollectibleClick(name, item.id),
-          // [Land.tsx:547] collectibles keep clicks while visiting.
-          { visitClickable: true },
+          {
+            // [Land.tsx:547] collectibles keep clicks while visiting.
+            visitClickable: true,
+            onHoverChange: isWeatherItem(name)
+              ? (hovered) => this.onWeatherItemHover(name, item.id, hovered)
+              : undefined,
+          },
         );
         objects = { name, box, zone };
         this.nodes.set(key, objects);
@@ -943,6 +961,42 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
           .setOrigin(0, 0)
           .setDepth(depth + 1);
         nativeScale(objects.expiryIcon, 4);
+      }
+    }
+
+    // [WeatherItem.tsx] used on an event that has ended: greyed, with a "!"
+    // (shaking with animations on) that opens its renewal.
+    if (isWeatherItem(name)) {
+      const game = this.bridge.select((state) => state.context.state);
+      const used = getWeatherItemStatus(game, name, item.id, now) === "used";
+      if (used && !objects.grayscaled) {
+        cssGrayscale(image);
+        objects.grayscaled = true;
+      } else if (!used && objects.grayscaled) {
+        image.preFX?.clear();
+        objects.grayscaled = false;
+      }
+      const wanted = used ? SUNNYSIDE.icons.expression_alerted : undefined;
+      const iconX = box.x + (box.width - 4) / 2;
+      const iconY = box.y - 12;
+      if (
+        objects.expiryIcon &&
+        (objects.expiryIcon.texture.key !== wanted ||
+          objects.expiryIconAt !== `${iconX},${iconY}`)
+      ) {
+        objects.expiryIcon.destroy();
+        objects.expiryIcon = undefined;
+      }
+      if (wanted && !objects.expiryIcon && this.scene.textures.exists(wanted)) {
+        objects.expiryIcon = this.scene.add
+          .image(iconX, iconY, wanted)
+          .setOrigin(0, 0)
+          .setDepth(depth + 1);
+        objects.expiryIconAt = `${iconX},${iconY}`;
+        nativeScale(objects.expiryIcon, 4);
+        if (this.bridge.ui.get().showAnimations) {
+          readyShake(this.scene, objects.expiryIcon);
+        }
       }
     }
 
@@ -1459,6 +1513,8 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
   ): boolean {
     if (EXPIRING_COLLECTIBLES[name]) return true;
     if (name === "Maneki Neko") return true;
+    // [WeatherItem.tsx useNow live] greys out when its event ends.
+    if (isWeatherItem(name)) return true;
     // [Bean.tsx useUiRefresher] growth stages follow the clock.
     if (name === "Magic Bean") {
       return !getBeanStates(name, item.createdAt ?? 0).isReady;
@@ -1658,6 +1714,29 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
       return;
     }
 
+    // [WeatherItem.tsx] a used item opens its renewal; an unused Wildflower
+    // Lure below the top tier opens its upgrade; otherwise the details.
+    if (isWeatherItem(name)) {
+      const status = getWeatherItemStatus(game, name, id, Date.now());
+      const location = isPlacementSurface(this.scene.location)
+        ? this.scene.location
+        : "farm";
+      if (status === "used") {
+        this.bridge.farmModal.open("renewWeatherItem", { name, id, location });
+        return;
+      }
+      if (name === "Wildflower Lure" && getLureTier(game) < 4) {
+        this.bridge.farmModal.open("upgradeWildflowerLure", {
+          id,
+          location,
+          status,
+        });
+        return;
+      }
+      this.openSftPopover(name, id, { weatherStatus: status });
+      return;
+    }
+
     // [WeatherProtection.tsx] a spent shield opens its renewal modal.
     if (WEATHER_PROTECTION.includes(name as WeatherShopItem)) {
       if ((item as { used?: boolean }).used) {
@@ -1739,6 +1818,38 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
   }
 
   /** Register the shared anchor at the clicked node's box, then open. */
+  /**
+   * [WeatherItem.tsx] a used item (or an upgradeable Lure), whose click opens
+   * a modal, shows its details on hover instead.
+   */
+  private onWeatherItemHover(
+    name: WeatherItemName,
+    id: string,
+    hovered: boolean,
+  ) {
+    const machine = this.bridge.select((state) => state);
+    if (machine.context.visitorId !== undefined) return;
+    if (!hovered) {
+      if (this.bridge.sftPopover.get()?.name === name) {
+        this.bridge.sftPopover.set(null);
+      }
+      return;
+    }
+    const game = machine.context.state;
+    const status = getWeatherItemStatus(game, name, id, Date.now());
+    const lure = name === "Wildflower Lure" && getLureTier(game) < 4;
+    if (status !== "used" && !lure) return;
+    const objects = this.nodes.get(`${name}#${id}`);
+    if (!objects) return;
+    this.bridge.anchors.setAnchor("sft-popover", objects.box);
+    this.bridge.sftPopover.set({
+      anchorId: "sft-popover",
+      name,
+      weatherStatus: status,
+      weatherCanRenew: status === "used",
+    });
+  }
+
   private openSftPopover(
     name: CollectibleName,
     id: string,

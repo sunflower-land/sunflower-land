@@ -100,6 +100,8 @@ export type FarmModalName =
   | "projectComplete"
   | "villageProject"
   | "renewWeather"
+  | "renewWeatherItem"
+  | "upgradeWildflowerLure"
   | "bumpkinPainting"
   | "wardrobe"
   | "animalDetails"
@@ -270,6 +272,10 @@ export type SftPopoverRequest = {
   readyAt?: number;
   /** Maneki Neko adds its next-shake countdown [ManekiNeko.tsx]. */
   variant?: "manekiNeko";
+  /** A weather item's status label [WeatherItem.tsx WeatherItemDetails]. */
+  weatherStatus?: "ready" | "active" | "used";
+  /** The used label offers renewal (own farm, hover) [WeatherItem.tsx]. */
+  weatherCanRenew?: boolean;
 } | null;
 
 export type ValueStore<T> = {
