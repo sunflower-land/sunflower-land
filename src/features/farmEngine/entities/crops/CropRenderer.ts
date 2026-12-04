@@ -177,6 +177,8 @@ export class CropRenderer extends EntityRenderer<Slice> {
   private tutorialDirty = false;
   /** The farm-wide inputs of the last sync. */
   private drawnFarm: FarmInputs | undefined;
+  /** The plot ids of the last sync, joined. */
+  private drawnPlotIds = "";
 
   // showTimers changes re-shape the bars: EntityRenderer.mount re-syncs on
   // them, and showTimers is a farm input, so every plot is redrawn. (A second
@@ -284,8 +286,16 @@ export class CropRenderer extends EntityRenderer<Slice> {
       calendar: game.calendar,
       showTimers: this.bridge.ui.get().showTimers,
     };
-    const farmChanged = !this.drawnFarm || !sameFarm(this.drawnFarm, farm);
+    // Adding or removing a plot can move other plots in or out of a
+    // weather event's damage [isCropDestroyed ranks every plot], so it
+    // redraws them all too.
+    const plotIds = Object.keys(slice.crops).join();
+    const farmChanged =
+      !this.drawnFarm ||
+      plotIds !== this.drawnPlotIds ||
+      !sameFarm(this.drawnFarm, farm);
     this.drawnFarm = farm;
+    this.drawnPlotIds = plotIds;
 
     // Fertility ranks once per sync, not a full sort per plot.
     const ranks = getPlotRanks(slice.crops);
