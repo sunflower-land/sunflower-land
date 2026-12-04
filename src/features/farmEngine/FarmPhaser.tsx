@@ -12,6 +12,7 @@ import type Phaser from "phaser";
 import { Context } from "features/game/GameProvider";
 import { ModalContext } from "features/game/components/modal/ModalProvider";
 import { Hud } from "features/island/hud/Hud";
+import { useSuspendDomPinch } from "components/ZoomProvider";
 import { LandscapingHud } from "features/island/hud/LandscapingHud";
 import { VisitingHud } from "features/island/hud/VisitingHud";
 import { useVisiting } from "lib/utils/visitUtils";
@@ -121,6 +122,9 @@ const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
     state.matches("landscaping"),
   );
   const { isVisiting } = useVisiting();
+  // The camera owns pinch zoom here; the DOM pinch would only rescale the
+  // hidden board underneath on every frame of the gesture.
+  useSuspendDomPinch();
 
   const containerRef = useRef<HTMLDivElement>(null);
 
