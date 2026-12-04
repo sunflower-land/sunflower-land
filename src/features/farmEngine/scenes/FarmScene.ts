@@ -12,6 +12,7 @@ import { LandscapingController } from "../landscaping/LandscapingController";
 import { DebugGrid } from "../dev/DebugGrid";
 import { CAVE_CAMERA_VIEW } from "../entities/cave/caveGeometry";
 import { StressBumpkins } from "../dev/StressBumpkins";
+import { installCameraCulling } from "../core/culling";
 
 /**
  * The farm scene is a thin conductor: it owns the camera, the clock, and the
@@ -142,6 +143,8 @@ export class FarmScene extends Phaser.Scene {
     // Start fully veiled: renderers fill the surface in behind it, so the
     // player never watches the world assemble group by group.
     this.cameras.main.fadeOut(1, ...VEIL_RGB);
+    // Draw only what the camera can see [core/culling.ts].
+    installCameraCulling(this);
 
     this.visitingActive = this.bridge.select(
       (state) => state.context.visitorId !== undefined,
