@@ -2,6 +2,7 @@ import { burst } from "../core/juice";
 import { SUNNYSIDE } from "assets/sunnyside";
 import { getAOEExtent } from "features/game/expansion/placeable/lib/collisionDetection";
 import Phaser from "phaser";
+import { isMobile } from "mobile-device-detect";
 import type { MachineState } from "features/game/lib/gameMachine";
 import type { Coordinates } from "features/game/expansion/components/MapPlacement";
 import { detectCollision } from "features/game/expansion/placeable/lib/collisionDetection";
@@ -26,13 +27,19 @@ import {
 import { RESOURCE_DIMENSIONS } from "features/game/types/resources";
 import { ITEM_DETAILS } from "features/game/types/images";
 import { getCurrentBiome } from "features/island/biomes/biomes";
+import { DIRT_PATH_VARIANTS } from "features/island/lib/alternateArt";
+import { getBudImage } from "lib/buds/types";
+import { getPetImage } from "features/island/pets/lib/petShared";
+import { PIXEL_SCALE } from "features/game/lib/constants";
 import type { GameBridge } from "../bridge/GameBridge";
 import type { Unsubscribe } from "../bridge/subscriptions";
-import { runLoader } from "../core/assets";
-import { nativeScale } from "../core/pixelArt";
+import { queueImage, runLoader } from "../core/assets";
 import { artTexture, queueArt } from "../core/animated";
 import { readonlyResourceArt } from "./readonlyResourceArt";
-import { collectiblesAt } from "../entities/collectibles/CollectibleRenderer";
+import {
+  collectibleDepth,
+  collectiblesAt,
+} from "../entities/collectibles/CollectibleRenderer";
 import { PLACED_NPC_FIGURE } from "../entities/characters/PlayerRenderer";
 import { SelectionControls } from "./SelectionControls";
 import type { PlaceableLocation } from "features/game/types/collectibles";
@@ -41,31 +48,36 @@ import {
   getGameboardWorldBounds,
   gridRectToWorld,
   WORLD_TILE,
+  type WorldRect,
 } from "../core/coordinates";
 import { DEPTHS } from "../core/depths";
 import { DPR } from "../core/rendering";
+import { PAN_DEAD_ZONE_CSS_PX } from "../core/camera";
 import type { FarmScene } from "../scenes/FarmScene";
 import {
   HOME_ROW_SELECT_KEY,
   type HomeRowSelect,
 } from "../entities/characters/PlayerRenderer";
 import {
-  BUILDING_BASE_ART,
   displayedArtWidth,
+  landscapingBuildingArt,
   type BuildingArtContext,
 } from "../entities/buildings/buildingArt";
-import { STATIC_COLLECTIBLES } from "../entities/collectibles/staticCollectibles";
+import {
+  READONLY_COLLECTIBLE_SPECS,
+  STATIC_COLLECTIBLES,
+} from "../entities/collectibles/staticCollectibles";
+import { DragSnapshot, movableArtObjects } from "../core/movableArt";
+import { NPCSprite } from "../entities/npc/NPCSprite";
 
 /**
- * Landscaping (edit) mode [Land.tsx landscaping branches + Placeable.tsx].
- * Drives the UNCHANGED landscapingMachine: this controller only renders the
- * dim + grid overlays and the placement ghost, converts pointer/keyboard
- * input to grid coordinates, and sends the machine the exact events the DOM
- * sends (UPDATE/DRAG/DROP — confirm/cancel stay with the React
- * PlaceableController in LandscapingHud).
- *
- * Phase 8a scope: mode chrome + ghost placement. Selecting/moving existing
- * items (MOVE/BLUR/FLIP/REMOVE, pixel-perfect, overlap menu) is 8b.
+ * Landscaping (edit) mode [Land.tsx landscaping branches + Placeable.tsx +
+ * MovableComponent.tsx]. Drives the UNCHANGED landscapingMachine: this
+ * controller renders the placement ghost (and the DOM's placing dim), the
+ * grid, the AOE guides and the selection, converts pointer/keyboard input
+ * to grid coordinates, and sends the machine the exact events the DOM sends
+ * (UPDATE/DRAG/DROP/MOVE/BLUR/FLIP/REMOVE — confirm/cancel stay with the
+ * React PlaceableController in LandscapingHud).
  */
 
 const GRID_LINE_DEFAULT = 0xffffff;
@@ -76,6 +88,17 @@ const GRID_LINE_REMOVAL_ALPHA = 0.55;
 const GHOST_OK = 0x00ff00;
 const GHOST_BAD = 0xff0000;
 
+/** [tailwind bg-blue-300 bg-opacity-50] the AOE guide box. */
+const AOE_FILL = 0x93c5fd;
+const AOE_FILL_ALPHA = 0.5;
+
+/** [PlacedBumpkin.tsx] the main bumpkin sits 2 CSS px lower than a hand. */
+const BUMPKIN_Y_NUDGE = 2 / PIXEL_SCALE;
+/** [LandPetNFT.tsx] the pet NFT frame, centred in its 2x2 box. */
+const PET_NFT_FRAME = 44;
+/** [MovableComponent onStop] the move commit's debounce. */
+const MOVE_DEBOUNCE_MS = 500;
+
 type LandscapingSnapshot = {
   active: boolean;
   removalMode: boolean;
@@ -85,6 +108,7 @@ type LandscapingSnapshot = {
   collisionDetected: boolean;
   origin?: Coordinates;
   moving?: { id: string; name: string };
+  placing: boolean;
 };
 
 /** One movable placed thing [MovableComponent wrappers]. */
@@ -93,9 +117,65 @@ type Placement = {
   id: string;
   coordinates: { x: number; y: number; oX?: number; oY?: number };
   dims: { width: number; height: number };
+  /** Collectibles only: the surface's DOM order [collectibleDepth]. */
+  order?: number;
+  /** Collectibles only: mirrored [Collectible.tsx .flipped]. */
+  flipped?: boolean;
+};
+
+/** Art for the placement ghost, placed in its tile box like the DOM. */
+type ArtSpec = {
+  texture: string;
+  /** The DOM's display width (native art is centred on it). */
+  width: number;
+  left?: number;
+  right?: number;
+  top?: number;
+  bottom?: number;
+  /** Centred vertically in the box. */
+  centerY?: boolean;
+  /** Scaled to `width` instead of drawn at native size (NFT art). */
+  fit?: boolean;
+};
+
+type NpcSpec = {
+  npc: GameState["bumpkin"]["equipped"];
+  flipped: boolean;
+  /** World px below the box top the NPC is drawn from. */
+  nudgeY: number;
+};
+
+type AoeItem =
+  | "Basic Scarecrow"
+  | "Scary Mike"
+  | "Laurie the Chuckle Crow"
+  | "Queen Cornelia"
+  | "Emerald Turtle"
+  | "Sir Goldensnout"
+  | "Tin Turtle";
+
+const AOE_ITEMS: AoeItem[] = [
+  "Basic Scarecrow",
+  "Scary Mike",
+  "Laurie the Chuckle Crow",
+  "Queen Cornelia",
+  "Emerald Turtle",
+  "Sir Goldensnout",
+  "Tin Turtle",
+];
+
+const isAoeItem = (name: string): name is AoeItem =>
+  (AOE_ITEMS as string[]).includes(name);
+
+/** A pulsing AOE guide [CollectibleCollection.tsx READONLY_COLLECTIBLES]. */
+type AoeOverlay = {
+  rect: Phaser.GameObjects.Rectangle;
+  icon?: Phaser.GameObjects.Image;
+  tweens: Phaser.Tweens.Tween[];
 };
 
 const SELECTION_ANCHOR = "landscaping-selected";
+const OVERLAP_ANCHOR = "landscaping-overlap";
 
 const placeableDimensions = (name: string) => {
   if (name === "Bud" || name === "FarmHand" || name === "Bumpkin") {
@@ -129,65 +209,76 @@ const isPixelPerfectAllowedFor = (name: string) =>
   name === "FarmHand" ||
   name === "Bumpkin";
 
+/** [MovableComponent isFlippable] */
+const isFlippable = (name: string) =>
+  name in COLLECTIBLES_DIMENSIONS ||
+  name === "FarmHand" ||
+  name === "Bumpkin" ||
+  name === "Bud" ||
+  name === "Pet";
+
+/** [MovableComponent] these two warn about what removal destroys. */
+const hasRemoveWarning = (name: string) =>
+  name === "Kuebiko" || name === "Hungry Caterpillar";
+
 export class LandscapingController {
   private subscriptions: Unsubscribe[] = [];
-  private pollTimer: Phaser.Time.TimerEvent | undefined;
+  /** The landscaping child we listen to; replaced on every entry. */
+  private child: { machine: unknown; unsubscribe: () => void } | undefined;
+  private refreshQueued = false;
+  /** Live clock for the remove gate of shrines [useNow live]. */
+  private controlsTimer: Phaser.Time.TimerEvent | undefined;
 
+  /** [Placeable.tsx bg-overlay] the dim behind the placement ghost. */
   private dim: Phaser.GameObjects.Rectangle | undefined;
   private grid: Phaser.GameObjects.Graphics | undefined;
-  private aoeOverlays: Phaser.GameObjects.GameObject[] = [];
+  private aoeOverlays = new Map<string, AoeOverlay>();
   /** Red tints over items the server refused in the last save. */
   private conflictOverlays: Phaser.GameObjects.Rectangle[] = [];
   private drawnConflicts: unknown;
-  private gridRemoval = false;
 
   private ghost:
     | {
         tint: Phaser.GameObjects.Rectangle;
         art?: Phaser.GameObjects.Image;
-        /** DOM offsets for the art inside the tile box [Resource.tsx]. */
-        artOffset?: {
-          left?: number;
-          right?: number;
-          top?: number;
-          bottom?: number;
-          intendedWidth?: number;
-        };
+        artOffset?: ArtSpec;
+        npc?: NPCSprite;
+        npcNudgeY?: number;
         name: string;
+        id?: string;
         dragging: boolean;
+        /** The pointer driving the drag; other fingers are ignored. */
+        dragPointer?: Phaser.Input.Pointer;
+        /** Pointer offset from the ghost's box origin [react-draggable]. */
+        grab?: { x: number; y: number };
         pixelPerfect: boolean;
-        /** Ghost needs an initial camera-centre seed once per placeable. */
-        seeded: boolean;
         /** Last cell a pointer drag sent, so repeat moves skip the UPDATE. */
         dragKey?: string;
       }
     | undefined;
+  /** Bumped per createGhost; a load that finishes after a newer one bails. */
+  private ghostToken = 0;
 
   private selection:
     | {
         placement: Placement;
         tint: Phaser.GameObjects.Rectangle;
-        /** Drag-preview art following the target cell. */
-        art?: Phaser.GameObjects.Image;
-        artOffset?: {
-          left?: number;
-          right?: number;
-          top?: number;
-          bottom?: number;
-          intendedWidth?: number;
-        };
-        /** [MovableComponent] pixel-perfect nudge mode ("p"), ±8 src px. */
+        /** A copy of the live item, shown while it is moved or nudged. */
+        snapshot?: DragSnapshot;
+        /** [MovableComponent] pixel-perfect nudge mode ("p"), +-8 src px. */
         pixelPerfect: boolean;
         pixelDelta: { x: number; y: number };
         dragging: boolean;
-        /** True once the pointer has actually moved a tile — hides the
-         *  original and reveals the preview. */
+        dragPointer?: Phaser.Input.Pointer;
+        /** True once the pointer has actually moved a tile. */
         dragActive?: boolean;
         dragStart: { worldX: number; worldY: number };
         /** Last move a pointer drag applied, so repeat moves skip it. */
         dragKey?: string;
         target: { x: number; y: number };
         colliding: boolean;
+        /** Pending keyboard move commit [MovableComponent onStop debounce]. */
+        commitTimer?: Phaser.Time.TimerEvent;
       }
     | undefined;
 
@@ -200,14 +291,36 @@ export class LandscapingController {
     | { game: GameState; id: string; name: string; state: GameState }
     | undefined;
 
+  /** Placements per game state + surface [placements()]. */
+  private placementCache:
+    | { game: GameState; location: PlaceableLocation; list: Placement[] }
+    | undefined;
+
   /** In-world flip / pixel-perfect / remove discs + nudge arrows. */
   private selectionControls: SelectionControls | undefined;
+
+  /**
+   * A touch press that may become a tap [MovableComponent on mobile: the
+   * select / picker / BLUR happen on the tap's compat mousedown, after
+   * release, and never for a pan or a pinch].
+   */
+  private pendingTap:
+    | { pointer: Phaser.Input.Pointer; multi: boolean }
+    | undefined;
+  /** [HomeBumpkins.tsx onClick] a press on a home-row NPC, acted on release. */
+  private pendingHomeRow:
+    | { pointer: Phaser.Input.Pointer; select: HomeRowSelect }
+    | undefined;
+  /** A press that opened the overlap picker holds the camera still. */
+  private overlapPress = false;
+  private overlapTimer: ReturnType<typeof setTimeout> | undefined;
 
   private last: LandscapingSnapshot = {
     active: false,
     removalMode: false,
     coordinates: { x: 0, y: 0 },
     collisionDetected: true,
+    placing: false,
   };
 
   private detachInput: (() => void) | undefined;
@@ -223,27 +336,69 @@ export class LandscapingController {
       this.selectionControlHandlers(),
     );
     SelectionControls.queueAssets(this.scene);
+    queueImage(this.scene, SUNNYSIDE.icons.lightning);
+    AOE_ITEMS.forEach((name) =>
+      queueImage(this.scene, ITEM_DETAILS[name].image),
+    );
     void runLoader(this.scene);
 
-    // The child machine isn't reachable through the parent's selector-diff
-    // plumbing (its context mutates without parent snapshots changing), so
-    // poll it on a short timer — the DOM does the equivalent with
-    // useSyncExternalStore over the child [LandscapingGrid.tsx].
-    this.pollTimer = this.scene.time.addEvent({
-      delay: 100,
-      loop: true,
-      callback: () => this.refresh(),
-    });
-
+    // Driven by the machines, not a poll [P3-065]: the parent's transitions
+    // (entering/leaving, game state) and the landscaping child's own
+    // context, which changes without the parent's snapshot changing. The
+    // DOM does the equivalent with useSelector over both.
+    this.subscriptions.push(
+      this.bridge.subscribe(
+        (state: MachineState) => state,
+        () => {
+          this.watchChild();
+          this.scheduleRefresh();
+        },
+      ),
+      this.bridge.overlapMenu.subscribe((request) => {
+        // [P4-082] the picker's anchor goes with it.
+        if (!request) this.bridge.anchors.removeAnchor(OVERLAP_ANCHOR);
+      }),
+    );
+    this.watchChild();
     this.attachInput();
     this.refresh();
+  }
+
+  /** Follow the current landscaping child machine (a new one per entry). */
+  private watchChild() {
+    const child = this.bridge.landscaping.get();
+    if (this.child?.machine === child) return;
+    this.child?.unsubscribe();
+    this.child = undefined;
+    if (!child) return;
+    const subscription = child.subscribe(() => this.scheduleRefresh());
+    this.child = {
+      machine: child,
+      unsubscribe: () => subscription.unsubscribe(),
+    };
+  }
+
+  /**
+   * Refresh after the transition that triggered it has finished: a
+   * machine's listeners run inside its send, and several of the refresh's
+   * own steps send events back.
+   */
+  private scheduleRefresh() {
+    if (this.refreshQueued) return;
+    this.refreshQueued = true;
+    queueMicrotask(() => {
+      this.refreshQueued = false;
+      if (!this.selectionControls) return; // destroyed
+      this.refresh();
+    });
   }
 
   private snapshot(): LandscapingSnapshot {
     const machine = this.bridge.select((state: MachineState) => state);
     const active = machine.matches("landscaping");
     const child = this.bridge.landscaping.get();
-    const context = child?.getSnapshot()?.context;
+    const childState = child?.getSnapshot();
+    const context = childState?.context;
     return {
       active,
       removalMode: !!context?.removalMode,
@@ -253,6 +408,7 @@ export class LandscapingController {
       collisionDetected: context?.collisionDetected ?? true,
       origin: context?.origin,
       moving: context?.moving,
+      placing: !!childState?.matches({ editing: "placing" }),
     };
   }
 
@@ -266,6 +422,7 @@ export class LandscapingController {
     // the machine (a throw mid-refresh used to be enough) the whole farm goes
     // click-dead while still panning, with no way back. Cheap, and self-heals.
     this.scene.landscapingActive = snapshot.active;
+    if (!snapshot.active && !previous.active) return;
     this.syncConflictOverlays(snapshot.active);
 
     if (snapshot.active !== previous.active) {
@@ -273,13 +430,13 @@ export class LandscapingController {
         this.showChrome();
         // Camera-based grid conversion for the React quick panel.
         setClientToGridOverride((clientX, clientY) => {
-          const world = this.scene.cameras.main.getWorldPoint(
-            clientX * DPR,
-            clientY * DPR,
-          );
+          const world = this.worldFromClient(clientX, clientY);
+          // [LandscapingQuickPanel.tsx] round the offset from the land
+          // centre: the nearest grid intersection becomes the item's
+          // top-left corner.
           return {
-            gridX: Math.round(world.x / WORLD_TILE - 0.5),
-            gridY: Math.round(-world.y / WORLD_TILE + 0.5),
+            gridX: Math.round(world.worldX / WORLD_TILE),
+            gridY: Math.round(-world.worldY / WORLD_TILE),
           };
         });
       } else {
@@ -296,14 +453,17 @@ export class LandscapingController {
     }
 
     // Selection lifecycle [MovableComponent]: clear visuals when the
-    // machine's moving item changes or landscaping exits.
+    // machine's moving item changes or landscaping exits — committing any
+    // pixel nudge first, as the deselect effect does.
     if (
       this.selection &&
       (!snapshot.active ||
         snapshot.moving?.id !== this.selection.placement.id ||
         snapshot.moving?.name !== this.selection.placement.name)
     ) {
-      this.clearSelection();
+      // Once landscaping has exited there is nothing to commit to (the DOM
+      // unmounts the item before its deselect effect could run).
+      this.clearSelection({ commit: snapshot.active });
     }
 
     // [MovableComponent] whatever the machine starts moving is the selected
@@ -317,16 +477,16 @@ export class LandscapingController {
         snapshot.moving.name !== previous.moving?.name)
     ) {
       const { id, name } = snapshot.moving;
-      const placement = this.placements(
-        this.bridge.select((state) => state.context.state),
-      ).find((candidate) => candidate.id === id && candidate.name === name);
+      const placement = this.placements().find(
+        (candidate) => candidate.id === id && candidate.name === name,
+      );
       if (placement) this.select(placement);
     }
 
-    this.refreshSelectionFlip();
-    // The in-world control row reads live state (flip flag, nudge headroom),
-    // so refresh it on the same poll the rest of the selection uses.
+    this.rebaseSelection();
+    // The in-world control row reads live state (flip flag, nudge headroom).
     this.syncSelectionControls();
+    this.syncAoeOverlays();
 
     // Ghost lifecycle.
     if (!snapshot.active || !snapshot.placeableName) {
@@ -344,33 +504,57 @@ export class LandscapingController {
     this.positionGhost(snapshot);
   }
 
+  /**
+   * [P2-144] the selected item moved or vanished under us (a saved layout
+   * applied, an undo): follow it, or let it go, instead of keeping a tint
+   * and a key handler on its old cell.
+   */
+  private rebaseSelection() {
+    const selection = this.selection;
+    if (!selection || selection.dragging || selection.commitTimer) return;
+    const live = this.placements().find(
+      (candidate) =>
+        candidate.id === selection.placement.id &&
+        candidate.name === selection.placement.name,
+    );
+    if (!live) {
+      this.clearSelection({ commit: false });
+      this.bridge.landscaping.send({ type: "BLUR" });
+      return;
+    }
+    const saved = selection.placement.coordinates;
+    const now = live.coordinates;
+    if (
+      saved.x === now.x &&
+      saved.y === now.y &&
+      (saved.oX ?? 0) === (now.oX ?? 0) &&
+      (saved.oY ?? 0) === (now.oY ?? 0)
+    ) {
+      return;
+    }
+    selection.placement = live;
+    // [MovableComponent useLayoutEffect] new saved coordinates zero the
+    // in-session nudge.
+    selection.pixelDelta = { x: 0, y: 0 };
+    this.hidePreview();
+    this.setTarget(now.x, now.y);
+    this.publishControls();
+  }
+
   // ----- mode chrome -------------------------------------------------------
 
   private showChrome() {
-    const bounds = getGameboardWorldBounds(
-      this.bridge.select(
-        (state) => state.context.state.inventory["Basic Land"]?.toNumber() ?? 3,
-      ),
-    );
-
-    // [Land.tsx:1336] black dim — the DOM's overlay sits at -z-10, i.e. it
-    // dims the ground but NOT the placed entities, so it lives below the
-    // entity band here (entities span roughly ±1500 around ENTITY_BASE).
-    this.dim = this.scene.add
-      .rectangle(
-        bounds.x - 1000,
-        bounds.y - 1000,
-        bounds.width + 2000,
-        bounds.height + 2000,
-        0x000000,
-        0.4,
-      )
-      .setOrigin(0, 0)
-      .setDepth(DEPTHS.ENTITY_BASE - 3000);
-
     this.grid = this.scene.add.graphics().setDepth(DEPTHS.ALWAYS_ON_TOP + 101);
     this.drawGrid(this.last.removalMode);
-    this.drawAoeOverlays();
+    // [Land.tsx] the black `-z-10` overlay sits under the ocean div's own
+    // background (that div is positioned without a z-index, so it is no
+    // stacking context): the farm itself never dims. Only placing does
+    // [Placeable.tsx bg-overlay, createGhost].
+    this.controlsTimer = this.scene.time.addEvent({
+      delay: 1000,
+      loop: true,
+      callback: () => this.syncSelectionControls(),
+    });
   }
 
   /**
@@ -410,8 +594,7 @@ export class LandscapingController {
     this.conflictOverlays = [];
     if (!conflicts?.length) return;
 
-    const game = this.bridge.select((state) => state.context.state);
-    const placements = this.placements(game);
+    const placements = this.placements();
     for (const conflict of conflicts) {
       const placement = placements.find(
         (candidate) =>
@@ -428,53 +611,243 @@ export class LandscapingController {
     }
   }
 
+  // ----- AOE guides --------------------------------------------------------
+
   /**
-   * [CollectibleCollection.tsx ScarecrowAOEOverlay] pulsing blue AOE boxes
-   * under the three scarecrow-type placeables while landscaping — the same
-   * getAOEExtent the gameplay gate uses, so the drawn area can't drift.
+   * [CollectibleCollection.tsx READONLY_COLLECTIBLES] the pulsing blue AOE
+   * box each AOE collectible draws while landscaping — the scarecrows from
+   * the same getAOEExtent the gameplay gate uses, the turtles, Sir
+   * Goldensnout and Queen Cornelia from their fixed footprints. It is part
+   * of the item, so it follows a drag and goes when the item does, and the
+   * placement ghost of one carries it too [Placeable.tsx].
    */
-  private drawAoeOverlays() {
-    this.aoeOverlays.forEach((object) => object.destroy());
-    this.aoeOverlays = [];
-    const game = this.bridge.select((state) => state.context.state);
-    const skills = game.bumpkin?.skills ?? {};
-    const AOE_NAMES = [
-      "Basic Scarecrow",
-      "Scary Mike",
-      "Laurie the Chuckle Crow",
-    ] as const;
-    for (const name of AOE_NAMES) {
-      for (const item of collectiblesAt(game, this.location)[name] ?? []) {
-        if (!item.coordinates) continue;
-        const extent = getAOEExtent(name, skills);
-        const left = (item.coordinates.x - extent.xLeft) * WORLD_TILE;
-        const top = -(item.coordinates.y - 1) * WORLD_TILE;
-        const width = (extent.xLeft + extent.xRight + 1) * WORLD_TILE;
-        const height = extent.depth * WORLD_TILE;
-        const rect = this.scene.add
-          .rectangle(left, top, width, height, 0x93c5fd, 0.5)
-          .setOrigin(0, 0)
-          .setDepth(DEPTHS.ALWAYS_ON_TOP + 100);
-        this.aoeOverlays.push(rect);
-        if (this.scene.textures.exists(SUNNYSIDE.icons.lightning)) {
-          const icon = this.scene.add
-            .image(
-              left + width / 2,
-              top + height / 2,
-              SUNNYSIDE.icons.lightning,
-            )
-            .setAlpha(0.5)
-            .setDepth(DEPTHS.ALWAYS_ON_TOP + 100.5);
-          nativeScale(icon, 10);
-          this.aoeOverlays.push(icon);
+  private syncAoeOverlays() {
+    const wanted = new Map<
+      string,
+      {
+        name: AoeItem;
+        box: WorldRect;
+        flipped: boolean;
+        depth: number;
+      }
+    >();
+    if (this.last.active) {
+      const game = this.game();
+      const collectibles = collectiblesAt(game, this.location);
+      for (const name of AOE_ITEMS) {
+        for (const item of collectibles[name as CollectibleName] ?? []) {
+          if (!item.coordinates) continue;
+          const dims = placeableDimensions(name);
+          const selected =
+            this.selection?.placement.id === item.id &&
+            this.selection.placement.name === name;
+          const target = selected ? this.selection!.target : item.coordinates;
+          const delta = selected ? this.selection!.pixelDelta : { x: 0, y: 0 };
+          const base = gridRectToWorld(target, dims);
+          // MapPlacement shifts the whole item (AOE included) by oX/oY.
+          const box = {
+            ...base,
+            x: base.x + (item.coordinates.oX ?? 0) + delta.x,
+            y: base.y - (item.coordinates.oY ?? 0) - delta.y,
+          };
+          wanted.set(`${name}#${item.id}`, {
+            name,
+            box,
+            flipped: !!item.flipped,
+            // [P4-086] inside the item's own stacking context: the items in
+            // front of it paint over it. A selected item is lifted over
+            // everything [MovableComponent zIndex 10000].
+            depth: selected
+              ? DEPTHS.ALWAYS_ON_TOP + 100
+              : DEPTHS.ENTITY_BASE + base.y + 0.5,
+          });
         }
+      }
+    }
+    if (this.ghost && isAoeItem(this.ghost.name)) {
+      const { coordinates } = this.last;
+      const dims = placeableDimensions(this.ghost.name);
+      wanted.set("ghost", {
+        name: this.ghost.name,
+        box: gridRectToWorld(coordinates, dims),
+        flipped: false,
+        depth: DEPTHS.ALWAYS_ON_TOP + 104,
+      });
+    }
+
+    for (const [key, overlay] of this.aoeOverlays) {
+      if (wanted.has(key)) continue;
+      this.destroyAoe(overlay);
+      this.aoeOverlays.delete(key);
+    }
+    const skills = this.game().bumpkin?.skills ?? {};
+    for (const [key, spec] of wanted) {
+      const area = this.aoeArea(spec.name, spec.box, skills, spec.flipped);
+      let overlay = this.aoeOverlays.get(key);
+      if (!overlay) {
+        overlay = this.createAoe();
+        this.aoeOverlays.set(key, overlay);
+      }
+      if (
+        overlay.rect.width !== area.width ||
+        overlay.rect.height !== area.height
+      ) {
+        overlay.rect.setSize(area.width, area.height);
+      }
+      overlay.rect.setPosition(area.x, area.y).setDepth(spec.depth);
+      if (
+        !overlay.icon &&
+        this.scene.textures.exists(SUNNYSIDE.icons.lightning)
+      ) {
+        const icon = this.scene.add
+          .image(0, 0, SUNNYSIDE.icons.lightning)
+          .setOrigin(0.5, 0.5);
+        icon.setScale(10 / icon.width);
+        icon.setData("restScale", icon.scaleX);
+        overlay.icon = icon;
+        this.pulseAoeIcon(overlay);
+      }
+      if (overlay.icon) {
+        // Centred on the DOM's 10px-wide img (the pulse scales about it).
+        const restHeight =
+          overlay.icon.height * (overlay.icon.getData("restScale") as number);
+        overlay.icon
+          .setPosition(area.iconX + 5, area.iconY + restHeight / 2)
+          .setDepth(spec.depth + 0.01);
       }
     }
   }
 
+  private createAoe(): AoeOverlay {
+    const rect = this.scene.add
+      .rectangle(0, 0, 16, 16, AOE_FILL, AOE_FILL_ALPHA)
+      .setOrigin(0, 0);
+    // [animate-pulse] opacity 1 -> .5 -> 1 over 2s, cubic-bezier(.4,0,.6,1).
+    const pulse = this.scene.tweens.add({
+      targets: rect,
+      alpha: 0.5,
+      duration: 1000,
+      ease: "Sine.easeInOut",
+      yoyo: true,
+      repeat: -1,
+    });
+    return { rect, tweens: [pulse] };
+  }
+
+  /** The lightning icon: opacity-50 under the box's pulse, animate-pulsate. */
+  private pulseAoeIcon(overlay: AoeOverlay) {
+    const icon = overlay.icon;
+    if (!icon) return;
+    const rest = icon.getData("restScale") as number;
+    icon.setAlpha(0.5);
+    overlay.tweens.push(
+      this.scene.tweens.add({
+        targets: icon,
+        alpha: 0.25,
+        duration: 1000,
+        ease: "Sine.easeInOut",
+        yoyo: true,
+        repeat: -1,
+      }),
+      this.scene.tweens.add({
+        targets: icon,
+        scale: rest * 1.1,
+        duration: 500,
+        ease: "Sine.easeInOut",
+        yoyo: true,
+        repeat: -1,
+      }),
+    );
+  }
+
+  private destroyAoe(overlay: AoeOverlay) {
+    overlay.tweens.forEach((tween) => tween.remove());
+    overlay.rect.destroy();
+    overlay.icon?.destroy();
+  }
+
+  /**
+   * Height the DOM draws an AOE item's image at a given width (the wrapper
+   * that positions the box takes it), from the loaded texture.
+   */
+  private displayedHeight(name: AoeItem, width: number, fallback: number) {
+    const url = ITEM_DETAILS[name].image;
+    if (!this.scene.textures.exists(url)) return fallback;
+    const frame = this.scene.textures.getFrame(url);
+    return (frame.height * width) / frame.width;
+  }
+
+  /**
+   * The AOE box (world px) and its icon's top-left, from each item's
+   * READONLY wrapper geometry. A flipped item mirrors its whole box.
+   */
+  private aoeArea(
+    name: AoeItem,
+    box: WorldRect,
+    skills: GameState["bumpkin"]["skills"],
+    flipped: boolean,
+  ) {
+    let x: number;
+    let y: number;
+    let width: number;
+    let height: number;
+    let iconLeft: number | undefined;
+    let iconTop: number | undefined;
+    if (
+      name === "Basic Scarecrow" ||
+      name === "Scary Mike" ||
+      name === "Laurie the Chuckle Crow"
+    ) {
+      // [ScarecrowAOEOverlay] wrapper `absolute bottom-0` (22 wide at right
+      // -3, Laurie 25 at right -5); box at left -13 - (xLeft-1)*16, top
+      // `top` below the wrapper's top edge.
+      const wrapperWidth = name === "Laurie the Chuckle Crow" ? 25 : 22;
+      const wrapperRight = name === "Laurie the Chuckle Crow" ? -5 : -3;
+      const top =
+        name === "Basic Scarecrow" ? 31 : name === "Scary Mike" ? 29 : 27;
+      const wrapperLeft = box.width - wrapperRight - wrapperWidth;
+      const wrapperTop =
+        box.height - this.displayedHeight(name, wrapperWidth, top - 16);
+      const extent = getAOEExtent(name, skills);
+      width = (extent.xLeft + extent.xRight + 1) * WORLD_TILE;
+      height = extent.depth * WORLD_TILE;
+      x = wrapperLeft - 13 - (extent.xLeft - 1) * WORLD_TILE;
+      y = wrapperTop + top;
+    } else if (name === "Queen Cornelia") {
+      // 16-wide wrapper at bottom 0; box 3x4 tiles at left -16, top -16.
+      const wrapperTop = box.height - this.displayedHeight(name, 16, 32);
+      width = 3 * WORLD_TILE;
+      height = 4 * WORLD_TILE;
+      x = -16;
+      y = wrapperTop - 16;
+      iconLeft = 19;
+      iconTop = 24;
+    } else {
+      // Turtles and Sir Goldensnout: a wrapper at left -3 / top -5 (Tin
+      // Turtle -4) and the box at left -13 / top -11 (-12) inside it.
+      x = -16;
+      y = -16;
+      const tiles = name === "Sir Goldensnout" ? 4 : 3;
+      width = tiles * WORLD_TILE;
+      height = tiles * WORLD_TILE;
+      iconLeft = name === "Sir Goldensnout" ? 27 : 19;
+      iconTop = name === "Sir Goldensnout" ? 24 : 17;
+    }
+    if (flipped) x = box.width - x - width;
+    const iconX = iconLeft ?? (width - 10) / 2;
+    const iconY = iconTop ?? (height - 10) / 2;
+    return {
+      x: box.x + x,
+      y: box.y + y,
+      width,
+      height,
+      iconX: box.x + x + (flipped ? width - iconX - 10 : iconX),
+      iconY: box.y + y + iconY,
+    };
+  }
+
   private drawGrid(removal: boolean) {
     if (!this.grid) return;
-    this.gridRemoval = removal;
     const bounds = getGameboardWorldBounds(
       this.bridge.select(
         (state) => state.context.state.inventory["Basic Land"]?.toNumber() ?? 3,
@@ -496,35 +869,88 @@ export class LandscapingController {
   }
 
   private hideChrome() {
-    this.aoeOverlays.forEach((object) => object.destroy());
-    this.aoeOverlays = [];
+    this.controlsTimer?.remove();
+    this.controlsTimer = undefined;
+    this.aoeOverlays.forEach((overlay) => this.destroyAoe(overlay));
+    this.aoeOverlays.clear();
     this.conflictOverlays.forEach((overlay) => overlay.destroy());
     this.conflictOverlays = [];
     this.drawnConflicts = undefined;
-    this.dim?.destroy();
-    this.dim = undefined;
     this.grid?.destroy();
     this.grid = undefined;
+    this.closeOverlapMenu();
     this.destroyGhost();
+  }
+
+  /** [P4-083] the picker dies with landscaping, as the DOM's did. */
+  private closeOverlapMenu() {
+    if (this.overlapTimer !== undefined) clearTimeout(this.overlapTimer);
+    this.overlapTimer = undefined;
+    if (this.bridge.overlapMenu.get()) this.bridge.overlapMenu.set(null);
+    this.bridge.anchors.removeAnchor(OVERLAP_ANCHOR);
   }
 
   // ----- ghost -------------------------------------------------------------
 
-  private ghostArt(name: string): {
-    texture: string;
-    width: number;
-    left?: number;
-    right?: number;
-    top?: number;
-    bottom?: number;
-  } | null {
-    const game = this.bridge.select((state) => state.context.state);
+  private game(): GameState {
+    return this.bridge.select((state) => state.context.state);
+  }
+
+  /**
+   * [Placeable.tsx PLACEABLES] what the ghost of a new placement shows: the
+   * READONLY art of resources, buildings and collectibles, the biome's dirt
+   * path, and the real bud, pet, farm hand or bumpkin.
+   */
+  private ghostArt(name: string, id?: string): ArtSpec | NpcSpec | null {
+    const game = this.game();
+
+    if (name === "Bumpkin") {
+      return {
+        npc: game.bumpkin.equipped,
+        flipped: !!game.bumpkin.flipped,
+        nudgeY: BUMPKIN_Y_NUDGE,
+      };
+    }
+    if (name === "FarmHand") {
+      const hand = id ? game.farmHands.bumpkins?.[id] : undefined;
+      if (!hand) return null;
+      return { npc: hand.equipped, flipped: !!hand.flipped, nudgeY: 0 };
+    }
+    if (name === "Bud" && id !== undefined) {
+      const bud = game.buds?.[Number(id)];
+      // [Bud.tsx] 32 wide at -translate-x-1/4, top -16 (+1.52 Retreat).
+      return {
+        texture: getBudImage(Number(id)),
+        width: 32,
+        left: -8,
+        top: -16 + (bud?.type === "Retreat" ? 4 / PIXEL_SCALE : 0),
+        fit: true,
+      };
+    }
+    if (name === "Pet" && id !== undefined) {
+      // [LandPetNFT.tsx] the 44px pet centred in its 2x2 box, bottom -8 CSS px.
+      return {
+        texture: getPetImage("happy", Number(id)),
+        width: PET_NFT_FRAME,
+        left: (2 * WORLD_TILE - PET_NFT_FRAME) / 2,
+        bottom: -8 / PIXEL_SCALE,
+        fit: true,
+      };
+    }
+    if (name === "Dirt Path") {
+      // [Placeable.tsx] the biome's path, 22 wide from the box top-left.
+      return {
+        texture: DIRT_PATH_VARIANTS[getCurrentBiome(game.island)],
+        width: 22,
+        left: 0,
+        top: 0,
+      };
+    }
 
     // Resources use the DOM's READONLY art + offsets [Resource.tsx].
     const resourceArt = readonlyResourceArt(name, game, game.season.season);
     if (resourceArt) return resourceArt;
-    const buildingArt = BUILDING_BASE_ART[name as BuildingName];
-    if (buildingArt) {
+    if (name in BUILDINGS_DIMENSIONS) {
       const ctx: BuildingArtContext = {
         biome: getCurrentBiome(game.island),
         season: game.season.season,
@@ -535,24 +961,29 @@ export class LandscapingController {
         petHouseLevel: game.petHouse.level ?? 1,
         agingShedLevel: game.agingShed.level,
       };
-      const art = buildingArt(ctx);
-      // Same placement as BuildingRenderer: centred on the width the DOM
-      // displays (after its max-width clamp), with the art's own offsets.
-      return {
-        texture: art.texture,
-        width: displayedArtWidth(
-          art,
-          placeableDimensions(name).width * WORLD_TILE,
-        ),
-        left: art.left,
-        bottom: art.bottom,
-      };
+      const art = landscapingBuildingArt(name as BuildingName, ctx);
+      if (art) {
+        // Same placement as BuildingRenderer: centred on the width the DOM
+        // displays (after its max-width clamp), with the art's own offsets.
+        return {
+          texture: art.texture,
+          width: displayedArtWidth(
+            art,
+            placeableDimensions(name).width * WORLD_TILE,
+          ),
+          left: art.left,
+          ...(art.top !== undefined
+            ? { top: art.top }
+            : { bottom: art.bottom }),
+        };
+      }
     }
-    const staticSpec = STATIC_COLLECTIBLES[name as CollectibleName];
+    const staticSpec =
+      READONLY_COLLECTIBLE_SPECS[name as CollectibleName] ??
+      STATIC_COLLECTIBLES[name as CollectibleName];
     if (staticSpec) {
       // Carry the FULL spec so the preview sits exactly where the renderer
-      // will draw the real item — dropping the offsets made placements jump
-      // a pixel or two on drop. `centeredIn` / `centered` fold into `left`.
+      // will draw the real item. `centeredIn` / `centered` fold into `left`.
       const left =
         staticSpec.centeredIn !== undefined
           ? (staticSpec.left ?? 0) +
@@ -581,8 +1012,29 @@ export class LandscapingController {
 
   private async createGhost(snapshot: LandscapingSnapshot) {
     this.destroyGhost();
+    const token = ++this.ghostToken;
     const name = snapshot.placeableName!;
+    const id = snapshot.placeableId;
     const dims = placeableDimensions(name);
+
+    // [Placeable.tsx bg-overlay] bg-black opacity-40 over the whole map
+    // (z 99), with the ghost above it (z 100).
+    const bounds = getGameboardWorldBounds(
+      this.bridge.select(
+        (state) => state.context.state.inventory["Basic Land"]?.toNumber() ?? 3,
+      ),
+    );
+    this.dim ??= this.scene.add
+      .rectangle(
+        bounds.x - 5000,
+        bounds.y - 5000,
+        bounds.width + 10000,
+        bounds.height + 10000,
+        0x000000,
+        0.4,
+      )
+      .setOrigin(0, 0)
+      .setDepth(DEPTHS.ALWAYS_ON_TOP + 99);
 
     const tint = this.scene.add
       .rectangle(
@@ -599,55 +1051,23 @@ export class LandscapingController {
     this.ghost = {
       tint,
       name,
+      id,
       dragging: false,
       pixelPerfect: false,
-      seeded: false,
     };
 
-    const art = this.ghostArt(name);
-    if (art) {
-      queueArt(this.scene, art.texture);
-      await runLoader(this.scene);
-      // Animated art loads as a strip — the ghost is a still preview, so it
-      // shows frame 0 (a spritesheet's base texture is the whole strip).
-      const ghostTexture = artTexture(art.texture);
-      // The placeable may have changed while the loader ran.
-      if (
-        this.ghost?.name !== name ||
-        !this.scene.textures.exists(ghostTexture)
-      )
-        return;
-      const image = this.scene.add
-        .image(0, 0, ghostTexture, 0)
-        .setOrigin(0, 1)
-        .setDepth(DEPTHS.ALWAYS_ON_TOP + 103)
-        .setAlpha(0.9);
-      // Native pixels, exactly like the renderer will draw it — a scaled
-      // preview lands "a pixel off" the moment the real art appears.
-      image.setScale(1);
-      this.ghost.art = image;
-      this.ghost.artOffset = {
-        left: art.left,
-        right: art.right,
-        top: art.top,
-        bottom: art.bottom,
-        intendedWidth: art.width,
-      };
-    }
-
-    // Seed the ghost [Placeable.tsx getInitialCoordinates + detect]: at the
-    // machine's origin when it has one (multi-place), otherwise at the
-    // camera-centre cell, and re-check collision either way, since an origin
-    // can be left over from an earlier session. A quick-panel drag is already
-    // streaming its own UPDATEs.
-    const current = this.snapshot();
+    // Seed the ghost at once [Placeable.tsx getInitialCoordinates + detect],
+    // independent of any art: at the machine's origin when it has one
+    // (multi-place), otherwise at the camera-centre cell, and re-check
+    // collision either way, since an origin can be left over from an
+    // earlier session. A quick-panel drag is already streaming its UPDATEs.
     const child = this.bridge.landscaping.get();
     const draggingAlready = !!child
       ?.getSnapshot()
       ?.matches({ editing: "dragging" });
     if (!draggingAlready) {
-      if (current.origin) {
-        this.sendUpdate(current.origin.x, current.origin.y);
+      if (snapshot.origin) {
+        this.sendUpdate(snapshot.origin.x, snapshot.origin.y);
       } else {
         const camera = this.scene.cameras.main;
         const midX = camera.scrollX + camera.width / 2;
@@ -658,8 +1078,55 @@ export class LandscapingController {
         );
       }
     }
-    if (this.ghost) this.ghost.seeded = true;
-    this.positionGhost(this.snapshot());
+    this.positionGhost(this.last);
+    this.syncAoeOverlays();
+
+    const art = this.ghostArt(name, id);
+    if (!art) return;
+    if ("npc" in art) {
+      const npc = new NPCSprite(this.scene, {
+        parts: art.npc,
+        x: 0,
+        y: art.nudgeY,
+        flipX: art.flipped,
+        depth: DEPTHS.ALWAYS_ON_TOP + 103,
+        manuallyPlaced: true,
+      });
+      this.ghost.npc = npc;
+      this.ghost.npcNudgeY = art.nudgeY;
+      this.positionGhost(this.last);
+      await npc.create();
+      if (token !== this.ghostToken) return;
+      this.positionGhost(this.last);
+      return;
+    }
+
+    queueArt(this.scene, art.texture);
+    await runLoader(this.scene);
+    // Animated art loads as a strip — the ghost is a still preview, so it
+    // shows frame 0 (a spritesheet's base texture is the whole strip).
+    const ghostTexture = artTexture(art.texture);
+    // A newer ghost (or none) took over while the loader ran.
+    if (
+      token !== this.ghostToken ||
+      !this.ghost ||
+      !this.scene.textures.exists(ghostTexture)
+    ) {
+      return;
+    }
+    const image = this.scene.add
+      .image(0, 0, ghostTexture, 0)
+      .setOrigin(0, 1)
+      .setDepth(DEPTHS.ALWAYS_ON_TOP + 103)
+      .setAlpha(0.9);
+    // Native pixels, exactly like the renderer will draw it — a scaled
+    // preview lands "a pixel off" the moment the real art appears. NFT art
+    // is the exception: its renderers scale it to the DOM width too.
+    if (art.fit) image.setScale(art.width / image.frame.width);
+    else image.setScale(1);
+    this.ghost.art = image;
+    this.ghost.artOffset = art;
+    this.positionGhost(this.last);
   }
 
   private positionGhost(snapshot: LandscapingSnapshot) {
@@ -683,6 +1150,8 @@ export class LandscapingController {
         this.ghost.artOffset,
       );
     }
+    this.ghost.npc?.setPosition(worldX, worldY + (this.ghost.npcNudgeY ?? 0));
+    if (isAoeItem(this.ghost.name)) this.syncAoeOverlays();
   }
 
   /**
@@ -692,18 +1161,11 @@ export class LandscapingController {
   private positionArt(
     image: Phaser.GameObjects.Image,
     box: { x: number; y: number; width: number; height: number },
-    offset?: {
-      left?: number;
-      right?: number;
-      top?: number;
-      bottom?: number;
-      /** The spec width the NATIVE art is centred within [core/pixelArt.ts]. */
-      intendedWidth?: number;
-    },
+    offset?: ArtSpec,
   ) {
     const artWidth = image.displayWidth;
     const artHeight = image.displayHeight;
-    const intended = offset?.intendedWidth ?? artWidth;
+    const intended = offset?.width ?? artWidth;
     // Same maths as the renderer: offsets position the INTENDED footprint,
     // the native art re-centres inside it.
     const shift = (intended - artWidth) / 2;
@@ -713,8 +1175,9 @@ export class LandscapingController {
         : box.x + (offset?.left ?? 0) + shift;
     // `top` measures the art's TOP down from the box top; the sprite is
     // bottom-anchored, so convert through its height.
-    const bottomEdge =
-      offset?.top !== undefined
+    const bottomEdge = offset?.centerY
+      ? box.y + (box.height + artHeight) / 2
+      : offset?.top !== undefined
         ? box.y + offset.top + artHeight
         : box.y + box.height - (offset?.bottom ?? 0);
     image.setPosition(x, bottomEdge);
@@ -722,18 +1185,52 @@ export class LandscapingController {
 
   // ----- input -------------------------------------------------------------
 
+  /** Client (CSS px) to world px, through the canvas's own rect. */
+  private worldFromClient(clientX: number, clientY: number) {
+    const canvas = this.scene.game.canvas;
+    const rect = canvas.getBoundingClientRect();
+    const camera = this.scene.cameras.main;
+    return {
+      worldX:
+        camera.worldView.x +
+        ((clientX - rect.left) * (canvas.width / rect.width)) / camera.zoom,
+      worldY:
+        camera.worldView.y +
+        ((clientY - rect.top) * (canvas.height / rect.height)) / camera.zoom,
+    };
+  }
+
+  /** The pointer currently dragging something, if any. */
+  private get dragPointer(): Phaser.Input.Pointer | undefined {
+    if (this.selection?.dragging) return this.selection.dragPointer;
+    if (this.ghost?.dragging) return this.ghost.dragPointer;
+    return undefined;
+  }
+
   private attachInput() {
     const input = this.scene.input;
 
     const onPointerDown = (pointer: Phaser.Input.Pointer) => {
       // [react-draggable] only the primary button drags, selects or places.
       if (pointer.button !== 0) return;
-      if (this.last.active && this.onHomeRowPointerDown(pointer)) return;
-      if (this.last.active && !this.ghost) {
+      // [react-draggable] a drag follows one touch: a second finger neither
+      // moves the item nor starts anything [P2-143]. It does make any tap
+      // in progress a pinch.
+      const dragging = this.dragPointer;
+      if (dragging && dragging !== pointer) return;
+      if (this.pendingTap && this.pendingTap.pointer !== pointer) {
+        this.pendingTap.multi = true;
+        return;
+      }
+      if (!this.last.active) return;
+      // [MovableComponent closeCurrentOverlapMenu] any press on the map
+      // closes an open picker (one on its item reopens it below).
+      if (this.bridge.overlapMenu.get()) this.closeOverlapMenu();
+      if (this.armHomeRow(pointer)) return;
+      if (!this.ghost) {
         this.onEditPointerDown(pointer);
         return;
       }
-      if (!this.ghost) return;
       const dims = placeableDimensions(this.ghost.name);
       const { coordinates } = this.last;
       const worldX = coordinates.x * WORLD_TILE;
@@ -745,30 +1242,26 @@ export class LandscapingController {
         pointer.worldY <= worldY + (dims.height + 1) * WORLD_TILE;
       if (!inside) return;
       this.ghost.dragging = true;
+      this.ghost.dragPointer = pointer;
       this.ghost.dragKey = undefined;
+      // [react-draggable] the ghost keeps the offset it was grabbed at.
+      this.ghost.grab = {
+        x: pointer.worldX - worldX,
+        y: pointer.worldY - worldY,
+      };
       this.scene.farmCamera.panSuspended = true;
       this.scene.input.setDefaultCursor("grabbing");
       this.bridge.landscaping.send({ type: "DRAG" });
     };
 
-    // Drag moves are driven only by the window `pointermove` listener below:
-    // it sees every move (Phaser misses those over the selection chrome), and
-    // a second driver here would run the whole move twice per event.
-
-    const onPointerUp = () => {
-      if (this.selection?.dragging) {
-        this.scene.input.setDefaultCursor("default");
-        this.onSelectionDrop();
-        return;
+    const onPointerUp = (pointer: Phaser.Input.Pointer) => {
+      if (this.overlapPress) {
+        this.overlapPress = false;
+        this.scene.farmCamera.panSuspended = false;
       }
-      if (!this.ghost?.dragging) return;
-      this.ghost.dragging = false;
-      this.scene.farmCamera.panSuspended = false;
-      this.scene.input.setDefaultCursor("default");
-      // [Placeable.tsx onStop] a release only drops the ghost. Placing is the
-      // confirm bar's job [PlaceableController]: it runs the Gnome confirm,
-      // the expansion tutorial, multi-place and the purchase.
-      this.bridge.landscaping.send({ type: "DROP" });
+      this.releaseHomeRow(pointer);
+      this.releaseTap(pointer);
+      this.endDrag(pointer);
     };
 
     const onKeyDown = (event: KeyboardEvent) => {
@@ -798,46 +1291,38 @@ export class LandscapingController {
       this.sendUpdate(coordinates.x + dx, coordinates.y + dy);
     };
 
+    // [MovableComponent handleClickOutside] ANY mousedown outside the
+    // selected item deselects it — the HUD and the chest included, not just
+    // the map. Presses on the canvas go through the scene's own handlers.
+    // The overlap picker's rows stop the event, as the DOM's do.
+    const onDocumentMouseDown = (event: MouseEvent) => {
+      if (!this.selection || !this.last.active) return;
+      if (event.target === this.scene.game.canvas) return;
+      this.blurSelection();
+    };
+
     input.on(Phaser.Input.Events.POINTER_DOWN, onPointerDown);
     input.on(Phaser.Input.Events.POINTER_UP, onPointerUp);
     window.addEventListener("keydown", onKeyDown);
+    document.addEventListener("mousedown", onDocumentMouseDown);
 
-    // Phaser only sees pointer events that reach the CANVAS. Mid-drag the
-    // selection's own chrome (discs, nudge arrows) tracks the item and can
-    // slide under the cursor — moves stall and, worse, the RELEASE is
-    // swallowed, so the drop never commits until a click somewhere else.
-    // Window-level listeners keep the drag honest wherever the pointer is.
-    const worldFromClient = (event: PointerEvent) => {
-      const canvas = this.scene.game.canvas;
-      const rect = canvas.getBoundingClientRect();
-      const camera = this.scene.cameras.main;
-      return {
-        worldX:
-          camera.worldView.x +
-          ((event.clientX - rect.left) * (canvas.width / rect.width)) /
-            camera.zoom,
-        worldY:
-          camera.worldView.y +
-          ((event.clientY - rect.top) * (canvas.height / rect.height)) /
-            camera.zoom,
-      };
-    };
+    // Phaser only sees pointer events that reach the CANVAS. Window-level
+    // listeners keep the drag honest wherever the pointer is — over the
+    // selection chrome, or released outside the canvas. Only the primary
+    // pointer (the first finger) drives a drag [P2-143].
     const onWindowMove = (event: PointerEvent) => {
+      if (!event.isPrimary) return;
       if (!this.selection?.dragging && !this.ghost?.dragging) return;
-      const world = worldFromClient(event);
+      const world = this.worldFromClient(event.clientX, event.clientY);
       if (this.selection?.dragging) {
-        this.onSelectionDrag({
-          worldX: world.worldX,
-          worldY: world.worldY,
-        } as Phaser.Input.Pointer);
+        this.onSelectionDrag(world.worldX, world.worldY);
         return;
       }
       if (this.ghost?.dragging) {
-        const dims = placeableDimensions(this.ghost.name);
-        // Centre the footprint under the pointer [react-draggable feel].
-        // Grid y is flipped: the box TOP is world -y*16, so centring needs +h/2.
-        const rawX = world.worldX / WORLD_TILE - dims.width / 2;
-        const rawY = -world.worldY / WORLD_TILE + dims.height / 2;
+        const grab = this.ghost.grab ?? { x: 0, y: 0 };
+        // Grid y is flipped: the box TOP is world -y*16.
+        const rawX = (world.worldX - grab.x) / WORLD_TILE;
+        const rawY = -(world.worldY - grab.y) / WORLD_TILE;
         if (this.ghost.pixelPerfect) {
           this.dragGhostTo(
             Math.round(rawX * 16) / 16,
@@ -848,9 +1333,10 @@ export class LandscapingController {
         }
       }
     };
-    const onWindowUp = () => {
+    const onWindowUp = (event: PointerEvent) => {
+      if (!event.isPrimary) return;
       if (!this.selection?.dragging && !this.ghost?.dragging) return;
-      onPointerUp();
+      this.endDrag(this.dragPointer);
     };
     window.addEventListener("pointermove", onWindowMove);
     window.addEventListener("pointerup", onWindowUp);
@@ -861,7 +1347,40 @@ export class LandscapingController {
       window.removeEventListener("pointerup", onWindowUp);
       input.off(Phaser.Input.Events.POINTER_UP, onPointerUp);
       window.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("mousedown", onDocumentMouseDown);
     };
+  }
+
+  /** Finish a selection or ghost drag (the release of its own pointer). */
+  private endDrag(pointer: Phaser.Input.Pointer | undefined) {
+    const dragging = this.dragPointer;
+    if (pointer && dragging && pointer !== dragging) return;
+    if (this.selection?.dragging) {
+      this.scene.input.setDefaultCursor("default");
+      this.onSelectionDrop();
+      return;
+    }
+    if (!this.ghost?.dragging) return;
+    this.ghost.dragging = false;
+    this.ghost.dragPointer = undefined;
+    this.scene.farmCamera.panSuspended = false;
+    this.scene.input.setDefaultCursor("default");
+    // [Placeable.tsx onStop] a release only drops the ghost. Placing is the
+    // confirm bar's job [PlaceableController]: it runs the Gnome confirm,
+    // the expansion tutorial, multi-place and the purchase.
+    this.bridge.landscaping.send({ type: "DROP" });
+  }
+
+  /** A press on empty canvas that was not panned or pinched is a tap. */
+  private isTap(pointer: Phaser.Input.Pointer, multi: boolean) {
+    if (multi) return false;
+    const travelled = Phaser.Math.Distance.Between(
+      pointer.downX,
+      pointer.downY,
+      pointer.upX,
+      pointer.upY,
+    );
+    return travelled < PAN_DEAD_ZONE_CSS_PX * DPR;
   }
 
   /** The surface being edited — the farm island or a home interior. */
@@ -887,7 +1406,7 @@ export class LandscapingController {
     this.ghost.dragKey = undefined;
     const dims = placeableDimensions(name);
     const collisionDetected = detectCollision({
-      state: this.bridge.select((state) => state.context.state),
+      state: this.game(),
       position: { x, y, width: dims.width, height: dims.height },
       location: this.location,
       name: name as CollectibleName,
@@ -897,9 +1416,8 @@ export class LandscapingController {
       coordinates: { x, y },
       collisionDetected,
     });
-    // Rapid keypresses outrun the 100ms poll — keep the local snapshot
-    // current so each nudge builds on the last, and move the ghost art in
-    // the same frame instead of waiting for the next poll.
+    // Keep the local snapshot current so each nudge builds on the last, and
+    // move the ghost art in the same frame.
     this.last = { ...this.last, coordinates: { x, y }, collisionDetected };
     this.positionGhost(this.last);
   }
@@ -924,8 +1442,18 @@ export class LandscapingController {
 
   // ----- existing-item select/move/remove [MovableComponent] ---------------
 
-  /** All movable placements with their footprints, from game state. */
-  private placements(game: GameState): Placement[] {
+  /**
+   * All movable placements with their footprints, from game state. Built
+   * once per game state and surface: presses, overlaps and the selection
+   * all read it.
+   */
+  private placements(): Placement[] {
+    const game = this.game();
+    const location = this.location;
+    const cached = this.placementCache;
+    if (cached && cached.game === game && cached.location === location) {
+      return cached.list;
+    }
     const out: Placement[] = [];
     const push = (
       name: LandscapingPlaceable,
@@ -934,14 +1462,15 @@ export class LandscapingController {
         | { x: number; y: number; oX?: number; oY?: number }
         | undefined,
       dims: { width: number; height: number },
+      extra?: { order?: number; flipped?: boolean },
     ) => {
-      if (coordinates) out.push({ name, id, coordinates, dims });
+      if (coordinates) out.push({ name, id, coordinates, dims, ...extra });
     };
 
     // Buildings only stand on the farm island [Home.tsx renders only the
     // home's own collectibles, buds, pets and bumpkins].
     for (const [name, items] of Object.entries(
-      this.location === "farm" ? game.buildings : {},
+      location === "farm" ? game.buildings : {},
     )) {
       (items ?? []).forEach((item) =>
         push(
@@ -952,29 +1481,31 @@ export class LandscapingController {
         ),
       );
     }
+    let order = 0;
     for (const [name, items] of Object.entries(
-      collectiblesAt(game, this.location),
+      collectiblesAt(game, location),
     )) {
-      if (name === "Dirt Path") {
-        (items ?? []).forEach((item) =>
-          push("Dirt Path", item.id, item.coordinates, { width: 1, height: 1 }),
-        );
-        continue;
-      }
-      (items ?? []).forEach((item) =>
+      (items ?? []).forEach((item) => {
+        if (!item.coordinates) return;
         push(
           name as LandscapingPlaceable,
           item.id,
           item.coordinates,
-          COLLECTIBLES_DIMENSIONS[name as CollectibleName],
-        ),
-      );
+          name === "Dirt Path"
+            ? { width: 1, height: 1 }
+            : COLLECTIBLES_DIMENSIONS[name as CollectibleName],
+          { order: order++, flipped: !!item.flipped },
+        );
+      });
     }
     // Resources only exist on the farm island; interiors are collectibles,
     // buds, pets and bumpkins only.
     const resourceMaps: [
       string,
-      Record<string, { x?: number; y?: number; name?: string }>,
+      Record<
+        string,
+        { x?: number; y?: number; oX?: number; oY?: number; name?: string }
+      >,
     ][] = [
       ["Tree", game.trees],
       ["Stone Rock", game.stones],
@@ -990,16 +1521,14 @@ export class LandscapingController {
       ["Flower Bed", game.flowers.flowerBeds],
       ["Ascension Crystal", game.ascensionCrystals ?? {}],
     ];
-    for (const [fallbackName, map] of this.location === "farm"
-      ? resourceMaps
-      : []) {
+    for (const [fallbackName, map] of location === "farm" ? resourceMaps : []) {
       for (const [id, node] of Object.entries(map ?? {})) {
         if (node?.x === undefined || node?.y === undefined) continue;
         const name = (node.name ?? fallbackName) as LandscapingPlaceable;
         push(
           name,
           id,
-          { x: node.x, y: node.y },
+          { x: node.x, y: node.y, oX: node.oX, oY: node.oY },
           RESOURCE_DIMENSIONS[
             (name in RESOURCE_DIMENSIONS
               ? name
@@ -1032,39 +1561,58 @@ export class LandscapingController {
         height: 1,
       });
     }
+    this.placementCache = { game, location, list: out };
     return out;
   }
 
+  /** Where a placement paints, so the frontmost one takes the press. */
+  private paintDepth(placement: Placement): number {
+    const box = gridRectToWorld(placement.coordinates, placement.dims);
+    if (placement.order !== undefined) {
+      return collectibleDepth({
+        name: placement.name as CollectibleName,
+        box,
+        order: placement.order,
+        location: this.location,
+      });
+    }
+    return DEPTHS.ENTITY_BASE + box.y;
+  }
+
   private hitTest(worldX: number, worldY: number): Placement | undefined {
-    const game = this.bridge.select((state) => state.context.state);
-    const candidates = this.placements(game).filter((placement) => {
+    let best: { placement: Placement; depth: number } | undefined;
+    for (const placement of this.placements()) {
       const box = gridRectToWorld(placement.coordinates, placement.dims);
       // Placed bumpkins' hats rise above their tile [PLACED_NPC_FIGURE], so
       // the hit box reaches up to cover the figure as drawn.
       const npc = placement.name === "Bumpkin" || placement.name === "FarmHand";
       const above = npc ? PLACED_NPC_FIGURE.above : 0;
       const below = npc ? PLACED_NPC_FIGURE.below : 0;
-      return (
-        worldX >= box.x &&
-        worldX < box.x + box.width &&
-        worldY >= box.y - above &&
-        worldY < box.y + box.height + below
-      );
-    });
-    // Frontmost wins, like the DOM's y-sorted stacking.
-    return candidates.sort((a, b) => {
-      const boxA = gridRectToWorld(a.coordinates, a.dims);
-      const boxB = gridRectToWorld(b.coordinates, b.dims);
-      return boxB.y + boxB.height - (boxA.y + boxA.height);
-    })[0];
+      // MapPlacement shifts an item by its saved pixel offset.
+      const x = box.x + (placement.coordinates.oX ?? 0);
+      const y = box.y - (placement.coordinates.oY ?? 0);
+      if (
+        worldX < x ||
+        worldX >= x + box.width ||
+        worldY < y - above ||
+        worldY >= y + box.height + below
+      ) {
+        continue;
+      }
+      // [P2-103] frontmost wins, as the DOM's stacking decides: the paint
+      // order, so a chair on a rug beats the rug.
+      const depth = this.paintDepth(placement);
+      if (!best || depth >= best.depth) best = { placement, depth };
+    }
+    return best?.placement;
   }
 
   /**
-   * [HomeBumpkins.tsx handlePlaceBumpkin / handlePlaceFarmHand] a tap on an
-   * unplaced bumpkin or farm hand in front of the house starts placing it,
-   * instead of falling through to the house behind it.
+   * [HomeBumpkins.tsx onClick] a press on an unplaced bumpkin or farm hand
+   * in front of the house starts placing it on release, instead of falling
+   * through to the house behind it.
    */
-  private onHomeRowPointerDown(pointer: Phaser.Input.Pointer): boolean {
+  private armHomeRow(pointer: Phaser.Input.Pointer): boolean {
     const select = this.scene.input
       .hitTestPointer(pointer)
       .map(
@@ -1073,6 +1621,16 @@ export class LandscapingController {
       )
       .find(Boolean);
     if (!select) return false;
+    this.pendingHomeRow = { pointer, select };
+    return true;
+  }
+
+  private releaseHomeRow(pointer: Phaser.Input.Pointer) {
+    const pending = this.pendingHomeRow;
+    if (!pending || pending.pointer !== pointer) return;
+    this.pendingHomeRow = undefined;
+    if (!this.isTap(pointer, false) || this.scene.farmCamera.isPanning) return;
+    const select = pending.select;
     this.bridge.landscaping.send({
       type: "SELECT",
       placeable: select,
@@ -1080,10 +1638,18 @@ export class LandscapingController {
       requirements: { coins: 0, ingredients: {} },
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } as any);
-    return true;
   }
 
-  /** editing.idle click: removal shovel, drag-start on selection, or MOVE. */
+  private releaseTap(pointer: Phaser.Input.Pointer) {
+    const pending = this.pendingTap;
+    if (!pending || pending.pointer !== pointer) return;
+    this.pendingTap = undefined;
+    if (!this.isTap(pointer, pending.multi)) return;
+    if (!this.last.active || this.ghost || this.last.removalMode) return;
+    this.resolvePress(pointer.worldX, pointer.worldY, undefined);
+  }
+
+  /** editing.idle press: removal shovel, drag-start on selection, or MOVE. */
   private onEditPointerDown(pointer: Phaser.Input.Pointer) {
     // A press that landed on the in-world control row already did its job.
     // Phaser emits GAMEOBJECT_DOWN before POINTER_DOWN, so the flag is set by
@@ -1091,93 +1657,101 @@ export class LandscapingController {
     // miss, and BLUR the selection the disc belongs to.
     if (this.selectionControls?.pressed) return;
 
-    // Clicking inside the current selection starts a drag, except in
-    // pixel-perfect mode [MovableComponent: Draggable disabled].
-    if (this.selection && !this.selection.pixelPerfect) {
-      const box = gridRectToWorld(
-        this.selection.placement.coordinates,
-        this.selection.placement.dims,
-      );
-      const inside =
-        pointer.worldX >= box.x &&
-        pointer.worldX < box.x + box.width &&
-        pointer.worldY >= box.y &&
-        pointer.worldY < box.y + box.height;
-      if (inside) {
-        this.selection.dragging = true;
-        this.selection.dragKey = undefined;
-        this.selection.dragStart = {
-          worldX: pointer.worldX,
-          worldY: pointer.worldY,
-        };
-        this.scene.farmCamera.panSuspended = true;
-        this.scene.input.setDefaultCursor("grabbing");
-        return;
-      }
-    }
-
-    const hit = this.hitTest(pointer.worldX, pointer.worldY);
-    if (!hit) {
-      if (this.selection) this.bridge.landscaping.send({ type: "BLUR" });
-      return;
-    }
-
     if (this.last.removalMode) {
-      // [MovableComponent removal mode] one click removes.
-      const game = this.bridge.select((state) => state.context.state);
-      const collectible = collectiblesAt(game, this.location)[
-        hit.name as CollectibleName
-      ]?.find((item) => item.id === hit.id);
-      const action = getRemoveAction(
-        hit.name,
-        Date.now(),
-        collectible,
-        this.location,
-      );
-      if (!action) return;
-      // [MovableComponent] Kuebiko / Hungry Caterpillar removals carry a
-      // gameplay side-effect warning — confirm via modal first.
-      if (hit.name === "Kuebiko" || hit.name === "Hungry Caterpillar") {
-        this.bridge.farmModal.open("removeWarning", {
-          name: hit.name,
-          id: hit.id,
-          action,
-        });
-        return;
-      }
-      this.bridge.landscaping.send({
-        type: "REMOVE",
-        event: action,
-        id: hit.id,
-        name: hit.name,
-        location: this.location,
-      });
+      // [MovableComponent removal mode] one press removes (touch included:
+      // Draggable is off, so its mousedown hook fires on touchstart).
+      const hit = this.hitTest(pointer.worldX, pointer.worldY);
+      if (hit) this.removePlacement(hit);
       return;
     }
 
-    // [MovableComponent] several items on the same origin tile -> picker.
-    const overlaps = this.placements(
-      this.bridge.select((state) => state.context.state),
-    ).filter(
-      (placement) =>
-        placement.coordinates.x === hit.coordinates.x &&
-        placement.coordinates.y === hit.coordinates.y,
+    // Pressing inside the current selection starts a drag, except in
+    // pixel-perfect mode [MovableComponent: Draggable disabled].
+    if (
+      this.selection &&
+      this.insideSelection(pointer.worldX, pointer.worldY)
+    ) {
+      if (!this.selection.pixelPerfect) this.armSelectionDrag(pointer);
+      return;
+    }
+
+    // [MovableComponent on mobile] an unselected item can't be dragged, and
+    // what a touch does (select, picker, deselect) happens on the tap's
+    // release — a pan or a pinch does none of it [P2-142].
+    if (pointer.wasTouch) {
+      this.pendingTap = { pointer, multi: false };
+      return;
+    }
+    this.resolvePress(pointer.worldX, pointer.worldY, pointer);
+  }
+
+  private insideSelection(worldX: number, worldY: number) {
+    if (!this.selection) return false;
+    const { placement } = this.selection;
+    const box = gridRectToWorld(this.selection.target, placement.dims);
+    const x =
+      box.x + (placement.coordinates.oX ?? 0) + this.selection.pixelDelta.x;
+    const y =
+      box.y - (placement.coordinates.oY ?? 0) - this.selection.pixelDelta.y;
+    return (
+      worldX >= x &&
+      worldX < x + box.width &&
+      worldY >= y &&
+      worldY < y + box.height
     );
+  }
+
+  /**
+   * A select-or-deselect press [MovableComponent onMouseDown +
+   * handleClickOutside]. `dragPointer` arms the drag the same press starts
+   * (mouse); a touch tap only selects.
+   */
+  private resolvePress(
+    worldX: number,
+    worldY: number,
+    dragPointer: Phaser.Input.Pointer | undefined,
+  ) {
+    const hit = this.hitTest(worldX, worldY);
+    const selected = this.selection?.placement;
+    if (
+      selected &&
+      (!hit || hit.id !== selected.id || hit.name !== selected.name)
+    ) {
+      this.blurSelection();
+    }
+    if (!hit) return;
+    if (
+      this.selection?.placement.id === hit.id &&
+      this.selection.placement.name === hit.name
+    ) {
+      return;
+    }
+
+    // [MovableComponent getOverlappingCollectibles] several collectibles on
+    // the clicked item's origin tile -> picker.
+    const overlaps = this.overlapCandidates(hit);
     if (overlaps.length > 1) {
       const box = gridRectToWorld(hit.coordinates, hit.dims);
-      this.bridge.anchors.setAnchor("landscaping-overlap", box);
+      this.bridge.anchors.setAnchor(OVERLAP_ANCHOR, box);
+      // [data-prevent-drag-scroll] the press doesn't pan the map.
+      if (dragPointer) {
+        this.overlapPress = true;
+        this.scene.farmCamera.panSuspended = true;
+      }
       // Deferred past this pointerdown (outside-click closer gotcha).
-      setTimeout(
-        () =>
-          this.bridge.overlapMenu.set({
-            anchorId: "landscaping-overlap",
-            choices: overlaps.map((placement) => ({
-              id: placement.id,
-              name: placement.name,
-            })),
-          }),
-        0,
-      );
+      if (this.overlapTimer !== undefined) clearTimeout(this.overlapTimer);
+      this.overlapTimer = setTimeout(() => {
+        this.overlapTimer = undefined;
+        if (!this.last.active) return;
+        this.bridge.overlapMenu.set({
+          anchorId: OVERLAP_ANCHOR,
+          choices: overlaps.map((placement) => ({
+            id: placement.id,
+            name: placement.name,
+          })),
+          worldWidth: box.width,
+        });
+      }, 0);
       return;
     }
 
@@ -1185,16 +1759,74 @@ export class LandscapingController {
     this.select(hit);
     // The DOM starts the drag in the same mousedown that selects — arm it so
     // the first gesture moves the item instead of only selecting it.
-    if (this.selection) {
-      this.selection.dragging = true;
-      this.selection.dragKey = undefined;
-      this.selection.dragStart = {
-        worldX: pointer.worldX,
-        worldY: pointer.worldY,
-      };
-      this.scene.farmCamera.panSuspended = true;
-      this.scene.input.setDefaultCursor("grabbing");
+    if (dragPointer) this.armSelectionDrag(dragPointer);
+  }
+
+  /**
+   * [MovableComponent getOverlappingCollectibles] the surface's collectibles
+   * on the clicked item's origin tile, in key order, with the clicked item
+   * put first when it is not one of them.
+   */
+  private overlapCandidates(hit: Placement): Placement[] {
+    const results = this.placements().filter(
+      (placement) =>
+        placement.order !== undefined &&
+        placement.coordinates.x === hit.coordinates.x &&
+        placement.coordinates.y === hit.coordinates.y,
+    );
+    if (!results.some((placement) => placement.id === hit.id)) {
+      results.unshift(hit);
     }
+    return results;
+  }
+
+  private armSelectionDrag(pointer: Phaser.Input.Pointer) {
+    if (!this.selection) return;
+    this.flushPendingCommit();
+    this.selection.dragging = true;
+    this.selection.dragPointer = pointer;
+    this.selection.dragKey = undefined;
+    this.selection.dragStart = {
+      worldX: pointer.worldX,
+      worldY: pointer.worldY,
+    };
+    this.scene.farmCamera.panSuspended = true;
+    this.scene.input.setDefaultCursor("grabbing");
+  }
+
+  /** [MovableComponent] REMOVE, behind the warning for two of them. */
+  private removePlacement(placement: Placement) {
+    const action = getRemoveAction(
+      placement.name,
+      Date.now(),
+      this.collectibleOf(placement),
+      this.location,
+    );
+    // Restricted items (the home buildings, locked limited items) do nothing.
+    if (!action) return;
+    if (hasRemoveWarning(placement.name)) {
+      this.bridge.farmModal.open("removeWarning", {
+        name: placement.name,
+        id: placement.id,
+        action,
+        location: this.location,
+      });
+      return;
+    }
+    this.bridge.landscaping.send({
+      type: "REMOVE",
+      event: action,
+      id: placement.id,
+      name: placement.name as CollectibleName,
+      location: this.location,
+    });
+  }
+
+  /** The placed collectible record on this surface, for remove/flip gates. */
+  private collectibleOf(placement: Placement) {
+    return collectiblesAt(this.game(), this.location)[
+      placement.name as CollectibleName
+    ]?.find((item) => item.id === placement.id);
   }
 
   private select(placement: Placement) {
@@ -1224,43 +1856,12 @@ export class LandscapingController {
     this.selectionControls?.reset();
     this.publishControls();
     this.syncSelectionControls();
-
-    // Drag-preview art so the move shows the item, not just the tint
-    // (ITEM_DETAILS approximation, like the placement ghost).
-    const artSpec = this.ghostArt(placement.name);
-    const previewTexture = artSpec && artTexture(artSpec.texture);
-    if (
-      artSpec &&
-      previewTexture &&
-      this.scene.textures.exists(previewTexture)
-    ) {
-      const image = this.scene.add
-        .image(box.x, box.y + box.height, previewTexture, 0)
-        .setOrigin(0, 1)
-        .setDepth(DEPTHS.ALWAYS_ON_TOP + 103)
-        .setAlpha(0.9);
-      image.setScale(1); // native pixels, same as the renderer
-      image.setFlipX(this.isFlipped(placement));
-      const offsets = {
-        left: artSpec.left,
-        right: artSpec.right,
-        top: artSpec.top,
-        bottom: artSpec.bottom,
-        intendedWidth: artSpec.width,
-      };
-      this.positionArt(image, box, offsets);
-      // The REAL item stays visible while merely selected; the preview
-      // only takes over once a drag actually moves (its art is an
-      // approximation — showing it at rest exposed every mismatch).
-      image.setVisible(false);
-      this.selection.art = image;
-      this.selection.artOffset = offsets;
-    }
+    this.syncAoeOverlays();
   }
 
   /** The selection's current flipped flag, live from state. */
   private isFlipped(placement: Placement): boolean {
-    const game = this.bridge.select((state) => state.context.state);
+    const game = this.game();
     if (placement.name === "Bumpkin") return !!game.bumpkin?.flipped;
     if (placement.name === "FarmHand") {
       return !!game.farmHands.bumpkins?.[placement.id]?.flipped;
@@ -1271,71 +1872,61 @@ export class LandscapingController {
     if (placement.name === "Pet") {
       return !!game.pets?.nfts?.[Number(placement.id)]?.flipped;
     }
-    return !!collectiblesAt(game, this.location)[
-      placement.name as CollectibleName
-    ]?.find((item) => item.id === placement.id)?.flipped;
-  }
-
-  /** Keep the drag preview's mirror in step after a FLIP dispatch. */
-  refreshSelectionFlip() {
-    if (!this.selection?.art) return;
-    this.selection.art.setFlipX(this.isFlipped(this.selection.placement));
+    return !!this.collectibleOf(placement)?.flipped;
   }
 
   /**
-   * Feed the in-world control row [SelectionControls] — the flip /
-   * pixel-perfect / remove discs and the nudge arrows. They hang off the
-   * selection box in world space, so they're Phaser; this is the only place
-   * that decides which of them apply.
+   * Feed the in-world control row [SelectionControls] — the drag / flip /
+   * pixel-perfect / remove discs, the nudge arrows and the reset disc. They
+   * hang off the selection box in world space, so they're Phaser; this is
+   * the only place that decides which of them apply.
    */
   private syncSelectionControls() {
     if (!this.selection) {
       this.selectionControls?.hide();
       return;
     }
-    const { placement, pixelDelta } = this.selection;
-    const game = this.bridge.select((state) => state.context.state);
-    const collectible = collectiblesAt(game, this.location)[
-      placement.name as CollectibleName
-    ]?.find((item) => item.id === placement.id);
-
-    // The box the discs hang off is the LIVE one (including any pixel nudge),
-    // so they travel with the item instead of staying at its origin cell.
-    const box = gridRectToWorld(
-      { x: this.selection.target.x, y: this.selection.target.y },
-      placement.dims,
-    );
+    const { placement, pixelDelta, target } = this.selection;
+    const box = gridRectToWorld(target, placement.dims);
+    const savedOX = placement.coordinates.oX ?? 0;
+    const savedOY = placement.coordinates.oY ?? 0;
+    // The disc row hangs off the item as placed (its saved offset); the
+    // nudge arrows and the reset disc ride the live nudge too.
+    const placed = { ...box, x: box.x + savedOX, y: box.y - savedOY };
 
     this.selectionControls?.sync({
-      box: {
-        ...box,
-        x: box.x + pixelDelta.x,
-        y: box.y - pixelDelta.y,
+      box: placed,
+      nudgeBox: {
+        ...placed,
+        x: placed.x + pixelDelta.x,
+        y: placed.y - pixelDelta.y,
       },
-      // [MovableComponent isFlippable]
-      hasFlip:
-        placement.name in COLLECTIBLES_DIMENSIONS ||
-        placement.name === "FarmHand" ||
-        placement.name === "Bumpkin" ||
-        placement.name === "Bud" ||
-        placement.name === "Pet",
+      dragging: !!this.selection.dragActive,
+      // [MovableComponent] no flip or remove disc on mobile.
+      hasFlip: !isMobile && isFlippable(placement.name),
       isFlipped: this.isFlipped(placement),
       hasPixelPerfect: isPixelPerfectAllowedFor(placement.name),
-      canRemove: !!getRemoveAction(
-        placement.name,
-        Date.now(),
-        collectible,
-        this.location,
-      ),
+      canRemove:
+        !isMobile &&
+        !!getRemoveAction(
+          placement.name,
+          Date.now(),
+          this.collectibleOf(placement),
+          this.location,
+        ),
+      removeWarns: hasRemoveWarning(placement.name),
       controls: this.bridge.landscapingControls.get(),
     });
   }
 
-  /** [MovableComponent] the disc row's three actions. */
+  /** [MovableComponent] the disc row's actions. */
   private selectionControlHandlers() {
     return {
       onFlip: () => {
         if (!this.selection) return;
+        // The drag copy carries the old mirror; the next drag retakes it.
+        this.selection.snapshot?.destroy();
+        this.selection.snapshot = undefined;
         this.bridge.landscaping.send({
           type: "FLIP",
           id: this.selection.placement.id,
@@ -1346,85 +1937,52 @@ export class LandscapingController {
       onTogglePixelPerfect: () => this.togglePixelPerfect(),
       onRemove: () => {
         if (!this.selection) return;
-        const { placement } = this.selection;
-        const game = this.bridge.select((state) => state.context.state);
-        const collectible = collectiblesAt(game, this.location)[
-          placement.name as CollectibleName
-        ]?.find((item) => item.id === placement.id);
-        const action = getRemoveAction(
-          placement.name,
-          Date.now(),
-          collectible,
-          this.location,
-        );
-        if (!action) return;
-        // [MovableComponent] these two warn about what removal destroys.
-        if (
-          placement.name === "Kuebiko" ||
-          placement.name === "Hungry Caterpillar"
-        ) {
-          this.bridge.farmModal.open("removeWarning", {
-            name: placement.name,
-            id: placement.id,
-            action,
-          });
-          return;
-        }
-        this.bridge.landscaping.send({
-          type: "REMOVE",
-          event: action,
-          id: placement.id,
-          name: placement.name as CollectibleName,
-          location: this.location,
-        });
+        this.removePlacement(this.selection.placement);
+      },
+      onDragPress: (pointer: Phaser.Input.Pointer) => {
+        if (!this.selection || this.selection.pixelPerfect) return;
+        this.armSelectionDrag(pointer);
       },
     };
   }
 
-  private moveTarget(dxTiles: number, dyTiles: number) {
+  /**
+   * Point the selection at a cell [MovableComponent onDrag]: collision,
+   * tint, the moving copy, anchor and controls. The tint stays on the
+   * integer tile [MovableComponent tint translate]; the copy carries the
+   * saved and in-session pixel offsets.
+   */
+  private setTarget(x: number, y: number) {
     if (!this.selection) return;
     const { placement } = this.selection;
-    const x = placement.coordinates.x + dxTiles;
-    const y = placement.coordinates.y + dyTiles;
     this.selection.dragKey = undefined;
-    const colliding = detectCollision({
-      state: this.stateWithout(placement),
-      position: { x, y, ...placement.dims },
-      location: this.location,
-      name: placement.name as CollectibleName,
-    });
+    const atHome =
+      x === placement.coordinates.x && y === placement.coordinates.y;
+    // A pixel nudge keeps the integer tile, which the DOM never re-checks.
+    const colliding = atHome
+      ? false
+      : detectCollision({
+          state: this.stateWithout(placement),
+          position: { x, y, ...placement.dims },
+          location: this.location,
+          name: placement.name as CollectibleName,
+        });
     this.selection.target = { x, y };
     this.selection.colliding = colliding;
     const box = gridRectToWorld({ x, y }, placement.dims);
-    const offsetX = this.selection.pixelDelta.x;
-    const offsetY = this.selection.pixelDelta.y;
-    this.selection.tint.setPosition(box.x + offsetX, box.y - offsetY);
+    this.selection.tint.setPosition(box.x, box.y);
     this.selection.tint.setFillStyle(colliding ? GHOST_BAD : GHOST_OK, 0.5);
-    if (this.selection.art) {
-      this.positionArt(
-        this.selection.art,
-        {
-          x: box.x + offsetX,
-          y: box.y - offsetY,
-          width: box.width,
-          height: box.height,
-        },
-        this.selection.artOffset,
-      );
-    }
+    const { x: dx, y: dy } = this.selection.pixelDelta;
+    this.selection.snapshot?.moveTo(box.x + dx, box.y - dy);
     this.bridge.anchors.setAnchor(SELECTION_ANCHOR, box);
-    this.bridge.landscapingMoving.set({
-      id: placement.id,
-      name: placement.name,
-      dragging: this.selection.dragActive ?? false,
-    });
     this.publishControls();
     this.syncSelectionControls();
+    this.syncAoeOverlays();
   }
 
   /** [MovableComponent] the game state the selection's collisions run on. */
   private stateWithout(placement: Placement): GameState {
-    const game = this.bridge.select((state) => state.context.state);
+    const game = this.game();
     const cached = this.collisionState;
     if (
       cached &&
@@ -1447,70 +2005,128 @@ export class LandscapingController {
     return state;
   }
 
-  private onSelectionDrag(pointer: Phaser.Input.Pointer) {
+  private onSelectionDrag(worldX: number, worldY: number) {
     if (!this.selection) return;
     const dx = Math.round(
-      (pointer.worldX - this.selection.dragStart.worldX) / WORLD_TILE,
+      (worldX - this.selection.dragStart.worldX) / WORLD_TILE,
     );
     const dy = -Math.round(
-      (pointer.worldY - this.selection.dragStart.worldY) / WORLD_TILE,
+      (worldY - this.selection.dragStart.worldY) / WORLD_TILE,
     );
-    if (dx !== 0 || dy !== 0) this.setDragActive();
+    if (dx !== 0 || dy !== 0) this.showPreview();
     // Most pointer moves stay inside the same cell: skip re-applying a move
-    // that changes nothing. Any other moveTarget (keyboard, nudge, drop
-    // snap-back) clears the key, so the next drag move always applies.
-    const { pixelDelta, dragActive } = this.selection;
+    // that changes nothing. Any other setTarget clears the key.
+    const { placement, pixelDelta, dragActive } = this.selection;
     const key = `${dx}|${dy}|${pixelDelta.x}|${pixelDelta.y}|${dragActive}`;
     if (this.selection.dragKey === key) return;
-    this.moveTarget(dx, dy);
+    this.setTarget(placement.coordinates.x + dx, placement.coordinates.y + dy);
     this.selection.dragKey = key;
   }
 
-  /** First real movement of a drag: preview takes over from the original. */
-  private setDragActive() {
-    if (!this.selection || this.selection.dragActive) return;
-    this.selection.dragActive = true;
-    this.selection.art?.setVisible(true);
+  /**
+   * The moving copy takes over from the original: on the first real move of
+   * a drag, a key move, or a pixel nudge. Snapshotted from what the
+   * renderers drew [movableArt] BEFORE they are told to hide it.
+   */
+  private showPreview() {
+    const selection = this.selection;
+    if (!selection) return;
+    if (!selection.snapshot) {
+      const { placement } = selection;
+      const box = gridRectToWorld(placement.coordinates, placement.dims);
+      selection.snapshot = new DragSnapshot(
+        this.scene,
+        movableArtObjects(this.scene, placement.name, placement.id),
+        box,
+        DEPTHS.ALWAYS_ON_TOP + 103,
+      );
+      const target = gridRectToWorld(selection.target, placement.dims);
+      selection.snapshot.moveTo(
+        target.x + selection.pixelDelta.x,
+        target.y - selection.pixelDelta.y,
+      );
+    }
+    selection.snapshot.setVisible(true);
+    if (selection.dragActive) return;
+    selection.dragActive = true;
     this.bridge.landscapingMoving.set({
-      id: this.selection.placement.id,
-      name: this.selection.placement.name,
+      id: selection.placement.id,
+      name: selection.placement.name,
       dragging: true,
     });
   }
 
-  /** [MovableComponent onStop] commit the move directly to gameService. */
-  private onSelectionDrop({ keepSelected = false } = {}) {
+  /** The original is back in charge (dropped, snapped back or reset). */
+  private hidePreview() {
+    const selection = this.selection;
+    if (!selection) return;
+    selection.snapshot?.destroy();
+    selection.snapshot = undefined;
+    if (!selection.dragActive) return;
+    selection.dragActive = false;
+    this.bridge.landscapingMoving.set({
+      id: selection.placement.id,
+      name: selection.placement.name,
+      dragging: false,
+    });
+  }
+
+  /** [MovableComponent onStop] a pointer release ends the drag. */
+  private onSelectionDrop() {
     if (!this.selection) return;
     this.scene.farmCamera.panSuspended = false;
     this.selection.dragging = false;
-
-    const wasDragging = this.selection.dragActive;
-    this.selection.dragActive = false;
-    this.selection.art?.setVisible(false);
-    if (wasDragging) {
-      this.bridge.landscapingMoving.set({
-        id: this.selection.placement.id,
-        name: this.selection.placement.name,
-        dragging: false,
-      });
+    this.selection.dragPointer = undefined;
+    const moved = this.commitMove({ thud: true });
+    // A successful drag-move is DONE — deselect so the item just sits
+    // placed. (A plain click still selects for flip/remove/nudge.)
+    if (moved && !this.selection.pixelPerfect) {
+      this.clearSelection();
+      this.bridge.landscaping.send({ type: "BLUR" });
     }
+  }
 
-    const { placement, target, colliding, pixelDelta } = this.selection;
-    const nudged = pixelDelta.x !== 0 || pixelDelta.y !== 0;
+  /**
+   * Dispatch the move to the selection's target, or snap back when it
+   * collides [MovableComponent onStop]. Returns whether a move was sent.
+   */
+  private commitMove({ thud }: { thud: boolean }): boolean {
+    const selection = this.selection;
+    if (!selection) return false;
+    selection.commitTimer?.remove();
+    selection.commitTimer = undefined;
+    const { placement, target, colliding, pixelDelta } = selection;
     const moved =
       target.x !== placement.coordinates.x ||
-      target.y !== placement.coordinates.y ||
-      nudged;
-    if (!moved) return;
-    if (colliding) {
-      // Snap the tint back to the saved position.
-      this.moveTarget(0, 0);
-      return;
+      target.y !== placement.coordinates.y;
+    if (!moved) {
+      // Back on its own tile: only a pending nudge keeps the copy up.
+      if (pixelDelta.x === 0 && pixelDelta.y === 0) this.hidePreview();
+      return false;
     }
+    if (colliding) {
+      this.setTarget(placement.coordinates.x, placement.coordinates.y);
+      if (pixelDelta.x === 0 && pixelDelta.y === 0) this.hidePreview();
+      return false;
+    }
+    if (thud) this.thud(target, placement.dims);
+    this.dispatchMove(target, pixelDelta);
+    this.hidePreview();
+    return true;
+  }
 
+  /** The move event for the selection [MovableComponent getMoveAction]. */
+  private dispatchMove(
+    target: { x: number; y: number },
+    pixelDelta: { x: number; y: number },
+  ) {
+    const selection = this.selection;
+    if (!selection) return;
+    const { placement } = selection;
     const isResource = placement.name in RESOURCE_MOVE_EVENTS;
     const isNFT = placement.name === "Bud" || placement.name === "Pet";
-    this.thud({ x: target.x, y: target.y }, placement.dims);
+    const oX = (placement.coordinates.oX ?? 0) + pixelDelta.x;
+    const oY = (placement.coordinates.oY ?? 0) + pixelDelta.y;
     this.bridge.dispatch({
       type: getMoveAction(placement.name, this.location),
       ...(isResource
@@ -1522,41 +2138,47 @@ export class LandscapingController {
             : { name: placement.name }),
       coordinates: isResource
         ? { x: target.x, y: target.y }
-        : {
-            x: target.x,
-            y: target.y,
-            oX: (placement.coordinates.oX ?? 0) + pixelDelta.x,
-            oY: (placement.coordinates.oY ?? 0) + pixelDelta.y,
-          },
+        : { x: target.x, y: target.y, oX, oY },
       ...(placement.name === "Bumpkin" ? {} : { id: placement.id }),
       ...(isResource ? {} : { location: this.location }),
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } as any);
 
-    // Track the new saved position locally so further nudges chain.
+    // Track the new saved position locally so further moves chain.
     placement.coordinates = {
       ...placement.coordinates,
       x: target.x,
       y: target.y,
-      oX: (placement.coordinates.oX ?? 0) + pixelDelta.x,
-      oY: (placement.coordinates.oY ?? 0) + pixelDelta.y,
+      ...(isResource ? {} : { oX, oY }),
     };
-    this.selection.pixelDelta = { x: 0, y: 0 };
+    selection.pixelDelta = { x: 0, y: 0 };
+    selection.target = { x: target.x, y: target.y };
+    this.publishControls();
+  }
 
-    // A successful drag-move is DONE — deselect so the item just sits
-    // placed, instead of staying hidden under the preview until a click
-    // away. (A plain click still selects for flip/remove/nudge; the
-    // pixel-perfect arrows commit through moveTarget, not a drag.)
-    if (!this.selection.pixelPerfect && !keepSelected) {
-      this.bridge.landscaping.send({ type: "BLUR" });
-      this.clearSelection();
-    }
+  /** A queued keyboard move commits now (before a drag or a deselect). */
+  private flushPendingCommit() {
+    if (!this.selection?.commitTimer) return;
+    this.commitMove({ thud: false });
+  }
+
+  /**
+   * [MovableComponent handleClickOutside] BLUR, committing what the
+   * selection was holding first.
+   */
+  private blurSelection() {
+    if (!this.selection) return;
+    this.clearSelection();
+    this.bridge.landscaping.send({ type: "BLUR" });
   }
 
   private onSelectionKey(event: KeyboardEvent) {
+    // [MovableComponent] keys do nothing while something is being placed.
+    if (this.last.placing) return;
+    // Deliberately kept: no moving the farm while typing in an input.
     const target = document.activeElement;
     if (target && target.tagName === "INPUT") return;
-    if (!this.selection) return;
+    if (!this.selection || this.selection.dragging) return;
 
     let dx = 0;
     let dy = 0;
@@ -1572,13 +2194,27 @@ export class LandscapingController {
       return;
     }
 
-    // [MovableComponent keyboard] each key commits a one-tile move and the
-    // item stays selected for the next.
-    this.moveTarget(dx, dy);
-    this.onSelectionDrop({ keepSelected: true });
+    // [MovableComponent keyboard] each key moves the item a tile; the move
+    // commits 500ms after the last key (debounced onStop), and the item
+    // stays selected.
+    const { target: current } = this.selection;
+    this.showPreview();
+    this.setTarget(current.x + dx, current.y + dy);
+    this.selection.commitTimer?.remove();
+    this.selection.commitTimer = this.scene.time.delayedCall(
+      MOVE_DEBOUNCE_MS,
+      () => {
+        if (!this.selection) return;
+        this.selection.commitTimer = undefined;
+        this.commitMove({ thud: false });
+      },
+    );
   }
 
-  /** One source pixel, clamped to the DOM's +/-8 total [MovableComponent]. */
+  /**
+   * One source pixel, clamped to the DOM's +/-8 total [MovableComponent
+   * movePixel]. Visual only: the offset is committed once, on deselect.
+   */
   private nudgePixel(dx: number, dy: number) {
     if (!this.selection) return;
     const { placement, pixelDelta } = this.selection;
@@ -1594,9 +2230,28 @@ export class LandscapingController {
       -8 - savedOY,
       8 - savedOY,
     );
-    this.moveTarget(0, 0); // re-place visuals at the offset position
-    this.onSelectionDrop();
-    this.publishControls();
+    if (pixelDelta.x !== 0 || pixelDelta.y !== 0) this.showPreview();
+    else this.hidePreview();
+    this.setTarget(this.selection.target.x, this.selection.target.y);
+  }
+
+  /** [MovableComponent resetPixelOffset] back onto the grid. */
+  private resetPixelOffset() {
+    const selection = this.selection;
+    if (!selection) return;
+    const { placement } = selection;
+    selection.pixelDelta = { x: 0, y: 0 };
+    this.hidePreview();
+    const savedOX = placement.coordinates.oX ?? 0;
+    const savedOY = placement.coordinates.oY ?? 0;
+    if (savedOX !== 0 || savedOY !== 0) {
+      // Clears the saved offset: the delta that cancels it.
+      this.dispatchMove(
+        { x: placement.coordinates.x, y: placement.coordinates.y },
+        { x: -savedOX, y: -savedOY },
+      );
+    }
+    this.setTarget(placement.coordinates.x, placement.coordinates.y);
   }
 
   private togglePixelPerfect() {
@@ -1604,9 +2259,10 @@ export class LandscapingController {
     if (!isPixelPerfectAllowedFor(this.selection.placement.name)) return;
     this.selection.pixelPerfect = !this.selection.pixelPerfect;
     this.publishControls();
+    this.syncSelectionControls();
   }
 
-  /** Hand the React disc row a live view of the pixel-perfect state. */
+  /** Hand the controls a live view of the pixel-perfect state. */
   private publishControls() {
     if (!this.selection) {
       this.bridge.landscapingControls.set(null);
@@ -1626,44 +2282,83 @@ export class LandscapingController {
         left: pixelDelta.x + savedOX > -8,
         right: pixelDelta.x + savedOX < 8,
       },
+      hasOffset:
+        savedOX !== 0 ||
+        savedOY !== 0 ||
+        pixelDelta.x !== 0 ||
+        pixelDelta.y !== 0,
+      reset: () => this.resetPixelOffset(),
     });
   }
 
-  private clearSelection() {
-    if (!this.selection) return;
-    if (this.selection.dragging) {
+  /**
+   * Drop the selection. By default what it was holding is committed first
+   * [MovableComponent deselect effect]: a pending key move and the pixel
+   * nudge (one move event with the final oX/oY).
+   */
+  private clearSelection({ commit = true } = {}) {
+    const selection = this.selection;
+    if (!selection) return;
+    if (commit) {
+      this.flushPendingCommit();
+      const { pixelDelta, placement } = selection;
+      if (pixelDelta.x !== 0 || pixelDelta.y !== 0) {
+        this.dispatchMove(
+          { x: placement.coordinates.x, y: placement.coordinates.y },
+          pixelDelta,
+        );
+      }
+    }
+    selection.commitTimer?.remove();
+    if (selection.dragging) {
       this.scene.farmCamera.panSuspended = false;
       this.scene.input.setDefaultCursor("default");
     }
-    this.selection.tint.destroy();
-    this.selection.art?.destroy();
+    selection.tint.destroy();
+    selection.snapshot?.destroy();
     this.selection = undefined;
     this.collisionState = undefined;
     this.selectionControls?.hide();
     this.bridge.landscapingMoving.set(null);
     this.bridge.landscapingControls.set(null);
     this.bridge.anchors.removeAnchor(SELECTION_ANCHOR);
+    this.syncAoeOverlays();
   }
 
   private destroyGhost() {
+    // A newer createGhost (or none) owns the art from here.
+    this.ghostToken++;
+    this.dim?.destroy();
+    this.dim = undefined;
     if (!this.ghost) return;
-    if (this.ghost.dragging) this.scene.farmCamera.panSuspended = false;
+    if (this.ghost.dragging) {
+      this.scene.farmCamera.panSuspended = false;
+      // [P3-036] a ghost cancelled mid-drag (Escape) leaves no grab cursor.
+      this.scene.input.setDefaultCursor("default");
+    }
     this.ghost.tint.destroy();
     this.ghost.art?.destroy();
+    this.ghost.npc?.destroy();
     this.ghost = undefined;
+    const overlay = this.aoeOverlays.get("ghost");
+    if (overlay) {
+      this.destroyAoe(overlay);
+      this.aoeOverlays.delete("ghost");
+    }
   }
 
   destroy() {
     setClientToGridOverride(undefined);
-    this.pollTimer?.remove();
-    this.pollTimer = undefined;
     this.detachInput?.();
     this.detachInput = undefined;
     this.subscriptions.forEach((unsubscribe) => unsubscribe());
     this.subscriptions = [];
-    this.clearSelection();
+    this.child?.unsubscribe();
+    this.child = undefined;
+    this.clearSelection({ commit: false });
     this.selectionControls?.destroy();
     this.selectionControls = undefined;
     this.hideChrome();
+    this.placementCache = undefined;
   }
 }

@@ -31,6 +31,8 @@ export type ResourceGhostArt = {
   right?: number;
   top?: number;
   bottom?: number;
+  /** Centred vertically in the box [`top-1/2 -translate-y-1/2`]. */
+  centerY?: boolean;
 };
 
 const SQUARE = 16;
@@ -41,11 +43,13 @@ const TREE_TILE_HEIGHT = RESOURCE_DIMENSIONS.Tree.height * SQUARE;
 const TREE_NAMES: TreeName[] = ["Tree", "Ancient Tree", "Sacred Tree"];
 
 const STATIC: Partial<Record<ResourceName, () => ResourceGhostArt>> = {
+  // A `relative` div in normal flow at the box top: bottom 4 / right 2
+  // shift it up 4 and left 2.
   "Crop Plot": () => ({
     texture: SUNNYSIDE.resource.plot,
     width: 20,
-    bottom: 4,
-    right: 2,
+    top: -4,
+    left: -2,
   }),
   "Gold Rock": () => ({
     texture: ITEM_DETAILS["Gold Rock"].image,
@@ -119,9 +123,12 @@ const STATIC: Partial<Record<ResourceName, () => ResourceGhostArt>> = {
     bottom: 1,
     left: 2,
   }),
+  // Centred on both axes of its 2x2 box.
   "Oil Reserve": () => ({
     texture: ITEM_DETAILS["Oil Reserve"].image,
     width: 30,
+    left: 1,
+    centerY: true,
   }),
   "Fruit Patch": () => ({
     texture: ITEM_DETAILS["Fruit Patch"].image,
@@ -153,10 +160,12 @@ export function readonlyResourceArt(
     const tree = name as TreeName;
     const { width, height } = TREE_SIZE_VARIANTS(biome, season, tree);
     // [Resource.tsx treeStyle] centre the trunk, drop the base on the tile.
+    // The img is `relative` in normal flow from the box top, so its
+    // `bottom: h - 32` lifts it: the top edge sits at 32 - h.
     return {
       texture: TREE_VARIANTS(biome, season, tree),
       width,
-      bottom: height - TREE_TILE_HEIGHT,
+      top: TREE_TILE_HEIGHT - height,
       left: (TREE_TILE_WIDTH - width) / 2,
     };
   }

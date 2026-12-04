@@ -128,6 +128,10 @@ export type LandscapingControls = {
   nudge(dx: number, dy: number): void;
   /** False once an axis is maxed, so the UI hides that arrow like the DOM. */
   canNudge: { up: boolean; down: boolean; left: boolean; right: boolean };
+  /** The saved offset plus this session's nudge is not zero. */
+  hasOffset: boolean;
+  /** [MovableComponent resetPixelOffset] back onto the grid. */
+  reset(): void;
 };
 
 /** The animal house's React panels, opened from the in-room Phaser controls. */
@@ -246,6 +250,11 @@ export type PotTimerRequest = {
 export type OverlapMenuRequest = {
   anchorId: string;
   choices: { id: string; name: string }[];
+  /**
+   * The anchor's width in world px, so the menu can take the map's zoom the
+   * way the DOM menu (rendered inside the zoomed map) does.
+   */
+  worldWidth: number;
 } | null;
 
 export type SftPopoverRequest = {

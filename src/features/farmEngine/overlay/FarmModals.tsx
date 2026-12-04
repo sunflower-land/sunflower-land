@@ -379,7 +379,13 @@ const PlayerModalHost: React.FC = () => {
 /** [MovableComponent] removal side-effect warnings; confirm sends REMOVE. */
 const RemoveWarningHost: React.FC<{
   bridge: GameBridge;
-  data: { name: "Kuebiko" | "Hungry Caterpillar"; id: string; action: string };
+  data: {
+    name: "Kuebiko" | "Hungry Caterpillar";
+    id: string;
+    action: string;
+    /** [MovableComponent] the surface the item stands on. */
+    location?: PlaceableLocation;
+  };
   onClose: () => void;
 }> = ({ bridge, data, onClose }) => {
   const onRemove = () => {
@@ -388,7 +394,7 @@ const RemoveWarningHost: React.FC<{
       event: data.action as never,
       id: data.id,
       name: data.name,
-      location: "farm",
+      location: data.location ?? "farm",
     });
     onClose();
   };
@@ -964,6 +970,7 @@ const FarmModalsBody: React.FC<{
               name: "Kuebiko" | "Hungry Caterpillar";
               id: string;
               action: string;
+              location?: PlaceableLocation;
             }
           }
           onClose={close}
