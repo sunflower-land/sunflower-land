@@ -164,6 +164,8 @@ export const Mayor: React.FC<MayorProps> = ({ onClose }) => {
         <Panel bumpkinParts={NPC_WEARABLES.mayor}>
           {alreadyHaveUsername ? (
             <SpeakingText
+              // Start over if the cooldown ends mid-dialogue: its messages change
+              key={String(isOnCooldown)}
               onClose={onClose}
               message={[
                 {
@@ -261,7 +263,11 @@ export const Mayor: React.FC<MayorProps> = ({ onClose }) => {
 
       {tab === 6 && (
         <Panel bumpkinParts={NPC_WEARABLES.mayor}>
-          <SpeakingText onClose={onClose} message={nameChangeMessages} />
+          <SpeakingText
+            key={String(isOnCooldown)}
+            onClose={onClose}
+            message={nameChangeMessages}
+          />
         </Panel>
       )}
 
