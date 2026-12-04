@@ -41,7 +41,6 @@ import {
 } from "./entities/registry";
 import { isPlacementSurface, type FarmSurface } from "./core/surface";
 import { hasFeatureAccess } from "lib/flags";
-import type { PlaceableLocation } from "features/game/types/collectibles";
 import { FarmOverlay } from "./overlay/FarmOverlay";
 import { FarmModals } from "./overlay/FarmModals";
 import { CropsUI } from "./overlay/CropsUI";
@@ -165,10 +164,6 @@ const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
     (onChange) => bridge.animalDeal.subscribe(onChange),
     () => bridge.animalDeal.get(),
   );
-
-  const hudLocation: PlaceableLocation = isPlacementSurface(surface)
-    ? surface
-    : "home";
 
   const gameRef = useRef<Phaser.Game | undefined>(undefined);
   const sceneRef = useRef<FarmScene | undefined>(undefined);
@@ -311,18 +306,26 @@ const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
         onOpenChange={onModalOpenChange}
         hasNestedRoute={hasNestedRoute}
       />
-      {/* [Land.tsx:1348-1352] edit/visit modes swap the HUD. The fixed rooms
-          (greenhouse, animal houses) pass location="home" and isFarming=false,
-          exactly as their DOM screens do. A nested route (marketplace,
-          dashboards) brings its own header and close button, so the HUD
-          steps aside: both portal to body at z-10, which left whichever
-          mounted last on top — often the HUD. */}
-      {hasNestedRoute ? null : isLandscaping ? (
-        <LandscapingHud location={hudLocation} />
-      ) : isVisiting ? (
-        <VisitingHud />
+      {/* [Land.tsx / Home.tsx / Interior.tsx / PetHouseInside.tsx] on a
+          placement surface the edit and visit modes swap the HUD, as
+          independent conditionals: LandscapingHud while landscaping,
+          VisitingHud while visiting, the plain Hud when neither. The fixed
+          rooms [GreenhouseInside.tsx, Cave.tsx, the animal houses] have no
+          landscaping or visiting HUD at all: they always show
+          <Hud location="home" isFarming={false} />. A nested route
+          (marketplace, dashboards) brings its own header and close button,
+          so the HUD steps aside: both portal to body at z-10, which left
+          whichever mounted last on top — often the HUD. */}
+      {hasNestedRoute ? null : isPlacementSurface(surface) ? (
+        <>
+          {isLandscaping && <LandscapingHud location={surface} />}
+          {isVisiting && <VisitingHud />}
+          {!isLandscaping && !isVisiting && (
+            <Hud isFarming location={surface} />
+          )}
+        </>
       ) : animalDeal ? null : ( // ExchangeHud renders inside AnimalHouseUI
-        <Hud isFarming={isPlacementSurface(surface)} location={hudLocation} />
+        <Hud isFarming={false} location="home" />
       )}
       {/* Nested routes (marketplace, dashboards) render above the canvas
           farm, in the same wrapper the DOM farm gives them [Land.tsx]: a
