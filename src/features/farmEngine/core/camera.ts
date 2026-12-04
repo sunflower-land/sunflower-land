@@ -1,5 +1,6 @@
 import Phaser from "phaser";
 import { PIXEL_SCALE } from "features/game/lib/constants";
+import type { MachineState } from "features/game/lib/gameMachine";
 import type { AnchorRegistry, ScreenRect } from "../bridge/anchors";
 import { getGameboardWorldBounds, type WorldRect } from "./coordinates";
 import { DPR, IS_COARSE_POINTER } from "./rendering";
@@ -28,11 +29,14 @@ import { DPR, IS_COARSE_POINTER } from "./rendering";
 const CAMERA_STORAGE_KEY = "sunflower-land:phaser-farm-camera";
 
 /**
- * Visits get their own slot so a visited farm's scroll position doesn't
- * carry back onto the home farm (and vice versa) [islandScroll.ts parity].
+ * [islandScroll.ts getIslandScrollKey] one slot for the player's own farm and
+ * one per visited farm, so neither a visit's view nor another visited farm's
+ * carries over. `visitedFarmId` is undefined on the own farm.
  */
-const storageKey = (visiting: boolean) =>
-  visiting ? `${CAMERA_STORAGE_KEY}:visit` : CAMERA_STORAGE_KEY;
+const storageKey = (visitedFarmId: number | undefined) =>
+  visitedFarmId === undefined
+    ? `${CAMERA_STORAGE_KEY}:own`
+    : `${CAMERA_STORAGE_KEY}:visit:${visitedFarmId}`;
 
 const MIN_USER_ZOOM = 0.5;
 const MAX_USER_ZOOM = 1;
@@ -152,6 +156,12 @@ export class FarmCameraController {
   private fixedView: FixedCameraView | undefined;
   /** Only the farm keeps its view across visits [islandScroll.ts]. */
   private persistView = true;
+  /**
+   * The slot this scene's farm saves into and restores from, fixed when the
+   * camera attaches. Read at save time instead, a scene torn down after
+   * END_VISIT wrote the visited farm's view into the own farm's slot.
+   */
+  private slot = storageKey(undefined);
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -171,6 +181,7 @@ export class FarmCameraController {
   ) {
     this.fixedView = fixedView;
     this.persistView = persistView;
+    this.slot = storageKey(this.visitedFarmId());
     this.keepTrueScroll();
     this.setExpansionCount(expansionCount);
     this.applyZoom();
@@ -447,10 +458,7 @@ export class FarmCameraController {
       userZoom: this.userZoom,
     };
     try {
-      sessionStorage.setItem(
-        storageKey(this.isVisiting()),
-        JSON.stringify(saved),
-      );
+      sessionStorage.setItem(this.slot, JSON.stringify(saved));
     } catch {
       // Storage failures must never block navigation.
     }
@@ -488,10 +496,9 @@ export class FarmCameraController {
 
   private restore(): boolean {
     try {
-      const key = storageKey(this.isVisiting());
-      const raw = sessionStorage.getItem(key);
+      const raw = sessionStorage.getItem(this.slot);
       if (!raw) return false;
-      sessionStorage.removeItem(key);
+      sessionStorage.removeItem(this.slot);
 
       const saved = JSON.parse(raw) as SavedCamera;
       this.userZoom = Phaser.Math.Clamp(
@@ -504,7 +511,7 @@ export class FarmCameraController {
       return true;
     } catch {
       try {
-        sessionStorage.removeItem(storageKey(this.isVisiting()));
+        sessionStorage.removeItem(this.slot);
       } catch {
         // ignore
       }
@@ -514,6 +521,19 @@ export class FarmCameraController {
 
   private isVisiting(): boolean {
     return !!(this.scene as { visitingActive?: boolean }).visitingActive;
+  }
+
+  /** The farm being visited, or undefined on the player's own farm. */
+  private visitedFarmId(): number | undefined {
+    if (!this.isVisiting()) return undefined;
+    const bridge = (
+      this.scene as {
+        bridge?: {
+          select<T>(selector: (state: MachineState) => T): T;
+        };
+      }
+    ).bridge;
+    return bridge?.select((state) => state.context.farmId);
   }
 
   /** A glide, a centre-on-node ease or an eased zoom is in progress. */

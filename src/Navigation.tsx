@@ -325,7 +325,10 @@ export const Navigation: React.FC = () => {
                                   path="/visit/:id/interior"
                                   element={
                                     <GameWrapper>
-                                      <Interior />
+                                      <PhaserInteriorRoute
+                                        floor="interior"
+                                        fallback={<Interior />}
+                                      />
                                     </GameWrapper>
                                   }
                                 />
@@ -333,7 +336,10 @@ export const Navigation: React.FC = () => {
                                   path="/visit/:id/level_one"
                                   element={
                                     <GameWrapper>
-                                      <LevelOne />
+                                      <PhaserInteriorRoute
+                                        floor="level_one"
+                                        fallback={<LevelOne />}
+                                      />
                                     </GameWrapper>
                                   }
                                 />

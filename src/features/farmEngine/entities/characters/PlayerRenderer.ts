@@ -319,6 +319,8 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
           parts: bumpkin.equipped,
           world: { x: advance(), y: rowTop },
           flipped: false,
+          // [HomeBumpkins.tsx] the row renders PlayerNPC, helper included.
+          helper: slice.showBumpkinHelper,
           // [HomeBumpkins.tsx PlayerNPC handleClick] the feed modal at home,
           // the host's PlayerModal on a visit (the home building is
           // visit-clickable and this row sits inside it).
