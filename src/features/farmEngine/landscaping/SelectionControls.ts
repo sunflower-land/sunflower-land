@@ -239,6 +239,11 @@ export class SelectionControls {
     // doesn't treat the same press as a selection drag.
     object.on("pointerdown", () => {
       this.pressed = true;
+      // The press may destroy this control (the last nudge rebuilds the
+      // row), so its own pointerup never fires; clear on any release.
+      this.scene.input.once("pointerup", () => {
+        this.pressed = false;
+      });
       onPress();
     });
     object.on("pointerup", () => {

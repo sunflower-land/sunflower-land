@@ -414,7 +414,7 @@ export class LandscapingController {
       "Laurie the Chuckle Crow",
     ] as const;
     for (const name of AOE_NAMES) {
-      for (const item of game.collectibles[name] ?? []) {
+      for (const item of collectiblesAt(game, this.location)[name] ?? []) {
         if (!item.coordinates) continue;
         const extent = getAOEExtent(name, skills);
         const left = (item.coordinates.x - extent.xLeft) * WORLD_TILE;
@@ -605,22 +605,28 @@ export class LandscapingController {
       };
     }
 
-    // Seed the ghost at the camera-centre grid cell [Placeable.tsx initial
-    // position]; a multi-place origin means the machine already re-seeded,
-    // and a quick-panel drag is already streaming its own UPDATEs.
+    // Seed the ghost [Placeable.tsx getInitialCoordinates + detect]: at the
+    // machine's origin when it has one (multi-place), otherwise at the
+    // camera-centre cell, and re-check collision either way, since an origin
+    // can be left over from an earlier session. A quick-panel drag is already
+    // streaming its own UPDATEs.
     const current = this.snapshot();
     const child = this.bridge.landscaping.get();
     const draggingAlready = !!child
       ?.getSnapshot()
       ?.matches({ editing: "dragging" });
-    if (!current.origin && !draggingAlready) {
-      const camera = this.scene.cameras.main;
-      const midX = camera.scrollX + camera.width / 2;
-      const midY = camera.scrollY + camera.height / 2;
-      this.sendUpdate(
-        Math.round(midX / WORLD_TILE),
-        Math.round(-midY / WORLD_TILE),
-      );
+    if (!draggingAlready) {
+      if (current.origin) {
+        this.sendUpdate(current.origin.x, current.origin.y);
+      } else {
+        const camera = this.scene.cameras.main;
+        const midX = camera.scrollX + camera.width / 2;
+        const midY = camera.scrollY + camera.height / 2;
+        this.sendUpdate(
+          Math.round(midX / WORLD_TILE),
+          Math.round(-midY / WORLD_TILE),
+        );
+      }
     }
     if (this.ghost) this.ghost.seeded = true;
     this.positionGhost(this.snapshot());
@@ -690,6 +696,8 @@ export class LandscapingController {
     const input = this.scene.input;
 
     const onPointerDown = (pointer: Phaser.Input.Pointer) => {
+      // [react-draggable] only the primary button drags, selects or places.
+      if (pointer.button !== 0) return;
       if (this.last.active && this.onHomeRowPointerDown(pointer)) return;
       if (this.last.active && !this.ghost) {
         this.onEditPointerDown(pointer);
@@ -1079,9 +1087,9 @@ export class LandscapingController {
     if (this.last.removalMode) {
       // [MovableComponent removal mode] one click removes.
       const game = this.bridge.select((state) => state.context.state);
-      const collectible = game.collectibles[hit.name as CollectibleName]?.find(
-        (item) => item.id === hit.id,
-      );
+      const collectible = collectiblesAt(game, this.location)[
+        hit.name as CollectibleName
+      ]?.find((item) => item.id === hit.id);
       const action = getRemoveAction(
         hit.name,
         Date.now(),
@@ -1224,9 +1232,9 @@ export class LandscapingController {
     if (placement.name === "Pet") {
       return !!game.pets?.nfts?.[Number(placement.id)]?.flipped;
     }
-    return !!game.collectibles[placement.name as CollectibleName]?.find(
-      (item) => item.id === placement.id,
-    )?.flipped;
+    return !!collectiblesAt(game, this.location)[
+      placement.name as CollectibleName
+    ]?.find((item) => item.id === placement.id)?.flipped;
   }
 
   /** Keep the drag preview's mirror in step after a FLIP dispatch. */
@@ -1248,7 +1256,7 @@ export class LandscapingController {
     }
     const { placement, pixelDelta } = this.selection;
     const game = this.bridge.select((state) => state.context.state);
-    const collectible = game.collectibles[
+    const collectible = collectiblesAt(game, this.location)[
       placement.name as CollectibleName
     ]?.find((item) => item.id === placement.id);
 
@@ -1300,7 +1308,7 @@ export class LandscapingController {
         if (!this.selection) return;
         const { placement } = this.selection;
         const game = this.bridge.select((state) => state.context.state);
-        const collectible = game.collectibles[
+        const collectible = collectiblesAt(game, this.location)[
           placement.name as CollectibleName
         ]?.find((item) => item.id === placement.id);
         const action = getRemoveAction(
