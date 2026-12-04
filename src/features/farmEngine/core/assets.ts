@@ -342,6 +342,28 @@ function extrudeFrames(
 }
 
 /**
+ * Register a sheet drawn in memory (runtime-decoded animated art
+ * [core/runtimeAnimatedArt.ts]) under `key`, padded like a loaded sheet.
+ */
+export function addCanvasSheet(
+  scene: Phaser.Scene,
+  key: string,
+  canvas: HTMLCanvasElement,
+  frameSize: FrameSize,
+) {
+  if (scene.textures.exists(key)) return;
+  // TextureManager.create accepts a canvas; the typings only say image.
+  const texture = scene.textures.addSpriteSheet(
+    key,
+    canvas as unknown as HTMLImageElement,
+    frameSize,
+  );
+  if (!texture) return;
+  texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
+  extrudeFrames(scene, key, frameSize);
+}
+
+/**
  * Queue a spritesheet (fixed frame size, matching the SpriteAnimator config
  * the DOM farm uses for the same sheet). Returns the key.
  */

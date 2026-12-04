@@ -39,17 +39,29 @@ export const SftPopoverUI: React.FC<{ bridge: GameBridge }> = ({ bridge }) => {
 
   useEffect(() => {
     if (!request) return;
-    // pointerdown, NOT mousedown: touch pans on the canvas never synthesise
-    // mouse events, so on mobile the popover was surviving pans and dragging
-    // around with its anchor. Any touch outside — a tap elsewhere or the
-    // start of a pan — dismisses it, like native tooltips.
-    const close = (event: PointerEvent) => {
-      if (ref.current && !ref.current.contains(event.target as Node)) {
-        bridge.sftPopover.set(null);
-      }
+    // [Headless UI useOutsideClick] a press that starts outside and ends in
+    // a click (or a touchend) outside closes it. A wheel, pinch or trackpad
+    // scroll never does, and a pan closes it when the finger or button
+    // lifts — meanwhile the popover rides along with its anchor, as the DOM
+    // popover follows its button.
+    let startedOutside = false;
+    const outside = (event: Event) =>
+      !!ref.current && !ref.current.contains(event.target as Node);
+    const onDown = (event: PointerEvent) => {
+      startedOutside = outside(event);
     };
-    document.addEventListener("pointerdown", close);
-    return () => document.removeEventListener("pointerdown", close);
+    const onEnd = (event: Event) => {
+      if (startedOutside && outside(event)) bridge.sftPopover.set(null);
+      startedOutside = false;
+    };
+    document.addEventListener("pointerdown", onDown, true);
+    document.addEventListener("click", onEnd, true);
+    document.addEventListener("touchend", onEnd, true);
+    return () => {
+      document.removeEventListener("pointerdown", onDown, true);
+      document.removeEventListener("click", onEnd, true);
+      document.removeEventListener("touchend", onEnd, true);
+    };
   }, [request, bridge]);
 
   const rect = useWorldAnchor(request?.anchorId ?? "sft-popover");

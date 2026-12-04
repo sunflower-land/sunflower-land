@@ -184,9 +184,9 @@ export class FarmScene extends Phaser.Scene {
       this.location === "cave" ? CAVE_CAMERA_VIEW : undefined,
       this.location === "farm",
     );
-    // Panning or zooming dismisses the SFT popover — a tooltip riding along
-    // with the viewport reads as broken, especially on touch.
-    this.farmCamera.onUserGesture = () => this.bridge.sftPopover.set(null);
+    // The SFT popover is NOT dismissed by pans or zooms here: like the DOM's
+    // Headless UI popover it follows its node and closes on an outside
+    // click/touchend [SftPopoverUI.tsx].
     this.subscriptions.push(
       this.bridge.subscribe(_expansionCount, (count) =>
         this.farmCamera.setExpansionCount(count),

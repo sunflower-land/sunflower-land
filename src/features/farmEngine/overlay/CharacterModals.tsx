@@ -136,7 +136,9 @@ const PetModalHost: React.FC<{
 }> = ({ nftId, commonName, onClose }) => {
   const { gameService } = useContext(Context);
   const state = useSelector(gameService, _state);
-  const now = useNow();
+  // [LandPetNFT.tsx / LandPet.tsx] a live clock, so the panel switches when
+  // the pet's type-fed or neglected state flips while it is open.
+  const now = useNow({ live: true });
 
   if (nftId !== undefined) {
     const pet = state.pets?.nfts?.[nftId];

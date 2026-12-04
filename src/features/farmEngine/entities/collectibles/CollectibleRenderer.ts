@@ -1123,6 +1123,9 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
       }
     }
 
+    // [styles.css `.flipped img`] icons drawn as imgs mirror in place too.
+    objects.expiryIcon?.setFlipX(!!item.flipped);
+
     // [CommunityBin.tsx VisitorBin] today's drops, a 15x7 bar at top -2,
     // left 8.5 of the bin's box, once the visitor's copy of the bin loads.
     if (name === "Community Bin") {
@@ -1218,13 +1221,11 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
       cfg.left !== undefined
         ? box.x + cfg.left
         : box.x + (box.width - cfg.width) / 2;
-    // [Collectible.tsx] a flipped collectible mirrors its whole box.
+    // [styles.css `.flipped img`] a flipped collectible mirrors each of its
+    // images in place; nothing moves.
     const mirrored = !!item.flipped;
     image.setFlipX(mirrored);
-    image.setPosition(
-      mirrored ? box.x + box.width - (x - box.x) - image.displayWidth : x,
-      box.y + box.height - cfg.bottom,
-    );
+    image.setPosition(x, box.y + box.height - cfg.bottom);
     image.setAlpha(1);
 
     // DOM: filter grayscale(100%) on the expired art.
@@ -1312,6 +1313,8 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
       }
       objects.expiryIcon = icon;
     }
+    // [styles.css `.flipped img`] the status icons are imgs too.
+    objects.expiryIcon?.setFlipX(mirrored);
 
     // Expiry countdown bar: bottom-left for totems/hourglasses, centred
     // (bottom -3) for shrines, which also show it while active. The shrine's
@@ -1419,7 +1422,9 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
       }
     }
     sprite.setDepth(depth);
-    sprite.setFlipX(!!item.flipped);
+    // [SpriteAnimator] a sheet is a background-image div, which the DOM's
+    // `.flipped img` rule never mirrors.
+    sprite.setFlipX(false);
   }
 
   /** Play the click burst for a CLICK_SHEETS collectible. */
@@ -1479,7 +1484,9 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
     // right 0 of the box
     sprite.setPosition(box.x + box.width - 34, box.y + box.height);
     sprite.setDepth(depth);
-    sprite.setFlipX(!!item.flipped);
+    // [SpriteAnimator] a sheet is a background-image div, which the DOM's
+    // `.flipped img` rule never mirrors.
+    sprite.setFlipX(false);
     const wanted = someStonesMined ? "golem-closing" : "golem-standing";
     if (sprite.anims.currentAnim?.key !== wanted) {
       sprite.play(wanted);
@@ -1521,7 +1528,9 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
     sprite.setScale(cfg.width / cfg.sheet.frameWidth);
     sprite.setPosition(box.x + cfg.left, box.y + box.height - cfg.bottom);
     sprite.setDepth(depth);
-    sprite.setFlipX(!!item.flipped);
+    // [SpriteAnimator] a sheet is a background-image div, which the DOM's
+    // `.flipped img` rule never mirrors.
+    sprite.setFlipX(false);
     sprite.setAlpha((item.readyAt ?? 0) > now ? 0.5 : 1);
   }
 
