@@ -195,6 +195,12 @@ const _lureTier = (state: MachineState) => getLureTier(state.context.state);
 // Weather items are sold from the Desert onward.
 const _hasWeatherShop = (state: MachineState) =>
   hasRequiredIslandExpansion(state.context.state.island.type, "desert");
+// The weather items the player owns, placed or in the chest (as a string,
+// like the Guardians below).
+const _ownedWeatherItems = (state: MachineState) =>
+  getKeys(WEATHER_ITEM_EVENTS)
+    .filter((item) => state.context.state.inventory[item]?.gte(1))
+    .join(",");
 const _ownedGuardians = (state: MachineState) =>
   getKeys(GUARDIAN_BOOST)
     .filter((guardian) => state.context.state.inventory[guardian]?.gte(1))
@@ -606,6 +612,7 @@ export const ProtectionRow: React.FC<{
   const { gameService } = useContext(Context);
   const lureTier = useSelector(gameService, _lureTier);
   const hasWeatherShop = useSelector(gameService, _hasWeatherShop);
+  const ownedWeatherItems = useSelector(gameService, _ownedWeatherItems);
 
   const item = EVENT_ITEMS[event.name];
   const isActive = event.startAt <= now;
@@ -777,8 +784,13 @@ export const ProtectionRow: React.FC<{
   }
 
   // Before the Desert the player can't get the item, so only a copy they
-  // already have (to keep or renew) gets a row.
-  if (!hasWeatherShop && status === "none") return <>{guardianRow}</>;
+  // already have (placed, or waiting in the chest) gets a row.
+  if (
+    !hasWeatherShop &&
+    status === "none" &&
+    !ownedWeatherItems.split(",").includes(item)
+  )
+    return <>{guardianRow}</>;
 
   // Heavy Rains costs harvests without its item or the Guardian, like a threat.
   const hurtsWithoutItem =

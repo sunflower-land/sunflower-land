@@ -48,7 +48,9 @@ export const WeatherShop: React.FC<Props> = ({ onClose }) => {
   const isLocked =
     hasWeather && !hasRequiredIslandExpansion(state.island.type, "desert");
 
-  if (showIntro) {
+  // Below the Desert the locked Sale tab already says why, so Bailey's welcome
+  // waits (unread) for the player's first visit from the Desert.
+  if (showIntro && !isLocked) {
     return (
       <SpeakingModal
         onClose={() => {
@@ -58,9 +60,7 @@ export const WeatherShop: React.FC<Props> = ({ onClose }) => {
         bumpkinParts={NPC_WEARABLES["bailey"]}
         message={[
           {
-            text: isLocked
-              ? t("weatherShop.desertOnly")
-              : t("season.welcomeToTheWeatherShop"),
+            text: t("season.welcomeToTheWeatherShop"),
           },
         ]}
       />
