@@ -718,22 +718,10 @@ export class LandscapingController {
       this.ghost.dragging = false;
       this.scene.farmCamera.panSuspended = false;
       this.scene.input.setDefaultCursor("default");
+      // [Placeable.tsx onStop] a release only drops the ghost. Placing is the
+      // confirm bar's job [PlaceableController]: it runs the Gnome confirm,
+      // the expansion tutorial, multi-place and the purchase.
       this.bridge.landscaping.send({ type: "DROP" });
-      // Releasing on a valid (green) spot places right away — no extra
-      // confirm click [LandscapingQuickPanel's own drag does the same].
-      if (!this.last.collisionDetected) {
-        this.bridge.landscaping.send({
-          type: "PLACE",
-          location: this.location,
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        } as any);
-        if (this.last.placeableName) {
-          this.thud(
-            this.last.coordinates,
-            placeableDimensions(this.last.placeableName),
-          );
-        }
-      }
     };
 
     const onKeyDown = (event: KeyboardEvent) => {
