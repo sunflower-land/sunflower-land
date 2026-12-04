@@ -114,6 +114,9 @@ export class FarmScene extends Phaser.Scene {
    */
   readonly revealed: Promise<void>;
   private resolveRevealed!: () => void;
+  /** Resolves once the reveal's camera dissolve has finished (or on dispose). */
+  readonly settled: Promise<void>;
+  private resolveSettled!: () => void;
   private stopArrivals: (() => void) | undefined;
   private created = false;
   private tornDown = false;
@@ -135,6 +138,7 @@ export class FarmScene extends Phaser.Scene {
     this.rendererSet = options.renderers ?? RENDERERS;
     this.farmCamera = new FarmCameraController(this, bridge.anchors);
     this.revealed = new Promise((resolve) => (this.resolveRevealed = resolve));
+    this.settled = new Promise((resolve) => (this.resolveSettled = resolve));
   }
 
   create() {
@@ -268,6 +272,12 @@ export class FarmScene extends Phaser.Scene {
     // their textures the GPU, so the dissolve starts on a settled frame.
     this.events.once(Phaser.Scenes.Events.POST_UPDATE, () => {
       if (this.tornDown || this.leaving) return;
+      this.cameras.main.once(
+        Phaser.Cameras.Scene2D.Events.FADE_IN_COMPLETE,
+        () => this.resolveSettled(),
+      );
+      // fadeIn is a no-op while another fade runs, and then never completes.
+      this.time.delayedCall(REVEAL_MS * 2, () => this.resolveSettled());
       this.cameras.main.fadeIn(REVEAL_MS, ...VEIL_RGB);
       this.isRevealed = true;
       this.resolveRevealed();
@@ -384,6 +394,7 @@ export class FarmScene extends Phaser.Scene {
     this.tornDown = true;
     // Anything still awaiting the reveal (the boot cover) must not hang.
     this.resolveRevealed();
+    this.resolveSettled();
     this.stopArrivals?.();
     // Stopped before create ran (unmounted mid-boot): nothing was built, and
     // saving the untouched camera would overwrite the player's real position.
