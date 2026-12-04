@@ -276,6 +276,23 @@ export class LandscapingController {
       this.clearSelection();
     }
 
+    // [MovableComponent] whatever the machine starts moving is the selected
+    // item. The engine's own clicks select as they send MOVE; this picks up
+    // a MOVE sent from the DOM (the overlap menu's row pick).
+    if (
+      snapshot.active &&
+      !this.selection &&
+      snapshot.moving &&
+      (snapshot.moving.id !== previous.moving?.id ||
+        snapshot.moving.name !== previous.moving?.name)
+    ) {
+      const { id, name } = snapshot.moving;
+      const placement = this.placements(
+        this.bridge.select((state) => state.context.state),
+      ).find((candidate) => candidate.id === id && candidate.name === name);
+      if (placement) this.select(placement);
+    }
+
     this.refreshSelectionFlip();
     // The in-world control row reads live state (flip flag, nudge headroom),
     // so refresh it on the same poll the rest of the selection uses.
