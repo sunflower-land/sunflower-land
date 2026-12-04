@@ -1,3 +1,4 @@
+import { EMPTY_RECORD } from "../../bridge/subscriptions";
 import type Phaser from "phaser";
 import crabSpot1 from "assets/wharf/crab_spot_1.webp";
 import crabSpot2 from "assets/wharf/crab_spot_2.webp";
@@ -71,7 +72,7 @@ export class WaterTrapRenderer extends EntityRenderer<Slice> {
     const game = state.context.state;
     return {
       landscaping: state.matches("landscaping"),
-      trapSpots: game.crabTraps.trapSpots ?? {},
+      trapSpots: game.crabTraps.trapSpots ?? EMPTY_RECORD,
       basicLand: game.inventory["Basic Land"]?.toNumber() ?? 3,
       islandType: game.island.type,
     };

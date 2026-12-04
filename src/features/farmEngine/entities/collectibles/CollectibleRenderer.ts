@@ -1,3 +1,4 @@
+import { EMPTY_RECORD } from "../../bridge/subscriptions";
 import { isPlacementSurface } from "../../core/surface";
 import Phaser from "phaser";
 import shadowArt from "assets/npcs/shadow.png";
@@ -327,10 +328,10 @@ export const collectiblesAt = (
     case "interior":
       return game.interior.ground.collectibles;
     case "level_one":
-      return game.interior.level_one?.collectibles ?? {};
+      return game.interior.level_one?.collectibles ?? EMPTY_RECORD;
     case "petHouse":
       // [PetHouseInside.tsx] pets are the pet house's "collectibles".
-      return (game.petHouse?.pets ?? {}) as GameState["collectibles"];
+      return (game.petHouse?.pets ?? EMPTY_RECORD) as GameState["collectibles"];
     default:
       return game.collectibles;
   }
