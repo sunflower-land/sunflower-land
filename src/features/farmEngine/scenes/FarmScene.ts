@@ -171,6 +171,12 @@ export class FarmScene extends Phaser.Scene {
       this.bridge.subscribe(_expansionCount, (count) =>
         this.farmCamera.setExpansionCount(count),
       ),
+      // [IslandUpgrader.tsx onUpgrade] recentre on the new island. Next tick,
+      // once the new expansion count has reset the camera bounds.
+      this.bridge.onGameEvent((event) => {
+        if (event.type !== "farm.upgraded" || this.location !== "farm") return;
+        setTimeout(() => this.farmCamera.centreOnLandBase(), 0);
+      }),
     );
 
     this.renderers = Object.values(this.rendererSet).map((factory) =>
