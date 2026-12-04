@@ -7,6 +7,7 @@ import { Label } from "components/ui/Label";
 import { Loading } from "features/auth/components";
 import { NewsContent } from "./NewsContent";
 import { OfficialPosts } from "./OfficialPosts";
+import type { BoostClaim } from "../lib/useBoostClaim";
 
 import { Context } from "features/game/GameProvider";
 import { useAuth } from "features/auth/lib/Provider";
@@ -70,12 +71,14 @@ interface Props {
   onRemoved: () => void;
   /** Closes the mailbox and opens the X linking flow. */
   onLinkX: () => void;
+  boostClaim: BoostClaim;
 }
 
 export const CommunityFeed: React.FC<Props> = ({
   onAddPost,
   onRemoved,
   onLinkX,
+  boostClaim,
 }) => {
   const { gameService } = useContext(Context);
   const { authState } = useAuth();
@@ -258,7 +261,7 @@ export const CommunityFeed: React.FC<Props> = ({
 
   return (
     <InnerPanel>
-      <OfficialPosts onLinkX={onLinkX} />
+      <OfficialPosts onLinkX={onLinkX} boostClaim={boostClaim} />
       <div className="flex items-center justify-between p-1">
         <Label type="default">{t("community.feed.heading")}</Label>
         {isAdmin && (

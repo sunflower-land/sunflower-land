@@ -1,4 +1,4 @@
-import React, { useContext, useEffect, useRef, useState } from "react";
+import React, { useContext, useEffect, useState } from "react";
 import { useSelector } from "@xstate/react";
 
 import { InnerPanel } from "components/ui/Panel";
@@ -10,10 +10,8 @@ import { NewsContent } from "./NewsContent";
 import { Context } from "features/game/GameProvider";
 import { useAuth } from "features/auth/lib/Provider";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
-import type { TranslationKeys } from "lib/i18n/dictionaries/types";
 import { useNow } from "lib/utils/hooks/useNow";
 import { getRelativeTime } from "lib/utils/time";
-import { ERRORS } from "lib/errors";
 import { hasFeatureAccess } from "lib/flags";
 
 import { getOfficialTweets } from "features/game/actions/getOfficialTweets";
@@ -21,6 +19,7 @@ import { hasVipAccess } from "features/game/lib/vipAccess";
 import { ITEM_DETAILS } from "features/game/types/images";
 import type { OfficialTweet } from "features/game/types/social";
 import type { MachineState } from "features/game/lib/gameMachine";
+import type { BoostClaim } from "../lib/useBoostClaim";
 
 import { SUNNYSIDE } from "assets/sunnyside";
 
@@ -32,19 +31,11 @@ const CLAIM_DELAY_MS = 2000;
 const _state = (state: MachineState) => state.context.state;
 const _boosting = (state: MachineState) => state.matches("boostingTwitter");
 
-const ERROR_MESSAGES: Partial<Record<string, TranslationKeys>> = {
-  [ERRORS.TWITTER_BOOST_REPOST_NOT_FOUND]: "community.official.error.notFound",
-  [ERRORS.TWITTER_BOOST_ALREADY_BOOSTED]:
-    "community.official.error.alreadyBoosted",
-  [ERRORS.TWITTER_BOOST_NOT_BOOSTABLE]: "community.official.error.notBoostable",
-  [ERRORS.TWITTER_BOOST_RELINK_REQUIRED]: "community.official.error.relink",
-};
-
-type Result = { tweetId: string; ok: boolean; message: TranslationKeys };
-
 interface Props {
   /** Closes the mailbox and opens the X linking flow. */
   onLinkX: () => void;
+  /** Claim tracking, owned by `LetterBox` so it outlives this tab. */
+  boostClaim: BoostClaim;
 }
 
 /**
@@ -52,11 +43,12 @@ interface Props {
  * Community tab. Boosting opens X's repost window; when the player comes back
  * the game asks the server to check the repost and pay the reward.
  */
-export const OfficialPosts: React.FC<Props> = ({ onLinkX }) => {
+export const OfficialPosts: React.FC<Props> = ({ onLinkX, boostClaim }) => {
   const { gameService } = useContext(Context);
   const { authState } = useAuth();
   const { t } = useAppTranslation();
-  const now = useNow();
+  // Live, so the advertised reward switches when VIP expires.
+  const now = useNow({ live: true, intervalMs: 10 * 1000 });
 
   const token = authState.context.user.rawToken as string;
   const state = useSelector(gameService, _state);
@@ -64,20 +56,22 @@ export const OfficialPosts: React.FC<Props> = ({ onLinkX }) => {
 
   const [tweets, setTweets] = useState<OfficialTweet[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   /** The post whose repost window we opened and are waiting on. */
   const [pending, setPending] = useState<string>();
-  /** The post being claimed right now. */
-  const [claiming, setClaiming] = useState<string>();
-  // Read in the machine subscription below, which has no render-time value.
-  const claimingRef = useRef<string | undefined>(undefined);
-  const [result, setResult] = useState<Result>();
+  const { claiming, result } = boostClaim;
 
   const enabled = hasFeatureAccess(state, "X_BOOST");
   const isLinked = !!state.twitter?.isAuthorised;
   const boosted = state.twitter?.boostedTweetIds ?? [];
-  const reward = hasVipAccess({ game: state, now })
-    ? "Silver Food Box"
-    : "Bronze Food Box";
+  const isVip = hasVipAccess({ game: state, now });
+  const rewardImage =
+    ITEM_DETAILS[isVip ? "Silver Food Box" : "Bronze Food Box"].image;
+  const rewardLabel = t(
+    isVip
+      ? "community.official.reward.silver"
+      : "community.official.reward.bronze",
+  );
 
   useEffect(() => {
     if (!enabled || !token) return;
@@ -92,6 +86,7 @@ export const OfficialPosts: React.FC<Props> = ({ onLinkX }) => {
       })
       .catch(() => {
         if (!active) return;
+        setLoadFailed(true);
         setLoading(false);
       });
 
@@ -100,14 +95,12 @@ export const OfficialPosts: React.FC<Props> = ({ onLinkX }) => {
     };
   }, [enabled, token]);
 
+  // A claim the game can't take yet (another claim, an autosave) stays
+  // pending so the player can try again.
   const claim = (tweetId: string) => {
-    claimingRef.current = tweetId;
-    setClaiming(tweetId);
-    setPending(undefined);
-    setResult(undefined);
-    gameService.send("twitter.boosted", {
-      effect: { type: "twitter.boosted", tweetId },
-    });
+    if (boostClaim.claim(tweetId)) {
+      setPending(undefined);
+    }
   };
 
   // Claim as soon as the player comes back from X.
@@ -128,45 +121,17 @@ export const OfficialPosts: React.FC<Props> = ({ onLinkX }) => {
     };
   }, [pending]);
 
-  // Turn the effect's outcome into a message on the post, then hand the
-  // machine back.
-  useEffect(() => {
-    const subscription = gameService.subscribe((snapshot) => {
-      const succeeded = snapshot.matches("boostingTwitterSuccess");
-      const failed = snapshot.matches("boostingTwitterFailed");
-      const tweetId = claimingRef.current;
-      if (!tweetId || (!succeeded && !failed)) return;
-
-      claimingRef.current = undefined;
-      setClaiming(undefined);
-      setResult(
-        succeeded
-          ? { tweetId, ok: true, message: "community.official.success" }
-          : {
-              tweetId,
-              ok: false,
-              message:
-                ERROR_MESSAGES[snapshot.context.errorCode ?? ""] ??
-                "community.official.error.generic",
-            },
-      );
-      gameService.send("CONTINUE");
-    });
-
-    return () => subscription.unsubscribe();
-  }, [gameService]);
-
   const boost = (tweet: OfficialTweet) => {
     window.open(
       `https://x.com/intent/retweet?tweet_id=${tweet.tweetId}`,
       "_blank",
       "noopener,noreferrer",
     );
-    setResult(undefined);
     setPending(tweet.tweetId);
   };
 
-  if (!enabled || (!loading && tweets.length === 0)) {
+  // A successful empty list hides the section; a failed load says so.
+  if (!enabled || (!loading && !loadFailed && tweets.length === 0)) {
     return null;
   }
 
@@ -174,19 +139,26 @@ export const OfficialPosts: React.FC<Props> = ({ onLinkX }) => {
     <div className="mb-2">
       <div className="flex items-center justify-between p-1">
         <Label type="vibrant">{t("community.official.heading")}</Label>
-        <Label type="transparent" icon={ITEM_DETAILS[reward].image}>
-          {reward}
+        <Label type="transparent" icon={rewardImage}>
+          {rewardLabel}
         </Label>
       </div>
       <p className="text-xs px-1 mb-2">{t("community.official.description")}</p>
 
       {loading && <Loading />}
 
+      {loadFailed && (
+        <Label type="danger" className="mb-1 whitespace-normal">
+          {t("community.official.error.load")}
+        </Label>
+      )}
+
       {tweets.map((tweet) => {
         const isBoosted = boosted.includes(tweet.tweetId);
         const isClaiming = boosting && claiming === tweet.tweetId;
         const tweetResult =
           result?.tweetId === tweet.tweetId ? result : undefined;
+        const isPending = pending === tweet.tweetId;
 
         return (
           <InnerPanel key={tweet.tweetId} className="mb-1 p-1">
@@ -197,7 +169,7 @@ export const OfficialPosts: React.FC<Props> = ({ onLinkX }) => {
               className="flex items-start mb-1"
             >
               <div
-                className="mr-2 flex-shrink-0 flex items-center justify-center overflow-hidden rounded bg-brown-300"
+                className="mr-2 flex-shrink-0 flex items-center justify-center overflow-hidden bg-brown-300"
                 style={{ width: IMAGE_SIZE, height: IMAGE_SIZE }}
               >
                 <img
@@ -237,9 +209,9 @@ export const OfficialPosts: React.FC<Props> = ({ onLinkX }) => {
               <Loading text={t("community.official.boosting")} />
             ) : !isLinked ? (
               <Button onClick={onLinkX}>{t("community.official.linkX")}</Button>
-            ) : pending === tweet.tweetId || tweetResult ? (
+            ) : isPending || tweetResult ? (
               <div className="flex flex-col gap-1">
-                {pending === tweet.tweetId && (
+                {isPending && (
                   <p className="text-xxs px-1">
                     {t("community.official.waiting")}
                   </p>
@@ -256,7 +228,7 @@ export const OfficialPosts: React.FC<Props> = ({ onLinkX }) => {
             ) : (
               <Button onClick={() => boost(tweet)}>
                 <div className="flex items-center justify-center gap-1">
-                  <img src={ITEM_DETAILS[reward].image} className="h-5" />
+                  <img src={rewardImage} className="h-5" />
                   {t("community.official.boost")}
                 </div>
               </Button>

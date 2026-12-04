@@ -32,5 +32,5 @@ export async function getOfficialTweets({
 
   const { data } = await response.json();
 
-  return (data?.tweets ?? []) as OfficialTweet[];
+  return (Array.isArray(data?.tweets) ? data.tweets : []) as OfficialTweet[];
 }
