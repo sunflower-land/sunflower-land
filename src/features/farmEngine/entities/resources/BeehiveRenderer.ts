@@ -295,7 +295,12 @@ export class BeehiveRenderer extends ResourceNodeRenderer<HiveNode> {
     at(0.75, () => bee.setVisible(false));
   }
 
-  /** The react-spring bee flight as a tween chain (geometry from Bee.tsx). */
+  /**
+   * The react-spring bee flight [Bee.tsx]: grow in at the hive, fly to the
+   * flower (linear, react-spring's easing for a fixed duration), hover 1s,
+   * turn, fly back, then shrink into the hive towards its bottom edge. The
+   * img's `bee-flight` bob (6 CSS px over 750ms) rides on top throughout.
+   */
   private flyBee(
     id: string,
     node: HiveNode,
@@ -309,19 +314,25 @@ export class BeehiveRenderer extends ResourceNodeRenderer<HiveNode> {
     if (!flower || flower.x === undefined || flower.y === undefined) return;
     if (node.x === undefined || node.y === undefined) return;
 
-    // CSS-px maths from Bee.tsx, converted to world px (/ PIXEL_SCALE).
+    // CSS-px maths from Bee.tsx, converted to world px (/ PIXEL_SCALE). The
+    // flight time is measured without the 20px flower-height offset.
     const beeWidthCss = PIXEL_SCALE * 7;
     const xOffsetCss = (GRID_WIDTH_PX * FLOWER_BED_TILES) / 2 - beeWidthCss / 2;
     const dxCss = (flower.x - node.x) * GRID_WIDTH_PX + xOffsetCss;
-    const dyCss = (node.y - flower.y) * GRID_WIDTH_PX - 20;
-    const dx = dxCss / PIXEL_SCALE;
-    const dy = dyCss / PIXEL_SCALE;
-    const distanceCss = Math.sqrt(dxCss * dxCss + dyCss * dyCss);
+    const dyFlowerCss = (node.y - flower.y) * GRID_WIDTH_PX;
+    const dyCss = dyFlowerCss - 20;
+    const distanceCss = Math.sqrt(dxCss * dxCss + dyFlowerCss * dyFlowerCss);
     const flightMs = (distanceCss / BEE_SPEED_PX_PER_S) * 1000;
-    const direction = flower.x < node.x ? 1 : -1;
+    // [Bee.tsx getBeeDirection] a flower to the right (or straight above or
+    // below) faces the bee left on the way out.
+    const direction = flower.x >= node.x ? -1 : 1;
 
-    const homeX = ctx.box.x + 13 / PIXEL_SCALE + 3.5;
-    const homeY = ctx.box.y - 13 / PIXEL_SCALE + 3.5;
+    // The 7px bee's centre at the hive [translate(13px, -13px)].
+    const half = 3.5;
+    const homeX = ctx.box.x + 13 / PIXEL_SCALE + half;
+    const homeY = ctx.box.y - 13 / PIXEL_SCALE + half;
+    const flowerX = ctx.box.x + dxCss / PIXEL_SCALE + half;
+    const flowerY = ctx.box.y + dyCss / PIXEL_SCALE + half;
 
     const bee = this.scene.add
       .image(homeX, homeY, beeIcon)
@@ -332,27 +343,49 @@ export class BeehiveRenderer extends ResourceNodeRenderer<HiveNode> {
     this.flyingBees.set(id, bee);
     const beeScale = 7 / bee.width;
 
+    // The path the spring moves; the bob is added when it is applied.
+    const path = { x: homeX, y: homeY, scale: 0 };
+    const bobPx = 6 / PIXEL_SCALE;
+    const startedAt = this.scene.time.now;
+    const apply = () => {
+      if (!bee.active) return;
+      const t = ((this.scene.time.now - startedAt) % 750) / 750;
+      const bob = (bobPx * (1 - Math.cos(2 * Math.PI * t))) / 2;
+      bee.setPosition(path.x, path.y + bob).setScale(path.scale);
+    };
+
     this.scene.tweens.chain({
-      targets: bee,
+      targets: path,
       tweens: [
-        { scale: beeScale, duration: 500 },
+        { scale: beeScale, duration: 500, onUpdate: apply },
         {
-          x: ctx.box.x + dx + 3.5,
-          y: ctx.box.y + dy + 3.5,
+          x: flowerX,
+          y: flowerY,
           duration: flightMs,
-          ease: "Sine.easeInOut",
+          ease: "Linear",
+          onUpdate: apply,
         },
-        { scale: beeScale, duration: 1000 }, // hover at the flower
+        // Hover at the flower.
+        { scale: beeScale, duration: 1000, onUpdate: apply },
         {
           x: homeX,
           y: homeY,
           duration: flightMs,
-          ease: "Sine.easeInOut",
+          ease: "Linear",
           onStart: () => bee.setFlipX(direction === 1),
+          onUpdate: apply,
         },
+        // [translate(13px, -1px) scale(0), origin centre bottom] shrinks
+        // into the hive towards its bottom edge.
         {
+          y: homeY + 12 / PIXEL_SCALE + half,
           scale: 0,
           duration: 500,
+          onStart: () => {
+            bee.setOrigin(0.5, 1);
+            path.y += half;
+          },
+          onUpdate: apply,
           onComplete: () => {
             bee.destroy();
             this.flyingBees.delete(id);

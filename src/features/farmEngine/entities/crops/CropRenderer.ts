@@ -593,6 +593,16 @@ export class CropRenderer extends EntityRenderer<Slice> {
     const y = world.y + 6;
     const depth = DEPTHS.ENTITY_BASE + world.y + 2;
 
+    // Built under the other animations setting: rebuild it.
+    if (
+      objects.tutorialIcon &&
+      !!objects.tutorialTween !== this.bridge.ui.get().showAnimations
+    ) {
+      objects.tutorialTween?.remove();
+      objects.tutorialTween = undefined;
+      objects.tutorialIcon.destroy();
+      objects.tutorialIcon = undefined;
+    }
     if (objects.tutorialIcon) {
       objects.tutorialIcon.setPosition(x, y).setDepth(depth);
       return;

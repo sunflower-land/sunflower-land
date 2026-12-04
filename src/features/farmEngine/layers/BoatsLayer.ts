@@ -20,6 +20,7 @@ import { NPC_WEARABLES } from "lib/npcs";
 import { runLoader } from "../core/assets";
 import { nativeScale } from "../core/pixelArt";
 import { queueArt, resolveArtObject } from "../core/animated";
+import { floatBob } from "../core/juice";
 import { makeClickable } from "../core/clickable";
 import { gridToWorld } from "../core/coordinates";
 import { DEPTHS } from "../core/depths";
@@ -182,6 +183,10 @@ export class BoatsLayer extends EntityRenderer<Slice> {
         mirrored: true,
       });
       bubble.container.setX(boxX + 10 - bubble.width);
+      // [NPCSpeechBubble.tsx] animate-float with animations on.
+      floatBob(this.scene, bubble.container, {
+        isOn: () => this.bridge.ui.get().showAnimations,
+      });
       this.bubbles.push(bubble);
     }
 
@@ -251,10 +256,13 @@ export class BoatsLayer extends EntityRenderer<Slice> {
     const isReady = slice.discordConnected && !slice.discordClaimed;
     let tween: Phaser.Tweens.Tween | undefined;
     if (!isReady) {
-      container.x = baseX - 850 / PIXEL_SCALE;
+      // The keyframes' transform REPLACES the inline translateX(650px), so
+      // the sail runs from left -850 to left +1800 CSS px, not from the rest
+      // spot.
+      container.x = -850 / PIXEL_SCALE;
       tween = this.scene.tweens.add({
         targets: container,
-        x: baseX + 1800 / PIXEL_SCALE,
+        x: 1800 / PIXEL_SCALE,
         duration: 100_000,
         repeat: -1,
         ease: "Linear",
@@ -326,6 +334,8 @@ export class BoatsLayer extends EntityRenderer<Slice> {
       y: base.y - 20,
       depth: DEPTHS.WATER_DECOR,
       onClick: open,
+      // [NPC.tsx idle-small] the shadow is baked into the art, on the deck.
+      shadowAboveScenery: true,
     });
     void npc.create();
 

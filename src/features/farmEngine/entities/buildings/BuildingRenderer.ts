@@ -78,7 +78,7 @@ import {
 } from "../../core/animated";
 import { makeClickable } from "../../core/clickable";
 import { nativeScale, outlinedTexture } from "../../core/pixelArt";
-import { floatBob } from "../../core/juice";
+import { floatBob, readyShake } from "../../core/juice";
 import { gridRectToWorld, type WorldRect } from "../../core/coordinates";
 import { DEPTHS } from "../../core/depths";
 import { playSound } from "../../core/sounds";
@@ -1325,8 +1325,8 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
         },
       );
       if (!collected) {
-        const previous = objects.extras.get("daily-alert");
-        const alert = this.addExtra(
+        // [DailyReward.tsx] animate-float when animations are on.
+        this.addExtra(
           objects,
           "daily-alert",
           SUNNYSIDE.icons.expression_alerted,
@@ -1335,17 +1335,9 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
             y: chestY - 14,
             width: 4,
             depth: topDepth + 3,
+            motion: "float",
           },
         );
-        // [DailyReward.tsx] animate-float when animations are on. Bound once
-        // per object; the bob re-bases itself when addExtra resets its y.
-        if (
-          alert &&
-          alert !== previous &&
-          this.bridge.ui.get().showAnimations
-        ) {
-          floatBob(this.scene, alert);
-        }
       }
     }
 
@@ -1447,11 +1439,13 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
     // Bumpkin stands by the house [House.tsx]; a Bumpkin placed on the farm
     // gets the heart above it instead [PlacedBumpkin.tsx -> PlayerRenderer].
     if (this.heartShownUntil > now && !game.bumpkin.coordinates) {
+      // [House.tsx] animate-float with animations on.
       this.addExtra(objects, "collect-heart", SUNNYSIDE.icons.heart, {
         x: box.x + 8,
         y: box.y + 10,
         width: 10,
         depth: topDepth + 3,
+        motion: "float",
       });
     }
   }
@@ -1459,8 +1453,8 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
   /**
    * [HenHouse.tsx / Barn.tsx / Pigpen.tsx] hungry / sick / needs-love icon row, centred
    * above the building (-top-2, gap-2). Reads live state each 1s tick so
-   * time-gated flags (awakeAt, love window) flip on schedule. Icons stay
-   * static — animated alerts read as jitter.
+   * time-gated flags (awakeAt, love window) flip on schedule. Each icon
+   * has the `ready` shake with animations on.
    */
   private refreshAnimalAlerts(
     objects: BuildingObjects,
@@ -1533,6 +1527,7 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
         width: icon.width,
         depth: depth + 2,
         topAnchored: true,
+        motion: "shake",
       });
       x += icon.width + GAP;
     }
@@ -1555,10 +1550,10 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
         width: 4,
         topAnchored: true,
         depth: depth + 5,
+        // [BuildingImageWrapper] `ready` with animations on, in whole pixels.
+        motion: "shake",
       },
     );
-    // Deliberately NOT animated: the DOM's .ready shake reads as jitter at
-    // this scale (Adam 2026-08-27) — static until a nicer treatment exists.
     void alert;
   }
 
@@ -1608,6 +1603,11 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
        * object would stack a fresh handler every second.
        */
       onClick?: () => void;
+      /**
+       * A looping motion bound when the object is created, gated live on the
+       * animations setting [styles.css .ready shake / animate-float].
+       */
+      motion?: "shake" | "float";
     },
   ): ArtObject | undefined {
     // Animated art (cooking NPCs, smoke) plays its converted strip.
@@ -1624,7 +1624,8 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
     image.setFlipX(!!options.flip);
     // Native pixels, re-centred on the spot the DOM's width put it.
     const shift = nativeScale(image, options.width);
-    image.setPosition(options.x + shift, options.y);
+    let x = options.x + shift;
+    let y = options.y;
     // Swap in the baked outlined texture, padded by the rim on every side, so
     // the art itself keeps the footprint computed above.
     const outlined =
@@ -1633,13 +1634,26 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
         : undefined;
     if (outlined) {
       image.setTexture(outlined.key).setScale(outlined.scale);
-      image.setPosition(
-        image.x - outlined.pad,
-        image.y + (options.bottomAnchored ? outlined.pad : -outlined.pad),
-      );
+      x -= outlined.pad;
+      y += options.bottomAnchored ? outlined.pad : -outlined.pad;
+    }
+    // Only move it when its rest spot changed: rewriting the same spot every
+    // pass snapped a bobbing or shaking icon back mid-motion.
+    const restAt = `${x},${y}`;
+    if (image !== previous || image.getData("restAt") !== restAt) {
+      image.setPosition(x, y);
+      image.setData("restAt", restAt);
     }
     if (options.onClick && image !== previous) {
       makeClickable(this.scene, image, options.onClick);
+    }
+    if (options.motion && image !== previous) {
+      const isOn = () => this.bridge.ui.get().showAnimations;
+      if (options.motion === "shake") {
+        readyShake(this.scene, image, 4000, isOn);
+      } else {
+        floatBob(this.scene, image, { isOn });
+      }
     }
     objects.extras.set(key, image);
     this.claimedExtras.add(key);

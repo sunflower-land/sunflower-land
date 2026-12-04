@@ -76,7 +76,7 @@ import {
   type WeatherItemName,
 } from "features/game/types/weatherItems";
 import { getWeatherItemStatus } from "features/island/collectibles/components/WeatherItem";
-import { readyShake } from "../../core/juice";
+import { floatBob, readyShake } from "../../core/juice";
 import wickerManFire from "assets/sfts/wicker_man_fire.png";
 import bombardClick from "assets/sfts/tomato_bombard_click.png";
 import bombardIdle from "assets/sfts/tomato_bombard_idle.png";
@@ -963,6 +963,8 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
           .setOrigin(0, 0)
           .setDepth(depth + 1);
         nativeScale(objects.expiryIcon, 4);
+        // [WeatherProtection.tsx] `ready` with animations on.
+        this.shakeAlert(objects.expiryIcon);
       }
     }
 
@@ -996,9 +998,7 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
           .setDepth(depth + 1);
         objects.expiryIconAt = `${iconX},${iconY}`;
         nativeScale(objects.expiryIcon, 4);
-        if (this.bridge.ui.get().showAnimations) {
-          readyShake(this.scene, objects.expiryIcon);
-        }
+        this.shakeAlert(objects.expiryIcon);
       }
     }
 
@@ -1008,6 +1008,7 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
       const wanted = this.canSleepHere(name as BedName, game)
         ? SUNNYSIDE.icons.click_icon
         : undefined;
+      this.dropStaleIconTween(objects);
       if (objects.expiryIcon?.texture.key !== wanted) {
         objects.expiryIconTween?.remove();
         objects.expiryIconTween = undefined;
@@ -1055,6 +1056,8 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
           .setOrigin(0, 1)
           .setDepth(depth + 1);
         nativeScale(objects.expiryIcon, 4);
+        // [Bean.tsx] animate-float with animations on.
+        this.floatAlert(objects.expiryIcon);
       }
     }
 
@@ -1072,6 +1075,8 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
           .setOrigin(0, 0)
           .setDepth(depth + 1);
         nativeScale(objects.expiryIcon, 4);
+        // [ManekiNeko.tsx] `ready` with animations on.
+        this.shakeAlert(objects.expiryIcon);
       }
     }
 
@@ -1235,6 +1240,9 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
         ? SUNNYSIDE.icons.expression_alerted
         : SUNNYSIDE.icons.dig_icon
       : cfg.activeIcon?.src;
+    if (wanted !== SUNNYSIDE.icons.expression_alerted) {
+      this.dropStaleIconTween(objects);
+    }
     if (objects.expiryIcon?.texture.key !== wanted) {
       objects.expiryIconTween?.remove();
       objects.expiryIconTween = undefined;
@@ -1276,13 +1284,14 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
           });
         }
       } else {
-        // "!" centred above; shrines sit it at top -20 [PetShrine.tsx]
-        // (static — animated alerts read as jitter at this scale)
+        // "!" centred above; shrines sit it at top -20 [PetShrine.tsx],
+        // with the `ready` shake when animations are on.
         fitWidth(icon, 4);
         icon.setPosition(
           box.x + (box.width - 4) / 2,
           box.y + (cfg.alertTop ?? -12),
         );
+        this.shakeAlert(icon);
       }
       objects.expiryIcon = icon;
     }
@@ -1325,7 +1334,7 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
     // [ObsidianShrine.tsx] "!" at left-4 -top-12 (16 / 48 CSS px) while any
     // plot is ready for the shrine's bulk harvest. Re-checked on the 1s pass
     // (expiring nodes are time-sensitive): crops ripening change no state.
-    // Static, like every "!" on this farm.
+    // It bobs [animate-float].
     const alertTexture = SUNNYSIDE.icons.expression_alerted;
     // Only the active shrine: the expired one draws just its own centred
     // "!" [ObsidianShrine.tsx returns before this alert when expired].
@@ -1342,6 +1351,8 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
         .setOrigin(0, 0)
         .setDepth(depth + 3);
       fitWidth(alert, 4);
+      // [ObsidianShrine.tsx] animate-float, whatever the setting.
+      this.floatAlert(alert, true);
       objects.shrineAlert = alert;
     }
   }
@@ -1820,6 +1831,38 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
   }
 
   /** Register the shared anchor at the clicked node's box, then open. */
+  /** The animations setting, read live by the alert loops. */
+  private animationsOn = () => this.bridge.ui.get().showAnimations;
+
+  /**
+   * [styles.css .ready] the 4s ready-shake on a "!" (gated on the animations
+   * setting unless `always`, as the DOM's class is).
+   */
+  private shakeAlert(icon: Phaser.GameObjects.Image, always = false) {
+    readyShake(this.scene, icon, 4000, always ? () => true : this.animationsOn);
+  }
+
+  /** [tailwind animate-float] the slow bob on an alert. */
+  private floatAlert(icon: Phaser.GameObjects.Image, always = false) {
+    floatBob(this.scene, icon, {
+      isOn: always ? () => true : this.animationsOn,
+    });
+  }
+
+  /**
+   * An icon whose tween was created under the other animations setting is
+   * rebuilt (destroyed here, recreated by its creator).
+   */
+  private dropStaleIconTween(objects: NodeObjects) {
+    if (!objects.expiryIcon) return;
+    const animated = this.bridge.ui.get().showAnimations;
+    if (!!objects.expiryIconTween === animated) return;
+    objects.expiryIconTween?.remove();
+    objects.expiryIconTween = undefined;
+    objects.expiryIcon.destroy();
+    objects.expiryIcon = undefined;
+  }
+
   /**
    * [WeatherItem.tsx] a used item (or an upgradeable Lure), whose click opens
    * a modal, shows its details on hover instead.
@@ -1989,8 +2032,7 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
 
   /**
    * [Project.tsx] the "!" 4px wide, centred over the box at -top-4 with the
-   * cooking pots' own margins. Static: the DOM's `.ready` shake reads as
-   * jitter at this scale.
+   * cooking pots' own margins, with the `.ready` shake.
    */
   private syncProjectAlert(
     objects: NodeObjects,
@@ -2014,6 +2056,8 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
       .setOrigin(0, 0)
       .setDepth(depth + 3);
     fitWidth(alert, 4);
+    // [Project.tsx] the `ready` class, whatever the setting.
+    this.shakeAlert(alert, true);
     objects.projectAlert = alert;
   }
 

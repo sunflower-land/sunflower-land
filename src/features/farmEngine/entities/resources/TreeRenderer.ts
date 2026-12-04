@@ -230,7 +230,15 @@ export class TreeRenderer extends ResourceNodeRenderer<TreeNode> {
 
     const x = ctx.box.x + ctx.box.width + 4 - 18;
     const y = ctx.box.y - 4;
-    if (existing) {
+    const animate = this.bridge.ui.get().showAnimations;
+    if (
+      existing &&
+      this.scene.tweens.getTweensOf(existing).length > 0 !== animate
+    ) {
+      // Built under the other animations setting: rebuild it.
+      existing.destroy();
+      objects.extras.delete(HELPER_KEY);
+    } else if (existing) {
       existing.setPosition(x, y).setDepth(ctx.depth + 2);
       return;
     }
@@ -240,7 +248,7 @@ export class TreeRenderer extends ResourceNodeRenderer<TreeNode> {
       .setOrigin(0, 0)
       .setDepth(ctx.depth + 2);
     nativeScale(icon, 18);
-    if (this.bridge.ui.get().showAnimations) {
+    if (animate) {
       this.scene.tweens.add({
         targets: icon,
         scale: icon.scale * 1.15,

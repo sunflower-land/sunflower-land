@@ -317,7 +317,7 @@ export class CaveRoomRenderer extends EntityRenderer<Slice> {
     line: string | undefined,
     x: number,
     y: number,
-    animate: boolean,
+    _animate: boolean,
   ) {
     if (line === this.speech) return;
     this.speech = line;
@@ -336,7 +336,9 @@ export class CaveRoomRenderer extends EntityRenderer<Slice> {
         depth: CAVE_DEPTHS.LABEL,
       });
       // [NPCSpeechBubble.tsx] animate-float.
-      if (animate) floatBob(this.scene, this.bubble.container);
+      floatBob(this.scene, this.bubble.container, {
+        isOn: () => this.bridge.ui.get().showAnimations,
+      });
     };
     show("...");
     this.typing = this.scene.time.delayedCall(TYPING_MS, () => {

@@ -177,11 +177,19 @@ export abstract class EntityRenderer<Slice> {
     // Renderers read the player's "show timers" setting during sync, so a
     // toggle must re-run it — otherwise bars (fruit patches, flower beds,
     // buildings...) kept the old setting until their own state next changed.
-    let showTimers = this.bridge.ui.get().showTimers;
+    // The animations setting likewise: React re-renders every consumer of
+    // it at once, so loops gated on it start or stop on the next sync.
+    let { showTimers, showAnimations } = this.bridge.ui.get();
     this.unsubscribeTimers = this.bridge.ui.subscribe(() => {
-      const next = this.bridge.ui.get().showTimers;
-      if (next === showTimers) return;
-      showTimers = next;
+      const next = this.bridge.ui.get();
+      if (
+        next.showTimers === showTimers &&
+        next.showAnimations === showAnimations
+      ) {
+        return;
+      }
+      showTimers = next.showTimers;
+      showAnimations = next.showAnimations;
       void this.runSync(this.bridge.select((state) => this.selector(state)));
     });
   }

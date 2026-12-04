@@ -1,7 +1,9 @@
+import type Phaser from "phaser";
 import lavaPitAnimation from "assets/resources/lava/lava_pit_animation.webp";
 import { SUNNYSIDE } from "assets/sunnyside";
 import type { GameState } from "features/game/types/game";
 import { ITEM_DETAILS } from "features/game/types/images";
+import { readyShake } from "../../core/juice";
 import { queueImage } from "../../core/assets";
 import { queueArt } from "../../core/animated";
 import { ProgressBarSprite } from "../../components/ProgressBarSprite";
@@ -68,21 +70,37 @@ export class LavaPitRenderer extends ResourceNodeRenderer<LavaPitNode> {
       left: 0,
     });
 
-    const alert = objects.extras.get("alert");
-    alert?.destroy();
-    objects.extras.delete("alert");
-    if (ready) {
+    // Kept while ready (recreating it each sync restarted its shake).
+    const alert = objects.extras.get("alert") as
+      | Phaser.GameObjects.Image
+      | undefined;
+    if (!ready) {
+      alert?.destroy();
+      objects.extras.delete("alert");
+    } else {
       // [LavaPit.tsx] `-top-2` (8 CSS px) puts the icon's TOP above the box.
-      const icon = this.scene.add
-        .image(
-          ctx.box.x + ctx.box.width / 2,
-          ctx.box.y - 8 / PIXEL_SCALE,
-          SUNNYSIDE.icons.expression_alerted,
-        )
-        .setOrigin(0.5, 0)
-        .setDepth(ctx.depth + 1);
-      fitWidth(icon, 4);
-      objects.extras.set("alert", icon);
+      const x = ctx.box.x + ctx.box.width / 2;
+      const y = ctx.box.y - 8 / PIXEL_SCALE;
+      const icon =
+        alert ??
+        this.scene.add
+          .image(x, y, SUNNYSIDE.icons.expression_alerted)
+          .setOrigin(0.5, 0);
+      if (!alert) {
+        fitWidth(icon, 4);
+        // [LavaPit.tsx] the `ready` shake with animations on.
+        readyShake(
+          this.scene,
+          icon,
+          4000,
+          () => this.bridge.ui.get().showAnimations,
+        );
+        objects.extras.set("alert", icon);
+      } else if (icon.getData("restAt") !== `${x},${y}`) {
+        icon.setPosition(x, y);
+      }
+      icon.setData("restAt", `${x},${y}`);
+      icon.setDepth(ctx.depth + 1);
     }
 
     if (running) this.deadlines.set(id, node!.readyAt!);
