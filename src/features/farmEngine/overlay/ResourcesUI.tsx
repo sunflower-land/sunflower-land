@@ -241,10 +241,21 @@ const AnchoredScaled: React.FC<
     anchorId: string;
     tilesWide: number;
     pointerEvents?: boolean;
+    /**
+     * Stay mounted while the anchor is off screen (the overlay clips it), so
+     * state and modals inside survive a pan, as their DOM node's do.
+     */
+    keepMounted?: boolean;
   }>
-> = ({ anchorId, tilesWide, pointerEvents = false, children }) => {
+> = ({
+  anchorId,
+  tilesWide,
+  pointerEvents = false,
+  keepMounted = false,
+  children,
+}) => {
   const rect = useWorldAnchor(anchorId);
-  if (!rect || !rect.visible) return null;
+  if (!rect || (!rect.visible && !keepMounted)) return null;
   const boxCss = tilesWide * 16 * PIXEL_SCALE;
 
   return (
@@ -670,7 +681,14 @@ export const ResourcesUI: React.FC<{ bridge: GameBridge }> = ({ bridge }) => {
         ))}
 
       {reward && (
-        <AnchoredScaled anchorId={reward.anchorId} tilesWide={1} pointerEvents>
+        // [Plot.tsx / Tree.tsx] the chest and its captcha live as long as the
+        // pending reward, not as long as the node is on screen.
+        <AnchoredScaled
+          anchorId={reward.anchorId}
+          tilesWide={1}
+          pointerEvents
+          keepMounted
+        >
           <ChestReward
             collectedItem={reward.collectedItem}
             reward={reward.reward}
