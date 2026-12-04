@@ -214,6 +214,10 @@ type NodeObjects = {
   bar?: ProgressBarSprite;
   /** [Monument.tsx:243-257] the cheer bar, its own object beside `bar`. */
   cheerBar?: ProgressBarSprite;
+  /** [Collectible.tsx:138-150] the construction bar. */
+  buildBar?: ProgressBarSprite;
+  /** Drawn at opacity 50 last pass (so finishing restores it once). */
+  wasConstructing?: boolean;
   /** Expiring boosts: status icon + its tween, and the grayscale flag. */
   expiryIcon?: Phaser.GameObjects.Image;
   expiryIconTween?: Phaser.Tweens.Tween;
@@ -730,6 +734,7 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
         );
         objects = { name, box, zone };
         this.nodes.set(key, objects);
+        this.openConstructingIfJustPlaced(name, item, now);
       }
       objects.box = box;
       objects.zone.setPosition(box.x, box.y);
@@ -769,21 +774,26 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
   ) {
     const { box } = objects;
 
+    // [Collectible.tsx:122-150] whatever the art, a collectible under
+    // construction draws at opacity 50 with its progress bar.
     const sheetCfg = SHEET_COLLECTIBLES[name];
     if (sheetCfg) {
       this.renderSheetNode(objects, item, sheetCfg, now);
+      this.syncConstructing(objects, item, now);
       return;
     }
 
     const expiring = EXPIRING_COLLECTIBLES[name];
     if (expiring) {
       this.renderExpiringNode(objects, name, item, expiring, now);
+      this.syncConstructing(objects, item, now);
       return;
     }
 
     const clickSheet = CLICK_SHEETS[name];
     if (clickSheet) {
       this.renderClickSheetNode(objects, name, item, clickSheet);
+      this.syncConstructing(objects, item, now);
       return;
     }
 
@@ -791,6 +801,7 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
     // mined, then the closing animation.
     if (name === "Rock Golem") {
       this.renderRockGolem(objects, item);
+      this.syncConstructing(objects, item, now);
       return;
     }
 
@@ -990,6 +1001,41 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
       }
     }
 
+    // [Wardrobe.tsx:28-37] the pulsating click hint until the wardrobe is
+    // first opened: width 18, bottom 0, right -8. Own farm only.
+    if (name === "Wardrobe") {
+      let opened = true;
+      try {
+        opened = !!localStorage.getItem("hasOpenedNewWardrobe");
+      } catch {
+        // storage unavailable — no hint
+      }
+      const visiting = this.bridge.select(
+        (state) => state.context.visitorId !== undefined,
+      );
+      const wanted =
+        !opened && !visiting ? SUNNYSIDE.icons.click_icon : undefined;
+      if (objects.expiryIcon && !wanted) {
+        objects.expiryIcon.destroy();
+        objects.expiryIcon = undefined;
+      }
+      const x = box.x + box.width + 8 - 18;
+      if (wanted && !objects.expiryIcon && this.scene.textures.exists(wanted)) {
+        const icon = this.scene.add.image(0, 0, wanted).setOrigin(0, 1);
+        nativeScale(icon, 18);
+        icon.setPosition(x, box.y + box.height);
+        makeClickable(this.scene, icon, () =>
+          this.onCollectibleClick(name, item.id),
+        );
+        objects.expiryIconTween = pulsate(this.scene, icon);
+        objects.expiryIcon = icon;
+      }
+      objects.expiryIcon
+        ?.setPosition(x, box.y + box.height)
+        .setDepth(depth + 2);
+      (objects.expiryIconTween as Pulse | undefined)?.reapply?.();
+    }
+
     // [Bean.tsx] "!" over a ready bean (width 4, left 14, bottom 26).
     if (name === "Magic Bean") {
       const ready = getBeanStates(name, item.createdAt ?? 0).isReady;
@@ -1007,9 +1053,18 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
       }
     }
 
-    // [ManekiNeko.tsx] "!" while the daily shake is available.
+    // [ManekiNeko.tsx:66-80,130] "!" while the daily shake is available.
+    // The cooldown is global: one shaken today hides every cat's "!".
     if (name === "Maneki Neko") {
-      const shakeable = canShake((item as { shakenAt?: number }).shakenAt || 0);
+      const game = this.bridge.select((state) => state.context.state);
+      const shakeable = [
+        ...(game.collectibles["Maneki Neko"] ?? []),
+        ...(game.home.collectibles["Maneki Neko"] ?? []),
+        ...(game.interior?.ground.collectibles["Maneki Neko"] ?? []),
+        ...(game.interior?.level_one?.collectibles["Maneki Neko"] ?? []),
+      ].every((maneki) =>
+        canShake((maneki as { shakenAt?: number }).shakenAt || 0),
+      );
       const wanted = shakeable ? SUNNYSIDE.icons.expression_alerted : undefined;
       if (objects.expiryIcon?.texture.key !== wanted) {
         objects.expiryIcon?.destroy();
@@ -1072,25 +1127,44 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
       }
     }
 
-    // In-progress [Collectible.tsx InProgressCollectible].
+    image.setAlpha(1);
+    this.syncConstructing(objects, item, now);
+  }
+
+  /**
+   * In-progress [Collectible.tsx InProgressCollectible]: the art (and what
+   * rides on it) at opacity 50, plus the build bar while timers show.
+   */
+  private syncConstructing(objects: NodeObjects, item: PlacedItem, now: number) {
+    const { box } = objects;
     const constructing = (item.readyAt ?? 0) > now;
-    image.setAlpha(constructing ? 0.5 : 1);
+    const art = objects.sheet ?? objects.art;
+    if (constructing) {
+      art?.setAlpha(0.5);
+      objects.shadow?.setAlpha(0.5);
+      objects.expiryIcon?.setAlpha(0.5);
+    } else if (objects.wasConstructing) {
+      art?.setAlpha(1);
+      objects.shadow?.setAlpha(1);
+      objects.expiryIcon?.setAlpha(1);
+    }
+    objects.wasConstructing = constructing;
     if (constructing && this.bridge.ui.get().showTimers) {
       const total = ((item.readyAt ?? 0) - (item.createdAt ?? 0)) / 1000;
       const left = ((item.readyAt ?? 0) - now) / 1000;
       const barX = box.x + box.width / 2 - 8;
       const barY = box.y + box.height - 7;
-      objects.bar ??= new ProgressBarSprite(this.scene, {
+      objects.buildBar ??= new ProgressBarSprite(this.scene, {
         x: barX,
         y: barY,
         formatLength: "short",
-        depth: depth + 2,
+        depth: objects.zone.depth + 2,
       });
-      objects.bar.setPosition(barX, barY);
-      objects.bar.set(total > 0 ? (1 - left / total) * 100 : 0, 0);
-    } else if (objects.bar) {
-      objects.bar.destroy();
-      objects.bar = undefined;
+      objects.buildBar.setPosition(barX, barY);
+      objects.buildBar.set(total > 0 ? (1 - left / total) * 100 : 0, 0);
+    } else if (objects.buildBar) {
+      objects.buildBar.destroy();
+      objects.buildBar = undefined;
     }
   }
 
@@ -1481,6 +1555,37 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
     }
   }
 
+  /**
+   * [Collectible.tsx InProgressCollectible] a collectible that mounts within
+   * a second of being placed opens its constructing panel. The DOM mounts it
+   * once the game is back out of landscaping, so wait for that transition
+   * [BuildingRenderer.openConstructingIfJustPlaced].
+   */
+  private openConstructingIfJustPlaced(
+    name: CollectibleName,
+    item: PlacedItem,
+    arrivedAt: number,
+  ) {
+    if (
+      (item.readyAt ?? 0) <= Date.now() ||
+      arrivedAt - (item.createdAt ?? 0) >= 1000
+    ) {
+      return;
+    }
+    this.scene.time.delayedCall(300, () => {
+      const machine = this.bridge.select((state) => state);
+      if (machine.matches("landscaping") || machine.context.visitorId) return;
+      const placed = collectiblesAt(machine.context.state, this.scene.location)[
+        name
+      ]?.find((collectible) => collectible.id === item.id);
+      if (!placed || (placed.readyAt ?? 0) <= Date.now()) return;
+      this.bridge.farmModal.open("collectibleConstructing", {
+        name,
+        id: item.id,
+      });
+    });
+  }
+
   /** In-progress click opens the speed-up modal; behaviours deferred. */
   private onCollectibleClick(name: CollectibleName, id: string) {
     const machine = this.bridge.select((state) => state);
@@ -1580,7 +1685,14 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
     // [Wardrobe.tsx] click acknowledges the "new wardrobe" hint and opens
     // the wearables panel.
     if (name === "Wardrobe") {
-      localStorage.setItem("hasOpenedNewWardrobe", "true");
+      try {
+        localStorage.setItem("hasOpenedNewWardrobe", "true");
+      } catch {
+        // storage unavailable — the hint just stays
+      }
+      const hint = this.nodes.get(`${name}#${id}`);
+      hint?.expiryIcon?.destroy();
+      if (hint) hint.expiryIcon = undefined;
       this.bridge.farmModal.open("wardrobe");
       return;
     }
@@ -1818,10 +1930,11 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
     const { username } = context.state;
     const nftId = (context as { nftId?: number }).nftId;
     const farmId = (context as { farmId?: number }).farmId ?? 0;
-    const index =
-      this.bridge
-        .select((state) => state.context.state.collectibles["Town Sign"] ?? [])
-        .findIndex((placed) => placed.id === item.id) ?? 0;
+    // [Land.tsx:549-554] the index counts placed signs only.
+    const index = this.bridge
+      .select((state) => state.context.state.collectibles["Town Sign"] ?? [])
+      .filter((placed) => placed.coordinates)
+      .findIndex((placed) => placed.id === item.id);
     const names = [
       ...(username ? [username] : []),
       ...(nftId ? [`#${nftId}`] : []),
@@ -1950,6 +2063,7 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
     objects.shadow?.destroy();
     objects.bar?.destroy();
     objects.cheerBar?.destroy();
+    objects.buildBar?.destroy();
   }
 
   /**
@@ -1968,6 +2082,7 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
       objects.shadow?.setVisible(!hidden);
       objects.bar?.setVisible(!hidden);
       objects.cheerBar?.setVisible(!hidden);
+      objects.buildBar?.setVisible(!hidden);
       objects.expiryIcon?.setVisible(!hidden);
       objects.signText?.setVisible(!hidden);
     }
