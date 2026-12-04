@@ -9180,5 +9180,9 @@
   "community.official.error.alreadyBoosted": "Ce post a déjà été boosté avec ta ferme ou ton compte X.",
   "community.official.error.notBoostable": "Ce post ne peut plus être boosté.",
   "community.official.error.relink": "Ta connexion à X a expiré. Dissocie puis associe à nouveau ton compte X.",
-  "community.official.error.generic": "Une erreur est survenue. Réessaie."
+  "community.official.error.generic": "Une erreur est survenue. Réessaie.",
+  "weatherShop.desertOnly": "Bienvenue à la boutique météo ! Mon équipement est conçu pour le climat rude du Désert, alors reviens quand tu y seras.",
+  "weather.springIntro.one": "Tous les 7 jours, la saison change, et la météo avec elle.",
+  "weather.springIntro.two": "Chaque nouvelle saison apporte de nouveaux effets météo à ta ferme.",
+  "weather.springIntro.three": "Voici la météo prévue cette semaine."
 }

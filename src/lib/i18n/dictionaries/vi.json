@@ -9180,5 +9180,9 @@
   "community.official.error.alreadyBoosted": "Bài đăng này đã được quảng bá bằng nông trại hoặc tài khoản X của bạn.",
   "community.official.error.notBoostable": "Bài đăng này không thể quảng bá nữa.",
   "community.official.error.relink": "Phiên đăng nhập X đã hết hạn. Vui lòng hủy liên kết rồi liên kết lại tài khoản X.",
-  "community.official.error.generic": "Đã xảy ra lỗi. Vui lòng thử lại."
+  "community.official.error.generic": "Đã xảy ra lỗi. Vui lòng thử lại.",
+  "weatherShop.desertOnly": "Chào mừng đến Cửa hàng thời tiết! Thiết bị của tôi được chế tạo cho thời tiết khắc nghiệt hơn ở Sa mạc, nên hãy quay lại khi bạn đến đó nhé.",
+  "weather.springIntro.one": "Cứ 7 ngày, mùa sẽ thay đổi và thời tiết cũng đổi theo.",
+  "weather.springIntro.two": "Mỗi mùa mới đều mang đến những hiệu ứng thời tiết mới cho nông trại của bạn.",
+  "weather.springIntro.three": "Đây là thời tiết trong tuần này."
 }

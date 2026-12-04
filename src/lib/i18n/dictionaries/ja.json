@@ -9180,5 +9180,9 @@
   "community.official.error.alreadyBoosted": "この投稿は、このファームまたはXアカウントですでにブースト済みです。",
   "community.official.error.notBoostable": "この投稿はもうブーストできません。",
   "community.official.error.relink": "Xのログイン期限が切れました。連携を解除し、Xアカウントをもう一度連携してください。",
-  "community.official.error.generic": "問題が発生しました。もう一度お試しください。"
+  "community.official.error.generic": "問題が発生しました。もう一度お試しください。",
+  "weatherShop.desertOnly": "天気ショップへようこそ！ここの装備は砂漠の厳しい天候向けだから、砂漠に着いたらまた来てね。",
+  "weather.springIntro.one": "7日ごとに季節が変わり、天気も変わるよ。",
+  "weather.springIntro.two": "新しい季節になるたび、農場に新たな天候効果が現れるよ。",
+  "weather.springIntro.three": "今週の天気はこちら！"
 }

@@ -9180,5 +9180,9 @@
   "community.official.error.alreadyBoosted": "Postingan ini sudah di-boost dengan farm atau akun X-mu.",
   "community.official.error.notBoostable": "Postingan ini tak bisa di-boost lagi.",
   "community.official.error.relink": "Login X-mu telah kedaluwarsa. Putuskan lalu tautkan kembali akun X-mu.",
-  "community.official.error.generic": "Terjadi kesalahan. Coba lagi."
+  "community.official.error.generic": "Terjadi kesalahan. Coba lagi.",
+  "weatherShop.desertOnly": "Selamat datang di Toko cuaca! Peralatanku dibuat untuk cuaca ekstrem di Gurun, jadi kembalilah setelah kamu tiba di sana.",
+  "weather.springIntro.one": "Setiap 7 hari musim berganti, begitu juga cuacanya.",
+  "weather.springIntro.two": "Setiap musim baru membawa efek cuaca baru ke pertanianmu.",
+  "weather.springIntro.three": "Inilah cuaca untuk minggu ini."
 }

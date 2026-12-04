@@ -9180,5 +9180,9 @@
   "community.official.error.alreadyBoosted": "Эта публикация уже получила репост с твоей фермы или аккаунта X.",
   "community.official.error.notBoostable": "Этой публикацией больше нельзя поделиться за награду.",
   "community.official.error.relink": "Срок действия входа в X истёк. Отвяжи аккаунт X и привяжи его снова.",
-  "community.official.error.generic": "Что-то пошло не так. Попробуй ещё раз."
+  "community.official.error.generic": "Что-то пошло не так. Попробуй ещё раз.",
+  "weatherShop.desertOnly": "Добро пожаловать в Погодную лавку! Моё оборудование создано для суровой погоды в Пустыне, так что приходи, когда доберёшься туда.",
+  "weather.springIntro.one": "Каждые 7 дней сезон меняется, а вместе с ним и погода.",
+  "weather.springIntro.two": "Каждый новый сезон приносит на твою ферму новые погодные эффекты.",
+  "weather.springIntro.three": "Вот какая погода ждёт нас на этой неделе."
 }

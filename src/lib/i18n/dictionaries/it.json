@@ -9180,5 +9180,9 @@
   "community.official.error.alreadyBoosted": "Questo post è già stato repostato con la tua fattoria o il tuo account X.",
   "community.official.error.notBoostable": "Questo post non può più essere repostato.",
   "community.official.error.relink": "Il tuo accesso a X è scaduto. Scollega e ricollega il tuo account X.",
-  "community.official.error.generic": "Qualcosa è andato storto. Riprova."
+  "community.official.error.generic": "Qualcosa è andato storto. Riprova.",
+  "weatherShop.desertOnly": "Benvenuto al Negozio del meteo! La mia attrezzatura è fatta per il clima più estremo del Deserto, quindi torna quando ci arriverai.",
+  "weather.springIntro.one": "Ogni 7 giorni cambia la stagione, e con essa anche il meteo.",
+  "weather.springIntro.two": "Ogni nuova stagione porta nuovi effetti meteo nella tua fattoria.",
+  "weather.springIntro.three": "Ecco il meteo previsto per questa settimana."
 }

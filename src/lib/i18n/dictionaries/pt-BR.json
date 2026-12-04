@@ -9180,5 +9180,9 @@
   "community.official.error.alreadyBoosted": "Esta publicação já foi impulsionada com sua fazenda ou conta do X.",
   "community.official.error.notBoostable": "Esta publicação não pode mais ser impulsionada.",
   "community.official.error.relink": "Seu login do X expirou. Desvincule e vincule sua conta do X novamente.",
-  "community.official.error.generic": "Algo deu errado. Tente novamente."
+  "community.official.error.generic": "Algo deu errado. Tente novamente.",
+  "weatherShop.desertOnly": "Boas-vindas à Loja do clima! Meus equipamentos são feitos para o clima mais rigoroso do Deserto, então volte quando chegar lá.",
+  "weather.springIntro.one": "A cada 7 dias, a estação muda e o clima também.",
+  "weather.springIntro.two": "Cada nova estação traz novos efeitos climáticos para sua fazenda.",
+  "weather.springIntro.three": "Confira o clima desta semana."
 }

@@ -9180,5 +9180,9 @@
   "community.official.error.alreadyBoosted": "Bu gönderi çiftliğin veya X hesabınla zaten desteklendi.",
   "community.official.error.notBoostable": "Bu gönderi artık desteklenemez.",
   "community.official.error.relink": "X oturumunun süresi doldu. X hesabının bağlantısını kaldırıp yeniden bağla.",
-  "community.official.error.generic": "Bir şeyler ters gitti. Lütfen tekrar dene."
+  "community.official.error.generic": "Bir şeyler ters gitti. Lütfen tekrar dene.",
+  "weatherShop.desertOnly": "Hava durumu mağazasına hoş geldin! Ekipmanlarım Çöl'ün zorlu hava koşulları için üretildi, oraya vardığında tekrar gel.",
+  "weather.springIntro.one": "Her 7 günde bir mevsim değişir, hava da onunla birlikte değişir.",
+  "weather.springIntro.two": "Her yeni mevsim çiftliğine yeni hava etkileri getirir.",
+  "weather.springIntro.three": "İşte bu haftanın hava durumu."
 }

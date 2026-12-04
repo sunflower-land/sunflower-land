@@ -9180,5 +9180,9 @@
   "community.official.error.alreadyBoosted": "Dieser Beitrag wurde bereits mit deiner Farm oder deinem X-Konto geboostet.",
   "community.official.error.notBoostable": "Dieser Beitrag kann nicht mehr geboostet werden.",
   "community.official.error.relink": "Deine X-Anmeldung ist abgelaufen. Trenne dein X-Konto und verknüpfe es erneut.",
-  "community.official.error.generic": "Etwas ist schiefgelaufen. Bitte versuche es erneut."
+  "community.official.error.generic": "Etwas ist schiefgelaufen. Bitte versuche es erneut.",
+  "weatherShop.desertOnly": "Willkommen im Wetterladen! Meine Ausrüstung ist für das rauere Wetter in der Wüste gemacht. Komm wieder, sobald du dort bist.",
+  "weather.springIntro.one": "Alle 7 Tage wechselt die Jahreszeit – und mit ihr das Wetter.",
+  "weather.springIntro.two": "Jede neue Jahreszeit bringt neue Wettereffekte auf deine Farm.",
+  "weather.springIntro.three": "So wird das Wetter diese Woche."
 }
