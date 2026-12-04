@@ -169,12 +169,12 @@ const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
   const gameRef = useRef<Phaser.Game | undefined>(undefined);
   const sceneRef = useRef<FarmScene | undefined>(undefined);
   // The running scene, and whether the engine was already warm when this
-  // surface mounted — the boot cover behaves differently for a hop.
+  // surface mounted — the boot cover behaves differently for a hop. A hop
+  // knows it is warm before the engine is acquired, so the cold cover never
+  // paints for its first frame.
   const [mounted, setMounted] = useState<{
     scene: FarmScene | undefined;
     warm: boolean;
-    // A hop knows it is warm before the engine is acquired: the cold cover
-    // must not paint for the first frame of a warm hop.
   }>(() => ({ scene: undefined, warm: isEngineWarm() }));
 
   // Leaving for another surface dissolves this one out first. Every route
