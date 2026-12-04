@@ -9184,5 +9184,12 @@
   "community.official.boost.cta": "Quảng bá",
   "community.official.linkX.cta": "Liên kết X",
   "community.official.error.reconnect": "Phiên đăng nhập X đã hết hạn. Hãy kết nối lại X để tiếp tục quảng bá.",
-  "community.official.reconnectX": "Kết nối lại X"
+  "community.official.reconnectX": "Kết nối lại X",
+  "mayor.guide.showMeAround": "Dẫn tôi đi tham quan",
+  "mayor.guide.changeName": "Đổi tên của tôi",
+  "mayor.guide.whoToMeet": "Bạn muốn gặp ai? Tôi sẽ dẫn bạn đến chỗ họ.",
+  "mayor.guide.followMe": "Theo tôi!",
+  "mayor.guide.hereWeAre": "Đến nơi rồi!",
+  "mayor.guide.backSoon": "Tôi sẽ sớm quay lại vị trí!",
+  "mayor.guide.noWay": "Hmm, hiện giờ tôi không tìm được đường đến đó."
 }

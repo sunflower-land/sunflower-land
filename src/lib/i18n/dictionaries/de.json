@@ -9184,5 +9184,12 @@
   "community.official.boost.cta": "Boosten",
   "community.official.linkX.cta": "X verknüpfen",
   "community.official.error.reconnect": "Deine X-Anmeldung ist abgelaufen. Verbinde X erneut, um weiter zu boosten.",
-  "community.official.reconnectX": "X neu verbinden"
+  "community.official.reconnectX": "X neu verbinden",
+  "mayor.guide.showMeAround": "Zeig mir die Stadt",
+  "mayor.guide.changeName": "Meinen Namen ändern",
+  "mayor.guide.whoToMeet": "Wen möchtest du treffen? Ich bringe dich hin.",
+  "mayor.guide.followMe": "Folge mir!",
+  "mayor.guide.hereWeAre": "Da wären wir!",
+  "mayor.guide.backSoon": "Ich bin bald wieder auf meinem Posten!",
+  "mayor.guide.noWay": "Hmm, ich finde gerade keinen Weg dorthin."
 }

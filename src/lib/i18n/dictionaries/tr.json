@@ -9184,5 +9184,12 @@
   "community.official.boost.cta": "Destekle",
   "community.official.linkX.cta": "X'i bağla",
   "community.official.error.reconnect": "X oturumunun süresi doldu. Desteklemeye devam etmek için X'i yeniden bağla.",
-  "community.official.reconnectX": "X'i yeniden bağla"
+  "community.official.reconnectX": "X'i yeniden bağla",
+  "mayor.guide.showMeAround": "Etrafı gezdir",
+  "mayor.guide.changeName": "Adımı değiştir",
+  "mayor.guide.whoToMeet": "Kiminle tanışmak istersin? Seni ona götüreyim.",
+  "mayor.guide.followMe": "Beni takip et!",
+  "mayor.guide.hereWeAre": "İşte geldik!",
+  "mayor.guide.backSoon": "Yakında görev yerime döneceğim!",
+  "mayor.guide.noWay": "Hmm, şu anda oraya giden bir yol bulamıyorum."
 }

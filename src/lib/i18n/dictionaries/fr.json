@@ -9184,5 +9184,12 @@
   "community.official.boost.cta": "Booster",
   "community.official.linkX.cta": "Lier X",
   "community.official.error.reconnect": "Ta connexion à X a expiré. Reconnecte X pour continuer à booster.",
-  "community.official.reconnectX": "Reconnecter X"
+  "community.official.reconnectX": "Reconnecter X",
+  "mayor.guide.showMeAround": "Fais-moi visiter",
+  "mayor.guide.changeName": "Changer mon nom",
+  "mayor.guide.whoToMeet": "Qui veux-tu rencontrer ? Je t'y emmène.",
+  "mayor.guide.followMe": "Suis-moi !",
+  "mayor.guide.hereWeAre": "Nous y voilà !",
+  "mayor.guide.backSoon": "Je retourne bientôt à mon poste !",
+  "mayor.guide.noWay": "Hmm, je ne trouve pas de chemin pour y aller."
 }

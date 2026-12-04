@@ -9184,5 +9184,12 @@
   "community.official.boost.cta": "助力",
   "community.official.linkX.cta": "关联 X",
   "community.official.error.reconnect": "您的 X 登录已过期。请重新关联 X 以继续助力。",
-  "community.official.reconnectX": "重新关联 X"
+  "community.official.reconnectX": "重新关联 X",
+  "mayor.guide.showMeAround": "带我逛逛",
+  "mayor.guide.changeName": "更改名字",
+  "mayor.guide.whoToMeet": "你想见谁？我带你去找他们。",
+  "mayor.guide.followMe": "跟我来！",
+  "mayor.guide.hereWeAre": "我们到啦！",
+  "mayor.guide.backSoon": "我很快就回岗位！",
+  "mayor.guide.noWay": "嗯，我现在找不到去那儿的路。"
 }

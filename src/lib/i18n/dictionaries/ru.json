@@ -9184,5 +9184,12 @@
   "community.official.boost.cta": "Репост",
   "community.official.linkX.cta": "Привязать X",
   "community.official.error.reconnect": "Срок действия входа в X истёк. Переподключи X, чтобы продолжить делать репосты.",
-  "community.official.reconnectX": "Переподключить X"
+  "community.official.reconnectX": "Переподключить X",
+  "mayor.guide.showMeAround": "Покажи мне город",
+  "mayor.guide.changeName": "Сменить имя",
+  "mayor.guide.whoToMeet": "С кем хочешь познакомиться? Я тебя провожу.",
+  "mayor.guide.followMe": "Следуй за мной!",
+  "mayor.guide.hereWeAre": "Вот мы и пришли!",
+  "mayor.guide.backSoon": "Я скоро вернусь на свой пост!",
+  "mayor.guide.noWay": "Хм, сейчас я не могу найти туда дорогу."
 }

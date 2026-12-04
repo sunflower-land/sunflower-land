@@ -9184,5 +9184,12 @@
   "community.official.boost.cta": "ブースト",
   "community.official.linkX.cta": "Xを連携",
   "community.official.error.reconnect": "Xのログイン期限が切れました。ブーストを続けるにはXを再連携してください。",
-  "community.official.reconnectX": "Xを再連携"
+  "community.official.reconnectX": "Xを再連携",
+  "mayor.guide.showMeAround": "案内して",
+  "mayor.guide.changeName": "名前を変える",
+  "mayor.guide.whoToMeet": "誰に会いたい？その人のところへ案内するよ。",
+  "mayor.guide.followMe": "ついてきて！",
+  "mayor.guide.hereWeAre": "着いたよ！",
+  "mayor.guide.backSoon": "すぐ持ち場に戻るよ！",
+  "mayor.guide.noWay": "うーん、今はそこへ行く道が見つからないな。"
 }

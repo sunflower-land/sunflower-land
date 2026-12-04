@@ -9184,5 +9184,12 @@
   "community.official.boost.cta": "Reposta",
   "community.official.linkX.cta": "Collega X",
   "community.official.error.reconnect": "Il tuo accesso a X è scaduto. Ricollega X per continuare a repostare.",
-  "community.official.reconnectX": "Ricollega X"
+  "community.official.reconnectX": "Ricollega X",
+  "mayor.guide.showMeAround": "Fammi fare un giro",
+  "mayor.guide.changeName": "Cambia il mio nome",
+  "mayor.guide.whoToMeet": "Chi vuoi conoscere? Ti porterò da loro.",
+  "mayor.guide.followMe": "Seguimi!",
+  "mayor.guide.hereWeAre": "Eccoci!",
+  "mayor.guide.backSoon": "Tornerò presto al mio posto!",
+  "mayor.guide.noWay": "Mmm, al momento non riesco a trovare la strada."
 }

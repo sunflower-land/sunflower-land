@@ -9184,5 +9184,12 @@
   "community.official.boost.cta": "Impulsar",
   "community.official.linkX.cta": "Vincular X",
   "community.official.error.reconnect": "Tu sesión de X ha caducado. Vuelve a conectar X para seguir impulsando.",
-  "community.official.reconnectX": "Volver a conectar X"
+  "community.official.reconnectX": "Volver a conectar X",
+  "mayor.guide.showMeAround": "Enséñame el pueblo",
+  "mayor.guide.changeName": "Cambiar mi nombre",
+  "mayor.guide.whoToMeet": "¿A quién te gustaría conocer? Te llevaré hasta allí.",
+  "mayor.guide.followMe": "¡Sígueme!",
+  "mayor.guide.hereWeAre": "¡Ya hemos llegado!",
+  "mayor.guide.backSoon": "¡Pronto volveré a mi puesto!",
+  "mayor.guide.noWay": "Mmm, ahora mismo no encuentro cómo llegar."
 }
