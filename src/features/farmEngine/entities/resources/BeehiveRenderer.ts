@@ -13,7 +13,6 @@ import {
 } from "features/game/lib/beehiveProduction";
 import { queueImage } from "../../core/assets";
 import { fitWidth, nativeScale } from "../../core/pixelArt";
-import { DEPTHS } from "../../core/depths";
 import { ProgressBarSprite } from "../../components/ProgressBarSprite";
 import {
   ResourceNodeRenderer,

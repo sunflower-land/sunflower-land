@@ -52,13 +52,7 @@ import {
   type NodeSlice,
   type RenderContext,
 } from "./ResourceNodeRenderer";
-import {
-  playDropSheet,
-  playSheet,
-  queueSheet,
-  type ArtSpec,
-  type SheetSpec,
-} from "./lib";
+import { playDropSheet, queueSheet, type ArtSpec, type SheetSpec } from "./lib";
 
 /**
  * Config-driven renderer for every mineable rock family [Stone.tsx, Iron.tsx,
