@@ -1,6 +1,6 @@
 import { getCaveRoomImage } from "features/cave/lib/caveImages";
 import { CAVE_IMAGE_SIZE } from "features/game/expansion/placeable/lib/caveLayout";
-import Phaser from "phaser";
+import type Phaser from "phaser";
 import { SUNNYSIDE } from "assets/sunnyside";
 import type { MachineState } from "features/game/lib/gameMachine";
 import type { GameState, IslandType } from "features/game/types/game";
@@ -190,7 +190,12 @@ export function interiorRoomRect(
 export class InteriorBackdropLayer extends EntityRenderer<Slice> {
   readonly gatesReveal = true;
 
-  private objects: Phaser.GameObjects.GameObject[] = [];
+  /** The repeating exterior backdrop, and the texture it repeats. */
+  private backdrop: Phaser.GameObjects.TileSprite | undefined;
+  private backdropKey: string | undefined;
+  /** The room art (and the home's painting), and what they were built for. */
+  private roomObjects: Phaser.GameObjects.GameObject[] = [];
+  private roomKey: string | undefined;
   private roomImage: Phaser.GameObjects.Image | undefined;
   private unsubscribeDeal: (() => void) | undefined;
 
@@ -238,26 +243,31 @@ export class InteriorBackdropLayer extends EntityRenderer<Slice> {
     a.expansion === b.expansion &&
     a.caveTier === b.caveTier;
 
+  /** [Interior.tsx / Cave.tsx] these sit in a dark void, not on the island. */
+  private get darkVoid() {
+    const { location } = this.scene;
+    return (
+      location === "interior" || location === "level_one" || location === "cave"
+    );
+  }
+
   async sync(slice: Slice) {
     const token = this.beginSync();
     const room = ROOMS[this.scene.location]?.(slice);
-    const backdrop = EXTERIOR_ISLAND_BG[getCurrentBiome(slice.island)];
+    const darkVoid = this.darkVoid;
+    // Only what this surface draws is loaded: no island backdrop in the
+    // void, no painting outside the house.
+    const backdrop = darkVoid
+      ? undefined
+      : EXTERIOR_ISLAND_BG[getCurrentBiome(slice.island)];
+    const home = this.scene.location === "home";
 
     if (room) queueImage(this.scene, room.texture);
-    queueImage(this.scene, backdrop);
-    queueImage(this.scene, SUNNYSIDE.decorations.painting);
+    if (backdrop) queueImage(this.scene, backdrop);
+    if (home) queueImage(this.scene, SUNNYSIDE.decorations.painting);
     await runLoader(this.scene);
     if (this.isStale(token)) return;
 
-    this.clear();
-
-    // [Interior.tsx / Cave.tsx] the interior floors and the cave sit in a
-    // dark void, not on the island; every other interior repeats the
-    // exterior backdrop.
-    const darkVoid =
-      this.scene.location === "interior" ||
-      this.scene.location === "level_one" ||
-      this.scene.location === "cave";
     if (darkVoid) {
       // The camera clears to the void colour itself, so the void costs no
       // object and no extra full-screen fill. Set here, at the moment the
@@ -265,32 +275,38 @@ export class InteriorBackdropLayer extends EntityRenderer<Slice> {
       this.scene.cameras.main.setBackgroundColor(DARK_VOID);
     }
 
-    // Repeating exterior backdrop, comfortably larger than any room. The
-    // tiles are stamped once into one RenderTexture (the OceanLayer
-    // pattern), so the frame draws one object instead of ~400 images.
-    if (!darkVoid && this.scene.textures.exists(backdrop)) {
-      const span = 60 * WORLD_TILE;
-      const surface = this.scene.add
-        .renderTexture(-span, -span, span * 2, span * 2)
-        .setOrigin(0, 0)
-        .setDepth(DEPTHS.OCEAN);
-      surface.texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
-      const stamp = this.scene.make
-        .image({ key: backdrop, add: false })
-        .setOrigin(0, 0)
-        .setDisplaySize(BACKDROP_TILE, BACKDROP_TILE);
-      surface.beginDraw();
-      for (let x = 0; x < span * 2; x += BACKDROP_TILE) {
-        for (let y = 0; y < span * 2; y += BACKDROP_TILE) {
-          surface.batchDraw(stamp, x, y);
-        }
+    // Rebuilt only when what it shows changes (the biome), not on every
+    // change to the slice.
+    const backdropKey =
+      backdrop && this.scene.textures.exists(backdrop) ? backdrop : undefined;
+    if (backdropKey !== this.backdropKey) {
+      this.backdrop?.destroy();
+      this.backdrop = undefined;
+      this.backdropKey = backdropKey;
+      if (backdropKey) {
+        // [Home.tsx bg repeat, 96px tiles] one repeating sprite, comfortably
+        // larger than any room.
+        const span = 60 * WORLD_TILE;
+        const frame = this.scene.textures.getFrame(backdropKey);
+        this.backdrop = this.scene.add
+          .tileSprite(-span, -span, span * 2, span * 2, backdropKey)
+          .setOrigin(0, 0)
+          .setTileScale(
+            BACKDROP_TILE / frame.width,
+            BACKDROP_TILE / frame.height,
+          )
+          .setDepth(DEPTHS.OCEAN);
       }
-      surface.endDraw();
-      stamp.destroy();
-      this.objects.push(surface);
     }
 
-    if (!room || !this.scene.textures.exists(room.texture)) return;
+    const roomKey =
+      room && this.scene.textures.exists(room.texture)
+        ? JSON.stringify([room, home])
+        : undefined;
+    if (roomKey === this.roomKey) return;
+    this.clearRoom();
+    this.roomKey = roomKey;
+    if (!room || !roomKey) return;
 
     const image = this.scene.add
       .image(
@@ -301,12 +317,12 @@ export class InteriorBackdropLayer extends EntityRenderer<Slice> {
       .setOrigin(0, 0)
       .setDepth(DEPTHS.LAND_BASE);
     image.setDisplaySize(room.width, room.height);
-    this.objects.push(image);
+    this.roomObjects.push(image);
     this.roomImage = image;
     this.applyDim();
 
     // [Home.tsx] the clickable painting on the wall, 11px at (30, 4).
-    if (this.scene.location === "home") {
+    if (home) {
       const painting = SUNNYSIDE.decorations.painting;
       if (this.scene.textures.exists(painting)) {
         const art = this.scene.add
@@ -317,20 +333,24 @@ export class InteriorBackdropLayer extends EntityRenderer<Slice> {
         makeClickable(this.scene, art, () =>
           this.bridge.farmModal.open("bumpkinPainting"),
         );
-        this.objects.push(art);
+        this.roomObjects.push(art);
       }
     }
   }
 
-  private clear() {
-    this.objects.forEach((object) => object.destroy());
-    this.objects = [];
+  private clearRoom() {
+    this.roomObjects.forEach((object) => object.destroy());
+    this.roomObjects = [];
     this.roomImage = undefined;
+    this.roomKey = undefined;
   }
 
   protected onDestroy() {
     this.unsubscribeDeal?.();
     this.unsubscribeDeal = undefined;
-    this.clear();
+    this.clearRoom();
+    this.backdrop?.destroy();
+    this.backdrop = undefined;
+    this.backdropKey = undefined;
   }
 }

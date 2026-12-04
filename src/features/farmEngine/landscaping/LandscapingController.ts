@@ -55,6 +55,15 @@ import {
   type BuildingArtContext,
 } from "../entities/buildings/buildingArt";
 import { STATIC_COLLECTIBLES } from "../entities/collectibles/staticCollectibles";
+import {
+  HOME_BOUNDS,
+  PET_HOUSE_BOUNDS,
+} from "features/game/expansion/placeable/lib/collisionDetection";
+import { INTERIOR_CANVAS } from "features/game/expansion/placeable/lib/interiorLayouts";
+import {
+  HOME_WALL_OFFSET,
+  interiorRoomRect,
+} from "../layers/InteriorBackdropLayer";
 
 /**
  * Landscaping (edit) mode [Land.tsx landscaping branches + Placeable.tsx].
@@ -72,6 +81,9 @@ const GRID_LINE_DEFAULT = 0xffffff;
 const GRID_LINE_DEFAULT_ALPHA = 0.17;
 const GRID_LINE_REMOVAL = 0xdc2626;
 const GRID_LINE_REMOVAL_ALPHA = 0.55;
+/** Tailwind's transition-opacity: 150ms, cubic-bezier(0.4, 0, 0.2, 1). */
+const CHROME_FADE_MS = 150;
+const CHROME_FADE_EASE = "Sine.easeInOut";
 
 const GHOST_OK = 0x00ff00;
 const GHOST_BAD = 0xff0000;
@@ -347,30 +359,88 @@ export class LandscapingController {
   // ----- mode chrome -------------------------------------------------------
 
   private showChrome() {
-    const bounds = getGameboardWorldBounds(
-      this.bridge.select(
-        (state) => state.context.state.inventory["Basic Land"]?.toNumber() ?? 3,
-      ),
-    );
-
     // [Land.tsx:1336] black dim — the DOM's overlay sits at -z-10, i.e. it
     // dims the ground but NOT the placed entities, so it lives below the
     // entity band here (entities span roughly ±1500 around ENTITY_BASE).
-    this.dim = this.scene.add
-      .rectangle(
-        bounds.x - 1000,
-        bounds.y - 1000,
-        bounds.width + 2000,
-        bounds.height + 2000,
-        0x000000,
-        0.4,
-      )
-      .setOrigin(0, 0)
-      .setDepth(DEPTHS.ENTITY_BASE - 3000);
+    // Interiors [Home.tsx, PetHouseInside.tsx, Interior.tsx] have no dim.
+    if (this.location === "farm") {
+      const bounds = getGameboardWorldBounds(
+        this.bridge.select(
+          (state) =>
+            state.context.state.inventory["Basic Land"]?.toNumber() ?? 3,
+        ),
+      );
+      this.dim = this.scene.add
+        .rectangle(
+          bounds.x - 1000,
+          bounds.y - 1000,
+          bounds.width + 2000,
+          bounds.height + 2000,
+          0x000000,
+          0.4,
+        )
+        .setOrigin(0, 0)
+        .setDepth(DEPTHS.ENTITY_BASE - 3000);
+    }
 
     this.grid = this.scene.add.graphics().setDepth(DEPTHS.ALWAYS_ON_TOP + 101);
     this.drawGrid(this.last.removalMode);
     this.drawAoeOverlays();
+
+    // [Land.tsx / LandscapingGrid.tsx transition-opacity] both fade in.
+    const chrome = [this.dim, this.grid].filter(
+      (object): object is NonNullable<typeof object> => !!object,
+    );
+    chrome.forEach((object) => object.setAlpha(0));
+    this.scene.tweens.add({
+      targets: chrome,
+      alpha: 1,
+      duration: CHROME_FADE_MS,
+      ease: CHROME_FADE_EASE,
+    });
+  }
+
+  /**
+   * Where the landscaping grid is drawn: the farm's gameboard, or the
+   * interior's placeable area [Home.tsx walls inset, PetHouseInside.tsx
+   * bounds, LandscapingGrid.tsx inset-0 over the interior canvas].
+   */
+  private gridRect(): { x: number; y: number; width: number; height: number } {
+    const game = this.bridge.select((state) => state.context.state);
+    switch (this.location) {
+      case "home": {
+        const bounds = HOME_BOUNDS[game.island.type];
+        const room = interiorRoomRect("home", game.island.type, 1);
+        if (!room) break;
+        // [Home.tsx] the DOM gives the grid bounds.height tiles of width and
+        // bounds.width of height.
+        return {
+          x: room.x + HOME_WALL_OFFSET.x,
+          y: room.y + HOME_WALL_OFFSET.y,
+          width: bounds.height * WORLD_TILE,
+          height: bounds.width * WORLD_TILE,
+        };
+      }
+      case "petHouse": {
+        const bounds = PET_HOUSE_BOUNDS[game.petHouse?.level ?? 1];
+        if (!bounds) break;
+        return {
+          x: bounds.x * WORLD_TILE,
+          y: -(bounds.y + bounds.height) * WORLD_TILE,
+          width: bounds.width * WORLD_TILE,
+          height: bounds.height * WORLD_TILE,
+        };
+      }
+      case "interior":
+      case "level_one": {
+        const width = INTERIOR_CANVAS.width * WORLD_TILE;
+        const height = INTERIOR_CANVAS.height * WORLD_TILE;
+        return { x: -width / 2, y: -height / 2, width, height };
+      }
+    }
+    return getGameboardWorldBounds(
+      game.inventory["Basic Land"]?.toNumber() ?? 3,
+    );
   }
 
   /**
@@ -475,11 +545,12 @@ export class LandscapingController {
   private drawGrid(removal: boolean) {
     if (!this.grid) return;
     this.gridRemoval = removal;
-    const bounds = getGameboardWorldBounds(
-      this.bridge.select(
-        (state) => state.context.state.inventory["Basic Land"]?.toNumber() ?? 3,
-      ),
-    );
+    const bounds = this.gridRect();
+    // [LandscapingGrid.tsx] the CSS gradient draws each cell's left and top
+    // line, so an interior grid has no closing right/bottom line.
+    const closed = this.location === "farm";
+    const right = bounds.x + bounds.width;
+    const bottom = bounds.y + bounds.height;
     this.grid.clear();
     this.grid.lineStyle(
       1 / 2.625,
@@ -487,11 +558,11 @@ export class LandscapingController {
       removal ? GRID_LINE_REMOVAL_ALPHA : GRID_LINE_DEFAULT_ALPHA,
     );
     // Lines on tile boundaries (tile edges land on multiples of 16).
-    for (let x = bounds.x; x <= bounds.x + bounds.width; x += WORLD_TILE) {
-      this.grid.lineBetween(x, bounds.y, x, bounds.y + bounds.height);
+    for (let x = bounds.x; closed ? x <= right : x < right; x += WORLD_TILE) {
+      this.grid.lineBetween(x, bounds.y, x, bottom);
     }
-    for (let y = bounds.y; y <= bounds.y + bounds.height; y += WORLD_TILE) {
-      this.grid.lineBetween(bounds.x, y, bounds.x + bounds.width, y);
+    for (let y = bounds.y; closed ? y <= bottom : y < bottom; y += WORLD_TILE) {
+      this.grid.lineBetween(bounds.x, y, right, y);
     }
   }
 
@@ -501,10 +572,22 @@ export class LandscapingController {
     this.conflictOverlays.forEach((overlay) => overlay.destroy());
     this.conflictOverlays = [];
     this.drawnConflicts = undefined;
-    this.dim?.destroy();
+    // [transition-opacity] the dim and grid fade out before they go.
+    const chrome = [this.dim, this.grid].filter(
+      (object): object is NonNullable<typeof object> => !!object,
+    );
     this.dim = undefined;
-    this.grid?.destroy();
     this.grid = undefined;
+    if (chrome.length) {
+      this.scene.tweens.killTweensOf(chrome);
+      this.scene.tweens.add({
+        targets: chrome,
+        alpha: 0,
+        duration: CHROME_FADE_MS,
+        ease: CHROME_FADE_EASE,
+        onComplete: () => chrome.forEach((object) => object.destroy()),
+      });
+    }
     this.destroyGhost();
   }
 
