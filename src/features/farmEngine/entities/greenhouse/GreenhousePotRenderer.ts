@@ -293,8 +293,21 @@ export class GreenhousePotRenderer extends EntityRenderer<Slice> {
     const readyAt = getGreenhouseReadyAt(pot.plant, game, pot.fertiliser);
     if (Date.now() < readyAt) {
       if (tryFertilise()) return;
-      // [GreenhousePot.tsx harvest] the crop's TimerPopover for 2s.
-      const request = { anchorId: `greenhouse-pot-${id}`, potId: id };
+      // [GreenhousePot.tsx harvest] the crop's TimerPopover for 2s, at the
+      // top of the plant img (drawn 28 wide, so as tall as its aspect).
+      const art = this.pots.get(id)?.art;
+      const { x, bottom } = this.potOrigin(id);
+      const height = art
+        ? (POT_WIDTH * art.frame.height) / art.frame.width
+        : POT_WIDTH;
+      const anchorId = `greenhouse-pot-timer-${id}`;
+      this.bridge.anchors.setAnchor(anchorId, {
+        x,
+        y: bottom - height,
+        width: POT_WIDTH,
+        height,
+      });
+      const request = { anchorId, potId: id };
       this.bridge.potTimer.set(request);
       this.scene.time.delayedCall(2000, () => {
         if (this.bridge.potTimer.get() === request) {

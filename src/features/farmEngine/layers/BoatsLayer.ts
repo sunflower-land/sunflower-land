@@ -245,6 +245,8 @@ export class BoatsLayer extends EntityRenderer<Slice> {
       this.addImage(restockBoat, base.x, base.y, 68, {
         flipX: true,
         onClick: () => this.bridge.farmModal.open("restockBoat"),
+        // [RestockBoat.tsx] hover:img-highlight.
+        glow: true,
       }),
     );
   }
@@ -330,8 +332,10 @@ export class BoatsLayer extends EntityRenderer<Slice> {
     });
     const open = () => this.bridge.farmModal.open("islandUpgrader");
 
+    // [IslandUpgrader.tsx] hover:img-highlight on the raft.
     const raft = this.addImage(raftTexture, base.x + 2, base.y + 2, 62, {
       onClick: open,
+      glow: true,
     });
     const npc = new NPCSprite(this.scene, {
       parts: NPC_WEARABLES.grubnuk,
@@ -386,7 +390,7 @@ export class BoatsLayer extends EntityRenderer<Slice> {
     x: number,
     y: number,
     widthSourcePx: number,
-    options: { flipX?: boolean; onClick?: () => void } = {},
+    options: { flipX?: boolean; onClick?: () => void; glow?: boolean } = {},
   ) {
     // Animated art (the Discord boat hull) becomes a looping Sprite; a
     // missing texture still yields Phaser's placeholder Image, as before.
@@ -400,7 +404,9 @@ export class BoatsLayer extends EntityRenderer<Slice> {
       .setFlipX(!!options.flipX);
     nativeScale(image, widthSourcePx);
     if (options.onClick) {
-      makeClickable(this.scene, image, options.onClick);
+      makeClickable(this.scene, image, options.onClick, {
+        glow: options.glow ? () => image : undefined,
+      });
     }
     return image;
   }

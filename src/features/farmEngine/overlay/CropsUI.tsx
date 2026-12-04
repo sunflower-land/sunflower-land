@@ -9,7 +9,11 @@ import { Context } from "features/game/GameProvider";
 import type { MachineState } from "features/game/lib/gameMachine";
 import { PIXEL_SCALE } from "features/game/lib/constants";
 import type { CropPlot, GameState } from "features/game/types/game";
-import { ITEM_DETAILS } from "features/game/types/images";
+import {
+  getTranslatedItemName,
+  ITEM_DETAILS,
+} from "features/game/types/images";
+import { useFadeIn, useLingering } from "./useFade";
 import { CROP_COMPOST } from "features/game/types/composters";
 import {
   getCropFertiliserWindows,
@@ -96,6 +100,10 @@ const PlotStatus: React.FC<{
     live: metrics.startAt > 0,
   });
   const weather = getAffectedWeather({ id, game, createdAt: now });
+  const isApplyingFertiliser =
+    !!selectedItem && selectedItem in CROP_COMPOST && !fertiliser;
+  // [FertilePlot.tsx] the TimerPopover fades in and out with the hover.
+  const popoverVisible = useFadeIn(hovered && !isApplyingFertiliser);
 
   // [TornadoPlot/TsunamiPlot/GreatFreezePlot] hover warning.
   if (
@@ -131,24 +139,19 @@ const PlotStatus: React.FC<{
   const isGrowing = metrics.harvestSeconds > 0 && readyAt > now;
   if (!isGrowing) return null;
 
-  const isApplyingFertiliser =
-    !!selectedItem && selectedItem in CROP_COMPOST && !fertiliser;
-
   return (
     <PlotAnchored id={id}>
-      {hovered && !isApplyingFertiliser && (
-        <div
-          className="flex justify-center absolute w-full"
-          style={{ top: `${PIXEL_SCALE * -18}px` }}
-        >
-          <TimerPopover
-            image={ITEM_DETAILS[crop.name].image}
-            description={crop.name}
-            showPopover={true}
-            timeLeft={countdownSeconds}
-          />
-        </div>
-      )}
+      <div
+        className="flex justify-center absolute w-full"
+        style={{ top: `${PIXEL_SCALE * -18}px` }}
+      >
+        <TimerPopover
+          image={ITEM_DETAILS[crop.name].image}
+          description={getTranslatedItemName(crop.name)}
+          showPopover={popoverVisible}
+          timeLeft={countdownSeconds}
+        />
+      </div>
     </PlotAnchored>
   );
 };
@@ -163,19 +166,26 @@ const PlotStatus: React.FC<{
  * 99 growing crops re-rendered 99 React components on every pan pointermove
  * and after every harvest, all to draw nothing.
  */
-const HoveredPlot: React.FC<{ id: string }> = ({ id }) => {
+const HoveredPlot: React.FC<{ id: string; hovered: boolean }> = ({
+  id,
+  hovered,
+}) => {
   const { gameService } = useContext(Context);
   const state = useSelector(gameService, _state);
   const plot = state.crops[id];
   if (!plot) return null;
-  return <PlotStatus id={id} plot={plot} game={state} hovered />;
+  return <PlotStatus id={id} plot={plot} game={state} hovered={hovered} />;
 };
 
 export const CropsUI: React.FC<{ bridge: GameBridge }> = ({ bridge }) => {
   const [hovered, setHovered] = useState<HoveredEntity>(bridge.hover.get());
   useEffect(() => bridge.hover.subscribe(setHovered), [bridge]);
 
-  if (hovered?.type !== "crop") return null;
+  // The last hovered plot stays mounted for the fade-out.
+  const shown = useLingering(hovered?.type === "crop" ? hovered.id : undefined);
+  if (shown.value === undefined) return null;
   // Keyed so the timer state never carries over between plots.
-  return <HoveredPlot key={hovered.id} id={hovered.id} />;
+  return (
+    <HoveredPlot key={shown.value} id={shown.value} hovered={shown.active} />
+  );
 };

@@ -8,6 +8,7 @@ import {
 import { SEASONAL_SEEDS } from "features/game/types/seeds";
 import { isFullMoonBerry } from "features/game/events/landExpansion/seedBought";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
+import { useFadeIn, useLingering } from "./useFade";
 import { playSound } from "../core/sounds";
 import type { QuickSelectRequest } from "../bridge/GameBridge";
 import { useSelector } from "@xstate/react";
@@ -47,6 +48,7 @@ import {
   getNextSaltChargeInSeconds,
   getSaltChargeGenerationTime,
   getStoredSaltCharges,
+  getSaltNodesWithPositions,
   materializeSaltRegen,
 } from "features/game/types/salt";
 import { caughtCrustacean } from "features/game/types/crustaceans";
@@ -83,6 +85,8 @@ type NodeReading = {
   image: string;
   description: string;
   popoverTop: number;
+  /** [Recovered*.tsx] the no-tool panel's own top, in source px. */
+  noToolTop: number;
   tilesWide: number;
   hasTool: boolean;
   noToolText: string;
@@ -105,9 +109,11 @@ const readNode = (
         },
         windows: getTreeBoostWindows(game),
         recoverySeconds: TREE_RECOVERY_TIME,
-        image: ITEM_DETAILS.Wood.image,
+        // [DepletedTree.tsx] the stump's timer shows the tree, not wood.
+        image: SUNNYSIDE.resource.tree,
         description: getTranslatedItemName(node.name ?? "Tree"),
         popoverTop: -10,
+        noToolTop: -10,
         tilesWide: 2,
         // [Tree.tsx] the click rule: boosts can need several axes, or none.
         hasTool: (() => {
@@ -159,6 +165,7 @@ const readNode = (
         image: ITEM_DETAILS[item].image,
         description: getTranslatedItemName(name as InventoryItemName),
         popoverTop: -20,
+        noToolTop: -14,
         tilesWide: 1,
         hasTool: required.lte(0) || owned.gte(required),
         noToolText: `${t("craft")} ${required.sub(owned).toString()} ${getTranslatedItemName(tool).toLowerCase()}`,
@@ -174,6 +181,7 @@ const readNode = (
         image: ITEM_DETAILS.Crimstone.image,
         description: getTranslatedItemName("Crimstone Rock"),
         popoverTop: -20,
+        noToolTop: -14,
         tilesWide: 2,
         hasTool: !!game.inventory["Gold Pickaxe"]?.gte(1),
         noToolText: `${t("craft")} ${getTranslatedItemName("Gold Pickaxe").toLowerCase()}`,
@@ -189,6 +197,7 @@ const readNode = (
         image: ITEM_DETAILS.Sunstone.image,
         description: getTranslatedItemName("Sunstone Rock"),
         popoverTop: -20,
+        noToolTop: -14,
         tilesWide: 2,
         hasTool: !!game.inventory["Gold Pickaxe"]?.gte(1),
         noToolText: `${t("craft")} ${getTranslatedItemName("Gold Pickaxe").toLowerCase()}`,
@@ -204,6 +213,7 @@ const readNode = (
         image: ITEM_DETAILS["Ascension Shard"].image,
         description: "Ascension Crystal",
         popoverTop: -14,
+        noToolTop: -14,
         tilesWide: 2,
         hasTool: !!game.inventory["Gold Pickaxe"]?.gte(1),
         noToolText: `${t("craft")} ${getTranslatedItemName("Gold Pickaxe").toLowerCase()}`,
@@ -222,6 +232,7 @@ const readNode = (
         image: ITEM_DETAILS.Oil.image,
         description: getTranslatedItemName("Oil Reserve"),
         popoverTop: -16,
+        noToolTop: -12,
         tilesWide: 2,
         // [OilReserve.tsx] the click rule: boosts change the drills needed.
         hasTool: !!game.inventory["Oil Drill"]?.gte(
@@ -234,6 +245,26 @@ const readNode = (
 };
 
 const _state = (state: MachineState) => state.context.state;
+const _visiting = (state: MachineState) =>
+  state.context.visitorId !== undefined;
+
+/** [SaltNode.tsx getStyle] where a node's panels sit, by its coast side. */
+const saltPanelStyle = (
+  position: "top" | "bottom" | "left" | "right" | undefined,
+): React.CSSProperties | undefined => {
+  switch (position) {
+    case "top":
+      return { top: `${PIXEL_SCALE * -25}px` };
+    case "bottom":
+      return { bottom: `${PIXEL_SCALE * -1}px` };
+    case "left":
+      return { left: `${PIXEL_SCALE * -32}px` };
+    case "right":
+      return { right: `${PIXEL_SCALE * -32}px` };
+    default:
+      return undefined;
+  }
+};
 
 /** Position + zoom-scale children over an anchored node box. */
 const AnchoredScaled: React.FC<
@@ -281,11 +312,15 @@ const AnchoredScaled: React.FC<
 const CompoundPopover: React.FC<{
   kind: ResourceHoverKind;
   id: string;
-}> = ({ kind, id }) => {
+  hovered: boolean;
+}> = ({ kind, id, hovered }) => {
   const { gameService } = useContext(Context);
   const game = useSelector(gameService, _state);
+  const visiting = useSelector(gameService, _visiting);
   const now = useNow({ live: true });
   const { t } = useAppTranslation();
+  // [TimerPopover / InfoPopover / TimeLeftPanel] fade with the hover.
+  const visible = useFadeIn(hovered);
 
   const anchorId = `${kind}-${id}`;
 
@@ -310,7 +345,7 @@ const CompoundPopover: React.FC<{
             className="flex justify-center absolute w-full"
             style={{ top: `${PIXEL_SCALE * -14}px` }}
           >
-            <InfoPopover showPopover>
+            <InfoPopover showPopover={visible}>
               <div className="flex flex-1 items-center text-xxs justify-center px-2 py-1 whitespace-nowrap">
                 <img src={SUNNYSIDE.tools.axe} className="w-4 mr-1" />
                 <span>{t("warning.noAxe")}</span>
@@ -363,7 +398,7 @@ const CompoundPopover: React.FC<{
           <TimerPopover
             image={ITEM_DETAILS[name as InventoryItemName]?.image}
             description={description}
-            showPopover={true}
+            showPopover={visible}
             timeLeft={fruitCountdown}
           />
         </div>
@@ -394,7 +429,7 @@ const CompoundPopover: React.FC<{
             description={
               known ? getTranslatedItemName(flower.name) : t("unknown")
             }
-            showPopover={true}
+            showPopover={visible}
             timeLeft={secondsLeft}
           />
         </div>
@@ -420,7 +455,7 @@ const CompoundPopover: React.FC<{
           className="flex justify-center absolute w-full"
           style={{ top: `${PIXEL_SCALE * -19}px` }}
         >
-          <InfoPopover showPopover>
+          <InfoPopover showPopover={visible}>
             <div className="flex flex-1 items-center text-xxs justify-center px-2 py-1 whitespace-nowrap">
               {noFlowers ? (
                 <span>{t("beehive.noFlowersGrowing")}</span>
@@ -454,6 +489,15 @@ const CompoundPopover: React.FC<{
     const rakeFree = isCollectibleBuilt({ name: "Ascended Idol", game });
     const rakes = Math.floor(game.inventory["Salt Rake"]?.toNumber() ?? 0);
 
+    // [SaltNode.tsx] the panels sit by the node's coast side, in the node's
+    // 16px tile.
+    const style = saltPanelStyle(
+      getSaltNodesWithPositions(
+        game.saltFarm.nodes,
+        game.inventory["Basic Land"]?.toNumber() ?? 3,
+      )[id]?.position,
+    );
+    const tile = { height: `${PIXEL_SCALE * 16}px` };
     // [SaltNode.tsx] next-charge countdown, or the missing-rake note.
     if (charges === 0) {
       const { nextChargeAt } = materializeSaltRegen(node.salt, now, {
@@ -462,34 +506,34 @@ const CompoundPopover: React.FC<{
       });
       return (
         <AnchoredScaled anchorId={anchorId} tilesWide={1}>
-          <div
-            className="flex justify-center absolute w-full"
-            style={{ top: `${PIXEL_SCALE * -25}px` }}
-          >
-            <TimeLeftPanel
-              text={t("saltHarvest.nextChargeIn")}
-              timeLeft={getNextSaltChargeInSeconds({ nextChargeAt, now })}
-              showTimeLeft
-            />
+          <div className="relative" style={tile}>
+            <div className="flex justify-center absolute w-full" style={style}>
+              <TimeLeftPanel
+                text={t("saltHarvest.nextChargeIn")}
+                timeLeft={getNextSaltChargeInSeconds({ nextChargeAt, now })}
+                showTimeLeft={visible}
+              />
+            </div>
           </div>
         </AnchoredScaled>
       );
     }
-    if (rakeFree || rakes > 0) return null;
+    if (visiting || rakeFree || rakes > 0) return null;
     return (
       <AnchoredScaled anchorId={anchorId} tilesWide={1}>
-        <div
-          className="flex justify-center absolute w-full"
-          style={{ top: `${PIXEL_SCALE * -25}px` }}
-        >
-          <InnerPanel
-            className="absolute w-fit z-50"
-            style={{ width: `${PIXEL_SCALE * 40}px` }}
-          >
-            <p className="text-xxs p-1">
-              {t("saltHarvest.blockedReason.notEnoughSaltRakes")}
-            </p>
-          </InnerPanel>
+        <div className="relative" style={tile}>
+          <div className="flex justify-center absolute w-full" style={style}>
+            <InnerPanel
+              className={`absolute transition-opacity w-fit z-50 ${
+                visible ? "opacity-100" : "opacity-0"
+              }`}
+              style={{ width: `${PIXEL_SCALE * 40}px` }}
+            >
+              <p className="text-xxs p-1">
+                {t("saltHarvest.blockedReason.notEnoughSaltRakes")}
+              </p>
+            </InnerPanel>
+          </div>
         </div>
       </AnchoredScaled>
     );
@@ -520,7 +564,7 @@ const CompoundPopover: React.FC<{
                 ? getTranslatedItemName(caught as InventoryItemName)
                 : ""
             }
-            showPopover={true}
+            showPopover={visible}
             timeLeft={Math.max((waterTrap.readyAt - now) / 1000, 0)}
           />
         </div>
@@ -542,11 +586,14 @@ const COMPOUND_KINDS: ResourceHoverKind[] = [
 const ResourcePopover: React.FC<{
   kind: ResourceHoverKind;
   id: string;
-}> = ({ kind, id }) => {
+  hovered: boolean;
+}> = ({ kind, id, hovered }) => {
   const { gameService } = useContext(Context);
   const { t } = useAppTranslation();
   const game = useSelector(gameService, _state);
   const reading = readNode(kind, id, game, t);
+  // [Depleted*.tsx] the TimerPopover fades with the hover.
+  const visible = useFadeIn(hovered);
 
   const timing = reading?.node;
   const { now, readyAt, countdownSeconds } = useNodeTimer({
@@ -574,7 +621,7 @@ const ResourcePopover: React.FC<{
           <TimerPopover
             image={reading.image}
             description={reading.description}
-            showPopover={true}
+            showPopover={visible}
             timeLeft={countdownSeconds}
           />
         </div>
@@ -582,12 +629,13 @@ const ResourcePopover: React.FC<{
     );
   }
 
-  if (!reading.hasTool) {
+  // [Recovered*.tsx] the no-tool panel just appears and goes.
+  if (!reading.hasTool && hovered) {
     return (
       <AnchoredScaled anchorId={anchorId} tilesWide={reading.tilesWide}>
         <div
           className="flex justify-center absolute w-full"
-          style={{ top: `${PIXEL_SCALE * reading.popoverTop}px` }}
+          style={{ top: `${PIXEL_SCALE * reading.noToolTop}px` }}
         >
           <InnerPanel className="absolute whitespace-nowrap w-fit z-50">
             <div className="text-xs mx-1 p-1">{reading.noToolText}</div>
@@ -662,6 +710,10 @@ export const ResourcesUI: React.FC<{ bridge: GameBridge }> = ({ bridge }) => {
 
   useEffect(() => bridge.hover.subscribe(setHovered), [bridge]);
   useEffect(() => bridge.chestReward.subscribe(setReward), [bridge]);
+  // The last hovered node stays mounted for its popover's fade-out.
+  const shown = useLingering(
+    hovered?.type === "resource" ? hovered : undefined,
+  );
   useEffect(() => bridge.quickSelect.subscribe(setQuickSelect), [bridge]);
 
   return (
@@ -673,11 +725,21 @@ export const ResourcesUI: React.FC<{ bridge: GameBridge }> = ({ bridge }) => {
           patchId={quickSelect.patchId}
         />
       )}
-      {hovered?.type === "resource" &&
-        (COMPOUND_KINDS.includes(hovered.kind) ? (
-          <CompoundPopover kind={hovered.kind} id={hovered.id} />
+      {shown.value?.type === "resource" &&
+        (COMPOUND_KINDS.includes(shown.value.kind) ? (
+          <CompoundPopover
+            key={`${shown.value.kind}-${shown.value.id}`}
+            kind={shown.value.kind}
+            id={shown.value.id}
+            hovered={shown.active}
+          />
         ) : (
-          <ResourcePopover kind={hovered.kind} id={hovered.id} />
+          <ResourcePopover
+            key={`${shown.value.kind}-${shown.value.id}`}
+            kind={shown.value.kind}
+            id={shown.value.id}
+            hovered={shown.active}
+          />
         ))}
 
       {reward && (

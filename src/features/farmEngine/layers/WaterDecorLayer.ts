@@ -256,7 +256,10 @@ export class WaterDecorLayer extends EntityRenderer<Slice> {
       nativeScale(sprite, spec.width);
 
       if (spec.onClick) {
-        makeClickable(this.scene, sprite, spec.onClick);
+        // [Snorkler.tsx] hover:img-highlight.
+        makeClickable(this.scene, sprite, spec.onClick, {
+          glow: () => sprite,
+        });
       }
       if (spec.drift) {
         // [styles.css swimming2/3] out for half the loop, flip, then back.
@@ -305,8 +308,12 @@ export class WaterDecorLayer extends EntityRenderer<Slice> {
       .setOrigin(0, 0)
       .setDepth(DEPTHS.WATER_DECOR)
       .setVisible(false);
-    makeClickable(this.scene, sprite, () =>
-      this.bridge.farmModal.open("sharkBumpkin"),
+    // [SharkBumpkin.tsx] hover:img-highlight on the fin.
+    makeClickable(
+      this.scene,
+      sprite,
+      () => this.bridge.farmModal.open("sharkBumpkin"),
+      { glow: () => sprite },
     );
 
     const surface = () => {

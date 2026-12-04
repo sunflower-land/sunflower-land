@@ -1643,7 +1643,10 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
       );
     }
     if (options.onClick && image !== previous) {
-      makeClickable(this.scene, image, options.onClick);
+      // [DailyReward.tsx] hover:img-highlight on the chest.
+      makeClickable(this.scene, image, options.onClick, {
+        glow: () => image,
+      });
     }
     objects.extras.set(key, image);
     this.claimedExtras.add(key);

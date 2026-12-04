@@ -236,7 +236,10 @@ export class UpcomingExpansionRenderer extends EntityRenderer<Slice> {
       .setOrigin(0, 1)
       .setDepth(DEPTHS.WATER_DECOR);
     nativeScale(land, 66);
-    makeClickable(this.scene, land, () => this.onReveal(slice));
+    // [UpcomingExpansion.tsx] hover:img-highlight on the finished land.
+    makeClickable(this.scene, land, () => this.onReveal(slice), {
+      glow: () => land,
+    });
 
     // UI icons composited at chosen sizes (a badge centred on a disc), not
     // world art — they have to honour the size the layout picked.
@@ -295,8 +298,12 @@ export class UpcomingExpansionRenderer extends EntityRenderer<Slice> {
       .setDepth(DEPTHS.WATER_DECOR);
     // 18px is what the label rows below are positioned against.
     fitWidth(icon, 18);
-    makeClickable(this.scene, icon, () =>
-      this.bridge.farmModal.open("expansionRequirements"),
+    // [UpcomingExpansion.tsx] hover:img-highlight on the expand icon.
+    makeClickable(
+      this.scene,
+      icon,
+      () => this.bridge.farmModal.open("expansionRequirements"),
+      { glow: () => icon },
     );
 
     if (showHelper) {
