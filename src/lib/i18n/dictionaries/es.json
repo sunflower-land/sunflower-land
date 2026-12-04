@@ -9163,5 +9163,22 @@
   "gifts.error": "Algo salió mal. Inténtalo de nuevo.",
   "gifts.error.notMutual": "Este jugador y tú ya no os seguís.",
   "gifts.error.alreadySent": "Ya has enviado el regalo de hoy.",
-  "gifts.error.notAvailable": "Ahora mismo no puedes enviarle un regalo a este jugador."
+  "gifts.error.notAvailable": "Ahora mismo no puedes enviarle un regalo a este jugador.",
+  "community.official.heading": "Lo último de Sunflower Land",
+  "community.official.description": "Republica nuestras últimas publicaciones en X para ganar una recompensa.",
+  "community.official.boost": "Impulsa y gana recompensas",
+  "community.official.boosted": "Impulsada",
+  "community.official.boosting": "Comprobando tu republicación...",
+  "community.official.claim": "Ya la he republicado: reclamar recompensa",
+  "community.official.waiting": "Republica la publicación en X y vuelve aquí para reclamar tu recompensa.",
+  "community.official.reward.bronze": "Caja de comida de bronce",
+  "community.official.reward.silver": "Caja de comida de plata",
+  "community.official.error.load": "No se pudieron cargar nuestras últimas publicaciones. Inténtalo más tarde.",
+  "community.official.linkX": "Vincula X para impulsar",
+  "community.official.success": "¡Gracias por impulsar la publicación! Tu recompensa está en el inventario.",
+  "community.official.error.notFound": "Aún no encontramos tu republicación. Puede tardar unos segundos en aparecer. Inténtalo de nuevo.",
+  "community.official.error.alreadyBoosted": "Esta publicación ya se ha impulsado con tu granja o cuenta de X.",
+  "community.official.error.notBoostable": "Ya no puedes impulsar esta publicación.",
+  "community.official.error.relink": "Tu sesión de X ha caducado. Desvincula y vuelve a vincular tu cuenta de X.",
+  "community.official.error.generic": "Algo ha salido mal. Inténtalo de nuevo."
 }

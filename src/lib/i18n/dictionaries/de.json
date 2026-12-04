@@ -9163,5 +9163,22 @@
   "gifts.error": "Etwas ist schiefgelaufen. Bitte versuche es erneut.",
   "gifts.error.notMutual": "Du und diese Person folgt einander nicht mehr.",
   "gifts.error.alreadySent": "Du hast das heutige Geschenk bereits gesendet.",
-  "gifts.error.notAvailable": "Dieser Person kann gerade kein Geschenk gesendet werden."
+  "gifts.error.notAvailable": "Dieser Person kann gerade kein Geschenk gesendet werden.",
+  "community.official.heading": "Neues von Sunflower Land",
+  "community.official.description": "Reposte unsere neuesten Beiträge auf X und verdiene eine Belohnung.",
+  "community.official.boost": "Boosten & Belohnung erhalten",
+  "community.official.boosted": "Geboostet",
+  "community.official.boosting": "Dein Repost wird geprüft...",
+  "community.official.claim": "Repostet – Belohnung abholen",
+  "community.official.waiting": "Reposte den Beitrag auf X und komm dann zurück, um deine Belohnung abzuholen.",
+  "community.official.reward.bronze": "Bronze-Futterkiste",
+  "community.official.reward.silver": "Silber-Futterkiste",
+  "community.official.error.load": "Unsere neuesten Beiträge konnten nicht geladen werden. Bitte versuche es später erneut.",
+  "community.official.linkX": "X zum Boosten verknüpfen",
+  "community.official.success": "Danke fürs Boosten! Deine Belohnung ist in deinem Inventar.",
+  "community.official.error.notFound": "Wir konnten deinen Repost noch nicht finden. Es kann ein paar Sekunden dauern – versuche es erneut.",
+  "community.official.error.alreadyBoosted": "Dieser Beitrag wurde bereits mit deiner Farm oder deinem X-Konto geboostet.",
+  "community.official.error.notBoostable": "Dieser Beitrag kann nicht mehr geboostet werden.",
+  "community.official.error.relink": "Deine X-Anmeldung ist abgelaufen. Trenne dein X-Konto und verknüpfe es erneut.",
+  "community.official.error.generic": "Etwas ist schiefgelaufen. Bitte versuche es erneut."
 }

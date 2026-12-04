@@ -9163,5 +9163,22 @@
   "gifts.error": "Algo deu errado. Tente novamente.",
   "gifts.error.notMutual": "Você e este jogador não se seguem mais.",
   "gifts.error.alreadySent": "Você já enviou o presente de hoje.",
-  "gifts.error.notAvailable": "Não é possível enviar um presente para este jogador agora."
+  "gifts.error.notAvailable": "Não é possível enviar um presente para este jogador agora.",
+  "community.official.heading": "Novidades do Sunflower Land",
+  "community.official.description": "Reposte nossas publicações mais recentes no X para ganhar uma recompensa.",
+  "community.official.boost": "Impulsionar por recompensas",
+  "community.official.boosted": "Impulsionado",
+  "community.official.boosting": "Verificando seu repost...",
+  "community.official.claim": "Repostei — resgatar recompensa",
+  "community.official.waiting": "Reposte a publicação no X e volte aqui para resgatar sua recompensa.",
+  "community.official.reward.bronze": "Caixa de comida de bronze",
+  "community.official.reward.silver": "Caixa de comida de prata",
+  "community.official.error.load": "Não foi possível carregar nossas publicações mais recentes. Tente novamente mais tarde.",
+  "community.official.linkX": "Vincular o X para impulsionar",
+  "community.official.success": "Valeu por impulsionar! Sua recompensa está no inventário.",
+  "community.official.error.notFound": "Ainda não encontramos seu repost. Pode levar alguns segundos para aparecer. Tente novamente.",
+  "community.official.error.alreadyBoosted": "Esta publicação já foi impulsionada com sua fazenda ou conta do X.",
+  "community.official.error.notBoostable": "Esta publicação não pode mais ser impulsionada.",
+  "community.official.error.relink": "Seu login do X expirou. Desvincule e vincule sua conta do X novamente.",
+  "community.official.error.generic": "Algo deu errado. Tente novamente."
 }

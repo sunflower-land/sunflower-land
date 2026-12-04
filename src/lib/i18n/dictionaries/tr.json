@@ -9163,5 +9163,22 @@
   "gifts.error": "Bir sorun oluştu. Lütfen tekrar dene.",
   "gifts.error.notMutual": "Bu oyuncuyla artık birbirinizi takip etmiyorsunuz.",
   "gifts.error.alreadySent": "Bugünün hediyesini zaten gönderdin.",
-  "gifts.error.notAvailable": "Bu oyuncuya şu anda hediye gönderilemez."
+  "gifts.error.notAvailable": "Bu oyuncuya şu anda hediye gönderilemez.",
+  "community.official.heading": "Sunflower Land'den son haberler",
+  "community.official.description": "Ödül kazanmak için X'teki son gönderilerimizi yeniden gönder.",
+  "community.official.boost": "Ödül için destekle",
+  "community.official.boosted": "Desteklendi",
+  "community.official.boosting": "Yeniden gönderin kontrol ediliyor...",
+  "community.official.claim": "Yeniden gönderdim - ödülü al",
+  "community.official.waiting": "Gönderiyi X'te yeniden gönder, sonra ödülünü almak için buraya dön.",
+  "community.official.reward.bronze": "Bronz yem kutusu",
+  "community.official.reward.silver": "Gümüş yem kutusu",
+  "community.official.error.load": "Son gönderilerimiz yüklenemedi. Lütfen daha sonra tekrar dene.",
+  "community.official.linkX": "Desteklemek için X'i bağla",
+  "community.official.success": "Desteğin için teşekkürler! Ödülün envanterinde.",
+  "community.official.error.notFound": "Yeniden gönderini henüz bulamadık. Görünmesi birkaç saniye sürebilir, tekrar dene.",
+  "community.official.error.alreadyBoosted": "Bu gönderi çiftliğin veya X hesabınla zaten desteklendi.",
+  "community.official.error.notBoostable": "Bu gönderi artık desteklenemez.",
+  "community.official.error.relink": "X oturumunun süresi doldu. X hesabının bağlantısını kaldırıp yeniden bağla.",
+  "community.official.error.generic": "Bir şeyler ters gitti. Lütfen tekrar dene."
 }

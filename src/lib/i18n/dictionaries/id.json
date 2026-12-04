@@ -9163,5 +9163,22 @@
   "gifts.error": "Terjadi kesalahan. Silakan coba lagi.",
   "gifts.error.notMutual": "Kamu dan pemain ini sudah tidak saling mengikuti.",
   "gifts.error.alreadySent": "Kamu sudah mengirim hadiah hari ini.",
-  "gifts.error.notAvailable": "Hadiah belum bisa dikirim ke pemain ini."
+  "gifts.error.notAvailable": "Hadiah belum bisa dikirim ke pemain ini.",
+  "community.official.heading": "Kabar terbaru dari Sunflower Land",
+  "community.official.description": "Posting ulang postingan terbaru kami di X untuk mendapatkan hadiah.",
+  "community.official.boost": "Boost untuk hadiah",
+  "community.official.boosted": "Sudah di-boost",
+  "community.official.boosting": "Memeriksa postingan ulangmu...",
+  "community.official.claim": "Sudah ku-posting ulang - klaim hadiah",
+  "community.official.waiting": "Posting ulang di X, lalu kembali ke sini untuk mengklaim hadiahmu.",
+  "community.official.reward.bronze": "Kotak Makanan Perunggu",
+  "community.official.reward.silver": "Kotak Makanan Perak",
+  "community.official.error.load": "Postingan terbaru kami gagal dimuat. Coba lagi nanti.",
+  "community.official.linkX": "Tautkan X untuk boost",
+  "community.official.success": "Terima kasih sudah boost! Hadiahmu ada di inventaris.",
+  "community.official.error.notFound": "Postingan ulangmu belum ditemukan. Mungkin perlu beberapa detik untuk muncul - coba lagi.",
+  "community.official.error.alreadyBoosted": "Postingan ini sudah di-boost dengan farm atau akun X-mu.",
+  "community.official.error.notBoostable": "Postingan ini tak bisa di-boost lagi.",
+  "community.official.error.relink": "Login X-mu telah kedaluwarsa. Putuskan lalu tautkan kembali akun X-mu.",
+  "community.official.error.generic": "Terjadi kesalahan. Coba lagi."
 }

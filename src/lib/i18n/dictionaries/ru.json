@@ -9163,5 +9163,22 @@
   "gifts.error": "Что-то пошло не так. Попробуй ещё раз.",
   "gifts.error.notMutual": "Вы с этим игроком больше не подписаны друг на друга.",
   "gifts.error.alreadySent": "Сегодняшний подарок уже отправлен.",
-  "gifts.error.notAvailable": "Сейчас этому игроку нельзя отправить подарок."
+  "gifts.error.notAvailable": "Сейчас этому игроку нельзя отправить подарок.",
+  "community.official.heading": "Новое от Sunflower Land",
+  "community.official.description": "Делись нашими новыми публикациями в X и получай награды.",
+  "community.official.boost": "Репост за награду",
+  "community.official.boosted": "Репост сделан",
+  "community.official.boosting": "Проверяем твой репост...",
+  "community.official.claim": "Репост готов — забрать награду",
+  "community.official.waiting": "Сделай репост публикации в X, а затем вернись сюда за наградой.",
+  "community.official.reward.bronze": "Бронзовый ящик с едой",
+  "community.official.reward.silver": "Серебряный ящик с едой",
+  "community.official.error.load": "Не удалось загрузить наши новые публикации. Попробуй позже.",
+  "community.official.linkX": "Привязать X для репоста",
+  "community.official.success": "Спасибо за репост! Награда уже в твоём инвентаре.",
+  "community.official.error.notFound": "Мы пока не нашли твой репост. Он может появиться через несколько секунд — попробуй ещё раз.",
+  "community.official.error.alreadyBoosted": "Эта публикация уже получила репост с твоей фермы или аккаунта X.",
+  "community.official.error.notBoostable": "Этой публикацией больше нельзя поделиться за награду.",
+  "community.official.error.relink": "Срок действия входа в X истёк. Отвяжи аккаунт X и привяжи его снова.",
+  "community.official.error.generic": "Что-то пошло не так. Попробуй ещё раз."
 }

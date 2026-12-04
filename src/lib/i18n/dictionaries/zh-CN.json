@@ -9163,5 +9163,22 @@
   "gifts.error": "出错了，请重试。",
   "gifts.error.notMutual": "你和这位玩家已不再互相关注。",
   "gifts.error.alreadySent": "你今天已经送过礼物了。",
-  "gifts.error.notAvailable": "目前无法向这位玩家赠送礼物。"
+  "gifts.error.notAvailable": "目前无法向这位玩家赠送礼物。",
+  "community.official.heading": "Sunflower Land 最新动态",
+  "community.official.description": "在 X 上转发我们的最新帖子即可获得奖励。",
+  "community.official.boost": "助力赢奖励",
+  "community.official.boosted": "已助力",
+  "community.official.boosting": "正在检查您的转发...",
+  "community.official.claim": "我已转发 - 领取奖励",
+  "community.official.waiting": "在 X 上转发帖子，然后回到这里领取奖励。",
+  "community.official.reward.bronze": "青铜饲料箱",
+  "community.official.reward.silver": "白银饲料箱",
+  "community.official.error.load": "无法加载最新帖子，请稍后再试。",
+  "community.official.linkX": "关联 X 账号以助力",
+  "community.official.success": "感谢助力！奖励已放入您的物品栏。",
+  "community.official.error.notFound": "暂未找到您的转发。可能需要几秒钟才会显示，请重试。",
+  "community.official.error.alreadyBoosted": "您的农场或 X 账号已助力过此帖子。",
+  "community.official.error.notBoostable": "此帖子已无法助力。",
+  "community.official.error.relink": "您的 X 登录已过期。请解除关联后重新关联 X 账号。",
+  "community.official.error.generic": "出了点问题，请重试。"
 }

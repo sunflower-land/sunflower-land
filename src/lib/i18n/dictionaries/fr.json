@@ -9163,5 +9163,22 @@
   "gifts.error": "Un problème est survenu. Réessaie.",
   "gifts.error.notMutual": "Ce joueur et toi ne vous suivez plus.",
   "gifts.error.alreadySent": "Tu as déjà envoyé le cadeau du jour.",
-  "gifts.error.notAvailable": "Impossible d’envoyer un cadeau à ce joueur pour le moment."
+  "gifts.error.notAvailable": "Impossible d’envoyer un cadeau à ce joueur pour le moment.",
+  "community.official.heading": "Dernières nouvelles de Sunflower Land",
+  "community.official.description": "Reposte nos derniers posts sur X pour gagner une récompense.",
+  "community.official.boost": "Booster pour des récompenses",
+  "community.official.boosted": "Boosté",
+  "community.official.boosting": "Vérification de ton repost...",
+  "community.official.claim": "J'ai reposté - récupérer la récompense",
+  "community.official.waiting": "Reposte le post sur X, puis reviens ici récupérer ta récompense.",
+  "community.official.reward.bronze": "Boîte de nourriture en bronze",
+  "community.official.reward.silver": "Boîte de nourriture en argent",
+  "community.official.error.load": "Impossible de charger nos derniers posts. Réessaie plus tard.",
+  "community.official.linkX": "Associer X pour booster",
+  "community.official.success": "Merci pour le boost ! Ta récompense est dans ton inventaire.",
+  "community.official.error.notFound": "Nous n'avons pas encore trouvé ton repost. Il peut mettre quelques secondes à apparaître. Réessaie.",
+  "community.official.error.alreadyBoosted": "Ce post a déjà été boosté avec ta ferme ou ton compte X.",
+  "community.official.error.notBoostable": "Ce post ne peut plus être boosté.",
+  "community.official.error.relink": "Ta connexion à X a expiré. Dissocie puis associe à nouveau ton compte X.",
+  "community.official.error.generic": "Une erreur est survenue. Réessaie."
 }

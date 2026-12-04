@@ -9163,5 +9163,22 @@
   "gifts.error": "エラーが発生しました。もう一度お試しください。",
   "gifts.error.notMutual": "このプレイヤーとは相互フォローではなくなりました。",
   "gifts.error.alreadySent": "今日のギフトはすでに贈りました。",
-  "gifts.error.notAvailable": "現在、このプレイヤーにはギフトを贈れません。"
+  "gifts.error.notAvailable": "現在、このプレイヤーにはギフトを贈れません。",
+  "community.official.heading": "Sunflower Landの最新情報",
+  "community.official.description": "Xで最新投稿をリポストして報酬を獲得しよう。",
+  "community.official.boost": "ブーストして報酬獲得",
+  "community.official.boosted": "ブースト済み",
+  "community.official.boosting": "リポストを確認中...",
+  "community.official.claim": "リポスト済み - 報酬を受け取る",
+  "community.official.waiting": "Xで投稿をリポストしてから、ここに戻って報酬を受け取ろう。",
+  "community.official.reward.bronze": "ブロンズフードボックス",
+  "community.official.reward.silver": "シルバーフードボックス",
+  "community.official.error.load": "最新投稿を読み込めませんでした。後でもう一度お試しください。",
+  "community.official.linkX": "Xを連携してブースト",
+  "community.official.success": "ブーストありがとう！報酬はインベントリに追加されました。",
+  "community.official.error.notFound": "リポストがまだ見つかりません。反映に数秒かかることがあります。もう一度お試しください。",
+  "community.official.error.alreadyBoosted": "この投稿は、このファームまたはXアカウントですでにブースト済みです。",
+  "community.official.error.notBoostable": "この投稿はもうブーストできません。",
+  "community.official.error.relink": "Xのログイン期限が切れました。連携を解除し、Xアカウントをもう一度連携してください。",
+  "community.official.error.generic": "問題が発生しました。もう一度お試しください。"
 }
