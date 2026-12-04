@@ -89,6 +89,7 @@ import {
   COOKING_LAYOUT,
   composterBase,
   displayedArtWidth,
+  displayedWaterWellLevel,
   isCookingBuilding,
   type BuildingArtContext,
   type CookingBuilding,
@@ -130,6 +131,8 @@ type BuildingObjects = {
   box: WorldRect;
   zone: Phaser.GameObjects.Zone;
   base?: Phaser.GameObjects.Image;
+  /** Under construction at the last refresh. */
+  constructing?: boolean;
   extras: Map<string, ArtObject>;
   bar?: ProgressBarSprite;
   alertTween?: Phaser.Tweens.Tween;
@@ -206,6 +209,23 @@ export const HOME_EXTRA_OFFSETS: Record<
   },
 };
 
+/**
+ * getHelpRequired walks the whole farm; the 1s tick asks per building. The
+ * answer only changes with the state object, so it is cached per state.
+ */
+const helpRequiredCache = new WeakMap<
+  GameState,
+  ReturnType<typeof getHelpRequired>
+>();
+const helpRequired = (game: GameState) => {
+  let help = helpRequiredCache.get(game);
+  if (!help) {
+    help = getHelpRequired({ game });
+    helpRequiredCache.set(game, help);
+  }
+  return help;
+};
+
 export class BuildingRenderer extends EntityRenderer<Slice> {
   private nodes = new Map<string, BuildingObjects>();
   /** Composed-bumpkin building NPCs (fish market's Neville). */
@@ -221,6 +241,11 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
   private heartAnchor?: { x: number; y: number; depth: number };
   /** Extra keys re-added by the pass in flight; the rest are swept after it. */
   private claimedExtras = new Set<string>();
+  /** Parsed cave-merchant "seen" record, re-parsed only when it changes. */
+  private caveSeen?: {
+    raw: string;
+    parsed: ReturnType<typeof parseCaveMerchantSeen>;
+  };
   private unsubscribeEvents: (() => void) | undefined;
 
   mount() {
@@ -279,19 +304,18 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
     a.calendar === b.calendar &&
     a.craftingBoxQueue === b.craftingBoxQueue &&
     a.greenhousePots === b.greenhousePots &&
-    a.bumpkinLevel === b.bumpkinLevel;
+    // A fresh object every select: compare what the level gates read.
+    a.bumpkinLevel.ascension === b.bumpkinLevel.ascension &&
+    a.bumpkinLevel.level === b.bumpkinLevel.level;
 
   private artContext(slice: Slice, now: number): BuildingArtContext {
-    const upgrading = (slice.waterWell.upgradeReadyAt ?? 0) > now;
     return {
       biome: getCurrentBiome(slice.island),
       season: slice.season,
       henHouseLevel: slice.henHouseLevel,
       barnLevel: slice.barnLevel,
       pigpenLevel: slice.pigpenLevel,
-      waterWellLevel: upgrading
-        ? slice.waterWell.level - 1
-        : slice.waterWell.level,
+      waterWellLevel: displayedWaterWellLevel(slice.waterWell, now),
       petHouseLevel: slice.petHouseLevel,
       agingShedLevel: slice.agingShedLevel,
     };
@@ -427,7 +451,12 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
               "Mansion",
               "Pet House",
             ].includes(name),
-            glow: () => this.nodes.get(key)?.base,
+            // [Tent.tsx] a built Tent is nonInteractible: no highlight.
+            glow: () => {
+              const node = this.nodes.get(key);
+              if (name === "Tent" && !node?.constructing) return undefined;
+              return node?.base;
+            },
           },
         );
         objects = {
@@ -458,9 +487,13 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
   }
 
   /** Full visual state pass for one building — also the 1s tick body. */
-  private refreshBuilding(objects: BuildingObjects, slice: Slice, now: number) {
+  private refreshBuilding(
+    objects: BuildingObjects,
+    slice: Slice,
+    now: number,
+    ctx: BuildingArtContext = this.artContext(slice, now),
+  ) {
     const { name, box } = objects;
-    const ctx = this.artContext(slice, now);
     const item = this.itemOf(slice, name, objects.id);
     if (!item) return;
 
@@ -473,6 +506,7 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
     // [Building.tsx BuildingComponent] a weather-destroyed building renders
     // as DestroyedBuilding (live art + badge) even while it is being built.
     const constructing = !destroyedBy && (item.readyAt ?? 0) > now;
+    objects.constructing = constructing;
 
     // ----- base art
     let art = BUILDING_BASE_ART[name]?.(ctx);
@@ -570,6 +604,36 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
       objects.helperTween.remove();
       objects.helperTween = undefined;
     }
+    this.fitZone(objects);
+  }
+
+  /**
+   * The click target is the DOM's clickable element, not always the grid
+   * box: the Water Well's wrapper is nonInteractible and its 25px img is
+   * the target, art above the box included [WaterWell.tsx:70-80]; an animal
+   * house's alert icons sit inside its clickable div and overflow above the
+   * roof [BuildingImageWrapper.tsx:103-121, HenHouse.tsx:114].
+   */
+  private fitZone(objects: BuildingObjects) {
+    const { box, zone, name } = objects;
+    let left = box.x;
+    let top = box.y;
+    let right = box.x + box.width;
+    let bottom = box.y + box.height;
+    if (name === "Water Well" && objects.base) {
+      const art = objects.base.getBounds();
+      ({ left, top, right, bottom } = art);
+    } else if (name === "Hen House" || name === "Barn" || name === "Pigpen") {
+      objects.extras.forEach((art, key) => {
+        if (!key.startsWith("animal-alert-")) return;
+        const bounds = art.getBounds();
+        left = Math.min(left, bounds.left);
+        top = Math.min(top, bounds.top);
+        right = Math.max(right, bounds.right);
+      });
+    }
+    zone.setPosition(left, top);
+    zone.setSize(right - left, bottom - top);
   }
 
   /**
@@ -652,7 +716,7 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
         hasUnseenCaveMerchantOffers(
           cave,
           now,
-          parseCaveMerchantSeen(readCaveMerchantSeen(machine.context.farmId)),
+          this.caveMerchantSeen(machine.context.farmId),
         );
       if (hasReadyPatch || hasIdleCaveMachine(cave) || hasUnseenOffers) {
         this.addReadyAlert(objects, depth);
@@ -664,7 +728,7 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
       const machine = this.bridge.select((state) => state);
       if (
         machine.context.visitorId !== undefined &&
-        getHelpRequired({ game: machine.context.state }).tasks.home.count > 0
+        helpRequired(machine.context.state).tasks.home.count > 0
       ) {
         this.addVisitHelpDisc(objects, depth);
       }
@@ -781,6 +845,8 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
       // [useCraftingQueue.ts] each craft's stored readyAt is only a cache of
       // the boost windows; ready / in-progress key off the derived value.
       const rawQueue = slice.craftingBoxQueue ?? [];
+      // [useCraftingQueue.ts] nothing queued: no alert, no bar.
+      if (rawQueue.length === 0) return null;
       const windows = getCraftingBoostWindows(this.game());
       const timings = resolveCraftingQueueTimings({ queue: rawQueue, windows });
       const queue = rawQueue.map((craft, index) =>
@@ -889,7 +955,7 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
       const machine = this.bridge.select((state) => state);
       if (
         machine.context.visitorId !== undefined &&
-        getHelpRequired({ game: machine.context.state }).tasks.petHouse.count >
+        helpRequired(machine.context.state).tasks.petHouse.count >
           0
       ) {
         this.addVisitHelpDisc(objects, depth);
@@ -1280,6 +1346,14 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
       });
       lineTop += lineHeight;
     }
+  }
+
+  private caveMerchantSeen(farmId: number) {
+    const raw = readCaveMerchantSeen(farmId);
+    if (this.caveSeen?.raw !== raw) {
+      this.caveSeen = { raw, parsed: parseCaveMerchantSeen(raw) };
+    }
+    return this.caveSeen.parsed;
   }
 
   /**
@@ -1755,8 +1829,10 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
     if (!this.secondElapsed(delta)) return;
     const slice = this.bridge.select((state) => this.selector(state));
     const now = Date.now();
+    // One art context and help count per tick, not per building.
+    const ctx = this.artContext(slice, now);
     for (const objects of this.nodes.values()) {
-      this.refreshBuilding(objects, slice, now);
+      this.refreshBuilding(objects, slice, now, ctx);
     }
     this.applyMovingVisibility();
   }
@@ -1813,29 +1889,6 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
     if (!item) return;
     const now = Date.now();
 
-    // Visiting [PetHouse.tsx:67-82 / Manor.tsx etc]: home set navigates into
-    // the visited interior; Pet House helps all pets first when needed.
-    if (machine.context.visitorId !== undefined) {
-      const farmId = machine.context.farmId;
-      if (name === "Pet House") {
-        if (getHelpRequired({ game }).tasks.petHouse.count > 0) {
-          this.bridge.dispatch({
-            type: "pet.helpAllPetsInHouse",
-            totalHelpedToday: machine.context.totalHelpedToday ?? 0,
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          } as any);
-          if (isHelpComplete({ game: this.game() })) {
-            this.bridge.farmModal.open("farmHelped");
-          }
-          return;
-        }
-        this.bridge.navigateTo(`/visit/${farmId}/pet-house`);
-        return;
-      }
-      this.bridge.navigateTo(getHomeRoute({ game, isVisiting: true, farmId }));
-      return;
-    }
-
     // [Building.tsx BuildingComponent] destroyed wins over constructing.
     const destroyedBy = isBuildingDestroyed({
       name,
@@ -1855,6 +1908,32 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
     // opens the Constructing panel, Toolshed/Warehouse/Tent included.
     if ((item.readyAt ?? 0) > now) {
       this.bridge.farmModal.open("buildingConstructing", { name, id });
+      return;
+    }
+
+    // Visiting [PetHouse.tsx:67-82 / Manor.tsx etc]: once built and intact
+    // (the checks above come first, as the DOM's wrappers do), the home set
+    // navigates into the visited interior; Pet House helps all pets first
+    // when needed. A built Tent is non-interactive [Tent.tsx:46-66].
+    if (machine.context.visitorId !== undefined) {
+      if (name === "Tent") return;
+      const farmId = machine.context.farmId;
+      if (name === "Pet House") {
+        if (helpRequired(game).tasks.petHouse.count > 0) {
+          this.bridge.dispatch({
+            type: "pet.helpAllPetsInHouse",
+            totalHelpedToday: machine.context.totalHelpedToday ?? 0,
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          } as any);
+          if (isHelpComplete({ game: this.game() })) {
+            this.bridge.farmModal.open("farmHelped");
+          }
+          return;
+        }
+        this.bridge.navigateTo(`/visit/${farmId}/pet-house`);
+        return;
+      }
+      this.bridge.navigateTo(getHomeRoute({ game, isVisiting: true, farmId }));
       return;
     }
 

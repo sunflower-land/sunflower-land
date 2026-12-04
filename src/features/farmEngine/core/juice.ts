@@ -243,6 +243,7 @@ export function floatBob(
     },
   });
   target.once("destroy", () => loop.remove());
+  return loop;
 }
 
 /**
