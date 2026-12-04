@@ -17,6 +17,26 @@ import type Phaser from "phaser";
 
 type Movable = Phaser.GameObjects.Image | Phaser.GameObjects.Sprite;
 
+/**
+ * [Tailwind `transition-opacity`] the DOM's 150ms opacity ease, for art the
+ * DOM fades in and out by toggling opacity (the collect hearts).
+ */
+export function fadeOpacity(
+  scene: Phaser.Scene,
+  target: Phaser.GameObjects.Image,
+  alpha: number,
+  onComplete?: () => void,
+) {
+  return scene.tweens.add({
+    targets: target,
+    alpha,
+    duration: 150,
+    // cubic-bezier(0.4, 0, 0.2, 1)
+    ease: "Cubic.easeOut",
+    onComplete,
+  });
+}
+
 /** EDG32 tones, as [light, mid, dark] per material. */
 export const CHIPS = {
   wood: [0xe4a672, 0xb86f50, 0x733e39],

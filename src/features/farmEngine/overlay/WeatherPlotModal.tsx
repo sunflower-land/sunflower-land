@@ -9,11 +9,14 @@ import type { MachineState } from "features/game/lib/gameMachine";
 import { WeatherAffectedModal } from "features/island/plots/components/AffectedModal";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 
+export type WeatherPlotEvent = "tornado" | "tsunami" | "greatFreeze";
+
 /** [TornadoPlot.tsx / TsunamiPlot.tsx / GreatFreezePlot.tsx] */
 export const WeatherPlotModal: React.FC<{
-  event: "tornado" | "tsunami" | "greatFreeze";
+  show: boolean;
+  event: WeatherPlotEvent;
   onClose: () => void;
-}> = ({ event, onClose }) => {
+}> = ({ show, event, onClose }) => {
   const { t } = useAppTranslation();
   const { gameService } = useContext(Context);
   const calendar = useSelector(
@@ -41,7 +44,7 @@ export const WeatherPlotModal: React.FC<{
 
   return (
     <WeatherAffectedModal
-      showModal
+      showModal={show}
       setShowModal={(show) => !show && onClose()}
       icon={config.icon}
       title={config.title}

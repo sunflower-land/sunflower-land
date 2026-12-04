@@ -28,11 +28,14 @@ export const useCloseWhenRenewed = ({
   id,
   kind,
   onClose,
+  active = true,
 }: {
   name: CollectibleName;
   id: string;
   kind: "expired" | "used";
   onClose: () => void;
+  /** False while the host is hidden: only an open modal closes itself. */
+  active?: boolean;
 }) => {
   const { gameService } = useContext(Context);
   // When the modal opened: the expired item's expiry is at or before this.
@@ -50,8 +53,8 @@ export const useCloseWhenRenewed = ({
   });
 
   useEffect(() => {
-    if (settled) onClose();
-  }, [settled, onClose]);
+    if (settled && active) onClose();
+  }, [settled, active, onClose]);
 };
 
 /**
@@ -63,10 +66,13 @@ export const useCloseWhenExpired = ({
   name,
   id,
   onClose,
+  active = true,
 }: {
   name: TemporaryCollectibleName;
   id: string;
   onClose: () => void;
+  /** False while the host is hidden: only an open modal closes itself. */
+  active?: boolean;
 }) => {
   const { gameService } = useContext(Context);
   const expiresAt = useSelector(gameService, (state: MachineState) => {
@@ -76,10 +82,10 @@ export const useCloseWhenExpired = ({
     ).find((collectible) => collectible.id === id);
     return placed ? getCollectibleExpiry({ name, collectible: placed }) : 0;
   });
-  const now = useNow({ live: true, autoEndAt: expiresAt });
+  const now = useNow({ live: active, autoEndAt: expiresAt });
   const expired = expiresAt <= now;
 
   useEffect(() => {
-    if (expired) onClose();
-  }, [expired, onClose]);
+    if (expired && active) onClose();
+  }, [expired, active, onClose]);
 };

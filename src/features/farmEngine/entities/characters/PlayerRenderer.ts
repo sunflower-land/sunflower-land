@@ -19,6 +19,7 @@ import {
 import { DEPTHS } from "../../core/depths";
 import { makeClickable } from "../../core/clickable";
 import { nativeScale } from "../../core/pixelArt";
+import { fadeOpacity } from "../../core/juice";
 import { EntityRenderer } from "../EntityRenderer";
 import { NPCSprite } from "../npc/NPCSprite";
 
@@ -152,18 +153,29 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
       !this.bridge.select((state) => state.matches("landscaping")) &&
       this.scene.textures.exists(SUNNYSIDE.icons.heart);
     if (!show || !entry) {
-      this.heartTween?.remove();
-      this.heartTween = undefined;
-      this.heart?.destroy();
+      // [PlacedBumpkin.tsx] opacity 0 with transition-opacity: fade out.
+      const heart = this.heart;
+      const float = this.heartTween;
       this.heart = undefined;
+      this.heartTween = undefined;
+      if (heart) {
+        fadeOpacity(this.scene, heart, 0, () => {
+          float?.remove();
+          heart.destroy();
+        });
+      }
       return;
     }
     // The zone sits at the bumpkin's world position, NPC_FIGURE.above higher.
     const tileY = entry.zone.y + PLACED_NPC_FIGURE.above - BUMPKIN_Y_NUDGE;
     const y = tileY - 24 / PIXEL_SCALE - 8;
-    this.heart ??= this.scene.add
-      .image(0, 0, SUNNYSIDE.icons.heart)
-      .setOrigin(0, 0);
+    if (!this.heart) {
+      this.heart = this.scene.add
+        .image(0, 0, SUNNYSIDE.icons.heart)
+        .setOrigin(0, 0)
+        .setAlpha(0);
+      fadeOpacity(this.scene, this.heart, 1);
+    }
     const x = entry.zone.x + 3 + nativeScale(this.heart, 10);
     // Just in front of the bumpkin's row, as before the zone was trimmed.
     this.heart.setDepth(DEPTHS.ENTITY_BASE + tileY - 14);

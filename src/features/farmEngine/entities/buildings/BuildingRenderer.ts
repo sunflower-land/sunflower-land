@@ -78,7 +78,7 @@ import {
 } from "../../core/animated";
 import { makeClickable } from "../../core/clickable";
 import { nativeScale, outlinedTexture } from "../../core/pixelArt";
-import { floatBob } from "../../core/juice";
+import { fadeOpacity, floatBob } from "../../core/juice";
 import { gridRectToWorld, type WorldRect } from "../../core/coordinates";
 import { DEPTHS } from "../../core/depths";
 import { playSound } from "../../core/sounds";
@@ -138,10 +138,9 @@ type BuildingObjects = {
   /** Crop Machine growth-stage loop sheet. */
   stageSheet?: Phaser.GameObjects.Sprite;
   /**
-   * The letterbox's click target. Deliberately larger than the 8px mailbox
-   * art and taller than the DOM's 16px hit div so the news icon above it is
-   * clickable too — both used to fall through to the house door underneath.
-   * A Zone, not art, so it lives outside `extras`.
+   * The letterbox's click target [LetterBox.tsx]: the DOM's 16px hit div,
+   * grown up over the news icon while it shows (the icon is a child of the
+   * div, so it clicks too). A Zone, not art, so it lives outside `extras`.
    */
   letterZone?: Phaser.GameObjects.Zone;
   /** Unread-news icon, kept alive across ticks so its hop can run. */
@@ -211,8 +210,15 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
   private nodes = new Map<string, BuildingObjects>();
   /** Composed-bumpkin building NPCs (fish market's Neville). */
   private npcSprites = new Map<string, NPCSprite>();
-  /** [House.tsx] transient heart after recipes.collected. */
-  private heartShownUntil = 0;
+  /**
+   * [House.tsx] the heart after recipes.collected: shown for 3000ms on a
+   * timer (not the 1s tick), fading with transition-opacity.
+   */
+  private heart?: Phaser.GameObjects.Image;
+  private heartFloat?: Phaser.Time.TimerEvent;
+  private heartHide?: Phaser.Time.TimerEvent;
+  /** Where the home building wants the heart, set by refreshHomeExtras. */
+  private heartAnchor?: { x: number; y: number; depth: number };
   /** Extra keys re-added by the pass in flight; the rest are swept after it. */
   private claimedExtras = new Set<string>();
   private unsubscribeEvents: (() => void) | undefined;
@@ -221,7 +227,12 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
     super.mount();
     this.unsubscribeEvents = this.bridge.onGameEvent((event) => {
       if (event.type === "recipes.collected") {
-        this.heartShownUntil = Date.now() + 3000;
+        this.heartHide?.remove();
+        this.heartHide = this.scene.time.delayedCall(3000, () => {
+          this.heartHide = undefined;
+          this.syncHouseHeart();
+        });
+        this.syncHouseHeart();
       }
       // [WaterWell.tsx] starting an upgrade auto-opens the constructing panel.
       if (
@@ -1420,19 +1431,13 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
       objects.mailAlert = undefined;
     }
 
-    // One generous hit zone for the whole letterbox cluster (mailbox + news
-    // icon). The 8px art alone was near-impossible to hit, and the icon above
-    // it had no zone at all, so clicks landed on the house behind it.
-    const LETTER_HIT = { width: 18, top: 16, height: 32 };
-    objects.letterZone ??= this.scene.add
-      .zone(0, 0, LETTER_HIT.width, LETTER_HIT.height)
-      .setOrigin(0, 0);
+    // [LetterBox.tsx] the 16px hit div; the news icon (13px, 13px above it)
+    // is its child and clicks too. No wider: the chest sits beside it.
+    const iconTop = hasNews ? 13 : 0;
+    objects.letterZone ??= this.scene.add.zone(0, 0, 16, 16).setOrigin(0, 0);
     objects.letterZone
-      .setPosition(
-        mailX + 4 - (LETTER_HIT.width - 8) / 2,
-        mailY - LETTER_HIT.top,
-      )
-      .setSize(LETTER_HIT.width, LETTER_HIT.height)
+      .setPosition(mailX, mailY - iconTop)
+      .setSize(16, 16 + iconTop)
       .setDepth(topDepth + 4);
     if (!objects.letterZone.input) {
       makeClickable(
@@ -1443,16 +1448,56 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
       );
     }
 
-    // Collect heart [recipes.collected], shown for 3s — only while the
-    // Bumpkin stands by the house [House.tsx]; a Bumpkin placed on the farm
-    // gets the heart above it instead [PlacedBumpkin.tsx -> PlayerRenderer].
-    if (this.heartShownUntil > now && !game.bumpkin.coordinates) {
-      this.addExtra(objects, "collect-heart", SUNNYSIDE.icons.heart, {
-        x: box.x + 8,
-        y: box.y + 10,
-        width: 10,
-        depth: topDepth + 3,
-      });
+    this.heartAnchor = { x: box.x + 8, y: box.y + 10, depth: topDepth + 3 };
+    if (this.heart || this.heartHide) this.syncHouseHeart();
+  }
+
+  /**
+   * Collect heart [House.tsx], for 3s after recipes.collected — only while
+   * the Bumpkin stands by the house; a Bumpkin placed on the farm gets the
+   * heart above it instead [PlacedBumpkin.tsx -> PlayerRenderer]. Fades in
+   * and out over 150ms and floats with animations on [animate-float].
+   */
+  private syncHouseHeart() {
+    const anchor = this.heartAnchor;
+    const placed = this.bridge.select(
+      (state) => !!state.context.state.bumpkin.coordinates,
+    );
+    const show =
+      !!this.heartHide &&
+      !!anchor &&
+      !placed &&
+      this.scene.textures.exists(SUNNYSIDE.icons.heart);
+    if (!show || !anchor) {
+      const heart = this.heart;
+      const float = this.heartFloat;
+      this.heart = undefined;
+      this.heartFloat = undefined;
+      if (heart) {
+        fadeOpacity(this.scene, heart, 0, () => {
+          float?.remove();
+          heart.destroy();
+        });
+      }
+      return;
+    }
+    if (!this.heart) {
+      this.heart = this.scene.add
+        .image(0, 0, SUNNYSIDE.icons.heart)
+        .setOrigin(0, 0)
+        .setAlpha(0);
+      nativeScale(this.heart, 10);
+      fadeOpacity(this.scene, this.heart, 1);
+    }
+    this.heart.setDepth(anchor.depth);
+    if (this.heart.x === anchor.x && this.heart.getData("restY") === anchor.y) {
+      return;
+    }
+    this.heartFloat?.remove();
+    this.heartFloat = undefined;
+    this.heart.setPosition(anchor.x, anchor.y).setData("restY", anchor.y);
+    if (this.bridge.ui.get().showAnimations) {
+      this.heartFloat = floatBob(this.scene, this.heart);
     }
   }
 
@@ -1985,6 +2030,9 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
     this.npcSprites.clear();
     this.unsubscribeEvents?.();
     this.unsubscribeEvents = undefined;
+    this.heartHide?.remove();
+    this.heartFloat?.remove();
+    this.heart?.destroy();
     this.nodes.forEach((objects) => this.destroyNode(objects));
     this.nodes.clear();
   }

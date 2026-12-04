@@ -37,7 +37,7 @@ import {
   useCloseWhenExpired,
   useCloseWhenRenewed,
 } from "./useCloseWhenRenewed";
-import { WeatherPlotModal } from "./WeatherPlotModal";
+import { WeatherPlotModal, type WeatherPlotEvent } from "./WeatherPlotModal";
 import { RenewPetShrine } from "features/game/components/RenewPetShrine";
 import { BumpkinPainting } from "features/home/components/BumpkinPainting";
 import { WardrobeWearables } from "features/home/components/WardrobeWearables";
@@ -134,6 +134,12 @@ import { formatNumber } from "lib/utils/formatNumber";
 import { BuildingModals } from "./BuildingModals";
 import { CharacterModals } from "./CharacterModals";
 import { CollectibleModals } from "./CollectibleModals";
+import {
+  MODAL_EXIT_MS,
+  useCloseWhenMissing,
+  useKeptRequests,
+  useStateWhileShown,
+} from "./keptModals";
 
 /**
  * The React half of every in-world interaction: Phaser renders the sprite and
@@ -142,32 +148,31 @@ import { CollectibleModals } from "./CollectibleModals";
  * those components are deleted with the React farm at the flag flip.
  */
 
-const _state = (state: MachineState) => state.context.state;
-
 /**
  * [TimeWarpTotem.tsx / SuperTotem.tsx / Hourglass.tsx / PetShrine.tsx] the
  * detail view an ACTIVE booster opens: what it boosts, time left, and the
  * option to extend it.
  */
 const TemporaryCollectibleHost: React.FC<{
+  show: boolean;
   data: {
     name: TemporaryCollectibleName;
     id: string;
     location: PlaceableLocation;
   };
   onClose: () => void;
-}> = ({ data, onClose }) => {
-  const { gameService } = useContext(Context);
-  const game = useSelector(gameService, _state);
+}> = ({ show, data, onClose }) => {
+  const game = useStateWhileShown(show);
   const { isVisiting } = useVisiting();
-  useCloseWhenExpired({ name: data.name, id: data.id, onClose });
+  useCloseWhenExpired({ name: data.name, id: data.id, onClose, active: show });
   const placed = getCollectiblesAcrossLocations(game, data.name).find(
     (collectible) => collectible.id === data.id,
   );
+  useCloseWhenMissing(show, !!placed, onClose);
   if (!placed) return null;
   return (
     <TemporaryCollectibleModal
-      show
+      show={show}
       onHide={onClose}
       name={data.name}
       id={data.id}
@@ -183,13 +188,19 @@ const TemporaryCollectibleHost: React.FC<{
 
 /** [ObsidianShrine.tsx] the active shrine's bulk actions, until it expires. */
 const ObsidianShrineHost: React.FC<{
+  show: boolean;
   data: { id: string; createdAt: number; location?: PlaceableLocation };
   onClose: () => void;
-}> = ({ data, onClose }) => {
-  useCloseWhenExpired({ name: "Obsidian Shrine", id: data.id, onClose });
+}> = ({ show, data, onClose }) => {
+  useCloseWhenExpired({
+    name: "Obsidian Shrine",
+    id: data.id,
+    onClose,
+    active: show,
+  });
   return (
     <ObsidianShrineModal
-      show
+      show={show}
       onClose={onClose}
       createdAt={data.createdAt}
       id={data.id}
@@ -200,15 +211,16 @@ const ObsidianShrineHost: React.FC<{
 
 /** [WeatherProtection.tsx] renew a spent shield; closes once it's fresh. */
 const RenewWeatherHost: React.FC<{
+  show: boolean;
   name: WeatherShopItem;
   id: string;
   location?: PlaceableLocation;
   onClose: () => void;
-}> = ({ name, id, location = "farm", onClose }) => {
-  useCloseWhenRenewed({ name, id, kind: "used", onClose });
+}> = ({ show, name, id, location = "farm", onClose }) => {
+  useCloseWhenRenewed({ name, id, kind: "used", onClose, active: show });
   return (
     <RenewWeatherCollectible
-      show
+      show={show}
       onHide={onClose}
       name={name}
       id={id}
@@ -219,15 +231,16 @@ const RenewWeatherHost: React.FC<{
 
 /** [PetShrine.tsx / ObsidianShrine.tsx] closes once renewed or removed. */
 const RenewPetShrineHost: React.FC<{
+  show: boolean;
   name: PetShrineName | "Obsidian Shrine";
   id: string;
   location?: PlaceableLocation;
   onClose: () => void;
-}> = ({ name, id, location = "farm", onClose }) => {
-  useCloseWhenRenewed({ name, id, kind: "expired", onClose });
+}> = ({ show, name, id, location = "farm", onClose }) => {
+  useCloseWhenRenewed({ name, id, kind: "expired", onClose, active: show });
   return (
     <RenewPetShrine
-      show
+      show={show}
       onHide={onClose}
       name={name}
       id={id}
@@ -256,10 +269,11 @@ const UpgradeSaltFarmHost: React.FC<{ onClose: () => void }> = ({
 };
 
 /** [Bed.tsx] the unlock-farmhand modal against the UNCHANGED machine. */
-const BedFarmhandHost: React.FC<{ name: BedName; onClose: () => void }> = ({
-  name,
-  onClose,
-}) => {
+const BedFarmhandHost: React.FC<{
+  show: boolean;
+  name: BedName;
+  onClose: () => void;
+}> = ({ show, name, onClose }) => {
   const { gameService } = useContext(Context);
   const { t } = useAppTranslation();
   const unlockingFarmhand = useSelector(gameService, (s: MachineState) =>
@@ -276,7 +290,7 @@ const BedFarmhandHost: React.FC<{ name: BedName; onClose: () => void }> = ({
 
   return (
     <Modal
-      show
+      show={show}
       onHide={isFarmhandUnlocking ? undefined : onClose}
       backdrop={isFarmhandUnlocking ? "static" : true}
     >
@@ -306,10 +320,11 @@ const BedFarmhandHost: React.FC<{ name: BedName; onClose: () => void }> = ({
 
 /** [FishermanNPC.tsx] the map-piece puzzle gate before reeling in. */
 const FishingChallengeHost: React.FC<{
+  show: boolean;
   bridge: GameBridge;
   onDone: () => void;
   onClose: () => void;
-}> = ({ bridge, onDone, onClose }) => {
+}> = ({ show, bridge, onDone, onClose }) => {
   const { gameService } = useContext(Context);
   const maps = useSelector(
     gameService,
@@ -322,7 +337,7 @@ const FishingChallengeHost: React.FC<{
     ),
   );
   return (
-    <Modal show>
+    <Modal show={show}>
       <Panel>
         <FishermanPuzzle
           onCatch={() => {
@@ -398,17 +413,15 @@ const RemoveWarningHost: React.FC<{
   return <RemoveHungryCaterpillarModal onClose={onClose} onRemove={onRemove} />;
 };
 
-/** How long the body stays mounted after closing, for the Modal's exit fade. */
-const EXIT_LINGER_MS = 400;
-
 /**
- * Host for every in-world modal. This shell is all that stays mounted: it
- * tracks which modal is open and mounts the body only while one is (plus the
- * exit fade).
+ * Host for every in-world modal. The shell tracks which modal is open; the
+ * body mounts on the first open and then stays mounted, like the DOM farm's
+ * modals inside each component: closing plays the close sound and exit fade,
+ * and tabs/selections survive a reopen.
  *
- * The body subscribes to the whole game state and holds ~40 <Modal>s. Left
- * mounted, it re-rendered all of them after every harvest, chop and plant —
- * React work on each in-world action for modals nobody had open.
+ * The body and its hosts read the game state only while a modal is open
+ * [useStateWhileShown], so a closed body does not re-render on every
+ * harvest, chop and plant.
  */
 export const FarmModals: React.FC<{
   bridge: GameBridge;
@@ -434,15 +447,8 @@ export const FarmModals: React.FC<{
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [anyOpen]);
 
-  const [lingering, setLingering] = useState(false);
-  useEffect(() => {
-    if (anyOpen) {
-      setLingering(true);
-      return;
-    }
-    const timer = setTimeout(() => setLingering(false), EXIT_LINGER_MS);
-    return () => clearTimeout(timer);
-  }, [anyOpen]);
+  const [everOpened, setEverOpened] = useState(false);
+  if (anyOpen && !everOpened) setEverOpened(true);
 
   return (
     <>
@@ -452,7 +458,7 @@ export const FarmModals: React.FC<{
           mounted. */}
       {/* [Land.tsx] nested pages mount their own player modal. */}
       {!hasNestedRoute && <PlayerModalHost />}
-      {(anyOpen || lingering) && (
+      {(anyOpen || everOpened) && (
         <FarmModalsBody
           bridge={bridge}
           open={open}
@@ -472,7 +478,6 @@ const FarmModalsBody: React.FC<{
 }> = ({ bridge, open, close, onBusyChange }) => {
   const { t } = useAppTranslation();
   const { gameService, showAnimations, selectedItem } = useContext(Context);
-  const state = useSelector(gameService, _state);
   // [FishermanNPC.tsx] the caught modal claims once it has finished closing.
   const claimOnExit = useRef(false);
 
@@ -498,7 +503,14 @@ const FarmModalsBody: React.FC<{
     onBusyChange(busy);
   }, [busy, onBusyChange]);
 
-  const now = useNow();
+  const state = useStateWhileShown(open !== undefined || busy);
+
+  // The body stays mounted, so the clock restarts on each open of the
+  // requirements modal instead of freezing at the body's first mount.
+  const now = useNow({
+    live: open?.name === "expansionRequirements",
+    intervalMs: 60_000,
+  });
   const { requirements, baseTimeSeconds, timeBoostsUsed } =
     expansionRequirements({ game: state, now });
 
@@ -615,6 +627,86 @@ const FarmModalsBody: React.FC<{
 
   const laTomatina = state.specialEvents.current["La Tomatina"];
   const { tools: restockTools, seeds: restockSeeds } = getRestockLists(state);
+
+  // [LaTomatina.tsx / Pontoon.tsx / Cow.tsx] the DOM modal goes with its
+  // entity; close the request too, or the world's input gate stays shut.
+  const animalGone = (() => {
+    if (open?.name !== "animalDetails" && open?.name !== "animalLocked") {
+      return false;
+    }
+    const { building, id } = open.data as {
+      building: AnimalBuildingKey;
+      id: string;
+    };
+    return !state[building].animals[id];
+  })();
+  useCloseWhenMissing(
+    open?.name === "laTomatina" ||
+      open?.name === "pontoon" ||
+      animalGone,
+    (open?.name !== "laTomatina" || !!laTomatina) &&
+      (open?.name !== "pontoon" || !!state.expansionConstruction) &&
+      !animalGone,
+    close,
+  );
+
+  // [RestockBoat.tsx] the DOM boat unmounts on the first Replenish, so the
+  // fading button can't send it twice.
+  const restockedFor = useRef<FarmModalRequest | undefined>(undefined);
+
+  // Hosts the DOM keeps mounted inside their component, one per instance.
+  const weatherPlots = useKeptRequests<{ event: WeatherPlotEvent }>(
+    open,
+    "weatherPlot",
+    (data) => data.event,
+  );
+  const bedFarmhands = useKeptRequests<{ name: BedName }>(
+    open,
+    "bedFarmhand",
+    (data) => data.name,
+  );
+  // Hosts whose DOM component unmounts once the flow is done (renewed,
+  // expired, caught): fade out, then start fresh.
+  const fishingChallenges = useKeptRequests<{ onDone: () => void }>(
+    open,
+    "fishingChallenge",
+    undefined,
+    MODAL_EXIT_MS,
+  );
+  const mutants = useKeptRequests<{
+    mutant: MutantAnimal;
+    onContinue?: () => void;
+  }>(open, "mutantAnimal", undefined, MODAL_EXIT_MS);
+  const renewWeathers = useKeptRequests<{
+    name: WeatherShopItem;
+    id: string;
+    location?: PlaceableLocation;
+  }>(open, "renewWeather", (data) => `${data.name}#${data.id}`, MODAL_EXIT_MS);
+  const renewPetShrines = useKeptRequests<{
+    name: PetShrineName | "Obsidian Shrine";
+    id: string;
+    location?: PlaceableLocation;
+  }>(
+    open,
+    "renewPetShrine",
+    (data) => `${data.name}#${data.id}`,
+    MODAL_EXIT_MS,
+  );
+  const temporaryCollectibles = useKeptRequests<{
+    name: TemporaryCollectibleName;
+    id: string;
+    location: PlaceableLocation;
+  }>(
+    open,
+    "temporaryCollectible",
+    (data) => `${data.name}#${data.id}`,
+    MODAL_EXIT_MS,
+  );
+  const obsidianShrines = useKeptRequests<{
+    id: string;
+    createdAt: number;
+    location?: PlaceableLocation;
+  }>(open, "obsidianShrine", (data) => data.id, MODAL_EXIT_MS);
 
   const closeIcon = (onClick: () => void) => (
     <img
@@ -754,6 +846,8 @@ const FarmModalsBody: React.FC<{
           </div>
           <Button
             onClick={() => {
+              if (!open || restockedFor.current === open) return;
+              restockedFor.current = open;
               gameService.send("shipment.restocked");
               if (showAnimations) confetti();
               close();
@@ -925,35 +1019,38 @@ const FarmModalsBody: React.FC<{
 
       {/* [FlowerBed.tsx] first-harvest congratulations */}
       {/* [TornadoPlot/TsunamiPlot/GreatFreezePlot] destroyed-crops info */}
-      {open?.name === "weatherPlot" && (
+      {weatherPlots.map(({ key, data, show }) => (
         <WeatherPlotModal
-          event={
-            (open.data as { event: "tornado" | "tsunami" | "greatFreeze" })
-              .event
-          }
+          key={key}
+          show={show}
+          event={data.event}
           onClose={close}
         />
-      )}
+      ))}
 
       {/* [GenieLamp/ManekiNeko/FestiveTree] reveal flows */}
       <RevealModals bridge={bridge} open={open} onClose={close} />
 
       {/* [Bed.tsx] unlock-farmhand flow */}
-      {open?.name === "bedFarmhand" && (
+      {bedFarmhands.map(({ key, data, show }) => (
         <BedFarmhandHost
-          name={(open.data as { name: BedName }).name}
+          key={key}
+          show={show}
+          name={data.name}
           onClose={close}
         />
-      )}
+      ))}
 
       {/* [FishermanNPC.tsx] treasure-map fishing puzzle before the reel */}
-      {open?.name === "fishingChallenge" && (
+      {fishingChallenges.map(({ key, data, show }) => (
         <FishingChallengeHost
+          key={key}
+          show={show}
           bridge={bridge}
-          onDone={(open.data as { onDone: () => void }).onDone}
+          onDone={data.onDone}
           onClose={close}
         />
-      )}
+      ))}
 
       {/* [MovableComponent] Kuebiko / Hungry Caterpillar removal warnings */}
       {open?.name === "removeWarning" && (
@@ -1042,51 +1139,51 @@ const FarmModalsBody: React.FC<{
       </Modal>
 
       {/* [Cow.tsx] mutant-animal reveal before the claim */}
-      {open?.name === "mutantAnimal" && (
+      {mutants.map(({ key, data, show }) => (
         <MutantAnimalModal
-          mutant={(open.data as { mutant: MutantAnimal }).mutant}
-          show
+          key={key}
+          mutant={data.mutant}
+          show={show}
           onContinue={() => {
-            const { onContinue } = open.data as { onContinue?: () => void };
             close();
-            onContinue?.();
+            data.onContinue?.();
           }}
         />
-      )}
+      ))}
 
       {/* [WeatherProtection.tsx] renew a spent weather shield */}
-      {open?.name === "renewWeather" && (
+      {renewWeathers.map(({ key, data, show }) => (
         <RenewWeatherHost
-          name={(open.data as { name: WeatherShopItem }).name}
-          id={(open.data as { id: string }).id}
-          location={(open.data as { location?: PlaceableLocation }).location}
+          key={key}
+          show={show}
+          name={data.name}
+          id={data.id}
+          location={data.location}
           onClose={close}
         />
-      )}
+      ))}
 
       {/* [PetShrine.tsx / ObsidianShrine.tsx] expired-shrine renewal */}
-      {open?.name === "renewPetShrine" && (
+      {renewPetShrines.map(({ key, data, show }) => (
         <RenewPetShrineHost
-          name={(open.data as { name: PetShrineName | "Obsidian Shrine" }).name}
-          id={(open.data as { id: string }).id}
-          location={(open.data as { location?: PlaceableLocation }).location}
+          key={key}
+          show={show}
+          name={data.name}
+          id={data.id}
+          location={data.location}
           onClose={close}
         />
-      )}
+      ))}
 
       {/* Active boosters: details + extend */}
-      {open?.name === "temporaryCollectible" && (
+      {temporaryCollectibles.map(({ key, data, show }) => (
         <TemporaryCollectibleHost
-          data={
-            open.data as {
-              name: TemporaryCollectibleName;
-              id: string;
-              location: PlaceableLocation;
-            }
-          }
+          key={key}
+          show={show}
+          data={data}
           onClose={close}
         />
-      )}
+      ))}
 
       {/* [Monument.tsx] a completed monument's boost details */}
       <Modal show={open?.name === "projectComplete"} onHide={close}>
@@ -1117,18 +1214,14 @@ const FarmModalsBody: React.FC<{
       </Modal>
 
       {/* [ObsidianShrine.tsx] active bulk plant/harvest/fertilise */}
-      {open?.name === "obsidianShrine" && (
+      {obsidianShrines.map(({ key, data, show }) => (
         <ObsidianShrineHost
-          data={
-            open.data as {
-              id: string;
-              createdAt: number;
-              location?: PlaceableLocation;
-            }
-          }
+          key={key}
+          show={show}
+          data={data}
           onClose={close}
         />
-      )}
+      ))}
 
       {/* [SaltSculpture.tsx] level buffs + upgrade */}
       <SaltSculptureModal
