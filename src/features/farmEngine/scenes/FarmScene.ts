@@ -2,7 +2,7 @@ import Phaser from "phaser";
 import type { MachineState } from "features/game/lib/gameMachine";
 import type { GameBridge } from "../bridge/GameBridge";
 import type { Unsubscribe } from "../bridge/subscriptions";
-import { FarmCameraController } from "../core/camera";
+import { FarmCameraController, ROOM_CAMERA_VIEW } from "../core/camera";
 import { YieldEventFloats } from "../components/YieldEventFloats";
 import { FarmClock } from "../core/clock";
 import type { EntityRenderer } from "../entities/EntityRenderer";
@@ -181,7 +181,11 @@ export class FarmScene extends Phaser.Scene {
     this.farmCamera.attach(
       this.bridge.select(_expansionCount),
       // [Cave.tsx] the cave has its own board and opens on its ladder.
-      this.location === "cave" ? CAVE_CAMERA_VIEW : undefined,
+      this.location === "cave"
+        ? CAVE_CAMERA_VIEW
+        : this.location === "farm"
+          ? undefined
+          : ROOM_CAMERA_VIEW,
       this.location === "farm",
     );
     // Panning or zooming dismisses the SFT popover — a tooltip riding along

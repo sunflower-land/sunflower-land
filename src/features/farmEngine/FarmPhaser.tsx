@@ -311,13 +311,13 @@ const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
         onOpenChange={onModalOpenChange}
         hasNestedRoute={hasNestedRoute}
       />
-      {/* [Land.tsx:1348-1352] edit/visit modes swap the HUD. The fixed rooms
+      {/* [Land.tsx:1372-1376] edit/visit modes swap the HUD. The fixed rooms
           (greenhouse, animal houses) pass location="home" and isFarming=false,
-          exactly as their DOM screens do. A nested route (marketplace,
-          dashboards) brings its own header and close button, so the HUD
-          steps aside: both portal to body at z-10, which left whichever
-          mounted last on top — often the HUD. */}
-      {hasNestedRoute ? null : isLandscaping ? (
+          exactly as their DOM screens do. Like the DOM farm, the HUD stays
+          mounted under a nested route (marketplace, dashboards), so its state
+          survives the visit; the route's wrapper below is rendered after it
+          and covers it. */}
+      {isLandscaping ? (
         <LandscapingHud location={hudLocation} />
       ) : isVisiting ? (
         <VisitingHud />

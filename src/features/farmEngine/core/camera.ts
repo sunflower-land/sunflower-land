@@ -104,7 +104,17 @@ let sharedUserZoom = 1;
  */
 export type FixedCameraView = {
   bounds: WorldRect;
-  openAt: { x: number; y: number };
+  /** Omitted: the view opens centred on the world origin. */
+  openAt?: { x: number; y: number };
+};
+
+/**
+ * [Interior.tsx / BarnInside.tsx / PetHouseInside.tsx ...] every room sits
+ * on a fixed 84x56 board centred on its GenesisBlock — the world origin
+ * here — rather than the farm's expansion-sized gameboard.
+ */
+export const ROOM_CAMERA_VIEW: FixedCameraView = {
+  bounds: getGameboardWorldBounds(0),
 };
 
 export class FarmCameraController {
@@ -188,7 +198,7 @@ export class FarmCameraController {
     this.setExpansionCount(expansionCount);
     this.applyZoom();
 
-    if (fixedView) {
+    if (fixedView?.openAt) {
       this.openAt(fixedView.openAt);
     } else if (!persistView || !this.restore()) {
       this.scene.cameras.main.centerOn(0, 0);
