@@ -346,8 +346,12 @@ const FishingChallengeHost: React.FC<{
   );
 };
 
-/** [PlayerNPC.tsx] PlayerModal + Discovery, wired to auth + airdrop access. */
-const PlayerModalHost: React.FC = () => {
+/**
+ * [PlayerNPC.tsx] PlayerModal + Discovery, wired to auth + airdrop access.
+ * Memoised: it takes no props, and the shell above re-renders on every modal
+ * open/close.
+ */
+const PlayerModalHost: React.FC = React.memo(function PlayerModalHost() {
   const { gameService } = useContext(Context);
   const { authService } = useContext(AuthContext);
   const token = useSelector(
@@ -374,7 +378,7 @@ const PlayerModalHost: React.FC = () => {
       <Discovery />
     </>
   );
-};
+});
 
 /** [MovableComponent] removal side-effect warnings; confirm sends REMOVE. */
 const RemoveWarningHost: React.FC<{
