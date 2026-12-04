@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import { DPR, IS_COARSE_POINTER } from "./rendering";
 import { openModals } from "components/ui/openModals";
+import { installTouchCompatMouse } from "./touchCompat";
 import {
   installFramePacer,
   MODAL_STEP_MS,
@@ -145,6 +146,7 @@ function createHost(parent: HTMLElement): Host {
       game.canvas.setPointerCapture(event.pointerId);
     });
     keepCustomCursor(game);
+    installTouchCompatMouse(game.canvas);
   });
 
   // Phaser's own hidden handling only shifts its clock: the loop keeps
