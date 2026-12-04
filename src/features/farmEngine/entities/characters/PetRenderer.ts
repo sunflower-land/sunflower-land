@@ -146,7 +146,7 @@ export class PetRenderer extends EntityRenderer<Slice> {
     | undefined;
 
   /**
-   * placedCommons walks every placed collectible. The ten-second pass asks
+   * placedCommons walks every placed collectible. The one-second pass asks
    * again with the same objects, so keep the last answer.
    */
   private commonPlacements(slice: Slice) {
@@ -616,10 +616,58 @@ export class PetRenderer extends EntityRenderer<Slice> {
     return this.bridge.select((state) => state.context.state);
   }
 
+  /**
+   * Every clock-driven state the pets show (revealed, napping, neglected,
+   * fed by type, hungry). [LandPetNFT.tsx / LandPet.tsx] read these off a
+   * live 1s clock, so the tick re-checks them each second and redraws only
+   * when one flips.
+   */
+  private timedState(slice: Slice, now: number) {
+    const parts: string[] = [];
+    for (const [id, pet] of this.placedNfts(slice)) {
+      const numeric = Number(id);
+      const typeFed = pet.traits
+        ? isPetOfTypeFed({
+            nftPets: slice.nfts,
+            petType: pet.traits.type,
+            id: numeric,
+            now,
+          })
+        : false;
+      parts.push(
+        [
+          id,
+          isPetNFTRevealed(numeric, now),
+          isPetNapping(pet, now),
+          isPetNeglected(pet, now),
+          typeFed,
+          isPetHungry(pet, now),
+        ].join(":"),
+      );
+    }
+    for (const { name } of this.commonPlacements(slice)) {
+      const pet = slice.common[name];
+      parts.push(
+        [
+          name,
+          isPetNapping(pet, now),
+          isPetNeglected(pet, now),
+          !!pet && isPetHungry(pet, now),
+        ].join(":"),
+      );
+    }
+    return parts.join("|");
+  }
+
+  private lastTimedState: string | undefined;
+
   update(_time: number, delta: number) {
-    // Nap/neglect states move slowly — a ten-second pass is plenty.
-    if (!this.secondElapsed(delta, 10_000)) return;
-    void this.sync(this.bridge.select((state) => this.selector(state)));
+    if (!this.secondElapsed(delta)) return;
+    const slice = this.bridge.select((state) => this.selector(state));
+    const timed = this.timedState(slice, Date.now());
+    if (timed === this.lastTimedState) return;
+    this.lastTimedState = timed;
+    void this.sync(slice);
   }
 
   /**

@@ -1113,7 +1113,8 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
     // Extensions bank extra time on the placement [getCollectibleExpiry].
     const expiresAt = getCollectibleExpiry({ name, collectible: item });
     const duration = EXPIRY_COOLDOWNS[name] + (item.extendedMs ?? 0);
-    const secondsToExpire = (expiresAt - now) / 1000;
+    // [Hourglass.tsx / SuperTotem.tsx useCountdown] whole seconds, rounded up.
+    const secondsToExpire = Math.ceil((expiresAt - now) / 1000);
     const hasExpired = secondsToExpire <= 0;
     const hasReplacement = !!this.chestItems(game)[name]?.gt(0);
 

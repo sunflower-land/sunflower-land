@@ -115,7 +115,7 @@ export class ProgressBarSprite {
   private scene: Phaser.Scene;
   private container: Phaser.GameObjects.Container;
   private colors: (typeof PROGRESS_COLORS)[string];
-  private readonly formatLength: TimeFormatLength;
+  private formatLength: TimeFormatLength;
   private percentage = 0;
   private seconds = 0;
   /** Widest the bar has been in this style; it never shrinks (no jitter). */
@@ -151,6 +151,13 @@ export class ProgressBarSprite {
     // Rebuild once the face is in: auto-sized fonts only know their size then.
     // Start loading the chosen face; barLab redraws every bar when it lands.
     void ensureFont(currentFont());
+  }
+
+  /** Change the time label's format (a countdown crossing a day). */
+  setFormatLength(formatLength: TimeFormatLength) {
+    if (formatLength === this.formatLength) return;
+    this.formatLength = formatLength;
+    this.refreshText();
   }
 
   /** Update fill + time (fill floored to whole source px). */

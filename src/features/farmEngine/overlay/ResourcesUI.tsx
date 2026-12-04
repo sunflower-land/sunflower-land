@@ -1,5 +1,6 @@
 import React, { useContext, useEffect, useState } from "react";
 import { QuickSelect } from "features/greenhouse/QuickSelect";
+import { Transition } from "@headlessui/react";
 import {
   PATCH_FRUIT,
   PATCH_FRUIT_SEEDS,
@@ -68,6 +69,7 @@ import type {
   ResourceHoverKind,
 } from "../bridge/GameBridge";
 import { useWorldAnchor } from "../bridge/useWorldAnchor";
+import { useLastShown } from "./useLastShown";
 
 /**
  * The React half of resource nodes: HOVER-ONLY UI (recovery TimerPopover on
@@ -652,16 +654,31 @@ export const ResourcesUI: React.FC<{ bridge: GameBridge }> = ({ bridge }) => {
   useEffect(() => bridge.hover.subscribe(setHovered), [bridge]);
   useEffect(() => bridge.chestReward.subscribe(setReward), [bridge]);
   useEffect(() => bridge.quickSelect.subscribe(setQuickSelect), [bridge]);
+  // Kept through the fade-out.
+  const shownQuickSelect = useLastShown(quickSelect);
 
   return (
     <>
-      {quickSelect && (
-        <FruitQuickSelect
-          bridge={bridge}
-          anchorId={quickSelect.anchorId}
-          patchId={quickSelect.patchId}
-        />
-      )}
+      {/* [FruitPatch.tsx] the picker fades in and out over 300ms. */}
+      <Transition
+        appear={true}
+        show={!!quickSelect}
+        enter="transition-opacity duration-300"
+        enterFrom="opacity-0"
+        enterTo="opacity-100"
+        leave="transition-opacity duration-300"
+        leaveFrom="opacity-100"
+        leaveTo="opacity-0"
+        as="div"
+      >
+        {shownQuickSelect && (
+          <FruitQuickSelect
+            bridge={bridge}
+            anchorId={shownQuickSelect.anchorId}
+            patchId={shownQuickSelect.patchId}
+          />
+        )}
+      </Transition>
       {hovered?.type === "resource" &&
         (COMPOUND_KINDS.includes(hovered.kind) ? (
           <CompoundPopover kind={hovered.kind} id={hovered.id} />

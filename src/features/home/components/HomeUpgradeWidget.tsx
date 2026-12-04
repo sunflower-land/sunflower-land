@@ -1,5 +1,5 @@
 import React, { useContext, useState } from "react";
-import { useNavigate } from "react-router";
+import { useSurfaceNavigate } from "lib/utils/hooks/useSurfaceNavigate";
 import { useSelector } from "@xstate/react";
 
 import { Context } from "features/game/GameProvider";
@@ -32,7 +32,7 @@ const _interiorsEnabled = (state: MachineState) =>
 export const HomeUpgradeWidget: React.FC = () => {
   const { t } = useAppTranslation();
   const { gameService } = useContext(Context);
-  const navigate = useNavigate();
+  const navigate = useSurfaceNavigate();
 
   const [showModal, setShowModal] = useState(false);
 

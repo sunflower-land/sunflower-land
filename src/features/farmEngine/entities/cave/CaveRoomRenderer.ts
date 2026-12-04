@@ -329,14 +329,27 @@ export class CaveRoomRenderer extends EntityRenderer<Slice> {
 
     const show = (text: string) => {
       this.bubble?.destroy();
-      this.bubble = new NPCSpeechBubbleSprite(this.scene, {
+      const bubble = new NPCSpeechBubbleSprite(this.scene, {
         x,
         y,
         text,
         depth: CAVE_DEPTHS.LABEL,
       });
+      this.bubble = bubble;
+      // [Cave.tsx] the bubble sits inside Gloomwick's button: tapping it
+      // opens his shop too.
+      const zone = this.scene.add
+        .zone(0, 0, bubble.width, bubble.height)
+        .setOrigin(0, 0);
+      bubble.container.add(zone);
+      makeClickable(
+        this.scene,
+        zone,
+        () => openCaveModal(this.bridge, { name: "merchant" }),
+        { glow: () => this.merchant?.npc.body() },
+      );
       // [NPCSpeechBubble.tsx] animate-float.
-      if (animate) floatBob(this.scene, this.bubble.container);
+      if (animate) floatBob(this.scene, bubble.container);
     };
     show("...");
     this.typing = this.scene.time.delayedCall(TYPING_MS, () => {
@@ -469,10 +482,8 @@ export class CaveRoomRenderer extends EntityRenderer<Slice> {
     const key = [cave.tier, type, text, wantsHand].join("|");
     if (this.site?.key === key) return;
 
-    // The hitbox only moves when the tier does.
     let zone = this.site?.zone;
-    if (!zone || !this.site?.key.startsWith(`${cave.tier}|`)) {
-      zone?.destroy();
+    if (!zone) {
       zone = this.scene.add
         .zone(rect.x, rect.y, rect.width, rect.height)
         .setOrigin(0, 0)
@@ -491,10 +502,18 @@ export class CaveRoomRenderer extends EntityRenderer<Slice> {
       icon,
       depth: CAVE_DEPTHS.LABEL,
     });
-    label.setPosition(
-      Math.round(rect.x + rect.width / 2 - label.width / 2),
-      Math.round(rect.y + rect.height / 2 - label.height / 2),
-    );
+    const labelX = Math.round(rect.x + rect.width / 2 - label.width / 2);
+    const labelY = Math.round(rect.y + rect.height / 2 - label.height / 2);
+    label.setPosition(labelX, labelY);
+
+    // [Cave.tsx] the label sits inside the barrier's button, so a tap on
+    // the part of it that overflows the barrier still opens it: the hitbox
+    // is the barrier and the label together.
+    const left = Math.min(rect.x, labelX);
+    const top = Math.min(rect.y, labelY);
+    const right = Math.max(rect.x + rect.width, labelX + label.width);
+    const bottom = Math.max(rect.y + rect.height, labelY + label.height);
+    zone.setPosition(left, top).setSize(right - left, bottom - top);
 
     // [Cave.tsx] the hand at left 50%, top 4 of the barrier.
     const hand = wantsHand

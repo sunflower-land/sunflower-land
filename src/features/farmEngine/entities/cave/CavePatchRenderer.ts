@@ -82,12 +82,25 @@ const PATCH_PX = CAVE_PATCH_SIZE * WORLD_TILE;
 /** CSS px -> source px. */
 const css = (value: number) => value / PIXEL_SCALE;
 
-type PatchObjects = {
-  /** What is drawn: the batch (by reference) and its phase. */
-  batch: CaveBatch | undefined;
-  phase: "none" | "growing" | "ready";
-  handTile: boolean;
+type TileObjects = {
+  /** What the tile shows: "sand", or the dug tile's item/type/clue. */
+  sig: string;
   objects: Phaser.GameObjects.GameObject[];
+};
+
+type PatchObjects = {
+  /** The phase and batch run the patch's frame was built for. */
+  key: string;
+  phase: "none" | "growing" | "ready";
+  /** The batch (by reference) the tiles and labels were last synced to. */
+  batch: CaveBatch | undefined;
+  objects: Phaser.GameObjects.GameObject[];
+  /**
+   * [CavePatch.tsx keyed grid] one entry per tile: a dig swaps only the dug
+   * tile, so the patch (and its zone, mid-press) survives every dig.
+   */
+  tiles: Map<string, TileObjects>;
+  labelsKey?: string;
   labels: LabelBadge[];
   bar?: ProgressBarSprite;
   zone?: Phaser.GameObjects.Zone;
@@ -98,6 +111,15 @@ type PatchObjects = {
     zone: Phaser.GameObjects.Zone;
   };
 };
+
+/** [caveDigFeedback.css] the fade's cubic-bezier(0.23, 1, 0.32, 1). */
+const FEEDBACK_EASE = "Quint.easeOut";
+
+/** [caveDigFeedback.css] reduced motion drops the fade. */
+const prefersReducedMotion = () =>
+  typeof window !== "undefined" &&
+  typeof window.matchMedia === "function" &&
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 export class CavePatchRenderer extends EntityRenderer<Slice> {
   private loaded = false;
@@ -153,6 +175,7 @@ export class CavePatchRenderer extends EntityRenderer<Slice> {
     queueImage(this.scene, SUNNYSIDE.icons.click_icon);
     queueImage(this.scene, SUNNYSIDE.ui.emptyBar);
     queueImage(this.scene, SUNNYSIDE.ui.round_button);
+    queueImage(this.scene, SUNNYSIDE.ui.round_button_pressed);
     queueImage(this.scene, shopIcon);
     // Everything a tile can hold, and the tools the feedback labels show.
     for (const item of [
@@ -172,10 +195,13 @@ export class CavePatchRenderer extends EntityRenderer<Slice> {
     if (!this.loaded) {
       this.loaded = true;
       // The tutorial's acknowledgements move the hand; the held tool decides
-      // between the shovel's box and the drill's.
+      // between the shovel's box and the drill's (and the tiles' cursors).
       this.unsubscribes.push(
         this.bridge.caveUi.subscribe(() => this.render()),
-        this.bridge.ui.subscribe(() => this.syncHoverBox()),
+        this.bridge.ui.subscribe(() => {
+          this.syncHoverBox();
+          this.syncCursor();
+        }),
       );
     }
     this.render(slice);
@@ -226,24 +252,29 @@ export class CavePatchRenderer extends EntityRenderer<Slice> {
     for (const id of slots) {
       const batch = this.shownBatch(cave, id);
       const phase = !batch ? "none" : batch.readyAt > now ? "growing" : "ready";
-      // [Cave.tsx tutorialTile] the first dig points at the middle tile.
-      const handTile =
-        id === 1 &&
-        guide.guiding === "dig" &&
-        phase === "ready" &&
-        !batch?.dug?.[caveTileKey(2, 2)];
+      const key = `${phase}|${batch?.startedAt ?? ""}`;
 
       let patch = this.patches.get(id);
-      if (
-        !patch ||
-        patch.batch !== batch ||
-        patch.phase !== phase ||
-        patch.handTile !== handTile
-      ) {
+      if (!patch || patch.key !== key) {
         if (patch) this.destroyPatch(patch);
-        patch = this.buildPatch(id, batch, phase, handTile);
+        patch = this.buildPatch(id, batch, phase, key);
         this.patches.set(id, patch);
       }
+
+      if (phase === "ready" && batch && patch.batch !== batch) {
+        this.syncReadyPatch(id, patch, batch);
+      }
+      patch.batch = batch;
+
+      // [Cave.tsx tutorialTile] the first dig points at the middle tile.
+      this.syncHand(
+        id,
+        patch,
+        id === 1 &&
+          guide.guiding === "dig" &&
+          phase === "ready" &&
+          !batch?.dug?.[caveTileKey(2, 2)],
+      );
 
       if (patch.bar && batch) {
         patch.bar.set(
@@ -260,19 +291,22 @@ export class CavePatchRenderer extends EntityRenderer<Slice> {
     }
 
     this.syncHoverBox();
+    this.syncCursor();
   }
 
+  /** The patch's frame for one phase of one batch run. */
   private buildPatch(
     id: number,
     batch: CaveBatch | undefined,
     phase: PatchObjects["phase"],
-    handTile: boolean,
+    key: string,
   ): PatchObjects {
     const patch: PatchObjects = {
-      batch,
+      key,
       phase,
-      handTile,
+      batch: undefined,
       objects: [],
+      tiles: new Map(),
       labels: [],
     };
     // The room image already draws the bare sand of an empty patch.
@@ -299,7 +333,61 @@ export class CavePatchRenderer extends EntityRenderer<Slice> {
       return patch;
     }
 
-    // Read the records once per batch.
+    // [CavePatch.tsx] the grid is there for every ready batch, cleared or
+    // not: entering it picks up the shovel; each tile owns its cursor.
+    const zone = this.scene.add
+      .zone(origin.x, origin.y, PATCH_PX, PATCH_PX)
+      .setOrigin(0, 0)
+      .setDepth(CAVE_DEPTHS.TILE);
+    zone.setInteractive({ cursor: "pointer" });
+    // Registered ahead of makeClickable's own handlers, so the tile under
+    // the pointer is known by the time the click fires.
+    let pressed: Tile | undefined;
+    const tileAt = (pointer: Phaser.Input.Pointer): Tile => {
+      const world = this.scene.cameras.main.getWorldPoint(pointer.x, pointer.y);
+      const clamp = (value: number) =>
+        Math.min(Math.max(Math.floor(value / WORLD_TILE), 0), 4);
+      return { x: clamp(world.x - origin.x), y: clamp(world.y - origin.y) };
+    };
+    zone.on("pointerup", (pointer: Phaser.Input.Pointer) => {
+      pressed = tileAt(pointer);
+    });
+    // [CavePatch.tsx onPointerEnter] fires for any entry, a held pointer
+    // included (a press that slides in, a touch tap).
+    zone.on("pointerover", (pointer: Phaser.Input.Pointer) => {
+      const panning = (this.scene as { farmCamera?: { isPanning?: boolean } })
+        .farmCamera?.isPanning;
+      if (!panning) this.pickUpShovel();
+      if (!pointer.isDown) this.setHovered({ id, tile: tileAt(pointer) });
+    });
+    zone.on("pointermove", (pointer: Phaser.Input.Pointer) => {
+      // A held pointer is a tap or a pan, not a hover.
+      if (pointer.isDown) return;
+      this.setHovered({ id, tile: tileAt(pointer) });
+    });
+    makeClickable(
+      this.scene,
+      zone,
+      () => {
+        if (pressed) this.onTileClick(id, pressed);
+      },
+      {
+        onHoverChange: (hovered) => {
+          if (!hovered && this.hovered?.id === id) this.setHovered(undefined);
+        },
+      },
+    );
+    patch.zone = zone;
+
+    return patch;
+  }
+
+  /**
+   * Bring a ready patch up to its batch: only tiles whose content changed are
+   * redrawn, and the status labels only when their text does.
+   */
+  private syncReadyPatch(id: number, patch: PatchObjects, batch: CaveBatch) {
+    const origin = this.patchOrigin(id);
     const revealed = getRevealedCaveTiles(batch);
     const found = { Beetle: 0, Mushroom: 0 };
     for (const { tile } of Object.values(revealed)) {
@@ -309,81 +397,57 @@ export class CavePatchRenderer extends EntityRenderer<Slice> {
     for (let y = 0; y < CAVE_PATCH_SIZE; y++) {
       for (let x = 0; x < CAVE_PATCH_SIZE; x++) {
         const key = caveTileKey(x, y);
+        const resolved =
+          batch.dug?.[key] && revealed[key]
+            ? resolveRevealedCaveTile(revealed[key])
+            : undefined;
+        const sig = resolved
+          ? JSON.stringify([
+              getKeys(resolved.items)[0] ?? "",
+              resolved.type,
+              resolved.clue ?? "",
+            ])
+          : "sand";
+        const current = patch.tiles.get(key);
+        if (current?.sig === sig) continue;
+        current?.objects.forEach((object) => object.destroy());
+
         const left = origin.x + x * WORLD_TILE;
         const top = origin.y + y * WORLD_TILE;
-        if (batch.dug?.[key] && revealed[key]) {
-          this.addDugTile(
-            patch,
-            resolveRevealedCaveTile(revealed[key]),
-            left,
-            top,
-          );
-        } else {
-          patch.objects.push(this.addSand(SUNNYSIDE.soil.sand_hill, left, top));
-        }
+        const objects = resolved
+          ? this.addDugTile(resolved, left, top)
+          : [this.addSand(SUNNYSIDE.soil.sand_hill, left, top)];
+        patch.tiles.set(key, { sig, objects });
       }
     }
 
-    // [CaveTutorial.tsx] the hand on the tutorial tile's bottom-right corner.
-    if (handTile) {
-      patch.hand = createCaveHand(this.scene, {
-        x: origin.x + 2 * WORLD_TILE + WORLD_TILE - 6,
-        y: origin.y + 2 * WORLD_TILE + WORLD_TILE - 6,
-        depth: CAVE_DEPTHS.HAND,
-        animate: this.bridge.ui.get().showAnimations,
-      });
+    this.addStatusLabels(
+      patch,
+      batch,
+      isCavePatchCleared(batch),
+      found,
+      origin,
+    );
+  }
+
+  /**
+   * [CaveTutorial.tsx] the hand on the tutorial tile's bottom-right corner,
+   * shown and hidden on its own [CavePatch.tsx showHand].
+   */
+  private syncHand(id: number, patch: PatchObjects, wanted: boolean) {
+    if (!wanted) {
+      patch.hand?.destroy();
+      patch.hand = undefined;
+      return;
     }
-
-    const cleared = isCavePatchCleared(batch);
-    this.addStatusLabels(patch, batch, cleared, found, origin);
-
-    // A dug-out patch takes no tool.
-    if (!cleared) {
-      const zone = this.scene.add
-        .zone(origin.x, origin.y, PATCH_PX, PATCH_PX)
-        .setOrigin(0, 0)
-        .setDepth(CAVE_DEPTHS.TILE);
-      zone.setInteractive({ useHandCursor: true });
-      // Registered ahead of makeClickable's own handlers, so the tile under
-      // the pointer is known by the time the click fires.
-      let pressed: Tile | undefined;
-      const tileAt = (pointer: Phaser.Input.Pointer): Tile => {
-        const world = this.scene.cameras.main.getWorldPoint(
-          pointer.x,
-          pointer.y,
-        );
-        const clamp = (value: number) =>
-          Math.min(Math.max(Math.floor(value / WORLD_TILE), 0), 4);
-        return { x: clamp(world.x - origin.x), y: clamp(world.y - origin.y) };
-      };
-      zone.on("pointerup", (pointer: Phaser.Input.Pointer) => {
-        pressed = tileAt(pointer);
-      });
-      zone.on("pointermove", (pointer: Phaser.Input.Pointer) => {
-        // A held pointer is a tap or a pan, not a hover.
-        if (pointer.isDown) return;
-        this.setHovered({ id, tile: tileAt(pointer) });
-      });
-      makeClickable(
-        this.scene,
-        zone,
-        () => {
-          if (pressed) this.onTileClick(id, pressed);
-        },
-        {
-          onHoverChange: (hovered) => {
-            if (!hovered) {
-              if (this.hovered?.id === id) this.setHovered(undefined);
-              return;
-            }
-            this.pickUpShovel();
-          },
-        },
-      );
-      patch.zone = zone;
-    }
-
-    return patch;
+    if (patch.hand) return;
+    const origin = this.patchOrigin(id);
+    patch.hand = createCaveHand(this.scene, {
+      x: origin.x + 2 * WORLD_TILE + WORLD_TILE - 6,
+      y: origin.y + 2 * WORLD_TILE + WORLD_TILE - 6,
+      depth: CAVE_DEPTHS.HAND,
+      animate: this.bridge.ui.get().showAnimations,
+    });
   }
 
   /**
@@ -400,12 +464,13 @@ export class CavePatchRenderer extends EntityRenderer<Slice> {
 
   /** [CavePatch.tsx DugTile] dug sand, what the tile held, and its clue. */
   private addDugTile(
-    patch: PatchObjects,
     tile: ResolvedCaveTile,
     left: number,
     top: number,
-  ) {
-    patch.objects.push(this.addSand(SUNNYSIDE.soil.sand_dug, left, top));
+  ): Phaser.GameObjects.GameObject[] {
+    const objects: Phaser.GameObjects.GameObject[] = [
+      this.addSand(SUNNYSIDE.soil.sand_dug, left, top),
+    ];
 
     const item = getKeys(tile.items)[0];
     if (item) {
@@ -419,7 +484,7 @@ export class CavePatchRenderer extends EntityRenderer<Slice> {
           .setOrigin(0.5, 0.5)
           .setDepth(CAVE_DEPTHS.TILE_CONTENT);
         fitWidth(icon, 9);
-        patch.objects.push(icon);
+        objects.push(icon);
       }
     }
 
@@ -430,22 +495,36 @@ export class CavePatchRenderer extends EntityRenderer<Slice> {
         .setOrigin(1, 0)
         .setDepth(CAVE_DEPTHS.TILE_CONTENT + 1);
       fitWidth(tick, 5);
-      patch.objects.push(tick);
+      objects.push(tick);
     }
 
     if (tile.clue !== undefined) {
-      // [DugTile] text-xs white, outlined, at bottom-0 right-0.5.
-      const clue = pixelText(
+      // [DugTile] text-xs white at bottom-0 right-0.5, with the two text
+      // shadows "1px 1px 0 #000, -1px -1px 0 #000": canvas text takes one
+      // shadow, so the up-left one is a black copy 1 CSS px up-left.
+      const x = left + WORLD_TILE - css(2);
+      const y = top + WORLD_TILE;
+      const style = { fontSize: 24, fontFamily: "Basic" };
+      const upLeft = pixelText(
         this.scene,
-        left + WORLD_TILE - css(2),
-        top + WORLD_TILE,
+        x - css(1),
+        y - css(1),
         String(tile.clue),
-        { fontSize: 24, fontFamily: "Basic" },
+        {
+          ...style,
+          color: "#000000",
+          shadow: false,
+        },
       )
         .setOrigin(1, 1)
         .setDepth(CAVE_DEPTHS.TILE_CONTENT + 2);
-      patch.objects.push(clue);
+      const clue = pixelText(this.scene, x, y, String(tile.clue), style)
+        .setOrigin(1, 1)
+        .setDepth(CAVE_DEPTHS.TILE_CONTENT + 2);
+      objects.push(upLeft, clue);
     }
+
+    return objects;
   }
 
   /**
@@ -491,6 +570,12 @@ export class CavePatchRenderer extends EntityRenderer<Slice> {
           },
     ];
 
+    const labelsKey = JSON.stringify(rows);
+    if (patch.labelsKey === labelsKey) return;
+    patch.labelsKey = labelsKey;
+    patch.labels.forEach((label) => label.destroy());
+    patch.labels = [];
+
     let top = origin.y + PATCH_PX + css(4);
     for (const row of rows) {
       const label = new LabelBadge(this.scene, {
@@ -531,8 +616,9 @@ export class CavePatchRenderer extends EntityRenderer<Slice> {
       .setOrigin(0, 0)
       .setDepth(CAVE_DEPTHS.BUTTON);
     // 14px wide, centred on the button.
+    const iconY = y + SIZE / 2;
     const icon = this.scene.add
-      .image(x + SIZE / 2, y + SIZE / 2, shopIcon)
+      .image(x + SIZE / 2, iconY, shopIcon)
       .setOrigin(0.5, 0.5)
       .setDepth(CAVE_DEPTHS.BUTTON + 1);
     fitWidth(icon, 14);
@@ -540,11 +626,24 @@ export class CavePatchRenderer extends EntityRenderer<Slice> {
       .zone(x, y, SIZE, SIZE)
       .setOrigin(0, 0)
       .setDepth(CAVE_DEPTHS.BUTTON);
+    // [RoundButton.tsx] while held, the pressed frame shows and the icon
+    // sinks 2 CSS px (group-active).
+    const setPressed = (pressed: boolean) => {
+      if (!art.active) return;
+      const texture = pressed
+        ? SUNNYSIDE.ui.round_button_pressed
+        : SUNNYSIDE.ui.round_button;
+      if (this.scene.textures.exists(texture)) art.setTexture(texture);
+      icon.setY(pressed ? iconY + css(2) : iconY);
+    };
+    zone.on("pointerdown", () => setPressed(true));
+    zone.on("pointerup", () => setPressed(false));
+    zone.on("pointerout", () => setPressed(false));
     makeClickable(
       this.scene,
       zone,
       () => openCaveModal(this.bridge, { name: "merchant" }),
-      { glow: () => patch.shop?.art },
+      { glow: () => patch.shop?.art, ownPressArt: true },
     );
     patch.shop = { art, icon, zone };
   }
@@ -698,22 +797,23 @@ export class CavePatchRenderer extends EntityRenderer<Slice> {
     });
 
     const containers = labels.map((label) => label.container);
-    const fadeMs = this.bridge.ui.get().showAnimations
-      ? CAVE_FEEDBACK_FADE_MS
-      : 0;
+    const fadeMs =
+      this.bridge.ui.get().showAnimations && !prefersReducedMotion()
+        ? CAVE_FEEDBACK_FADE_MS
+        : 0;
     containers.forEach((container) => container.setAlpha(0));
     this.scene.tweens.add({
       targets: containers,
       alpha: 1,
       duration: fadeMs,
-      ease: "Quart.easeOut",
+      ease: FEEDBACK_EASE,
     });
     this.scene.time.delayedCall(CAVE_FEEDBACK_DISPLAY_MS, () => {
       this.scene.tweens.add({
         targets: containers,
         alpha: 0,
         duration: fadeMs,
-        ease: "Quart.easeOut",
+        ease: FEEDBACK_EASE,
       });
     });
     this.scene.time.delayedCall(
@@ -723,8 +823,57 @@ export class CavePatchRenderer extends EntityRenderer<Slice> {
   }
 
   private setHovered(hovered: { id: number; tile: Tile } | undefined) {
+    // [CavePatch.tsx] hovered only changes on a tile enter, not every move.
+    const current = this.hovered;
+    if (
+      current?.id === hovered?.id &&
+      current?.tile.x === hovered?.tile.x &&
+      current?.tile.y === hovered?.tile.y
+    ) {
+      return;
+    }
     this.hovered = hovered;
     this.syncHoverBox();
+    this.syncCursor();
+  }
+
+  /**
+   * [CavePatch.tsx] each tile's own cursor: a dug tile is a plain div
+   * (default), a tile button that can't dig is disabled (not-allowed), the
+   * rest take the pointer.
+   */
+  private tileCursor(id: number, tile: Tile) {
+    const game = this.bridge.select((state) => state.context.state);
+    const batch = this.patches.get(id)?.batch;
+    if (!batch) return "default";
+    const hasBoard = isCaveSeed(batch.seed);
+    const isDug = ({ x, y }: Tile) => !!batch.dug?.[caveTileKey(x, y)];
+    if (this.bridge.ui.get().selectedItem === "Sand Drill") {
+      const hasDrill = !!game.inventory["Sand Drill"]?.gt(0);
+      const allDug = getCaveDrillSquare(tile.x, tile.y).every(isDug);
+      return !hasDrill || !hasBoard || allDug ? "not-allowed" : "pointer";
+    }
+    if (isDug(tile)) return "default";
+    const hasShovel = !!game.inventory["Sand Shovel"]?.gt(0);
+    return !hasShovel || !hasBoard ? "not-allowed" : "pointer";
+  }
+
+  /** Point the hovered patch's zone (and the canvas) at its tile's cursor. */
+  private syncCursor() {
+    if (!this.loaded || this.destroyed || !this.hovered) return;
+    const zone = this.patches.get(this.hovered.id)?.zone;
+    if (!zone?.input) return;
+    const cursor = this.tileCursor(this.hovered.id, this.hovered.tile);
+    if (zone.input.cursor === cursor) return;
+    zone.input.cursor = cursor;
+    const manager = this.scene.input.manager as unknown as {
+      setCursor(object: { cursor?: string | boolean }): void;
+      resetCursor(object: { cursor?: string | boolean }): void;
+    };
+    // Back to the page's cursor first, so a covered "pointer" (the custom
+    // cursor draws its own) doesn't leave "not-allowed" behind.
+    manager.resetCursor({ cursor: true });
+    if (cursor !== "default") manager.setCursor({ cursor });
   }
 
   /**
@@ -779,6 +928,9 @@ export class CavePatchRenderer extends EntityRenderer<Slice> {
 
   private destroyPatch(patch: PatchObjects) {
     patch.objects.forEach((object) => object.destroy());
+    patch.tiles.forEach((tile) =>
+      tile.objects.forEach((object) => object.destroy()),
+    );
     patch.labels.forEach((label) => label.destroy());
     patch.bar?.destroy();
     patch.zone?.destroy();

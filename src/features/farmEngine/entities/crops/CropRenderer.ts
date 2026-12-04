@@ -73,6 +73,7 @@ import { playYieldFloat } from "../../components/YieldFloat";
 import { burst, hop, type ChipMaterial } from "../../core/juice";
 import { ProgressBarSprite } from "../../components/ProgressBarSprite";
 import { EntityRenderer } from "../EntityRenderer";
+import { callAtWallTime } from "../../core/wallClock";
 import { getPlotRanks, isRankFertile } from "./plotFertility";
 
 /**
@@ -177,6 +178,17 @@ export class CropRenderer extends EntityRenderer<Slice> {
   private tutorialDirty = false;
   /** The farm-wide inputs of the last sync. */
   private drawnFarm: FarmInputs | undefined;
+  /**
+   * [Plot.tsx isPlotFertile] fertility reads the Water Well upgrade against
+   * the clock: when it finishes, the newly supported plots turn fertile.
+   */
+  private wellUpgradeAt: number | undefined;
+  /**
+   * [Plot.tsx getAffectedWeather] the weather in force when the plots were
+   * last drawn: a storm's window opening or closing redraws them.
+   */
+  private drawnWeather: string | undefined;
+  private cancelWellUpgrade: (() => void) | undefined;
   /** The plot ids of the last sync, joined. */
   private drawnPlotIds = "";
 
@@ -220,6 +232,27 @@ export class CropRenderer extends EntityRenderer<Slice> {
   async sync(slice: Slice) {
     const token = this.beginSync();
     const biome = getCurrentBiome(slice.island);
+
+    const upgradeReadyAt = slice.waterWell.upgradeReadyAt ?? 0;
+    const pendingUpgrade =
+      upgradeReadyAt > Date.now() ? upgradeReadyAt : undefined;
+    if (pendingUpgrade !== this.wellUpgradeAt) {
+      this.cancelWellUpgrade?.();
+      this.cancelWellUpgrade = undefined;
+      this.wellUpgradeAt = pendingUpgrade;
+      if (pendingUpgrade !== undefined) {
+        this.cancelWellUpgrade = callAtWallTime(
+          this.scene,
+          pendingUpgrade,
+          () => {
+            this.cancelWellUpgrade = undefined;
+            this.wellUpgradeAt = undefined;
+            if (this.destroyed) return;
+            void this.sync(this.bridge.select((state) => this.selector(state)));
+          },
+        );
+      }
+    }
 
     queueImage(this.scene, SOIL_IMAGES[biome].regular);
     queueImage(this.scene, SOIL_IMAGES[biome].dry);
@@ -299,6 +332,7 @@ export class CropRenderer extends EntityRenderer<Slice> {
       !sameFarm(this.drawnFarm, farm);
     this.drawnFarm = farm;
     this.drawnPlotIds = plotIds;
+    this.drawnWeather = getActiveCalendarEvent({ calendar: game.calendar });
 
     // Fertility ranks once per sync, not a full sort per plot.
     const ranks = getPlotRanks(slice.crops);
@@ -685,6 +719,14 @@ export class CropRenderer extends EntityRenderer<Slice> {
     for (const objects of this.plots.values()) {
       this.updateBar(objects);
     }
+    const weather = getActiveCalendarEvent({
+      calendar: this.gameState().calendar,
+    });
+    if (weather !== this.drawnWeather) {
+      this.drawnWeather = weather;
+      this.drawnFarm = undefined;
+      void this.sync(this.bridge.select((state) => this.selector(state)));
+    }
   }
 
   private setArt(
@@ -962,6 +1004,8 @@ export class CropRenderer extends EntityRenderer<Slice> {
   }
 
   protected onDestroy() {
+    this.cancelWellUpgrade?.();
+    this.cancelWellUpgrade = undefined;
     this.drawnFarm = undefined;
     for (const [id, objects] of this.plots) {
       objects.unregisterClock?.();
