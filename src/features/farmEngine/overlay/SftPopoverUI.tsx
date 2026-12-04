@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useNow } from "lib/utils/hooks/useNow";
 import { SUNNYSIDE } from "assets/sunnyside";
 import { Label } from "components/ui/Label";
@@ -52,6 +52,44 @@ export const SftPopoverUI: React.FC<{ bridge: GameBridge }> = ({ bridge }) => {
 
   const rect = useWorldAnchor(request?.anchorId ?? "sft-popover");
   const now = useNow({ live: !!request?.expiresAt || !!request?.readyAt });
+
+  // [SFTDetailPopover.tsx / Bud.tsx] Headless UI's PopoverPanel anchor
+  // "left start" runs floating-ui's shift + flip + size against the viewport:
+  // it sits to the left of the node, top-aligned, flips to the right when
+  // there is no room on the left, slides up/down to stay on screen and caps
+  // its height at the viewport. Runs after every render (content and anchor
+  // both move), writing the position straight onto the element.
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || !rect) return;
+    const parent = (
+      el.offsetParent as HTMLElement | null
+    )?.getBoundingClientRect() ?? { left: 0, top: 0 };
+    const viewportWidth = window.innerWidth;
+    const viewportHeight = window.innerHeight;
+
+    el.style.maxHeight = `${viewportHeight}px`;
+    // Measure at the parent origin so shrink-to-fit width is never squeezed
+    // by the previous position.
+    el.style.left = "0px";
+    const width = el.offsetWidth;
+    const height = Math.min(el.scrollHeight, viewportHeight);
+
+    const anchorLeft = parent.left + rect.left;
+    const anchorRight = anchorLeft + rect.width;
+    const overflowLeft = width - anchorLeft;
+    const overflowRight = anchorRight + width - viewportWidth;
+    const flipRight =
+      overflowLeft > 0 && (overflowRight <= 0 || overflowRight < overflowLeft);
+    const left = flipRight ? anchorRight : anchorLeft - width;
+
+    let top = parent.top + rect.top;
+    top = Math.max(0, Math.min(top, viewportHeight - height));
+
+    el.style.left = `${left - parent.left}px`;
+    el.style.top = `${top - parent.top}px`;
+  });
+
   if (!request || !rect || !rect.visible) return null;
 
   const secondsToExpire = request.expiresAt
@@ -61,13 +99,8 @@ export const SftPopoverUI: React.FC<{ bridge: GameBridge }> = ({ bridge }) => {
   return (
     <div
       ref={ref}
-      className="absolute pointer-events-auto"
-      style={{
-        left: `${rect.left}px`,
-        top: `${rect.top}px`,
-        transform: "translateX(-100%)",
-        zIndex: 40,
-      }}
+      className="absolute pointer-events-auto overflow-auto"
+      style={{ zIndex: 40 }}
     >
       <SFTDetailPopoverInnerPanel>
         {request.budId !== undefined ? (
