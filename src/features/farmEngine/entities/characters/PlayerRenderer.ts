@@ -83,6 +83,14 @@ const BACKYARD_CAPACITY: Record<IslandType, number> = {
  */
 export const NPC_FIGURE = { above: 0, below: 8 } as const;
 
+/**
+ * [HomeBumpkins.tsx] an unplaced bumpkin or farm hand standing in front of
+ * the house. In landscaping a tap on it starts placing it; the landscaping
+ * controller reads this off the zone under the pointer.
+ */
+export type HomeRowSelect = { name: "Bumpkin" } | { name: "FarmHand"; id: string };
+export const HOME_ROW_SELECT_KEY = "landscapingSelect";
+
 type Entry = {
   sprite: NPCSprite;
   helper?: Phaser.GameObjects.Image;
@@ -205,6 +213,8 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
         flipped: boolean;
         helper?: boolean;
         onClick: () => void;
+        /** [HomeBumpkins.tsx] what a landscaping tap starts placing. */
+        landscapingSelect?: HomeRowSelect;
       }
     >();
 
@@ -273,6 +283,7 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
           world: { x: advance(), y: rowTop },
           flipped: false,
           onClick: () => this.bridge.farmModal.open("bumpkinPlayer"),
+          landscapingSelect: { name: "Bumpkin" },
         });
       }
       Object.entries(slice.farmHands.bumpkins ?? {})
@@ -284,6 +295,7 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
             world: { x: advance(), y: rowTop },
             flipped: false,
             onClick: () => this.bridge.farmModal.open("farmHandEquip", { id }),
+            landscapingSelect: { name: "FarmHand", id },
           });
         });
     }
@@ -299,7 +311,7 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
 
     for (const [key, config] of wanted) {
       const world = config.world;
-      const signature = `${JSON.stringify(config.parts)}|${world.x},${world.y}|${config.flipped}|${!!config.helper}`;
+      const signature = `${JSON.stringify(config.parts)}|${world.x},${world.y}|${config.flipped}|${!!config.helper}|${JSON.stringify(config.landscapingSelect)}`;
       const existing = this.entries.get(key);
       if (existing) {
         if (existing.signature === signature) continue;
@@ -330,6 +342,9 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
       makeClickable(this.scene, zone, config.onClick, {
         glow: () => sprite.body(),
       });
+      if (config.landscapingSelect) {
+        zone.setData(HOME_ROW_SELECT_KEY, config.landscapingSelect);
+      }
       const entry: Entry = { sprite, zone, signature };
       // [PlayerNPC.tsx showHelper] pulsating click icon (18px, right -8,
       // top 20 of the NPC box).

@@ -46,6 +46,10 @@ import { DEPTHS } from "../core/depths";
 import { DPR } from "../core/rendering";
 import type { FarmScene } from "../scenes/FarmScene";
 import {
+  HOME_ROW_SELECT_KEY,
+  type HomeRowSelect,
+} from "../entities/characters/PlayerRenderer";
+import {
   BUILDING_BASE_ART,
   displayedArtWidth,
   type BuildingArtContext,
@@ -669,6 +673,7 @@ export class LandscapingController {
     const input = this.scene.input;
 
     const onPointerDown = (pointer: Phaser.Input.Pointer) => {
+      if (this.last.active && this.onHomeRowPointerDown(pointer)) return;
       if (this.last.active && !this.ghost) {
         this.onEditPointerDown(pointer);
         return;
@@ -999,6 +1004,30 @@ export class LandscapingController {
       const boxB = gridRectToWorld(b.coordinates, b.dims);
       return boxB.y + boxB.height - (boxA.y + boxA.height);
     })[0];
+  }
+
+  /**
+   * [HomeBumpkins.tsx handlePlaceBumpkin / handlePlaceFarmHand] a tap on an
+   * unplaced bumpkin or farm hand in front of the house starts placing it,
+   * instead of falling through to the house behind it.
+   */
+  private onHomeRowPointerDown(pointer: Phaser.Input.Pointer): boolean {
+    const select = this.scene.input
+      .hitTestPointer(pointer)
+      .map(
+        (object) =>
+          object.getData?.(HOME_ROW_SELECT_KEY) as HomeRowSelect | undefined,
+      )
+      .find(Boolean);
+    if (!select) return false;
+    this.bridge.landscaping.send({
+      type: "SELECT",
+      placeable: select,
+      action: select.name === "Bumpkin" ? "bumpkin.placed" : "farmHand.placed",
+      requirements: { coins: 0, ingredients: {} },
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    } as any);
+    return true;
   }
 
   /** editing.idle click: removal shovel, drag-start on selection, or MOVE. */
