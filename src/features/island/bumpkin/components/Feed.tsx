@@ -10,7 +10,7 @@ import {
   type ConsumableName,
   isJuice,
 } from "features/game/types/consumables";
-import { getFoodExpBoost } from "features/game/expansion/lib/boosts";
+import { getFoodExpBoost } from "features/game/events/landExpansion/feedBumpkin";
 
 import { SUNNYSIDE } from "assets/sunnyside";
 import { SplitScreenView } from "components/ui/SplitScreenView";

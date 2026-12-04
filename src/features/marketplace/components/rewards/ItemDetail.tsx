@@ -21,7 +21,7 @@ import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import React, { useContext, useLayoutEffect, useState } from "react";
 import { isSeed } from "features/game/types/seeds";
 
-import { getFoodExpBoost } from "features/game/expansion/lib/boosts";
+import { getFoodExpBoost } from "features/game/events/landExpansion/feedBumpkin";
 import {
   type ConsumableName,
   CONSUMABLES,

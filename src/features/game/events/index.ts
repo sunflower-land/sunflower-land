@@ -511,14 +511,11 @@ import {
   type FeedAllAnimalsAction,
 } from "./landExpansion/feedAllAnimals";
 import { loveAnimal, type LoveAnimalAction } from "./landExpansion/loveAnimal";
-import {
-  feedMixed,
-  type FeedMixedAction,
-} from "features/feederMachine/feedMixed";
+import { feedMixed, type FeedMixedAction } from "./landExpansion/feedMixed";
 import {
   bulkMixFeed,
   type BulkMixFeedAction,
-} from "features/feederMachine/bulkMixFeed";
+} from "./landExpansion/bulkMixFeed";
 import {
   upgradeBuilding,
   type UpgradeBuildingAction,

@@ -1,4 +1,7 @@
-import { EXPANSION_ORIGINS, LAND_SIZE } from "./constants";
+import {
+  EXPANSION_ORIGINS,
+  LAND_SIZE,
+} from "features/game/expansion/lib/constants";
 import { getIslandSpawnPositions, reAnchorToIsland } from "./island";
 
 describe("island vs next expansion", () => {

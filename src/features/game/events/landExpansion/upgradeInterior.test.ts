@@ -2,7 +2,7 @@ import Decimal from "decimal.js-light";
 import { TEST_FARM } from "features/game/lib/constants";
 import type { GameState } from "features/game/types/game";
 import { UPGRADE_INTERIOR_ERRORS, upgradeInterior } from "./upgradeInterior";
-import { HOME_EXPANSION_UPGRADE_REQUIREMENTS } from "features/interior/lib/upgradeRequirements";
+import { HOME_EXPANSION_UPGRADE_REQUIREMENTS } from "features/game/lib/upgradeRequirements";
 
 // Interior upgrades are gated by the `interiors` experiment toggle
 // (`settings.interiorsEnabled`), set on the fixtures below.

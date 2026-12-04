@@ -7,7 +7,7 @@ import {
   type GreenHouseCrop,
 } from "../../types/crops";
 import type { GameState } from "../../types/game";
-import { getSellPrice } from "features/game/expansion/lib/boosts";
+import { getSellPrice } from "features/game/lib/pricing";
 import { trackFarmActivity } from "features/game/types/farmActivity";
 import { setPrecision } from "lib/utils/formatNumber";
 import {

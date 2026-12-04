@@ -10,7 +10,7 @@ import { hasRequiredIslandExpansion } from "features/game/lib/hasRequiredIslandE
 import {
   HOME_EXPANSION_UPGRADE_REQUIREMENTS,
   type UpgradeCost,
-} from "features/interior/lib/upgradeRequirements";
+} from "features/game/lib/upgradeRequirements";
 import { getKeys } from "lib/object";
 
 export enum UPGRADE_INTERIOR_ERRORS {

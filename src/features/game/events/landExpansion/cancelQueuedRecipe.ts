@@ -8,12 +8,11 @@ import type {
   GameState,
   PlacedItem,
 } from "features/game/types/game";
-import { getCookingRequirements } from "./cook";
+import { getCookingRequirements, getCookingTime } from "./cook";
 import { getRecipeDoubleNomLevel } from "./collectRecipe";
 import Decimal from "decimal.js-light";
 import { produce } from "immer";
 import { assertCookableName, COOKABLES } from "features/game/types/consumables";
-import { getCookingTime } from "features/game/expansion/lib/boosts";
 import { getObjectEntries } from "lib/object";
 import { getCookingBoostWindows } from "features/game/lib/boostWindows";
 import {

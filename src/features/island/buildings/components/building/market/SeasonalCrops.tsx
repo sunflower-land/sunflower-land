@@ -14,7 +14,7 @@ import {
   getTranslatedItemName,
   ITEM_DETAILS,
 } from "features/game/types/images";
-import { getSellPrice } from "features/game/expansion/lib/boosts";
+import { getSellPrice } from "features/game/lib/pricing";
 import { setPrecision } from "lib/utils/formatNumber";
 import type { GreenHouseFruit, PatchFruit } from "features/game/types/fruits";
 import { SplitScreenView } from "components/ui/SplitScreenView";
