@@ -3,6 +3,7 @@ import { callAtWallTime } from "../core/wallClock";
 import type Phaser from "phaser";
 import confetti from "canvas-confetti";
 import { SUNNYSIDE } from "assets/sunnyside";
+import { PIXEL_SCALE } from "features/game/lib/constants";
 import type { MachineState } from "features/game/lib/gameMachine";
 import type { GameState, IslandType } from "features/game/types/game";
 import {
@@ -60,6 +61,8 @@ export class UpcomingExpansionRenderer extends EntityRenderer<Slice> {
   private pontoonBar: ProgressBarSprite | undefined;
   private pontoonTiming: { createdAt: number; readyAt: number } | undefined;
   private chips: (LabelChip | LabelBadge)[] = [];
+  /** A reveal was sent; cleared by the next sync's rebuild. */
+  private revealing = false;
 
   // Derived from several farm-wide checks; nothing here needs to react
   // within the same frame as the tap that changed it.
@@ -68,14 +71,24 @@ export class UpcomingExpansionRenderer extends EntityRenderer<Slice> {
   selector(state: MachineState): Slice {
     const game = state.context.state;
     const basicLand = game.inventory["Basic Land"]?.toNumber() ?? 3;
-    const { requirements } = expansionRequirements({
-      game,
-      now: Date.now(),
-    });
+    const now = Date.now();
+    const { requirements } = expansionRequirements({ game, now });
 
-    // ExpandIcon's pulsate helper (VIP coin discount folded in at render time
-    // via getExpansionCoinCostWithVip; the pulsate gate ignores it).
-    const canExpand = craftingRequirementsMet(game, requirements);
+    // [UpcomingExpansion.tsx] canExpand (and so the pulsate helper) checks
+    // the VIP-discounted coin cost, as the requirement labels show it.
+    const canExpand = craftingRequirementsMet(
+      game,
+      requirements
+        ? {
+            ...requirements,
+            coins: getExpansionCoinCostWithVip({
+              coins: requirements.coins,
+              game,
+              now,
+            }),
+          }
+        : requirements,
+    );
     // [UpcomingExpansion.tsx] also pulses while the tutorial points here.
     const showHelper =
       (canExpand &&
@@ -132,6 +145,7 @@ export class UpcomingExpansionRenderer extends EntityRenderer<Slice> {
     if (this.isStale(token)) return;
 
     this.clear();
+    this.revealing = false;
 
     const origin = EXPANSION_ORIGINS[slice.basicLand];
     if (!origin) return;
@@ -268,6 +282,18 @@ export class UpcomingExpansionRenderer extends EntityRenderer<Slice> {
 
   /** UpcomingExpansion's onReveal, verbatim behaviour. */
   private onReveal(slice: Slice) {
+    // The DOM unmounts ExpansionBuilding in the same render as the send; the
+    // selector here re-derives on an interval, so take the marker down now —
+    // a second tap would send land.revealed again (and throw).
+    if (this.revealing) return;
+    this.revealing = true;
+    this.tweens.forEach((tween) => tween.remove());
+    this.tweens = [];
+    this.objects.forEach((object) =>
+      (object as Phaser.GameObjects.Image)
+        .disableInteractive()
+        .setVisible(false),
+    );
     this.bridge.dispatch("land.revealed");
     this.bridge.dispatch("SAVE");
 
@@ -334,17 +360,42 @@ export class UpcomingExpansionRenderer extends EntityRenderer<Slice> {
     let rowY = block.y + blockSize / 2 + 6;
     const depth = DEPTHS.WATER_DECOR + 1;
 
-    const addRow = (chips: LabelChip[]) => {
-      const gap = 2;
+    // [ExpandIcon] each requirement is a RequirementLabel (red `danger` when
+    // short, box-less `transparent` when met) followed by a confirm tick
+    // (h-4, ml-0.5) once met, in an `mr-3` wrapping row.
+    type Requirement = { chip: LabelChip; met: boolean };
+    const TICK_HEIGHT = 16 / PIXEL_SCALE;
+    const TICK_GAP = 2 / PIXEL_SCALE;
+    const ROW_GAP = 12 / PIXEL_SCALE;
+    const addRow = (requirements: Requirement[]) => {
+      const tickWidth = (() => {
+        if (!this.scene.textures.exists(SUNNYSIDE.icons.confirm)) return 0;
+        const frame = this.scene.textures.get(SUNNYSIDE.icons.confirm).get();
+        return (frame.width / frame.height) * TICK_HEIGHT;
+      })();
+      const spanOf = ({ chip, met }: Requirement) =>
+        chip.width + (met && tickWidth ? TICK_GAP + tickWidth : 0);
       const total =
-        chips.reduce((sum, chip) => sum + chip.width, 0) +
-        gap * (chips.length - 1);
+        requirements.reduce((sum, item) => sum + spanOf(item), 0) +
+        ROW_GAP * (requirements.length - 1);
       let x = centreX - total / 2;
-      for (const chip of chips) {
-        chip.setPosition(x, rowY);
-        x += chip.width + gap;
+      for (const item of requirements) {
+        item.chip.setPosition(x, rowY);
+        if (item.met && tickWidth) {
+          const tick = this.scene.add
+            .image(
+              x + item.chip.width + TICK_GAP,
+              rowY + 4,
+              SUNNYSIDE.icons.confirm,
+            )
+            .setOrigin(0, 0.5)
+            .setDepth(depth);
+          tick.setDisplaySize(tickWidth, TICK_HEIGHT);
+          this.objects.push(tick);
+        }
+        x += spanOf(item) + ROW_GAP;
       }
-      this.chips.push(...chips);
+      this.chips.push(...requirements.map(({ chip }) => chip));
       rowY += 10;
     };
     // The DOM's real `Label`s (expand / level lock): the box is centred and
@@ -370,36 +421,42 @@ export class UpcomingExpansionRenderer extends EntityRenderer<Slice> {
         game,
         now,
       });
-      const chips: LabelChip[] = [];
+      const chips: Requirement[] = [];
 
       if (requirements.coins) {
-        chips.push(
-          new LabelChip(this.scene, {
+        const met = game.coins >= coinCost;
+        chips.push({
+          met,
+          chip: new LabelChip(this.scene, {
             x: 0,
             y: 0,
             icon: coinsIcon,
             iconWidth: 6,
             text: `${formatNumber(coinCost)}`,
-            type: game.coins >= coinCost ? "default" : "danger",
+            type: met ? "transparent" : "danger",
             depth,
           }),
-        );
+        });
       }
       for (const name of getKeys(requirements.resources ?? {})) {
         if (name === "Gem") continue;
         const required = requirements.resources[name] ?? 0;
         const have = game.inventory[name] ?? new Decimal(0);
-        chips.push(
-          new LabelChip(this.scene, {
+        const met = have.gte(required);
+        chips.push({
+          met,
+          chip: new LabelChip(this.scene, {
             x: 0,
             y: 0,
             icon: ITEM_DETAILS[name].image,
             iconWidth: 6,
             text: `${formatNumber(have)}/${formatNumber(required)}`,
-            type: have.gte(required) ? "default" : "danger",
+            type: met ? "transparent" : "danger",
+            // [ExpandIcon] item labels pass textColor "white".
+            textColor: "#ffffff",
             depth,
           }),
-        );
+        });
       }
       addRow(chips);
 

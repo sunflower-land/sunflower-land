@@ -109,6 +109,8 @@ const FarmPhaserRoot: React.FC<{
  */
 export const FarmPhaser = React.memo(FarmPhaserRoot);
 
+const _isMachinePaused = (state: MachineState) => !!state.context.paused;
+
 const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
   const {
     gameService,
@@ -122,6 +124,7 @@ const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
   const isLandscaping = useSelector(gameService, (state: MachineState) =>
     state.matches("landscaping"),
   );
+  const isMachinePaused = useSelector(gameService, _isMachinePaused);
   const { isVisiting } = useVisiting();
   // The camera owns pinch zoom here; the DOM pinch would only rescale the
   // hidden board underneath on every frame of the gesture.
@@ -241,6 +244,16 @@ const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
     // The world behind the backdrop steps at a lower rate meanwhile.
     if (gameRef.current) setModalCovering(gameRef.current, open);
   };
+
+  // [Land.tsx `!paused && islandElements`] PAUSE/PLAY (the island upgrade,
+  // under its opaque travel cover) takes the world off screen while the
+  // state is swapped underneath: hold the engine until PLAY.
+  useEffect(() => {
+    const game = gameRef.current;
+    if (!game || !isMachinePaused) return;
+    setEnginePaused(game, "machine", true);
+    return () => setEnginePaused(game, "machine", false);
+  }, [isMachinePaused, mounted.scene]);
 
   // A matched child route (marketplace, dashboards) covers the farm entirely.
   // Rendering <Outlet/> bare left the canvas both visible through the

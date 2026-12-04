@@ -493,6 +493,13 @@ const FarmModalsBody: React.FC<{
     if (state.island.type === "spring" && weatherOn) openModal("WEATHER_INTRO");
   };
 
+  // [IslandUpgrader.tsx onClose] no closing mid-travel, from either the
+  // backdrop or the modal's own close button.
+  const closeUpgrader = () => {
+    if (showTravelAnimation) return;
+    close();
+  };
+
   const busy = showTravelAnimation || showUpgraded;
   useEffect(() => {
     onBusyChange(busy);
@@ -778,11 +785,8 @@ const FarmModalsBody: React.FC<{
       </Modal>
 
       {/* [IslandUpgrader.tsx] */}
-      <Modal
-        show={open?.name === "islandUpgrader"}
-        onHide={showTravelAnimation ? undefined : close}
-      >
-        <IslandUpgraderModal onUpgrade={onUpgrade} onClose={close} />
+      <Modal show={open?.name === "islandUpgrader"} onHide={closeUpgrader}>
+        <IslandUpgraderModal onUpgrade={onUpgrade} onClose={closeUpgrader} />
       </Modal>
       {createPortal(
         <Transition
@@ -1296,7 +1300,11 @@ const FarmModalsBody: React.FC<{
 
       {/* [UpcomingExpansion.tsx] requirements */}
       <Modal show={open?.name === "expansionRequirements"} onHide={close}>
-        <CloseButtonPanel bumpkinParts={NPC_WEARABLES.grimbly} onClose={close}>
+        <CloseButtonPanel
+          bumpkinParts={NPC_WEARABLES.grimbly}
+          onClose={close}
+          container={OuterPanel}
+        >
           {requirements && (
             <ExpansionRequirements
               state={state}

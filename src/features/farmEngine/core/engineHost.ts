@@ -61,7 +61,7 @@ type Host = {
  * Why the engine may be paused. Each holder adds and removes only its own
  * reason, so one resuming never un-pauses the game under another.
  */
-export type PauseReason = "hidden" | "route";
+export type PauseReason = "hidden" | "route" | "machine";
 
 let host: Host | undefined;
 let sceneSerial = 0;
