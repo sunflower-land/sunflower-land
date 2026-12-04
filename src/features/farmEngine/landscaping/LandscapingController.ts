@@ -884,7 +884,11 @@ export class LandscapingController {
       if (coordinates) out.push({ name, id, coordinates, dims });
     };
 
-    for (const [name, items] of Object.entries(game.buildings)) {
+    // Buildings only stand on the farm island [Home.tsx renders only the
+    // home's own collectibles, buds, pets and bumpkins].
+    for (const [name, items] of Object.entries(
+      this.location === "farm" ? game.buildings : {},
+    )) {
       (items ?? []).forEach((item) =>
         push(
           name as LandscapingPlaceable,
