@@ -32,6 +32,7 @@ import { Modal } from "components/ui/Modal";
 import { LetterBoxModals } from "features/farming/mail/LetterBox";
 import { SaltSculptureModal } from "features/island/collectibles/components/SaltSculpture";
 import { RevealModals } from "./RevealModals";
+import { useCloseWhenRenewed } from "./useCloseWhenRenewed";
 import { WeatherPlotModal } from "./WeatherPlotModal";
 import { RenewPetShrine } from "features/game/components/RenewPetShrine";
 import { BumpkinPainting } from "features/home/components/BumpkinPainting";
@@ -161,6 +162,36 @@ const TemporaryCollectibleHost: React.FC<{
       })}
       canExtend={!isVisiting}
     />
+  );
+};
+
+/** [WeatherProtection.tsx] renew a spent shield; closes once it's fresh. */
+const RenewWeatherHost: React.FC<{
+  name: WeatherShopItem;
+  id: string;
+  onClose: () => void;
+}> = ({ name, id, onClose }) => {
+  useCloseWhenRenewed({ name, id, kind: "used", onClose });
+  return (
+    <RenewWeatherCollectible
+      show
+      onHide={onClose}
+      name={name}
+      id={id}
+      location="farm"
+    />
+  );
+};
+
+/** [PetShrine.tsx / ObsidianShrine.tsx] closes once renewed or removed. */
+const RenewPetShrineHost: React.FC<{
+  name: PetShrineName | "Obsidian Shrine";
+  id: string;
+  onClose: () => void;
+}> = ({ name, id, onClose }) => {
+  useCloseWhenRenewed({ name, id, kind: "expired", onClose });
+  return (
+    <RenewPetShrine show onHide={onClose} name={name} id={id} location="farm" />
   );
 };
 
@@ -929,23 +960,19 @@ const FarmModalsBody: React.FC<{
 
       {/* [WeatherProtection.tsx] renew a spent weather shield */}
       {open?.name === "renewWeather" && (
-        <RenewWeatherCollectible
-          show
-          onHide={close}
+        <RenewWeatherHost
           name={(open.data as { name: WeatherShopItem }).name}
           id={(open.data as { id: string }).id}
-          location="farm"
+          onClose={close}
         />
       )}
 
       {/* [PetShrine.tsx / ObsidianShrine.tsx] expired-shrine renewal */}
       {open?.name === "renewPetShrine" && (
-        <RenewPetShrine
-          show
-          onHide={close}
+        <RenewPetShrineHost
           name={(open.data as { name: PetShrineName | "Obsidian Shrine" }).name}
           id={(open.data as { id: string }).id}
-          location="farm"
+          onClose={close}
         />
       )}
 
