@@ -204,6 +204,8 @@ export abstract class EntityRenderer<Slice> {
    * as loaded) and every other renderer half-built.
    */
   private async runSync(slice: Slice): Promise<void> {
+    // [FarmScene.farmSwapped] this surface is about to be swapped out.
+    if (this.scene.farmSwapped) return;
     try {
       await this.sync(slice);
     } catch (error) {

@@ -190,7 +190,10 @@ export abstract class ResourceNodeRenderer<
       objects.zone.setPosition(box.x, box.y);
       objects.zone.setSize(box.width, box.height);
       objects.zone.setDepth(DEPTHS.ENTITY_BASE + box.y);
-      objects.zone.setInteractive(); // refresh hit area after resize
+      // Zone.setSize already resizes the hit area. Calling setInteractive()
+      // again would also force input back on, undoing the visit pass-through
+      // [core/clickable.ts VISITING_CHANGED].
+      if (!objects.zone.input) objects.zone.setInteractive();
       this.bridge.anchors.setAnchor(this.anchorId(id), box);
       this.renderNode(id, node, objects, {
         box,

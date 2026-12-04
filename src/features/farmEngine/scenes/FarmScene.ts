@@ -103,6 +103,14 @@ export class FarmScene extends Phaser.Scene {
   visitingActive = false;
 
   /**
+   * The machine now holds a different farm than this scene was built for
+   * (END_VISIT back to the own farm). React swaps this surface out in the
+   * same commit [Game.tsx route fork]; until then renderers keep the farm
+   * they drew instead of rebuilding the other one for a frame.
+   */
+  farmSwapped = false;
+
+  /**
    * Which placement surface this scene renders. Renderers read it to pick
    * their slice (`game.collectibles` vs `game.home.collectibles`, ...) and
    * landscaping sends it as the `location` on its events.
@@ -157,6 +165,14 @@ export class FarmScene extends Phaser.Scene {
 
     this.visitingActive = this.bridge.select(
       (state) => state.context.visitorId !== undefined,
+    );
+    const farmOf = (state: MachineState) =>
+      `${state.context.visitorId ?? ""}:${state.context.farmId}`;
+    const builtFor = this.bridge.select(farmOf);
+    this.subscriptions.push(
+      this.bridge.subscribe(farmOf, (farm) => {
+        this.farmSwapped = farm !== builtFor;
+      }),
     );
     this.subscriptions.push(
       this.bridge.subscribe(
