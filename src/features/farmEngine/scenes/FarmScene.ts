@@ -11,10 +11,34 @@ import type { FarmSurface } from "../core/surface";
 import { LandscapingController } from "../landscaping/LandscapingController";
 import { DebugGrid } from "../dev/DebugGrid";
 import { CAVE_CAMERA_VIEW } from "../entities/cave/caveGeometry";
+import type { FixedCameraView } from "../core/camera";
+import { WORLD_TILE } from "../core/coordinates";
 import { StressBumpkins } from "../dev/StressBumpkins";
 import { installCameraCulling } from "../core/culling";
 import { ACTIVE_HOLD_MS } from "../core/framePacer";
 
+/**
+ * [Home.tsx / BarnInside.tsx / HenHouseInside.tsx / PigpenInside.tsx /
+ * GreenhouseInside.tsx / PetHouseInside.tsx] the 84x56-tile board each room
+ * is centred in — the scrollable extent, whatever the farm's size.
+ */
+const ROOM_BOARD = { width: 84, height: 56 };
+const ROOM_CAMERA_VIEW: FixedCameraView = {
+  bounds: {
+    x: -(ROOM_BOARD.width * WORLD_TILE) / 2,
+    y: -(ROOM_BOARD.height * WORLD_TILE) / 2,
+    width: ROOM_BOARD.width * WORLD_TILE,
+    height: ROOM_BOARD.height * WORLD_TILE,
+  },
+};
+const ROOM_BOARD_SURFACES = new Set<string>([
+  "home",
+  "barn",
+  "henHouse",
+  "pigpen",
+  "greenhouse",
+  "petHouse",
+]);
 /**
  * The farm scene is a thin conductor: it owns the camera, the clock, and the
  * lifecycle of every renderer in the registry — and nothing else. Layers
@@ -183,8 +207,14 @@ export class FarmScene extends Phaser.Scene {
 
     this.farmCamera.attach(
       this.bridge.select(_expansionCount),
-      // [Cave.tsx] the cave has its own board and opens on its ladder.
-      this.location === "cave" ? CAVE_CAMERA_VIEW : undefined,
+      // [Cave.tsx] the cave has its own board and opens on its ladder; the
+      // rooms pan over their fixed 84x56 board [BarnInside.tsx ...], not the
+      // farm's expansion-sized one.
+      this.location === "cave"
+        ? CAVE_CAMERA_VIEW
+        : ROOM_BOARD_SURFACES.has(this.location)
+          ? ROOM_CAMERA_VIEW
+          : undefined,
       this.location === "farm",
     );
     // Panning or zooming dismisses the SFT popover — a tooltip riding along

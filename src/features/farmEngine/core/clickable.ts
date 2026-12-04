@@ -36,13 +36,23 @@ type ClickableOptions = {
    * enableOnVisitClick] — everything else is click-dead on a visit.
    */
   visitClickable?: boolean;
+  /**
+   * Stay clickable in landscaping — for room fixtures the DOM never swapped
+   * for a read-only copy [Home.tsx painting].
+   */
+  landscapingClickable?: boolean;
 };
 
 export function makeClickable(
   scene: Phaser.Scene,
   obj: ClickableObject,
   onClick: () => void,
-  { onHoverChange, visitClickable, glow }: ClickableOptions = {},
+  {
+    onHoverChange,
+    visitClickable,
+    glow,
+    landscapingClickable,
+  }: ClickableOptions = {},
 ) {
   // Containers must have set their own hit area before this.
   if (!obj.input) {
@@ -91,7 +101,7 @@ export function makeClickable(
       visitingActive?: boolean;
       bridge?: { ui: { get(): { showAnimations: boolean } } };
     };
-    if (flags.landscapingActive) return;
+    if (flags.landscapingActive && !landscapingClickable) return;
     if (flags.visitingActive && !visitClickable) return;
     if (flags.bridge && !flags.bridge.ui.get().showAnimations) return;
     const art = glow?.();
@@ -109,7 +119,7 @@ export function makeClickable(
       pressStamp !== undefined && pressStamp === pointer.downTime;
     pressStamp = undefined;
     endPress();
-    if (flags.landscapingActive) return;
+    if (flags.landscapingActive && !landscapingClickable) return;
     if (flags.visitingActive && !visitClickable) return;
     // [onClick] only the primary button (and touch) clicks.
     if (pointer.button !== 0) return;
@@ -135,7 +145,7 @@ export function makeClickable(
     if (hoverSuppressed || pointer.isDown) return;
     const flags = scene as { landscapingActive?: boolean };
     // Landscaping has its own selection treatment; don't double up.
-    if (!flags.landscapingActive) showGlow();
+    if (!flags.landscapingActive || landscapingClickable) showGlow();
     onHoverChange?.(true);
   });
   obj.on("pointerout", () => {

@@ -705,76 +705,80 @@ const FarmModalsBody: React.FC<{
         </CloseButtonPanel>
       </Modal>
 
-      {/* [RestockBoat.tsx] */}
-      <Modal show={open?.name === "restockBoat"} onHide={close}>
-        <CloseButtonPanel
-          bumpkinParts={NPC_WEARABLES["pumpkin' pete"]}
-          onClose={close}
-        >
-          <div className="p-1">
-            <Label type="default" className="mb-2">
-              {t("gems.shipment.arrived")}
-            </Label>
-            <p className="text-sm mb-2">{t("gems.shipment.success")}</p>
-            <p className="text-sm mb-2">{t("gems.shipment.shops")}</p>
-          </div>
-          <div className="mt-1 h-auto overflow-y-auto overflow-x-hidden scrollable pl-1">
-            {restockTools.length > 0 && (
-              <Label
-                icon={ITEM_DETAILS.Axe.image}
-                type="default"
-                className="ml-2 mb-1"
-              >
-                {t("tools")}
-              </Label>
-            )}
-            <div className="flex flex-wrap mb-2">
-              {restockTools.map(([item, amount]) => (
-                <Box
-                  key={item}
-                  count={getShipmentAmount(
-                    state,
-                    item as StockableName,
-                    amount as number,
-                  )}
-                  image={ITEM_DETAILS[item as StockableName].image}
-                />
-              ))}
-            </div>
-            {restockSeeds.length > 0 && (
-              <Label
-                icon={CROP_LIFECYCLE["Basic Biome"].Sunflower.seed}
-                type="default"
-                className="ml-2 mb-1"
-              >
-                {t("seeds")}
-              </Label>
-            )}
-            <div className="flex flex-wrap mb-2">
-              {restockSeeds.map(([item, amount]) => (
-                <Box
-                  key={item}
-                  count={getShipmentAmount(
-                    state,
-                    item as StockableName,
-                    amount as number,
-                  )}
-                  image={ITEM_DETAILS[item as StockableName].image}
-                />
-              ))}
-            </div>
-          </div>
-          <Button
-            onClick={() => {
-              gameService.send("shipment.restocked");
-              if (showAnimations) confetti();
-              close();
-            }}
+      {/* [RestockBoat.tsx] the whole component returns null once nothing is
+          left to restock, so a Replenish unmounts the modal on the spot: no
+          close sound, no exit fade. */}
+      {restockTools.length + restockSeeds.length > 0 && (
+        <Modal show={open?.name === "restockBoat"} onHide={close}>
+          <CloseButtonPanel
+            bumpkinParts={NPC_WEARABLES["pumpkin' pete"]}
+            onClose={close}
           >
-            {t("gems.replenish")}
-          </Button>
-        </CloseButtonPanel>
-      </Modal>
+            <div className="p-1">
+              <Label type="default" className="mb-2">
+                {t("gems.shipment.arrived")}
+              </Label>
+              <p className="text-sm mb-2">{t("gems.shipment.success")}</p>
+              <p className="text-sm mb-2">{t("gems.shipment.shops")}</p>
+            </div>
+            <div className="mt-1 h-auto overflow-y-auto overflow-x-hidden scrollable pl-1">
+              {restockTools.length > 0 && (
+                <Label
+                  icon={ITEM_DETAILS.Axe.image}
+                  type="default"
+                  className="ml-2 mb-1"
+                >
+                  {t("tools")}
+                </Label>
+              )}
+              <div className="flex flex-wrap mb-2">
+                {restockTools.map(([item, amount]) => (
+                  <Box
+                    key={item}
+                    count={getShipmentAmount(
+                      state,
+                      item as StockableName,
+                      amount as number,
+                    )}
+                    image={ITEM_DETAILS[item as StockableName].image}
+                  />
+                ))}
+              </div>
+              {restockSeeds.length > 0 && (
+                <Label
+                  icon={CROP_LIFECYCLE["Basic Biome"].Sunflower.seed}
+                  type="default"
+                  className="ml-2 mb-1"
+                >
+                  {t("seeds")}
+                </Label>
+              )}
+              <div className="flex flex-wrap mb-2">
+                {restockSeeds.map(([item, amount]) => (
+                  <Box
+                    key={item}
+                    count={getShipmentAmount(
+                      state,
+                      item as StockableName,
+                      amount as number,
+                    )}
+                    image={ITEM_DETAILS[item as StockableName].image}
+                  />
+                ))}
+              </div>
+            </div>
+            <Button
+              onClick={() => {
+                gameService.send("shipment.restocked");
+                if (showAnimations) confetti();
+                close();
+              }}
+            >
+              {t("gems.replenish")}
+            </Button>
+          </CloseButtonPanel>
+        </Modal>
+      )}
 
       {/* [LaTomatina.tsx] */}
       <Modal show={open?.name === "laTomatina" && !!laTomatina} onHide={close}>

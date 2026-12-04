@@ -1,12 +1,14 @@
 import { Howl } from "howler";
 import { SOUNDS } from "assets/sound-effects/soundEffects";
 import { isSoundSilenced } from "lib/utils/soundGate";
+import { claimSoundSlot, registerSound } from "lib/utils/hooks/useSound";
 
 /**
  * World sound effects for the engine — the same Howl configs the DOM farm's
- * useSound hook builds, callable from Phaser code. Lazy-loaded on first play,
- * with the hook's small pitch variance so repeated actions don't sound
- * machine-gunned. Skipped while muted or hidden (lib/utils/soundGate).
+ * useSound hook builds, callable from Phaser code. Registered with the hook's
+ * preloader (fetched on the first interaction, like the farm components'
+ * clips), sharing its 15ms debounce and small pitch variance. Skipped while
+ * muted or hidden (lib/utils/soundGate).
  */
 
 const PITCH_VARIANCE = 0.1;
@@ -138,6 +140,16 @@ const HOWLS = {
   }),
 };
 
+/**
+ * [useSound] the DOM farm's components register their clips as they mount.
+ * The Fountain and Wicker Man clips belong to those collectibles alone, so
+ * they keep loading on first play; everything else is a farm staple.
+ */
+const ON_DEMAND = new Set<keyof typeof HOWLS>(["fountain", "burning"]);
+(Object.keys(HOWLS) as (keyof typeof HOWLS)[])
+  .filter((name) => !ON_DEMAND.has(name))
+  .forEach((name) => registerSound(HOWLS[name]));
+
 /** The DOM mushroom pick: one of the three squeaks at random. */
 export function playMushroomSound() {
   const pick = Math.floor(Math.random() * 3) + 1;
@@ -151,6 +163,7 @@ export function isSoundPlaying(name: keyof typeof HOWLS) {
 
 export function playSound(name: keyof typeof HOWLS) {
   if (isSoundSilenced()) return;
+  if (!claimSoundSlot()) return;
 
   const howl = HOWLS[name];
   if (howl.state() === "unloaded") howl.load();

@@ -21,7 +21,6 @@ import type {
   QuickSelectRequest,
 } from "../bridge/GameBridge";
 import { useWorldAnchor } from "../bridge/useWorldAnchor";
-import { playSound } from "../core/sounds";
 
 /**
  * Greenhouse overlay chrome [greenhouse/GreenhousePot.tsx]: the quick-select
@@ -78,7 +77,6 @@ const GreenhouseQuickSelect: React.FC<{
                 id: Number(potId),
                 seed: seed as GreenHouseCropSeedName,
               });
-              playSound("plant");
             }
             bridge.quickSelect.set(null);
           }}

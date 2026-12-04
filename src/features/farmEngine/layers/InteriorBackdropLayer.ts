@@ -270,8 +270,12 @@ export class InteriorBackdropLayer extends EntityRenderer<Slice> {
     // pattern), so the frame draws one object instead of ~400 images.
     if (!darkVoid && this.scene.textures.exists(backdrop)) {
       const span = 60 * WORLD_TILE;
+      // [BarnInside.tsx `backgroundPosition: center`] the pattern is centred
+      // on the board — whose centre is the room's — so a tile, not a seam,
+      // sits on the origin: the stamp grid is half a tile off the origin.
+      const phase = BACKDROP_TILE / 2;
       const surface = this.scene.add
-        .renderTexture(-span, -span, span * 2, span * 2)
+        .renderTexture(-span - phase, -span - phase, span * 2, span * 2)
         .setOrigin(0, 0)
         .setDepth(DEPTHS.OCEAN);
       surface.texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
@@ -314,8 +318,17 @@ export class InteriorBackdropLayer extends EntityRenderer<Slice> {
           .setOrigin(0, 0)
           .setDepth(DEPTHS.LAND_BASE + 1);
         nativeScale(art, 11);
-        makeClickable(this.scene, art, () =>
-          this.bridge.farmModal.open("bumpkinPainting"),
+        // [Home.tsx] a plain <img> with its own onClick: it stays live in
+        // landscaping and on a visit, and glows on hover.
+        makeClickable(
+          this.scene,
+          art,
+          () => this.bridge.farmModal.open("bumpkinPainting"),
+          {
+            glow: () => art,
+            landscapingClickable: true,
+            visitClickable: true,
+          },
         );
         this.objects.push(art);
       }

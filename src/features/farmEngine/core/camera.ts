@@ -97,7 +97,8 @@ type SavedCamera = { scrollX: number; scrollY: number; userZoom: number };
  */
 export type FixedCameraView = {
   bounds: WorldRect;
-  openAt: { x: number; y: number };
+  /** The view's top-left on open; centred on the origin when omitted. */
+  openAt?: { x: number; y: number };
 };
 
 export class FarmCameraController {
@@ -175,8 +176,10 @@ export class FarmCameraController {
     this.setExpansionCount(expansionCount);
     this.applyZoom();
 
-    if (fixedView) {
+    if (fixedView?.openAt) {
       this.openAt(fixedView.openAt);
+    } else if (fixedView) {
+      this.scene.cameras.main.centerOn(0, 0);
     } else if (!persistView || !this.restore()) {
       this.scene.cameras.main.centerOn(0, 0);
     }

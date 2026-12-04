@@ -285,6 +285,27 @@ window.addEventListener("pointerdown", onFirstInteraction, true);
 window.addEventListener("keydown", onFirstInteraction, true);
 window.addEventListener(AUDIO_MUTED_EVENT, loadRegistered);
 
+/**
+ * Register a Howl that lives outside this hook (the Phaser farm's world
+ * sounds) so it preloads with the rest on the first interaction.
+ */
+export const registerSound = (howl: Howl) => {
+  registered.add(howl);
+  loadRegistered();
+};
+
+/**
+ * The 15ms debounce every sound shares: true when a sound may play now (and
+ * claims the slot). The Phaser farm's sounds go through it too, so a click
+ * that fires two clips plays one, as it did on the DOM farm.
+ */
+export const claimSoundSlot = () => {
+  const now = Date.now();
+  if (now - lastSoundPlayedAt < 15) return false;
+  lastSoundPlayedAt = now;
+  return true;
+};
+
 export const useSound = (sound: keyof typeof HOWLERS, play = false) => {
   const howl = HOWLERS[sound];
 
@@ -310,10 +331,7 @@ export const useSound = (sound: keyof typeof HOWLERS, play = false) => {
       if (isSoundSilenced()) return;
 
       // Debounce
-      const now = Date.now();
-      if (now - lastSoundPlayedAt < 15) return;
-
-      lastSoundPlayedAt = now;
+      if (!claimSoundSlot()) return;
       if (howl.state() === "unloaded") howl.load();
       // Randomize pitch for variety
       howl.rate(1 - PITCH_VARIANCE / 2 + Math.random() * PITCH_VARIANCE);
