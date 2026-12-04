@@ -1381,6 +1381,14 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
       return;
     }
 
+    // [Wardrobe.tsx] click acknowledges the "new wardrobe" hint and opens
+    // the wearables panel.
+    if (name === "Wardrobe") {
+      localStorage.setItem("hasOpenedNewWardrobe", "true");
+      this.bridge.farmModal.open("wardrobe");
+      return;
+    }
+
     // [SaltSculpture.tsx] click opens the level/upgrade modal.
     if (name === "Salt Sculpture") {
       this.bridge.farmModal.open("saltSculpture");

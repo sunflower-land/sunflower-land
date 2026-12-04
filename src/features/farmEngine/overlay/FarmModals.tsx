@@ -35,6 +35,7 @@ import { RevealModals } from "./RevealModals";
 import { WeatherPlotModal } from "./WeatherPlotModal";
 import { RenewPetShrine } from "features/game/components/RenewPetShrine";
 import { BumpkinPainting } from "features/home/components/BumpkinPainting";
+import { WardrobeWearables } from "features/home/components/WardrobeWearables";
 import { SleepingAnimalModal } from "features/barn/components/SleepingAnimalModal";
 import { OuterPanel } from "components/ui/Panel";
 import { GreenhouseOilModal } from "features/greenhouse/GreenhouseOilModal";
@@ -768,6 +769,23 @@ const FarmModalsBody: React.FC<{
         {open?.name === "bumpkinPainting" && state.bumpkin && (
           <BumpkinPainting bumpkin={state.bumpkin} onClose={close} />
         )}
+      </Modal>
+
+      {/* [Wardrobe.tsx] the wardrobe collectible's wearables panel */}
+      <Modal show={open?.name === "wardrobe"} onHide={close}>
+        <CloseButtonPanel
+          onClose={close}
+          container={OuterPanel}
+          tabs={[
+            {
+              id: "wardrobe",
+              icon: SUNNYSIDE.decorations.wardrobe,
+              name: t("wardrobe"),
+            },
+          ]}
+        >
+          <WardrobeWearables />
+        </CloseButtonPanel>
       </Modal>
 
       {/* [GreenhouseOil.tsx] the add-oil modal */}

@@ -98,6 +98,7 @@ export type FarmModalName =
   | "villageProject"
   | "renewWeather"
   | "bumpkinPainting"
+  | "wardrobe"
   | "animalDetails"
   | "animalLocked"
   | "mutantAnimal"
