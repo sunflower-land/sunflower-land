@@ -182,7 +182,15 @@ export abstract class EntityRenderer<Slice> {
       const next = this.bridge.ui.get().showTimers;
       if (next === showTimers) return;
       showTimers = next;
-      void this.runSync(this.bridge.select((state) => this.selector(state)));
+      try {
+        void this.runSync(this.bridge.select((state) => this.selector(state)));
+      } catch (error) {
+        // eslint-disable-next-line no-console
+        console.error(
+          `[farmEngine] ${this.constructor.name} selector failed`,
+          error,
+        );
+      }
     });
   }
 
@@ -192,7 +200,17 @@ export abstract class EntityRenderer<Slice> {
     if (now - this.lastDeferredAt < this.selectorIntervalMs) return;
     this.deferredDirty = false;
     this.lastDeferredAt = now;
-    const next = this.bridge.select((state) => this.selector(state));
+    let next: Slice;
+    try {
+      next = this.bridge.select((state) => this.selector(state));
+    } catch (error) {
+      // eslint-disable-next-line no-console
+      console.error(
+        `[farmEngine] ${this.constructor.name} selector failed`,
+        error,
+      );
+      return;
+    }
     if (this.sliceEquals(this.deferredSlice as Slice, next)) return;
     this.deferredSlice = next;
     void this.runSync(next);

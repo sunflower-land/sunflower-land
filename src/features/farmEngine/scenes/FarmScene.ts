@@ -14,6 +14,7 @@ import { CAVE_CAMERA_VIEW } from "../entities/cave/caveGeometry";
 import { StressBumpkins } from "../dev/StressBumpkins";
 import { installCameraCulling } from "../core/culling";
 import { ACTIVE_HOLD_MS } from "../core/framePacer";
+import { devHooksEnabled } from "../core/engineHost";
 
 /**
  * The farm scene is a thin conductor: it owns the camera, the clock, and the
@@ -24,6 +25,11 @@ import { ACTIVE_HOLD_MS } from "../core/framePacer";
 
 const _expansionCount = (state: MachineState) =>
   state.context.state.inventory["Basic Land"]?.toNumber() ?? 3;
+
+function reportFailure(what: string, error: unknown) {
+  // eslint-disable-next-line no-console
+  console.error(`[farmEngine] ${what}`, error);
+}
 
 /**
  * What the camera clears to before this surface's own art has painted.
@@ -90,6 +96,8 @@ export class FarmScene extends Phaser.Scene {
   readonly clock = new FarmClock(500);
 
   private renderers: EntityRenderer<unknown>[] = [];
+  /** Renderers whose per-frame work has thrown (logged once each). */
+  private failedRenderers = new WeakSet<EntityRenderer<unknown>>();
   private subscriptions: Unsubscribe[] = [];
   private debugGrid: DebugGrid | undefined;
   private stressBumpkins: StressBumpkins | undefined;
@@ -144,6 +152,21 @@ export class FarmScene extends Phaser.Scene {
 
   create() {
     this.created = true;
+    // Whatever fails while building, the surface still reveals (with what
+    // did build) and the boot cover lifts — never a cover stuck up forever.
+    try {
+      this.build();
+    } catch (error) {
+      reportFailure(`scene create failed (${this.location})`, error);
+    }
+    // Fallbacks only — the mount calls dispose() before stopping the scene.
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.dispose());
+    this.events.once(Phaser.Scenes.Events.DESTROY, () => this.dispose());
+
+    void this.revealWhenReady();
+  }
+
+  private build() {
     performance.mark(`farm:scene-create:${this.location}`);
     this.cameras.main.setBackgroundColor(
       CLEAR_COLOR[this.location] ?? INTERIOR_CLEAR_COLOR,
@@ -199,27 +222,44 @@ export class FarmScene extends Phaser.Scene {
       }),
     );
 
-    this.renderers = Object.values(this.rendererSet).map((factory) =>
-      factory(this, this.bridge),
+    // One renderer failing to build takes out only itself, like a component
+    // under an error boundary — never scene creation, which would leave the
+    // boot cover up for good.
+    this.renderers = Object.entries(this.rendererSet).flatMap(
+      ([name, factory]) => {
+        try {
+          const renderer = factory(this, this.bridge);
+          renderer.mount();
+          return [renderer];
+        } catch (error) {
+          reportFailure(`renderer ${name} failed to mount`, error);
+          return [];
+        }
+      },
     );
-    this.renderers.forEach((renderer) => renderer.mount());
 
-    this.landscaping = new LandscapingController(this, this.bridge);
-    this.landscaping.mount();
-
-    if (localStorage.getItem("phaserFarm.debug")) {
-      this.debugGrid = new DebugGrid(this);
-    }
-    if (localStorage.getItem("phaserFarm.dev.stress")) {
-      this.stressBumpkins = new StressBumpkins(this);
-      void this.stressBumpkins.create();
+    try {
+      this.landscaping = new LandscapingController(this, this.bridge);
+      this.landscaping.mount();
+    } catch (error) {
+      reportFailure("landscaping failed to mount", error);
     }
 
-    // Fallbacks only — the mount calls dispose() before stopping the scene.
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.dispose());
-    this.events.once(Phaser.Scenes.Events.DESTROY, () => this.dispose());
-
-    void this.revealWhenReady();
+    // Dev-only harness switches; storage can throw (sandboxed iframes,
+    // blocked webview storage), and that must not stop the reveal.
+    if (import.meta.env.DEV || devHooksEnabled()) {
+      try {
+        if (localStorage.getItem("phaserFarm.debug")) {
+          this.debugGrid = new DebugGrid(this);
+        }
+        if (localStorage.getItem("phaserFarm.dev.stress")) {
+          this.stressBumpkins = new StressBumpkins(this);
+          void this.stressBumpkins.create();
+        }
+      } catch {
+        // no dev overlays
+      }
+    }
   }
 
   private async revealWhenReady() {
@@ -388,8 +428,17 @@ export class FarmScene extends Phaser.Scene {
   update(time: number, delta: number) {
     this.clock.tick(delta);
     for (const renderer of this.renderers) {
-      renderer.flushDeferred(time);
-      renderer.update(time, delta);
+      // A throw here would stop the frame for every renderer after it, every
+      // frame: contain it to the one renderer.
+      try {
+        renderer.flushDeferred(time);
+        renderer.update(time, delta);
+      } catch (error) {
+        if (!this.failedRenderers.has(renderer)) {
+          this.failedRenderers.add(renderer);
+          reportFailure(`${renderer.constructor.name} update failed`, error);
+        }
+      }
     }
   }
 
