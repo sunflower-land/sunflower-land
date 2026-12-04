@@ -427,6 +427,17 @@ export class FarmCameraController {
   }
 
   /**
+   * [useScrollIntoView(Section.GenesisBlock, "auto")] snap the land base to
+   * the middle of the view, as after an island upgrade.
+   */
+  centreOnLandBase() {
+    const camera = this.scene.cameras?.main;
+    if (!camera) return; // scene already shut down
+    this.stopGlide();
+    camera.centerOn(0, 0);
+  }
+
+  /**
    * Put a world point at the viewport's top-left, as far as the bounds allow.
    * Zoom scales about the camera midpoint (see projectWorldRect), so the
    * visible left edge is scroll + width / 2 - width / (2 * zoom).

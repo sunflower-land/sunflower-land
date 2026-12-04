@@ -76,6 +76,13 @@ import {
   UPGRADE_PREVIEW,
 } from "features/game/expansion/components/IslandUpgrader";
 import { expansionRequirements } from "features/game/events/landExpansion/expandLand";
+import { loadLayouts } from "features/game/actions/loadLayouts";
+import {
+  applyLayoutEffect,
+  createLayoutEffect,
+  flushPendingActions,
+} from "features/game/actions/layoutEffects";
+import { hasRequiredIslandExpansion } from "features/game/lib/hasRequiredIslandExpansion";
 import { Context } from "features/game/GameProvider";
 import type { MachineState } from "features/game/lib/gameMachine";
 import { PIXEL_SCALE, type StockableName } from "features/game/lib/constants";
@@ -83,6 +90,7 @@ import type {
   Bumpkin,
   ExpansionRequirements as IExpansionRequirements,
   AscensionIslandType,
+  SavedLayout,
 } from "features/game/types/game";
 import { ASCENSION_ISLANDS, getIslandName } from "features/game/types/game";
 import { ITEM_DETAILS } from "features/game/types/images";
@@ -384,23 +392,103 @@ const FarmModalsBody: React.FC<{
   const { requirements, baseTimeSeconds, timeBoostsUsed } =
     expansionRequirements({ game: state, now });
 
-  const onUpgrade = async () => {
+  // [IslandUpgrader.tsx] the layout offered for one-tap re-apply in the
+  // post-upgrade modal (later ascensions only, when the pointer resolves).
+  const [reapplyLayout, setReapplyLayout] = useState<SavedLayout | undefined>();
+  const [reapplying, setReapplying] = useState(false);
+
+  const onUpgrade = async ({ saveLayout }: { saveLayout: boolean }) => {
+    // Captured before the upgrade mutates the island.
+    const islandBefore = gameService.getSnapshot().context.state.island.type;
+    const wasAscensionUpgrade = hasRequiredIslandExpansion(
+      islandBefore,
+      "volcano",
+    );
+    const wasFirstAscension = islandBefore === "volcano";
+
     setShowTravelAnimation(true);
-    await new Promise((resolve) => setTimeout(resolve, 2000));
+    const travelWait = new Promise((resolve) => setTimeout(resolve, 2000));
+
+    // "Save my current layout": snapshot the pre-ascension farm as the
+    // post-ascension re-apply target. Flush first so the server snapshot
+    // includes any unsent local actions.
+    if (saveLayout) {
+      try {
+        await flushPendingActions(gameService);
+        const {
+          farmId,
+          rawToken,
+          state: game,
+        } = gameService.getSnapshot().context;
+        await createLayoutEffect({
+          farmId: farmId as number,
+          token: rawToken as string,
+          state: game,
+          markAscension: true,
+        });
+      } catch {
+        // Non-fatal: the layout can be saved later from Saved Layouts.
+      }
+    }
+
+    await travelWait;
 
     close();
     gameService.send("PAUSE");
     await new Promise((resolve) => setTimeout(resolve, 1000));
 
+    // The scene recentres the camera on the land base when this lands
+    // [useScrollIntoView(Section.GenesisBlock)].
     gameService.send("farm.upgraded");
     gameService.send("SAVE");
     await new Promise((resolve) => setTimeout(resolve, 1000));
+
+    // Later ascensions reset the land: offer the saved ascension layout.
+    if (wasAscensionUpgrade && !wasFirstAscension) {
+      try {
+        const token = gameService.getSnapshot().context.rawToken as string;
+        const data = await loadLayouts({ token });
+        setReapplyLayout(
+          data.layouts.find((layout) => layout.id === data.ascensionLayoutId),
+        );
+      } catch {
+        // Non-fatal: the player can apply it from Saved Layouts.
+      }
+    }
 
     setShowUpgraded(true);
     gameService.send("PLAY");
 
     setShowTravelAnimation(false);
     if (showAnimations) confetti();
+  };
+
+  const onReapplyLayout = async () => {
+    if (!reapplyLayout || reapplying) return;
+    setReapplying(true);
+    try {
+      // Waits for the upgrade's autosave, so the server applies the layout
+      // to the post-ascension farm.
+      await flushPendingActions(gameService);
+      const {
+        farmId,
+        rawToken,
+        state: game,
+      } = gameService.getSnapshot().context;
+      const result = await applyLayoutEffect({
+        farmId: farmId as number,
+        token: rawToken as string,
+        id: reapplyLayout.id,
+        state: game,
+      });
+      gameService.send({ type: "LAYOUT_APPLIED", state: result.gameState });
+    } catch {
+      // Non-fatal: the player can apply it from Saved Layouts.
+    } finally {
+      setReapplying(false);
+      setReapplyLayout(undefined);
+      setShowUpgraded(false);
+    }
   };
 
   const islandType = state.island.type;
@@ -616,7 +704,16 @@ const FarmModalsBody: React.FC<{
             )}
             <p className="text-xs mb-2">{t("islandupgrade.itemsReturned")}</p>
           </div>
-          <Button onClick={() => setShowUpgraded(false)}>
+          {reapplyLayout && (
+            <Button
+              disabled={reapplying}
+              className="mb-1"
+              onClick={onReapplyLayout}
+            >
+              {t("islandupgrade.reapplyLayout", { name: reapplyLayout.name })}
+            </Button>
+          )}
+          <Button disabled={reapplying} onClick={() => setShowUpgraded(false)}>
             {t("continue")}
           </Button>
         </CloseButtonPanel>
