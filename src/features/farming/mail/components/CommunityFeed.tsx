@@ -6,6 +6,7 @@ import { Button } from "components/ui/Button";
 import { Label } from "components/ui/Label";
 import { Loading } from "features/auth/components";
 import { NewsContent } from "./NewsContent";
+import { OfficialPosts } from "./OfficialPosts";
 
 import { Context } from "features/game/GameProvider";
 import { useAuth } from "features/auth/lib/Provider";
@@ -67,9 +68,15 @@ const BumpkinAvatar: React.FC<{ parts: Equipped; size: number }> = ({
 interface Props {
   onAddPost: () => void;
   onRemoved: () => void;
+  /** Closes the mailbox and opens the X linking flow. */
+  onLinkX: () => void;
 }
 
-export const CommunityFeed: React.FC<Props> = ({ onAddPost, onRemoved }) => {
+export const CommunityFeed: React.FC<Props> = ({
+  onAddPost,
+  onRemoved,
+  onLinkX,
+}) => {
   const { gameService } = useContext(Context);
   const { authState } = useAuth();
   const { t } = useAppTranslation();
@@ -251,6 +258,7 @@ export const CommunityFeed: React.FC<Props> = ({ onAddPost, onRemoved }) => {
 
   return (
     <InnerPanel>
+      <OfficialPosts onLinkX={onLinkX} />
       <div className="flex items-center justify-between p-1">
         <Label type="default">{t("community.feed.heading")}</Label>
         {isAdmin && (

@@ -30,6 +30,7 @@ type EffectName =
   | "twitter.unlinked"
   | "twitter.followed"
   | "twitter.posted"
+  | "twitter.boosted"
   | "twitter.showcased"
   | "showcase.removed"
   | "gems.bought"
@@ -154,6 +155,7 @@ export type StateMachineStateName =
   | "unlinkingSocial"
   | "followingTwitter"
   | "postingTwitter"
+  | "boostingTwitter"
   | "showcasingTwitter"
   | "removingShowcase"
   | "buyingGems"
@@ -232,6 +234,7 @@ export const STATE_MACHINE_EFFECTS: Record<
   "twitter.unlinked": "unlinkingSocial",
   "twitter.followed": "followingTwitter",
   "twitter.posted": "postingTwitter",
+  "twitter.boosted": "boostingTwitter",
   "twitter.showcased": "showcasingTwitter",
   "showcase.removed": "removingShowcase",
   "gems.bought": "buyingGems",

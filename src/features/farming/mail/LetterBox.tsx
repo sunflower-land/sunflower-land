@@ -26,6 +26,7 @@ import { AddPostForm } from "./components/AddPostForm";
 import { PostOnXPanel } from "./components/PostOnXPanel";
 import { RoadmapWidget } from "./components/RoadmapWidget";
 import { useAuth } from "features/auth/lib/Provider";
+import { ModalContext } from "features/game/components/modal/ModalProvider";
 import {
   DISCORD_NEWS_STORAGE_EVENT,
   getDiscordNewsLatestAt,
@@ -36,6 +37,7 @@ import {
 export const LetterBox: React.FC = () => {
   const { gameService, showAnimations } = useContext(Context);
   const { authState } = useAuth();
+  const { openModal } = useContext(ModalContext);
   const [tab, setTab] = useState<"news" | "dailyGift" | "community">("news");
   const [isOpen, setIsOpen] = useState(false);
   const [showAddPost, setShowAddPost] = useState(false);
@@ -175,6 +177,10 @@ export const LetterBox: React.FC = () => {
               key={feedKey}
               onAddPost={() => setShowAddPost(true)}
               onRemoved={() => setFeedKey((key) => key + 1)}
+              onLinkX={() => {
+                close();
+                openModal("TWITTER");
+              }}
             />
           )}
         </CloseButtonPanel>

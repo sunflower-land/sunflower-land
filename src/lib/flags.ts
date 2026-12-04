@@ -167,6 +167,8 @@ const FEATURE_FLAGS = {
   BUDDIES: usernameFeatureFlag,
   // Sending a free gift to a mutual follower. Anyone can claim one.
   GIFTS: betaFeatureFlag,
+  // "Boost for Rewards": repost our latest X posts for a food box.
+  X_BOOST: betaFeatureFlag,
   LEDGER: testnetLocalStorageFeatureFlag("ledger"),
   WEATHER: betaFeatureFlag,
 

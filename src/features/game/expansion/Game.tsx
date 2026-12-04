@@ -198,6 +198,10 @@ const SHOW_MODAL: Record<StateValues, boolean> = {
   removingShowcase: false,
   removingShowcaseSuccess: false,
   removingShowcaseFailed: false,
+  // Boosting an X post is handled inline in the mailbox Community tab.
+  boostingTwitter: false,
+  boostingTwitterSuccess: false,
+  boostingTwitterFailed: false,
 
   // Every new state should be added below here
   gems: true,
