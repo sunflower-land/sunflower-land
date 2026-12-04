@@ -515,6 +515,7 @@ export class CropRenderer extends EntityRenderer<Slice> {
 
     for (const [id, objects] of this.plots) {
       this.syncTutorialIcon(
+        id,
         objects,
         game.crops[id],
         id === target && objects.arrowEligible,
@@ -523,6 +524,7 @@ export class CropRenderer extends EntityRenderer<Slice> {
   }
 
   private syncTutorialIcon(
+    id: string,
     objects: PlotObjects,
     plot: GameState["crops"][string] | undefined,
     wanted: boolean,
@@ -553,6 +555,14 @@ export class CropRenderer extends EntityRenderer<Slice> {
       .setOrigin(0, 0)
       .setDepth(depth);
     nativeScale(icon, 18);
+    // [Plot.tsx] the arrow is its own click target (onClick → the plot's
+    // onClick) and overhangs the tile to the right, so a tap on the hand
+    // acts on THIS plot, not on the neighbour underneath it.
+    makeClickable(this.scene, icon, () => this.onPlotClick(id), {
+      onHoverChange: (hovered) =>
+        this.bridge.hover.set(hovered ? { type: "crop", id } : null),
+      glow: () => this.plots.get(id)?.art,
+    });
     if (this.bridge.ui.get().showAnimations) {
       objects.tutorialTween = this.scene.tweens.add({
         targets: icon,
