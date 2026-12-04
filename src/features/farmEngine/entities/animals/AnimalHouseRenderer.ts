@@ -1119,7 +1119,8 @@ export class AnimalHouseRenderer extends EntityRenderer<Slice> {
           icon: ITEM_DETAILS[item as InventoryItemName]?.image,
           iconWidth: 8,
           depth: objects.container.depth + 5,
-          durationMs: 1400,
+          // [Cow.tsx onReadyClick] every drop unmounts together at 1400ms.
+          durationMs: Math.max(200, 1400 - index * 400),
         });
       });
     });

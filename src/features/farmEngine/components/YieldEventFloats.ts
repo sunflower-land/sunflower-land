@@ -33,10 +33,16 @@ type TrackedEvent = { type: string } & Record<string, unknown>;
 
 /** Stacked floats on one claim sit this far apart vertically (src px). */
 const STACK_PX = 12;
-const MAX_ITEMS = 4;
 
 /** A float whose claim happened under a modal, waiting for it to close. */
-type DeferredFloat = Parameters<typeof playYieldFloat>[1];
+type FloatOptions = Parameters<typeof playYieldFloat>[1];
+
+/** A gain held while a modal covers the scene: its anchor and item. */
+type DeferredFloat = {
+  at: { x: number; y: number };
+  name: InventoryItemName;
+  amount: Decimal;
+};
 
 export class YieldEventFloats {
   private prevInventory: Inventory;
@@ -56,21 +62,49 @@ export class YieldEventFloats {
     // Collect button, the composter, the crafting box). Playing the float
     // immediately animated it underneath that modal, where it expired
     // unseen — so the claim looked like it produced no feedback at all.
+    // Several claims made under one modal release together: same-item gains
+    // at one anchor merge into one "+N", and each anchor's floats stack
+    // instead of drawing over each other.
     this.unsubscribeModal = bridge.modalOpen.subscribe((open) => {
       if (open) return;
       const pending = this.deferred;
       this.deferred = [];
-      pending.forEach((options) => playYieldFloat(this.scene, options));
+      const anchors = new Map<
+        string,
+        { at: { x: number; y: number }; gains: Map<InventoryItemName, Decimal> }
+      >();
+      for (const { at, name, amount } of pending) {
+        const key = `${at.x},${at.y}`;
+        const anchor = anchors.get(key) ?? { at, gains: new Map() };
+        anchors.set(key, anchor);
+        anchor.gains.set(
+          name,
+          (anchor.gains.get(name) ?? new Decimal(0)).plus(amount),
+        );
+      }
+      anchors.forEach(({ at, gains }) =>
+        [...gains].forEach(([name, amount], index) =>
+          playYieldFloat(this.scene, this.floatAt(at, name, amount, index)),
+        ),
+      );
     });
   }
 
-  /** Play now, or hold until the modal covering the scene closes. */
-  private play(options: DeferredFloat) {
-    if (this.bridge.modalOpen.get()) {
-      this.deferred.push(options);
-      return;
-    }
-    playYieldFloat(this.scene, options);
+  private floatAt(
+    at: { x: number; y: number },
+    name: InventoryItemName,
+    amount: Decimal,
+    index: number,
+  ): FloatOptions {
+    return {
+      x: at.x + WORLD_TILE * 0.4,
+      y: at.y - 2 - index * STACK_PX,
+      amount: amount.toNumber(),
+      icon: this.iconFor(name),
+      iconWidth: 8,
+      depth: at.y + 100_000 + index,
+      durationMs: 2000,
+    };
   }
 
   private inventory(): Inventory {
@@ -189,20 +223,18 @@ export class YieldEventFloats {
           previous[name] ?? new Decimal(0),
         ),
       }))
-      .filter(({ delta }) => delta.greaterThan(0))
-      .slice(0, MAX_ITEMS);
+      .filter(({ delta }) => delta.greaterThan(0));
 
-    gains.forEach(({ name, delta }, index) => {
-      this.play({
-        x: at.x + WORLD_TILE * 0.4,
-        y: at.y - 2 - index * STACK_PX,
-        amount: delta.toNumber(),
-        icon: this.iconFor(name),
-        iconWidth: 8,
-        depth: at.y + 100_000 + index,
-        durationMs: 2000,
-      });
-    });
+    // Held until the modal covering the scene closes.
+    if (this.bridge.modalOpen.get()) {
+      gains.forEach(({ name, delta }) =>
+        this.deferred.push({ at, name, amount: delta }),
+      );
+      return;
+    }
+    gains.forEach(({ name, delta }, index) =>
+      playYieldFloat(this.scene, this.floatAt(at, name, delta, index)),
+    );
   }
 
   private iconFor(name: InventoryItemName): string | undefined {
