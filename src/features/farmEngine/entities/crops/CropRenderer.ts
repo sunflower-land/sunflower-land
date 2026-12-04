@@ -338,6 +338,7 @@ export class CropRenderer extends EntityRenderer<Slice> {
     if (!crop) {
       this.setArt(objects, world, SOIL_IMAGES[biome].regular, ART_TOP_OFFSET);
       this.clearBar(objects);
+      this.syncCornerIcons(objects, plot, world);
       return;
     }
 
