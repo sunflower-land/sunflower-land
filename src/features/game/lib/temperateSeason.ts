@@ -13,6 +13,20 @@ export const getHasReadTemperateSeasonTutorial = () => {
   return Boolean(localStorage.getItem(SEASON_TUTORIAL_KEY));
 };
 
+const SEASON_TUTORIAL_READ_EVENT = "season-tutorial-read";
+
 export const setHasReadTemperateSeasonTutorial = () => {
   localStorage.setItem(SEASON_TUTORIAL_KEY, Date.now().toString());
+  window.dispatchEvent(new Event(SEASON_TUTORIAL_READ_EVENT));
+};
+
+/** For `useSyncExternalStore`: the calendar's pulsing hand clears as soon as
+ * any intro marks the tutorial read. */
+export const subscribeTemperateSeasonTutorial = (onChange: () => void) => {
+  window.addEventListener(SEASON_TUTORIAL_READ_EVENT, onChange);
+  window.addEventListener("storage", onChange);
+  return () => {
+    window.removeEventListener(SEASON_TUTORIAL_READ_EVENT, onChange);
+    window.removeEventListener("storage", onChange);
+  };
 };

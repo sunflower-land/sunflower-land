@@ -17,6 +17,7 @@ import { DiscordBonus } from "features/game/expansion/components/DiscordBoat";
 import { DailyRewardChest } from "features/game/expansion/components/dailyReward/DailyReward";
 import { ChapterTracks } from "features/world/ui/tracks/ChapterTracks";
 import { MarketplaceTutorialModal } from "./MarketplaceTutorialModal";
+import { WeatherIntroduction } from "features/game/expansion/components/temperateSeason/WeatherIntroduction";
 type GlobalModal =
   | "BUY_GEMS"
   | "DISCORD"
@@ -47,7 +48,8 @@ type GlobalModal =
   | "REFERRAL"
   | "DEPOSIT"
   | "DAILY_REWARD"
-  | "MARKETPLACE_TUTORIAL";
+  | "MARKETPLACE_TUTORIAL"
+  | "WEATHER_INTRO";
 
 export const ModalContext = createContext<{
   openModal: (type: GlobalModal) => void;
@@ -344,6 +346,10 @@ export const ModalProvider: FC<React.PropsWithChildren> = ({ children }) => {
 
       <Modal show={opened === "MARKETPLACE_TUTORIAL"}>
         <MarketplaceTutorialModal onClose={handleClose} />
+      </Modal>
+
+      <Modal show={opened === "WEATHER_INTRO"} onHide={handleClose}>
+        <WeatherIntroduction onClose={handleClose} />
       </Modal>
 
       <DailyRewardChest show={opened === "DAILY_REWARD"} onHide={handleClose} />
