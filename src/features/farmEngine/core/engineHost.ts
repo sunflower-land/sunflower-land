@@ -39,10 +39,18 @@ type Host = {
   stopModalWatch: () => void;
   /** Each running scene's activity-source removal, by scene key. */
   sceneActivity: Map<string, () => void>;
+  /** Why the game is paused; it runs only while this is empty. */
+  pauseReasons: Set<PauseReason>;
   releaseTimer: ReturnType<typeof setTimeout> | undefined;
   /** Scenes this host has run, to tell a warm engine from a cold one. */
   scenesStarted: number;
 };
+
+/**
+ * Why the engine may be paused. Each holder adds and removes only its own
+ * reason, so one resuming never un-pauses the game under another.
+ */
+export type PauseReason = "hidden";
 
 let host: Host | undefined;
 let sceneSerial = 0;
@@ -127,6 +135,21 @@ function createHost(parent: HTMLElement): Host {
     keepCustomCursor(game);
   });
 
+  // Phaser's own hidden handling only shifts its clock: the loop keeps
+  // stepping and drawing wherever rAF survives a hidden document (webviews,
+  // in-app browsers). Pause properly; a pending destroy still runs.
+  const pauseReasons = new Set<PauseReason>();
+  game.events.on(Phaser.Core.Events.HIDDEN, () =>
+    setPaused(game, pauseReasons, "hidden", true),
+  );
+  game.events.on(Phaser.Core.Events.VISIBLE, () =>
+    setPaused(game, pauseReasons, "hidden", false),
+  );
+  // Created in a background tab: no HIDDEN will come until it is shown and
+  // hidden again. Phaser creates scenes inside step, so the farm finishes
+  // booting when the tab is first shown.
+  if (document.hidden) setPaused(game, pauseReasons, "hidden", true);
+
   const onResize = () => {
     const { width, height } = canvasSize();
     game.scale.resize(width, height);
@@ -139,9 +162,24 @@ function createHost(parent: HTMLElement): Host {
     pacer,
     stopModalWatch,
     sceneActivity: new Map(),
+    pauseReasons,
     releaseTimer: undefined,
     scenesStarted: 0,
   };
+}
+
+function setPaused(
+  game: Phaser.Game,
+  reasons: Set<PauseReason>,
+  reason: PauseReason,
+  paused: boolean,
+) {
+  if (paused) reasons.add(reason);
+  else reasons.delete(reason);
+  // Game.pause keeps rAF ticking at ~no cost and the canvas on its last
+  // frame; unlike loop.sleep it still processes a pending destroy.
+  if (reasons.size > 0) game.pause();
+  else game.resume();
 }
 
 /** Cursors the custom-cursor stylesheet draws with its own pointer art. */
