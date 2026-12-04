@@ -88,6 +88,7 @@ export type FarmModalName =
   | "manekiNekoReveal"
   | "festiveTreeReveal"
   | "festiveTreeGifted"
+  | "magicBeanReveal"
   | "weatherPlot"
   | "renewPetShrine"
   | "obsidianShrine"
