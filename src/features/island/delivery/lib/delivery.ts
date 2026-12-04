@@ -3,8 +3,11 @@ import {
   TICKET_REWARDS,
 } from "features/game/events/landExpansion/deliver";
 import type { LevelRequirement } from "features/game/lib/level";
-import type { Delivery } from "features/game/types/game";
+import type { Delivery, GameState, Order } from "features/game/types/game";
 import { translate } from "lib/i18n/translate";
+import Decimal from "decimal.js-light";
+import { getKeys } from "lib/object";
+import { getCountAndType } from "features/island/hud/components/inventory/utils/inventory";
 
 export type DeliveryMessage = { from: DeliveryNpcName; id: string };
 
@@ -311,3 +314,26 @@ export const NPC_DELIVERY_LEVELS: Record<DeliveryNpcName, LevelRequirement> = {
   tywin: { ascension: 0, level: 22 },
   jester: { ascension: 0, level: 26 },
 };
+
+export function hasOrderRequirements({
+  order,
+  state,
+}: {
+  state: GameState;
+  order?: Order;
+}) {
+  if (!order) return false;
+
+  const { balance, coins } = state;
+
+  return getKeys(order.items).every((name) => {
+    if (name === "coins") return coins >= (order.items[name] ?? 0);
+    if (name === "sfl") return balance.gte(order.items[name] ?? 0);
+
+    const amount = order.items[name] || new Decimal(0);
+
+    const { count } = getCountAndType(state, name);
+
+    return count.gte(amount);
+  });
+}

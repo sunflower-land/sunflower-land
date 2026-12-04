@@ -31,7 +31,7 @@ import type {
   IslandType,
   Order,
 } from "features/game/types/game";
-import { hasOrderRequirements } from "features/island/delivery/components/Orders";
+import { hasOrderRequirements } from "features/island/delivery/lib/delivery";
 import { translate } from "lib/i18n/translate";
 import type { Room } from "colyseus.js";
 

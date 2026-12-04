@@ -24,7 +24,7 @@ import {
 import {
   RESOURCE_MOVE_EVENTS,
   RESOURCES_REMOVE_ACTIONS,
-} from "features/island/collectibles/MovableComponent";
+} from "features/island/collectibles/lib/moveActions";
 import type { PlaceableLocation } from "features/game/types/collectibles";
 import type { FlipCollectibleAction } from "features/game/events/landExpansion/flipCollectible";
 import type { FlipFarmHandAction } from "features/game/events/landExpansion/flipFarmHand";
