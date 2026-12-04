@@ -240,6 +240,25 @@ describe("getWeatherHoneyBonus", () => {
         ).amount,
       ).toBe(0);
     });
+
+    it("adds nothing after the go-live for an event that started before it", () => {
+      const GO_LIVE = Date.UTC(2026, 11, 7);
+      const ACROSS: ScheduledWeatherEvent = {
+        name: "beeMigration",
+        startAt: GO_LIVE - 24 * HOUR,
+        endAt: GO_LIVE + 48 * HOUR,
+      };
+
+      expect(
+        bonus(
+          farm({
+            collectibles: LURE({ placedAt: ACROSS.startAt - HOUR }),
+            weather: { forecast: [ACROSS], overlays: [] },
+          }),
+          GO_LIVE + 24 * HOUR,
+        ).amount,
+      ).toBe(0);
+    });
   });
 });
 

@@ -72,7 +72,17 @@ export function getWeatherHoneyBonus({
     (event) =>
       event.name === "beeMigration" && event.startAt <= at && at < event.endAt,
   );
-  if (!event) return { amount: 0, boostsUsed: [] };
+  // As in the boundaries: an event counts only if it started with Weather on.
+  if (
+    !event ||
+    !hasTimeBasedFeatureAccess({
+      featureName: "WEATHER",
+      game,
+      now: event.startAt,
+    })
+  ) {
+    return { amount: 0, boostsUsed: [] };
+  }
 
   const guardian = getSeasonGuardian(event.startAt);
   const blessed =

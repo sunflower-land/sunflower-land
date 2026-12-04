@@ -37,6 +37,7 @@ import {
   makeUpgradableBuildingKey,
 } from "features/game/events/landExpansion/upgradeBuilding";
 import { useNow } from "lib/utils/hooks/useNow";
+import { useTimeBasedFeatureAccess } from "lib/utils/hooks/useTimeBasedFeatureAccess";
 import { WeatherAffectedModal } from "features/island/plots/components/AffectedModal";
 import { hasTimeBasedFeatureAccess } from "lib/flags";
 import { isBuildingDisabled } from "features/game/lib/weatherTornado";
@@ -354,11 +355,13 @@ const BuildingComponent: React.FC<Prop> = ({
   const inProgress = readyAt > now;
 
   // Ticks only while the Tornado disables this building, so it opens again
-  // the moment the Tornado ends.
+  // the moment the Tornado ends. Weather turning on resyncs it once, so the
+  // check moves off the calendar's Tornado at that moment.
   const tornadoEndAt = useSelector(gameService, _tornadoEndAt(name, id));
+  const weatherOn = useTimeBasedFeatureAccess("WEATHER");
   const tornadoNow = useNow({
-    live: tornadoEndAt !== undefined,
-    autoEndAt: tornadoEndAt,
+    live: tornadoEndAt !== undefined || weatherOn,
+    autoEndAt: tornadoEndAt ?? 0,
   });
   const destroyedBy = useSelector(
     gameService,

@@ -38,7 +38,11 @@ export function useTimeBasedFeatureAccess(featureName: TimeBasedFeatureName) {
     );
     if (next === undefined || next - now > MAX_TIMEOUT_MS) return;
 
-    const id = setTimeout(() => setEdgeReached(next), next - now);
+    // Measure from when the timer starts, not from the render's `now`.
+    const id = setTimeout(
+      () => setEdgeReached(next),
+      Math.max(0, next - Date.now()),
+    );
     return () => clearTimeout(id);
   }, [now, start, end]);
 
