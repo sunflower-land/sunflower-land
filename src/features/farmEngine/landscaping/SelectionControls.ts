@@ -50,6 +50,8 @@ export type SelectionControlsState = {
   /** Flip is offered for collectibles and the two bumpkin kinds. */
   hasFlip: boolean;
   isFlipped: boolean;
+  /** [MovableComponent isPixelPerfectAllowedFor] */
+  hasPixelPerfect: boolean;
   canRemove: boolean;
   controls: LandscapingControls | null;
 };
@@ -105,6 +107,7 @@ export class SelectionControls {
     const signature = [
       state.hasFlip,
       state.isFlipped,
+      state.hasPixelPerfect,
       state.canRemove,
       this.confirmRemove,
       controls?.pixelPerfect,
@@ -143,20 +146,23 @@ export class SelectionControls {
   private build(state: SelectionControlsState) {
     this.clear();
     const { controls } = state;
+    // [MovableComponent] the disc row hides in pixel-perfect mode; only the
+    // nudge arrows show.
+    const showDiscs = !controls?.pixelPerfect;
 
-    if (state.hasFlip) {
+    if (showDiscs && state.hasFlip) {
       this.addDisc(state.isFlipped ? flippedIcon : flipIcon, () =>
         this.handlers.onFlip(),
       );
     }
-    if (controls) {
+    if (showDiscs && controls && state.hasPixelPerfect) {
       this.addDisc(
         pixelPerfectIcon,
         () => this.handlers.onTogglePixelPerfect(),
         controls.pixelPerfect,
       );
     }
-    if (state.canRemove) {
+    if (showDiscs && state.canRemove) {
       this.addDisc(
         this.confirmRemove
           ? SUNNYSIDE.icons.confirm
