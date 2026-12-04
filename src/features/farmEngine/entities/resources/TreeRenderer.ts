@@ -42,8 +42,6 @@ import { playDropSheet, playSheet, queueSheet, type SheetSpec } from "./lib";
  * Trees [resources/tree/Tree.tsx + components]. Three shakes to chop (stale
  * touch reads — 3rd click fires), Insta-Chop skips the gate, chest-reward
  * captcha for non-seasoned players, stump + recovery while chopped.
- *
- * DEFERRED: the ready lightning flash on recovery (Transition polish).
  */
 
 type TreeNode = GameState["trees"][string];
@@ -266,7 +264,13 @@ export class TreeRenderer extends ResourceNodeRenderer<TreeNode> {
     // Boost feedback: an external choppedAt change flashes lightning once
     // the tree shows recovered [Tree.tsx isAnimationRunning].
     const prev = this.prevNodes[id];
-    if (prev && prev.wood.choppedAt !== node.wood.choppedAt) {
+    // A chop re-stamps choppedAt too; only a change that leaves the tree
+    // (about to be) recovered can flash, so skip the wake-up otherwise.
+    if (
+      prev &&
+      prev.wood.choppedAt !== node.wood.choppedAt &&
+      this.readyAt(node, this.game()) <= Date.now() + 1900
+    ) {
       this.scheduleBoostFlash(id, () => {
         const fresh = this.game().trees[id];
         return !!fresh && Date.now() > this.readyAt(fresh, this.game());
@@ -468,5 +472,16 @@ export class TreeRenderer extends ResourceNodeRenderer<TreeNode> {
     }
 
     this.resetTouch(id);
+  }
+
+  protected onNodeRemoved(id: string) {
+    this.recoveryTimers.get(id)?.();
+    this.recoveryTimers.delete(id);
+  }
+
+  protected onDestroy() {
+    this.recoveryTimers.forEach((cancel) => cancel());
+    this.recoveryTimers.clear();
+    super.onDestroy();
   }
 }

@@ -50,6 +50,9 @@ export function makeClickable(
   }
 
   let hoverSuppressed = false;
+  // Whether this object raised the hover, so its destruction can lower it
+  // [a DOM popover's state dies with its component].
+  let hovered = false;
   let glowing: GlowTarget | undefined;
   const showGlow = () => {
     const art = glow?.();
@@ -125,6 +128,7 @@ export function makeClickable(
     hideGlow();
     if (onHoverChange) {
       hoverSuppressed = true;
+      hovered = false;
       onHoverChange(false);
     }
     onClick();
@@ -136,10 +140,12 @@ export function makeClickable(
     const flags = scene as { landscapingActive?: boolean };
     // Landscaping has its own selection treatment; don't double up.
     if (!flags.landscapingActive) showGlow();
+    hovered = true;
     onHoverChange?.(true);
   });
   obj.on("pointerout", () => {
     hoverSuppressed = false;
+    hovered = false;
     endPress();
     hideGlow();
     onHoverChange?.(false);
@@ -147,5 +153,9 @@ export function makeClickable(
   obj.once("destroy", () => {
     endPress();
     hideGlow();
+    if (hovered) {
+      hovered = false;
+      onHoverChange?.(false);
+    }
   });
 }

@@ -37,9 +37,7 @@ import { canMine, getMineReadyAt } from "features/game/lib/resourceNodes";
 import { isCollectibleBuilt } from "features/game/lib/collectibleBuilt";
 import { isWearableActive } from "features/game/lib/wearables";
 import { getCrimstoneDropAmount } from "features/game/events/landExpansion/mineCrimstone";
-import {
-  getCrimstoneStage,
-} from "features/game/expansion/components/resources/crimstone/getCrimstoneStage";
+import { getCrimstoneStage } from "features/game/expansion/components/resources/crimstone/getCrimstoneStage";
 import { getCrimstoneResetAt } from "features/game/lib/resourceNodes";
 import { getSunstoneStage } from "features/game/expansion/components/resources/sunstone/getSunstoneStage";
 import type { GameBridge } from "../../bridge/GameBridge";
@@ -67,8 +65,6 @@ import {
  * Gold.tsx, Crimstone.tsx, Sunstone.tsx and their components]. The DOM
  * components are structurally identical; the differences live in the config
  * tables below (art, sheets, tools, events, stages).
- *
- * DEFERRED: the recover lightning flash (Gold/Crimstone Transition polish).
  */
 
 type MineralNode = Rock & { name?: string; minesLeft?: number };
@@ -291,6 +287,11 @@ export class MineralRenderer extends ResourceNodeRenderer<MineralNode> {
     }
 
     this.resetTouch(id);
+  }
+
+  protected onNodeRemoved(id: string) {
+    this.recoveryTimers.get(id)?.();
+    this.recoveryTimers.delete(id);
   }
 
   protected onDestroy() {

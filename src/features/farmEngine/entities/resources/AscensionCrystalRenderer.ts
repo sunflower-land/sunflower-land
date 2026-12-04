@@ -5,6 +5,7 @@ import sunstoneSpark from "assets/resources/sunstone/sunstone_rock_spark.png";
 import { SUNNYSIDE } from "assets/sunnyside";
 import type { GameState } from "features/game/types/game";
 import { ITEM_DETAILS } from "features/game/types/images";
+import { ASCENSION_SHARDS_PER_MINE } from "features/game/events/landExpansion/mineAscensionCrystal";
 import { queueImage } from "../../core/assets";
 import { playSound } from "../../core/sounds";
 import { playYieldFloat } from "../../components/YieldFloat";
@@ -30,8 +31,6 @@ import {
  */
 
 type CrystalNode = GameState["ascensionCrystals"][string];
-
-const SHARDS_PER_MINE = 3;
 
 const SPARK: SheetSpec = {
   url: sunstoneSpark,
@@ -112,7 +111,7 @@ export class AscensionCrystalRenderer extends ResourceNodeRenderer<CrystalNode> 
     playYieldFloat(this.scene, {
       x: box.x - 8,
       y: box.y - 2,
-      amount: SHARDS_PER_MINE,
+      amount: ASCENSION_SHARDS_PER_MINE,
       icon: ITEM_DETAILS["Ascension Shard"].image,
       iconWidth: 10,
       depth: box.y + 100_000,

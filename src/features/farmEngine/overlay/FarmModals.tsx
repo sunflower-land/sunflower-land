@@ -131,6 +131,7 @@ import { SpeakingText } from "features/game/components/SpeakingModal";
 import { BeeSwarm } from "features/game/expansion/components/resources/beehive/BeeSwarm";
 import { calculateSwarmBoost } from "features/game/events/landExpansion/harvestBeehive";
 import { formatNumber } from "lib/utils/formatNumber";
+import { BoulderPanel } from "features/island/boulder/Boulder";
 import { BuildingModals } from "./BuildingModals";
 import { CharacterModals } from "./CharacterModals";
 import { CollectibleModals } from "./CollectibleModals";
@@ -894,19 +895,7 @@ const FarmModalsBody: React.FC<{
 
       {/* [Boulder.tsx] teaser */}
       <Modal show={open?.name === "boulder"} onHide={close}>
-        <Panel>
-          <div className="p-2 flex flex-col items-center">
-            {closeIcon(close)}
-            <p className="text-center mb-2">
-              {t("resources.boulder.rareMineFound")}
-            </p>
-            <img src={SUNNYSIDE.tools.iron_pickaxe} className="w-1/4 mb-2" />
-            <p className="text-center text-xs mb-1">
-              {t("resources.boulder.advancedMining")}
-            </p>
-            <p className="text-center text-xs">{t("coming.soon")}</p>
-          </div>
-        </Panel>
+        <BoulderPanel onClose={close} />
       </Modal>
 
       {/* [FlowerBed.tsx] plant / cross-breed */}

@@ -32,9 +32,6 @@ import { burst, hitFlash, type ChipMaterial } from "../../core/juice";
  * the DOM's document-level listener.
  */
 
-/** How long a touch tap's "why nothing happened" popover stays up. */
-const IDLE_POPOVER_TOUCH_MS = 3000;
-
 export type NodeSlice<N> = {
   nodes: Record<string, N>;
   island: GameState["island"];
@@ -148,7 +145,18 @@ export abstract class ResourceNodeRenderer<
       Phaser.Input.Events.POINTER_DOWN,
       this.outsideClickHandler,
     );
+    // [Tree.tsx document capture listener] a click on the HUD, a modal or any
+    // other DOM above or beside the canvas is outside every node too.
+    this.domOutsideClickHandler = (event: Event) => {
+      if (event.target === this.scene.game.canvas) return;
+      for (const [id, objects] of this.nodes) {
+        if (objects.touch > 0) this.resetTouch(id);
+      }
+    };
+    document.addEventListener("click", this.domOutsideClickHandler, true);
   }
+
+  private domOutsideClickHandler: ((event: Event) => void) | undefined;
 
   private movingUnsubscribe?: () => void;
 
@@ -253,8 +261,9 @@ export abstract class ResourceNodeRenderer<
    * the same popover hovering does [RecoveredTree.tsx "Craft axe" /
    * DepletedTree.tsx timer], so the player sees why nothing happened.
    * clickable.ts clears the hover just before onClick, so this is set after
-   * it. With a mouse, leaving the node clears it as usual; a touch tap has no
-   * hover to leave, so it closes itself after a few seconds.
+   * it. With a mouse, leaving the node clears it as usual. A touch tap has no
+   * hover to leave: like the DOM's emulated mouseenter, the popover stays up
+   * until the next tap elsewhere.
    */
   protected showIdleClickPopover(id: string) {
     const kind = this.hoverKind;
@@ -264,16 +273,41 @@ export abstract class ResourceNodeRenderer<
       this.bridge.hover.set(entity);
       return;
     }
+    this.cancelTouchPopover?.();
     // Phaser sends a touch pointer "out" as the tap ends, which would clear
     // the popover straight away, so it opens on the next tick.
-    this.scene.time.delayedCall(0, () => this.bridge.hover.set(entity));
-    this.scene.time.delayedCall(IDLE_POPOVER_TOUCH_MS, () => {
-      const current = this.bridge.hover.get();
-      if (current?.type === "resource" && current.id === id) {
-        if (current.kind === kind) this.bridge.hover.set(null);
-      }
+    const open = this.scene.time.delayedCall(0, () => {
+      this.bridge.hover.set(entity);
+      const close = () => {
+        this.cancelTouchPopover = undefined;
+        const current = this.bridge.hover.get();
+        if (
+          current?.type === "resource" &&
+          current.kind === kind &&
+          current.id === id
+        ) {
+          this.bridge.hover.set(null);
+        }
+      };
+      // The next press anywhere (canvas, HUD, modal) closes it; a re-tap of
+      // this node opens it again on release.
+      document.addEventListener("pointerdown", close, {
+        once: true,
+        capture: true,
+      });
+      this.cancelTouchPopover = () => {
+        document.removeEventListener("pointerdown", close, { capture: true });
+        this.cancelTouchPopover = undefined;
+      };
     });
+    this.cancelTouchPopover = () => {
+      open.remove();
+      this.cancelTouchPopover = undefined;
+    };
   }
+
+  /** Undoes a pending touch popover's open or its close listeners. */
+  private cancelTouchPopover?: () => void;
 
   /** Art lit by the hover glow; subclasses with their own art maps override. */
   protected glowTarget(id: string): GlowTarget | undefined {
@@ -477,6 +511,7 @@ export abstract class ResourceNodeRenderer<
   }
 
   protected onDestroy() {
+    this.cancelTouchPopover?.();
     this.movingUnsubscribe?.();
     if (this.outsideClickHandler) {
       this.scene.input.off(
@@ -484,6 +519,10 @@ export abstract class ResourceNodeRenderer<
         this.outsideClickHandler,
       );
       this.outsideClickHandler = undefined;
+    }
+    if (this.domOutsideClickHandler) {
+      document.removeEventListener("click", this.domOutsideClickHandler, true);
+      this.domOutsideClickHandler = undefined;
     }
     for (const [id, objects] of this.nodes) {
       objects.zone.destroy();
