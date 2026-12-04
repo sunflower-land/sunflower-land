@@ -103,37 +103,38 @@ const GreenhouseQuickSelect: React.FC<{
  * [GreenhousePot.tsx Oil Warning] the danger label with the barrel icon,
  * -top-4 left-[80%] of the pot box.
  */
-const GreenhouseOilWarning: React.FC<{ warning: NonNullable<PotOilWarning> }> =
-  ({ warning }) => {
-    const { t } = useAppTranslation();
-    const rect = useWorldAnchor(warning.anchorId);
-    if (!rect?.visible) return null;
+const GreenhouseOilWarning: React.FC<{
+  warning: NonNullable<PotOilWarning>;
+}> = ({ warning }) => {
+  const { t } = useAppTranslation();
+  const rect = useWorldAnchor(warning.anchorId);
+  if (!rect?.visible) return null;
 
-    const boxCss = 28 * PIXEL_SCALE;
+  const boxCss = 28 * PIXEL_SCALE;
 
-    return (
+  return (
+    <div
+      className="absolute pointer-events-none"
+      style={{
+        left: `${rect.left}px`,
+        top: `${rect.top}px`,
+        width: 0,
+        height: 0,
+        transform: `scale(${rect.width / boxCss})`,
+        transformOrigin: "0 0",
+      }}
+    >
       <div
-        className="absolute pointer-events-none"
-        style={{
-          left: `${rect.left}px`,
-          top: `${rect.top}px`,
-          width: 0,
-          height: 0,
-          transform: `scale(${rect.width / boxCss})`,
-          transformOrigin: "0 0",
-        }}
+        className="flex -top-4 absolute z-40 shadow-md w-auto"
+        style={{ left: `${boxCss * 0.8}px` }}
       >
-        <div
-          className="flex -top-4 absolute z-40 shadow-md w-auto"
-          style={{ left: `${boxCss * 0.8}px` }}
-        >
-          <Label type="danger" icon={barrelIcon} className="whitespace-nowrap">
-            {`${warning.oilRequired} ${t("greenhouse.oilRequired")}`}
-          </Label>
-        </div>
+        <Label type="danger" icon={barrelIcon} className="whitespace-nowrap">
+          {`${warning.oilRequired} ${t("greenhouse.oilRequired")}`}
+        </Label>
       </div>
-    );
-  };
+    </div>
+  );
+};
 
 const _state = (state: MachineState) => state.context.state;
 
