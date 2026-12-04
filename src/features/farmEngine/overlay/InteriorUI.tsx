@@ -51,20 +51,19 @@ export const InteriorUI: React.FC<{
 
   // Anchor to the room ART box, which is what the DOM positions this chrome
   // against [Home.tsx] — not the inset placement grid.
-  const petHouseLevel = useSelector(
-    gameService,
-    (state: MachineState) => state.context.state.petHouse?.level ?? 1,
-  );
+  // The room's own building sets its size [BarnInside.tsx uses the barn's
+  // level, HenHouseInside the hen house's], so the Exit sits under it.
+  const roomLevel = useSelector(gameService, (state: MachineState) => {
+    const game = state.context.state;
+    if (location === "barn") return game.barn.level;
+    if (location === "henHouse") return game.henHouse.level;
+    return game.petHouse?.level ?? 1;
+  });
   const expansion = useSelector(
     gameService,
     (state: MachineState) => state.context.state.interior.expansion,
   );
-  const room = interiorRoomRect(
-    location,
-    island.type,
-    petHouseLevel,
-    expansion,
-  );
+  const room = interiorRoomRect(location, island.type, roomLevel, expansion);
   React.useEffect(() => {
     if (!room) return;
     bridge.anchors.setAnchor(ROOM_ANCHOR, room);
