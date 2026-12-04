@@ -137,6 +137,8 @@ export class LandscapingController {
         pixelPerfect: boolean;
         /** Ghost needs an initial camera-centre seed once per placeable. */
         seeded: boolean;
+        /** Last cell a pointer drag sent, so repeat moves skip the UPDATE. */
+        dragKey?: string;
       }
     | undefined;
 
@@ -161,9 +163,20 @@ export class LandscapingController {
          *  original and reveals the preview. */
         dragActive?: boolean;
         dragStart: { worldX: number; worldY: number };
+        /** Last move a pointer drag applied, so repeat moves skip it. */
+        dragKey?: string;
         target: { x: number; y: number };
         colliding: boolean;
       }
+    | undefined;
+
+  /**
+   * Game state minus the selected placement, for its collision checks.
+   * Built once per (game state, placement) instead of deep-cloning the
+   * whole state on every pointer move.
+   */
+  private collisionState:
+    | { game: GameState; id: string; name: string; state: GameState }
     | undefined;
 
   /** In-world flip / pixel-perfect / remove discs + nudge arrows. */
@@ -685,28 +698,15 @@ export class LandscapingController {
         pointer.worldY <= worldY + (dims.height + 1) * WORLD_TILE;
       if (!inside) return;
       this.ghost.dragging = true;
+      this.ghost.dragKey = undefined;
       this.scene.farmCamera.panSuspended = true;
       this.scene.input.setDefaultCursor("grabbing");
       this.bridge.landscaping.send({ type: "DRAG" });
     };
 
-    const onPointerMove = (pointer: Phaser.Input.Pointer) => {
-      if (this.selection?.dragging && pointer.isDown) {
-        this.onSelectionDrag(pointer);
-        return;
-      }
-      if (!this.ghost?.dragging || !pointer.isDown) return;
-      const dims = placeableDimensions(this.ghost.name);
-      // Centre the footprint under the pointer [react-draggable feel].
-      // Grid y is flipped: the box TOP is world -y*16, so centring needs +h/2.
-      const rawX = pointer.worldX / WORLD_TILE - dims.width / 2;
-      const rawY = -pointer.worldY / WORLD_TILE + dims.height / 2;
-      if (this.ghost.pixelPerfect) {
-        this.sendUpdate(Math.round(rawX * 16) / 16, Math.round(rawY * 16) / 16);
-      } else {
-        this.sendUpdate(Math.round(rawX), Math.round(rawY));
-      }
-    };
+    // Drag moves are driven only by the window `pointermove` listener below:
+    // it sees every move (Phaser misses those over the selection chrome), and
+    // a second driver here would run the whole move twice per event.
 
     const onPointerUp = () => {
       if (this.selection?.dragging) {
@@ -764,7 +764,6 @@ export class LandscapingController {
     };
 
     input.on(Phaser.Input.Events.POINTER_DOWN, onPointerDown);
-    input.on(Phaser.Input.Events.POINTER_MOVE, onPointerMove);
     input.on(Phaser.Input.Events.POINTER_UP, onPointerUp);
     window.addEventListener("keydown", onKeyDown);
 
@@ -800,15 +799,17 @@ export class LandscapingController {
       }
       if (this.ghost?.dragging) {
         const dims = placeableDimensions(this.ghost.name);
+        // Centre the footprint under the pointer [react-draggable feel].
+        // Grid y is flipped: the box TOP is world -y*16, so centring needs +h/2.
         const rawX = world.worldX / WORLD_TILE - dims.width / 2;
         const rawY = -world.worldY / WORLD_TILE + dims.height / 2;
         if (this.ghost.pixelPerfect) {
-          this.sendUpdate(
+          this.dragGhostTo(
             Math.round(rawX * 16) / 16,
             Math.round(rawY * 16) / 16,
           );
         } else {
-          this.sendUpdate(Math.round(rawX), Math.round(rawY));
+          this.dragGhostTo(Math.round(rawX), Math.round(rawY));
         }
       }
     };
@@ -821,7 +822,6 @@ export class LandscapingController {
 
     this.detachInput = () => {
       input.off(Phaser.Input.Events.POINTER_DOWN, onPointerDown);
-      input.off(Phaser.Input.Events.POINTER_MOVE, onPointerMove);
       window.removeEventListener("pointermove", onWindowMove);
       window.removeEventListener("pointerup", onWindowUp);
       input.off(Phaser.Input.Events.POINTER_UP, onPointerUp);
@@ -848,7 +848,8 @@ export class LandscapingController {
   /** [Placeable.tsx detect()] collision check + UPDATE, exactly the DOM's. */
   private sendUpdate(x: number, y: number) {
     const name = this.ghost?.name;
-    if (!name) return;
+    if (!name || !this.ghost) return;
+    this.ghost.dragKey = undefined;
     const dims = placeableDimensions(name);
     const collisionDetected = detectCollision({
       state: this.bridge.select((state) => state.context.state),
@@ -866,6 +867,24 @@ export class LandscapingController {
     // the same frame instead of waiting for the next poll.
     this.last = { ...this.last, coordinates: { x, y }, collisionDetected };
     this.positionGhost(this.last);
+  }
+
+  /**
+   * A pointer drag of the ghost. Most moves stay inside the same cell, so
+   * only send an UPDATE when the cell changes. Any other UPDATE (seed,
+   * keyboard) clears the key, so the next drag move always sends.
+   */
+  private dragGhostTo(x: number, y: number) {
+    if (!this.ghost) return;
+    const key = `${this.ghost.name}|${x}|${y}`;
+    if (
+      this.ghost.dragKey === key &&
+      this.last.coordinates.x === x &&
+      this.last.coordinates.y === y
+    )
+      return;
+    this.sendUpdate(x, y);
+    this.ghost.dragKey = key;
   }
 
   // ----- existing-item select/move/remove [MovableComponent] ---------------
@@ -1022,6 +1041,7 @@ export class LandscapingController {
         pointer.worldY < box.y + box.height;
       if (inside) {
         this.selection.dragging = true;
+        this.selection.dragKey = undefined;
         this.selection.dragStart = {
           worldX: pointer.worldX,
           worldY: pointer.worldY,
@@ -1103,6 +1123,7 @@ export class LandscapingController {
     // the first gesture moves the item instead of only selecting it.
     if (this.selection) {
       this.selection.dragging = true;
+      this.selection.dragKey = undefined;
       this.selection.dragStart = {
         worldX: pointer.worldX,
         worldY: pointer.worldY,
@@ -1300,13 +1321,9 @@ export class LandscapingController {
     const { placement } = this.selection;
     const x = placement.coordinates.x + dxTiles;
     const y = placement.coordinates.y + dyTiles;
-    const game = this.bridge.select((state) => state.context.state);
+    this.selection.dragKey = undefined;
     const colliding = detectCollision({
-      state: removePlaceable({
-        state: game,
-        id: placement.id,
-        name: placement.name,
-      }),
+      state: this.stateWithout(placement),
       position: { x, y, ...placement.dims },
       location: this.location,
       name: placement.name as CollectibleName,
@@ -1340,6 +1357,31 @@ export class LandscapingController {
     this.syncSelectionControls();
   }
 
+  /** [MovableComponent] the game state the selection's collisions run on. */
+  private stateWithout(placement: Placement): GameState {
+    const game = this.bridge.select((state) => state.context.state);
+    const cached = this.collisionState;
+    if (
+      cached &&
+      cached.game === game &&
+      cached.id === placement.id &&
+      cached.name === placement.name
+    )
+      return cached.state;
+    const state = removePlaceable({
+      state: game,
+      id: placement.id,
+      name: placement.name,
+    });
+    this.collisionState = {
+      game,
+      id: placement.id,
+      name: placement.name,
+      state,
+    };
+    return state;
+  }
+
   private onSelectionDrag(pointer: Phaser.Input.Pointer) {
     if (!this.selection) return;
     const dx = Math.round(
@@ -1349,7 +1391,14 @@ export class LandscapingController {
       (pointer.worldY - this.selection.dragStart.worldY) / WORLD_TILE,
     );
     if (dx !== 0 || dy !== 0) this.setDragActive();
+    // Most pointer moves stay inside the same cell: skip re-applying a move
+    // that changes nothing. Any other moveTarget (keyboard, nudge, drop
+    // snap-back) clears the key, so the next drag move always applies.
+    const { pixelDelta, dragActive } = this.selection;
+    const key = `${dx}|${dy}|${pixelDelta.x}|${pixelDelta.y}|${dragActive}`;
+    if (this.selection.dragKey === key) return;
     this.moveTarget(dx, dy);
+    this.selection.dragKey = key;
   }
 
   /** First real movement of a drag: preview takes over from the original. */
@@ -1528,6 +1577,7 @@ export class LandscapingController {
     this.selection.tint.destroy();
     this.selection.art?.destroy();
     this.selection = undefined;
+    this.collisionState = undefined;
     this.selectionControls?.hide();
     this.bridge.landscapingMoving.set(null);
     this.bridge.landscapingControls.set(null);
