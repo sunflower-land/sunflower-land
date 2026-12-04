@@ -83,7 +83,7 @@ export const WeatherShop: React.FC<Props> = ({ onClose }) => {
     >
       {tab === "sale" && isLocked && (
         <InnerPanel className="flex flex-col items-center p-2">
-          <Label type="danger" icon={SUNNYSIDE.icons.lock} className="mb-2">
+          <Label type="formula" icon={SUNNYSIDE.icons.lock} className="mb-2">
             {t("islandupgrade.requiredIsland", {
               islandType: getIslandName("desert"),
             })}
