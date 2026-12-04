@@ -7,6 +7,7 @@ import {
   getCollectibleExpiry,
   getCollectiblesAcrossLocations,
   isTemporaryCollectible,
+  type TemporaryCollectibleName,
 } from "features/game/lib/collectibleBuilt";
 import type { CollectibleName } from "features/game/types/craftables";
 import { useNow } from "lib/utils/hooks/useNow";
@@ -51,4 +52,34 @@ export const useCloseWhenRenewed = ({
   useEffect(() => {
     if (settled) onClose();
   }, [settled, onClose]);
+};
+
+/**
+ * [ObsidianShrine.tsx / TimeWarpTotem.tsx ...] an active booster's detail
+ * view lives inside its component, which swaps to the expired branch the
+ * second it runs out (or unmounts if removed). Close the Phaser host then.
+ */
+export const useCloseWhenExpired = ({
+  name,
+  id,
+  onClose,
+}: {
+  name: TemporaryCollectibleName;
+  id: string;
+  onClose: () => void;
+}) => {
+  const { gameService } = useContext(Context);
+  const expiresAt = useSelector(gameService, (state: MachineState) => {
+    const placed = getCollectiblesAcrossLocations(
+      state.context.state,
+      name,
+    ).find((collectible) => collectible.id === id);
+    return placed ? getCollectibleExpiry({ name, collectible: placed }) : 0;
+  });
+  const now = useNow({ live: true, autoEndAt: expiresAt });
+  const expired = expiresAt <= now;
+
+  useEffect(() => {
+    if (expired) onClose();
+  }, [expired, onClose]);
 };

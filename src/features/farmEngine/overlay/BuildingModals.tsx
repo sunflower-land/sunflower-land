@@ -77,6 +77,7 @@ import { useCookingState } from "features/island/buildings/lib/useCookingState";
 import { useProcessingState } from "features/island/buildings/lib/useProcessingState";
 import { useNow } from "lib/utils/hooks/useNow";
 import { useCloseWhenRenewed } from "./useCloseWhenRenewed";
+import type { PlaceableLocation } from "features/game/types/collectibles";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { gameAnalytics } from "lib/gameAnalytics";
 import type { CookingBuilding } from "../entities/buildings/buildingArt";
@@ -182,8 +183,9 @@ const MarketSaleLabels: React.FC = () => {
 const RenewCollectibleHost: React.FC<{
   name: InventoryRenewableCollectibleName;
   id: string;
+  location?: PlaceableLocation;
   onClose: () => void;
-}> = ({ name, id, onClose }) => {
+}> = ({ name, id, location = "farm", onClose }) => {
   useCloseWhenRenewed({ name, id, kind: "expired", onClose });
   return (
     <RenewCollectible
@@ -191,7 +193,7 @@ const RenewCollectibleHost: React.FC<{
       onHide={onClose}
       name={name}
       id={id}
-      location="farm"
+      location={location}
     />
   );
 };
@@ -284,6 +286,7 @@ export const BuildingModals: React.FC<{
         <RenewCollectibleHost
           name={data.name as InventoryRenewableCollectibleName}
           id={data.id as string}
+          location={data.location as PlaceableLocation | undefined}
           onClose={onClose}
         />
       )}

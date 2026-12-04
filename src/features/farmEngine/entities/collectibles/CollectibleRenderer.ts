@@ -1393,6 +1393,11 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
       const cfg = EXPIRING_COLLECTIBLES[name]!;
       const expiresAt = getCollectibleExpiry({ name, collectible: item });
       const hasExpired = expiresAt <= Date.now();
+      // [TimeWarpTotem.tsx etc] every renew/remove event carries the
+      // surface the item stands on.
+      const location = isPlacementSurface(this.scene.location)
+        ? this.scene.location
+        : "farm";
       if (!hasExpired) {
         // [ObsidianShrine.tsx] the active shrine opens the bulk-actions
         // modal; other active boosts open their detail modal
@@ -1401,6 +1406,7 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
           this.bridge.farmModal.open("obsidianShrine", {
             id,
             createdAt: item.createdAt ?? 0,
+            location,
           });
           return;
         }
@@ -1409,24 +1415,22 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
         this.bridge.farmModal.open("temporaryCollectible", {
           name,
           id,
-          location: isPlacementSurface(this.scene.location)
-            ? this.scene.location
-            : "farm",
+          location,
         });
         return;
       }
       if (cfg.renewFlow === "petShrine") {
-        this.bridge.farmModal.open("renewPetShrine", { name, id });
+        this.bridge.farmModal.open("renewPetShrine", { name, id, location });
         return;
       }
       if (this.chestItems(game)[name]?.gt(0)) {
-        this.bridge.farmModal.open("renewCollectible", { name, id });
-      } else {
-        this.bridge.dispatch("collectible.burned", {
+        this.bridge.farmModal.open("renewCollectible", {
           name,
-          location: "farm",
           id,
+          location,
         });
+      } else {
+        this.bridge.dispatch("collectible.burned", { name, location, id });
       }
       return;
     }
@@ -1441,7 +1445,13 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
     // [WeatherProtection.tsx] a spent shield opens its renewal modal.
     if (WEATHER_PROTECTION.includes(name as WeatherShopItem)) {
       if ((item as { used?: boolean }).used) {
-        this.bridge.farmModal.open("renewWeather", { name, id });
+        this.bridge.farmModal.open("renewWeather", {
+          name,
+          id,
+          location: isPlacementSurface(this.scene.location)
+            ? this.scene.location
+            : "farm",
+        });
         return;
       }
       this.openSftPopover(name, id);
