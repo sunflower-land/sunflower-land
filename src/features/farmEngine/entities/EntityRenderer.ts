@@ -168,7 +168,7 @@ export abstract class EntityRenderer<Slice> {
     } else {
       this.unsubscribe = this.bridge.subscribe(
         (state) => this.selector(state),
-        (slice) => void this.runSync(slice),
+        (slice) => this.scheduleSync(slice),
         this.sliceEquals,
       );
     }
@@ -204,6 +204,27 @@ export abstract class EntityRenderer<Slice> {
     if (this.sliceEquals(this.deferredSlice as Slice, next)) return;
     this.deferredSlice = next;
     void this.runSync(next);
+  }
+
+  private pendingSlice: Slice | undefined;
+  private syncScheduled = false;
+
+  /**
+   * State changes landing in one synchronous burst (a harvest-all sending an
+   * event per crop machine pack, a bulk feed) coalesce into one sync with the
+   * latest slice, run as a microtask — before the next frame draws.
+   */
+  private scheduleSync(slice: Slice) {
+    this.pendingSlice = slice;
+    if (this.syncScheduled) return;
+    this.syncScheduled = true;
+    queueMicrotask(() => {
+      this.syncScheduled = false;
+      const next = this.pendingSlice as Slice;
+      this.pendingSlice = undefined;
+      if (this.destroyed) return;
+      void this.runSync(next);
+    });
   }
 
   /**
