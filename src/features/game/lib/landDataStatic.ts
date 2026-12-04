@@ -30,7 +30,6 @@ try {
   // storage unavailable — popups will just show
 }
 
-
 const BASE_OFFLINE_FARM: GameState = {
   ...INITIAL_FARM,
   // Red Pansy already-discovered so clicking the ready flower bed harvests
