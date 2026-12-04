@@ -81,8 +81,17 @@ export abstract class ResourceNodeRenderer<
   /** Click on a node (after the shared plumbing). */
   protected abstract onNodeClick(id: string): void;
 
-  /** Hook for removal effects (e.g. the ascension-crystal mining ghost). */
-  protected onNodeRemoved(_id: string, _node: N | undefined, _box: NodeBox) {
+  /**
+   * A node left the surface: removal effects (the ascension-crystal mining
+   * ghost) and per-node cleanup. `deleted` is false when it was only lifted
+   * into the chest (landscaping), which must not play gameplay effects.
+   */
+  protected onNodeRemoved(
+    _id: string,
+    _node: N | undefined,
+    _box: NodeBox | undefined,
+    _deleted: boolean,
+  ) {
     // default: nothing
   }
 
@@ -161,7 +170,7 @@ export abstract class ResourceNodeRenderer<
       const prev = this.prevNodes[id];
       const box = prev ? this.boxFor(prev) : undefined;
       this.destroyNode(id, objects);
-      if (box) this.onNodeRemoved(id, prev, box);
+      this.onNodeRemoved(id, prev, box, !slice.nodes[id]);
     }
 
     const biome = getCurrentBiome(slice.island);

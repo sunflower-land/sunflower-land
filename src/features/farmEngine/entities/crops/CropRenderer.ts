@@ -218,9 +218,12 @@ export class CropRenderer extends EntityRenderer<Slice> {
     await runLoader(this.scene);
     if (this.isStale(token)) return;
 
-    // Remove plots that no longer exist.
+    // Remove plots that no longer exist, or were lifted into the chest
+    // [Land.tsx draws only plots with x/y].
+    const isPlaced = (id: string) =>
+      slice.crops[id]?.x !== undefined && slice.crops[id]?.y !== undefined;
     for (const [id, objects] of this.plots) {
-      if (slice.crops[id]) continue;
+      if (isPlaced(id)) continue;
       objects.unregisterClock?.();
       objects.art.destroy();
       objects.zone.destroy();
@@ -239,7 +242,7 @@ export class CropRenderer extends EntityRenderer<Slice> {
     const getPlotWindows = () =>
       (plotWindows ??= getCropPlotBoostWindows(this.gameState()));
     for (const id of Object.keys(slice.crops)) {
-      this.syncPlot(id, slice, biome, getPlotWindows);
+      if (isPlaced(id)) this.syncPlot(id, slice, biome, getPlotWindows);
     }
 
     this.tutorialDirty = false;
@@ -417,12 +420,7 @@ export class CropRenderer extends EntityRenderer<Slice> {
       objects.bar = undefined;
     }
 
-    this.syncCornerIcons(
-      objects,
-      plot,
-      world,
-      readyAt > Date.now() && metrics.harvestSeconds > 0,
-    );
+    this.syncCornerIcons(objects, plot, world);
   }
 
   /**
@@ -513,10 +511,10 @@ export class CropRenderer extends EntityRenderer<Slice> {
     objects: PlotObjects,
     plot: GameState["crops"][string],
     world: { x: number; y: number },
-    growing: boolean,
   ) {
+    // [FertilePlot.tsx] drawn whatever the plot holds: weather, bees and
+    // fertiliser show on an empty or ready plot too.
     this.clearCornerIcons(objects);
-    if (!growing || !plot.crop) return;
 
     const game = this.gameState();
     const calendarEvent = getActiveCalendarEvent({ calendar: game.calendar });

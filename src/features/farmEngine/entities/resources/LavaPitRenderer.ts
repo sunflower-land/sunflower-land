@@ -31,6 +31,11 @@ export class LavaPitRenderer extends ResourceNodeRenderer<LavaPitNode> {
   protected readonly hoverKind = null;
 
   private bars = new Map<string, ProgressBarSprite>();
+  /**
+   * When each running pit turns ready. Kept apart from the bars, which only
+   * exist with Show Timers on [LavaPit.tsx useCountdown runs regardless].
+   */
+  private deadlines = new Map<string, number>();
 
   protected selectNodes(game: GameState) {
     return game.lavaPits;
@@ -80,6 +85,9 @@ export class LavaPitRenderer extends ResourceNodeRenderer<LavaPitNode> {
       objects.extras.set("alert", icon);
     }
 
+    if (running) this.deadlines.set(id, node!.readyAt!);
+    else this.deadlines.delete(id);
+
     const bar = this.bars.get(id);
     if (running && this.bridge.ui.get().showTimers) {
       // [LavaPit.tsx] a 36px flex row at left -2, bottom 12 CSS px; the
@@ -113,18 +121,27 @@ export class LavaPitRenderer extends ResourceNodeRenderer<LavaPitNode> {
     const percentage =
       total > 0 ? Math.min(((total - secondsToReady) / total) * 100, 100) : 0;
     bar.set(percentage, secondsToReady);
-    if (secondsToReady <= 0) {
-      void this.sync(this.bridge.select((state) => this.selector(state)));
-    }
   }
 
   update(_time: number, delta: number) {
-    if (this.bars.size === 0) return;
+    if (this.deadlines.size === 0) return;
     if (!this.secondElapsed(delta)) return;
     const game = this.game();
     for (const id of this.bars.keys()) {
       this.updateBar(id, game.lavaPits[id]);
     }
+    // A pit turning ready flips to its idle-with-"!" art.
+    const now = Date.now();
+    if ([...this.deadlines.values()].some((readyAt) => readyAt <= now)) {
+      this.deadlines.clear(); // rebuilt by the sync
+      void this.sync(this.bridge.select((state) => this.selector(state)));
+    }
+  }
+
+  protected onNodeRemoved(id: string) {
+    this.bars.get(id)?.destroy();
+    this.bars.delete(id);
+    this.deadlines.delete(id);
   }
 
   protected onNodeClick(id: string) {
