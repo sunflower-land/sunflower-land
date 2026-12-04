@@ -69,15 +69,12 @@ const BumpkinAvatar: React.FC<{ parts: Equipped; size: number }> = ({
 interface Props {
   onAddPost: () => void;
   onRemoved: () => void;
-  /** Closes the mailbox and opens the X linking flow. */
-  onLinkX: () => void;
   boostClaim: BoostClaim;
 }
 
 export const CommunityFeed: React.FC<Props> = ({
   onAddPost,
   onRemoved,
-  onLinkX,
   boostClaim,
 }) => {
   const { gameService } = useContext(Context);
@@ -261,7 +258,7 @@ export const CommunityFeed: React.FC<Props> = ({
 
   return (
     <InnerPanel>
-      <OfficialPosts onLinkX={onLinkX} boostClaim={boostClaim} />
+      <OfficialPosts boostClaim={boostClaim} />
       <div className="flex items-center justify-between p-1">
         <Label type="default">{t("community.feed.heading")}</Label>
         {isAdmin && (
