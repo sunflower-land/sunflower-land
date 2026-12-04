@@ -97,7 +97,8 @@ export const SftPopoverUI: React.FC<{ bridge: GameBridge }> = ({ bridge }) => {
       overflowLeft > 0 && (overflowRight <= 0 || overflowRight < overflowLeft);
     const left = flipRight ? anchorRight : anchorLeft - width;
 
-    let top = parent.top + rect.top;
+    let top =
+      parent.top + rect.top - (request?.align === "center" ? height / 2 : 0);
     top = Math.max(0, Math.min(top, viewportHeight - height));
 
     el.style.left = `${left - parent.left}px`;

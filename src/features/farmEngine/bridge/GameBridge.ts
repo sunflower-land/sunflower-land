@@ -264,6 +264,12 @@ export type SftPopoverRequest = {
   readyAt?: number;
   /** Maneki Neko adds its next-shake countdown [ManekiNeko.tsx]. */
   variant?: "manekiNeko";
+  /**
+   * Headless UI anchor: "left start" (default) top-aligns with the node;
+   * "left" centres on the button, which in the DOM has no height, so on the
+   * node's top edge.
+   */
+  align?: "start" | "center";
   /** Shown while hovered (closes on pointer-out), not on a click. */
   hover?: boolean;
   /** Weather items add their status label [WeatherItem.tsx]. */

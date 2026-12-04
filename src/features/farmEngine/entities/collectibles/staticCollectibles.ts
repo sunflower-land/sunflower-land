@@ -30,6 +30,7 @@ import art27 from "assets/sfts/sunflower_coin_case.webp";
 import art28 from "assets/sfts/starfish_marvel_tank.webp";
 import art29 from "assets/sfts/t_rex_skull_case.webp";
 import art30 from "assets/fish/twilight_anglerfish_trophy.png";
+import davyJonesShadow from "assets/sfts/heart_of_davy_jones_shadow.webp";
 import type { CollectibleName } from "features/game/types/craftables";
 
 /**
@@ -360,7 +361,8 @@ export const STATIC_COLLECTIBLES: Partial<
     width: 23,
     bottom: 6,
     left: 4,
-    shadow: { width: 21, bottom: 3, left: 5 },
+    // [HeartOfDavyJones.tsx] its own shadow art, not the NPC one.
+    shadow: { width: 21, bottom: 3, left: 5, art: davyJonesShadow },
   },
   "Heartstruck Tree": { width: 31, left: 2 },
   "Hideaway Herman": { width: 17 },

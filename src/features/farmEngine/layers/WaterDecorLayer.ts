@@ -11,6 +11,11 @@ import { getActiveCalendarEvent } from "features/game/types/calendar";
 import { getIslandAnchorX } from "features/game/expansion/lib/island";
 import { queueSpritesheet, runLoader } from "../core/assets";
 import { nativeScale } from "../core/pixelArt";
+import { animatedArtFor } from "../core/animatedArt";
+import {
+  decodeAnimatedArt,
+  runtimeAnimatedArtFor,
+} from "../core/runtimeAnimatedArt";
 import { queueArt, resolveArtObject, type ArtObject } from "../core/animated";
 import { makeClickable } from "../core/clickable";
 import { gridToWorld } from "../core/coordinates";
@@ -237,6 +242,16 @@ export class WaterDecorLayer extends EntityRenderer<Slice> {
     queueSpritesheet(this.scene, finSheet, { frameWidth: 13, frameHeight: 11 });
     await runLoader(this.scene);
     if (this.isStale(token)) return;
+
+    // Animated CDN art too big for a committed strip (the cossies) is
+    // decoded in the browser [core/runtimeAnimatedArt.ts]; redraw once ready.
+    for (const { texture } of specs) {
+      if (animatedArtFor(texture) || runtimeAnimatedArtFor(texture)) continue;
+      if (!/\.(gif|webp)$/.test(texture)) continue;
+      void decodeAnimatedArt(texture).then((art) => {
+        if (art && !this.isStale(token)) void this.sync(slice);
+      });
+    }
 
     this.clear();
 

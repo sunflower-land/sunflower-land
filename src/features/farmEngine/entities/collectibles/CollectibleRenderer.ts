@@ -78,6 +78,8 @@ import goldEgg from "assets/sfts/gold_egg.png";
 import goldenCockerel from "assets/animals/chickens/golden_cockerel.webp";
 import manekiNekoGif from "assets/sfts/maneki_neko.gif";
 import shadow16 from "assets/npcs/shadow16px.png";
+import candlesOff from "assets/decorations/candles.png";
+import candlesOn from "assets/decorations/candles_on.webp";
 import { canMine } from "features/game/lib/resourceNodes";
 import {
   BED_FARMHAND_COUNT,
@@ -552,6 +554,16 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
         spec: { width: 20, left: 6, bottom: 0 },
       };
     }
+    // [Candles.tsx] lit (animated) on 31 October, local time; 11 wide,
+    // centred, bottom 0.
+    if (name === "Candles") {
+      const today = new Date(now);
+      const halloween = today.getDate() === 31 && today.getMonth() === 9;
+      return {
+        texture: halloween ? candlesOn : candlesOff,
+        spec: { width: 11, centered: true },
+      };
+    }
     // Season/level-dependent art [Bush.tsx / SaltSculpture.tsx].
     if (name === "Bush") {
       const biome = getCurrentBiome(slice.island);
@@ -756,6 +768,7 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
       }
       const art = this.artFor(name, item, grid, slice, Date.now());
       if (art) queueArt(this.scene, art.texture);
+      if (art?.spec?.shadow?.art) queueImage(this.scene, art.spec.shadow.art);
     }
     // The "!" and click helpers that beds, projects, Maneki Neko and the
     // Magic Bean draw: plain img icons in the DOM, always available.
@@ -1484,11 +1497,16 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
         (placed) => placed.id === id,
       );
       if (item && objects) this.renderClickSheetNode(objects, name, item, cfg);
-      if (cfg.idle && sprite.active) sprite.play(`${cfg.idle.url}-idle`);
+      // [TomatoBombard.tsx] the idle sheet has autoplay={false}: after the
+      // burst it is back on its still first frame, never looping.
     });
   }
 
-  /** [RockGolem.tsx] standing loop (0-8 @6) or closing one-shot (8-23 @10). */
+  /**
+   * [RockGolem.tsx] standing loop or closing one-shot. SpriteAnimator's
+   * startAt is 1-based and it stops before showing endAt, so `endAt={8}`
+   * plays frames 0-7 and `startAt={8} endAt={23}` plays 7-22.
+   */
   private renderRockGolem(objects: NodeObjects, item: PlacedItem) {
     const { box } = objects;
     if (!this.scene.textures.exists(golemSheet)) return;
@@ -1499,8 +1517,8 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
     );
 
     for (const [key, frames, fps, repeat] of [
-      ["golem-standing", { start: 0, end: 8 }, 6, -1],
-      ["golem-closing", { start: 8, end: 23 }, 10, 0],
+      ["golem-standing", { start: 0, end: 7 }, 6, -1],
+      ["golem-closing", { start: 7, end: 22 }, 10, 0],
     ] as const) {
       if (!this.scene.anims.exists(key)) {
         this.scene.anims.create({
@@ -1829,7 +1847,12 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
         playSound("burning");
       }
       this.playClickSheet(name, id);
-      this.openSftPopover(name, id);
+      // [WickerMan.tsx] its panel anchors "left" (centred), not "left start".
+      this.openSftPopover(
+        name,
+        id,
+        name === "Wicker Man" ? { align: "center" } : {},
+      );
       return;
     }
 
