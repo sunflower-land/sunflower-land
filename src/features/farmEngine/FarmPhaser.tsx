@@ -1,4 +1,5 @@
 import React, {
+  useCallback,
   useContext,
   useEffect,
   useMemo,
@@ -167,6 +168,8 @@ const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
   );
 
   const gameRef = useRef<Phaser.Game | undefined>(undefined);
+  // Stable, so the dev PerfPanel's observers aren't rebuilt every render.
+  const getGame = useCallback(() => gameRef.current, []);
   const sceneRef = useRef<FarmScene | undefined>(undefined);
   // The running scene, and whether the engine was already warm when this
   // surface mounted — the boot cover behaves differently for a hop. A hop
@@ -312,7 +315,7 @@ const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
         <SftPopoverUI bridge={bridge} />
         {import.meta.env.DEV && <DevPanel />}
         {import.meta.env.DEV && <BarLabPanel />}
-        {import.meta.env.DEV && <PerfPanel getGame={() => gameRef.current} />}
+        {import.meta.env.DEV && <PerfPanel getGame={getGame} />}
       </FarmOverlay>
       <FarmModals
         bridge={bridge}
