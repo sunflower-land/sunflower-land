@@ -462,12 +462,17 @@ export class TreeRenderer extends ResourceNodeRenderer<TreeNode> {
       });
     }
 
-    if (treesChopped === 1) {
-      gameAnalytics.trackMilestone({
-        event: "Tutorial:TreeChopped:Completed",
-      });
-    }
-
     this.resetTouch(id);
+
+    // [Tree.tsx] the milestone fires after the 3s collecting wait when
+    // animations are on (straight away when they're off).
+    if (treesChopped === 1) {
+      const track = () =>
+        gameAnalytics.trackMilestone({
+          event: "Tutorial:TreeChopped:Completed",
+        });
+      if (showAnimations) setTimeout(track, 3000);
+      else track();
+    }
   }
 }
