@@ -49,7 +49,8 @@ import {
   getStoredSaltCharges,
   materializeSaltRegen,
 } from "features/game/types/salt";
-import { caughtCrustacean } from "features/game/types/crustaceans";
+import { CRUSTACEANS } from "features/game/types/crustaceans";
+import { isWearableActive } from "features/game/lib/wearables";
 import { isCollectibleBuilt } from "features/game/lib/collectibleBuilt";
 import { getKeys } from "lib/object";
 import { formatNumber } from "lib/utils/formatNumber";
@@ -175,7 +176,10 @@ const readNode = (
         description: getTranslatedItemName("Crimstone Rock"),
         popoverTop: -20,
         tilesWide: 2,
-        hasTool: !!game.inventory["Gold Pickaxe"]?.gte(1),
+        // [Crimstone.tsx HasTool] Crimstone Spikes Hair mines without one.
+        hasTool:
+          isWearableActive({ name: "Crimstone Spikes Hair", game }) ||
+          !!game.inventory["Gold Pickaxe"]?.gte(1),
         noToolText: `${t("craft")} ${getTranslatedItemName("Gold Pickaxe").toLowerCase()}`,
       };
     }
@@ -190,7 +194,10 @@ const readNode = (
         description: getTranslatedItemName("Sunstone Rock"),
         popoverTop: -20,
         tilesWide: 2,
-        hasTool: !!game.inventory["Gold Pickaxe"]?.gte(1),
+        // [Crimstone.tsx HasTool] Crimstone Spikes Hair mines without one.
+        hasTool:
+          isWearableActive({ name: "Crimstone Spikes Hair", game }) ||
+          !!game.inventory["Gold Pickaxe"]?.gte(1),
         noToolText: `${t("craft")} ${getTranslatedItemName("Gold Pickaxe").toLowerCase()}`,
       };
     }
@@ -205,7 +212,10 @@ const readNode = (
         description: "Ascension Crystal",
         popoverTop: -14,
         tilesWide: 2,
-        hasTool: !!game.inventory["Gold Pickaxe"]?.gte(1),
+        // [Crimstone.tsx HasTool] Crimstone Spikes Hair mines without one.
+        hasTool:
+          isWearableActive({ name: "Crimstone Spikes Hair", game }) ||
+          !!game.inventory["Gold Pickaxe"]?.gte(1),
         noToolText: `${t("craft")} ${getTranslatedItemName("Gold Pickaxe").toLowerCase()}`,
       };
     }
@@ -488,10 +498,13 @@ const CompoundPopover: React.FC<{
     const spot = game.crabTraps.trapSpots?.[id];
     const waterTrap = spot?.waterTrap;
     if (!waterTrap || waterTrap.readyAt <= now) return null;
-    const caught = getKeys(
-      waterTrap.caught ?? caughtCrustacean(waterTrap.type, waterTrap.chum),
-    )[0];
-    const known = caught && (game.farmActivity[`${caught} Caught`] ?? 0) > 0;
+    // [WaterTrapSpot.tsx] only a recorded catch, and only a crustacean the
+    // player has caught before, is named.
+    const caught = waterTrap.caught ? getKeys(waterTrap.caught)[0] : undefined;
+    const known =
+      !!caught &&
+      CRUSTACEANS.includes(caught as never) &&
+      (game.farmActivity[`${caught} Caught`] ?? 0) > 0;
     return (
       <AnchoredScaled anchorId={anchorId} tilesWide={1}>
         <div

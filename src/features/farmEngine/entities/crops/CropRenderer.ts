@@ -9,6 +9,7 @@ import locust from "assets/icons/locust.webp";
 import sunshower from "assets/icons/sunshower.webp";
 import bee from "assets/icons/bee.webp";
 import { getActiveCalendarEvent } from "features/game/types/calendar";
+import { getGreatFreezeLock } from "features/game/lib/weatherGreatFreeze";
 import type { MachineState } from "features/game/lib/gameMachine";
 import type { GameState } from "features/game/types/game";
 import { CROPS, type CropName } from "features/game/types/crops";
@@ -73,6 +74,11 @@ import { playYieldFloat } from "../../components/YieldFloat";
 import { burst, hop, type ChipMaterial } from "../../core/juice";
 import { ProgressBarSprite } from "../../components/ProgressBarSprite";
 import { EntityRenderer } from "../EntityRenderer";
+import {
+  sameBoostSources,
+  selectBoostSources,
+  type BoostSources,
+} from "../boostSources";
 import { getPlotRanks, isRankFertile } from "./plotFertility";
 
 /**
@@ -84,9 +90,6 @@ import { getPlotRanks, isRankFertile } from "./plotFertility";
  * hover TimerPopover (CropsUI) and the chest-reward flow (ResourcesUI), fed
  * through per-plot anchors and the bridge's hover/chestReward channels. Every
  * click dispatches the same machine events the DOM plot does.
- *
- * DEFERRED (tracked in the checklist): calendar-weather plot states
- * (tornado/tsunami/great-freeze art).
  */
 
 type Slice = {
@@ -97,6 +100,9 @@ type Slice = {
   // Boost windows and fertility read wider state; collectibles is the ref
   // that changes when boost sources are placed or removed.
   collectibles: GameState["collectibles"];
+  // The other boost-window and weather inputs [Plot.tsx recomputes its
+  // windows and weather from the whole state].
+  boostSources: BoostSources;
   // Inputs of the tutorial arrow [Plot.tsx getTutorialNudge + the target-plot
   // helpers]. Only a basic island can carry a plot nudge, so these stay
   // undefined everywhere else and established farms never re-sync on them.
@@ -122,6 +128,8 @@ type PlotObjects = {
   bar?: ProgressBarSprite;
   timing?: PlotTiming;
   cornerIcons: Phaser.GameObjects.Image[];
+  /** The weather-destroyed event icon, kept while the plot stays affected. */
+  weatherIcon?: Phaser.GameObjects.Image;
   /**
    * Whether the plot renders as a FertilePlot — Plot.tsx returns the
    * non-fertile / weather plots before it ever draws the tutorial arrow.
@@ -145,10 +153,13 @@ type FarmInputs = {
   waterWell: GameState["waterWell"];
   buildings: GameState["buildings"];
   collectibles: GameState["collectibles"];
-  homeCollectibles: GameState["home"]["collectibles"] | undefined;
-  buffs: GameState["buffs"];
-  boostHistory: GameState["boostHistory"];
-  calendar: GameState["calendar"];
+  boostSources: BoostSources;
+  /**
+   * Time-driven weather and fertility: the active calendar event (24h
+   * windows), the Great Freeze lock and the supported plot count (a well
+   * upgrade finishing) [Plot.tsx re-reads them on its 1s clock].
+   */
+  timeKey: string;
   showTimers: boolean;
 };
 
@@ -173,6 +184,8 @@ export class CropRenderer extends EntityRenderer<Slice> {
   // Per-plot, like the DOM's per-component clickedAt — a global buffer would
   // swallow rapid taps across DIFFERENT plots.
   private clickedAt = new Map<string, number>();
+  /** Date.now() at the last once-a-second pass [Plot.tsx useNow live]. */
+  private tickNow = 0;
   /** A crop just became ready — the tutorial arrow may have a new target. */
   private tutorialDirty = false;
   /** The farm-wide inputs of the last sync. */
@@ -193,6 +206,7 @@ export class CropRenderer extends EntityRenderer<Slice> {
       waterWell: game.waterWell,
       buildings: game.buildings,
       collectibles: game.collectibles,
+      boostSources: selectBoostSources(game),
       farmActivity: tutorialIsland ? game.farmActivity : undefined,
       inventory: tutorialIsland ? game.inventory : undefined,
       experience: tutorialIsland ? game.bumpkin.experience : undefined,
@@ -211,6 +225,7 @@ export class CropRenderer extends EntityRenderer<Slice> {
     a.waterWell === b.waterWell &&
     a.buildings === b.buildings &&
     a.collectibles === b.collectibles &&
+    sameBoostSources(a.boostSources, b.boostSources) &&
     a.farmActivity === b.farmActivity &&
     a.inventory === b.inventory &&
     a.experience === b.experience &&
@@ -263,6 +278,7 @@ export class CropRenderer extends EntityRenderer<Slice> {
       objects.tutorialTween?.remove();
       objects.tutorialIcon?.destroy();
       this.clearCornerIcons(objects);
+      this.clearWeatherIcon(objects);
       this.bridge.anchors.removeAnchor(cropAnchorId(id));
       this.plots.delete(id);
       this.clickedAt.delete(id);
@@ -283,10 +299,8 @@ export class CropRenderer extends EntityRenderer<Slice> {
       waterWell: slice.waterWell,
       buildings: slice.buildings,
       collectibles: slice.collectibles,
-      homeCollectibles: game.home?.collectibles,
-      buffs: game.buffs,
-      boostHistory: game.boostHistory,
-      calendar: game.calendar,
+      boostSources: slice.boostSources,
+      timeKey: this.timeKey(game, Date.now()),
       showTimers: this.bridge.ui.get().showTimers,
     };
     // Adding or removing a plot can move other plots in or out of a
@@ -373,6 +387,15 @@ export class CropRenderer extends EntityRenderer<Slice> {
 
     const game = this.gameState();
 
+    // [Plot.tsx] a non-fertile plot is NonFertilePlot before any weather.
+    if (!fertile) {
+      objects.arrowEligible = false;
+      this.setArt(objects, world, SOIL_IMAGES[biome].dry, DRY_TOP_OFFSET);
+      this.clearBar(objects);
+      this.clearWeatherIcon(objects);
+      return;
+    }
+
     // Weather-destroyed plot [TornadoPlot/TsunamiPlot/GreatFreezePlot]: dry
     // soil + the event icon top-right; click opens the affected modal.
     const weather = getAffectedWeather({ id, game, createdAt: Date.now() });
@@ -380,7 +403,7 @@ export class CropRenderer extends EntityRenderer<Slice> {
       weather === "tornado" ||
       weather === "tsunami" ||
       weather === "greatFreeze";
-    objects.arrowEligible = fertile && !weatherAffected;
+    objects.arrowEligible = !weatherAffected;
     if (weatherAffected) {
       this.setArt(objects, world, SOIL_IMAGES[biome].dry, DRY_TOP_OFFSET);
       this.clearBar(objects);
@@ -391,21 +414,20 @@ export class CropRenderer extends EntityRenderer<Slice> {
             ? tsunamiIcon
             : greatFreezeIcon;
       if (this.scene.textures.exists(iconSrc)) {
-        const icon = this.scene.add
-          .image(world.x + WORLD_TILE - 12, world.y - 4, iconSrc)
-          .setOrigin(0, 0)
+        // Kept across syncs; only its texture changes with the event.
+        const icon =
+          objects.weatherIcon ??
+          this.scene.add.image(0, 0, iconSrc).setOrigin(0, 0);
+        objects.weatherIcon = icon;
+        if (icon.texture.key !== iconSrc) icon.setTexture(iconSrc);
+        icon
+          .setPosition(world.x + WORLD_TILE - 12, world.y - 4)
           .setDepth(DEPTHS.ENTITY_BASE + world.y + 1);
         nativeScale(icon, 12);
-        objects.cornerIcons.push(icon);
       }
       return;
     }
-
-    if (!fertile) {
-      this.setArt(objects, world, SOIL_IMAGES[biome].dry, DRY_TOP_OFFSET);
-      this.clearBar(objects);
-      return;
-    }
+    this.clearWeatherIcon(objects);
 
     const crop = plot.crop;
     if (!crop) {
@@ -572,6 +594,11 @@ export class CropRenderer extends EntityRenderer<Slice> {
     this.clearCornerIcons(objects);
   }
 
+  private clearWeatherIcon(objects: PlotObjects) {
+    objects.weatherIcon?.destroy();
+    objects.weatherIcon = undefined;
+  }
+
   private clearCornerIcons(objects: PlotObjects) {
     objects.cornerIcons.forEach((icon) => icon.destroy());
     objects.cornerIcons = [];
@@ -682,9 +709,32 @@ export class CropRenderer extends EntityRenderer<Slice> {
       this.syncTutorialIcons();
     }
     if (!this.secondElapsed(delta)) return;
+    this.tickNow = Date.now();
     for (const objects of this.plots.values()) {
       this.updateBar(objects);
     }
+    // [Plot.tsx useNow live] a weather event's 24h window, a Great Freeze
+    // lock or a well upgrade ending flips plots with no state change.
+    if (
+      this.drawnFarm &&
+      this.timeKey(this.gameState(), Date.now()) !== this.drawnFarm.timeKey
+    ) {
+      void this.sync(this.bridge.select((state) => this.selector(state)));
+    }
+  }
+
+  /** See FarmInputs.timeKey. */
+  private timeKey(game: GameState, now: number) {
+    const event = getActiveCalendarEvent({ calendar: game.calendar }) ?? "";
+    const frozen = getGreatFreezeLock({ game, now })?.plotIds.join() ?? "";
+    const supported = getSupportedPlots({
+      wellLevel: game.waterWell.level,
+      buildings: game.buildings,
+      upgradeReadyAt: game.waterWell.upgradeReadyAt ?? 0,
+      createdAt: now,
+      island: game.island.type,
+    });
+    return `${event}|${frozen}|${supported}`;
   }
 
   private setArt(
@@ -707,17 +757,8 @@ export class CropRenderer extends EntityRenderer<Slice> {
 
     const now = Date.now();
 
-    // [Plot.tsx] weather-destroyed plots open the affected modal.
-    const weather = getAffectedWeather({ id, game, createdAt: now });
-    if (
-      weather === "tornado" ||
-      weather === "tsunami" ||
-      weather === "greatFreeze"
-    ) {
-      this.bridge.farmModal.open("weatherPlot", { event: weather });
-      return;
-    }
-
+    // [Plot.tsx] fertility is checked first (NonFertilePlot), then the
+    // weather-destroyed plots open the affected modal.
     const fertile = isPlotFertile({
       plotIndex: id,
       crops: game.crops,
@@ -732,6 +773,16 @@ export class CropRenderer extends EntityRenderer<Slice> {
       return;
     }
 
+    const weather = getAffectedWeather({ id, game, createdAt: now });
+    if (
+      weather === "tornado" ||
+      weather === "tsunami" ||
+      weather === "greatFreeze"
+    ) {
+      this.bridge.farmModal.open("weatherPlot", { event: weather });
+      return;
+    }
+
     const seed = this.bridge.ui.get().selectedItem as SeedName | undefined;
     const crop = plot.crop;
     const fertiliser = plot.fertiliser;
@@ -740,10 +791,13 @@ export class CropRenderer extends EntityRenderer<Slice> {
       !!crop && isReadyToHarvest(now, crop, CROPS[crop.name], game, fertiliser);
     const wantsToPlant = !crop && !!seed && isCropSeed(seed);
 
-    // Double-click buffer (Plot.tsx): harvest -> plant flows skip it.
+    // Double-click buffer (Plot.tsx): harvest -> plant flows skip it. The
+    // DOM reads its 1s live clock here, so any repeat click within the same
+    // tick is dropped; the renderer's once-a-second clock stands in for it.
+    const tickNow = this.tickNow || now;
     const lastClick = this.clickedAt.get(id) ?? 0;
-    if (lastClick > 0 && now - lastClick < 100 && !wantsToPlant) return;
-    this.clickedAt.set(id, now);
+    if (lastClick > 0 && tickNow - lastClick < 100 && !wantsToPlant) return;
+    this.clickedAt.set(id, tickNow);
 
     // Chest reward on a ready crop.
     if (crop && readyToHarvest) {
@@ -971,6 +1025,7 @@ export class CropRenderer extends EntityRenderer<Slice> {
       objects.tutorialTween?.remove();
       objects.tutorialIcon?.destroy();
       this.clearCornerIcons(objects);
+      this.clearWeatherIcon(objects);
       this.bridge.anchors.removeAnchor(cropAnchorId(id));
     }
     this.plots.clear();

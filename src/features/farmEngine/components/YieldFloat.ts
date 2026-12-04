@@ -65,6 +65,16 @@ export function playYieldFloat(
     iconWidth?: number;
     depth: number;
     durationMs?: number;
+    /**
+     * "center": `x` is the centre of icon + number, like the DOM's
+     * `flex justify-center` strips; default "left" starts them at `x`.
+     */
+    align?: "left" | "center";
+    /**
+     * Print the amount as JS does (`+${amount}`) instead of formatNumber's
+     * 2dp, like the node Depleting components [DepletingTree.tsx].
+     */
+    raw?: boolean;
   },
 ) {
   const {
@@ -78,6 +88,8 @@ export function playYieldFloat(
     iconWidth = 10,
     depth,
     durationMs = 2000,
+    align = "left",
+    raw = false,
   } = options;
 
   // Renderers queue their yield icons up front, but if one slipped through
@@ -107,11 +119,21 @@ export function playYieldFloat(
   const label = yieldText(
     scene,
     cursor,
-    `${sign}${formatNumber(Math.abs(amount))}${suffix}`,
+    `${sign}${raw ? Math.abs(amount) : formatNumber(Math.abs(amount))}${suffix}`,
     color,
   );
   label.setOrigin(0, 0.55);
   children.push(label);
+
+  if (align === "center") {
+    const half = (cursor + label.displayWidth) / 2;
+    children.forEach((child) => {
+      const placed = child as
+        | Phaser.GameObjects.Image
+        | Phaser.GameObjects.Text;
+      placed.setX(placed.x - half);
+    });
+  }
 
   const container = scene.add.container(x, y, children).setDepth(depth);
   container.setAlpha(0);

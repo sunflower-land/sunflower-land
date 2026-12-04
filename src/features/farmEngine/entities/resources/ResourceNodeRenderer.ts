@@ -17,7 +17,18 @@ import { DEPTHS } from "../../core/depths";
 import { ProgressBarSprite } from "../../components/ProgressBarSprite";
 import type { ResourceHoverKind } from "../../bridge/GameBridge";
 import { EntityRenderer } from "../EntityRenderer";
-import { applyArt, type ArtSpec, type NodeBox } from "./lib";
+import {
+  sameBoostSources,
+  selectBoostSources,
+  type BoostSources,
+} from "../boostSources";
+import {
+  applyArt,
+  playSheet,
+  type ArtSpec,
+  type NodeBox,
+  type SheetSpec,
+} from "./lib";
 import { burst, hitFlash, type ChipMaterial } from "../../core/juice";
 
 /**
@@ -37,6 +48,8 @@ export type NodeSlice<N> = {
   island: GameState["island"];
   season: TemperateSeasonName;
   collectibles: GameState["collectibles"];
+  /** The other boost-window inputs [Tree.tsx recomputes from full state]. */
+  boostSources: BoostSources;
 };
 
 export type NodeObjects = {
@@ -116,6 +129,7 @@ export abstract class ResourceNodeRenderer<
       island: game.island,
       season: game.season.season,
       collectibles: game.collectibles,
+      boostSources: selectBoostSources(game),
     };
   }
 
@@ -123,7 +137,8 @@ export abstract class ResourceNodeRenderer<
     a.nodes === b.nodes &&
     a.island === b.island &&
     a.season === b.season &&
-    a.collectibles === b.collectibles;
+    a.collectibles === b.collectibles &&
+    sameBoostSources(a.boostSources, b.boostSources);
 
   mount() {
     super.mount();
@@ -329,47 +344,114 @@ export abstract class ResourceNodeRenderer<
     if (!objects) return false;
     const stale = objects.touch;
     objects.touch += 1;
+    this.restartStrike.add(id);
     return stale >= threshold;
   }
 
   /**
-   * [Tree.tsx / Gold.tsx / Crimstone.tsx] boost feedback: when a node's
-   * recovery timestamp changes externally (a boost re-stamps it), flash the
-   * lightning icon at the top-right ~2s later if the node is recovered.
+   * Ids whose strike sheet restarts on their next render. The DOM replays
+   * the sheet only when touchCount changes [RecoveredStone.tsx goToAndPlay],
+   * so a sync for anything else must leave a playing sheet alone.
    */
-  protected scheduleBoostFlash(id: string, isReady: () => boolean) {
-    if (!this.bridge.ui.get().showAnimations) return;
-    this.scene.time.delayedCall(1900, () => {
-      if (!isReady()) return;
-      const box = this.boxOf(id);
-      if (!box) return;
-      if (!this.scene.textures.exists(lightningIcon)) return;
-      // [Tree.tsx] the lightning png at -top-2 right-0 (8 CSS px up), rising
-      // from translate-y-4 (16 CSS px) as it fades in over 200ms; shown for
-      // 500ms, then a 100ms fade. Native size, per the pixel-art rule.
-      const top = box.y - 8 / PIXEL_SCALE;
-      const icon = this.scene.add
-        .image(box.x + box.width, top + 16 / PIXEL_SCALE, lightningIcon)
-        .setOrigin(1, 0)
-        .setDepth(DEPTHS.ENTITY_BASE + box.y + box.height + 3)
-        .setAlpha(0);
-      nativeScale(icon);
-      this.scene.tweens.add({
-        targets: icon,
-        alpha: 1,
-        y: top,
-        duration: 200,
-        onComplete: () => {
-          this.scene.time.delayedCall(300, () => {
-            this.scene.tweens.add({
-              targets: icon,
-              alpha: 0,
-              duration: 100,
-              onComplete: () => icon.destroy(),
-            });
+  private restartStrike = new Set<string>();
+
+  /** The strike sheet over a struck node; restarts only after a strike. */
+  protected playStrike(
+    id: string,
+    objects: NodeObjects,
+    box: NodeBox,
+    spec: SheetSpec,
+    depth: number,
+  ) {
+    const restart = this.restartStrike.delete(id) || !objects.strike;
+    objects.strike = playSheet(
+      this.scene,
+      objects.strike,
+      box,
+      spec,
+      depth,
+      restart,
+    );
+  }
+
+  /**
+   * Re-render one node in place, from its last synced data (renderers
+   * compare it with prevNodes, so a not-yet-synced change must wait for its
+   * sync).
+   */
+  protected rerender(id: string) {
+    const objects = this.nodes.get(id);
+    const node = this.prevNodes[id];
+    if (!objects || !node) return;
+    const slice = this.bridge.select((state) => this.selector(state));
+    const box = this.boxFor(node);
+    this.renderNode(id, node, objects, {
+      box,
+      depth: DEPTHS.ENTITY_BASE + box.y,
+      biome: getCurrentBiome(slice.island),
+      season: slice.season,
+    });
+  }
+
+  private recentHolds = new Map<string, Phaser.Time.TimerEvent>();
+
+  /**
+   * [Tree.tsx isRecentlyChopped / Gold.tsx + Crimstone.tsx isRecentlyMined]
+   * true for 1.9s after the node's timestamp changed: the depleted view
+   * shows and strikes are ignored.
+   */
+  protected isRecentlyRestamped(id: string) {
+    return this.recentHolds.has(id);
+  }
+
+  /**
+   * [Tree.tsx / Gold.tsx / Crimstone.tsx] a node's recovery timestamp
+   * changed (a chop, or a boost re-stamping it): hold the depleted view for
+   * 1.9s (each change restarts it), then show the recovered node and, if it
+   * is ready, flash the lightning icon. The DOM's Transition is not gated on
+   * the animations setting.
+   */
+  protected holdThenFlash(id: string, isReady: () => boolean) {
+    this.recentHolds.get(id)?.remove();
+    const timer = this.scene.time.delayedCall(1900, () => {
+      this.recentHolds.delete(id);
+      if (!this.nodes.has(id)) return;
+      this.rerender(id);
+      if (isReady()) this.flashLightning(id);
+    });
+    this.recentHolds.set(id, timer);
+  }
+
+  /** The lightning icon at the node's top-right [Tree.tsx Transition]. */
+  private flashLightning(id: string) {
+    const box = this.boxOf(id);
+    if (!box) return;
+    if (!this.scene.textures.exists(lightningIcon)) return;
+    // [Tree.tsx] the lightning png at -top-2 right-0 (8 CSS px up), rising
+    // from translate-y-4 (16 CSS px) as it fades in over 200ms; shown for
+    // 500ms, then a 100ms fade. Native size, per the pixel-art rule.
+    const top = box.y - 8 / PIXEL_SCALE;
+    const icon = this.scene.add
+      .image(box.x + box.width, top + 16 / PIXEL_SCALE, lightningIcon)
+      .setOrigin(1, 0)
+      .setDepth(DEPTHS.ENTITY_BASE + box.y + box.height + 3)
+      .setAlpha(0);
+    nativeScale(icon);
+    this.scene.tweens.add({
+      targets: icon,
+      alpha: 1,
+      y: top,
+      duration: 200,
+      onComplete: () => {
+        this.scene.time.delayedCall(300, () => {
+          this.scene.tweens.add({
+            targets: icon,
+            alpha: 0,
+            duration: 100,
+            onComplete: () => icon.destroy(),
           });
-        },
-      });
+        });
+      },
     });
   }
 
@@ -436,16 +518,7 @@ export abstract class ResourceNodeRenderer<
     objects.bar?.destroy();
     objects.bar = undefined;
     // Restore the untouched look.
-    const node = this.prevNodes[id];
-    if (node) {
-      const slice = this.bridge.select((state) => this.selector(state));
-      this.renderNode(id, node, objects, {
-        box: this.boxFor(node),
-        depth: DEPTHS.ENTITY_BASE + this.boxFor(node).y,
-        biome: getCurrentBiome(slice.island),
-        season: slice.season,
-      });
-    }
+    this.rerender(id);
   }
 
   /** DOM health bar: centred, 2 source px above the box floor overhang. */
@@ -465,6 +538,9 @@ export abstract class ResourceNodeRenderer<
   }
 
   private destroyNode(id: string, objects: NodeObjects) {
+    this.recentHolds.get(id)?.remove();
+    this.recentHolds.delete(id);
+    this.restartStrike.delete(id);
     objects.zone.destroy();
     objects.art?.destroy();
     objects.strike?.destroy();
@@ -512,6 +588,8 @@ export abstract class ResourceNodeRenderer<
 
   protected onDestroy() {
     this.cancelTouchPopover?.();
+    this.recentHolds.forEach((timer) => timer.remove());
+    this.recentHolds.clear();
     this.movingUnsubscribe?.();
     if (this.outsideClickHandler) {
       this.scene.input.off(

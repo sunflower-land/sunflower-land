@@ -1271,8 +1271,11 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
     // (expiring nodes are time-sensitive): crops ripening change no state.
     // Static, like every "!" on this farm.
     const alertTexture = SUNNYSIDE.icons.expression_alerted;
+    // Only the active shrine: the expired one draws just its own centred
+    // "!" [ObsidianShrine.tsx returns before this alert when expired].
     const cropsReady =
       name === "Obsidian Shrine" &&
+      !hasExpired &&
       Object.keys(getCropsToHarvest(game, now).readyCrops).length > 0;
     if (!cropsReady || !this.scene.textures.exists(alertTexture)) {
       objects.shrineAlert?.destroy();

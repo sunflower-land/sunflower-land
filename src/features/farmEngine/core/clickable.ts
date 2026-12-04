@@ -131,7 +131,16 @@ export function makeClickable(
       hovered = false;
       onHoverChange(false);
     }
-    onClick();
+    // A reducer that rejects the tap throws out of bridge.dispatch. In the
+    // DOM that stays inside one onClick; here it would abort the rest of
+    // Phaser's pointer-up processing (the scene-level POINTER_UP the camera
+    // relies on), so it is logged instead.
+    try {
+      onClick();
+    } catch (error) {
+      // eslint-disable-next-line no-console
+      console.error("[farmEngine] click handler failed", error);
+    }
   });
 
   obj.on("pointerover", (pointer: Phaser.Input.Pointer) => {

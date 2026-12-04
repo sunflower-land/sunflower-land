@@ -95,7 +95,9 @@ export class MushroomRenderer extends ResourceNodeRenderer<MushroomNode> {
         this.timers.set(id, timer);
       };
       sprite.on(Phaser.Animations.Events.ANIMATION_COMPLETE, scheduleReplay);
-      sprite.play(animKey);
+      // [SpriteAnimator.tsx play] the first play waits the random delay
+      // too, so mushrooms don't all start in step.
+      scheduleReplay();
     }
 
     // Centred in the tile, 10px art, always on top (DOM z=99999).

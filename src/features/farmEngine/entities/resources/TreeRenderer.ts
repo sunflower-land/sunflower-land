@@ -36,7 +36,7 @@ import {
   type NodeSlice,
   type RenderContext,
 } from "./ResourceNodeRenderer";
-import { playDropSheet, playSheet, queueSheet, type SheetSpec } from "./lib";
+import { playDropSheet, queueSheet, type SheetSpec } from "./lib";
 
 /**
  * Trees [resources/tree/Tree.tsx + components]. Three shakes to chop (stale
@@ -261,17 +261,17 @@ export class TreeRenderer extends ResourceNodeRenderer<TreeNode> {
     objects: NodeObjects,
     ctx: RenderContext,
   ) {
-    // Boost feedback: an external choppedAt change flashes lightning once
-    // the tree shows recovered [Tree.tsx isAnimationRunning].
+    // [Tree.tsx isRecentlyChopped] any choppedAt change holds the stump for
+    // 1.9s, then flashes lightning if the tree is ready. Only a change that
+    // leaves the tree (about to be) recovered can show either, so skip the
+    // wake-up otherwise (an ordinary chop).
     const prev = this.prevNodes[id];
-    // A chop re-stamps choppedAt too; only a change that leaves the tree
-    // (about to be) recovered can flash, so skip the wake-up otherwise.
     if (
       prev &&
       prev.wood.choppedAt !== node.wood.choppedAt &&
       this.readyAt(node, this.game()) <= Date.now() + 1900
     ) {
-      this.scheduleBoostFlash(id, () => {
+      this.holdThenFlash(id, () => {
         const fresh = this.game().trees[id];
         return !!fresh && Date.now() > this.readyAt(fresh, this.game());
       });
@@ -282,7 +282,8 @@ export class TreeRenderer extends ResourceNodeRenderer<TreeNode> {
     const game = this.game();
     const now = Date.now();
     const readyAt = this.readyAt(node, game);
-    const chopped = now <= readyAt;
+    const recovering = now <= readyAt;
+    const chopped = recovering || this.isRecentlyRestamped(id);
     const name = treeName(node);
 
     this.syncHelper(id, objects, ctx, !chopped);
@@ -299,8 +300,10 @@ export class TreeRenderer extends ResourceNodeRenderer<TreeNode> {
         left: 8,
         alpha: 0.5,
       });
-      // Re-render the moment recovery completes.
+      // Re-render the moment recovery completes (the hold re-renders
+      // itself when it ends).
       // Wall clock, not game time: see core/wallClock.ts.
+      if (!recovering) return;
       this.recoveryTimers.set(
         id,
         callAtWallTime(
@@ -316,9 +319,9 @@ export class TreeRenderer extends ResourceNodeRenderer<TreeNode> {
     if (objects.touch > 0) {
       // Shaking: the sheet replaces the static art.
       objects.art?.setVisible(false);
-      objects.strike = playSheet(
-        this.scene,
-        objects.strike,
+      this.playStrike(
+        id,
+        objects,
         ctx.box,
         this.shakeSheet(
           { ...this.bridge.select((s) => this.selector(s)) },
@@ -352,8 +355,13 @@ export class TreeRenderer extends ResourceNodeRenderer<TreeNode> {
     if (!node) return;
 
     const now = Date.now();
-    // A stump or a missing axe can't chop: show the timer / "Craft axe".
-    if (now <= this.readyAt(node, game) || !this.hasTool(game, id)) {
+    // A stump (or one held after a re-stamp) or a missing axe can't chop:
+    // show the timer / "Craft axe".
+    if (
+      now <= this.readyAt(node, game) ||
+      this.isRecentlyRestamped(id) ||
+      !this.hasTool(game, id)
+    ) {
       this.showIdleClickPopover(id);
       return;
     }
@@ -362,7 +370,6 @@ export class TreeRenderer extends ResourceNodeRenderer<TreeNode> {
       this.bridge.selectItem("Axe");
     }
 
-    playSound("chop");
     this.impact(id, "wood");
     const instaChop = !!game.bumpkin?.skills["Insta-Chop"];
     const fire = instaChop || this.bumpTouch(id);
@@ -370,7 +377,13 @@ export class TreeRenderer extends ResourceNodeRenderer<TreeNode> {
     // Re-render to show the shake sheet + health bar.
     void this.sync(this.bridge.select((state) => this.selector(state)));
 
-    if (!fire) return;
+    // [RecoveredTree.tsx] chop plays from an effect on touchCount > 0; the
+    // felling click (and every Insta-Chop) batches the count back to 0, so
+    // only tree_fall is heard. The chest path keeps the count, so it chops.
+    if (!fire) {
+      playSound("chop");
+      return;
+    }
 
     const name = treeName(node);
     const counter = choppedCounter(game, node);
@@ -387,6 +400,7 @@ export class TreeRenderer extends ResourceNodeRenderer<TreeNode> {
       expectedReward &&
       !isSeasonedPlayer({ game, verified: machine.context.verified, now })
     ) {
+      if (!instaChop) playSound("chop");
       this.bridge.chestReward.set({
         anchorId: this.anchorId(id),
         reward: expectedReward,
@@ -454,15 +468,22 @@ export class TreeRenderer extends ResourceNodeRenderer<TreeNode> {
         this.choppedSheet(slice.season),
         DEPTHS.ENTITY_BASE + box.y + 2,
       );
-      playYieldFloat(this.scene, {
-        x: box.x - 8,
-        y: box.y - 2,
-        amount: setPrecision(woodAmount, 2).toNumber(),
-        icon: SUNNYSIDE.resource.wood,
-        iconWidth: 11,
-        depth: box.y + 100_000,
-        durationMs: 3000,
-      });
+      // [DepletingTree.tsx] hidden when 0; the raw (2dp) amount, centred
+      // in a 48px strip at left -8, top -2.
+      const amount = setPrecision(woodAmount, 2).toNumber();
+      if (amount) {
+        playYieldFloat(this.scene, {
+          x: box.x - 8 + 24,
+          y: box.y - 2,
+          amount,
+          icon: SUNNYSIDE.resource.wood,
+          iconWidth: 11,
+          depth: box.y + 100_000,
+          durationMs: 3000,
+          align: "center",
+          raw: true,
+        });
+      }
     }
 
     if (treesChopped === 1) {
