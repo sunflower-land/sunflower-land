@@ -1,6 +1,6 @@
 import React, { useContext, useState } from "react";
 import { useSelector } from "@xstate/react";
-import { useNavigate } from "react-router";
+import { useSurfaceNavigate } from "lib/utils/hooks/useSurfaceNavigate";
 import Decimal from "decimal.js-light";
 
 import { Context } from "features/game/GameProvider";
@@ -48,7 +48,7 @@ const _hasInteriorAccess = (state: MachineState) =>
  */
 export const UpgradeButton: React.FC = () => {
   const { gameService } = useContext(Context);
-  const navigate = useNavigate();
+  const navigate = useSurfaceNavigate();
 
   const island = useSelector(gameService, _island);
   const expansion = useSelector(gameService, _expansion);

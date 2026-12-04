@@ -14,6 +14,7 @@ import { RoundButton } from "components/ui/RoundButton";
 import { SUNNYSIDE } from "assets/sunnyside";
 import { HudContainer } from "components/ui/HudContainer";
 import { useLocation, useNavigate } from "react-router";
+import { useSurfaceNavigate } from "lib/utils/hooks/useSurfaceNavigate";
 import type { MachineState } from "features/game/lib/gameMachine";
 import { NPCIcon } from "../bumpkin/components/NPC";
 import { Label } from "components/ui/Label";
@@ -103,6 +104,8 @@ export const VisitingHud: React.FC = () => {
 
   const { t } = useAppTranslation();
   const navigate = useNavigate();
+  // Room-to-room hops dissolve like the room's own exits on the canvas farm.
+  const surfaceNavigate = useSurfaceNavigate();
   const { pathname } = useLocation();
   const { visitedFarmId } = useVisiting();
 
@@ -293,7 +296,7 @@ export const VisitingHud: React.FC = () => {
             onClick={(e) => {
               e.stopPropagation();
               e.preventDefault();
-              navigate(getInteriorExitRoute({ visitedFarmId }));
+              surfaceNavigate(getInteriorExitRoute({ visitedFarmId }));
             }}
           >
             <img

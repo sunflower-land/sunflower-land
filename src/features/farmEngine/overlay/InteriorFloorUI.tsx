@@ -46,6 +46,14 @@ const _expansion = (state: MachineState) =>
 const _hasLevelOne = (state: MachineState) =>
   !!state.context.state.interior.level_one;
 
+/**
+ * [Interior.tsx / LevelOne.tsx] the floor returns its empty state early —
+ * no room, no HUD — when the player can't use it.
+ */
+export const _interiorFloorEmpty = (state: MachineState) => !_hasAccess(state);
+export const _levelOneFloorEmpty = (state: MachineState) =>
+  !_hasAccess(state) || !_hasLevelOne(state) || !_expansion(state);
+
 /** Anchor one world tile-box; children render at its screen position. */
 const WorldPinned: React.FC<{
   bridge: GameBridge;

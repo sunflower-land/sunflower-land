@@ -1,3 +1,4 @@
+import type { NavigateOptions } from "react-router";
 import type { MachineInterpreter } from "features/game/lib/gameMachine";
 import type { MachineInterpreter as LandscapingInterpreter } from "features/game/expansion/placeable/landscapingMachine";
 import type {
@@ -381,7 +382,7 @@ export interface GameBridge {
    * Route navigation for buildings that leave the farm (barn, hen house,
    * home interiors...). Wired to react-router's navigate by the overlay.
    */
-  navigateTo: (path: string) => void;
+  navigateTo: (path: string, options?: NavigateOptions) => void;
   /** Tear down everything the bridge owns. FarmPhaser calls this on unmount. */
   dispose(): void;
 }
@@ -411,7 +412,9 @@ export function createGameBridge({
   /** FarmPhaser wires GameProvider's shortcutItem in an effect after mount. */
   setSelectItem: (selectItem: (item: InventoryItemName) => void) => void;
   /** The overlay wires react-router's navigate in an effect after mount. */
-  setNavigate: (navigate: (path: string) => void) => void;
+  setNavigate: (
+    navigate: (path: string, options?: NavigateOptions) => void,
+  ) => void;
 } {
   const subscriptions = new Set<Unsubscribe>();
   const anchors = new AnchorRegistry();
@@ -425,7 +428,7 @@ export function createGameBridge({
   let selectItemImpl: (item: InventoryItemName) => void = () => {
     // wired by setSelectItem
   };
-  let navigateImpl: (path: string) => void = () => {
+  let navigateImpl: (path: string, options?: NavigateOptions) => void = () => {
     // wired by setNavigate
   };
 
@@ -522,7 +525,7 @@ export function createGameBridge({
     },
     chestReward: createValueStore<PendingChestReward>(null),
     selectItem: (item) => selectItemImpl(item),
-    navigateTo: (path) => navigateImpl(path),
+    navigateTo: (path, options) => navigateImpl(path, options),
 
     dispose: () => {
       subscriptions.forEach((unsubscribe) => unsubscribe());
@@ -547,7 +550,9 @@ export function createGameBridge({
     selectItemImpl = selectItem;
   };
 
-  const setNavigate = (navigate: (path: string) => void) => {
+  const setNavigate = (
+    navigate: (path: string, options?: NavigateOptions) => void,
+  ) => {
     navigateImpl = navigate;
   };
 

@@ -7,7 +7,8 @@ import React, {
   useSyncExternalStore,
 } from "react";
 import { createPortal } from "react-dom";
-import { useNavigate, useOutlet } from "react-router";
+import { useLocation, useNavigate, useOutlet } from "react-router";
+import { SurfaceNavigateContext } from "lib/utils/hooks/useSurfaceNavigate";
 import type Phaser from "phaser";
 import { Context } from "features/game/GameProvider";
 import { ModalContext } from "features/game/components/modal/ModalProvider";
@@ -52,6 +53,10 @@ import { AnimalHouseUI } from "./overlay/AnimalHouseUI";
 import { CaveUI } from "./overlay/CaveUI";
 import { InteriorFloorUI } from "./overlay/InteriorFloorUI";
 import { GreenhouseUI } from "./overlay/GreenhouseUI";
+import {
+  _interiorFloorEmpty,
+  _levelOneFloorEmpty,
+} from "./overlay/InteriorFloorUI";
 import { PetHouseUI } from "./overlay/PetHouseUI";
 import { SftPopoverUI } from "./overlay/SftPopoverUI";
 import { DevPanel } from "./dev/DevPanel";
@@ -113,6 +118,8 @@ const FarmPhaserRoot: React.FC<{
  */
 export const FarmPhaser = React.memo(FarmPhaserRoot);
 
+const _never = () => false;
+
 const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
   const {
     gameService,
@@ -127,6 +134,16 @@ const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
     state.matches("landscaping"),
   );
   const { isVisiting } = useVisiting();
+  // [Interior.tsx / LevelOne.tsx] an unavailable floor is only its empty
+  // state: no HUD (and nothing it auto-opens) over it.
+  const floorEmpty = useSelector(
+    gameService,
+    surface === "interior"
+      ? _interiorFloorEmpty
+      : surface === "level_one"
+        ? _levelOneFloorEmpty
+        : _never,
+  );
   // The camera owns pinch zoom here; the DOM pinch would only rescale the
   // hidden board underneath on every frame of the gesture.
   useSuspendDomPinch();
@@ -181,14 +198,17 @@ const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
 
   // Leaving for another surface dissolves this one out first. Every route
   // change the engine or its overlay starts goes through bridge.navigateTo.
+  const { pathname } = useLocation();
   useEffect(() => {
-    setNavigate((path) => {
+    setNavigate((path, options) => {
       const scene = sceneRef.current;
       // Under a nested route the engine is paused: a fade would never end.
-      if (scene && !deafGates.current.route) scene.leave(() => navigate(path));
-      else navigate(path);
+      // A hop to the route already shown (dropping its state) isn't a leave.
+      if (scene && !deafGates.current.route && path !== pathname) {
+        scene.leave(() => navigate(path, options));
+      } else navigate(path, options);
     });
-  }, [navigate, setNavigate]);
+  }, [navigate, setNavigate, pathname]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -281,73 +301,75 @@ const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
   return createPortal(
     // No z-index: as a late body sibling this already paints above the app,
     // while HudContainer's z-10 body portal (and every modal) stays above it.
-    <div className="fixed inset-0">
-      <div ref={containerRef} className="absolute inset-0" />
-      <FarmOverlay registry={bridge.anchors}>
-        {surface !== "farm" && (
-          <InteriorUI bridge={bridge} location={surface} />
-        )}
-        {(surface === "barn" ||
-          surface === "henHouse" ||
-          surface === "pigpen") && (
-          <AnimalHouseUI bridge={bridge} building={surface} />
-        )}
-        {surface === "cave" && <CaveUI bridge={bridge} />}
-        {(surface === "interior" || surface === "level_one") && (
-          <InteriorFloorUI bridge={bridge} floor={surface} />
-        )}
-        {surface === "greenhouse" && <GreenhouseUI bridge={bridge} />}
-        {surface === "petHouse" && <PetHouseUI bridge={bridge} />}
-        {surface === "farm" && <CropsUI bridge={bridge} />}
-        {surface === "farm" && <ResourcesUI bridge={bridge} />}
-        <LandscapingUI bridge={bridge} />
-        <SftPopoverUI bridge={bridge} />
-        {import.meta.env.DEV && <DevPanel />}
-        {SHOW_BAR_LAB && <BarLabPanel />}
-        {import.meta.env.DEV && <PerfPanel getGame={() => gameRef.current} />}
-      </FarmOverlay>
-      <FarmModals
-        bridge={bridge}
-        onOpenChange={onModalOpenChange}
-        hasNestedRoute={hasNestedRoute}
-      />
-      {/* [Land.tsx:1348-1352] edit/visit modes swap the HUD. The fixed rooms
+    <SurfaceNavigateContext.Provider value={bridge.navigateTo}>
+      <div className="fixed inset-0">
+        <div ref={containerRef} className="absolute inset-0" />
+        <FarmOverlay registry={bridge.anchors}>
+          {surface !== "farm" && (
+            <InteriorUI bridge={bridge} location={surface} />
+          )}
+          {(surface === "barn" ||
+            surface === "henHouse" ||
+            surface === "pigpen") && (
+            <AnimalHouseUI bridge={bridge} building={surface} />
+          )}
+          {surface === "cave" && <CaveUI bridge={bridge} />}
+          {(surface === "interior" || surface === "level_one") && (
+            <InteriorFloorUI bridge={bridge} floor={surface} />
+          )}
+          {surface === "greenhouse" && <GreenhouseUI bridge={bridge} />}
+          {surface === "petHouse" && <PetHouseUI bridge={bridge} />}
+          {surface === "farm" && <CropsUI bridge={bridge} />}
+          {surface === "farm" && <ResourcesUI bridge={bridge} />}
+          <LandscapingUI bridge={bridge} />
+          <SftPopoverUI bridge={bridge} />
+          {import.meta.env.DEV && <DevPanel />}
+          {SHOW_BAR_LAB && <BarLabPanel />}
+          {import.meta.env.DEV && <PerfPanel getGame={() => gameRef.current} />}
+        </FarmOverlay>
+        <FarmModals
+          bridge={bridge}
+          onOpenChange={onModalOpenChange}
+          hasNestedRoute={hasNestedRoute}
+        />
+        {/* [Land.tsx:1348-1352] edit/visit modes swap the HUD. The fixed rooms
           (greenhouse, animal houses) pass location="home" and isFarming=false,
           exactly as their DOM screens do. A nested route (marketplace,
           dashboards) brings its own header and close button, so the HUD
           steps aside: both portal to body at z-10, which left whichever
           mounted last on top — often the HUD. */}
-      {hasNestedRoute ? null : isLandscaping ? (
-        <LandscapingHud location={hudLocation} />
-      ) : isVisiting ? (
-        <VisitingHud />
-      ) : animalDeal ? null : ( // ExchangeHud renders inside AnimalHouseUI
-        <Hud isFarming={isPlacementSurface(surface)} location={hudLocation} />
-      )}
-      {/* Nested routes (marketplace, dashboards) render above the canvas
+        {hasNestedRoute || floorEmpty ? null : isLandscaping ? (
+          <LandscapingHud location={hudLocation} />
+        ) : isVisiting ? (
+          <VisitingHud />
+        ) : animalDeal ? null : ( // ExchangeHud renders inside AnimalHouseUI
+          <Hud isFarming={isPlacementSurface(surface)} location={hudLocation} />
+        )}
+        {/* Nested routes (marketplace, dashboards) render above the canvas
           farm, in the same wrapper the DOM farm gives them [Land.tsx]: a
           full-bleed, opaque-by-its-own-background surface that swallows
           pointer events so they never reach the canvas underneath. */}
-      {hasNestedRoute && (
-        <div
-          data-html2canvas-ignore="true"
-          aria-label="Hud"
-          className="fixed inset-safe-area z-10"
-        >
+        {hasNestedRoute && (
           <div
-            onMouseDown={(e) => e.stopPropagation()}
-            onMouseUp={(e) => e.stopPropagation()}
-            onTouchStart={(e) => e.stopPropagation()}
-            onTouchEnd={(e) => e.stopPropagation()}
-            className="pointer-events-auto w-full h-full"
+            data-html2canvas-ignore="true"
+            aria-label="Hud"
+            className="fixed inset-safe-area z-10"
           >
-            {outlet}
+            <div
+              onMouseDown={(e) => e.stopPropagation()}
+              onMouseUp={(e) => e.stopPropagation()}
+              onTouchStart={(e) => e.stopPropagation()}
+              onTouchEnd={(e) => e.stopPropagation()}
+              className="pointer-events-auto w-full h-full"
+            >
+              {outlet}
+            </div>
           </div>
-        </div>
-      )}
-      {/* Boot cover — above the HUD until the engine's first loads settle */}
-      <FarmLoading scene={mounted.scene} warm={mounted.warm} />
-    </div>,
+        )}
+        {/* Boot cover — above the HUD until the engine's first loads settle */}
+        <FarmLoading scene={mounted.scene} warm={mounted.warm} />
+      </div>
+    </SurfaceNavigateContext.Provider>,
     document.body,
   );
 };

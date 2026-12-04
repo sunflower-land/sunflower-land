@@ -1,5 +1,5 @@
 import React, { useContext, useState } from "react";
-import { useNavigate } from "react-router";
+import { useSurfaceNavigate } from "lib/utils/hooks/useSurfaceNavigate";
 import { useSelector } from "@xstate/react";
 import { PIXEL_SCALE } from "features/game/lib/constants";
 import { Modal } from "components/ui/Modal";
@@ -34,7 +34,7 @@ const _needsFirstDelivery = (state: MachineState) =>
 
 export const Travel: React.FC<Props> = ({ location }) => {
   const [showModal, setShowModal] = useState(false);
-  const navigate = useNavigate();
+  const navigate = useSurfaceNavigate();
 
   const { gameService } = useContext(Context);
   const showDeliveryHelper = useSelector(gameService, _needsFirstDelivery);

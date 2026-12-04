@@ -1,7 +1,6 @@
 import React, { useContext } from "react";
 import { useNow } from "lib/utils/hooks/useNow";
 import { useSelector } from "@xstate/react";
-import { useNavigate } from "react-router";
 
 import { Button } from "components/ui/Button";
 import { Modal } from "components/ui/Modal";
@@ -39,6 +38,32 @@ function acknowledgeHomeIntro() {
 const _island = (state: MachineState) => state.context.state.island;
 const _landscaping = (state: MachineState) => state.matches("landscaping");
 
+/**
+ * [BarnInside.tsx / GreenhouseInside.tsx / PigpenInside.tsx] the rooms whose
+ * building a calendar event can destroy; each sends the player back to the
+ * farm when it is.
+ */
+const DESTRUCTIBLE: Partial<Record<FarmSurface, BuildingName>> = {
+  barn: "Barn",
+  greenhouse: "Greenhouse",
+  pigpen: "Pigpen",
+};
+
+/** Is this room's building destroyed at `now`? One selector per pair. */
+const destroyedSelectors = new Map<string, (state: MachineState) => boolean>();
+const _destroyed = (location: FarmSurface, now: number) => {
+  const key = `${location}|${now}`;
+  const cached = destroyedSelectors.get(key);
+  if (cached) return cached;
+  const name = DESTRUCTIBLE[location];
+  const selector = (state: MachineState) =>
+    !!name && !!isBuildingDestroyed({ name, game: state.context.state, now });
+  // Only the current clock's selectors are needed.
+  if (destroyedSelectors.size > 8) destroyedSelectors.clear();
+  destroyedSelectors.set(key, selector);
+  return selector;
+};
+
 export const InteriorUI: React.FC<{
   bridge: GameBridge;
   location: FarmSurface;
@@ -46,7 +71,6 @@ export const InteriorUI: React.FC<{
   const { gameService } = useContext(Context);
   const { isVisiting } = useVisiting();
   const { t } = useAppTranslation();
-  const navigate = useNavigate();
   const island = useSelector(gameService, _island);
   const landscaping = useSelector(gameService, _landscaping);
 
@@ -76,30 +100,15 @@ export const InteriorUI: React.FC<{
     () => bridge.animalDeal.get(),
   );
 
-  // [BarnInside.tsx / GreenhouseInside.tsx] a calendar event that destroyed
-  // this building kicks the player back to the farm. Only those two DOM
-  // screens guard for it.
-  const DESTRUCTIBLE: Partial<Record<FarmSurface, BuildingName>> = {
-    barn: "Barn",
-    greenhouse: "Greenhouse",
-    pigpen: "Pigpen",
-  };
-  const buildingName = DESTRUCTIBLE[location];
-  // [PigpenInside.tsx] same clock as the React interiors.
+  // A calendar event that destroyed this room's building kicks the player
+  // back to the farm [DESTRUCTIBLE]. Same clock as the React interiors
+  // [PigpenInside.tsx].
   const now = useNow({ live: true, intervalMs: 60_000 });
-  const destroyed = useSelector(
-    gameService,
-    (state: MachineState) =>
-      !!buildingName &&
-      isBuildingDestroyed({
-        name: buildingName,
-        game: state.context.state,
-        now,
-      }),
-  );
+  const destroyed = useSelector(gameService, _destroyed(location, now));
   React.useEffect(() => {
-    if (destroyed) navigate("/");
-  }, [destroyed, navigate]);
+    // Through the bridge, like every other way out of the room.
+    if (destroyed) bridge.navigateTo("/");
+  }, [destroyed, bridge]);
 
   const [showIntro, setShowIntro] = React.useState(
     () => location === "home" && !hasReadHomeIntro() && !isVisiting,
