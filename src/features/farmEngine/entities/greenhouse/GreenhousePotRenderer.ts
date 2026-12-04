@@ -121,6 +121,21 @@ export class GreenhousePotRenderer extends EntityRenderer<Slice> {
     }
   }
 
+  /**
+   * [GreenhousePot.tsx] the click target is the <img> itself: 28 wide and
+   * as tall as the art at that width (bottom-aligned, like the art here).
+   */
+  private fitZoneToImg(objects: {
+    art: Phaser.GameObjects.Image;
+    zone: Phaser.GameObjects.Zone;
+  }) {
+    const { art, zone } = objects;
+    const width = art.frame?.width ?? art.width;
+    const height = art.frame?.height ?? art.height;
+    if (!width || !height) return;
+    zone.setSize(POT_WIDTH, (height * POT_WIDTH) / width);
+  }
+
   private syncPot(id: number, slice: Slice) {
     const game = this.bridge.select((state) => state.context.state);
     const pot = slice.pots[id];
@@ -198,6 +213,7 @@ export class GreenhousePotRenderer extends EntityRenderer<Slice> {
       // frames; here they stay crisp, centred on the pot box.
       objects.art.setScale(1);
       objects.art.setX(x + (POT_WIDTH - objects.art.width) / 2);
+      this.fitZoneToImg(objects);
     }
     this.syncBox(id, objects, x, bottom);
 

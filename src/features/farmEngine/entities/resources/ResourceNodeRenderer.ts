@@ -102,6 +102,13 @@ export abstract class ResourceNodeRenderer<
    */
   protected clickOnArt = false;
 
+  /**
+   * The DOM's click (and hover) target is the art <img> alone, not the
+   * placement box [RecoveredOilReserve.tsx / DepletedOilReserve.tsx]: the
+   * zone shrinks to the drawn art.
+   */
+  protected clickOnlyArt = false;
+
   protected nodes = new Map<string, NodeObjects>();
   protected prevNodes: Record<string, N> = {};
   private outsideClickHandler:
@@ -190,7 +197,10 @@ export abstract class ResourceNodeRenderer<
       objects.zone.setPosition(box.x, box.y);
       objects.zone.setSize(box.width, box.height);
       objects.zone.setDepth(DEPTHS.ENTITY_BASE + box.y);
-      objects.zone.setInteractive(); // refresh hit area after resize
+      // Zone.setSize already resizes the hit area. Calling setInteractive()
+      // again would also force input back on, undoing the visit pass-through
+      // [core/clickable.ts VISITING_CHANGED].
+      if (!objects.zone.input) objects.zone.setInteractive();
       this.bridge.anchors.setAnchor(this.anchorId(id), box);
       this.renderNode(id, node, objects, {
         box,
@@ -198,7 +208,11 @@ export abstract class ResourceNodeRenderer<
         biome,
         season: slice.season,
       });
-      if (this.clickOnArt && objects.art?.visible) {
+      if (this.clickOnlyArt && objects.art?.visible) {
+        const art = objects.art.getBounds();
+        objects.zone.setPosition(art.x, art.y);
+        objects.zone.setSize(art.width, art.height);
+      } else if (this.clickOnArt && objects.art?.visible) {
         const art = objects.art.getBounds();
         const left = Math.min(box.x, art.x);
         const top = Math.min(box.y, art.y);

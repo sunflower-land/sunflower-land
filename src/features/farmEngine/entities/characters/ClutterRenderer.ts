@@ -5,7 +5,14 @@ import { isHelpComplete } from "features/game/types/monuments";
 import { FARM_PEST } from "features/game/types/clutter";
 import { ITEM_DETAILS } from "features/game/types/images";
 import type { InventoryItemName } from "features/game/types/game";
-import { queueImage, queueSpritesheet, runLoader } from "../../core/assets";
+import { CONFIG } from "lib/config";
+import { queueImage, runLoader } from "../../core/assets";
+import {
+  artTexture,
+  queueArt,
+  resolveArtObject,
+  type ArtObject,
+} from "../../core/animated";
 import { makeClickable } from "../../core/clickable";
 import { gridToWorld, WORLD_TILE } from "../../core/coordinates";
 import { DEPTHS } from "../../core/depths";
@@ -18,8 +25,8 @@ import { EntityRenderer } from "../EntityRenderer";
  * Click -> garbage.collected (local-only event; goes to the visitor's
  * inventory) then the FarmHelped modal when the farm's help is complete.
  *
- * Sparkle twinkle rendered from the world's sparkle.png sheet (20x19, 7
- * frames @6fps) at the DOM overlay's offset [Clutter.tsx].
+ * The twinkle is the DOM's own sparkle2.gif (7×7, 16 frames) drawn 6 wide
+ * at (7, 6) inside the tile, played from its converted strip.
  */
 
 type Slice = {
@@ -30,12 +37,17 @@ type Slice = {
 
 type Entry = {
   art: Phaser.GameObjects.Image;
-  sparkle?: Phaser.GameObjects.Sprite;
+  sparkle?: ArtObject;
   zone: Phaser.GameObjects.Zone;
+  /** What the entry was drawn for: an unchanged spot is left alone. */
+  drawnKey: string;
 };
 
-/** The world scene's twinkle sheet [Preloader.ts "sparkle"]. */
-const SPARKLE_SHEET = "world/sparkle.png";
+/**
+ * [Clutter.tsx] `public/world/sparkle2.gif` — byte-identical to the CDN's
+ * fx/sparkle2.gif, whose converted strip the manifest already carries.
+ */
+const SPARKLE_ART = `${CONFIG.PROTECTED_IMAGE_URL}/fx/sparkle2.gif`;
 
 export class ClutterRenderer extends EntityRenderer<Slice> {
   private entries = new Map<string, Entry>();
@@ -60,31 +72,43 @@ export class ClutterRenderer extends EntityRenderer<Slice> {
         ? (slice.clutter?.locations ?? {})
         : {};
 
-    for (const spot of Object.values(locations)) {
-      queueImage(
-        this.scene,
-        ITEM_DETAILS[spot.type as InventoryItemName].image,
-      );
-    }
-    queueSpritesheet(this.scene, SPARKLE_SHEET, {
-      frameWidth: 20,
-      frameHeight: 19,
-    });
-    await runLoader(this.scene);
-    if (this.isStale(token)) return;
-
+    // Drop what is gone first: a collect only removes one spot, and the
+    // [Clutter.tsx] DOM unmounts just that item.
     const liveIds = new Set(Object.keys(locations));
     for (const [id, entry] of this.entries) {
       if (liveIds.has(id)) continue;
-      entry.art.destroy();
-      entry.sparkle?.destroy();
-      entry.zone.destroy();
+      this.destroyEntry(entry);
       this.entries.delete(id);
     }
 
-    for (const [id, spot] of Object.entries(locations)) {
+    const textureFor = (type: string) =>
+      ITEM_DETAILS[type as InventoryItemName].image;
+    const drawnKeyFor = (spot: { x: number; y: number; type: string }) =>
+      `${spot.x},${spot.y},${spot.type}`;
+    const changed = Object.entries(locations).filter(
+      ([id, spot]) => this.entries.get(id)?.drawnKey !== drawnKeyFor(spot),
+    );
+    if (changed.length === 0) return;
+
+    let needsLoad = false;
+    for (const [, spot] of changed) {
+      const texture = textureFor(spot.type);
+      if (this.scene.textures.exists(texture)) continue;
+      queueImage(this.scene, texture);
+      needsLoad = true;
+    }
+    if (!this.scene.textures.exists(artTexture(SPARKLE_ART))) {
+      queueArt(this.scene, SPARKLE_ART);
+      needsLoad = true;
+    }
+    if (needsLoad) {
+      await runLoader(this.scene);
+      if (this.isStale(token)) return;
+    }
+
+    for (const [id, spot] of changed) {
       const world = gridToWorld(spot);
-      const texture = ITEM_DETAILS[spot.type as InventoryItemName].image;
+      const texture = textureFor(spot.type);
       if (!this.scene.textures.exists(texture)) continue;
       // [Clutter.tsx] pests (z 999999) paint below garbage (z 99999999).
       const depth = DEPTHS.ALWAYS_ON_TOP + (spot.type in FARM_PEST ? 100 : 200);
@@ -99,39 +123,31 @@ export class ClutterRenderer extends EntityRenderer<Slice> {
           visitClickable: true,
           glow: () => this.entries.get(id)?.art,
         });
-        entry = { art, zone };
-        // [Clutter.tsx] 6px twinkle at (7, 6) inside the tile.
-        if (this.scene.textures.exists(SPARKLE_SHEET)) {
-          const animKey = "clutter-sparkle";
-          if (!this.scene.anims.exists(animKey)) {
-            this.scene.anims.create({
-              key: animKey,
-              frames: this.scene.anims.generateFrameNumbers(SPARKLE_SHEET, {
-                start: 0,
-                end: 6,
-              }),
-              frameRate: 6,
-              repeat: -1,
-            });
-          }
-          const sparkle = this.scene.add
-            .sprite(0, 0, SPARKLE_SHEET)
-            .setOrigin(0, 0);
-          sparkle.setScale(6 / 20);
-          sparkle.play(animKey);
-          entry.sparkle = sparkle;
-        }
+        entry = { art, zone, drawnKey: "" };
+        entry.sparkle = resolveArtObject(this.scene, undefined, SPARKLE_ART);
         this.entries.set(id, entry);
       }
+      entry.drawnKey = drawnKeyFor(spot);
       entry.art.setTexture(texture);
       entry.art.setScale(10 / entry.art.width);
       entry.art.setPosition(world.x + 8, world.y + 8);
       entry.art.setDepth(depth);
       entry.zone.setPosition(world.x, world.y);
       entry.zone.setDepth(depth);
-      entry.sparkle?.setPosition(world.x + 7, world.y + 6);
-      entry.sparkle?.setDepth(depth + 1);
+      if (entry.sparkle) {
+        // [Clutter.tsx] width 6, top 6, left 7 inside the tile.
+        entry.sparkle.setOrigin(0, 0);
+        entry.sparkle.setScale(6 / (entry.sparkle.frame?.width ?? 7));
+        entry.sparkle.setPosition(world.x + 7, world.y + 6);
+        entry.sparkle.setDepth(depth + 1);
+      }
     }
+  }
+
+  private destroyEntry(entry: Entry) {
+    entry.art.destroy();
+    entry.sparkle?.destroy();
+    entry.zone.destroy();
   }
 
   /** [Clutter.tsx onClick] */
@@ -142,7 +158,8 @@ export class ClutterRenderer extends EntityRenderer<Slice> {
       type: "garbage.collected",
       id,
       visitedFarmId: machine.context.farmId,
-      totalHelpedToday: machine.context.totalHelpedToday ?? 0,
+      // [Clutter.tsx] sent as the machine holds it.
+      totalHelpedToday: machine.context.totalHelpedToday,
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } as any);
     const game = this.bridge.select((state) => state.context.state);
@@ -152,11 +169,7 @@ export class ClutterRenderer extends EntityRenderer<Slice> {
   }
 
   protected onDestroy() {
-    this.entries.forEach((entry) => {
-      entry.art.destroy();
-      entry.sparkle?.destroy();
-      entry.zone.destroy();
-    });
+    this.entries.forEach((entry) => this.destroyEntry(entry));
     this.entries.clear();
   }
 }

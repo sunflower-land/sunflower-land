@@ -8,7 +8,7 @@ import {
   getAscensionLevel,
   meetsLevelRequirement,
 } from "features/game/lib/level";
-import { queueImage } from "../../core/assets";
+import { queueImage, runLoader } from "../../core/assets";
 import { BUILDINGS_DIMENSIONS } from "features/game/types/buildings";
 import { HOME_EXTRA_OFFSETS } from "../buildings/BuildingRenderer";
 import {
@@ -31,9 +31,14 @@ import { NPCSprite } from "../npc/NPCSprite";
  * Clicks: the bumpkin opens the BumpkinModal (feed tab); a farm hand opens
  * its equip modal — both via the farmModal bridge.
  *
- * DEFERRED: aura back/front layers (20×19 8-frame 14fps sheets); the
- * tutorial click helper; visiting player modal; the DOM's 0.78 src px
- * bumpkin-vs-farmhand vertical delta (both use NPCSprite's anchor).
+ * Visiting [MapPlacement pointer-events-none]: placed characters and the
+ * unplaced farm hands let clicks fall through; the unplaced bumpkin in the
+ * home row (inside the visit-clickable home building) opens the host's
+ * PlayerModal [PlayerNPC.tsx handleClick].
+ *
+ * DEFERRED: aura back/front layers (20×19 8-frame 14fps sheets); the DOM's
+ * 0.78 src px bumpkin-vs-farmhand vertical delta (both use NPCSprite's
+ * anchor).
  */
 
 type Slice = {
@@ -53,6 +58,18 @@ type Slice = {
  */
 const BUMPKIN_Y_NUDGE = 2 / PIXEL_SCALE;
 
+/**
+ * [PlacedBumpkin.tsx] PlayerNPC renders NPCPlaceable WITHOUT
+ * isManuallyPlaced inside the `top: -24px` wrapper, so its auras sit at the
+ * default tops (2 / 4.8) below that wrapper's top — not the placed farm
+ * hand's negated ones. Relative to the bumpkin's box (the tile plus
+ * BUMPKIN_Y_NUDGE).
+ */
+const PLACED_BUMPKIN_AURA_TOPS = {
+  back: -24 / PIXEL_SCALE + 2 - BUMPKIN_Y_NUDGE,
+  front: -24 / PIXEL_SCALE + 4.8 - BUMPKIN_Y_NUDGE,
+};
+
 /** [HomeBumpkins.tsx] unplaced-slot capacity per island. */
 const BACKYARD_CAPACITY: Record<IslandType, number> = {
   basic: 2,
@@ -67,28 +84,30 @@ const BACKYARD_CAPACITY: Record<IslandType, number> = {
 };
 
 /**
- * How far a composed bumpkin's visible figure spills out of its 1x1 grid box,
- * in world px. Measured from the drawn frames: the figure (16-18px wide,
- * 15-19px tall) starts 4-8px inside the box top — hats reach the top — and
- * its feet end ~7px below the box. The click zone is the box plus this.
+ * The click box of an NPC, relative to its 1x1 grid box, in world px. It is
+ * the DOM's own clickable element [NPC.tsx NPCPlaceable]: 16 wide and 32
+ * tall (`width * 2`), or 16 tall when `isManuallyPlaced`. The whole box
+ * clicks, transparent corners included, exactly like the div.
  *
- * It was 16 above and 16 below (a 16x48 zone over a ~16x18 figure), which
- * swallowed clicks on whatever stood above and below a bumpkin.
+ * An unplaced bumpkin or farm hand in the home row renders a 16x32 box.
  *
  * Exported because landscaping hit-tests these NPCs itself
  * [LandscapingController.hitTest] — normal click zones are inert in edit mode
- * — and the two must describe the same figure. They didn't: landscaping
- * granted only the headroom, so a bumpkin could be grabbed by the head and
- * the air above it but not by the body it appears to stand on.
+ * — and the two must describe the same box.
  */
-export const NPC_FIGURE = { above: 0, below: 8 } as const;
+export const NPC_FIGURE = { above: 0, below: 16 } as const;
 
 /**
- * The same for a PLACED bumpkin or farm hand, drawn 0.62 x 16 px higher
- * [NPCSprite manuallyPlaced]: its hat rises ~6px above the box and its feet
- * end inside it. Landscaping hit-tests placed NPCs with this too.
+ * A PLACED farm hand [FarmHand.tsx], and any placed NPC in landscaping
+ * [MoveableComponent > NPCPlaceable isManuallyPlaced]: the 16x16 tile.
  */
-export const PLACED_NPC_FIGURE = { above: 6, below: 0 } as const;
+export const PLACED_NPC_FIGURE = { above: 0, below: 0 } as const;
+
+/**
+ * [PlacedBumpkin.tsx] the placed bumpkin renders PlayerNPC (no
+ * isManuallyPlaced, so a 16x32 box) inside a `top: -24px` wrapper.
+ */
+const PLACED_BUMPKIN_BOX = { above: 24 / PIXEL_SCALE, below: 16 } as const;
 
 /**
  * [HomeBumpkins.tsx] an unplaced bumpkin or farm hand standing in front of
@@ -112,10 +131,15 @@ type Entry = {
   zone: Phaser.GameObjects.Zone;
   /** Recreate when this changes (position/equipment/flip). */
   signature: string;
+  /** The grid tile's top, in world px. */
+  tileY: number;
+  /** The outfit the sprite was built for. */
+  partsKey: string;
 };
 
 export class PlayerRenderer extends EntityRenderer<Slice> {
   private entries = new Map<string, Entry>();
+  private lastSlice: Slice | undefined;
   /**
    * [PlacedBumpkin.tsx] heart over the PLACED bumpkin for 3s after
    * recipes.collected (by the house it is drawn by BuildingRenderer).
@@ -158,8 +182,7 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
       this.heart = undefined;
       return;
     }
-    // The zone sits at the bumpkin's world position, NPC_FIGURE.above higher.
-    const tileY = entry.zone.y + PLACED_NPC_FIGURE.above - BUMPKIN_Y_NUDGE;
+    const tileY = entry.tileY;
     const y = tileY - 24 / PIXEL_SCALE - 8;
     this.heart ??= this.scene.add
       .image(0, 0, SUNNYSIDE.icons.heart)
@@ -226,8 +249,26 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
         landscapingSelect?: HomeRowSelect;
         /** [NPC.tsx isManuallyPlaced] placed on the farm by the player. */
         manuallyPlaced?: boolean;
+        /** [MapPlacement enableOnVisitClick] clickable while visiting. */
+        visitClickable?: boolean;
       }
     >();
+    this.lastSlice = slice;
+
+    // [PlayerNPC.tsx showHelper] the click helper always renders in the DOM.
+    // When its texture isn't loaded yet, load it and re-sync — the helper's
+    // presence is part of the signature, so the entry is rebuilt with it.
+    if (
+      slice.showBumpkinHelper &&
+      !this.scene.textures.exists(SUNNYSIDE.icons.click_icon)
+    ) {
+      queueImage(this.scene, SUNNYSIDE.icons.click_icon);
+      void runLoader(this.scene).then(() => {
+        if (this.destroyed || this.lastSlice !== slice) return;
+        if (!this.scene.textures.exists(SUNNYSIDE.icons.click_icon)) return;
+        void this.sync(slice);
+      });
+    }
 
     const bumpkin = slice.bumpkin;
     const onThisSurface = (location?: string) =>
@@ -295,8 +336,14 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
           parts: bumpkin.equipped,
           world: { x: advance(), y: rowTop },
           flipped: false,
-          onClick: () => this.bridge.farmModal.open("bumpkinPlayer"),
+          // [HomeBumpkins.tsx] the row renders PlayerNPC, helper included.
+          helper: slice.showBumpkinHelper,
+          // [HomeBumpkins.tsx PlayerNPC handleClick] the feed modal at home,
+          // the host's PlayerModal on a visit (the home building is
+          // visit-clickable and this row sits inside it).
+          onClick: () => this.onBumpkinClick(),
           landscapingSelect: { name: "Bumpkin" },
+          visitClickable: true,
         });
       }
       Object.entries(slice.farmHands.bumpkins ?? {})
@@ -324,11 +371,22 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
 
     for (const [key, config] of wanted) {
       const world = config.world;
-      const signature = `${JSON.stringify(config.parts)}|${world.x},${world.y}|${config.flipped}|${!!config.helper}|${JSON.stringify(config.landscapingSelect)}|${!!config.manuallyPlaced}`;
+      const helperReady =
+        !!config.helper &&
+        this.scene.textures.exists(SUNNYSIDE.icons.click_icon);
+      const signature = `${JSON.stringify(config.parts)}|${world.x},${world.y}|${config.flipped}|${!!config.helper}|${helperReady}|${JSON.stringify(config.landscapingSelect)}|${!!config.manuallyPlaced}|${!!config.visitClickable}`;
       const existing = this.entries.get(key);
+      // [NPC.tsx] the DOM keeps the old outfit's <img> until the new one has
+      // loaded; destroying it first left the NPC missing while the animation
+      // service composed the new sheet.
+      let outgoing: NPCSprite | undefined;
       if (existing) {
         if (existing.signature === signature) continue;
-        existing.sprite.destroy();
+        if (existing.partsKey !== JSON.stringify(config.parts)) {
+          outgoing = existing.sprite;
+        } else {
+          existing.sprite.destroy();
+        }
         existing.zone.destroy();
         existing.helperTween?.remove();
         existing.helper?.destroy();
@@ -341,14 +399,21 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
         flipX: config.flipped,
         depth: DEPTHS.ENTITY_BASE + world.y,
         manuallyPlaced: config.manuallyPlaced,
+        auraTops: key === "bumpkin" ? PLACED_BUMPKIN_AURA_TOPS : undefined,
       });
-      void sprite.create();
-      // 16-wide box around the drawn figure (see NPC_FIGURE).
-      const figure = config.manuallyPlaced ? PLACED_NPC_FIGURE : NPC_FIGURE;
+      void sprite.create().finally(() => outgoing?.destroy());
+      // The DOM's clickable box (see NPC_FIGURE), from the tile's top.
+      const tileY = key === "bumpkin" ? world.y - BUMPKIN_Y_NUDGE : world.y;
+      const figure =
+        key === "bumpkin"
+          ? PLACED_BUMPKIN_BOX
+          : config.manuallyPlaced
+            ? PLACED_NPC_FIGURE
+            : NPC_FIGURE;
       const zone = this.scene.add
         .zone(
           world.x,
-          world.y - figure.above,
+          tileY - figure.above,
           WORLD_TILE,
           figure.above + WORLD_TILE + figure.below,
         )
@@ -356,37 +421,48 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
         .setDepth(DEPTHS.ENTITY_BASE + world.y);
       makeClickable(this.scene, zone, config.onClick, {
         glow: () => sprite.body(),
+        visitClickable: config.visitClickable,
       });
       if (config.landscapingSelect) {
         zone.setData(HOME_ROW_SELECT_KEY, config.landscapingSelect);
       }
-      const entry: Entry = { sprite, zone, signature };
+      const entry: Entry = {
+        sprite,
+        zone,
+        signature,
+        tileY,
+        partsKey: JSON.stringify(config.parts),
+      };
       // [PlayerNPC.tsx showHelper] pulsating click icon (18px, right -8,
       // top 20 of the NPC box).
       if (config.helper) {
-        queueImage(this.scene, SUNNYSIDE.icons.click_icon);
-        if (this.scene.textures.exists(SUNNYSIDE.icons.click_icon)) {
+        if (helperReady) {
           // [PlacedBumpkin.tsx] PlayerNPC sits in a `top: -24px` wrapper.
           const helperTop = config.manuallyPlaced
             ? world.y - BUMPKIN_Y_NUDGE - 24 / PIXEL_SCALE
             : world.y;
+          // [animate-pulsate] scales about the icon's centre, so the icon
+          // is placed by its centre: 18 wide, right -8, top 20.
           const helper = this.scene.add
-            .image(
-              world.x + 16 + 8 - 18,
-              helperTop + 20,
-              SUNNYSIDE.icons.click_icon,
-            )
-            .setOrigin(0, 0)
+            .image(0, 0, SUNNYSIDE.icons.click_icon)
+            .setOrigin(0.5, 0.5)
             .setDepth(DEPTHS.ENTITY_BASE + world.y + 2);
           helper.setScale(18 / helper.width);
+          helper.setPosition(
+            world.x + 16 + 8 - 18 + 9,
+            helperTop + 20 + helper.displayHeight / 2,
+          );
           makeClickable(this.scene, helper, config.onClick, {
             glow: () => sprite.body(),
+            visitClickable: config.visitClickable,
           });
           if (this.bridge.ui.get().showAnimations) {
+            // [styles.css pulsate] 1 -> 1.1 -> 1 over 1s.
             entry.helperTween = this.scene.tweens.add({
               targets: helper,
-              scale: helper.scale * 1.15,
+              scale: helper.scale * 1.1,
               duration: 500,
+              ease: "Sine.easeInOut",
               yoyo: true,
               repeat: -1,
             });
@@ -425,6 +501,7 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
   }
 
   protected onDestroy() {
+    this.lastSlice = undefined;
     this.unsubscribeEvents?.();
     this.unsubscribeEvents = undefined;
     this.heartHide?.remove();

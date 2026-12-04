@@ -130,6 +130,15 @@ type Slice = {
   sculptures: GameState["sculptures"];
   villageProjects: GameState["socialFarming"]["villageProjects"];
   someStonesMined: boolean;
+  /**
+   * [Monument.tsx / Project.tsx useSelector(_hasCheeredToday)] the visiting
+   * help disc reads machine context, not just game state, so the context
+   * fields it depends on are part of the slice.
+   */
+  visiting: boolean;
+  hasHelpedPlayerToday: boolean;
+  visitorSocialFarming: GameState["socialFarming"] | undefined;
+  hasCheers: boolean;
 };
 
 const FENCES: Partial<
@@ -223,6 +232,8 @@ type NodeObjects = {
   shrineAlert?: Phaser.GameObjects.Image;
   /** [Monument.tsx / Project.tsx] visiting help disc + its icon. */
   helpDisc?: Phaser.GameObjects.Image[];
+  /** [animate-pulsate] while the visitor has Cheers to give. */
+  helpDiscTween?: Phaser.Tweens.Tween;
 };
 
 /**
@@ -435,6 +446,10 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
         Object.values(game.stones).some(
           (stone) => !canMine(stone, stone.name ?? "Stone Rock", game),
         ),
+      visiting: state.context.visitorId !== undefined,
+      hasHelpedPlayerToday: !!state.context.hasHelpedPlayerToday,
+      visitorSocialFarming: state.context.visitorState?.socialFarming,
+      hasCheers: !!state.context.visitorState?.inventory["Cheer"]?.gt(0),
     };
   }
 
@@ -445,7 +460,11 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
     a.season === b.season &&
     a.sculptures === b.sculptures &&
     a.villageProjects === b.villageProjects &&
-    a.someStonesMined === b.someStonesMined;
+    a.someStonesMined === b.someStonesMined &&
+    a.visiting === b.visiting &&
+    a.hasHelpedPlayerToday === b.hasHelpedPlayerToday &&
+    a.visitorSocialFarming === b.visitorSocialFarming &&
+    a.hasCheers === b.hasCheers;
 
   private placements(slice: Slice) {
     const out: { name: CollectibleName; item: PlacedItem }[] = [];
@@ -1038,13 +1057,16 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
       this.syncHelpDisc(
         objects,
         item,
-        machine.context.visitorId !== undefined &&
+        slice.visiting &&
           !_hasCheeredToday(project)(machine) &&
           cheers < required &&
           !inactive,
+        slice.hasCheers,
         depth,
       );
-      if (cheers < required && !inactive) {
+      // [Monument.tsx] a monument's bar goes once it is complete; [Project.tsx]
+      // a started village project keeps its bar (at 100%) until collected.
+      if (!inactive && (villageProject || cheers < required)) {
         // [Project.tsx / Monument.tsx] a 20px wrapper at bottom-2 left-1/2;
         // the bar's className replaces its own `absolute`, so it is a block
         // (20px less its ml-1) pulled back by half of that width, and its top
@@ -1487,6 +1509,42 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
     }
   }
 
+  /** [Monument.tsx / Project.tsx] the visiting help disc's click. */
+  private onHelpDiscClick(name: CollectibleName, id: string) {
+    const machine = this.bridge.select((state) => state);
+    if (machine.context.visitorId === undefined) return;
+    const item = collectiblesAt(machine.context.state, this.scene.location)[
+      name
+    ]?.find((placed) => placed.id === id);
+    if (!item || !(name in REQUIRED_CHEERS)) return;
+    this.helpProject(name);
+  }
+
+  /** [Monument.tsx / Project.tsx handleHelpProject] */
+  private helpProject(name: CollectibleName) {
+    const machine = this.bridge.select((state) => state);
+    const project =
+      machine.context.state.socialFarming?.villageProjects?.[
+        name as keyof typeof REQUIRED_CHEERS
+      ];
+    // [Project.tsx] a village project not started yet takes no help.
+    if (isVillageProject(name) && !project) return;
+    if (project?.helpedAt) return; // already helped
+    this.bridge.dispatch({
+      type: "project.helped",
+      project: name,
+      totalHelpedToday: machine.context.totalHelpedToday ?? 0,
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    } as any);
+    if (
+      isHelpComplete({
+        game: this.bridge.select((state) => state.context.state),
+      })
+    ) {
+      this.bridge.farmModal.open("farmHelped");
+    }
+  }
+
   /** In-progress click opens the speed-up modal; behaviours deferred. */
   private onCollectibleClick(name: CollectibleName, id: string) {
     const machine = this.bridge.select((state) => state);
@@ -1496,29 +1554,25 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
     );
     if (!item) return;
 
-    // Visiting [Monument.tsx / Project.tsx]: monuments accept help.
-    if (machine.context.visitorId !== undefined) {
-      if (!(name in REQUIRED_CHEERS)) return;
-      const project =
-        game.socialFarming?.villageProjects?.[
-          name as keyof typeof REQUIRED_CHEERS
-        ];
-      // [Project.tsx] a village project not started yet takes no help.
-      if (isVillageProject(name) && !project) return;
-      if (project?.helpedAt) return; // already helped
-      this.bridge.dispatch({
-        type: "project.helped",
-        project: name,
-        totalHelpedToday: machine.context.totalHelpedToday ?? 0,
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      } as any);
-      if (
-        isHelpComplete({
-          game: this.bridge.select((state) => state.context.state),
-        })
-      ) {
-        this.bridge.farmModal.open("farmHelped");
+    // [Land.tsx enableOnVisitClick] collectibles keep their clicks on a
+    // visit; the components below that check useVisiting differ.
+    const visiting = machine.context.visitorId !== undefined;
+    if (visiting && name in REQUIRED_CHEERS) {
+      // [Project.tsx onClick] a visitor's click on a village project helps
+      // it (unless it is not started).
+      if (isVillageProject(name)) {
+        this.helpProject(name);
+        return;
       }
+      // [Monument.tsx] a visitor's click on the monument itself only opens
+      // the cheers popover (hidden once complete); the disc is what helps.
+      const project = name as MonumentName;
+      const cheers = game.socialFarming.villageProjects[project]?.cheers ?? 0;
+      const required = REQUIRED_CHEERS[project];
+      if (cheers >= required) return;
+      this.openSftPopover(name, id, {
+        cheersProgress: `${cheers}/${required}`,
+      });
       return;
     }
 
@@ -1608,11 +1662,15 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
       const location = isPlacementSurface(this.scene.location)
         ? this.scene.location
         : "farm";
+      // [TimeWarpTotem.tsx / Hourglass.tsx / PetShrine.tsx etc] an expired
+      // boost takes no click on a visit.
+      if (hasExpired && visiting) return;
       if (!hasExpired) {
         // [ObsidianShrine.tsx] the active shrine opens the bulk-actions
-        // modal; other active boosts open their detail modal
+        // modal (owner only); other active boosts open their detail modal
         // [TimeWarpTotem.tsx / Hourglass.tsx / PetShrine.tsx].
         if (name === "Obsidian Shrine") {
+          if (visiting) return;
           this.bridge.farmModal.open("obsidianShrine", {
             id,
             createdAt: item.createdAt ?? 0,
@@ -1659,6 +1717,8 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
     // [WeatherProtection.tsx] a spent shield opens its renewal modal.
     if (WEATHER_PROTECTION.includes(name as WeatherShopItem)) {
       if ((item as { used?: boolean }).used) {
+        // [WeatherProtection.tsx] a visitor can't renew it.
+        if (visiting) return;
         this.bridge.farmModal.open("renewWeather", {
           name,
           id,
@@ -1903,14 +1963,17 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
   }
 
   /**
-   * [Monument.tsx / Project.tsx] visiting: a 20px disc at -top-4 -right-4
-   * (16 CSS px) with the 15px help icon inset (right 2, top 2). Clicking it
-   * helps, like clicking the project.
+   * [Monument.tsx / Project.tsx] visiting: a -top-4 -right-4 (16 CSS px)
+   * wrapper holding a 20px disc with `mr-2` (8 CSS px), so the disc's right
+   * edge sits 8 CSS px inside the wrapper's; the 15px help icon is inset
+   * (right 2, top 2). `animate-pulsate` (scale 1 -> 1.1 -> 1 over 1s, about
+   * the wrapper's centre) while the visitor has Cheers. Clicking it helps.
    */
   private syncHelpDisc(
     objects: NodeObjects,
     item: PlacedItem,
     wanted: boolean,
+    pulsate: boolean,
     depth: number,
   ) {
     if (
@@ -1918,16 +1981,20 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
       !this.scene.textures.exists(SUNNYSIDE.icons.disc) ||
       !this.scene.textures.exists(helpIcon)
     ) {
-      objects.helpDisc?.forEach((image) => image.destroy());
-      objects.helpDisc = undefined;
+      this.destroyHelpDisc(objects);
       return;
     }
-    if (objects.helpDisc) return;
+    const animate = pulsate && this.bridge.ui.get().showAnimations;
+    if (objects.helpDisc) {
+      if (!!objects.helpDiscTween === animate) return;
+      this.destroyHelpDisc(objects);
+    }
     const { box } = objects;
     const offset = 16 / PIXEL_SCALE;
-    const discX = box.x + box.width + offset - 20;
+    const marginRight = 8 / PIXEL_SCALE;
+    const discX = box.x + box.width + offset - marginRight - 20;
     const discY = box.y - offset;
-    const onClick = () => this.onCollectibleClick(objects.name, item.id);
+    const onClick = () => this.onHelpDiscClick(objects.name, item.id);
     const disc = this.scene.add
       .image(discX, discY, SUNNYSIDE.icons.disc)
       .setOrigin(0, 0)
@@ -1938,15 +2005,59 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
       .setOrigin(0, 0)
       .setDepth(depth + 3.1);
     icon.x += nativeScale(icon, 15);
-    makeClickable(this.scene, disc, onClick);
-    makeClickable(this.scene, icon, onClick);
+    // [pointer-events-auto] the disc stays clickable on a visit.
+    makeClickable(this.scene, disc, onClick, {
+      visitClickable: true,
+      glow: () => disc,
+    });
+    makeClickable(this.scene, icon, onClick, {
+      visitClickable: true,
+      glow: () => disc,
+    });
     objects.helpDisc = [disc, icon];
+    if (animate) {
+      // Both images scale about the wrapper's centre (the disc's centre),
+      // like the DOM transform on their shared parent.
+      const cx = disc.x + disc.displayWidth / 2;
+      const cy = disc.y + disc.displayHeight / 2;
+      const base = [disc, icon].map((image) => ({
+        image,
+        x: image.x,
+        y: image.y,
+        scale: image.scale,
+      }));
+      const state = { s: 1 };
+      objects.helpDiscTween = this.scene.tweens.add({
+        targets: state,
+        s: 1.1,
+        duration: 500,
+        ease: "Sine.easeInOut",
+        yoyo: true,
+        repeat: -1,
+        onUpdate: () => {
+          for (const entry of base) {
+            entry.image.setScale(entry.scale * state.s);
+            entry.image.setPosition(
+              cx + (entry.x - cx) * state.s,
+              cy + (entry.y - cy) * state.s,
+            );
+          }
+        },
+      });
+    }
+  }
+
+  private destroyHelpDisc(objects: NodeObjects) {
+    objects.helpDiscTween?.remove();
+    objects.helpDiscTween = undefined;
+    objects.helpDisc?.forEach((image) => image.destroy());
+    objects.helpDisc = undefined;
   }
 
   private destroyNode(objects: NodeObjects) {
     objects.signText?.destroy();
     objects.projectAlert?.destroy();
-    objects.helpDisc?.forEach((image) => image.destroy());
+    this.destroyHelpDisc(objects);
     objects.shrineAlert?.destroy();
     objects.expiryIconTween?.remove();
     objects.expiryIcon?.destroy();

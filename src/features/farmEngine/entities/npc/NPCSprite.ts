@@ -76,6 +76,12 @@ type NPCSpriteOptions = {
   shadowAboveScenery?: boolean;
   /** [NPC.tsx isManuallyPlaced] a placed bumpkin / farm hand (see above). */
   manuallyPlaced?: boolean;
+  /**
+   * Aura layer tops relative to the box, overriding the NPC.tsx defaults
+   * (2 / 4.8, negated when manually placed) — for an NPC whose DOM box sits
+   * elsewhere than its drawn body suggests (the placed bumpkin).
+   */
+  auraTops?: { back: number; front: number };
 };
 
 /** Fade for an NPC whose sheet loaded after the scene was already showing. */
@@ -215,7 +221,11 @@ export class NPCSprite {
       container?.add(aura);
       return aura;
     };
-    this.auraBack = addAura(auraBackUrl, 2 * auraSign, depth - 0.25);
+    this.auraBack = addAura(
+      auraBackUrl,
+      this.options.auraTops?.back ?? 2 * auraSign,
+      depth - 0.25,
+    );
 
     this.sprite = this.scene.add
       .sprite(x + NPC_BOX / 2, y + NPC_BOX / 2 + NPC_Y_OFFSET - lift, url)
@@ -225,7 +235,11 @@ export class NPCSprite {
     this.sprite.play(animKey);
     container?.add(this.sprite);
 
-    this.auraFront = addAura(auraFrontUrl, 4.8 * auraSign, depth + 0.25);
+    this.auraFront = addAura(
+      auraFrontUrl,
+      this.options.auraTops?.front ?? 4.8 * auraSign,
+      depth + 0.25,
+    );
 
     if (onClick) {
       makeClickable(this.scene, this.sprite, onClick, {

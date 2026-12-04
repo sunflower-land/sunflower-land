@@ -1641,6 +1641,7 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
       width: 20,
       depth: depth + 3,
       onClick,
+      visitClickable: true,
     });
     this.addExtra(objects, "help-drag", SUNNYSIDE.icons.drag, {
       x: box.x + 3,
@@ -1648,6 +1649,7 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
       width: 14,
       depth: depth + 3.1,
       onClick,
+      visitClickable: true,
     });
   }
 
@@ -1671,6 +1673,8 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
        * object would stack a fresh handler every second.
        */
       onClick?: () => void;
+      /** [pointer-events-auto] still clickable on a visit (help discs). */
+      visitClickable?: boolean;
     },
   ): ArtObject | undefined {
     // Animated art (cooking NPCs, smoke) plays its converted strip.
@@ -1702,7 +1706,9 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
       );
     }
     if (options.onClick && image !== previous) {
-      makeClickable(this.scene, image, options.onClick);
+      makeClickable(this.scene, image, options.onClick, {
+        visitClickable: options.visitClickable,
+      });
     }
     objects.extras.set(key, image);
     this.claimedExtras.add(key);
@@ -1841,29 +1847,6 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
     if (!item) return;
     const now = Date.now();
 
-    // Visiting [PetHouse.tsx:67-82 / Manor.tsx etc]: home set navigates into
-    // the visited interior; Pet House helps all pets first when needed.
-    if (machine.context.visitorId !== undefined) {
-      const farmId = machine.context.farmId;
-      if (name === "Pet House") {
-        if (getHelpRequired({ game }).tasks.petHouse.count > 0) {
-          this.bridge.dispatch({
-            type: "pet.helpAllPetsInHouse",
-            totalHelpedToday: machine.context.totalHelpedToday ?? 0,
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          } as any);
-          if (isHelpComplete({ game: this.game() })) {
-            this.bridge.farmModal.open("farmHelped");
-          }
-          return;
-        }
-        this.bridge.navigateTo(`/visit/${farmId}/pet-house`);
-        return;
-      }
-      this.bridge.navigateTo(getHomeRoute({ game, isVisiting: true, farmId }));
-      return;
-    }
-
     // [Building.tsx BuildingComponent] destroyed wins over constructing.
     const destroyedBy = isBuildingDestroyed({
       name,
@@ -1883,6 +1866,33 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
     // opens the Constructing panel, Toolshed/Warehouse/Tent included.
     if ((item.readyAt ?? 0) > now) {
       this.bridge.farmModal.open("buildingConstructing", { name, id });
+      return;
+    }
+
+    // Visiting [PetHouse.tsx:67-82 / Manor.tsx etc]: home set navigates into
+    // the visited interior; Pet House helps all pets first when needed. A
+    // destroyed or constructing building renders [Building.tsx]'s own
+    // component instead, on a visit too, so those checks come first.
+    if (machine.context.visitorId !== undefined) {
+      const farmId = machine.context.farmId;
+      // [Tent.tsx] no wallet bumpkin, so the tent is nonInteractible.
+      if (name === "Tent") return;
+      if (name === "Pet House") {
+        if (getHelpRequired({ game }).tasks.petHouse.count > 0) {
+          this.bridge.dispatch({
+            type: "pet.helpAllPetsInHouse",
+            totalHelpedToday: machine.context.totalHelpedToday ?? 0,
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          } as any);
+          if (isHelpComplete({ game: this.game() })) {
+            this.bridge.farmModal.open("farmHelped");
+          }
+          return;
+        }
+        this.bridge.navigateTo(`/visit/${farmId}/pet-house`);
+        return;
+      }
+      this.bridge.navigateTo(getHomeRoute({ game, isVisiting: true, farmId }));
       return;
     }
 

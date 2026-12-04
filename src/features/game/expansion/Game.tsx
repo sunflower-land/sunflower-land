@@ -356,7 +356,11 @@ const _isVisiting = (state: MachineState) =>
  * transition that leaves them alone does not re-render every route.
  */
 const _phaserFarm = (state: MachineState) =>
-  hasFeatureAccess(state.context.state, "PHASER_FARM");
+  // The player's own flag: on a visit `state` is the visited farm's.
+  hasFeatureAccess(
+    state.context.visitorState ?? state.context.state,
+    "PHASER_FARM",
+  );
 
 const isReady = (buildings?: PlacedItem[]) =>
   !!buildings && isBuildingReady(buildings);
@@ -434,9 +438,21 @@ const GameContent: React.FC = () => {
               path="/:id"
               element={phaserFarm ? <FarmPhaser key="visit" /> : <Land />}
             />
-            <Route path="/:id/home" element={<Home />} />
+            <Route
+              path="/:id/home"
+              element={phaserFarm ? <FarmPhaser surface="home" /> : <Home />}
+            />
             {hasAccess("PetHouse") && (
-              <Route path="/:id/pet-house" element={<PetHouseInside />} />
+              <Route
+                path="/:id/pet-house"
+                element={
+                  phaserFarm ? (
+                    <FarmPhaser surface="petHouse" />
+                  ) : (
+                    <PetHouseInside />
+                  )
+                }
+              />
             )}
           </Routes>
         </div>

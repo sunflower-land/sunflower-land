@@ -48,6 +48,12 @@ type ClickableOptions = {
   landscapingClickable?: boolean;
 };
 
+/**
+ * Emitted on the scene (with the new flag) when visiting starts or ends.
+ * FarmScene owns `visitingActive` and fires this.
+ */
+export const VISITING_CHANGED = "farm:visiting-changed";
+
 export function makeClickable(
   scene: Phaser.Scene,
   obj: ClickableObject,
@@ -63,6 +69,18 @@ export function makeClickable(
   // Containers must have set their own hit area before this.
   if (!obj.input) {
     obj.setInteractive({ useHandCursor: true });
+  }
+
+  // [MapPlacement pointer-events-none] on a visit, an entity that isn't
+  // visit-clickable lets clicks (and hover) fall through to whatever is
+  // underneath — a help disc, the home building — instead of swallowing them.
+  if (!visitClickable) {
+    const syncVisiting = (visiting: boolean) => {
+      if (obj.input) obj.input.enabled = !visiting;
+    };
+    syncVisiting(!!(scene as { visitingActive?: boolean }).visitingActive);
+    scene.events.on(VISITING_CHANGED, syncVisiting);
+    obj.once("destroy", () => scene.events.off(VISITING_CHANGED, syncVisiting));
   }
 
   let hoverSuppressed = false;

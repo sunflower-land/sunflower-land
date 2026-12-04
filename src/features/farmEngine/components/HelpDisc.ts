@@ -1,12 +1,15 @@
 import type Phaser from "phaser";
 import { SUNNYSIDE } from "assets/sunnyside";
 import { queueImage } from "../core/assets";
+import { makeClickable } from "../core/clickable";
 import { nativeScale } from "../core/pixelArt";
 
 /**
- * The visiting help affordance [VisitingPet.tsx / Monument.tsx / Manor.tsx]:
- * a 20-wide disc with the drag icon, floated off the entity's top-right
- * corner (the DOM's -top-4 -right-4).
+ * The visiting help affordance [VisitingPet.tsx / VisitingPetNFT.tsx]: a
+ * 20-wide disc with the 14-wide drag icon inset (right 3, top 2). The caller
+ * gives the disc's top-left, since each DOM component floats it off its box
+ * differently. It is `pointer-events-auto` with `hover:img-highlight`, and a
+ * click on it helps.
  */
 
 export function queueHelpDiscAssets(scene: Phaser.Scene) {
@@ -16,17 +19,30 @@ export function queueHelpDiscAssets(scene: Phaser.Scene) {
 
 export function addHelpDisc(
   scene: Phaser.Scene,
-  box: { x: number; y: number; width: number },
+  at: { x: number; y: number },
   depth: number,
+  onClick: () => void,
 ): Phaser.GameObjects.Image[] {
   if (!scene.textures.exists(SUNNYSIDE.icons.disc)) return [];
-  const x = box.x + box.width - 4;
-  const y = box.y - 6;
-  const disc = scene.add.image(x, y, SUNNYSIDE.icons.disc).setOrigin(0.5, 0.5);
-  nativeScale(disc, 20);
-  disc.setDepth(depth);
-  const drag = scene.add.image(x, y, SUNNYSIDE.icons.drag).setOrigin(0.5, 0.5);
-  nativeScale(drag, 14);
-  drag.setDepth(depth + 0.1);
-  return [disc, drag];
+  const disc = scene.add
+    .image(at.x, at.y, SUNNYSIDE.icons.disc)
+    .setOrigin(0, 0)
+    .setDepth(depth);
+  disc.x += nativeScale(disc, 20);
+  const images = [disc];
+  if (scene.textures.exists(SUNNYSIDE.icons.drag)) {
+    const drag = scene.add
+      .image(at.x + 20 - 3 - 14, at.y + 2, SUNNYSIDE.icons.drag)
+      .setOrigin(0, 0)
+      .setDepth(depth + 0.1);
+    drag.x += nativeScale(drag, 14);
+    images.push(drag);
+  }
+  for (const image of images) {
+    makeClickable(scene, image, onClick, {
+      visitClickable: true,
+      glow: () => disc,
+    });
+  }
+  return images;
 }

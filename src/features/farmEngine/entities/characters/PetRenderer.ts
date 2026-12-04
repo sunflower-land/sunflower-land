@@ -14,8 +14,10 @@ import {
   isPetNFTRevealed,
 } from "features/game/types/pets";
 import { COLLECTIBLES_DIMENSIONS } from "features/game/types/craftables";
+import { PIXEL_SCALE } from "features/game/lib/constants";
 import {
   getPetImage,
+  isPetExcludedByMissingPetHouse,
   isPetHungry,
   petImageDomain,
   PETS_STYLES,
@@ -48,14 +50,21 @@ import { EntityRenderer } from "../EntityRenderer";
  * Common art: PET_STATE_IMAGES happy/asleep + PET_PIXEL_STYLES offsets.
  *
  * Clicks port LandPetNFT/LandPet: neglected -> pet.neglected, napping ->
- * pet.pet, else the PetModal via the bridge. DEFERRED: XP floats, visiting
- * help flow, walking anim.
+ * pet.pet, else the PetModal via the bridge. Visiting ports VisitingPet /
+ * VisitingPetNFT: a click (or the help disc) helps while the pet can still be
+ * helped. DEFERRED: walking anim.
  */
 
 type Slice = {
   nfts: NonNullable<NonNullable<GameState["pets"]>["nfts"]>;
   common: NonNullable<NonNullable<GameState["pets"]>["common"]>;
   collectibles: GameState["collectibles"];
+  /** [VisitingPet.tsx _hasHelpedPet / isPetExcludedByMissingPetHouse] */
+  visiting: boolean;
+  hasVisitorState: boolean;
+  hasHelpedPlayerToday: boolean;
+  buildings: GameState["buildings"];
+  petHouse: GameState["petHouse"];
 };
 
 const NFT_FRAME = 44;
@@ -114,13 +123,23 @@ export class PetRenderer extends EntityRenderer<Slice> {
       nfts: game.pets?.nfts ?? EMPTY_RECORD,
       common: game.pets?.common ?? EMPTY_RECORD,
       collectibles: collectiblesAt(game, this.scene.location),
+      visiting: state.context.visitorId !== undefined,
+      hasVisitorState: !!state.context.visitorState,
+      hasHelpedPlayerToday: !!state.context.hasHelpedPlayerToday,
+      buildings: game.buildings,
+      petHouse: game.petHouse,
     };
   }
 
   equals = (a: Slice, b: Slice) =>
     a.nfts === b.nfts &&
     a.common === b.common &&
-    a.collectibles === b.collectibles;
+    a.collectibles === b.collectibles &&
+    a.visiting === b.visiting &&
+    a.hasVisitorState === b.hasVisitorState &&
+    a.hasHelpedPlayerToday === b.hasHelpedPlayerToday &&
+    a.buildings === b.buildings &&
+    a.petHouse === b.petHouse;
 
   private nftSheetUrl(id: number) {
     return `https://${petImageDomain}.sunflower-land.com/sheets/${id}.webp`;
@@ -129,6 +148,9 @@ export class PetRenderer extends EntityRenderer<Slice> {
   private placedNfts(slice: Slice) {
     return Object.entries(slice.nfts).filter(
       ([, pet]) =>
+        // [LandPetNFT.tsx / VisitingPetNFT.tsx] a pet without traits renders
+        // nothing.
+        !!pet.traits &&
         !!pet.coordinates &&
         (this.scene.location === "farm"
           ? !pet.location || pet.location === "farm"
@@ -141,6 +163,7 @@ export class PetRenderer extends EntityRenderer<Slice> {
     | {
         collectibles: Slice["collectibles"];
         common: Slice["common"];
+        visiting: boolean;
         out: ReturnType<PetRenderer["placedCommons"]>;
       }
     | undefined;
@@ -154,7 +177,8 @@ export class PetRenderer extends EntityRenderer<Slice> {
     if (
       memo &&
       memo.collectibles === slice.collectibles &&
-      memo.common === slice.common
+      memo.common === slice.common &&
+      memo.visiting === slice.visiting
     ) {
       return memo.out;
     }
@@ -162,6 +186,7 @@ export class PetRenderer extends EntityRenderer<Slice> {
     this.commonsMemo = {
       collectibles: slice.collectibles,
       common: slice.common,
+      visiting: slice.visiting,
       out,
     };
     return out;
@@ -176,8 +201,9 @@ export class PetRenderer extends EntityRenderer<Slice> {
     }[] = [];
     for (const [name, items] of Object.entries(slice.collectibles)) {
       if (!isCommonPetName(name)) continue;
-      // [LandPet.tsx] a placed pet with no behaviour data renders nothing.
-      if (!slice.common[name]) continue;
+      // [LandPet.tsx] a placed pet with no behaviour data renders nothing;
+      // [VisitingPet.tsx] a visitor still sees it (just without the disc).
+      if (!slice.common[name] && !slice.visiting) continue;
       (items ?? []).forEach((item) => {
         if (item.coordinates) {
           out.push({
@@ -246,7 +272,12 @@ export class PetRenderer extends EntityRenderer<Slice> {
     const box = gridRectToWorld(pet.coordinates!, { width: 2, height: 2 });
     const depth = DEPTHS.ENTITY_BASE + box.y;
 
-    const entry = this.ensureEntry(key, box, () => this.onNftClick(id));
+    const entry = this.ensureEntry(
+      key,
+      box,
+      () => this.onNftClick(id),
+      () => this.canHelp(numeric, pet.visitedAt),
+    );
 
     const revealed = isPetNFTRevealed(numeric, now);
     const napping = isPetNapping(pet, now);
@@ -321,23 +352,47 @@ export class PetRenderer extends EntityRenderer<Slice> {
       top: spriteY - NFT_FRAME,
       depth: depth + 2,
     });
-    this.refreshHelpDisc(entry, box, depth, !pet.visitedAt);
+    // [VisitingPetNFT.tsx] a -top-4 -right-4 (16 CSS px) wrapper around a
+    // 20px disc with mr-2 (8 CSS px), itself nudged top -4 / right -4.
+    this.refreshHelpDisc(
+      entry,
+      {
+        x: box.x + box.width + 16 / PIXEL_SCALE - 8 / PIXEL_SCALE + 4 - 20,
+        y: box.y - 16 / PIXEL_SCALE - 4,
+      },
+      depth,
+      this.canHelp(numeric, pet.visitedAt),
+      () => this.onNftClick(id),
+    );
+  }
+
+  /**
+   * [VisitingPet.tsx / VisitingPetNFT.tsx canHelp] not helped yet (this pet,
+   * or anyone today) and not shut out by a missing Pet House.
+   */
+  private canHelp(pet: PetName | number, visitedAt: number | undefined) {
+    const machine = this.bridge.select((state) => state);
+    const hasHelped = machine.context.visitorState
+      ? !!visitedAt || !!machine.context.hasHelpedPlayerToday
+      : false;
+    return (
+      !hasHelped &&
+      !isPetExcludedByMissingPetHouse({ pet, game: machine.context.state })
+    );
   }
 
   /** [VisitingPet.tsx] disc while this pet still needs help on a visit. */
   private refreshHelpDisc(
     entry: Entry,
-    box: { x: number; y: number; width: number },
+    at: { x: number; y: number },
     depth: number,
     needsHelp: boolean,
+    onClick: () => void,
   ) {
     const visiting = this.bridge.select(
       (state) => state.context.visitorId !== undefined,
     );
-    const key =
-      visiting && needsHelp
-        ? `${box.x}|${box.y}|${box.width}|${depth}`
-        : undefined;
+    const key = visiting && needsHelp ? `${at.x}|${at.y}|${depth}` : undefined;
     if (entry.discs?.length && key !== undefined && key === entry.discKey) {
       // Drag hiding [applyMovingVisibility] is undone by a re-sync.
       entry.discs.forEach((disc) => disc.setVisible(true));
@@ -347,7 +402,7 @@ export class PetRenderer extends EntityRenderer<Slice> {
     entry.discs = undefined;
     entry.discKey = key;
     if (key === undefined) return;
-    entry.discs = addHelpDisc(this.scene, box, depth + 2);
+    entry.discs = addHelpDisc(this.scene, at, depth + 2, onClick);
   }
 
   /** [LandPet.tsx + PetSprite.tsx PET_PIXEL_STYLES] */
@@ -369,8 +424,15 @@ export class PetRenderer extends EntityRenderer<Slice> {
     const box = gridRectToWorld(placement.coordinates, dims);
     const depth = DEPTHS.ENTITY_BASE + box.y;
 
-    const entry = this.ensureEntry(key, box, () =>
-      this.onCommonClick(placement.name),
+    const entry = this.ensureEntry(
+      key,
+      box,
+      () => this.onCommonClick(placement.name, key),
+      () =>
+        this.canHelp(
+          placement.name,
+          this.game().pets?.common?.[placement.name]?.visitedAt,
+        ),
     );
 
     const napping = isPetNapping(pet, now);
@@ -414,7 +476,16 @@ export class PetRenderer extends EntityRenderer<Slice> {
       top: artY,
       depth: depth + 2,
     });
-    this.refreshHelpDisc(entry, box, depth, !pet?.visitedAt);
+    // [VisitingPet.tsx] the disc wrapper follows the absolute sprite in flow
+    // (the 16px box's top-left), as `relative -top-8 -right-4` (32 / 16 CSS
+    // px). No pet data, no disc.
+    this.refreshHelpDisc(
+      entry,
+      { x: box.x + 16 / PIXEL_SCALE, y: box.y - 32 / PIXEL_SCALE },
+      depth,
+      !!pet && this.canHelp(placement.name, pet.visitedAt),
+      () => this.onCommonClick(placement.name, key),
+    );
   }
 
   private refreshIcon(
@@ -520,6 +591,8 @@ export class PetRenderer extends EntityRenderer<Slice> {
     key: string,
     box: { x: number; y: number; width: number; height: number },
     onClick: () => void,
+    /** [PetSprite clickable] on a visit, highlight only a helpable pet. */
+    canHelp: () => boolean,
   ): Entry {
     let entry = this.entries.get(key);
     if (!entry) {
@@ -529,6 +602,7 @@ export class PetRenderer extends EntityRenderer<Slice> {
       makeClickable(this.scene, zone, onClick, {
         visitClickable: true,
         glow: () => {
+          if (this.scene.visitingActive && !canHelp()) return undefined;
           const live = this.entries.get(key);
           return live?.sheet?.visible ? live.sheet : live?.art;
         },
@@ -565,7 +639,9 @@ export class PetRenderer extends EntityRenderer<Slice> {
     const pet = game.pets?.nfts?.[Number(id)];
     if (!pet) return;
     if (this.bridge.select((state) => state.context.visitorId !== undefined)) {
-      if (!pet.visitedAt) this.visitingHelp(Number(id));
+      if (this.canVisitHelp(Number(id), pet.visitedAt)) {
+        this.visitingHelp(Number(id));
+      }
       return;
     }
     const typeFed = pet.traits
@@ -591,22 +667,32 @@ export class PetRenderer extends EntityRenderer<Slice> {
     }
   }
 
+  /** [VisitingPet.tsx handlePetClick] pet data, a visitor, and canHelp. */
+  private canVisitHelp(pet: PetName | number, visitedAt: number | undefined) {
+    const hasVisitorState = this.bridge.select(
+      (state) => !!state.context.visitorState,
+    );
+    return hasVisitorState && this.canHelp(pet, visitedAt);
+  }
+
   /** [LandPet.tsx handleClick] */
-  private onCommonClick(name: PetName) {
+  private onCommonClick(name: PetName, key: string) {
     const now = Date.now();
     const pet = this.game().pets?.common?.[name];
     if (this.bridge.select((state) => state.context.visitorId !== undefined)) {
-      if (!pet?.visitedAt) this.visitingHelp(name);
+      if (pet && this.canVisitHelp(name, pet.visitedAt)) {
+        this.visitingHelp(name);
+      }
       return;
     }
     if (isPetNeglected(pet, now)) {
       this.bridge.dispatch("pet.neglected", { petId: name });
-      this.playXpFloat(`common#${name}#`, -500);
+      this.playXpFloat(key, -500);
       return;
     }
     if (isPetNapping(pet, now)) {
       this.bridge.dispatch("pet.pet", { petId: name });
-      this.playXpFloat(`common#${name}#`, 10);
+      this.playXpFloat(key, 10);
       return;
     }
     this.bridge.farmModal.open("pet", { commonName: name });
@@ -674,11 +760,11 @@ export class PetRenderer extends EntityRenderer<Slice> {
    * [LandPet.tsx] the "+10XP" / "-500XP" popup over the pet after petting or
    * marking neglect — green for the treat, red for the scolding.
    */
-  private playXpFloat(keyPrefix: string, xp: number) {
+  private playXpFloat(key: string, xp: number) {
     if (!this.bridge.ui.get().showAnimations) return;
-    const entry = [...this.entries.entries()].find(([key]) =>
-      key.startsWith(keyPrefix),
-    )?.[1];
+    // [LandPetNFT.tsx] the popup is a child of the clicked pet: match its
+    // entry exactly (a prefix found nft#12 for nft#1).
+    const entry = this.entries.get(key);
     if (!entry) return;
     const { x, y, width } = entry.zone;
     playYieldFloat(this.scene, {
