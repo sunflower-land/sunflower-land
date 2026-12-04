@@ -72,13 +72,11 @@ export const CharacterModals: React.FC<{
         <AirdropModalHost id={data.id as string} onClose={onClose} />
       )}
 
-      {/* [Clutter.tsx / VisitingPet.tsx onComplete] */}
+      {/* [Clutter.tsx / VisitingPet.tsx onComplete] no backdrop, Escape or
+          X close: FarmHelped's own button sends farm.helped. */}
       {open?.name === "farmHelped" && (
-        <Modal show onHide={onClose}>
-          <CloseButtonPanel
-            onClose={onClose}
-            bumpkinParts={state.bumpkin?.equipped}
-          >
+        <Modal show>
+          <CloseButtonPanel bumpkinParts={state.bumpkin?.equipped}>
             <FarmHelped onClose={onClose} />
           </CloseButtonPanel>
         </Modal>
