@@ -138,6 +138,11 @@ type Slice = {
   sculptures: GameState["sculptures"];
   villageProjects: GameState["socialFarming"]["villageProjects"];
   someStonesMined: boolean;
+  /**
+   * [Sign.tsx] the Town Sign's names (username, nft and farm id). A string,
+   * empty without a sign, so only a change it shows re-syncs.
+   */
+  signNames: string;
 };
 
 const FENCES: Partial<
@@ -306,6 +311,24 @@ const INERT_COLLECTIBLES = new Set<string>([
   "Sapphire Bumpkin Goblet",
 ]);
 
+/** Components whose art carries `hover:img-highlight` in the DOM. */
+const HOVER_GLOW = new Set<string>([
+  "Genie Lamp",
+  "Magic Bean",
+  "Fountain",
+  "Salt Sculpture",
+  "Maneki Neko",
+  "Festive Tree",
+  "Observatory",
+  "Nyon Statue",
+  "Wardrobe",
+  "Rock Golem",
+  "Tomato Bombard",
+  "Wicker Man",
+  "Obsidian Shrine",
+  "Community Bin",
+]);
+
 const isInertCollectible = (name: CollectibleName) =>
   INERT_COLLECTIBLES.has(name) || name in FLOWERS || name in BED_FARMHAND_COUNT;
 
@@ -461,6 +484,9 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
         Object.values(game.stones).some(
           (stone) => !canMine(stone, stone.name ?? "Stone Rock", game),
         ),
+      signNames: collectibles["Town Sign"]?.length
+        ? `${game.username ?? ""}|${state.context.nftId ?? ""}|${state.context.farmId}`
+        : "",
     };
   }
 
@@ -471,7 +497,8 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
     a.season === b.season &&
     a.sculptures === b.sculptures &&
     a.villageProjects === b.villageProjects &&
-    a.someStonesMined === b.someStonesMined;
+    a.someStonesMined === b.someStonesMined &&
+    a.signNames === b.signNames;
 
   private placements(slice: Slice) {
     const out: { name: CollectibleName; item: PlacedItem }[] = [];
@@ -773,6 +800,7 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
             visitClickable: true,
             onHoverChange: (hovered) =>
               this.onCollectibleHover(name, item.id, hovered),
+            glow: () => this.glowTarget(name, item.id),
           },
         );
         objects = { name, box, zone };
@@ -799,6 +827,12 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
     const { box, zone } = objects;
     if (!art?.visible) return;
     const bounds = art.getBounds();
+    // [GenieLamp.tsx] only the lamp img clicks, not its 2x1 cell.
+    if (objects.name === "Genie Lamp") {
+      zone.setPosition(bounds.x, bounds.y);
+      zone.setSize(bounds.width, bounds.height);
+      return;
+    }
     const left = Math.min(box.x, bounds.x);
     const top = Math.min(box.y, bounds.y);
     const right = Math.max(box.x + box.width, bounds.right);
@@ -1025,8 +1059,12 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
           .setOrigin(0, 0)
           .setDepth(depth + 2);
         nativeScale(icon, 14);
-        makeClickable(this.scene, icon, () =>
-          this.bridge.farmModal.open("bedFarmhand", { name }),
+        // [Bed.tsx] the unlock icon highlights on hover.
+        makeClickable(
+          this.scene,
+          icon,
+          () => this.bridge.farmModal.open("bedFarmhand", { name }),
+          { glow: () => icon },
         );
         if (this.bridge.ui.get().showAnimations) {
           objects.expiryIconTween = this.scene.tweens.add({
@@ -1851,6 +1889,19 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
 
     // Default: the SFT detail popover [SFTDetailPopover.tsx].
     this.openSftPopover(name, id);
+  }
+
+  /** [hover:img-highlight] the art that lights up, when the DOM's does. */
+  private glowTarget(name: CollectibleName, id: string) {
+    if (!HOVER_GLOW.has(name)) return undefined;
+    const placement = this.placementIndex.get(`${name}#${id}`);
+    if (placement && this.isInert(name, placement.item, Date.now())) {
+      return undefined;
+    }
+    // [ObsidianShrine.tsx] no highlight (or click) on a visit.
+    if (name === "Obsidian Shrine" && this.isVisiting()) return undefined;
+    const objects = this.nodes.get(`${name}#${id}`);
+    return objects?.sheet ?? objects?.art;
   }
 
   private isVisiting() {
