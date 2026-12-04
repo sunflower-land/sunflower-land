@@ -2149,6 +2149,8 @@
   "community.feed.removeError": "Couldn't remove the post. Please try again.",
   "community.official.heading": "Latest from Sunflower Land",
   "community.official.description": "Repost our latest posts on X to earn a reward.",
+  "community.official.boost.cta": "Boost",
+  "community.official.boosted": "Boosted",
   "community.official.boosting": "Checking your repost...",
   "community.official.waiting": "Repost the post on X, then come back here to claim your reward.",
   "community.official.reward.bronze": "Bronze Food Box",

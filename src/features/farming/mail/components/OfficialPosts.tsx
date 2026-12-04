@@ -209,7 +209,11 @@ export const OfficialPosts: React.FC<Props> = ({ boostClaim }) => {
           error?.message === "community.official.error.reconnect";
 
         const action = isBoosted ? (
-          <img src={SUNNYSIDE.icons.confirm} className="h-5 mx-2" />
+          <img
+            src={SUNNYSIDE.icons.confirm}
+            alt={t("community.official.boosted")}
+            className="h-5 mx-2"
+          />
         ) : !isLinked || needsReconnect ? (
           <Button
             className="w-auto"
@@ -224,13 +228,18 @@ export const OfficialPosts: React.FC<Props> = ({ boostClaim }) => {
         ) : isChecking || isPending || error ? (
           <Button
             className="w-auto"
+            aria-label={t("claim")}
             disabled={isChecking}
             onClick={() => claim(tweet.tweetId)}
           >
             {gift}
           </Button>
         ) : (
-          <Button className="w-auto" onClick={() => boost(tweet)}>
+          <Button
+            className="w-auto"
+            aria-label={t("community.official.boost.cta")}
+            onClick={() => boost(tweet)}
+          >
             {gift}
           </Button>
         );
