@@ -106,6 +106,18 @@ describe("resolveCropMachine", () => {
     expect(timings.packs[0]).toEqual({ workRemainingMs: 2 * HOUR });
   });
 
+  it("never starts a pack on a tank holding only a residue too small to move the clock", () => {
+    // T0 + 1e-9 === T0 in floating point, so this fuel can't run any pack.
+    const timings = resolveCropMachine({
+      machine: machine([windowedPack(2 * HOUR), windowedPack(HOUR)], 1e-9),
+      windows: [],
+    });
+
+    expect(timings.packs[0]).toEqual({ workRemainingMs: 2 * HOUR });
+    expect(timings.packs[1]).toEqual({ workRemainingMs: HOUR });
+    expect(timings.fuelRunsOutAt).toBeUndefined();
+  });
+
   it("completes a pack whose finish ties exactly with fuel-out", () => {
     const timings = resolveCropMachine({
       machine: machine([windowedPack(2 * HOUR), windowedPack(HOUR)], 2 * HOUR),

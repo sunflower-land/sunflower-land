@@ -6,13 +6,14 @@ import { craftWeatherItem } from "./craftWeatherItem";
 
 const GAME: GameState = {
   ...INITIAL_FARM,
+  island: { type: "desert" },
   inventory: {
     Sand: new Decimal(12),
     Leather: new Decimal(3),
     Wood: new Decimal(40),
     Feather: new Decimal(30),
     "Green Beetle": new Decimal(10),
-    "Pink Beetle": new Decimal(2),
+    "Pink Beetle": new Decimal(4),
     Honey: new Decimal(5),
     "Red Pansy": new Decimal(1),
   },
@@ -81,6 +82,56 @@ describe("craftWeatherItem", () => {
     expect(state.inventory.Honey).toEqual(new Decimal(0));
     expect(state.inventory["Green Beetle"]).toEqual(new Decimal(5));
     expect(state.inventory["Red Pansy"]).toEqual(new Decimal(0));
+  });
+
+  it("remembers the flower a Wildflower Lure was made with", () => {
+    const forecast = [
+      { name: "beeMigration" as const, startAt: 1000, endAt: 2000 },
+    ];
+    const state = craftWeatherItem({
+      state: { ...GAME, weather: { forecast, overlays: [] } },
+      action: {
+        type: "weatherItem.crafted",
+        item: "Wildflower Lure",
+        ingredient: "Red Pansy",
+      },
+    });
+
+    expect(state.weather).toEqual({
+      forecast,
+      overlays: [],
+      lureFlower: "Red Pansy",
+    });
+  });
+
+  it("adds the weather record a farm without one needs for the flower", () => {
+    const state = craftWeatherItem({
+      state: { ...GAME, weather: undefined },
+      action: {
+        type: "weatherItem.crafted",
+        item: "Wildflower Lure",
+        ingredient: "Red Pansy",
+      },
+    });
+
+    expect(state.weather).toEqual({
+      forecast: [],
+      overlays: [],
+      lureFlower: "Red Pansy",
+    });
+  });
+
+  it("stores no flower for another item", () => {
+    const state = craftWeatherItem({
+      state: { ...GAME, weather: undefined },
+      action: {
+        type: "weatherItem.crafted",
+        item: "Pest Smoker",
+        ingredient: "Pink Beetle",
+      },
+    });
+
+    expect(state.weather).toBeUndefined();
   });
 
   it("requires a choice for the Pest Smoker", () => {
@@ -181,7 +232,38 @@ describe("craftWeatherItem", () => {
     ).toThrow("Insufficient ingredient: Red Pansy");
   });
 
+  it.each(["basic", "spring"] as const)(
+    "can't be crafted on the %s island",
+    (type) => {
+      expect(() =>
+        craftWeatherItem({
+          state: { ...GAME, island: { type } },
+          action: { type: "weatherItem.crafted", item: "Sandbag" },
+        }),
+      ).toThrow("Weather items unlock at Desert");
+    },
+  );
+
+  it("can be crafted past the Desert", () => {
+    const state = craftWeatherItem({
+      state: { ...GAME, island: { type: "volcano" } },
+      action: { type: "weatherItem.crafted", item: "Sandbag" },
+    });
+
+    expect(state.inventory.Sandbag).toEqual(new Decimal(1));
+  });
+
   describe("on mainnet", () => {
+    // Weather is on for everyone from Mon 7 Dec 2026, so it's off here only
+    // before then.
+    const BEFORE_GO_LIVE = Date.UTC(2026, 11, 6, 12);
+    beforeEach(() => {
+      jest.useFakeTimers({ now: BEFORE_GO_LIVE });
+    });
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
     const originalNetwork = CONFIG.NETWORK;
 
     beforeAll(() => {

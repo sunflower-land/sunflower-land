@@ -1,5 +1,8 @@
 import { TEST_FARM } from "features/game/lib/constants";
 import type { GameState } from "features/game/types/game";
+import { COLLECTIBLE_BUFF_LABELS } from "features/game/types/collectibleItemBuffs";
+import { WEATHER_ITEM_RECIPES } from "features/game/types/weatherItems";
+import { getKeys } from "lib/object";
 import { getChestCategories } from "./chestCategories";
 
 describe("getChestCategories", () => {
@@ -84,5 +87,55 @@ describe("getChestCategories", () => {
       "Champion Rarecrow",
     ]);
     expect(decorations?.items).toEqual(["Basic Bear"]);
+  });
+
+  it("groups the crafted weather items with Weather Items, not Decorations", () => {
+    const weatherItemNames = getKeys(WEATHER_ITEM_RECIPES);
+
+    const categories = getChestCategories(state, [
+      ...weatherItemNames,
+      "Tornado Pinwheel",
+      "Basic Bear",
+    ]);
+
+    const weatherItems = categories.find((c) => c.id === "weatherItems");
+    const decorations = categories.find((c) => c.id === "decorations");
+
+    expect(weatherItems?.items).toEqual([
+      ...weatherItemNames,
+      "Tornado Pinwheel",
+    ]);
+    expect(decorations?.items).toEqual(["Basic Bear"]);
+  });
+
+  describe("when a weather item has a boost", () => {
+    const original = COLLECTIBLE_BUFF_LABELS.Sandbag;
+
+    beforeEach(() => {
+      COLLECTIBLE_BUFF_LABELS.Sandbag =
+        COLLECTIBLE_BUFF_LABELS["Basic Scarecrow"];
+    });
+
+    afterEach(() => {
+      if (original) {
+        COLLECTIBLE_BUFF_LABELS.Sandbag = original;
+      } else {
+        delete COLLECTIBLE_BUFF_LABELS.Sandbag;
+      }
+    });
+
+    it("lists it only under Weather Items, not Boosts", () => {
+      const categories = getChestCategories(state, ["Sandbag"]);
+
+      const weatherItems = categories.find((c) => c.id === "weatherItems");
+      const boosts = categories.find((c) => c.id === "boosts");
+      const temporaryBoosts = categories.find(
+        (c) => c.id === "temporaryBoosts",
+      );
+
+      expect(weatherItems?.items).toEqual(["Sandbag"]);
+      expect(boosts?.items).toEqual([]);
+      expect(temporaryBoosts?.items).toEqual([]);
+    });
   });
 });

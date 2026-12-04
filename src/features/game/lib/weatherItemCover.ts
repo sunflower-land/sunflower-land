@@ -22,9 +22,27 @@ export type WeatherEvents = readonly Readonly<ScheduledWeatherEvent>[];
 
 type Game = GameState;
 
-/** The events reducers read: the forecast the server sent. */
+/**
+ * The events reducers read: the forecast the server sent. Farms on the
+ * tutorial island have no weather.
+ */
 export const getWeatherEvents = (game: Game): WeatherEvents =>
-  game.weather?.forecast ?? [];
+  game.island.type === "basic" ? [] : (game.weather?.forecast ?? []);
+
+/**
+ * How far back the client's forecast always reaches from any action: it
+ * starts the week before the week the game was loaded in. Old work a node
+ * banks when it's placed back is read against weather from this far back
+ * only, on both sides.
+ */
+export const WEATHER_LOOKBACK_MS = 7 * 24 * 60 * 60 * 1000;
+
+/**
+ * How far ahead both sides look for weather that changes a rate by itself
+ * (honey). The client's forecast reaches at least this far for a session up
+ * to two weeks old.
+ */
+export const WEATHER_LOOKAHEAD_MS = 7 * 24 * 60 * 60 * 1000;
 
 /** The Guardian of `startAt`'s season, if it was placed at that instant. */
 function getGuardianOutAt(
@@ -55,7 +73,7 @@ const isGuardianOutAt = (game: Game, startAt: number) =>
  * A threat item isn't used on an event its season's Guardian already covered
  * from the start. Positive-event items stack with the Guardian, so they are.
  */
-function isCoveredByGuardian(
+export function isCoveredByGuardian(
   game: Game,
   event: Readonly<ScheduledWeatherEvent>,
 ): boolean {
@@ -302,14 +320,18 @@ export type WindfallName = Extract<
   "bountifulHarvest" | "fishFrenzy"
 >;
 
-/** What each windfall adds per harvest or catch, before the Guardian. */
+/**
+ * Each windfall's strength before the Guardian: what Bountiful Harvest adds to
+ * every crop and fruit harvest, and Fish Frenzy's chance of one more fish per
+ * catch (fish are always whole).
+ */
 export const WINDFALL_BONUS: Record<WindfallName, number> = {
   bountifulHarvest: 0.4,
   fishFrenzy: 0.4,
 };
 
 /**
- * What the windfall `name` adds at `now`: its bonus while it runs, doubled
+ * The windfall `name`'s strength at `now` (WINDFALL_BONUS) while it runs, doubled
  * when its season's Guardian was out when it started (the Guardian is
  * decided at the start, like for threats).
  */

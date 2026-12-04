@@ -130,6 +130,48 @@ export const CHINESE_FONT_CONFIG: Partial<Record<Font, FontSettings>> = {
   },
 };
 
+// HintVi.ttf ("BasicVi") extends m5x7 with all 134 Vietnamese letters, using
+// taller line heights so stacked uppercase tones never touch the previous
+// line's descenders. Bold keeps Born2bSporty; Paytone One ships a subset.
+export const VIETNAMESE_FONT_CONFIG: Partial<Record<Font, FontSettings>> = {
+  Default: {
+    fontFamily: "BasicVi",
+    xxxs: [14, 14],
+    xxs: [20, 19],
+    xs: [24, 23],
+    sm: [30, 28],
+    base: [36, 34],
+    lg: [42, 39],
+  },
+  "Sans Serif": {
+    fontFamily: "sans-serif",
+    xxxs: [10, 10],
+    xxs: [14, 14],
+    xs: [16, 16],
+    sm: [18, 18],
+    base: [25, 25],
+    lg: [30, 30],
+  },
+  Bold: {
+    fontFamily: "Born2bSporty",
+    xxxs: [14, 12],
+    xxs: [14, 12],
+    xs: [18, 16],
+    sm: [22, 20],
+    base: [30, 26],
+    lg: [34, 30],
+  },
+  "Chunky (Old)": {
+    fontFamily: "Paytone One",
+    xxxs: [10, 10],
+    xxs: [14, 14],
+    xs: [16, 16],
+    sm: [18, 18],
+    base: [25, 25],
+    lg: [30, 30],
+  },
+};
+
 export const KOREAN_FONT_CONFIG: Partial<Record<Font, FontSettings>> = {
   Default: {
     fontFamily: "Noto Serif KR",
@@ -226,8 +268,18 @@ function setFontProperties(config: FontSettings) {
   );
 }
 
-export function changeFont(font: Font) {
+/**
+ * The font shown for `lang`. If a saved font is missing from the Vietnamese
+ * config, Vietnamese uses its own Default rather than a system font. The saved
+ * choice itself is kept for when the language changes.
+ */
+export function getActiveFont(font: Font, lang: string): Font {
+  return lang === "vi" && !VIETNAMESE_FONT_CONFIG[font] ? "Default" : font;
+}
+
+export function changeFont(requestedFont: Font) {
   const lang = localStorage.getItem("language") || "en";
+  const font = getActiveFont(requestedFont, lang);
   const config = (() => {
     switch (lang) {
       case "ru":
@@ -236,6 +288,8 @@ export function changeFont(font: Font) {
         return CHINESE_FONT_CONFIG[font];
       case "ko":
         return KOREAN_FONT_CONFIG[font];
+      case "vi":
+        return VIETNAMESE_FONT_CONFIG[font];
       default:
         return FONT_CONFIG[font];
     }
@@ -256,5 +310,5 @@ export function changeFont(font: Font) {
     });
   }
 
-  cacheFont(font);
+  cacheFont(requestedFont);
 }

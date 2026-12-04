@@ -581,6 +581,10 @@ import {
   type AcknowledgeCalendarEventAction,
 } from "./landExpansion/acknowledgeCalendarEvent";
 import {
+  acknowledgeWeatherEvent,
+  type AcknowledgeWeatherEventAction,
+} from "./landExpansion/acknowledgeWeatherEvent";
+import {
   acknowledgeTcs,
   type AcknowledgeTcsAction,
 } from "./landExpansion/acknowledgeTcs";
@@ -841,6 +845,10 @@ import {
   type RenewWeatherCollectibleAction,
 } from "./landExpansion/renewWeatherCollectible";
 import {
+  upgradeWildflowerLure,
+  type UpgradeWildflowerLureAction,
+} from "./landExpansion/upgradeWildflowerLure";
+import {
   placeWaterTrap,
   type PlaceWaterTrapAction,
 } from "./landExpansion/placeWaterTrap";
@@ -1040,6 +1048,7 @@ export type PlayingEvent =
   | RedeemTradeRewardsAction
   | DailyResetAction
   | AcknowledgeCalendarEventAction
+  | AcknowledgeWeatherEventAction
   | AcknowledgeTcsAction
   | CollectLavaPitAction
   | StartLavaPitAction
@@ -1081,6 +1090,7 @@ export type PlayingEvent =
   | RenewCollectibleAction
   | ExtendCollectibleAction
   | RenewWeatherCollectibleAction
+  | UpgradeWildflowerLureAction
   | CollectWaterTrapAction
   | PlaceWaterTrapAction
   | PlaceFarmHandAction
@@ -1303,6 +1313,7 @@ export const PLAYING_EVENTS: Handlers<PlayingEvent> = {
   "collectible.renewed": renewCollectible,
   "collectible.extended": extendCollectible,
   "weatherCollectible.renewed": renewWeatherCollectible,
+  "wildflowerLure.upgraded": upgradeWildflowerLure,
   "bonus.claimed": claimBonus,
   "dailyReward.claimed": claimDailyReward,
   "compost.accelerated": accelerateComposter,
@@ -1360,6 +1371,7 @@ export const PLAYING_EVENTS: Handlers<PlayingEvent> = {
   "reward.redeemed": redeemTradeReward,
   "daily.reset": dailyReset,
   "calendarEvent.acknowledged": acknowledgeCalendarEvent,
+  "weather.acknowledged": acknowledgeWeatherEvent,
   "tcs.acknowledged": acknowledgeTcs,
   "lavaPit.collected": collectLavaPit,
   "lavaPit.started": startLavaPit,

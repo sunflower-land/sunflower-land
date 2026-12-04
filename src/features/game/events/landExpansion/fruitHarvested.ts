@@ -34,7 +34,7 @@ import {
   getWeatherEvents,
   getWindfallBonus,
 } from "features/game/lib/weatherItemCover";
-import { hasFeatureAccess } from "lib/flags";
+import { hasTimeBasedFeatureAccess } from "lib/flags";
 import { getFruitfulBlendBuff } from "./fertiliseFruitPatch";
 import { updateBoostUsed } from "features/game/types/updateBoostUsed";
 import { prngChance } from "lib/prng";
@@ -278,7 +278,7 @@ export function getFruitYield({
     boostsUsed.push({ name: "Legendary Shrine", value: "+1" });
   }
 
-  if (hasFeatureAccess(game, "WEATHER")) {
+  if (hasTimeBasedFeatureAccess({ featureName: "WEATHER", game, now })) {
     // Weather Bountiful Harvest: a flat bonus per harvest.
     const windfall = getWindfallBonus({
       game,

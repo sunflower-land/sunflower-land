@@ -103,6 +103,7 @@ export const BeehiveLevel: React.FC<{ id: string; onHarvest: () => void }> = ({
     <HoneyLevelPanel
       honeyProduced={getCurrentHoneyProduced(hive, now)}
       currentSpeed={getCurrentSpeed(hive, now)}
+      now={now}
       onHarvest={onHarvest}
     />
   );

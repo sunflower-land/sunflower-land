@@ -5,8 +5,19 @@ import type { ScheduledWeatherEvent } from "../../types/weather";
 import { CONFIG } from "lib/config";
 import { renewWeatherCollectible } from "./renewWeatherCollectible";
 
-describe("renewWeatherCollectible", () => {
-  const now = Date.now();
+// The Weather Shop items renew only while the Weather flag is off.
+describe("renewWeatherCollectible (legacy items, without the Weather flag)", () => {
+  const network = CONFIG.NETWORK;
+  beforeAll(() => {
+    CONFIG.NETWORK = "mainnet";
+  });
+  afterAll(() => {
+    CONFIG.NETWORK = network;
+  });
+
+  // Weather is on for everyone from Mon 7 Dec 2026, so it's off here only
+  // before then.
+  const now = Date.UTC(2026, 11, 6, 12);
 
   const usedPinwheelFarm = (overrides?: Partial<GameState>): GameState => ({
     ...TEST_FARM,
@@ -220,6 +231,46 @@ describe("renewWeatherCollectible", () => {
   });
 });
 
+describe("renewWeatherCollectible (legacy items, with the Weather flag)", () => {
+  const now = Date.now();
+
+  it.each([
+    "Tornado Pinwheel",
+    "Mangrove",
+    "Thermal Stone",
+    "Protective Pesticide",
+  ] as const)("doesn't renew a used %s", (name) => {
+    expect(() =>
+      renewWeatherCollectible({
+        state: {
+          ...TEST_FARM,
+          coins: 1000,
+          inventory: {
+            Wood: new Decimal(100),
+            Leather: new Decimal(100),
+            Stone: new Decimal(100),
+            Wool: new Decimal(100),
+            Feather: new Decimal(100),
+            [name]: new Decimal(1),
+          },
+          collectibles: {
+            [name]: [
+              { id: "1", coordinates: { x: 1, y: 1 }, readyAt: 0, used: true },
+            ],
+          },
+        },
+        action: {
+          type: "weatherCollectible.renewed",
+          name,
+          location: "farm",
+          id: "1",
+        },
+        createdAt: now,
+      }),
+    ).toThrow("This item no longer protects");
+  });
+});
+
 describe("renewWeatherCollectible (weather items)", () => {
   const HOUR = 60 * 60 * 1000;
   // A flood in the schedule (spring week of 2026-11-16).
@@ -269,7 +320,12 @@ describe("renewWeatherCollectible (weather items)", () => {
     } = {},
   ) =>
     renewWeatherCollectible({
-      state: { ...state, weather: { forecast: FORECAST, overlays: [] } },
+      // Weather skips the tutorial island.
+      state: {
+        ...state,
+        island: { type: "spring" },
+        weather: { forecast: FORECAST, overlays: [] },
+      },
       action: {
         type: "weatherCollectible.renewed",
         name: extra.name ?? "Sandbag",
@@ -346,7 +402,7 @@ describe("renewWeatherCollectible (weather items)", () => {
         inventory: {
           Wood: new Decimal(30),
           Feather: new Decimal(30),
-          "Green Beetle": new Decimal(10),
+          "Green Beetle": new Decimal(8),
           "Pest Smoker": new Decimal(1),
         },
         collectibles: { "Pest Smoker": [smoker] },
@@ -375,6 +431,35 @@ describe("renewWeatherCollectible (weather items)", () => {
     expect(() =>
       renew(farm(sandbag()), AFTER_FLOOD, { ingredient: "Sunflower" }),
     ).toThrow("Invalid ingredient");
+  });
+
+  it("remembers the flower a renewed Wildflower Lure was made with", () => {
+    const state = renewWeatherCollectible({
+      state: {
+        ...TEST_FARM,
+        inventory: {
+          Honey: new Decimal(5),
+          "Green Beetle": new Decimal(5),
+          "Primula Enigma": new Decimal(1),
+          "Wildflower Lure": new Decimal(1),
+        },
+        collectibles: {
+          "Wildflower Lure": [sandbag({ usedUntil: FLOOD_END })],
+        },
+        weather: { forecast: [], overlays: [], lureFlower: "Red Pansy" },
+      },
+      action: {
+        type: "weatherCollectible.renewed",
+        name: "Wildflower Lure",
+        location: "farm",
+        id: "1",
+        ingredient: "Primula Enigma",
+      },
+      createdAt: AFTER_FLOOD,
+    });
+
+    expect(state.inventory["Primula Enigma"]).toEqual(new Decimal(0));
+    expect(state.weather?.lureFlower).toBe("Primula Enigma");
   });
 
   it("doesn't count placed flowers", () => {

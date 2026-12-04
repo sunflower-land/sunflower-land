@@ -50,6 +50,8 @@ import { Loading } from "features/auth/components";
 import { EXPIRY_COOLDOWNS } from "features/game/lib/collectibleBuilt";
 import type { MachineState } from "features/game/lib/gameMachine";
 import { hasRequiredIslandExpansion } from "features/game/lib/hasRequiredIslandExpansion";
+import { ModalContext } from "features/game/components/modal/ModalProvider";
+import { useTimeBasedFeatureAccess } from "lib/utils/hooks/useTimeBasedFeatureAccess";
 
 export const UPGRADE_RAFTS: Record<IslandType, string | null> = {
   basic: SUNNYSIDE.land.springRaft,
@@ -487,6 +489,8 @@ export const IslandUpgrader: React.FC<Props> = ({ offset }) => {
   const islandType = useSelector(gameService, _islandType);
   const ascensionLevel = useSelector(gameService, _ascensionLevel);
   const expansionCount = useSelector(gameService, _expansionCount);
+  const weatherOn = useTimeBasedFeatureAccess("WEATHER");
+  const { openModal } = useContext(ModalContext);
 
   const [showModal, setShowModal] = useState(false);
   const [showTravelAnimation, setShowTravelAnimation] = useState(false);
@@ -592,6 +596,12 @@ export const IslandUpgrader: React.FC<Props> = ({ offset }) => {
     }
   };
 
+  const onContinue = () => {
+    setShowUpgraded(false);
+    // New to spring: Bailey introduces the weather, then the forecast.
+    if (islandType === "spring" && weatherOn) openModal("WEATHER_INTRO");
+  };
+
   const getPosition = () => getUpgradeRaftPosition(islandType, expansionCount);
 
   const onClose = () => {
@@ -662,7 +672,7 @@ export const IslandUpgrader: React.FC<Props> = ({ offset }) => {
               {t("islandupgrade.reapplyLayout", { name: reapplyLayout.name })}
             </Button>
           )}
-          <Button disabled={reapplying} onClick={() => setShowUpgraded(false)}>
+          <Button disabled={reapplying} onClick={onContinue}>
             {t("continue")}
           </Button>
         </CloseButtonPanel>

@@ -14,19 +14,31 @@ import type {
 import type { TranslationKeys } from "lib/i18n/dictionaries/types";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { getRelativeTime } from "lib/utils/time";
-import React, { useState } from "react";
+import React, { useContext, useState } from "react";
+import { useSelector } from "@xstate/react";
 import { useTranslation } from "react-i18next";
 import { CALEDNAR_EVENT_INFORMATION } from "./WeatherGuide";
-import { SpecialEvents } from "./WeatherGuide";
+import { SpecialEvents, WeatherEvents } from "./WeatherGuide";
+import { Context } from "features/game/GameProvider";
+import type { MachineState } from "features/game/lib/gameMachine";
+import { useTimeBasedFeatureAccess } from "lib/utils/hooks/useTimeBasedFeatureAccess";
+import { WEATHER_EVENTS } from "features/game/types/weather";
 import { getKeys } from "lib/object";
 import { SUNNYSIDE } from "assets/sunnyside";
 import { useNow } from "lib/utils/hooks/useNow";
+import { hasRequiredIslandExpansion } from "features/game/lib/hasRequiredIslandExpansion";
+
+// Weather items are sold from the Desert onward.
+const _hasWeatherShop = (state: MachineState) =>
+  hasRequiredIslandExpansion(state.context.state.island.type, "desert");
 
 type Props = {
   season: TemperateSeasonName;
   event?: CalendarEventDetails;
   timestamp: number;
   onClose: () => void;
+  /** Shown instead of the calendar event: the day's weather forecast. */
+  forecast?: React.ReactNode;
 };
 
 // TODO: Finalise the information for the events
@@ -169,9 +181,13 @@ export const SeasonDayDetails: React.FC<Props> = ({
   season,
   timestamp,
   onClose,
+  forecast,
 }) => {
   const { t } = useTranslation();
   const [page, setPage] = useState(0);
+  const { gameService } = useContext(Context);
+  const weatherOn = useTimeBasedFeatureAccess("WEATHER");
+  const hasWeatherShop = useSelector(gameService, _hasWeatherShop);
 
   const seasonDetails = SEASON_DETAILS[season];
 
@@ -185,14 +201,25 @@ export const SeasonDayDetails: React.FC<Props> = ({
         <Label type="default" className="mb-2">
           {t("temperateSeason.possibleEvents")}
         </Label>
-        <p className="text-xs mb-2 ml-1">
-          {t("temperateSeason.possibleEventsDescription")}
-        </p>
-        <SpecialEvents
-          names={getKeys(CALEDNAR_EVENT_INFORMATION).filter((name) =>
-            CALEDNAR_EVENT_INFORMATION[name]?.seasons.includes(season),
-          )}
-        />
+        {(!weatherOn || hasWeatherShop) && (
+          <p className="text-xs mb-2 ml-1">
+            {t("temperateSeason.possibleEventsDescription")}
+          </p>
+        )}
+        {weatherOn ? (
+          <WeatherEvents
+            showItems={hasWeatherShop}
+            names={getKeys(WEATHER_EVENTS).filter((name) =>
+              WEATHER_EVENTS[name].seasons.includes(season),
+            )}
+          />
+        ) : (
+          <SpecialEvents
+            names={getKeys(CALEDNAR_EVENT_INFORMATION).filter((name) =>
+              CALEDNAR_EVENT_INFORMATION[name]?.seasons.includes(season),
+            )}
+          />
+        )}
         <div className="flex mt-1">
           <Button onClick={() => setPage(0)}>{t("back")}</Button>
         </div>
@@ -208,12 +235,16 @@ export const SeasonDayDetails: React.FC<Props> = ({
         </Label>
         <div className="text-xs mb-1">{seasonDetails.description}</div>
       </div>
-      {event && (
-        <SeasonDaySpecialEvent
-          event={event}
-          timestamp={timestamp}
-          season={season}
-        />
+      {forecast ? (
+        <div className="flex flex-col gap-2 px-1 mb-2">{forecast}</div>
+      ) : (
+        event && (
+          <SeasonDaySpecialEvent
+            event={event}
+            timestamp={timestamp}
+            season={season}
+          />
+        )
       )}
       <div className="flex mt-1">
         <Button onClick={onClose}>{t("close")}</Button>

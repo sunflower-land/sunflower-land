@@ -17,7 +17,7 @@ import { type NPCName, NPC_WEARABLES } from "lib/npcs";
 import { FishingGuide } from "./FishingGuide";
 import { getDailyFishingCount } from "features/game/types/fishing";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
-import { isFishFrenzy } from "features/game/types/calendar";
+import { getFishFrenzy } from "./fishFrenzy";
 import {
   getWeatherOverlays,
   isWeatherOverlayActive,
@@ -77,11 +77,12 @@ export const FishermanModal: React.FC<Props> = ({
 
   const dailyFishingCount = getDailyFishingCount(state);
 
+  const now = useNow();
+  const fishFrenzy = getFishFrenzy({ game: state, now });
   const [showFishFrenzy, setShowFishFrenzy] = React.useState(
-    isFishFrenzy(state) && dailyFishingCount === 0,
+    fishFrenzy.isActive && dailyFishingCount === 0,
   );
 
-  const now = useNow();
   const [showFullMoon, setShowFullMoon] = React.useState(
     isWeatherOverlayActive({
       game: state,
@@ -135,7 +136,13 @@ export const FishermanModal: React.FC<Props> = ({
               text: t("fishermanModal.crazyHappening"),
             },
             {
-              text: t("fishermanModal.bonusFish"),
+              // The weather Fish Frenzy gives a chance of one more fish.
+              text:
+                fishFrenzy.chance !== undefined
+                  ? t("fishermanModal.bonusFishChance", {
+                      chance: fishFrenzy.chance,
+                    })
+                  : t("fishermanModal.bonusFish"),
             },
           ]}
           onClose={() => {

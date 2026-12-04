@@ -99,6 +99,9 @@ export const TIME_BASED_FEATURE_FLAG_WINDOWS = {
     start: new Date("2026-11-09T00:00:00Z"),
     end: new Date("2027-02-01T00:00:00Z"),
   },
+  // Chapter 16 weather (events, Weather Shop, forecast). Beta Pass holders
+  // and testnet before the start; everyone from Mon 7th Dec 2026.
+  WEATHER: { start: new Date("2026-12-07T00:00:00Z"), end: null },
 } satisfies Record<string, TimeBasedFeatureWindow>;
 
 /** All time-based flags receive the full window; start-only helpers ignore `end`. */
@@ -117,6 +120,7 @@ export const TIME_BASED_FEATURE_FLAGS: Record<
   HALLOWEEN_2026_EVENT_FLAG: betaTimePeriodFeatureFlag,
   ASCENSION_AGE_VIP_EXPANSION: timePeriodFeatureFlag,
   CAVE_DWELLERS_VIP_BEETLE: timePeriodFeatureFlag,
+  WEATHER: betaTimePeriodFeatureFlag,
 };
 
 /**
@@ -166,8 +170,14 @@ const FEATURE_FLAGS = {
   FACE_RECOGNITION_TEST: betaFeatureFlag,
   // The developer-options button that forces a captcha on your own farm
   TRIGGER_CAPTCHA: betaFeatureFlag,
+  // Buddy slots and the Community Bin. Team usernames on mainnet,
+  // everyone on testnet.
+  BUDDIES: usernameFeatureFlag,
+  // Sending a free gift to a mutual follower. Anyone can claim one.
+  GIFTS: betaFeatureFlag,
+  // "Boost for Rewards": repost our latest X posts for a food box.
+  X_BOOST: betaFeatureFlag,
   LEDGER: testnetLocalStorageFeatureFlag("ledger"),
-  WEATHER: testnetFeatureFlag,
 
   /**
    * Renders the farm with the Phaser engine (src/features/farmEngine) instead

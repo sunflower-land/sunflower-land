@@ -45,6 +45,8 @@ import {
   getFullHiveHoneyYield,
 } from "features/game/events/landExpansion/harvestBeehive";
 import { useNow } from "lib/utils/hooks/useNow";
+import { BoostsDisplay } from "components/ui/layouts/BoostsDisplay";
+import { getHoneyRateBreakdown } from "features/game/lib/honeyRateBreakdown";
 import {
   getCurrentHoneyProduced,
   getCurrentSpeed,
@@ -114,8 +116,12 @@ export const Beehive: React.FC<Props> = ({ id }) => {
     if (!honeyReady) setShowProducingBee(true);
   }, [honeyReady, beehiveService]);
 
-  const handleHarvestHoney = () => {
+  const closeHoneyLevelModal = () => {
     setShowHoneyLevelModal(false);
+  };
+
+  const handleHarvestHoney = () => {
+    closeHoneyLevelModal();
 
     const hadSwarm = hive.swarm;
     const state = gameService.send("beehive.harvested", { id });
@@ -312,14 +318,11 @@ export const Beehive: React.FC<Props> = ({ id }) => {
         </div>
       </div>
       {/* Harvest honey + honey level modal */}
-      <Modal
-        size="sm"
-        show={showHoneyLevelModal}
-        onHide={() => setShowHoneyLevelModal(false)}
-      >
+      <Modal size="sm" show={showHoneyLevelModal} onHide={closeHoneyLevelModal}>
         <HoneyLevelPanel
           honeyProduced={honeyProduced}
           currentSpeed={currentSpeed}
+          now={now}
           onHarvest={handleHarvestHoney}
         />
       </Modal>
@@ -356,14 +359,40 @@ export const Beehive: React.FC<Props> = ({ id }) => {
 export const HoneyLevelPanel: React.FC<{
   honeyProduced: number;
   currentSpeed: number;
+  now: number;
   onHarvest: () => void;
-}> = ({ honeyProduced, currentSpeed, onHarvest }) => {
+}> = ({ honeyProduced, currentSpeed, now, onHarvest }) => {
   const { gameService } = useContext(Context);
   const { t } = useAppTranslation();
   const gameState = useSelector(gameService, _state);
   // Full-hive yield, not the bare multiplier — the label below describes a full
   // hive, which is exactly when Ruins Flower's flat bonus applies.
   const { yield: honeyPerFullHive } = getFullHiveHoneyYield(gameState);
+
+  // What makes up the speed shown here. The panel only mounts while its
+  // modal is open, so its popover state resets when the modal closes.
+  const [showSpeedBoosts, setShowSpeedBoosts] = useState(false);
+  const speedRef = useRef<HTMLButtonElement>(null);
+  const speedBreakdown = getHoneyRateBreakdown({
+    game: gameState,
+    now,
+    speed: currentSpeed,
+  });
+  const hasSpeedRows = speedBreakdown.rows.length > 0;
+
+  // Close the panel when its rows go (e.g. Bee Migration ends while it's
+  // open), so it doesn't reopen by itself when a boost applies again.
+  useEffect(() => {
+    if (!hasSpeedRows) setShowSpeedBoosts(false);
+  }, [hasSpeedRows]);
+
+  const speedText = t("beehive.fullHivePerDay", {
+    speed: formatNumber(currentSpeed),
+    hive:
+      new Decimal(currentSpeed).toNumber() > 1
+        ? t("beehive.hives.plural")
+        : t("beehive.hive.singular"),
+  });
 
   const honeyAmount = new Decimal(honeyProduced / DEFAULT_HONEY_PRODUCTION_TIME)
     .todp(4, Decimal.ROUND_DOWN)
@@ -444,16 +473,36 @@ export const HoneyLevelPanel: React.FC<{
             <Label type="default" icon={lightning}>
               {t("beehive.speed")}
             </Label>
-            <div className="text-xs mb-0.5">
-              {t("beehive.fullHivePerDay", {
-                speed: formatNumber(currentSpeed),
-                hive:
-                  new Decimal(currentSpeed).toNumber() > 1
-                    ? t("beehive.hives.plural")
-                    : t("beehive.hive.singular"),
-              })}
-            </div>
+            {hasSpeedRows ? (
+              <button
+                ref={speedRef}
+                type="button"
+                className="relative flex items-center text-xs mb-0.5 cursor-pointer"
+                aria-expanded={showSpeedBoosts}
+                onClick={() => setShowSpeedBoosts((show) => !show)}
+              >
+                {speedText}
+                {speedBreakdown.boosted && (
+                  <img
+                    src={lightning}
+                    alt={t("cropMachine.boosted")}
+                    className="w-3 ml-1"
+                  />
+                )}
+              </button>
+            ) : (
+              <div className="text-xs mb-0.5">{speedText}</div>
+            )}
           </div>
+          <BoostsDisplay
+            boosts={speedBreakdown.rows}
+            base={{ value: formatNumber(1) }}
+            show={showSpeedBoosts && hasSpeedRows}
+            state={gameState}
+            onClick={() => setShowSpeedBoosts(false)}
+            anchorRef={speedRef}
+            portalAlign="left"
+          />
         </>
       )}
       {currentSpeed === 0 && (

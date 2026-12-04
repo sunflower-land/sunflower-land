@@ -8,7 +8,7 @@ import {
   LOVE_ANIMAL_TOOLS,
 } from "features/game/types/tools";
 import { trackFarmActivity } from "features/game/types/farmActivity";
-import { hasFeatureAccess } from "lib/flags";
+import { hasTimeBasedFeatureAccess } from "lib/flags";
 import { SKILL_RANKS, getSkillLevel } from "features/game/types/bumpkinSkills";
 import cloneDeep from "lodash.clonedeep";
 
@@ -44,6 +44,7 @@ export const CRAFTABLE_TOOLS = (
 type Options = {
   state: Readonly<GameState>;
   action: CraftToolAction;
+  createdAt?: number;
 };
 
 const isPickaxe = (name: WorkbenchToolName): boolean => {
@@ -231,7 +232,7 @@ export function getToolPrice(
   return getToolUnitPrice(tool, game) * paidAmount;
 }
 
-export function craftTool({ state, action }: Options) {
+export function craftTool({ state, action, createdAt = Date.now() }: Options) {
   const stateCopy: GameState = cloneDeep(state);
   const bumpkin = stateCopy.bumpkin;
 
@@ -254,7 +255,14 @@ export function craftTool({ state, action }: Options) {
 
   const isWeatherItem = action.tool in getWeatherShop(stateCopy.island.type);
   // The Weather Shop sells the new weather items (weatherItem.crafted) instead.
-  if (isWeatherItem && hasFeatureAccess(stateCopy, "WEATHER")) {
+  if (
+    isWeatherItem &&
+    hasTimeBasedFeatureAccess({
+      featureName: "WEATHER",
+      game: stateCopy,
+      now: createdAt,
+    })
+  ) {
     throw new Error("This weather item is no longer sold");
   }
 

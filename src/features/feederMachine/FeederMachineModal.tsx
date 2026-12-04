@@ -112,6 +112,21 @@ export const FeederMachineModal: React.FC<Props> = ({
   const [pigFeedInputs, setPigFeedInputs] = useState<
     Partial<Record<PigFeedName, InventoryItemName>>
   >({});
+  // The default input is the one with the most left, which changes as a mix
+  // spends it. Pin the inputs a mix used so the next mix doesn't switch; an
+  // input the player picked is kept.
+  const pinPigFeedInputs = (
+    mixed: { item: BulkMixItem; ingredient?: InventoryItemName }[],
+  ) =>
+    setPigFeedInputs((prev) => {
+      const next = { ...prev };
+      mixed.forEach(({ item, ingredient }) => {
+        if (isPigFeed(item) && ingredient && !next[item]) {
+          next[item] = ingredient;
+        }
+      });
+      return next;
+    });
   const [storedQuickItem, setSelectedQuickItem] = useState<FeederQuickItem>();
   const selectedQuickItem =
     tab === "care" &&
@@ -230,6 +245,8 @@ export const FeederMachineModal: React.FC<Props> = ({
       amount,
     });
 
+    pinPigFeedInputs([{ item: selectedName, ingredient }]);
+
     shortcutItem(selectedName);
   };
 
@@ -343,6 +360,7 @@ export const FeederMachineModal: React.FC<Props> = ({
     const mixedItems = entries.map(({ item }) => item);
 
     gameService.send("feeds.bulkMixed", { feeds: entries });
+    pinPigFeedInputs(entries);
 
     if (mixedItems.length === 1) {
       shortcutItem(mixedItems[0]);

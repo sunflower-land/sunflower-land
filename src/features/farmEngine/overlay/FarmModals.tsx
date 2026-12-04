@@ -52,6 +52,8 @@ import { Discovery } from "features/social/Discovery";
 import { Context as AuthContext } from "features/auth/lib/Provider";
 import type { AuthMachineState } from "features/auth/lib/authMachine";
 import { hasFeatureAccess } from "lib/flags";
+import { ModalContext } from "features/game/components/modal/ModalProvider";
+import { useTimeBasedFeatureAccess } from "lib/utils/hooks/useTimeBasedFeatureAccess";
 import { RenewWeatherCollectible } from "features/game/components/RenewWeatherCollectible";
 import type { WeatherShopItem } from "features/game/types/calendar";
 import { RemoveKuebikoModal } from "features/island/collectibles/RemoveKuebikoModal";
@@ -482,6 +484,15 @@ const FarmModalsBody: React.FC<{
   const [showTravelAnimation, setShowTravelAnimation] = useState(false);
   const [showUpgraded, setShowUpgraded] = useState(false);
 
+  const { openModal } = useContext(ModalContext);
+  const weatherOn = useTimeBasedFeatureAccess("WEATHER");
+  // [IslandUpgrader.tsx onContinue] new to spring: Bailey introduces the
+  // weather, then the forecast.
+  const onUpgradedContinue = () => {
+    setShowUpgraded(false);
+    if (state.island.type === "spring" && weatherOn) openModal("WEATHER_INTRO");
+  };
+
   const busy = showTravelAnimation || showUpgraded;
   useEffect(() => {
     onBusyChange(busy);
@@ -812,7 +823,7 @@ const FarmModalsBody: React.FC<{
               {t("islandupgrade.reapplyLayout", { name: reapplyLayout.name })}
             </Button>
           )}
-          <Button disabled={reapplying} onClick={() => setShowUpgraded(false)}>
+          <Button disabled={reapplying} onClick={onUpgradedContinue}>
             {t("continue")}
           </Button>
         </CloseButtonPanel>

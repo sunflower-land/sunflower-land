@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-non-null-assertion */
-import React, { useContext, useState } from "react";
+import React, { useContext, useState, useSyncExternalStore } from "react";
 import { Context } from "../../../GameProvider";
 import type { MachineState } from "../../../lib/gameMachine";
 import { useSelector } from "@xstate/react";
@@ -20,11 +20,18 @@ import { SeasonDayDetails } from "./SeasonDayDetails";
 import {
   getHasReadTemperateSeasonTutorial,
   setHasReadTemperateSeasonTutorial,
+  subscribeTemperateSeasonTutorial,
 } from "features/game/lib/temperateSeason";
 import { SeasonsIntroduction } from "./SeasonsIntroduction";
 import { RoundButton } from "components/ui/RoundButton";
 import { isMobile } from "mobile-device-detect";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
+import { useTimeBasedFeatureAccess } from "lib/utils/hooks/useTimeBasedFeatureAccess";
+import { useNow } from "lib/utils/hooks/useNow";
+import { PRE_ACTION_TICK_MS } from "features/game/lib/timerDisplay";
+import { getActiveWeather } from "features/game/types/weather";
+import { WeatherForecast, WEATHER_EVENT_ICONS } from "./WeatherForecast";
+import { WeatherIntroduction } from "./WeatherIntroduction";
 
 export type LocalCalendarDetails = {
   dateNumber: number;
@@ -42,6 +49,8 @@ const _season = (state: MachineState) => {
 const _calendar = (state: MachineState) => {
   return state.context.state.calendar;
 };
+
+const _weather = (state: MachineState) => state.context.state.weather;
 
 const isPastDay = (date: Date, today: Date) => {
   return (
@@ -118,10 +127,13 @@ const ONE_MINUTE = 1000 * 60; // 1 minute
 interface GameCalendarButtonProps {
   onClick: () => void;
   showTutorial: boolean;
+  /** The running weather event's icon, shown on the button's corner. */
+  badge?: string;
 }
 const GameCalendarButton: React.FC<GameCalendarButtonProps> = ({
   onClick,
   showTutorial,
+  badge,
 }) => (
   <div
     className="absolute"
@@ -146,6 +158,18 @@ const GameCalendarButton: React.FC<GameCalendarButtonProps> = ({
           top: `${PIXEL_SCALE * (isMobile ? 2 : 3)}px`,
         }}
       />
+      {badge && (
+        <img
+          src={badge}
+          className="absolute object-contain group-active:translate-y-[2px]"
+          style={{
+            width: `${PIXEL_SCALE * (isMobile ? 7 : 8)}px`,
+            height: `${PIXEL_SCALE * (isMobile ? 7 : 8)}px`,
+            right: `${PIXEL_SCALE * -2}px`,
+            top: `${PIXEL_SCALE * -2}px`,
+          }}
+        />
+      )}
       {showTutorial && (
         <img
           className="absolute cursor-pointer group-hover:img-highlight z-30 animate-pulsate"
@@ -167,10 +191,23 @@ export const GameCalendar: React.FC = () => {
 
   const season = useSelector(gameService, _season);
   const calendar = useSelector(gameService, _calendar);
+  const weatherOn = useTimeBasedFeatureAccess("WEATHER");
+  const weather = useSelector(gameService, _weather);
+  const weatherNow = useNow({
+    live: weatherOn,
+    intervalMs: PRE_ACTION_TICK_MS,
+  });
+  const activeWeather = weatherOn
+    ? getActiveWeather({ weather, now: weatherNow })
+    : undefined;
+  const badge = activeWeather && WEATHER_EVENT_ICONS[activeWeather.name];
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
   const [selectedDate, setSelectedDate] = useState<LocalCalendarDetails>();
-  const [hasReadTutorial, setHasReadTutorial] = useState(
-    getHasReadTemperateSeasonTutorial(),
+  // Synced with storage so an intro shown elsewhere (after the spring
+  // upgrade) clears the pulsing hand too.
+  const hasReadTutorial = useSyncExternalStore(
+    subscribeTemperateSeasonTutorial,
+    getHasReadTemperateSeasonTutorial,
   );
 
   const { t } = useAppTranslation();
@@ -201,20 +238,35 @@ export const GameCalendar: React.FC = () => {
     return lowerCaseTime.replace(/\s/g, "");
   };
 
-  const acknowledgeTutorial = () => {
-    setHasReadTemperateSeasonTutorial();
-    setHasReadTutorial(true);
-  };
+  if (weatherOn) {
+    return (
+      <>
+        <Modal show={isCalendarOpen} onHide={() => setIsCalendarOpen(false)}>
+          {hasReadTutorial ? (
+            <WeatherForecast now={weatherNow} />
+          ) : (
+            <WeatherIntroduction onClose={() => setIsCalendarOpen(false)} />
+          )}
+        </Modal>
+        <GameCalendarButton
+          onClick={() => setIsCalendarOpen(!isCalendarOpen)}
+          showTutorial={!hasReadTutorial}
+          badge={badge}
+        />
+      </>
+    );
+  }
 
   if (!hasReadTutorial) {
     return (
       <>
         <Modal show={isCalendarOpen} onHide={() => setIsCalendarOpen(false)}>
-          <SeasonsIntroduction onClose={acknowledgeTutorial} />
+          <SeasonsIntroduction onClose={setHasReadTemperateSeasonTutorial} />
         </Modal>
         <GameCalendarButton
           onClick={() => setIsCalendarOpen(!isCalendarOpen)}
           showTutorial={true}
+          badge={badge}
         />
       </>
     );

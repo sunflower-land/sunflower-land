@@ -146,6 +146,52 @@ describe("hasTimeBasedFeatureAccess", () => {
     });
   });
 
+  describe("WEATHER", () => {
+    // Public go-live: Mon 7 Dec 2026 00:00 UTC.
+    const goLive = new Date("2026-12-07T00:00:00Z").getTime();
+
+    it("is on for a Beta Pass holder on mainnet before the go-live", () => {
+      expect(
+        hasTimeBasedFeatureAccess({
+          featureName: "WEATHER",
+          now: goLive - 1,
+          game: {
+            ...TEST_FARM,
+            username: "not-on-the-team",
+            inventory: { "Beta Pass": new Decimal(1) },
+          },
+        }),
+      ).toBe(true);
+    });
+
+    it("is off on mainnet without a Beta Pass before the go-live, even for a team username", () => {
+      expect(
+        hasTimeBasedFeatureAccess({
+          featureName: "WEATHER",
+          now: goLive - 1,
+          game: { ...TEST_FARM, username: "Elias" },
+        }),
+      ).toBe(false);
+    });
+
+    it("is on for everyone on mainnet from the go-live", () => {
+      expect(
+        hasTimeBasedFeatureAccess({
+          featureName: "WEATHER",
+          now: goLive,
+          game: TEST_FARM,
+        }),
+      ).toBe(true);
+      expect(
+        hasTimeBasedFeatureAccess({
+          featureName: "WEATHER",
+          now: goLive + 365 * 24 * 60 * 60 * 1000,
+          game: TEST_FARM,
+        }),
+      ).toBe(true);
+    });
+  });
+
   it("HALLOWEEN_2026 is true at mocked wall clock during the window", () => {
     jest.useFakeTimers();
     const t = new Date("2026-10-29T12:00:00Z").getTime();

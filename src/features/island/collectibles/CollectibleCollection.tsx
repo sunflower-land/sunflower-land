@@ -40,6 +40,10 @@ import { Fountain } from "./components/Fountain";
 import { Gnome } from "./components/Gnome";
 import { Nancy } from "./components/Nancy";
 import { Scarecrow } from "./components/Scarecrow";
+import {
+  CommunityBin,
+  CommunityBinPreview,
+} from "./components/communityBin/CommunityBin";
 import { SaltSculpture } from "./components/SaltSculpture";
 import { Kuebiko } from "./components/Kuebiko";
 import { flags } from "./components/Flags";
@@ -4103,6 +4107,7 @@ export const COLLECTIBLE_COMPONENTS: Record<
     />
   ),
   "Salt Sculpture": () => <SaltSculpture />,
+  "Community Bin": CommunityBin,
   Pufferfish: (props: CollectibleProps) => (
     <ImageStyle
       {...props}
@@ -5068,6 +5073,7 @@ export const READONLY_COLLECTIBLES: Record<
   React.FC<CollectibleProps>
 > = {
   ...COLLECTIBLE_COMPONENTS,
+  "Community Bin": CommunityBinPreview,
   Observatory: () => (
     <img
       src={ITEM_DETAILS["Observatory"].image}

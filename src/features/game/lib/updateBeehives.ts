@@ -19,9 +19,12 @@ import Decimal from "decimal.js-light";
 import { getWeatherEvents } from "./weatherItemCover";
 import {
   BEE_MIGRATION_HONEY,
+  getLureHoneyBonus,
   getWeatherHoneyBonus,
   getWeatherHoneyBoundaries,
+  getWeatherHoneyFactor,
 } from "./weatherHoney";
+import { getLureTier } from "../types/weatherItems";
 
 /**
  * updateBeehives runs on any event that changes the state for bees or flowers
@@ -38,47 +41,48 @@ const getHoneyProductionRate = (
   now: number,
 ): { rate: number; boostsUsed: { name: BoostName; value: string }[] } => {
   const { bumpkin } = game;
-  let rate = 1;
+  let rate = new Decimal(1);
   const boostsUsed: { name: BoostName; value: string }[] = [];
 
   if (isCollectibleBuilt({ name: "Queen Bee", game })) {
-    rate += 1;
+    rate = rate.add(1);
     boostsUsed.push({ name: "Queen Bee", value: "+1" });
   }
 
   if (isWearableActive({ name: "Beekeeper Hat", game })) {
-    rate += 0.2;
+    rate = rate.add(0.2);
     boostsUsed.push({ name: "Beekeeper Hat", value: "+0.2" });
   }
 
   const hyperBeesLevel = getSkillLevel(bumpkin.skills, "Hyper Bees");
   if (hyperBeesLevel) {
     const bonus = SKILL_RANKS["Hyper Bees"].ranks[hyperBeesLevel - 1];
-    rate += bonus;
+    rate = rate.add(bonus);
     boostsUsed.push({ name: "Hyper Bees", value: `+${bonus}` });
   }
 
   const floweryAbodeLevel = getSkillLevel(bumpkin.skills, "Flowery Abode");
   if (floweryAbodeLevel) {
     const bonus = SKILL_RANKS["Flowery Abode"].rate[floweryAbodeLevel - 1];
-    rate += bonus;
+    rate = rate.add(bonus);
     boostsUsed.push({ name: "Flowery Abode", value: `+${bonus}` });
   }
 
   if (isTemporaryCollectibleActive({ name: "Bear Shrine", game, now })) {
-    rate += 0.5;
+    rate = rate.add(0.5);
     boostsUsed.push({ name: "Bear Shrine", value: "+0.5" });
   }
 
-  return { rate, boostsUsed };
+  return { rate: rate.toNumber(), boostsUsed };
 };
 
 /**
  * The honey rate at `at`: the boosts as they stand at `now`, plus the
- * weather's bonus at `at` (Bee Migration and the Wildflower Lure), which
- * changes on its own at the times `getWeatherHoneyBoundaries` lists.
+ * weather's bonus at `at` (Bee Migration and the Wildflower Lure), all halved
+ * during an unprotected Flood. The weather's part changes on its own at the
+ * times `getWeatherHoneyBoundaries` lists.
  */
-const getHoneyRateAt = (
+export const getHoneyRateAt = (
   game: GameState,
   now: number,
   at: number,
@@ -89,10 +93,12 @@ const getHoneyRateAt = (
     events: getWeatherEvents(game),
     at,
   });
-  if (weather.amount === 0) return base;
+  // An unprotected Flood halves the whole rate, as a final multiplier.
+  const factor = getWeatherHoneyFactor({ game, at });
+  if (weather.amount === 0 && factor === 1) return base;
 
   return {
-    rate: new Decimal(base.rate).add(weather.amount).toNumber(),
+    rate: new Decimal(base.rate).add(weather.amount).mul(factor).toNumber(),
     boostsUsed: [
       ...base.boostsUsed,
       ...weather.boostsUsed.map((name) =>
@@ -100,7 +106,10 @@ const getHoneyRateAt = (
           ? {
               name,
               // The Lure's whole part, Blessed when the Guardian is out too.
-              value: `+${weather.boostsUsed.length > 1 ? BEE_MIGRATION_HONEY.lureBlessed : BEE_MIGRATION_HONEY.lure}`,
+              value: `+${getLureHoneyBonus({
+                tier: getLureTier(game),
+                blessed: weather.boostsUsed.length > 1,
+              })}`,
             }
           : {
               // The Guardian's share of the event's own part (+0.3 vs +0.2);

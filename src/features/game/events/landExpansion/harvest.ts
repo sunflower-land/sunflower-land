@@ -3,7 +3,8 @@ import {
   getWeatherEvents,
   getWindfallBonus,
 } from "features/game/lib/weatherItemCover";
-import { hasFeatureAccess } from "lib/flags";
+import { getHeavyRainsCropYield } from "features/game/lib/weatherHeavyRains";
+import { hasTimeBasedFeatureAccess } from "lib/flags";
 import type {
   AOE,
   BoostName,
@@ -960,7 +961,13 @@ export function getCropYieldAmount({
    */
 
   // Insect plague (calendar, Weather flag off): ×0.5 on the boosted yield.
-  if (!hasFeatureAccess(game, "WEATHER")) {
+  if (
+    !hasTimeBasedFeatureAccess({
+      featureName: "WEATHER",
+      game,
+      now: createdAt,
+    })
+  ) {
     const isInsectPlagueActive =
       getActiveCalendarEvent({ calendar: game.calendar }) === "insectPlague";
     const isProtected = game.calendar.insectPlague?.protected;
@@ -970,7 +977,13 @@ export function getCropYieldAmount({
     }
   }
 
-  if (hasFeatureAccess(game, "WEATHER")) {
+  if (
+    hasTimeBasedFeatureAccess({
+      featureName: "WEATHER",
+      game,
+      now: createdAt,
+    })
+  ) {
     // Weather Bountiful Harvest: a flat bonus per harvest.
     const windfall = getWindfallBonus({
       game,
@@ -986,6 +999,18 @@ export function getCropYieldAmount({
         value: `+${windfall.amount}`,
       });
     }
+
+    // Weather Heavy Rains: a flat change per harvest (Merino Wool Insulation
+    // / Guardian).
+    const rains = getHeavyRainsCropYield({
+      game,
+      events: getWeatherEvents(game),
+      at: createdAt,
+    });
+    amount = new Decimal(amount).add(rains.amount).toNumber();
+    rains.boostsUsed.forEach((name) =>
+      boostsUsed.push({ name, value: `+${rains.amount}` }),
+    );
   } else if (
     getActiveCalendarEvent({ calendar: game.calendar }) === "bountifulHarvest"
   ) {
@@ -1004,7 +1029,11 @@ export function getCropYieldAmount({
   // / Guardian cover). Greenhouse crops are halved in
   // getGreenhouseCropYieldAmount instead, after their Greenhouse bonuses.
   if (
-    hasFeatureAccess(game, "WEATHER") &&
+    hasTimeBasedFeatureAccess({
+      featureName: "WEATHER",
+      game,
+      now: createdAt,
+    }) &&
     !isGreenhouseCrop(crop) &&
     getUnprotectedThreat({
       game,
@@ -1122,6 +1151,7 @@ export function harvestCropFromPlot({
   const cropAffectedBy = getAffectedWeather({
     id: plotId,
     game,
+    createdAt,
   });
 
   if (cropAffectedBy) {

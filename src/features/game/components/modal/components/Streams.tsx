@@ -7,9 +7,9 @@ import { Button } from "components/ui/Button";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 
 type StreamSchedule = {
-  day: number; // 0 = Sunday, 1 = Monday, etc.
-  hour: number;
-  minute: number;
+  day: number; // 0 = Sunday, 1 = Monday, etc. (UTC)
+  hour: number; // UTC
+  minute: number; // UTC
 };
 
 type StreamConfig = {
@@ -29,93 +29,35 @@ const NO_STREAM_DATES = [
   "2025-12-26", // Boxing Day
 ];
 
+/** All stream times are UTC, so they stay at the same time all year. */
 export const STREAMS_CONFIG = {
-  /** Discord stream: every second Wednesday at 15:30 Sydney (04:30 UTC during AEDT). */
+  /** Discord dev chat: every second Wednesday at 04:30 UTC. */
   wednesday: {
     day: 3,
-    startHour: 15,
+    startHour: 4,
     startMinute: 30,
     durationMinutes: 60,
     notifyMinutesBefore: 10,
     intervalWeeks: 2,
     anchorDate: "2026-02-18",
   } as StreamConfig,
-  /** Twitch stream: every second Friday. Starting today. */
+  /** Twitch stream: every second Friday at 01:00 UTC, from 18 Dec 2026. */
   friday: {
     day: 5,
-    startHour: 11,
+    startHour: 1,
     startMinute: 0,
     durationMinutes: 60,
     notifyMinutesBefore: 15,
     intervalWeeks: 2,
-    anchorDate: "2026-02-13",
+    anchorDate: "2026-12-18",
   } as StreamConfig,
 };
 
-const SYDNEY = "Australia/Sydney";
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-type SydneyClock = {
-  year: number;
-  month: number; // 1-12
-  day: number; // 1-31
-  weekday: number; // 0 = Sunday, 1 = Monday, etc.
-  hour: number;
-  minute: number;
-};
-
-const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-
-/** Sydney wall-clock components for a timestamp. */
-function getSydneyClock(ms: number): SydneyClock {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: SYDNEY,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    weekday: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  }).formatToParts(new Date(ms));
-  const get = (type: Intl.DateTimeFormatPartTypes) =>
-    parts.find((p) => p.type === type)?.value ?? "";
-
-  return {
-    year: Number(get("year")),
-    month: Number(get("month")),
-    day: Number(get("day")),
-    weekday: WEEKDAYS.indexOf(get("weekday")),
-    hour: Number(get("hour")),
-    minute: Number(get("minute")),
-  };
-}
-
-/** Get YYYY-MM-DD for a timestamp in Sydney. */
-function getSydneyDateString(ms: number): string {
-  const { year, month, day } = getSydneyClock(ms);
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${year}-${pad(month)}-${pad(day)}`;
-}
-
-/** Sydney's UTC offset (ms) at a given timestamp. */
-function getSydneyOffsetMs(ms: number): number {
-  const { year, month, day, hour, minute } = getSydneyClock(ms);
-  const asUtc = Date.UTC(year, month - 1, day, hour, minute);
-  return asUtc - Math.floor(ms / 60000) * 60000;
-}
-
-/**
- * Timestamp for a Sydney wall-clock date/time. `dayNumber` is a calendar day
- * count (Date.UTC(y, m, d) / DAY_MS) so callers can step whole days without
- * DST changing the time of day.
- */
-function sydneyWallClockToMs(dayNumber: number, hour: number, minute: number) {
-  const asUtc = dayNumber * DAY_MS + (hour * 60 + minute) * 60000;
-  // Two passes: the offset guessed from the UTC instant may straddle a DST
-  // switch, so re-read it from the corrected instant.
-  const guess = asUtc - getSydneyOffsetMs(asUtc);
-  return asUtc - getSydneyOffsetMs(guess);
+/** Get YYYY-MM-DD (UTC) for a timestamp. */
+function getUtcDateString(ms: number): string {
+  return new Date(ms).toISOString().slice(0, 10);
 }
 
 /** True if this stream date (YYYY-MM-DD) falls on an "on" week for bi-weekly. */
@@ -138,42 +80,39 @@ type GetNextStreamTimeOptions = {
   now?: number;
 };
 
+/** Schedule times are UTC. */
 export const getNextStreamTime = (
   schedule: StreamSchedule,
   options?: GetNextStreamTimeOptions,
 ): { startTime: number; isOngoing: boolean } => {
   const { intervalWeeks = 1, anchorDate, now = Date.now() } = options ?? {};
 
-  const today = getSydneyClock(now);
-  const todayNumber = Date.UTC(today.year, today.month - 1, today.day) / DAY_MS;
+  const today = new Date(now);
+  const todayNumber = Math.floor(now / DAY_MS);
+  const startOfDay = (dayNumber: number) =>
+    dayNumber * DAY_MS + (schedule.hour * 60 + schedule.minute) * 60000;
 
   const isOnWeek = (dayNumber: number) => {
-    const dateStr = getSydneyDateString(dayNumber * DAY_MS);
+    const dateStr = getUtcDateString(dayNumber * DAY_MS);
     if (NO_STREAM_DATES.includes(dateStr)) return false;
     if (!anchorDate || intervalWeeks === 1) return true;
     return isOnIntervalWeek(dateStr, anchorDate, intervalWeeks);
   };
 
-  let daysUntilStream = (schedule.day - today.weekday + 7) % 7;
+  let daysUntilStream = (schedule.day - today.getUTCDay() + 7) % 7;
 
   if (daysUntilStream === 0) {
     const minutesSinceStart =
-      (today.hour - schedule.hour) * 60 + (today.minute - schedule.minute);
+      (today.getUTCHours() - schedule.hour) * 60 +
+      (today.getUTCMinutes() - schedule.minute);
 
     if (minutesSinceStart >= 0 && minutesSinceStart < 60) {
       const onWeek =
         !anchorDate ||
         intervalWeeks === 1 ||
-        isOnIntervalWeek(getSydneyDateString(now), anchorDate, intervalWeeks);
+        isOnIntervalWeek(getUtcDateString(now), anchorDate, intervalWeeks);
       if (onWeek) {
-        return {
-          startTime: sydneyWallClockToMs(
-            todayNumber,
-            schedule.hour,
-            schedule.minute,
-          ),
-          isOngoing: true,
-        };
+        return { startTime: startOfDay(todayNumber), isOngoing: true };
       }
     }
 
@@ -186,14 +125,7 @@ export const getNextStreamTime = (
     streamDayNumber += 7;
   }
 
-  return {
-    startTime: sydneyWallClockToMs(
-      streamDayNumber,
-      schedule.hour,
-      schedule.minute,
-    ),
-    isOngoing: false,
-  };
+  return { startTime: startOfDay(streamDayNumber), isOngoing: false };
 };
 
 export type StreamNotification = {

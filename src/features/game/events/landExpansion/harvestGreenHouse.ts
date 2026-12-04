@@ -1,8 +1,9 @@
+import { assertBuildingNotDisabled } from "features/game/lib/weatherTornado";
 import {
   getUnprotectedThreat,
   getWeatherEvents,
 } from "features/game/lib/weatherItemCover";
-import { hasFeatureAccess } from "lib/flags";
+import { hasTimeBasedFeatureAccess } from "lib/flags";
 import type {
   BoostName,
   CriticalHitName,
@@ -159,7 +160,11 @@ export function getGreenhouseCropYieldAmount({
   // Weather flag; getCropYieldAmount leaves Greenhouse crops to this).
   if (
     isGreenhouseCrop(crop) &&
-    hasFeatureAccess(game, "WEATHER") &&
+    hasTimeBasedFeatureAccess({
+      featureName: "WEATHER",
+      game,
+      now: createdAt,
+    }) &&
     getUnprotectedThreat({
       game,
       name: "insectPlague",
@@ -204,6 +209,8 @@ export function harvestGreenHouse({
     if (!game.buildings.Greenhouse.some((b) => b.coordinates !== undefined)) {
       throw new Error("Greenhouse is not placed");
     }
+
+    assertBuildingNotDisabled({ game, name: "Greenhouse", now: createdAt });
 
     if (!game.bumpkin) {
       throw new Error("No Bumpkin");

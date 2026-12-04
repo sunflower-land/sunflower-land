@@ -186,12 +186,13 @@ describe("totalExpansions", () => {
 describe("revealLand", () => {
   it("creates every timed node already on the speed-rate model", () => {
     const HOUR = 60 * 60 * 1000;
-    // Raw base durations: what the node would read as with no marker.
+    // Raw base durations: what the node would read as with no marker. Every
+    // reveal refills trees, rocks (not sunstones) and oil with no work left.
     const ROCKS = {
-      stones: 4 * HOUR,
-      iron: 8 * HOUR,
-      gold: 24 * HOUR,
-      crimstones: 24 * HOUR,
+      stones: 0,
+      iron: 0,
+      gold: 0,
+      crimstones: 0,
       sunstones: 3 * 24 * HOUR,
     } as const;
 
@@ -224,10 +225,10 @@ describe("revealLand", () => {
       }
     }
     for (const tree of Object.values(game.trees)) {
-      expect(tree.wood.baseDurationMs).toEqual(2 * HOUR);
+      expect(tree.wood.baseDurationMs).toEqual(0);
     }
     for (const reserve of Object.values(game.oilReserves)) {
-      expect(reserve.oil.baseDurationMs).toEqual(20 * HOUR);
+      expect(reserve.oil.baseDurationMs).toEqual(0);
     }
     for (const plot of Object.values(game.crops)) {
       expect(plot.crop?.baseDurationMs).toEqual(
@@ -434,6 +435,46 @@ describe("revealLand", () => {
 
     expect(state.inventory["Crop Plot"]).toEqual(new Decimal(9));
     expect(Object.values(state.crops ?? {})).toHaveLength(9);
+  });
+
+  it("reveals the first plots empty, for the tutorial's free Sunflower Seeds", () => {
+    const state = revealLand({
+      action: {
+        type: "land.revealed",
+      },
+      state: {
+        ...INITIAL_FARM,
+        inventory: {
+          "Basic Land": new Decimal(3),
+        },
+        crops: {},
+        expansionConstruction: { createdAt: 0, readyAt: 0 },
+      },
+    });
+
+    const plots = Object.values(state.crops);
+    expect(plots).toHaveLength(9);
+    plots.forEach((plot) => expect(plot.crop).toBeUndefined());
+  });
+
+  it("preloads Rhubarb on the second set of plots", () => {
+    const state = revealLand({
+      action: {
+        type: "land.revealed",
+      },
+      state: {
+        ...INITIAL_FARM,
+        inventory: {
+          "Basic Land": new Decimal(4),
+        },
+        crops: {},
+        expansionConstruction: { createdAt: 0, readyAt: 0 },
+      },
+    });
+
+    const plots = Object.values(state.crops);
+    expect(plots.length).toBeGreaterThan(0);
+    plots.forEach((plot) => expect(plot.crop?.name).toEqual("Rhubarb"));
   });
 
   it("adds sunstones", () => {
@@ -696,6 +737,7 @@ describe("revealLand", () => {
     expect(state.crimstones[1]).toEqual<FiniteResource>({
       minesLeft: 1,
       stone: {
+        baseDurationMs: 0,
         minedAt: now - CRIMSTONE_RECOVERY_TIME * 1000,
         criticalHit: { Native: 1 },
       },
@@ -736,6 +778,7 @@ describe("revealLand", () => {
     expect(state.crimstones[1]).toEqual<FiniteResource>({
       minesLeft: 1,
       stone: {
+        baseDurationMs: 0,
         minedAt: now - 2 * 60 * 1000 - CRIMSTONE_RECOVERY_TIME * 1000,
         criticalHit: { Native: 1 },
       },

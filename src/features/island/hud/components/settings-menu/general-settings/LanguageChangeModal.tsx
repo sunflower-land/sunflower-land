@@ -34,6 +34,8 @@ export const LanguageSwitcher: React.FC = () => {
     switch (languageCode) {
       case "ru":
         return `font-${languageCode}${formatedFontType}`;
+      case "vi":
+        return "font-vi";
       default:
         return "";
     }

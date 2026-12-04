@@ -28,11 +28,12 @@ import { translate } from "lib/i18n/translate";
 import { NPCSpeechBubble } from "features/game/components/NPCSpeechBubble";
 import { Guide } from "features/helios/components/hayseedHank/components/Guide";
 import type { GuidePath } from "features/helios/components/hayseedHank/lib/guide";
-import {
-  hasFulfilledFirstDelivery,
-  needsFirstDelivery,
-} from "features/island/delivery/lib/onboarding";
+import { hasFulfilledFirstDelivery } from "features/island/delivery/lib/onboarding";
 import { getTutorialNudge } from "features/island/lib/tutorialNudge";
+import {
+  getTotalCropsHarvested,
+  TUTORIAL_PLOT_COUNT,
+} from "features/island/plots/lib/tutorialPlots";
 
 const expansions = (state: MachineState) =>
   state.context.state.inventory["Basic Land"]?.toNumber() ?? 0;
@@ -140,27 +141,32 @@ const hint = (state: MachineState) => {
     return translate("expand.land");
   }
 
-  const harvestedCrops = getKeys(CROPS).reduce(
-    (total, crop) => total + (activity?.[`${crop} Harvested`] ?? 0),
-    0,
-  );
-
-  if (inventory.Shovel && harvestedCrops < 3) {
-    return translate("pete.teaser.three");
+  // From the first plots on, say the same thing the farm's pointer shows
+  // (see getTutorialNudge): seeds, plant, scarecrow, harvest, deliver, then
+  // the next expansion.
+  switch (getTutorialNudge(game)) {
+    case "market-seeds":
+      return translate("pete.teaser.five");
+    case "plant-plot":
+      return translate("pete.teaser.six");
+    case "workbench-scarecrow":
+      return translate("pete.teaser.seven");
+    case "harvest-plot":
+      // The Rhubarb walk after the next expansion is a harvest step too; the
+      // hints below cover it.
+      if (getTotalCropsHarvested(game) < TUTORIAL_PLOT_COUNT) {
+        return translate("pete.teaser.three");
+      }
+      break;
+    case "travel-first-delivery":
+      return translate("pete.teaser.deliver");
+    case "workbench-axes":
+      return translate("pete.teaser.zero");
+    case "chop-trees":
+      return translate("pete.teaser.one");
+    case "expand-land":
+      return translate("expand.land");
   }
-
-  if (needsFirstDelivery(game)) {
-    return translate("pete.teaser.deliver");
-  }
-
-  // After the first delivery the coins fund the next expansion - say the
-  // same thing the farm's pointer shows (see getTutorialNudge)
-  const nudge = getTutorialNudge(game);
-  if (nudge === "workbench-axes" && hasFulfilledFirstDelivery(game)) {
-    return translate("pete.teaser.zero");
-  }
-  if (nudge === "chop-trees") return translate("pete.teaser.one");
-  if (nudge === "expand-land") return translate("expand.land");
 
   const soldCrops = getKeys(CROPS).reduce(
     (total, crop) => total + (activity?.[`${crop} Sold`] ?? 0),

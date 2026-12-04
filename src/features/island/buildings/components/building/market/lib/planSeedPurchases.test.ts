@@ -212,6 +212,8 @@ describe("planSeedPurchases", () => {
         ...GAME_STATE.stock,
         "Celestine Seed": new Decimal(5),
       },
+      // Weather skips the tutorial island.
+      island: { type: "spring" },
       weather: {
         forecast: [],
         overlays: [
@@ -231,6 +233,16 @@ describe("planSeedPurchases", () => {
   });
 
   describe("without the Weather flag", () => {
+    // Weather is on for everyone from Mon 7 Dec 2026, so it's off here only
+    // before then.
+    const BEFORE_GO_LIVE = Date.UTC(2026, 11, 6, 12);
+    beforeEach(() => {
+      jest.useFakeTimers({ now: BEFORE_GO_LIVE });
+    });
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
     const network = CONFIG.NETWORK;
     beforeAll(() => {
       CONFIG.NETWORK = "mainnet";

@@ -14717,6 +14717,17 @@ export const OPEN_SEA_COLLECTIBLES: Record<InventoryItemName, Metadata> = {
     image: "../public/erc1155/images/3016.webp",
     name: "Stool",
   },
+  "Community Bin": {
+    description:
+      "Your buddies drop resources in here each day. Fill it to claim Gems.",
+    decimals: 0,
+    attributes: [
+      { trait_type: "Purpose", value: "Decoration" },
+      { trait_type: "Tradable", value: "No" },
+    ],
+    external_url: "https://docs.sunflower-land.com/getting-started/about",
+    name: "Community Bin",
+  },
   "Salt Sculpture": {
     description:
       "A progressive sculpture providing Salt & Aging buffs per level",

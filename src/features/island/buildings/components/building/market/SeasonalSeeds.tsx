@@ -18,6 +18,7 @@ import { Decimal } from "decimal.js-light";
 import {
   FULL_MOON_SEEDS,
   getBuyPrice,
+  getFreeSunflowerSeedsLeft,
   isFullMoonBerry,
 } from "features/game/events/landExpansion/seedBought";
 import { getCropPlotTime } from "features/game/events/landExpansion/plant";
@@ -59,7 +60,7 @@ import { formatNumber, setPrecision } from "lib/utils/formatNumber";
 import { useVipAccess } from "lib/utils/hooks/useVipAccess";
 import { VIPAccess } from "features/game/components/VipAccess";
 import { ModalContext } from "features/game/components/modal/ModalProvider";
-import { isFirstSeedPurchase, needsFirstSeedPurchase } from "./lib/onboarding";
+import { isFirstSeedPurchase, showsFirstSeedHelpers } from "./lib/onboarding";
 import vipIcon from "assets/icons/vip.webp";
 
 import { Restock } from "./restock/Restock";
@@ -95,8 +96,10 @@ import {
 } from "features/game/lib/timerDisplay";
 import { getSeedBoostWindows } from "features/game/lib/seedBoostWindows";
 import {
+  countNamedBoosts,
   getBoostContributionEntries,
   getSeedBoostContributions,
+  getSlowdownEntries,
 } from "features/game/lib/boostContributions";
 import {
   CHAPTER_CROP_WEEK,
@@ -142,7 +145,7 @@ export const SeasonalSeeds: React.FC = () => {
 
   // Tutorial: point a new player at their first batch of Sunflower Seeds.
   const showBuyHelper =
-    selectedName === "Sunflower Seed" && needsFirstSeedPurchase(state);
+    selectedName === "Sunflower Seed" && showsFirstSeedHelpers(state);
   const [confirmBuyAllModal, showConfirmBuyAllModal] = useState(false);
   const [buyAllFailures, setBuyAllFailures] = useState<SeedName[]>([]);
 
@@ -186,12 +189,22 @@ export const SeasonalSeeds: React.FC = () => {
     }
   };
 
+  // Tutorial: a new player's first Sunflower Seeds are free, so only the
+  // seeds beyond them cost coins.
+  const freeSeedsLeft =
+    selectedName === "Sunflower Seed" ? getFreeSunflowerSeedsLeft(state) : 0;
+
   const lessFunds = (amount = 1) => {
-    return coins < price * amount;
+    return coins < price * Math.max(0, amount - freeSeedsLeft);
   };
 
-  const lessFundsForSeed = (seedName: SeedName) =>
-    coins < getBuyPrice(seedName, SEEDS[seedName], state).price;
+  const lessFundsForSeed = (seedName: SeedName) => {
+    if (seedName === "Sunflower Seed" && getFreeSunflowerSeedsLeft(state) > 0) {
+      return false;
+    }
+
+    return coins < getBuyPrice(seedName, SEEDS[seedName], state).price;
+  };
 
   const stock = state.stock[selectedName] || new Decimal(0);
   const inventoryLimit = INVENTORY_LIMIT(state)[selectedName] ?? new Decimal(0);
@@ -245,32 +258,45 @@ export const SeasonalSeeds: React.FC = () => {
       );
     }
 
+    // The tutorial hand goes on "Buy 10", or on "Buy 1" when the player
+    // can't afford 10 (e.g. fewer than 10 free seeds left at 0 coins).
+    const helperOnBuyTen = bulkSeedBuyAmount > 10 && !lessFunds(10);
+    const buyHelperIcon = (
+      <img
+        className="absolute pointer-events-none z-30 animate-pulsate"
+        src={SUNNYSIDE.icons.click_icon}
+        style={{
+          width: `${PIXEL_SCALE * 18}px`,
+          right: `${PIXEL_SCALE * -4}px`,
+          top: `${PIXEL_SCALE * 2}px`,
+        }}
+      />
+    );
+
     // return buy buttons otherwise
     return (
       <>
+        {freeSeedsLeft > 0 && (
+          <Label type="success" className="mx-auto mb-1">
+            {t("tools.freeLeft", { amount: freeSeedsLeft })}
+          </Label>
+        )}
         <div className="flex space-x-1 sm:space-x-0 sm:space-y-1 sm:flex-col w-full">
-          <Button
-            disabled={lessFunds() || stock.lessThan(1)}
-            onClick={() => buy(1)}
-          >
-            {t("buy")} {"1"}
-          </Button>
+          <div className="relative w-full">
+            <Button
+              disabled={lessFunds() || stock.lessThan(1)}
+              onClick={() => buy(1)}
+            >
+              {t("buy")} {"1"}
+            </Button>
+            {showBuyHelper && !helperOnBuyTen && buyHelperIcon}
+          </div>
           {bulkSeedBuyAmount > 10 && (
             <div className="relative w-full">
               <Button disabled={lessFunds(10)} onClick={() => buy(10)}>
                 {t("buy")} {`10`}
               </Button>
-              {showBuyHelper && (
-                <img
-                  className="absolute pointer-events-none z-30 animate-pulsate"
-                  src={SUNNYSIDE.icons.click_icon}
-                  style={{
-                    width: `${PIXEL_SCALE * 18}px`,
-                    right: `${PIXEL_SCALE * -4}px`,
-                    top: `${PIXEL_SCALE * 2}px`,
-                  }}
-                />
-              )}
+              {showBuyHelper && helperOnBuyTen && buyHelperIcon}
             </div>
           )}
           {bulkSeedBuyAmount > 1 && bulkSeedBuyAmount <= 10 && (
@@ -392,23 +418,28 @@ export const SeasonalSeeds: React.FC = () => {
   // The windowed boosters aren't in `boostsUsed` (they apply over the grow rather
   // than being baked into it), so name them for the boost panel with the time
   // each one actually saves.
+  // A Flood's added time sits between the baked and windowed boosts, so the
+  // panel's rows add up to the time shown.
+  const plantEntryArgs = {
+    contributions: getSeedBoostContributions(state, selectedName, now),
+    seconds: plantTime.seconds,
+    at: now,
+    formatSeconds: (seconds: number) =>
+      secondsToString(seconds, { length: "medium" }),
+  };
   const plantBoostsUsed = [
     ...plantTime.boostsUsed,
-    ...getBoostContributionEntries({
-      contributions: getSeedBoostContributions(state, selectedName, now),
-      seconds: plantTime.seconds,
-      at: now,
-      formatSeconds: (seconds) =>
-        secondsToString(seconds, { length: "medium" }),
-    }),
+    ...getSlowdownEntries(plantEntryArgs),
+    ...getBoostContributionEntries(plantEntryArgs),
   ];
-  const { displaySeconds: plantDisplaySeconds } = getPreActionDisplay({
-    seconds: plantTime.seconds,
-    baseSeconds: baseTime,
-    namedBoostCount: plantBoostsUsed.length,
-    windows: getSeedBoostWindows(state, selectedName),
-    at: now,
-  });
+  const { displaySeconds: plantDisplaySeconds, isSlowed: plantIsSlowed } =
+    getPreActionDisplay({
+      seconds: plantTime.seconds,
+      baseSeconds: baseTime,
+      namedBoostCount: countNamedBoosts(plantBoostsUsed),
+      windows: getSeedBoostWindows(state, selectedName),
+      at: now,
+    });
 
   const getHarvestCount = () => {
     if (!yields) return undefined;
@@ -549,7 +580,8 @@ export const SeasonalSeeds: React.FC = () => {
               : {}),
           }}
           requirements={{
-            coins: price,
+            // The next seed is free while the tutorial batch lasts
+            coins: freeSeedsLeft > 0 ? 0 : price,
             showCoinsIfFree: true,
             level: isSeedLocked(selectedName)
               ? selected.bumpkinLevel
@@ -563,6 +595,7 @@ export const SeasonalSeeds: React.FC = () => {
             time: {
               seconds: plantDisplaySeconds,
               boostsUsed: plantBoostsUsed,
+              isSlowed: plantIsSlowed,
             },
             baseTimeSeconds: baseTime,
             restriction: {

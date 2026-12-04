@@ -2,7 +2,7 @@ import { CONFIG } from "lib/config";
 import { INITIAL_FARM } from "./constants";
 import type { GameState } from "../types/game";
 import type { ScheduledWeatherOverlay } from "../types/weather";
-import { isWeatherOverlayActive } from "./weatherOverlays";
+import { getWeatherOverlays, isWeatherOverlayActive } from "./weatherOverlays";
 
 const HOUR = 60 * 60 * 1000;
 
@@ -16,6 +16,47 @@ const DOUBLE_DELIVERY: ScheduledWeatherOverlay = {
   startAt: Date.UTC(2026, 10, 23),
   endAt: Date.UTC(2026, 10, 24),
 };
+
+describe("getWeatherOverlays", () => {
+  const SCHEDULED_DOUBLE_DELIVERY: ScheduledWeatherOverlay = {
+    name: "doubleDelivery",
+    startAt: Date.UTC(2026, 10, 25),
+    endAt: Date.UTC(2026, 10, 26),
+  };
+  // The client reads the overlays the server sends.
+  const onIsland = (type: "basic" | "spring"): GameState => ({
+    ...INITIAL_FARM,
+    island: { type },
+    weather: {
+      forecast: [],
+      overlays: [FULL_MOON, SCHEDULED_DOUBLE_DELIVERY],
+    },
+  });
+  const isActive = (game: GameState, overlay: ScheduledWeatherOverlay) =>
+    isWeatherOverlayActive({
+      game,
+      name: overlay.name,
+      overlays: getWeatherOverlays(game),
+      now: overlay.startAt + HOUR,
+    });
+
+  it("gives a farm on the tutorial island no Full Moon or Double Delivery", () => {
+    const game = onIsland("basic");
+
+    expect(getWeatherOverlays(game)).toEqual([]);
+    expect(isActive(game, FULL_MOON)).toBe(false);
+    expect(isActive(game, SCHEDULED_DOUBLE_DELIVERY)).toBe(false);
+  });
+
+  it("gives a farm past the tutorial island the scheduled days", () => {
+    const game = onIsland("spring");
+
+    expect(getWeatherOverlays(game)).toContainEqual(FULL_MOON);
+    expect(getWeatherOverlays(game)).toContainEqual(SCHEDULED_DOUBLE_DELIVERY);
+    expect(isActive(game, FULL_MOON)).toBe(true);
+    expect(isActive(game, SCHEDULED_DOUBLE_DELIVERY)).toBe(true);
+  });
+});
 
 describe("isWeatherOverlayActive", () => {
   const game: GameState = { ...INITIAL_FARM };

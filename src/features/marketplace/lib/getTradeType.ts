@@ -1437,6 +1437,7 @@ export const ITEM_TRADE_TYPES: {
     "Jester in a box": "instant",
     "The Sunflower Man Statue": "instant",
     "Salt Sculpture": "instant",
+    "Community Bin": "instant",
 
     // Salt Awakening Auction Items
     Pufferfish: "onchain",

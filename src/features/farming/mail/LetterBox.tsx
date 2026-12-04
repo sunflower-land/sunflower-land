@@ -26,6 +26,7 @@ import { AddPostForm } from "./components/AddPostForm";
 import { PostOnXPanel } from "./components/PostOnXPanel";
 import { RoadmapWidget } from "./components/RoadmapWidget";
 import { useAuth } from "features/auth/lib/Provider";
+import { useBoostClaim } from "./lib/useBoostClaim";
 import {
   DISCORD_NEWS_STORAGE_EVENT,
   getDiscordNewsLatestAt,
@@ -98,6 +99,7 @@ export const LetterBoxModals: React.FC<{
   isOpen: boolean;
   onClose: () => void;
 }> = ({ isOpen, onClose }) => {
+  const boostClaim = useBoostClaim();
   const [tab, setTab] = useState<"news" | "dailyGift" | "community">("news");
   const [showAddPost, setShowAddPost] = useState(false);
   // Bumped after a post is showcased to remount the feed so the new post loads.
@@ -149,6 +151,7 @@ export const LetterBoxModals: React.FC<{
               key={feedKey}
               onAddPost={() => setShowAddPost(true)}
               onRemoved={() => setFeedKey((key) => key + 1)}
+              boostClaim={boostClaim}
             />
           )}
         </CloseButtonPanel>

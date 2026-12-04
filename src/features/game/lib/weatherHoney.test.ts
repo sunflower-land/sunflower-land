@@ -9,7 +9,9 @@ import { CONFIG } from "lib/config";
 import { TEST_FARM } from "./constants";
 import type { GameState, PlacedItem } from "../types/game";
 import type { ScheduledWeatherEvent } from "../types/weather";
+import type { FlowerName } from "../types/flowers";
 import { placeCollectible } from "../events/landExpansion/placeCollectible";
+import { upgradeWildflowerLure } from "../events/landExpansion/upgradeWildflowerLure";
 import { removeCollectible } from "../events/landExpansion/removeCollectible";
 import { getWeatherEvents } from "./weatherItemCover";
 import { getWeatherHoneyBonus } from "./weatherHoney";
@@ -41,6 +43,8 @@ const placed = (fields: Partial<PlacedItem> = {}): PlacedItem => ({
 
 const farm = (fields: Partial<GameState> = {}): GameState => ({
   ...TEST_FARM,
+  // Weather skips the tutorial island.
+  island: { type: "spring" },
   inventory: {
     ...TEST_FARM.inventory,
     "Wildflower Lure": new Decimal(1),
@@ -139,6 +143,45 @@ describe("getWeatherHoneyBonus", () => {
     );
   });
 
+  describe("with the Lure made from a chosen flower", () => {
+    const withFlower = (lureFlower: FlowerName, guardian = false) => {
+      const game = farm({
+        collectibles: { ...LURE(), ...(guardian ? GUARDIAN() : {}) },
+      });
+
+      return {
+        ...game,
+        weather: { forecast: [], overlays: [], ...game.weather, lureFlower },
+      };
+    };
+
+    // The event's 0.2 plus the Lure's 1.25 / 1.3 / 1.4 / 1.5.
+    it.each([
+      ["Red Pansy", 1.45],
+      ["White Daffodil", 1.5],
+      ["Celestial Frostbloom", 1.6],
+      ["Primula Enigma", 1.7],
+    ] as const)("adds %s's bonus: %d", (flower, amount) => {
+      expect(bonus(withFlower(flower))).toEqual({
+        amount,
+        boostsUsed: ["Wildflower Lure"],
+      });
+    });
+
+    // The Guardian's 0.3 plus 1.5x the Lure's: 1.875 / 1.95 / 2.1 / 2.25.
+    it.each([
+      ["Red Pansy", 2.175],
+      ["White Daffodil", 2.25],
+      ["Celestial Frostbloom", 2.4],
+      ["Primula Enigma", 2.55],
+    ] as const)("adds %s's bonus with the Guardian: %d", (flower, amount) => {
+      expect(bonus(withFlower(flower, true))).toEqual({
+        amount,
+        boostsUsed: ["Summer Guardian", "Wildflower Lure"],
+      });
+    });
+  });
+
   it("ignores another season's Guardian", () => {
     const game = farm({
       collectibles: {
@@ -185,8 +228,36 @@ describe("getWeatherHoneyBonus", () => {
       CONFIG.NETWORK = network;
     });
 
+    // Weather goes live for everyone on Mon 7 Dec 2026, so without a Beta
+    // Pass it is off only for an event before then.
     it("adds nothing", () => {
-      expect(bonus(farm({ collectibles: LURE() })).amount).toBe(0);
+      expect(
+        bonus(
+          farm({
+            collectibles: LURE({ placedAt: EARLIER_BEES.startAt - HOUR }),
+          }),
+          EARLIER_BEES.startAt + 24 * HOUR,
+        ).amount,
+      ).toBe(0);
+    });
+
+    it("adds nothing after the go-live for an event that started before it", () => {
+      const GO_LIVE = Date.UTC(2026, 11, 7);
+      const ACROSS: ScheduledWeatherEvent = {
+        name: "beeMigration",
+        startAt: GO_LIVE - 24 * HOUR,
+        endAt: GO_LIVE + 48 * HOUR,
+      };
+
+      expect(
+        bonus(
+          farm({
+            collectibles: LURE({ placedAt: ACROSS.startAt - HOUR }),
+            weather: { forecast: [ACROSS], overlays: [] },
+          }),
+          GO_LIVE + 24 * HOUR,
+        ).amount,
+      ).toBe(0);
     });
   });
 });
@@ -406,6 +477,116 @@ describe("honey during Bee Migration", () => {
     );
 
     expect(after[0]?.rate).toBe(2.45);
+  });
+
+  it("re-splits at the new flower's rate when the Lure is renewed with another", () => {
+    const base = farm();
+    const game: GameState = {
+      ...base,
+      inventory: {
+        ...base.inventory,
+        Honey: new Decimal(5),
+        "Green Beetle": new Decimal(5),
+        "Primula Enigma": new Decimal(1),
+      },
+      // Made with a Red Pansy and used up on an earlier Bee Migration.
+      collectibles: LURE({ placedAt: 0, usedUntil: EARLIER_BEES.endAt }),
+      weather: {
+        forecast: [],
+        overlays: [],
+        ...base.weather,
+        lureFlower: "Red Pansy",
+      },
+    };
+    const withHive: GameState = {
+      ...game,
+      beehives: { h: hive(game) },
+      flowers: {
+        ...game.flowers,
+        flowerBeds: {
+          f: {
+            createdAt: attachedAt,
+            x: 0,
+            y: 3,
+            flower: { name: "Red Pansy", plantedAt: attachedAt },
+          },
+        },
+      },
+    };
+
+    const state = renewWeatherCollectible({
+      state: withHive,
+      action: {
+        type: "weatherCollectible.renewed",
+        name: "Wildflower Lure",
+        location: "farm",
+        id: "1",
+        ingredient: "Primula Enigma",
+      },
+      createdAt: attachedAt + HOUR,
+    });
+
+    expect(state.weather?.lureFlower).toBe("Primula Enigma");
+    // Before the event: rate 1, as attached. During it: 1 + 0.2 + 1.5.
+    expect(state.beehives.h.flowers[0]?.rate).toBe(1);
+    expect(
+      state.beehives.h.flowers.find(
+        ({ attachedAt }) => attachedAt >= BEES.startAt,
+      )?.rate,
+    ).toBe(2.7);
+  });
+
+  it("keeps the honey made so far when the Lure is upgraded mid-event", () => {
+    const base = farm({ collectibles: LURE() });
+    const game: GameState = {
+      ...base,
+      inventory: { ...base.inventory, "Primula Enigma": new Decimal(1) },
+      weather: {
+        forecast: [],
+        overlays: [],
+        ...base.weather,
+        lureFlower: "Red Pansy",
+      },
+    };
+    const withHive: GameState = {
+      ...game,
+      beehives: { h: hive(game) },
+      flowers: {
+        ...game.flowers,
+        flowerBeds: {
+          f: {
+            createdAt: attachedAt,
+            x: 0,
+            y: 3,
+            flower: { name: "Red Pansy", plantedAt: attachedAt },
+          },
+        },
+      },
+    };
+    const upgradedAt = BEES.startAt + HOUR;
+
+    const state = upgradeWildflowerLure({
+      state: withHive,
+      action: {
+        type: "wildflowerLure.upgraded",
+        id: "1",
+        location: "farm",
+        flower: "Primula Enigma",
+      },
+      createdAt: upgradedAt,
+    });
+
+    // Up to the upgrade: as much honey as without it, at 1 + 0.2 + 1.25.
+    expect(state.beehives.h.honey.produced).toBe(
+      updateBeehives({ game: withHive, createdAt: upgradedAt }).h.honey
+        .produced,
+    );
+    // From the upgrade: 1 + 0.2 + 1.5.
+    expect(
+      state.beehives.h.flowers.find(
+        ({ attachedAt }) => attachedAt >= upgradedAt,
+      )?.rate,
+    ).toBe(2.7);
   });
 
   it("re-splits at the Lure's rate when the Lure is placed before the event", () => {

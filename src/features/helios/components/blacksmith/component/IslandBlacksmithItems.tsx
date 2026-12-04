@@ -39,6 +39,7 @@ import {
   meetsLevelRequirement,
 } from "features/game/lib/level";
 import { useNow } from "lib/utils/hooks/useNow";
+import { hasFeatureAccess } from "lib/flags";
 import type { MachineState } from "features/game/lib/gameMachine";
 import type { MachineInterpreter } from "features/game/expansion/placeable/landscapingMachine";
 
@@ -248,6 +249,7 @@ export const IslandBlacksmithItems: React.FC<Props> = ({ onClose }) => {
     "Squirrel",
     "Butterfly",
     "Salt Sculpture",
+    ...(hasFeatureAccess(state, "BUDDIES") ? (["Community Bin"] as const) : []),
   ];
 
   return (
