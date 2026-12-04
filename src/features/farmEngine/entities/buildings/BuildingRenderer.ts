@@ -71,7 +71,9 @@ import { isAnimalCoveredByGoldenAsset } from "features/game/events/landExpansion
 import { queueImage, queueSpritesheet, runLoader } from "../../core/assets";
 import { NPCSprite } from "../npc/NPCSprite";
 import { NPC_WEARABLES } from "lib/npcs";
+import craftingBoxAnimation from "assets/buildings/crafting_box_animation.webp";
 import {
+  artTexture,
   queueArt,
   resolveArtObject,
   type ArtObject,
@@ -129,7 +131,7 @@ type BuildingObjects = {
   index: number;
   box: WorldRect;
   zone: Phaser.GameObjects.Zone;
-  base?: Phaser.GameObjects.Image;
+  base?: ArtObject;
   extras: Map<string, ArtObject>;
   bar?: ProgressBarSprite;
   alertTween?: Phaser.Tweens.Tween;
@@ -217,9 +219,29 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
   private claimedExtras = new Set<string>();
   private unsubscribeEvents: (() => void) | undefined;
 
+  /**
+   * Extras whose inputs sit outside the slice [WorkBench.tsx / FirePit.tsx
+   * tutorial nudge, PetHouse.tsx help disc, DailyReward.tsx chest]: the DOM
+   * re-renders on them at once. Re-checked on the frame after any event
+   * (never inside the tap) instead of waiting for the 1s tick.
+   */
+  private extrasDirty = false;
+  private extrasKey: unknown[] | undefined;
+
+  private readExtrasKey(): unknown[] {
+    const game = this.game();
+    return [
+      getTutorialNudge(game),
+      game.pets,
+      game.dailyRewards,
+      this.bridge.select((state) => state.context.visitorId),
+    ];
+  }
+
   mount() {
     super.mount();
     this.unsubscribeEvents = this.bridge.onGameEvent((event) => {
+      this.extrasDirty = true;
       if (event.type === "recipes.collected") {
         this.heartShownUntil = Date.now() + 3000;
       }
@@ -339,6 +361,10 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
       SMOOTHIE_SHACK_DESK_VARIANTS[slice.season],
       SUNNYSIDE.npcs.fishMarket_npc_doing,
     ].forEach((url) => queueArt(this.scene, url));
+    // [CraftingBox.tsx] the box animates while anything is crafting.
+    if (placements.some(({ name }) => name === "Crafting Box")) {
+      queueArt(this.scene, craftingBoxAnimation);
+    }
     // Crop Machine growth-stage sheets (80x70).
     [
       SUNNYSIDE.building.plantingCropMachine,
@@ -360,6 +386,15 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
     for (const { name, item } of placements) {
       const art = BUILDING_BASE_ART[name]?.(ctx);
       if (art) queueArt(this.scene, art.texture);
+      // [WaterWell.tsx] an upgrade finishing swaps to the new level's art on
+      // the tick, so that art is loaded up front.
+      if (name === "Water Well") {
+        const upgraded = BUILDING_BASE_ART[name]?.({
+          ...ctx,
+          waterWellLevel: slice.waterWell.level,
+        });
+        if (upgraded) queueArt(this.scene, upgraded.texture);
+      }
       if (isCookingBuilding(name)) {
         const layout = COOKING_LAYOUT[name];
         queueArt(this.scene, layout.npcIdle.texture);
@@ -446,6 +481,18 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
     this.applyMovingVisibility();
   }
 
+  /**
+   * [useCraftingQueue.ts inProgress] a craft whose readyAt, derived from the
+   * boost windows, is still ahead.
+   */
+  private craftingInProgress(slice: Slice, now: number) {
+    const queue = slice.craftingBoxQueue ?? [];
+    if (queue.length === 0) return false;
+    const windows = getCraftingBoostWindows(this.game());
+    const timings = resolveCraftingQueueTimings({ queue, windows });
+    return timings.some((timing) => timing.readyAt > now);
+  }
+
   /** Full visual state pass for one building — also the 1s tick body. */
   private refreshBuilding(objects: BuildingObjects, slice: Slice, now: number) {
     const { name, box } = objects;
@@ -471,16 +518,25 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
         this.composterState(item, now),
       );
     }
-    if (!art || !this.scene.textures.exists(art.texture)) return;
+    // [CraftingBox.tsx] the crafting animation while a craft is in progress.
+    if (
+      art &&
+      name === "Crafting Box" &&
+      this.craftingInProgress(slice, now) &&
+      this.scene.textures.exists(artTexture(craftingBoxAnimation))
+    ) {
+      art = { ...art, texture: craftingBoxAnimation };
+    }
+    if (!art || !this.scene.textures.exists(artTexture(art.texture))) return;
 
     // [Land.tsx:1193-1237] the DOM sorts by the PLACEMENT row (grid y of the
     // origin cell), not the box bottom — entities in rows below a tall
     // building paint (and click) over it.
     const depth = DEPTHS.ENTITY_BASE + box.y;
-    if (!objects.base) {
-      objects.base = this.scene.add.image(0, 0, art.texture).setOrigin(0, 1);
-    }
-    objects.base.setTexture(art.texture);
+    // Animated art (the crafting box at work) plays as a looping sprite.
+    const base = resolveArtObject(this.scene, objects.base, art.texture);
+    if (!base) return;
+    objects.base = base.setOrigin(0, 1);
     // Native pixels [core/pixelArt.ts], centred where the DOM displays the
     // art — its width after the img max-width clamp, not the raw style width.
     const baseShift = nativeScale(
@@ -735,7 +791,10 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
         item as { producing?: { startedAt: number; readyAt: number } }
       ).producing;
       const boost = (item as { boost?: unknown }).boost;
-      const secondsLeft = producing ? (producing.readyAt - now) / 1000 : 0;
+      // [Composter.tsx useCountdown] whole seconds, rounded up.
+      const secondsLeft = producing
+        ? Math.max(Math.ceil((producing.readyAt - now) / 1000), 0)
+        : 0;
       const composting = secondsLeft > 0;
       const ready = !!producing?.readyAt && secondsLeft <= 0;
       const { width } = COMPOSTER_IMAGES[name as keyof typeof COMPOSTER_IMAGES];
@@ -1707,7 +1766,17 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
   }
 
   update(_time: number, delta: number) {
-    if (!this.secondElapsed(delta)) return;
+    const elapsed = this.secondElapsed(delta);
+    let extrasChanged = false;
+    if (this.extrasDirty || elapsed) {
+      this.extrasDirty = false;
+      const key = this.readExtrasKey();
+      extrasChanged =
+        !!this.extrasKey &&
+        key.some((value, index) => value !== this.extrasKey?.[index]);
+      this.extrasKey = key;
+    }
+    if (!elapsed && !extrasChanged) return;
     const slice = this.bridge.select((state) => this.selector(state));
     const now = Date.now();
     for (const objects of this.nodes.values()) {
