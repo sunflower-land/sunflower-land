@@ -156,6 +156,25 @@ const TemporaryCollectibleHost: React.FC<{
   );
 };
 
+/**
+ * [SaltNodePlaceholder.tsx] the upgrade panel lives in the placeholder for
+ * the next salt node, which unmounts once the upgrade lands; close then.
+ */
+const UpgradeSaltFarmHost: React.FC<{ onClose: () => void }> = ({
+  onClose,
+}) => {
+  const { gameService } = useContext(Context);
+  const level = useSelector(
+    gameService,
+    (state: MachineState) => state.context.state.saltFarm?.level,
+  );
+  const [openedAt] = useState(level);
+  useEffect(() => {
+    if (level !== openedAt) onClose();
+  }, [level, openedAt, onClose]);
+  return <UpgradeSaltFarmModalPanel onClose={onClose} />;
+};
+
 /** [Bed.tsx] the unlock-farmhand modal against the UNCHANGED machine. */
 const BedFarmhandHost: React.FC<{ name: BedName; onClose: () => void }> = ({
   name,
@@ -946,7 +965,7 @@ const FarmModalsBody: React.FC<{
       {/* [UpgradeSaltFarm] */}
       <Modal show={open?.name === "upgradeSaltFarm"} onHide={close}>
         {open?.name === "upgradeSaltFarm" && (
-          <UpgradeSaltFarmModalPanel onClose={close} />
+          <UpgradeSaltFarmHost onClose={close} />
         )}
       </Modal>
 

@@ -390,7 +390,13 @@ export class FruitPatchRenderer extends ResourceNodeRenderer<FruitNode> {
     const selected = this.bridge.ui.get().selectedItem;
 
     if (status.stage === "Empty") {
-      if (selected && FRUIT_FERTILISERS.includes(selected)) {
+      // [FruitPatch.tsx plantTree] only an unfertilised patch takes it; an
+      // already fertilised one falls through to planting/quick-select.
+      if (
+        selected &&
+        FRUIT_FERTILISERS.includes(selected) &&
+        !node.fertiliser
+      ) {
         this.bridge.dispatch("fruitPatch.fertilised", {
           patchID: id,
           fertiliser: selected,

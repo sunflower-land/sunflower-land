@@ -101,8 +101,12 @@ export class AscensionCrystalRenderer extends ResourceNodeRenderer<CrystalNode> 
   protected onNodeRemoved(
     id: string,
     _node: CrystalNode | undefined,
-    box: NodeBox,
+    box: NodeBox | undefined,
+    deleted: boolean,
   ) {
+    // [useMinedCrystalGhosts.ts] only a mined (deleted) crystal leaves a
+    // ghost; one lifted in landscaping just goes.
+    if (!box || !deleted) return;
     if (!this.bridge.ui.get().showAnimations) return;
     playDropSheet(this.scene, box, DROP, box.y + 100_000, 3000 - 400);
     playYieldFloat(this.scene, {

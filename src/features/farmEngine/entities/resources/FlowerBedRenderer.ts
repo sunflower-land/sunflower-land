@@ -228,6 +228,13 @@ export class FlowerBedRenderer extends ResourceNodeRenderer<FlowerBedNode> {
     bar.set(pct, displaySeconds);
   }
 
+  /** [Land.tsx] an unplaced bed unmounts with its bar. */
+  protected onNodeRemoved(id: string) {
+    this.bars.get(id)?.destroy();
+    this.bars.delete(id);
+    this.timings.delete(id);
+  }
+
   update(_time: number, delta: number) {
     if (this.bars.size === 0) return;
     if (!this.secondElapsed(delta)) return;
