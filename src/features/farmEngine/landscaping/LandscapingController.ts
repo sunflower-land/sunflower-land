@@ -2,6 +2,7 @@ import { burst } from "../core/juice";
 import { SUNNYSIDE } from "assets/sunnyside";
 import { getAOEExtent } from "features/game/expansion/placeable/lib/collisionDetection";
 import Phaser from "phaser";
+import { isMobile } from "mobile-device-detect";
 import type { MachineState } from "features/game/lib/gameMachine";
 import type { Coordinates } from "features/game/expansion/components/MapPlacement";
 import { detectCollision } from "features/game/expansion/placeable/lib/collisionDetection";
@@ -1184,8 +1185,11 @@ export class LandscapingController {
     this.bridge.landscaping.send({ type: "MOVE", name: hit.name, id: hit.id });
     this.select(hit);
     // The DOM starts the drag in the same mousedown that selects — arm it so
-    // the first gesture moves the item instead of only selecting it.
-    if (this.selection) {
+    // the first gesture moves the item instead of only selecting it. Not on
+    // a touch screen [MovableComponent: Draggable disabled until selected on
+    // mobile]: the finger that selects keeps panning the farm, and dragging
+    // starts with the next press on the selection.
+    if (this.selection && !pointer.wasTouch) {
       this.selection.dragging = true;
       this.selection.dragKey = undefined;
       this.selection.dragStart = {
@@ -1312,16 +1316,20 @@ export class LandscapingController {
         x: box.x + pixelDelta.x,
         y: box.y - pixelDelta.y,
       },
-      // [MovableComponent isFlippable]
+      // [MovableComponent hasFlipAction / removeAction] phones flip and
+      // remove from the HUD buttons, so the in-world discs stay hidden.
       hasFlip:
-        placement.name in COLLECTIBLES_DIMENSIONS ||
+        !isMobile &&
+        (placement.name in COLLECTIBLES_DIMENSIONS ||
         placement.name === "FarmHand" ||
         placement.name === "Bumpkin" ||
         placement.name === "Bud" ||
-        placement.name === "Pet",
+        placement.name === "Pet"),
       isFlipped: this.isFlipped(placement),
       hasPixelPerfect: isPixelPerfectAllowedFor(placement.name),
-      canRemove: !!getRemoveAction(
+      canRemove:
+        !isMobile &&
+        !!getRemoveAction(
         placement.name,
         Date.now(),
         collectible,
@@ -1647,7 +1655,11 @@ export class LandscapingController {
 
   private destroyGhost() {
     if (!this.ghost) return;
-    if (this.ghost.dragging) this.scene.farmCamera.panSuspended = false;
+    if (this.ghost.dragging) {
+      this.scene.farmCamera.panSuspended = false;
+      // [Placeable.tsx] "grabbing" is a class on the ghost: it goes with it.
+      this.scene.input.setDefaultCursor("default");
+    }
     this.ghost.tint.destroy();
     this.ghost.art?.destroy();
     this.ghost = undefined;
