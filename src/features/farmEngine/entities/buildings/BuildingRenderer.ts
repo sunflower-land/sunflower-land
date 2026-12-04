@@ -1948,7 +1948,10 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
   private applyMovingVisibility() {
     const moving = this.bridge.landscapingMoving.get();
     for (const objects of this.nodes.values()) {
-      const hidden = !!moving?.dragging && moving.id === objects.id;
+      const hidden =
+        !!moving?.dragging &&
+        moving.id === objects.id &&
+        moving.name === objects.name;
       objects.base?.setVisible(!hidden);
       objects.stageSheet?.setVisible(!hidden);
       objects.extras.forEach((extra) => extra.setVisible(!hidden));

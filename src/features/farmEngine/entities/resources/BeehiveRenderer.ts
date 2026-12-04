@@ -418,6 +418,15 @@ export class BeehiveRenderer extends ResourceNodeRenderer<HiveNode> {
     this.bridge.farmModal.open("beehiveLevel", id);
   }
 
+  /** [MovableComponent] the bar and bees move with the dragged hive. */
+  protected movingObjects(id: string) {
+    return [
+      this.bars.get(id),
+      this.producingBees.get(id),
+      this.flyingBees.get(id),
+    ].filter((object) => object !== undefined);
+  }
+
   protected onDestroy() {
     this.bars.forEach((bar) => bar.destroy());
     this.bars.clear();

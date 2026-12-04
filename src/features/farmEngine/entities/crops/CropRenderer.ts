@@ -232,7 +232,12 @@ export class CropRenderer extends EntityRenderer<Slice> {
     a.deliveriesFulfilled === b.deliveriesFulfilled &&
     a.expansionConstruction === b.expansionConstruction;
 
+  private movingUnsubscribe?: () => void;
+
   async sync(slice: Slice) {
+    this.movingUnsubscribe ??= this.bridge.landscapingMoving.subscribe(() =>
+      this.applyMovingVisibility(),
+    );
     const token = this.beginSync();
     const biome = getCurrentBiome(slice.island);
 
@@ -341,6 +346,25 @@ export class CropRenderer extends EntityRenderer<Slice> {
 
     this.tutorialDirty = false;
     this.syncTutorialIcons();
+    // Objects (re)created mid-drag must stay hidden.
+    this.applyMovingVisibility();
+  }
+
+  /**
+   * [MovableComponent] the landscaping drag preview IS the plot: hide the
+   * original, its bar and its icons while it is dragged.
+   */
+  private applyMovingVisibility() {
+    const moving = this.bridge.landscapingMoving.get();
+    for (const [id, objects] of this.plots) {
+      const hidden =
+        !!moving?.dragging && moving.name === "Crop Plot" && moving.id === id;
+      objects.art.setVisible(!hidden);
+      objects.bar?.setVisible(!hidden);
+      objects.weatherIcon?.setVisible(!hidden);
+      objects.tutorialIcon?.setVisible(!hidden);
+      objects.cornerIcons.forEach((icon) => icon.setVisible(!hidden));
+    }
   }
 
   private syncPlot(
@@ -1016,6 +1040,8 @@ export class CropRenderer extends EntityRenderer<Slice> {
   }
 
   protected onDestroy() {
+    this.movingUnsubscribe?.();
+    this.movingUnsubscribe = undefined;
     this.drawnFarm = undefined;
     for (const [id, objects] of this.plots) {
       objects.unregisterClock?.();

@@ -148,6 +148,12 @@ export class LavaPitRenderer extends ResourceNodeRenderer<LavaPitNode> {
     this.bridge.farmModal.open("lavaPit", id);
   }
 
+  /** [MovableComponent] the bar moves with the dragged node. */
+  protected movingObjects(id: string) {
+    const bar = this.bars.get(id);
+    return bar ? [bar] : [];
+  }
+
   protected onDestroy() {
     this.bars.forEach((bar) => bar.destroy());
     this.bars.clear();

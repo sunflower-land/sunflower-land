@@ -530,6 +530,12 @@ export class FruitPatchRenderer extends ResourceNodeRenderer<FruitNode> {
   /** Patches whose harvest shake waits for the post-harvest render. */
   private pendingShake = new Set<string>();
 
+  /** [MovableComponent] the bar moves with the dragged node. */
+  protected movingObjects(id: string) {
+    const bar = this.bars.get(id);
+    return bar ? [bar] : [];
+  }
+
   protected onDestroy() {
     this.pendingShake.clear();
     this.bars.forEach((bar) => bar.destroy());

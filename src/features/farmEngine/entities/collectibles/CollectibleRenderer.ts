@@ -754,6 +754,8 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
       this.renderNode(objects, name, item, grid, slice, now);
       this.fitZoneToArt(objects);
     }
+    // Objects (re)created mid-drag must stay hidden.
+    this.applyMovingVisibility();
   }
 
   /**
@@ -2087,6 +2089,10 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
       objects.bar?.setVisible(!hidden);
       objects.expiryIcon?.setVisible(!hidden);
       objects.signText?.setVisible(!hidden);
+      // [MovableComponent] every indicator is part of the dragged item.
+      objects.projectAlert?.setVisible(!hidden);
+      objects.shrineAlert?.setVisible(!hidden);
+      objects.helpDisc?.forEach((disc) => disc.setVisible(!hidden));
     }
   }
 

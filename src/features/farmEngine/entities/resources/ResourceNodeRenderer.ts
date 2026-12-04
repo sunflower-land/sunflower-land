@@ -237,6 +237,8 @@ export abstract class ResourceNodeRenderer<
     }
 
     this.prevNodes = placed;
+    // Objects (re)created mid-drag must stay hidden.
+    this.applyMovingVisibility();
   }
 
   protected boxFor(node: N): NodeBox {
@@ -579,15 +581,30 @@ export abstract class ResourceNodeRenderer<
     const moving = this.bridge.landscapingMoving.get();
     const moveName = ResourceNodeRenderer.MOVE_NAMES[this.rendererKey];
     for (const [id, objects] of this.nodes) {
+      // A named variant (Ancient Tree, Fused Stone Rock...) is selected under
+      // its own name [LandscapingController placements()].
+      const nodeName =
+        (this.prevNodes[id] as { name?: string } | undefined)?.name ?? moveName;
       const hidden =
-        !!moving?.dragging && moving.name === moveName && moving.id === id;
+        !!moving?.dragging && moving.name === nodeName && moving.id === id;
       objects.art?.setVisible(!hidden);
       objects.strike?.setVisible(!hidden);
       objects.bar?.setVisible(!hidden);
       objects.extras.forEach((extra) =>
         (extra as { setVisible?: (v: boolean) => void }).setVisible?.(!hidden),
       );
+      this.movingObjects(id).forEach((object) => object.setVisible(!hidden));
     }
+  }
+
+  /**
+   * Per-node display objects a subclass keeps outside NodeObjects (bars,
+   * bees), hidden with the node while it is dragged.
+   */
+  protected movingObjects(
+    _id: string,
+  ): { setVisible(visible: boolean): unknown }[] {
+    return [];
   }
 
   protected onDestroy() {
