@@ -841,8 +841,12 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
         objects.expiryIcon?.destroy();
         objects.expiryIcon = undefined;
       }
+      const isTwoWide = name === "Double Bed" || name === "Pearl Bed";
+      // [Bed.tsx] the icon is a child of the bed, so it follows a move.
+      objects.expiryIcon
+        ?.setPosition(box.x + (isTwoWide ? 16 : 8), box.y + box.height - 14)
+        .setDepth(depth + 2);
       if (wanted && !objects.expiryIcon && this.scene.textures.exists(wanted)) {
-        const isTwoWide = name === "Double Bed" || name === "Pearl Bed";
         const icon = this.scene.add
           .image(box.x + (isTwoWide ? 16 : 8), box.y + box.height - 14, wanted)
           .setOrigin(0, 0)
@@ -988,7 +992,13 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
       cfg.left !== undefined
         ? box.x + cfg.left
         : box.x + (box.width - cfg.width) / 2;
-    image.setPosition(x, box.y + box.height - cfg.bottom);
+    // [Collectible.tsx] a flipped collectible mirrors its whole box.
+    const mirrored = !!item.flipped;
+    image.setFlipX(mirrored);
+    image.setPosition(
+      mirrored ? box.x + box.width - (x - box.x) - image.displayWidth : x,
+      box.y + box.height - cfg.bottom,
+    );
     image.setAlpha(1);
 
     // DOM: filter grayscale(100%) on the expired art.
@@ -1241,20 +1251,17 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
     if (!this.scene.textures.exists(cfg.sheet.url)) return;
     const depth = DEPTHS.ENTITY_BASE + box.y; // DOM sorts by placement row
 
-    if (!objects.shadow) {
-      const shadow = cfg.shadow;
-      if (shadow) {
-        const image = this.scene.add
-          .image(0, 0, shadowArt)
-          .setOrigin(0, 1)
-          .setDepth(depth - 0.5);
-        nativeScale(image, shadow.width);
-        image.setPosition(
-          box.x + shadow.left,
-          box.y + box.height - shadow.bottom,
-        );
-        objects.shadow = image;
+    const shadow = cfg.shadow;
+    if (shadow) {
+      if (!objects.shadow) {
+        objects.shadow = this.scene.add.image(0, 0, shadowArt).setOrigin(0, 1);
+        nativeScale(objects.shadow, shadow.width);
       }
+      // [SquirrelMonkey.tsx] the shadow is a child of the collectible, so it
+      // follows a move.
+      objects.shadow
+        .setPosition(box.x + shadow.left, box.y + box.height - shadow.bottom)
+        .setDepth(depth - 0.5);
     }
 
     if (!objects.sheet) {

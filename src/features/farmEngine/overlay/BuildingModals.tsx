@@ -76,6 +76,7 @@ import { WeatherAffectedModal } from "features/island/plots/components/AffectedM
 import { useCookingState } from "features/island/buildings/lib/useCookingState";
 import { useProcessingState } from "features/island/buildings/lib/useProcessingState";
 import { useNow } from "lib/utils/hooks/useNow";
+import { getCollectiblesAcrossLocations } from "features/game/lib/collectibleBuilt";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { gameAnalytics } from "lib/gameAnalytics";
 import type { CookingBuilding } from "../entities/buildings/buildingArt";
@@ -709,7 +710,11 @@ const CollectibleConstructingHost: React.FC<{
 }> = ({ name, id, onClose }) => {
   const { gameService, showAnimations } = useContext(Context);
   const state = useSelector(gameService, _state);
-  const item = state.collectibles[name]?.find((placed) => placed.id === id);
+  // [Home.tsx] collectibles under construction can stand on any surface;
+  // collectible.spedUp looks them up the same way.
+  const item = getCollectiblesAcrossLocations(state, name).find(
+    (placed) => placed.id === id,
+  );
 
   const onSpeedUp = (
     cost: number,
