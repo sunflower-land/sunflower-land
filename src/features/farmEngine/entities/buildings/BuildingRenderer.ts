@@ -80,12 +80,14 @@ import { makeClickable } from "../../core/clickable";
 import { nativeScale, outlinedTexture } from "../../core/pixelArt";
 import { floatBob } from "../../core/juice";
 import { gridRectToWorld, type WorldRect } from "../../core/coordinates";
+import { registerMovableArt } from "../../core/movableArt";
 import { DEPTHS } from "../../core/depths";
 import { playSound } from "../../core/sounds";
 import { ProgressBarSprite } from "../../components/ProgressBarSprite";
 import { EntityRenderer } from "../EntityRenderer";
 import {
   BUILDING_BASE_ART,
+  READONLY_BUILDING_ART,
   COOKING_LAYOUT,
   composterBase,
   displayedArtWidth,
@@ -121,6 +123,8 @@ type Slice = {
   craftingBoxQueue: GameState["craftingBox"]["queue"];
   greenhousePots: GameState["greenhouse"]["pots"];
   bumpkinLevel: AscensionLevel;
+  /** [Building.tsx] built buildings render READONLY while landscaping. */
+  landscaping: boolean;
 };
 
 type BuildingObjects = {
@@ -252,6 +256,7 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
         experience: game.bumpkin?.experience ?? 0,
         ascensionLevel: game.island.ascensionLevel ?? 0,
       }),
+      landscaping: state.matches("landscaping"),
     };
   }
 
@@ -268,7 +273,8 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
     a.calendar === b.calendar &&
     a.craftingBoxQueue === b.craftingBoxQueue &&
     a.greenhousePots === b.greenhousePots &&
-    a.bumpkinLevel === b.bumpkinLevel;
+    a.bumpkinLevel === b.bumpkinLevel &&
+    a.landscaping === b.landscaping;
 
   private artContext(slice: Slice, now: number): BuildingArtContext {
     const upgrading = (slice.waterWell.upgradeReadyAt ?? 0) > now;
@@ -299,11 +305,23 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
   }
 
   private movingUnsubscribe?: () => void;
+  private unregisterMovable?: () => void;
 
   async sync(slice: Slice) {
     this.movingUnsubscribe ??= this.bridge.landscapingMoving.subscribe(() =>
       this.applyMovingVisibility(),
     );
+    this.unregisterMovable ??= registerMovableArt(this.scene, (name, id) => {
+      const objects = this.nodes.get(`${name}#${id}`);
+      if (!objects) return undefined;
+      return [
+        objects.base,
+        objects.stageSheet,
+        objects.mailAlert,
+        ...objects.extras.values(),
+        ...(this.npcSprites.get(`${name}-neville`)?.displayObjects() ?? []),
+      ];
+    });
     const token = this.beginSync();
     // Also when this state arrived: a new building's art may take a while to
     // load, and "just placed" is judged against the arrival, not the load.
@@ -360,6 +378,10 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
     for (const { name, item } of placements) {
       const art = BUILDING_BASE_ART[name]?.(ctx);
       if (art) queueArt(this.scene, art.texture);
+      const readonlyArt = slice.landscaping
+        ? READONLY_BUILDING_ART[name]?.(ctx)
+        : undefined;
+      if (readonlyArt) queueArt(this.scene, readonlyArt.texture);
       if (isCookingBuilding(name)) {
         const layout = COOKING_LAYOUT[name];
         queueArt(this.scene, layout.npcIdle.texture);
@@ -453,19 +475,30 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
     const item = this.itemOf(slice, name, objects.id);
     if (!item) return;
 
-    const destroyedBy = isBuildingDestroyed({
-      name,
-      id: objects.id,
-      game: this.bridge.select((state) => state.context.state),
-      now,
-    });
+    // [Building.tsx MoveableBuilding] while landscaping, a BUILT building
+    // skips BuildingComponent (no weather-destroyed badge) and renders its
+    // READONLY component: a plain image for the buildings that have one,
+    // the live component for the rest. One still being built keeps
+    // BuildingComponent.
+    const landscapingBuilt = slice.landscaping && (item.readyAt ?? 0) <= now;
+    const readonlyArt = landscapingBuilt
+      ? READONLY_BUILDING_ART[name]?.(ctx)
+      : undefined;
+    const destroyedBy = landscapingBuilt
+      ? undefined
+      : isBuildingDestroyed({
+          name,
+          id: objects.id,
+          game: this.bridge.select((state) => state.context.state),
+          now,
+        });
     // [Building.tsx BuildingComponent] a weather-destroyed building renders
     // as DestroyedBuilding (live art + badge) even while it is being built.
     const constructing = !destroyedBy && (item.readyAt ?? 0) > now;
 
     // ----- base art
-    let art = BUILDING_BASE_ART[name]?.(ctx);
-    if (name in COMPOSTER_IMAGES) {
+    let art = readonlyArt ?? BUILDING_BASE_ART[name]?.(ctx);
+    if (!readonlyArt && name in COMPOSTER_IMAGES) {
       art = composterBase(
         name as keyof typeof COMPOSTER_IMAGES,
         this.composterState(item, now),
@@ -489,7 +522,9 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
     );
     objects.base.setPosition(
       box.x + art.left + baseShift,
-      box.y + box.height - art.bottom,
+      art.top !== undefined
+        ? box.y + art.top + objects.base.displayHeight
+        : box.y + box.height - art.bottom,
     );
     objects.base.setDepth(depth);
 
@@ -525,6 +560,9 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
           seconds: 0,
         };
       }
+    } else if (readonlyArt) {
+      // The READONLY image is all there is: no NPCs, alerts or timers.
+      this.clearStateObjects(objects);
     } else {
       // [Building.tsx DestroyedBuilding] the full live building, plus the
       // badge at top -4, right 0, width 12.
@@ -740,9 +778,12 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
       const ready = !!producing?.readyAt && secondsLeft <= 0;
       const { width } = COMPOSTER_IMAGES[name as keyof typeof COMPOSTER_IMAGES];
       if (ready) this.addReadyAlert(objects, depth);
-      if (boost && composting) {
+      // [Composter.tsx] the stopwatch shows whenever a boost is set (it is
+      // only cleared on collect), at right -4 of the art-width div that
+      // sits at the box's left edge.
+      if (boost) {
         this.addExtra(objects, "boost", SUNNYSIDE.icons.stopwatch, {
-          x: box.x + box.width + 4 - 10,
+          x: box.x + width + 4 - 10,
           y: box.y + box.height - 22 - 10,
           width: 10,
           depth: depth + 2,
@@ -817,9 +858,11 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
           baseDurationMs === undefined
             ? Math.max((job.readyAt - (startedAt ?? job.readyAt)) / 1000, 1)
             : Math.max(baseDurationMs / 1000, 1);
+        // [CraftingBox.tsx] a zero-height row at bottom 0: the bar hangs
+        // from it, its top on the box's bottom edge (as for the composter).
         return {
           x: box.x + 0.5 + 23 - 7.5,
-          y: box.y + box.height - 7,
+          y: box.y + box.height,
           pct: Math.min(((total - workLeftSeconds) / total) * 100, 100),
           seconds: countdownSeconds,
         };
@@ -1647,6 +1690,26 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
   }
 
   /** Destroy the extras this pass did not re-add. */
+  /**
+   * Drop the per-state objects that live outside `extras` (the Crop Machine
+   * stage sheet, the mailbox news icon and its zone, Neville). The extras
+   * themselves go in the sweep, since nothing re-claims them.
+   */
+  private clearStateObjects(objects: BuildingObjects) {
+    objects.stageSheet?.destroy();
+    objects.stageSheet = undefined;
+    objects.mailAlertHop?.remove();
+    objects.mailAlertHop = undefined;
+    objects.mailAlert?.destroy();
+    objects.mailAlert = undefined;
+    objects.mailAlertRestY = undefined;
+    objects.letterZone?.destroy();
+    objects.letterZone = undefined;
+    const npcKey = `${objects.name}-neville`;
+    this.npcSprites.get(npcKey)?.destroy();
+    this.npcSprites.delete(npcKey);
+  }
+
   private sweepExtras(objects: BuildingObjects) {
     for (const [key, image] of objects.extras) {
       if (this.claimedExtras.has(key)) continue;
@@ -1948,7 +2011,10 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
   private applyMovingVisibility() {
     const moving = this.bridge.landscapingMoving.get();
     for (const objects of this.nodes.values()) {
-      const hidden = !!moving?.dragging && moving.id === objects.id;
+      const hidden =
+        !!moving?.dragging &&
+        moving.id === objects.id &&
+        moving.name === objects.name;
       objects.base?.setVisible(!hidden);
       objects.stageSheet?.setVisible(!hidden);
       objects.extras.forEach((extra) => extra.setVisible(!hidden));
@@ -1981,6 +2047,7 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
 
   protected onDestroy() {
     this.movingUnsubscribe?.();
+    this.unregisterMovable?.();
     this.npcSprites.forEach((sprite) => sprite.destroy());
     this.npcSprites.clear();
     this.unsubscribeEvents?.();

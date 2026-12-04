@@ -350,6 +350,13 @@ export class NPCSprite {
     this.sprite?.setFlipX(flipX);
   }
 
+  /** Every object the NPC draws, for landscaping's drag copy [movableArt]. */
+  displayObjects(): Phaser.GameObjects.GameObject[] {
+    return [this.shadow, this.auraBack, this.sprite, this.auraFront].filter(
+      (object): object is NonNullable<typeof object> => !!object,
+    );
+  }
+
   setVisible(visible: boolean) {
     this.sprite?.setVisible(visible);
     this.shadow?.setVisible(visible);
