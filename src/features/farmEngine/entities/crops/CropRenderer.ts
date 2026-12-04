@@ -67,6 +67,7 @@ import { nativeScale, fitWidth } from "../../core/pixelArt";
 import { makeClickable } from "../../core/clickable";
 import { readNodeTimer } from "../../core/clock";
 import { gridToWorld, WORLD_TILE } from "../../core/coordinates";
+import { registerMovableArt } from "../../core/movableArt";
 import { DEPTHS } from "../../core/depths";
 import { playSound } from "../../core/sounds";
 import { playYieldFloat } from "../../components/YieldFloat";
@@ -217,7 +218,36 @@ export class CropRenderer extends EntityRenderer<Slice> {
     a.deliveriesFulfilled === b.deliveriesFulfilled &&
     a.expansionConstruction === b.expansionConstruction;
 
+  private movingUnsubscribe?: () => void;
+  private unregisterMovable?: () => void;
+
+  /**
+   * [MovableComponent] while a plot is dragged in landscaping, the
+   * controller moves a copy of it [movableArt] — hide the original.
+   */
+  private applyMovingVisibility() {
+    const moving = this.bridge.landscapingMoving.get();
+    for (const [id, objects] of this.plots) {
+      const hidden =
+        !!moving?.dragging && moving.name === "Crop Plot" && moving.id === id;
+      objects.art.setVisible(!hidden);
+      objects.bar?.setVisible(!hidden);
+      objects.cornerIcons.forEach((icon) => icon.setVisible(!hidden));
+      objects.tutorialIcon?.setVisible(!hidden);
+    }
+  }
+
   async sync(slice: Slice) {
+    this.movingUnsubscribe ??= this.bridge.landscapingMoving.subscribe(() =>
+      this.applyMovingVisibility(),
+    );
+    this.unregisterMovable ??= registerMovableArt(this.scene, (name, id) => {
+      if (name !== "Crop Plot") return undefined;
+      const objects = this.plots.get(id);
+      return objects
+        ? [objects.art, ...objects.cornerIcons, objects.tutorialIcon]
+        : undefined;
+    });
     const token = this.beginSync();
     const biome = getCurrentBiome(slice.island);
 
@@ -327,6 +357,7 @@ export class CropRenderer extends EntityRenderer<Slice> {
 
     this.tutorialDirty = false;
     this.syncTutorialIcons();
+    this.applyMovingVisibility();
   }
 
   private syncPlot(
@@ -395,7 +426,9 @@ export class CropRenderer extends EntityRenderer<Slice> {
           .image(world.x + WORLD_TILE - 12, world.y - 4, iconSrc)
           .setOrigin(0, 0)
           .setDepth(DEPTHS.ENTITY_BASE + world.y + 1);
-        nativeScale(icon, 12);
+        // [TornadoPlot.tsx] 12 wide at the tile's top-right, top -4: the
+        // native art re-centres on that slot [core/pixelArt.ts].
+        icon.x += nativeScale(icon, 12);
         objects.cornerIcons.push(icon);
       }
       return;
@@ -962,6 +995,8 @@ export class CropRenderer extends EntityRenderer<Slice> {
   }
 
   protected onDestroy() {
+    this.movingUnsubscribe?.();
+    this.unregisterMovable?.();
     this.drawnFarm = undefined;
     for (const [id, objects] of this.plots) {
       objects.unregisterClock?.();

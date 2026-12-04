@@ -149,11 +149,20 @@ export const InteriorUI: React.FC<{
         location !== "cave" && (
           <div
             className="absolute pointer-events-auto"
-            style={{
-              left: `${rect.left}px`,
-              top: `${rect.top + rect.height + 16}px`,
-              width: `${rect.width}px`,
-            }}
+            style={
+              location === "petHouse" && room
+                ? {
+                    // [PetHouseInside.tsx] left-[18px] of the room's
+                    // wrapper, which the img's half-tile nudge doesn't move.
+                    left: `${rect.left - (rect.width / room.width) * (room.offsetX ?? 0) + 18}px`,
+                    top: `${rect.top + rect.height + 16}px`,
+                  }
+                : {
+                    left: `${rect.left}px`,
+                    top: `${rect.top + rect.height + 16}px`,
+                    width: `${rect.width}px`,
+                  }
+            }
           >
             <Button
               onClick={() =>

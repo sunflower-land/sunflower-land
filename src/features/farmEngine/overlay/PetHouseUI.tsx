@@ -16,6 +16,7 @@ import { useVisiting } from "lib/utils/visitUtils";
 import { useNow } from "lib/utils/hooks/useNow";
 import type { GameBridge } from "../bridge/GameBridge";
 import { useWorldAnchor } from "../bridge/useWorldAnchor";
+import { interiorRoomRect } from "../layers/InteriorBackdropLayer";
 
 /**
  * Pet house chrome that stays React [petHouse/PetHouseInside.tsx]: the pet
@@ -77,8 +78,14 @@ export const PetHouseUI: React.FC<{ bridge: GameBridge }> = ({ bridge }) => {
 
   // Null-safe: the anchor can vanish between subscription pushes (scene
   // rebuild), and a stale closure reading it then crashes the overlay tree.
+  // [PetHouseInside.tsx] the chrome is positioned against the room's
+  // wrapper, which the img's half-tile `left` nudge doesn't move; the anchor
+  // is the nudged art box, so take the nudge back out.
+  const room = interiorRoomRect("petHouse", "basic", level);
+  const nudge =
+    rect && room ? (rect.width / room.width) * (room.offsetX ?? 0) : 0;
   const box = rect?.visible
-    ? { left: rect.left, top: rect.top, width: rect.width }
+    ? { left: rect.left - nudge, top: rect.top, width: rect.width }
     : undefined;
 
   const disc = (right: number) =>

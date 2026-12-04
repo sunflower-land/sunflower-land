@@ -29,6 +29,10 @@ import { playSound } from "../core/sounds";
  * oil machine and their clicks are Phaser; this hosts the one React widget.
  */
 
+/** The pot anchor's height [GreenhousePotRenderer], and the DOM pot box's. */
+const POT_ANCHOR_HEIGHT = 28;
+const POT_BOX_HEIGHT = 16;
+
 const GreenhouseQuickSelect: React.FC<{
   bridge: GameBridge;
   anchorId: string;
@@ -52,10 +56,16 @@ const GreenhouseQuickSelect: React.FC<{
         transformOrigin: "0 0",
       }}
     >
-      {/* [GreenhousePot.tsx] discs float above the pot: top-[-200%] left-1/2 */}
+      {/* [GreenhousePot.tsx] discs float above the pot: top-[-200%] of the
+          pot's 16px-tall box (the empty pot art is 28x16), left-1/2 of its
+          28px width. The anchor is 28 tall, so its top sits 12 above that
+          box's. */}
       <div
         className="flex absolute z-40 shadow-md"
-        style={{ top: `${-boxCss * 2}px`, left: `${boxCss / 2}px` }}
+        style={{
+          top: `${(POT_ANCHOR_HEIGHT - POT_BOX_HEIGHT - 2 * POT_BOX_HEIGHT) * PIXEL_SCALE}px`,
+          left: `${boxCss / 2}px`,
+        }}
       >
         <QuickSelect
           options={[
