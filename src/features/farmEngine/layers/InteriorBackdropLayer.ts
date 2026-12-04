@@ -1,6 +1,6 @@
 import { getCaveRoomImage } from "features/cave/lib/caveImages";
 import { CAVE_IMAGE_SIZE } from "features/game/expansion/placeable/lib/caveLayout";
-import type Phaser from "phaser";
+import Phaser from "phaser";
 import { SUNNYSIDE } from "assets/sunnyside";
 import type { MachineState } from "features/game/lib/gameMachine";
 import type { GameState, IslandType } from "features/game/types/game";
@@ -65,6 +65,9 @@ export const HOME_WALL_OFFSET = { x: 6, y: 16 };
 
 /** The exterior backdrop tile is drawn at 96 source px. */
 const BACKDROP_TILE = 96;
+
+/** [Interior.tsx / Cave.tsx] the dark void around the floors and the cave. */
+const DARK_VOID = 0x181425;
 
 /** [BarnInside.tsx / HenHouseInside.tsx] room art per building level. */
 const animalHouseRoom = (level: number): RoomArt => {
@@ -256,28 +259,35 @@ export class InteriorBackdropLayer extends EntityRenderer<Slice> {
       this.scene.location === "level_one" ||
       this.scene.location === "cave";
     if (darkVoid) {
-      const span = 120 * WORLD_TILE;
-      this.objects.push(
-        this.scene.add
-          .rectangle(-span, -span, span * 2, span * 2, 0x181425)
-          .setOrigin(0, 0)
-          .setDepth(DEPTHS.OCEAN),
-      );
+      // The camera clears to the void colour itself, so the void costs no
+      // object and no extra full-screen fill. Set here, at the moment the
+      // void used to appear, so a hop shows the same colours as before.
+      this.scene.cameras.main.setBackgroundColor(DARK_VOID);
     }
 
-    // Repeating exterior backdrop, comfortably larger than any room.
+    // Repeating exterior backdrop, comfortably larger than any room. The
+    // tiles are stamped once into one RenderTexture (the OceanLayer
+    // pattern), so the frame draws one object instead of ~400 images.
     if (!darkVoid && this.scene.textures.exists(backdrop)) {
       const span = 60 * WORLD_TILE;
-      for (let x = -span; x < span; x += BACKDROP_TILE) {
-        for (let y = -span; y < span; y += BACKDROP_TILE) {
-          const tile = this.scene.add
-            .image(x, y, backdrop)
-            .setOrigin(0, 0)
-            .setDepth(DEPTHS.OCEAN);
-          tile.setDisplaySize(BACKDROP_TILE, BACKDROP_TILE);
-          this.objects.push(tile);
+      const surface = this.scene.add
+        .renderTexture(-span, -span, span * 2, span * 2)
+        .setOrigin(0, 0)
+        .setDepth(DEPTHS.OCEAN);
+      surface.texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
+      const stamp = this.scene.make
+        .image({ key: backdrop, add: false })
+        .setOrigin(0, 0)
+        .setDisplaySize(BACKDROP_TILE, BACKDROP_TILE);
+      surface.beginDraw();
+      for (let x = 0; x < span * 2; x += BACKDROP_TILE) {
+        for (let y = 0; y < span * 2; y += BACKDROP_TILE) {
+          surface.batchDraw(stamp, x, y);
         }
       }
+      surface.endDraw();
+      stamp.destroy();
+      this.objects.push(surface);
     }
 
     if (!room || !this.scene.textures.exists(room.texture)) return;
