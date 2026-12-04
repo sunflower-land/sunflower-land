@@ -454,7 +454,8 @@ export class FruitPatchRenderer extends ResourceNodeRenderer<FruitNode> {
       });
       playSound("tree_fall");
       this.impact(id, "wood", "break");
-      if (this.bridge.ui.get().showAnimations) {
+      // [FruitPatch.tsx] the yield number shows with animations off too.
+      {
         const { woodReward } = getWoodReward({ state: game });
         const box = this.boxOf(id) ?? this.boxFor(node);
         if (woodReward) {
@@ -490,7 +491,8 @@ export class FruitPatchRenderer extends ResourceNodeRenderer<FruitNode> {
       this.bridge.dispatch("fruit.harvested", { index: id });
       playSound("harvest");
       this.impact(id, "leaf");
-      if (this.bridge.ui.get().showAnimations) {
+      // [FruitPatch.tsx] the yield number shows with animations off too.
+      {
         const box = this.boxOf(id) ?? this.boxFor(node);
         playYieldFloat(this.scene, {
           x: box.x + 4,

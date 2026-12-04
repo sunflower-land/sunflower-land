@@ -5,6 +5,7 @@ import { SUNNYSIDE } from "assets/sunnyside";
 import { Modal } from "components/ui/Modal";
 import { CloseButtonPanel } from "features/game/components/CloseablePanel";
 import { Context } from "features/game/GameProvider";
+import { ModalContext } from "features/game/components/modal/ModalProvider";
 import type { MachineState } from "features/game/lib/gameMachine";
 import type { Bumpkin, Airdrop as IAirdrop } from "features/game/types/game";
 import type { BumpkinParts } from "lib/utils/tokenUriBuilder";
@@ -180,16 +181,30 @@ const AirdropModalHost: React.FC<{ id: string; onClose: () => void }> = ({
   onClose,
 }) => {
   const { gameService } = useContext(Context);
+  const { openModal } = useContext(ModalContext);
   const state = useSelector(gameService, _state);
   const airdrop = state.airdrops?.find((candidate) => candidate.id === id) as
     | IAirdrop
     | undefined;
   if (!airdrop) return null;
 
+  // [Airdrop.tsx onClaimed] the expansion-seven airdrop leads into the
+  // marketplace tutorial.
+  const onClaimed = () => {
+    onClose();
+    if (airdrop.id === "expansion-seven-airdrop") {
+      openModal("MARKETPLACE_TUTORIAL");
+    }
+  };
+
   return (
     <Modal show onHide={onClose}>
       <CloseButtonPanel onClose={onClose}>
-        <AirdropModal airdrop={airdrop} onClose={onClose} onClaimed={onClose} />
+        <AirdropModal
+          airdrop={airdrop}
+          onClose={onClose}
+          onClaimed={onClaimed}
+        />
       </CloseButtonPanel>
     </Modal>
   );

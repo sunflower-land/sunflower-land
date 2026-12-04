@@ -120,7 +120,15 @@ export class BeehiveRenderer extends ResourceNodeRenderer<HiveNode> {
     // Quantity bar [Beehive.tsx: wrapper top 13.2, width 15], full hives
     // included. It hangs over the top of the tile below, and the DOM draws it
     // above that tile's hive (and its honey drop), so it sits a row higher.
-    const showBar = this.bridge.ui.get().showTimers && honeyProduced > 0;
+    // [Beehive.tsx showQuantityBar] hidden in landscaping and while the bee
+    // is out flying.
+    const landscaping = !!(this.scene as { landscapingActive?: boolean })
+      .landscapingActive;
+    const showBar =
+      this.bridge.ui.get().showTimers &&
+      !landscaping &&
+      !this.flyingBees.has(id) &&
+      honeyProduced > 0;
     const bar = this.bars.get(id);
     if (showBar) {
       const barX = ctx.box.x;
