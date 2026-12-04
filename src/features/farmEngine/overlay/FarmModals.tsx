@@ -32,7 +32,10 @@ import { Modal } from "components/ui/Modal";
 import { LetterBoxModals } from "features/farming/mail/LetterBox";
 import { SaltSculptureModal } from "features/island/collectibles/components/SaltSculpture";
 import { RevealModals } from "./RevealModals";
-import { useCloseWhenRenewed } from "./useCloseWhenRenewed";
+import {
+  useCloseWhenExpired,
+  useCloseWhenRenewed,
+} from "./useCloseWhenRenewed";
 import { WeatherPlotModal } from "./WeatherPlotModal";
 import { RenewPetShrine } from "features/game/components/RenewPetShrine";
 import { BumpkinPainting } from "features/home/components/BumpkinPainting";
@@ -147,6 +150,7 @@ const TemporaryCollectibleHost: React.FC<{
   const { gameService } = useContext(Context);
   const game = useSelector(gameService, _state);
   const { isVisiting } = useVisiting();
+  useCloseWhenExpired({ name: data.name, id: data.id, onClose });
   const placed = getCollectiblesAcrossLocations(game, data.name).find(
     (collectible) => collectible.id === data.id,
   );
@@ -167,12 +171,30 @@ const TemporaryCollectibleHost: React.FC<{
   );
 };
 
+/** [ObsidianShrine.tsx] the active shrine's bulk actions, until it expires. */
+const ObsidianShrineHost: React.FC<{
+  data: { id: string; createdAt: number; location?: PlaceableLocation };
+  onClose: () => void;
+}> = ({ data, onClose }) => {
+  useCloseWhenExpired({ name: "Obsidian Shrine", id: data.id, onClose });
+  return (
+    <ObsidianShrineModal
+      show
+      onClose={onClose}
+      createdAt={data.createdAt}
+      id={data.id}
+      location={data.location ?? "farm"}
+    />
+  );
+};
+
 /** [WeatherProtection.tsx] renew a spent shield; closes once it's fresh. */
 const RenewWeatherHost: React.FC<{
   name: WeatherShopItem;
   id: string;
+  location?: PlaceableLocation;
   onClose: () => void;
-}> = ({ name, id, onClose }) => {
+}> = ({ name, id, location = "farm", onClose }) => {
   useCloseWhenRenewed({ name, id, kind: "used", onClose });
   return (
     <RenewWeatherCollectible
@@ -180,7 +202,7 @@ const RenewWeatherHost: React.FC<{
       onHide={onClose}
       name={name}
       id={id}
-      location="farm"
+      location={location}
     />
   );
 };
@@ -189,11 +211,18 @@ const RenewWeatherHost: React.FC<{
 const RenewPetShrineHost: React.FC<{
   name: PetShrineName | "Obsidian Shrine";
   id: string;
+  location?: PlaceableLocation;
   onClose: () => void;
-}> = ({ name, id, onClose }) => {
+}> = ({ name, id, location = "farm", onClose }) => {
   useCloseWhenRenewed({ name, id, kind: "expired", onClose });
   return (
-    <RenewPetShrine show onHide={onClose} name={name} id={id} location="farm" />
+    <RenewPetShrine
+      show
+      onHide={onClose}
+      name={name}
+      id={id}
+      location={location}
+    />
   );
 };
 
@@ -982,6 +1011,7 @@ const FarmModalsBody: React.FC<{
         <RenewWeatherHost
           name={(open.data as { name: WeatherShopItem }).name}
           id={(open.data as { id: string }).id}
+          location={(open.data as { location?: PlaceableLocation }).location}
           onClose={close}
         />
       )}
@@ -991,6 +1021,7 @@ const FarmModalsBody: React.FC<{
         <RenewPetShrineHost
           name={(open.data as { name: PetShrineName | "Obsidian Shrine" }).name}
           id={(open.data as { id: string }).id}
+          location={(open.data as { location?: PlaceableLocation }).location}
           onClose={close}
         />
       )}
@@ -1039,12 +1070,15 @@ const FarmModalsBody: React.FC<{
 
       {/* [ObsidianShrine.tsx] active bulk plant/harvest/fertilise */}
       {open?.name === "obsidianShrine" && (
-        <ObsidianShrineModal
-          show
+        <ObsidianShrineHost
+          data={
+            open.data as {
+              id: string;
+              createdAt: number;
+              location?: PlaceableLocation;
+            }
+          }
           onClose={close}
-          createdAt={(open.data as { createdAt: number }).createdAt}
-          id={(open.data as { id: string }).id}
-          location="farm"
         />
       )}
 
