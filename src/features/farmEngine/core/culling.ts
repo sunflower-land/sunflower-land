@@ -105,7 +105,11 @@ export function overlaps(
   return x0 + w >= left && x0 <= right && y0 + h >= top && y0 <= bottom;
 }
 
-/** True when a world-space rectangle touches the camera's view. */
+/**
+ * True when a world-space rectangle touches the camera's current view. For
+ * objects the cull doesn't cover, such as a progress bar's container that
+ * wants to skip work while off screen.
+ */
 export function isWorldRectInView(
   camera: Phaser.Cameras.Scene2D.Camera,
   x: number,
