@@ -52,6 +52,7 @@ export class FlowerBedRenderer extends ResourceNodeRenderer<FlowerBedNode> {
   protected readonly hoverKind = "flowerBed" as const;
 
   private bars = new Map<string, ProgressBarSprite>();
+  protected clickOnArt = true;
   private timings = new Map<string, BedTiming>();
   private clocks = new Map<string, () => void>();
 
