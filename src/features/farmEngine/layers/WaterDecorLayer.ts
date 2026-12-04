@@ -1,3 +1,7 @@
+import {
+  getWeatherOverlays,
+  isWeatherOverlayActive,
+} from "features/game/lib/weatherOverlays";
 import Phaser from "phaser";
 import { SUNNYSIDE } from "assets/sunnyside";
 import finSheet from "assets/decorations/fin_sheet.png";
@@ -7,7 +11,6 @@ import fins3 from "assets/decorations/fins2.webp";
 import { PIXEL_SCALE } from "features/game/lib/constants";
 import type { MachineState } from "features/game/lib/gameMachine";
 import type { TemperateSeasonName } from "features/game/types/game";
-import { getActiveCalendarEvent } from "features/game/types/calendar";
 import { getIslandAnchorX } from "features/game/expansion/lib/island";
 import { queueSpritesheet, runLoader } from "../core/assets";
 import { nativeScale } from "../core/pixelArt";
@@ -76,10 +79,13 @@ export class WaterDecorLayer extends EntityRenderer<Slice> {
       season: state.context.state.season.season,
       expansionCount:
         state.context.state.inventory["Basic Land"]?.toNumber() ?? 3,
-      fullMoon:
-        getActiveCalendarEvent({
-          calendar: state.context.state.calendar,
-        }) === "fullMoon",
+      // [Water.tsx] Full Moon is a time-windowed weather overlay.
+      fullMoon: isWeatherOverlayActive({
+        game: state.context.state,
+        name: "fullMoon",
+        overlays: getWeatherOverlays(state.context.state),
+        now: Date.now(),
+      }),
     };
   }
 
@@ -352,6 +358,14 @@ export class WaterDecorLayer extends EntityRenderer<Slice> {
       this.shark.sprite.destroy();
       this.shark = null;
     }
+  }
+
+  /**
+   * [PRE_ACTION_TICK_MS live clock] the full-moon overlay starts and ends
+   * with no state change, so re-check once a minute.
+   */
+  update(_time: number, delta: number) {
+    if (this.secondElapsed(delta, 60_000)) this.refreshSlice();
   }
 
   protected onDestroy() {

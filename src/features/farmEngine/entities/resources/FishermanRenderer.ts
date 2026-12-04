@@ -428,6 +428,14 @@ export class FishermanRenderer extends EntityRenderer<Slice> {
     this.objects = [];
   }
 
+  /**
+   * [PRE_ACTION_TICK_MS live clock] the full-moon overlay starts and ends
+   * with no state change, so re-check once a minute.
+   */
+  update(_time: number, delta: number) {
+    if (this.secondElapsed(delta, 60_000)) this.refreshSlice();
+  }
+
   protected onDestroy() {
     this.clear();
   }
