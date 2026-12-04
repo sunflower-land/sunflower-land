@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useRef } from "react";
-import type { AnchorRegistry } from "../bridge/anchors";
+import type { AnchorRegistry, ScreenRect } from "../bridge/anchors";
 import { useWorldAnchor } from "../bridge/useWorldAnchor";
 import { PAN_DEAD_ZONE_CSS_PX, type FarmCameraController } from "../core/camera";
 
@@ -229,4 +229,19 @@ export const WorldAnchored: React.FC<
       {children}
     </div>
   );
+};
+
+/**
+ * Renders `render(rect)` while the anchor is on screen. Only this component
+ * follows the camera: the host that owns the chrome (its selectors, clocks,
+ * modals) does not re-render on every pan frame. Elements the host builds
+ * and passes through stay the same objects, so React skips them too.
+ */
+export const AnchorRender: React.FC<{
+  anchorId: string;
+  render: (rect: ScreenRect) => React.ReactNode;
+}> = ({ anchorId, render }) => {
+  const rect = useWorldAnchor(anchorId);
+  if (!rect?.visible) return null;
+  return <>{render(rect)}</>;
 };

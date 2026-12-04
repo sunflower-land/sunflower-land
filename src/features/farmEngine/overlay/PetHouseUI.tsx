@@ -15,7 +15,8 @@ import { PetHouseModal } from "features/island/buildings/components/building/pet
 import { useVisiting } from "lib/utils/visitUtils";
 import { useNow } from "lib/utils/hooks/useNow";
 import type { GameBridge } from "../bridge/GameBridge";
-import { useWorldAnchor } from "../bridge/useWorldAnchor";
+import { AnchorRender } from "./FarmOverlay";
+import type { ScreenRect } from "../bridge/anchors";
 
 /**
  * Pet house chrome that stays React [petHouse/PetHouseInside.tsx]: the pet
@@ -42,8 +43,6 @@ export const PetHouseUI: React.FC<{ bridge: GameBridge }> = ({ bridge }) => {
 
   const [showUpgrade, setShowUpgrade] = useState(false);
   const [showPetModal, setShowPetModal] = useState(false);
-
-  const rect = useWorldAnchor(ROOM_ANCHOR);
 
   // [PetHouseInside.tsx] common-pet PLACEMENT lives in petHouse.pets; the
   // behaviour record (naps) lives in pets.common.
@@ -75,28 +74,21 @@ export const PetHouseUI: React.FC<{ bridge: GameBridge }> = ({ bridge }) => {
   const level = Math.min(petHouse?.level ?? 1, 3);
   const nextLevel = Math.min(level + 1, 3);
 
-  // Null-safe: the anchor can vanish between subscription pushes (scene
-  // rebuild), and a stale closure reading it then crashes the overlay tree.
-  const box = rect?.visible
-    ? { left: rect.left, top: rect.top, width: rect.width }
-    : undefined;
-
-  const disc = (right: number) =>
-    box && {
+  // The discs follow the camera inside AnchorRender, so this host (naps,
+  // selectors, modals) doesn't re-render on every pan frame.
+  const renderDiscs = (box: ScreenRect) => {
+    const disc = (right: number) => ({
       width: `${PIXEL_SCALE * 18}px`,
       height: `${PIXEL_SCALE * 19}px`,
       left: `${box.left + box.width - right - PIXEL_SCALE * 18}px`,
       top: `${box.top - 20 * PIXEL_SCALE}px`,
-    };
-
-  return (
-    <>
-      {box && !landscaping && !isVisiting && (
+    });
+    return (
         <>
           {/* Pet guide disc [PetHouseInside.tsx right -5, top -20] */}
           <div
             className="absolute cursor-pointer z-10 hover:img-highlight pointer-events-auto"
-            style={disc(-5 * PIXEL_SCALE)!}
+            style={disc(-5 * PIXEL_SCALE)}
             onClick={() => setShowPetModal(true)}
           >
             <img className="w-full" src={SUNNYSIDE.icons.disc} />
@@ -116,7 +108,7 @@ export const PetHouseUI: React.FC<{ bridge: GameBridge }> = ({ bridge }) => {
             <button
               type="button"
               className="absolute cursor-pointer z-10 hover:img-highlight p-0 border-0 bg-transparent pointer-events-auto"
-              style={disc(15 * PIXEL_SCALE)!}
+              style={disc(15 * PIXEL_SCALE)}
               onClick={handlePetAll}
             >
               <img className="w-full" src={SUNNYSIDE.icons.disc} alt="" />
@@ -156,6 +148,13 @@ export const PetHouseUI: React.FC<{ bridge: GameBridge }> = ({ bridge }) => {
             onClick={() => setShowUpgrade(true)}
           />
         </>
+    );
+  };
+
+  return (
+    <>
+      {!landscaping && !isVisiting && (
+        <AnchorRender anchorId={ROOM_ANCHOR} render={renderDiscs} />
       )}
 
       <UpgradeBuildingModal

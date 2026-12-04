@@ -278,10 +278,11 @@ export function makeClickable(
     endHover();
     // Phaser resets the hand on the way out only if `cursor` was set then.
     if (isInert(flags, visitClickable)) {
-      scene.input.manager.resetCursor(
-        null as unknown as Phaser.Types.Input.InteractiveObject,
-        true,
-      );
+      (
+        scene.input.manager as Phaser.Input.InputManager & {
+          resetCursor(object: null, force: boolean): void;
+        }
+      ).resetCursor(null, true);
     }
   });
   obj.once("destroy", () => {

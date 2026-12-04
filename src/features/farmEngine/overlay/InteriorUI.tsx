@@ -16,7 +16,8 @@ import { InteriorBumpkins } from "features/home/components/InteriorBumpkins";
 import { useVisiting } from "lib/utils/visitUtils";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { interiorRoomRect } from "../layers/InteriorBackdropLayer";
-import { useWorldAnchor } from "../bridge/useWorldAnchor";
+import { AnchorRender } from "./FarmOverlay";
+import type { ScreenRect } from "../bridge/anchors";
 import type { GameBridge } from "../bridge/GameBridge";
 
 /**
@@ -105,8 +106,63 @@ export const InteriorUI: React.FC<{
     () => location === "home" && !hasReadHomeIntro() && !isVisiting,
   );
 
-  const rect = useWorldAnchor(ROOM_ANCHOR);
-  if (!rect?.visible) return null;
+  // Built once per host render and passed through AnchorRender, which alone
+  // follows the camera: the same element objects let React skip them.
+  const bumpkins = <InteriorBumpkins />;
+  const exitButton = (
+    <Button
+      onClick={() =>
+        // Through the bridge so the room dissolves out first.
+        bridge.navigateTo(
+          isVisiting
+            ? `/visit/${gameService.getSnapshot().context.farmId}`
+            : "/",
+        )
+      }
+    >
+      {t("exit")}
+    </Button>
+  );
+  const showBumpkins = location === "home" && !isVisiting;
+  // The interior floors navigate by stairs + HUD, not an exit button
+  // [Interior.tsx]; [Cave.tsx] the cave is left by its ladder, drawn in the
+  // scene.
+  const showExit =
+    !landscaping &&
+    !dealActive &&
+    location !== "interior" &&
+    location !== "level_one" &&
+    location !== "cave";
+
+  const renderChrome = (rect: ScreenRect) => (
+    <>
+      {/* Only the house has the unplaced-bumpkin row [Home.tsx]. */}
+      {showBumpkins && (
+        <div
+          className="absolute pointer-events-auto"
+          style={{
+            left: `${rect.left}px`,
+            top: `${rect.top - 64}px`,
+            width: `${rect.width}px`,
+          }}
+        >
+          {bumpkins}
+        </div>
+      )}
+      {showExit && (
+        <div
+          className="absolute pointer-events-auto"
+          style={{
+            left: `${rect.left}px`,
+            top: `${rect.top + rect.height + 16}px`,
+            width: `${rect.width}px`,
+          }}
+        >
+          {exitButton}
+        </div>
+      )}
+    </>
+  );
 
   return (
     <>
@@ -125,50 +181,7 @@ export const InteriorUI: React.FC<{
           }}
         />
       </Modal>
-      {/* Only the house has the unplaced-bumpkin row [Home.tsx]. */}
-      {location === "home" && !isVisiting && (
-        <div
-          className="absolute pointer-events-auto"
-          style={{
-            left: `${rect.left}px`,
-            top: `${rect.top - 64}px`,
-            width: `${rect.width}px`,
-          }}
-        >
-          <InteriorBumpkins />
-        </div>
-      )}
-
-      {/* The interior floors navigate by stairs + HUD, not an exit button
-          [Interior.tsx]. */}
-      {!landscaping &&
-        !dealActive &&
-        location !== "interior" &&
-        location !== "level_one" &&
-        // [Cave.tsx] the cave is left by its ladder, drawn in the scene.
-        location !== "cave" && (
-          <div
-            className="absolute pointer-events-auto"
-            style={{
-              left: `${rect.left}px`,
-              top: `${rect.top + rect.height + 16}px`,
-              width: `${rect.width}px`,
-            }}
-          >
-            <Button
-              onClick={() =>
-                // Through the bridge so the room dissolves out first.
-                bridge.navigateTo(
-                  isVisiting
-                    ? `/visit/${gameService.getSnapshot().context.farmId}`
-                    : "/",
-                )
-              }
-            >
-              {t("exit")}
-            </Button>
-          </div>
-        )}
+      <AnchorRender anchorId={ROOM_ANCHOR} render={renderChrome} />
     </>
   );
 };
