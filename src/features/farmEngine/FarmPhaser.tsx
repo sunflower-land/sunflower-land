@@ -55,7 +55,6 @@ import { PetHouseUI } from "./overlay/PetHouseUI";
 import { SftPopoverUI } from "./overlay/SftPopoverUI";
 import { DevPanel } from "./dev/DevPanel";
 import { BarLabPanel } from "./dev/BarLabPanel";
-import { barLabEnabled } from "./components/barLab";
 import { PerfPanel } from "./dev/PerfPanel";
 import { FarmLoading } from "./overlay/FarmLoading";
 
@@ -71,8 +70,6 @@ import { FarmLoading } from "./overlay/FarmLoading";
  * flag flips (Phase 10).
  */
 /** Renderer sets for the non-farm surfaces; the farm uses the default. */
-/** Progress-bar style switcher [dev/BarLabPanel.tsx]; read once per load. */
-const SHOW_BAR_LAB = barLabEnabled();
 
 const INTERIOR_RENDERERS: Partial<
   Record<string, Record<string, RendererFactory>>
@@ -298,7 +295,7 @@ const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
         <LandscapingUI bridge={bridge} />
         <SftPopoverUI bridge={bridge} />
         {import.meta.env.DEV && <DevPanel />}
-        {SHOW_BAR_LAB && <BarLabPanel />}
+        {import.meta.env.DEV && <BarLabPanel />}
         {import.meta.env.DEV && <PerfPanel getGame={() => gameRef.current} />}
       </FarmOverlay>
       <FarmModals

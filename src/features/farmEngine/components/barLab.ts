@@ -493,15 +493,10 @@ export const fontBasePx = (font: BarFont) =>
     ? font.pixelGrid.em * PIXEL_SCALE_CSS
     : (font.basePx ?? measured.get(font.id) ?? 13);
 
-/** Whether the lab panel should show (dev builds, or opted in). */
+/**
+ * Whether the lab panel should show: dev builds only. (A `?barlab` opt-in
+ * used to set a permanent localStorage flag on production too.)
+ */
 export function barLabEnabled(): boolean {
-  if (import.meta.env.DEV) return true;
-  try {
-    if (new URLSearchParams(window.location.search).has("barlab")) {
-      localStorage.setItem("phaserFarm.barLab", "1");
-    }
-    return localStorage.getItem("phaserFarm.barLab") === "1";
-  } catch {
-    return false;
-  }
+  return !!import.meta.env.DEV;
 }
