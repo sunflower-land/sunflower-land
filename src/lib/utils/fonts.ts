@@ -1,5 +1,11 @@
 const LOCAL_STORAGE_KEY = "settings.font";
 
+/**
+ * Fired on `window` after `changeFont` applies a font. Canvas text can't
+ * follow the CSS variables on its own, so engine text listens for this.
+ */
+export const FONT_CHANGE_EVENT = "sfl:fontchange";
+
 export function cacheFont(font: Font) {
   localStorage.setItem(LOCAL_STORAGE_KEY, font);
 }
@@ -311,4 +317,8 @@ export function changeFont(requestedFont: Font) {
   }
 
   cacheFont(requestedFont);
+
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event(FONT_CHANGE_EVENT));
+  }
 }

@@ -4,6 +4,7 @@ import { PIXEL_SCALE } from "features/game/lib/constants";
 import { isAsciiText } from "lib/utils/textSupport";
 import { queueImage } from "../core/assets";
 import { DPR } from "../core/rendering";
+import { uiFontFamily, uiFontPx } from "../core/uiFont";
 
 /**
  * The DOM `NPCSpeechBubble` [features/game/components/NPCSpeechBubble.tsx]
@@ -48,11 +49,18 @@ export class NPCSpeechBubbleSprite {
     const { x, y, text, depth, mirrored } = options;
     // The text starts after whichever border ends up on the left.
     const leftBorder = mirrored ? BORDER.right : BORDER.left;
-    // Teeny only has printable-ASCII glyphs; other scripts use the UI face.
-    const fontFamily = isAsciiText(text) ? "Teeny, monospace" : "Basic";
+    // Teeny only has printable-ASCII glyphs; other scripts use the player's
+    // UI face at text-xxxs [NPCSpeechBubble.tsx var(--font-family)], laid out
+    // without Teeny's left inset and word-spacing pull, 2px lower.
+    const teeny = isAsciiText(text);
+    const fontFamily = teeny ? "Teeny, monospace" : uiFontFamily();
+    const fontPx = teeny ? FONT_PX : uiFontPx("xxxs");
+    const textLeft = teeny ? TEXT_LEFT : 0;
+    const wordSpacing = teeny ? WORD_SPACING : 0;
+    const textDrop = teeny ? 0 : css(2);
     const style: Phaser.Types.GameObjects.Text.TextStyle = {
       fontFamily,
-      fontSize: `${FONT_PX}px`,
+      fontSize: `${fontPx}px`,
       color: TEXT_COLOR,
       resolution: DPR * PIXEL_SCALE,
     };
@@ -67,10 +75,10 @@ export class NPCSpeechBubbleSprite {
     probeSpaced.destroy();
 
     const words = text.toUpperCase().split(" ").map(make);
-    let cursor = leftBorder + TEXT_LEFT;
-    const middle = BORDER.top + CONTENT_HEIGHT / 2;
+    let cursor = leftBorder + textLeft;
+    const middle = BORDER.top + CONTENT_HEIGHT / 2 + textDrop;
     words.forEach((word, index) => {
-      if (index > 0) cursor += space + WORD_SPACING;
+      if (index > 0) cursor += space + wordSpacing;
       word.setOrigin(0, 0.5).setPosition(cursor, middle);
       cursor += word.displayWidth;
     });

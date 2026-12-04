@@ -1,4 +1,5 @@
 import type Phaser from "phaser";
+import { trackUiText, uiFontFamily, uiFontPx } from "../../core/uiFont";
 import { SUNNYSIDE } from "assets/sunnyside";
 import shopIcon from "assets/icons/shop.png";
 import { translate } from "lib/i18n/translate";
@@ -440,10 +441,11 @@ export class CavePatchRenderer extends EntityRenderer<Slice> {
         left + WORLD_TILE - css(2),
         top + WORLD_TILE,
         String(tile.clue),
-        { fontSize: 24, fontFamily: "Basic" },
+        { fontSize: uiFontPx("xs"), fontFamily: uiFontFamily() },
       )
         .setOrigin(1, 1)
         .setDepth(CAVE_DEPTHS.TILE_CONTENT + 2);
+      trackUiText(clue, "xs");
       patch.objects.push(clue);
     }
   }
