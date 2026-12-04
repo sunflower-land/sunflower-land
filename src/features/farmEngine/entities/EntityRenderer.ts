@@ -208,7 +208,7 @@ export abstract class EntityRenderer<Slice> {
 
   private pendingSlice: Slice | undefined;
   /** The slice of the last sync started. */
-  private lastSlice: Slice | undefined;
+  private syncedSlice: Slice | undefined;
 
   /**
    * Re-derive the slice and sync if it changed, for slices that depend on
@@ -216,14 +216,14 @@ export abstract class EntityRenderer<Slice> {
    * live useNow re-renders].
    */
   protected refreshSlice() {
-    if (this.destroyed || this.lastSlice === undefined) return;
+    if (this.destroyed || this.syncedSlice === undefined) return;
     let next: Slice;
     try {
       next = this.bridge.select((state) => this.selector(state));
     } catch {
       return;
     }
-    if (this.sliceEquals(this.lastSlice, next)) return;
+    if (this.sliceEquals(this.syncedSlice, next)) return;
     this.scheduleSync(next);
   }
   private syncScheduled = false;
@@ -252,7 +252,7 @@ export abstract class EntityRenderer<Slice> {
    * as loaded) and every other renderer half-built.
    */
   private async runSync(slice: Slice): Promise<void> {
-    this.lastSlice = slice;
+    this.syncedSlice = slice;
     try {
       await this.sync(slice);
     } catch (error) {
