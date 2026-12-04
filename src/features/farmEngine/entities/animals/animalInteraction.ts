@@ -68,6 +68,12 @@ export const animalSaleAnchorId = (id: string) => `animal-sale-${id}`;
  */
 export const animalTradeInAnchorId = (id: string) => `animal-trade-in-${id}`;
 
+/**
+ * World anchor over an animal showing an InfoPopover notice — the renderer
+ * registers it, overlay/AnimalHouseUI.tsx draws the popover off it.
+ */
+export const animalMessageAnchorId = (id: string) => `animal-message-${id}`;
+
 /** The renderer-side visual effects the tree triggers. */
 export type AnimalEffects = {
   /** 2s happy/sad emotion after a feed [animalMachine happy/sad states]. */
@@ -82,11 +88,11 @@ export type AnimalEffects = {
   /** Drop the animal's info message early. */
   clearMessage(id: string): void;
   /**
-   * The claim animation [Cow.tsx onReadyClick]: the produce of `level` drops
-   * with sounds over 1.4s. The tree dispatches `produce.claimed` when the
-   * promise resolves; clicks on the animal are ignored while it runs.
+   * The claim animation [Cow.tsx onReadyClick]: the produce of `level`
+   * drops while the tree's own wall-clock timeline (sounds, then the claim
+   * after 1.4s) runs; clicks on the animal are ignored meanwhile.
    */
-  playDrops(id: string, level: AnimalLevel): Promise<void>;
+  playDrops(id: string, level: AnimalLevel): void;
   openDetails(id: string): void;
   openLocked(id: string): void;
   /** Mutant reward intercept — claim continues from the modal's button. */
@@ -431,12 +437,14 @@ export class AnimalInteraction {
       playSound("produce_drop");
       // Read BEFORE the claim: the level this claim pays [Cow.tsx
       // `setDropsLevel(getNextClaimLevel(cow))`].
-      const drops = this.effects.playDrops(id, getNextClaimLevel(animal));
+      this.effects.playDrops(id, getNextClaimLevel(animal));
+      // [Cow.tsx onReadyClick] window timers, not the scene clock: leaving
+      // the room mid-animation stops the scene, but the claim still lands —
+      // exactly as the DOM's pending setTimeout outlives the unmount.
       await wait(500);
       playSound(COLLECT_SOUND[animal.type]);
       await wait(900);
       playSound("level_up");
-      await drops;
       this.bridge.dispatch("produce.claimed", { animal: animal.type, id });
       // Only once the claim went through: the renderer must not replay the
       // drops for it as a bulk claim.

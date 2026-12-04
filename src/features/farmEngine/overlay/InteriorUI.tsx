@@ -1,14 +1,10 @@
 import React, { useContext } from "react";
-import { useNow } from "lib/utils/hooks/useNow";
 import { useSelector } from "@xstate/react";
-import { useNavigate } from "react-router";
 
 import { Button } from "components/ui/Button";
 import { Modal } from "components/ui/Modal";
 import { SpeakingModal } from "features/game/components/SpeakingModal";
 import { NPC_WEARABLES } from "lib/npcs";
-import { isBuildingDestroyed } from "features/island/buildings/components/building/Building";
-import type { BuildingName } from "features/game/types/buildings";
 import { Context } from "features/game/GameProvider";
 import type { MachineState } from "features/game/lib/gameMachine";
 import type { FarmSurface } from "../core/surface";
@@ -46,7 +42,6 @@ export const InteriorUI: React.FC<{
   const { gameService } = useContext(Context);
   const { isVisiting } = useVisiting();
   const { t } = useAppTranslation();
-  const navigate = useNavigate();
   const island = useSelector(gameService, _island);
   const landscaping = useSelector(gameService, _landscaping);
 
@@ -71,35 +66,12 @@ export const InteriorUI: React.FC<{
     return () => bridge.anchors.removeAnchor(ROOM_ANCHOR);
   }, [bridge, room?.x, room?.y, room?.width, room?.height]);
 
-  const dealActive = !!React.useSyncExternalStore(
+  // A boolean snapshot: clickedId/selectedId/pending writes must not
+  // re-render this tree, only a deal starting or ending.
+  const dealActive = React.useSyncExternalStore(
     (onChange) => bridge.animalDeal.subscribe(onChange),
-    () => bridge.animalDeal.get(),
+    () => bridge.animalDeal.get() !== null,
   );
-
-  // [BarnInside.tsx / GreenhouseInside.tsx] a calendar event that destroyed
-  // this building kicks the player back to the farm. Only those two DOM
-  // screens guard for it.
-  const DESTRUCTIBLE: Partial<Record<FarmSurface, BuildingName>> = {
-    barn: "Barn",
-    greenhouse: "Greenhouse",
-    pigpen: "Pigpen",
-  };
-  const buildingName = DESTRUCTIBLE[location];
-  // [PigpenInside.tsx] same clock as the React interiors.
-  const now = useNow({ live: true, intervalMs: 60_000 });
-  const destroyed = useSelector(
-    gameService,
-    (state: MachineState) =>
-      !!buildingName &&
-      isBuildingDestroyed({
-        name: buildingName,
-        game: state.context.state,
-        now,
-      }),
-  );
-  React.useEffect(() => {
-    if (destroyed) navigate("/");
-  }, [destroyed, navigate]);
 
   const [showIntro, setShowIntro] = React.useState(
     () => location === "home" && !hasReadHomeIntro() && !isVisiting,

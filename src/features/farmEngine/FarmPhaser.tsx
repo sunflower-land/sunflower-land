@@ -7,12 +7,13 @@ import React, {
   useSyncExternalStore,
 } from "react";
 import { createPortal } from "react-dom";
-import { useNavigate, useOutlet } from "react-router";
+import { Navigate, useNavigate, useOutlet } from "react-router";
 import type Phaser from "phaser";
 import { Context } from "features/game/GameProvider";
 import { ModalContext } from "features/game/components/modal/ModalProvider";
 import { Hud } from "features/island/hud/Hud";
 import { useSuspendDomPinch } from "components/ZoomProvider";
+import { openModals } from "components/ui/openModals";
 import { LandscapingHud } from "features/island/hud/LandscapingHud";
 import { VisitingHud } from "features/island/hud/VisitingHud";
 import { useVisiting } from "lib/utils/visitUtils";
@@ -41,11 +42,15 @@ import {
 } from "./entities/registry";
 import { isPlacementSurface, type FarmSurface } from "./core/surface";
 import { hasFeatureAccess } from "lib/flags";
+import { useNow } from "lib/utils/hooks/useNow";
+import { isBuildingDestroyed } from "features/island/buildings/components/building/Building";
+import type { BuildingName } from "features/game/types/buildings";
 import type { PlaceableLocation } from "features/game/types/collectibles";
 import { FarmOverlay } from "./overlay/FarmOverlay";
 import { FarmModals } from "./overlay/FarmModals";
 import { CropsUI } from "./overlay/CropsUI";
 import { ResourcesUI } from "./overlay/ResourcesUI";
+import { BuildingLockedHoverUI } from "./overlay/BuildingLockedHoverUI";
 import { LandscapingUI } from "./overlay/LandscapingUI";
 import { InteriorUI } from "./overlay/InteriorUI";
 import { AnimalHouseUI } from "./overlay/AnimalHouseUI";
@@ -89,6 +94,16 @@ const INTERIOR_RENDERERS: Partial<
   level_one: INTERIOR_FLOOR_RENDERERS,
 };
 
+/**
+ * [BarnInside.tsx / GreenhouseInside.tsx / PigpenInside.tsx] the rooms a
+ * calendar event can destroy; entering one sends the player back to the farm.
+ */
+const DESTRUCTIBLE: Partial<Record<FarmSurface, BuildingName>> = {
+  barn: "Barn",
+  greenhouse: "Greenhouse",
+  pigpen: "Pigpen",
+};
+
 const FarmPhaserRoot: React.FC<{
   /**
    * Which placement surface to render. "farm" is the island; "home" is the
@@ -96,13 +111,31 @@ const FarmPhaserRoot: React.FC<{
    * room backdrop and points every placement renderer at `game.home`.
    */
   surface?: FarmSurface;
-}> = ({ surface = "farm" }) => (
+}> = ({ surface = "farm" }) => {
+  const { gameService } = useContext(Context);
+  const buildingName = DESTRUCTIBLE[surface];
+  // [PigpenInside.tsx] the same clock as the React interiors.
+  const now = useNow({ live: !!buildingName, intervalMs: 60_000 });
+  const destroyed = useSelector(
+    gameService,
+    (state: MachineState) =>
+      !!buildingName &&
+      isBuildingDestroyed({
+        name: buildingName,
+        game: state.context.state,
+        now,
+      }),
+  );
+  // [BarnInside.tsx `<Navigate to="/" replace />`] before anything mounts,
+  // and replacing the entry so Back doesn't land on the dead room again.
+  if (destroyed) return <Navigate to="/" replace />;
+
   // Keyed by surface: the routes all render <FarmPhaser> at the same spot in
   // the tree, so without a key React would reuse one instance — and its
   // bridge, which the unmount disposes — across surfaces. Each surface gets
   // a clean mount; the engine underneath persists.
-  <FarmPhaserSurface key={surface} surface={surface} />
-);
+  return <FarmPhaserSurface key={surface} surface={surface} />;
+};
 
 /**
  * Memoised: the route component above [Game.tsx GameContent] re-renders on
@@ -161,9 +194,12 @@ const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
     setUiPrefs(uiPrefs);
   }, [uiPrefs, setUiPrefs]);
 
+  // Only whether a deal is live matters here (the ExchangeHud swap): a
+  // boolean snapshot keeps clickedId/selectedId/pending writes from
+  // re-rendering the whole overlay tree [BarnInside.tsx reads local state].
   const animalDeal = useSyncExternalStore(
     (onChange) => bridge.animalDeal.subscribe(onChange),
-    () => bridge.animalDeal.get(),
+    () => bridge.animalDeal.get() !== null,
   );
 
   const hudLocation: PlaceableLocation = isPlacementSurface(surface)
@@ -230,12 +266,15 @@ const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
   // window level, so a tap on the UI would otherwise land in the scene too
   // (project-ii's lesson). Both gates feed one enable so neither re-enables
   // input while the other still wants it off.
-  const deafGates = useRef({ modal: false, route: false });
+  // `anyModal` covers every Modal primitive outside FarmModals too (the pet
+  // house and animal house panels, ModalProvider's global modals, HUD
+  // modals): over the DOM farm each one's backdrop blocked the world.
+  const deafGates = useRef({ modal: false, route: false, anyModal: false });
   const applyInputGate = () => {
     const game = gameRef.current;
     if (!game) return;
-    const { modal, route } = deafGates.current;
-    game.input.enabled = !modal && !route;
+    const { modal, route, anyModal } = deafGates.current;
+    game.input.enabled = !modal && !route && !anyModal;
     // A modal opening mid-press swallows the pointerup, leaving isDown stuck
     // true — the camera would then pan forever after the modal closes.
     game.input.pointers.forEach((pointer) => pointer.reset());
@@ -250,6 +289,19 @@ const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
     if (gameRef.current) setModalCovering(gameRef.current, open);
   };
 
+  useEffect(() => {
+    const onCount = (count: number) => {
+      const open = count > 0;
+      if (deafGates.current.anyModal === open) return;
+      deafGates.current.anyModal = open;
+      applyInputGate();
+    };
+    onCount(openModals.get());
+    return openModals.subscribe(onCount);
+    // applyInputGate reads refs only.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mounted.scene]);
+
   // A matched child route (marketplace, dashboards) covers the farm entirely.
   // Rendering <Outlet/> bare left the canvas both visible through the
   // marketplace and still listening, so the farm panned behind it.
@@ -258,6 +310,9 @@ const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
   useEffect(() => {
     deafGates.current.route = hasNestedRoute;
     applyInputGate();
+    // The marketplace (or any page) covers the farm: an open SFT popover
+    // must not float over it [the DOM popover unmounted with the board].
+    if (hasNestedRoute) bridge.sftPopover.set(null);
     // The route is opaque and full-bleed, so the engine has nothing to show:
     // pause it until the route goes. Only once the reveal's dissolve has
     // finished: a deep link boots the farm underneath, and pausing mid-fade
@@ -300,6 +355,7 @@ const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
         {surface === "petHouse" && <PetHouseUI bridge={bridge} />}
         {surface === "farm" && <CropsUI bridge={bridge} />}
         {surface === "farm" && <ResourcesUI bridge={bridge} />}
+        {surface === "farm" && <BuildingLockedHoverUI bridge={bridge} />}
         <LandscapingUI bridge={bridge} />
         <SftPopoverUI bridge={bridge} />
         {import.meta.env.DEV && <DevPanel />}

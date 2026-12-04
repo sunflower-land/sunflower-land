@@ -45,6 +45,7 @@ import { SleepingAnimalModal } from "features/barn/components/SleepingAnimalModa
 import { OuterPanel } from "components/ui/Panel";
 import { GreenhouseOilModal } from "features/greenhouse/GreenhouseOilModal";
 import { LockedAnimalModal } from "features/barn/components/LockedAnimalModal";
+import { resolveAnimal } from "features/game/lib/animals";
 import { MutantAnimalModal } from "features/farming/animals/components/MutantAnimalModal";
 import type { AnimalBuildingKey, MutantAnimal } from "features/game/types/game";
 import { PlayerModal } from "features/social/PlayerModal";
@@ -423,6 +424,17 @@ export const FarmModals: React.FC<{
 
   useEffect(
     () => bridge.farmModal.subscribe((request) => setOpen(request)),
+    [bridge],
+  );
+  useEffect(
+    () =>
+      bridge.farmModal.subscribeClose((modal, matches) =>
+        setOpen((current) =>
+          current?.name === modal && (!matches || matches(current.data))
+            ? undefined
+            : current,
+        ),
+      ),
     [bridge],
   );
 
@@ -1008,8 +1020,11 @@ const FarmModalsBody: React.FC<{
               building: AnimalBuildingKey;
               id: string;
             };
-            const animal = state[building].animals[id];
-            if (!animal) return null;
+            const stored = state[building].animals[id];
+            if (!stored) return null;
+            // [Cow.tsx] the modal gets the animal with its live windowed
+            // wake time, not the stored (possibly stale) awakeAt.
+            const animal = resolveAnimal(stored, state);
             return (
               <CloseButtonPanel container={OuterPanel} onClose={close}>
                 <SleepingAnimalModal
@@ -1031,8 +1046,9 @@ const FarmModalsBody: React.FC<{
               building: AnimalBuildingKey;
               id: string;
             };
-            const animal = state[building].animals[id];
-            if (!animal) return null;
+            const stored = state[building].animals[id];
+            if (!stored) return null;
+            const animal = resolveAnimal(stored, state);
             return (
               <CloseButtonPanel container={OuterPanel} onClose={close}>
                 <LockedAnimalModal animal={animal} />

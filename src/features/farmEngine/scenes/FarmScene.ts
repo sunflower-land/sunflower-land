@@ -151,6 +151,9 @@ export class FarmScene extends Phaser.Scene {
     // Start fully veiled: renderers fill the surface in behind it, so the
     // player never watches the world assemble group by group.
     this.cameras.main.fadeOut(1, ...VEIL_RGB);
+    // Deaf while veiled: a warm hop's taps must not reach a world the player
+    // can't see yet [the DOM route only mounted once it rendered].
+    this.input.enabled = false;
     // Draw only what the camera can see [core/culling.ts].
     installCameraCulling(this);
 
@@ -289,6 +292,7 @@ export class FarmScene extends Phaser.Scene {
       // fadeIn is a no-op while another fade runs, and then never completes.
       this.time.delayedCall(REVEAL_MS * 2, () => this.resolveSettled());
       this.cameras.main.fadeIn(REVEAL_MS, ...VEIL_RGB);
+      this.input.enabled = true;
       this.isRevealed = true;
       this.resolveRevealed();
       if (!allSettled) this.fadeArrivals(everything);

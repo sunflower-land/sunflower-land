@@ -14,6 +14,7 @@ import { UpgradeBuildingModal } from "features/game/expansion/components/Upgrade
 import { PetHouseModal } from "features/island/buildings/components/building/petHouse/PetHouseModal";
 import { useVisiting } from "lib/utils/visitUtils";
 import { useNow } from "lib/utils/hooks/useNow";
+import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import type { GameBridge } from "../bridge/GameBridge";
 import { useWorldAnchor } from "../bridge/useWorldAnchor";
 
@@ -34,6 +35,7 @@ const _landscaping = (state: MachineState) => state.matches("landscaping");
 export const PetHouseUI: React.FC<{ bridge: GameBridge }> = ({ bridge }) => {
   const { gameService } = useContext(Context);
   const { isVisiting } = useVisiting();
+  const { t } = useAppTranslation();
 
   const petHouse = useSelector(gameService, _petHouse);
   const commonPets = useSelector(gameService, _commonPets);
@@ -65,6 +67,14 @@ export const PetHouseUI: React.FC<{ bridge: GameBridge }> = ({ bridge }) => {
           isPetNapping(petNFTs[id], now) && !isPetNeglected(petNFTs[id], now),
       ),
   ];
+
+  // [PetHouseInside.tsx] the quick button names the pets it will pet.
+  const nappingPetNames = nappingPetIds
+    .map((id) =>
+      typeof id === "number" ? petNFTs[id]?.name : commonPets[id]?.name,
+    )
+    .filter(Boolean)
+    .join(", ");
 
   const handlePetAll = () => {
     nappingPetIds.forEach((petId) => {
@@ -115,6 +125,7 @@ export const PetHouseUI: React.FC<{ bridge: GameBridge }> = ({ bridge }) => {
           {nappingPetIds.length > 0 && (
             <button
               type="button"
+              aria-label={t("pets.petPet", { pet: nappingPetNames })}
               className="absolute cursor-pointer z-10 hover:img-highlight p-0 border-0 bg-transparent pointer-events-auto"
               style={disc(15 * PIXEL_SCALE)!}
               onClick={handlePetAll}

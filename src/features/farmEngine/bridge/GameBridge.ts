@@ -1,3 +1,4 @@
+import type { BuildingName } from "features/game/types/buildings";
 import type { MachineInterpreter } from "features/game/lib/gameMachine";
 import type { MachineInterpreter as LandscapingInterpreter } from "features/game/expansion/placeable/landscapingMachine";
 import type {
@@ -179,7 +180,26 @@ export type CaveUiState = {
 export type FarmModalBridge = {
   open(modal: FarmModalName, data?: unknown): void;
   subscribe(listener: (request: FarmModalRequest) => void): Unsubscribe;
+  /**
+   * Close `modal` if it is the one open and `matches` its data (any data
+   * when omitted) — e.g. an animal's details closing on its level-up
+   * [Cow.tsx onLevelUp].
+   */
+  close(modal: FarmModalName, matches?: (data: unknown) => boolean): void;
+  subscribeClose(
+    listener: (
+      modal: FarmModalName,
+      matches?: (data: unknown) => boolean,
+    ) => void,
+  ): Unsubscribe;
 };
+
+/**
+ * [Cow.tsx / Chicken.tsx InfoPopover] the 1s notice over an animal (no
+ * food, not enough food, no medicine...), keyed by animal id. `show` false
+ * is the popover's 200ms fade-out before the entry goes.
+ */
+export type AnimalMessages = Record<string, { message: string; show: boolean }>;
 
 /** Resource node kinds the ResourcesUI overlay knows how to describe. */
 export type ResourceHoverKind =
@@ -201,6 +221,8 @@ export type ResourceHoverKind =
 export type HoveredEntity =
   | { type: "crop"; id: string }
   | { type: "resource"; kind: ResourceHoverKind; id: string }
+  /** [BuildingImageWrapper] a building the Bumpkin's level can't use yet. */
+  | { type: "buildingLocked"; name: BuildingName; anchorId: string }
   | null;
 
 /**
@@ -347,6 +369,8 @@ export interface GameBridge {
    * mode, marks the pair.
    */
   animalDeal: ValueStore<AnimalDealState>;
+  /** The animals' InfoPopover notices [AnimalHouseRenderer -> AnimalHouseUI]. */
+  animalMessages: ValueStore<AnimalMessages>;
   /**
    * The placement being moved in landscaping. Renderers hide their copy of it
    * so the drag preview is the only one on screen — otherwise the original
@@ -420,6 +444,9 @@ export function createGameBridge({
   };
 
   const farmModalListeners = new Set<(request: FarmModalRequest) => void>();
+  const farmModalCloseListeners = new Set<
+    (modal: FarmModalName, matches?: (data: unknown) => boolean) => void
+  >();
 
   const bridge: GameBridge = {
     dispatch: ((...args: Parameters<MachineInterpreter["send"]>) =>
@@ -475,6 +502,12 @@ export function createGameBridge({
         farmModalListeners.add(listener);
         return () => farmModalListeners.delete(listener);
       },
+      close: (modal, matches) =>
+        farmModalCloseListeners.forEach((listener) => listener(modal, matches)),
+      subscribeClose: (listener) => {
+        farmModalCloseListeners.add(listener);
+        return () => farmModalCloseListeners.delete(listener);
+      },
     },
 
     hover: createValueStore<HoveredEntity>(null),
@@ -484,6 +517,7 @@ export function createGameBridge({
     animalHouseModal: createValueStore<AnimalHouseModal>(null),
     caveUi: createValueStore<CaveUiState>({ modal: null }),
     animalDeal: createValueStore<AnimalDealState>(null),
+    animalMessages: createValueStore<AnimalMessages>({}),
     landscapingMoving: createValueStore<{
       id: string;
       name: string;
@@ -518,6 +552,7 @@ export function createGameBridge({
       subscriptions.clear();
       prefsListeners.clear();
       farmModalListeners.clear();
+      farmModalCloseListeners.clear();
       anchors.dispose();
     },
   };
