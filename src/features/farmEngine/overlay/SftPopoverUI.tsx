@@ -15,6 +15,8 @@ import {
 import { getBudImage } from "lib/buds/types";
 import helpIcon from "assets/icons/help.webp";
 import { ManekiNekoLabel } from "features/island/collectibles/components/ManekiNeko";
+import { WeatherItemStatusLabel } from "features/island/collectibles/components/WeatherItem";
+import { isWeatherItemName } from "features/game/types/weatherItems";
 import type { InventoryItemName } from "features/game/types/game";
 import { secondsToString } from "lib/utils/time";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
@@ -99,7 +101,9 @@ export const SftPopoverUI: React.FC<{ bridge: GameBridge }> = ({ bridge }) => {
   return (
     <div
       ref={ref}
-      className="absolute pointer-events-auto overflow-auto"
+      className={`absolute overflow-auto ${
+        request.hover ? "pointer-events-none" : "pointer-events-auto"
+      }`}
       style={{ zIndex: 40 }}
     >
       <SFTDetailPopoverInnerPanel>
@@ -122,6 +126,14 @@ export const SftPopoverUI: React.FC<{ bridge: GameBridge }> = ({ bridge }) => {
         ) : request.name ? (
           <>
             <SFTDetailPopoverLabel name={request.name as InventoryItemName} />
+            {request.weather && isWeatherItemName(request.name) && (
+              <WeatherItemStatusLabel
+                name={request.name}
+                status={request.weather.status}
+                canRenew={request.weather.canRenew}
+                className="mx-2"
+              />
+            )}
             {secondsToExpire !== undefined && secondsToExpire > 0 && (
               <Label
                 type="info"

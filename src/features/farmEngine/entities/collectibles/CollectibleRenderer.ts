@@ -103,6 +103,14 @@ import {
   type StaticCollectibleSpec,
 } from "./staticCollectibles";
 import { isCommonPetName } from "../characters/PetRenderer";
+import {
+  getLureTier,
+  isWeatherItemName,
+  type WeatherItemName,
+} from "features/game/types/weatherItems";
+import { getWeatherItemStatus } from "features/island/collectibles/components/WeatherItem";
+import { hasFeatureAccess, hasTimeBasedFeatureAccess } from "lib/flags";
+import { FLOWERS } from "features/game/types/flowers";
 
 /**
  * Placed collectibles [island/collectibles/Collectible.tsx + the 369
@@ -299,9 +307,7 @@ const INERT_COLLECTIBLES = new Set<string>([
 ]);
 
 const isInertCollectible = (name: CollectibleName) =>
-  INERT_COLLECTIBLES.has(name) ||
-  isPlaceableFlower(name) ||
-  name in BED_FARMHAND_COUNT;
+  INERT_COLLECTIBLES.has(name) || name in FLOWERS || name in BED_FARMHAND_COUNT;
 
 /** [WeatherProtection.tsx] one-shot weather shields; `used` greys them out. */
 const WEATHER_PROTECTION: WeatherShopItem[] = [
@@ -403,6 +409,7 @@ const sameCropPositions = (a: GameState["crops"], b: GameState["crops"]) =>
 
 export class CollectibleRenderer extends EntityRenderer<Slice> {
   private movingUnsubscribe?: () => void;
+  private binUnsubscribe?: () => void;
   private nodes = new Map<string, NodeObjects>();
 
   /**
@@ -506,6 +513,18 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
     slice: Slice,
     now: number,
   ): { texture: string; spec?: StaticCollectibleSpec; tile?: boolean } | null {
+    // [CommunityBin.tsx BinImage] the basic composter, 20 wide, centred,
+    // bottom 0; a visitor sees it closed once they have dropped or it's full.
+    if (name === "Community Bin") {
+      const closed =
+        this.isVisiting() && !!this.bridge.communityBin.get()?.closed;
+      return {
+        texture: closed
+          ? SUNNYSIDE.building.basicComposting
+          : SUNNYSIDE.building.basicComposter,
+        spec: { width: 20, left: 6, bottom: 0 },
+      };
+    }
     // Season/level-dependent art [Bush.tsx / SaltSculpture.tsx].
     if (name === "Bush") {
       const biome = getCurrentBiome(slice.island);
@@ -639,6 +658,9 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
     this.movingUnsubscribe ??= this.bridge.landscapingMoving.subscribe(() =>
       this.applyMovingVisibility(),
     );
+    this.binUnsubscribe ??= this.bridge.communityBin.subscribe(() =>
+      this.rerender((name) => name === "Community Bin"),
+    );
     const token = this.beginSync();
     const grid = this.buildGrid(slice);
     const placements = this.placements(slice);
@@ -693,6 +715,10 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
         continue;
       }
       if (name === "Gold Egg") queueArt(this.scene, goldenCockerel);
+      if (name === "Community Bin") {
+        queueImage(this.scene, SUNNYSIDE.building.basicComposter);
+        queueImage(this.scene, SUNNYSIDE.building.basicComposting);
+      }
       if (name === "Maneki Neko") queueImage(this.scene, shadow16);
       if (name === "Magic Bean") {
         [
@@ -742,8 +768,12 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
           this.scene,
           zone,
           () => this.onCollectibleClick(name, item.id),
-          // [Land.tsx:547] collectibles keep clicks while visiting.
-          { visitClickable: true },
+          {
+            // [Land.tsx:547] collectibles keep clicks while visiting.
+            visitClickable: true,
+            onHoverChange: (hovered) =>
+              this.onCollectibleHover(name, item.id, hovered),
+          },
         );
         objects = { name, box, zone };
         this.nodes.set(key, objects);
@@ -943,9 +973,14 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
     }
 
     // [WeatherProtection.tsx] a spent shield greys out and raises the "!"
-    // that opens its renewal modal.
-    if (WEATHER_PROTECTION.includes(name as WeatherShopItem)) {
-      const spent = !!(item as { used?: boolean }).used;
+    // that opens its renewal modal (only before the Weather feature, which
+    // makes them decorations). [WeatherItem.tsx] a weather item used on an
+    // event that has ended does the same.
+    if (
+      WEATHER_PROTECTION.includes(name as WeatherShopItem) ||
+      isWeatherItemName(name)
+    ) {
+      const spent = this.isWeatherSpent(name, item, now);
       if (spent && !objects.grayscaled) {
         cssGrayscale(image);
         objects.grayscaled = true;
@@ -1088,6 +1123,28 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
       }
     }
 
+    // [CommunityBin.tsx VisitorBin] today's drops, a 15x7 bar at top -2,
+    // left 8.5 of the bin's box, once the visitor's copy of the bin loads.
+    if (name === "Community Bin") {
+      const view = this.isVisiting() ? this.bridge.communityBin.get() : null;
+      if (view) {
+        const barX = box.x + 8.5;
+        const barY = box.y - 2;
+        objects.bar ??= new ProgressBarSprite(this.scene, {
+          x: barX,
+          y: barY,
+          formatLength: "full",
+          type: "progress",
+          depth: depth + 2,
+        });
+        objects.bar.setPosition(barX, barY);
+        objects.bar.set(view.percentage, 0);
+      } else if (objects.bar) {
+        objects.bar.destroy();
+        objects.bar = undefined;
+      }
+    }
+
     // In-progress [Collectible.tsx InProgressCollectible].
     const constructing = (item.readyAt ?? 0) > now;
     image.setAlpha(constructing ? 0.5 : 1);
@@ -1104,7 +1161,11 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
       });
       objects.bar.setPosition(barX, barY);
       objects.bar.set(total > 0 ? (1 - left / total) * 100 : 0, 0);
-    } else if (objects.bar && !(name in REQUIRED_CHEERS)) {
+    } else if (
+      objects.bar &&
+      !(name in REQUIRED_CHEERS) &&
+      name !== "Community Bin"
+    ) {
       // objects.bar is shared with the monument cheer bar above — an
       // incomplete monument is never "constructing", so destroying here was
       // killing its bar on the very same render pass that created it.
@@ -1477,6 +1538,8 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
   ): boolean {
     if (EXPIRING_COLLECTIBLES[name]) return true;
     if (name === "Maneki Neko") return true;
+    // [WeatherItem.tsx] live status: events start and end on the clock.
+    if (isWeatherItemName(name)) return true;
     // [Bean.tsx useUiRefresher] growth stages follow the clock.
     if (name === "Magic Bean") {
       return !getBeanStates(name, item.createdAt ?? 0).isReady;
@@ -1517,9 +1580,54 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
     );
     if (!item) return;
 
+    const visiting = machine.context.visitorId !== undefined;
+
+    // [CommunityBin.tsx] the owner's bin opens its modal; a visitor's opens
+    // the drop / buddy-request dialog once their copy of the bin has loaded.
+    if (name === "Community Bin") {
+      if ((item.readyAt ?? 0) > Date.now()) {
+        if (!visiting) {
+          this.bridge.farmModal.open("collectibleConstructing", { name, id });
+        }
+        return;
+      }
+      if (!this.isBinInteractive()) return;
+      if (!visiting) {
+        this.bridge.farmModal.open("communityBin");
+      } else if (this.bridge.communityBin.get()) {
+        this.bridge.farmModal.open("communityBinVisitor");
+      }
+      return;
+    }
+
+    // [WeatherItem.tsx] used: renew (details on hover); an unused Lure below
+    // the top tier: upgrade; otherwise the details with the item's status.
+    if (isWeatherItemName(name) && (item.readyAt ?? 0) <= Date.now()) {
+      const status = getWeatherItemStatus({ game, name, id, now: Date.now() });
+      const location = isPlacementSurface(this.scene.location)
+        ? this.scene.location
+        : "farm";
+      if (status === "used" && !visiting) {
+        this.bridge.farmModal.open("renewWeatherItem", { name, id, location });
+        return;
+      }
+      if (this.opensLureUpgrade(name, status, visiting, game)) {
+        this.bridge.farmModal.open("upgradeLure", { id, location });
+        return;
+      }
+      this.openSftPopover(name, id, {
+        weather: { status, canRenew: false },
+      });
+      return;
+    }
+
     // Visiting [Monument.tsx / Project.tsx]: monuments accept help.
-    if (machine.context.visitorId !== undefined) {
-      if (!(name in REQUIRED_CHEERS)) return;
+    if (visiting) {
+      // [Land.tsx enableOnVisitClick] a plain SFT still shows its details.
+      if (!(name in REQUIRED_CHEERS)) {
+        if (this.opensPlainPopover(name, item)) this.openSftPopover(name, id);
+        return;
+      }
       const project =
         game.socialFarming?.villageProjects?.[
           name as keyof typeof REQUIRED_CHEERS
@@ -1680,7 +1788,7 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
 
     // [WeatherProtection.tsx] a spent shield opens its renewal modal.
     if (WEATHER_PROTECTION.includes(name as WeatherShopItem)) {
-      if ((item as { used?: boolean }).used) {
+      if (this.isWeatherSpent(name, item, Date.now())) {
         this.bridge.farmModal.open("renewWeather", {
           name,
           id,
@@ -1736,6 +1844,136 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
     this.openSftPopover(name, id);
   }
 
+  private isVisiting() {
+    return this.bridge.select((state) => state.context.visitorId !== undefined);
+  }
+
+  /**
+   * [CommunityBin.tsx] the bin only clicks for players with Buddies, on a
+   * farm whose owner has them, when it stands on the land.
+   */
+  private isBinInteractive() {
+    const machine = this.bridge.select((state) => state);
+    return (
+      this.scene.location === "farm" &&
+      hasFeatureAccess(
+        machine.context.visitorState ?? machine.context.state,
+        "BUDDIES",
+      ) &&
+      hasFeatureAccess(machine.context.state, "BUDDIES")
+    );
+  }
+
+  /** Greyed out with a "!" [WeatherProtection.tsx / WeatherItem.tsx]. */
+  private isWeatherSpent(
+    name: CollectibleName,
+    item: PlacedItem,
+    now: number,
+  ): boolean {
+    const game = this.bridge.select((state) => state.context.state);
+    if (isWeatherItemName(name)) {
+      return getWeatherItemStatus({ game, name, id: item.id, now }) === "used";
+    }
+    return (
+      !!(item as { used?: boolean }).used &&
+      !hasTimeBasedFeatureAccess({ featureName: "WEATHER", game, now })
+    );
+  }
+
+  /** [WeatherItem.tsx] an unused Lure below the top tier upgrades on click. */
+  private opensLureUpgrade(
+    name: WeatherItemName,
+    status: "ready" | "active" | "used",
+    visiting: boolean,
+    game: GameState,
+  ) {
+    return (
+      status !== "used" &&
+      name === "Wildflower Lure" &&
+      !visiting &&
+      getLureTier(game) < 4
+    );
+  }
+
+  /**
+   * On a visit, does a click show the plain SFT details? Everything with its
+   * own click flow (reveals, renewals, modals) stays quiet, as the game
+   * machine won't take its events while visiting.
+   */
+  private opensPlainPopover(name: CollectibleName, item: PlacedItem) {
+    if (this.isInert(name, item, Date.now())) return false;
+    if ((item.readyAt ?? 0) > Date.now()) return false;
+    if (isExpiringCollectible(name) || CLICK_SHEETS[name]) return false;
+    if (
+      WEATHER_PROTECTION.includes(name as WeatherShopItem) &&
+      this.isWeatherSpent(name, item, Date.now())
+    ) {
+      return false;
+    }
+    return ![
+      "Genie Lamp",
+      "Maneki Neko",
+      "Magic Bean",
+      "Festive Tree",
+      "Wardrobe",
+      "Salt Sculpture",
+      "Nyon Statue",
+      "Observatory",
+    ].includes(name);
+  }
+
+  /**
+   * Hover details [WeatherItem.tsx]: a used item (it renews on click) and an
+   * upgradeable Lure show their status on hover instead of on click.
+   */
+  private onCollectibleHover(name: CollectibleName, id: string, on: boolean) {
+    if (!isWeatherItemName(name)) return;
+    const popover = this.bridge.sftPopover.get();
+    if (!on) {
+      if (popover?.hover && popover.name === name) {
+        this.bridge.sftPopover.set(null);
+      }
+      return;
+    }
+    const machine = this.bridge.select((state) => state);
+    const game = machine.context.state;
+    const visiting = machine.context.visitorId !== undefined;
+    const status = getWeatherItemStatus({ game, name, id, now: Date.now() });
+    const upgrade = this.opensLureUpgrade(name, status, visiting, game);
+    if (!(status === "used" && !visiting) && !upgrade) return;
+    const objects = this.nodes.get(`${name}#${id}`);
+    if (!objects) return;
+    this.bridge.anchors.setAnchor("sft-popover", objects.box);
+    this.bridge.sftPopover.set({
+      anchorId: "sft-popover",
+      name,
+      hover: true,
+      weather: { status, canRenew: status === "used" },
+    });
+  }
+
+  /** Re-render the nodes a store outside the game state drives. */
+  private rerender(match: (name: CollectibleName) => boolean) {
+    const slice = this.lastSlice;
+    const grid = this.lastGrid;
+    if (!slice || !grid) return;
+    const now = Date.now();
+    for (const [key, objects] of this.nodes) {
+      const placement = this.placementIndex.get(key);
+      if (!placement || !match(placement.name)) continue;
+      this.renderNode(
+        objects,
+        placement.name,
+        placement.item,
+        grid,
+        slice,
+        now,
+      );
+      this.applyCursor(objects, placement.name, placement.item, now);
+      this.fitZoneToArt(objects);
+    }
+  }
+
   /**
    * Art-only components have no click, popover or hand cursor; an
    * in-progress one still opens its speed-up [Collectible.tsx].
@@ -1754,7 +1992,15 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
 
   /** No click or cursor: plain-art components, once built. */
   private isInert(name: CollectibleName, item: PlacedItem, now: number) {
-    return isInertCollectible(name) && (item.readyAt ?? 0) <= now;
+    if ((item.readyAt ?? 0) > now) return false;
+    // [CommunityBin.tsx BinImage] a cursor only when it has an onClick.
+    if (name === "Community Bin") {
+      return (
+        !this.isBinInteractive() ||
+        (this.isVisiting() && !this.bridge.communityBin.get())
+      );
+    }
+    return isInertCollectible(name);
   }
 
   /** [Bed.tsx] can this bed unlock the next farmhand? */

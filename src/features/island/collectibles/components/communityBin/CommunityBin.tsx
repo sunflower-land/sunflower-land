@@ -304,6 +304,77 @@ const DropModal: React.FC<{
   );
 };
 
+/**
+ * What a visitor sees on the bin, for the Phaser farm (which draws the art and
+ * bar itself): closed once they have dropped or it is full, and today's
+ * progress. Undefined until the bin has loaded.
+ */
+export const useCommunityBinVisitorView = ({
+  enabled,
+}: {
+  enabled: boolean;
+}) => {
+  const { gameService } = useContext(Context);
+  const visitorId = useSelector(gameService, _visitorId);
+  const now = useNow({ live: enabled, intervalMs: 60_000 });
+  const { data } = useCommunityBin({ enabled });
+
+  if (!data) return undefined;
+
+  const bin = getCommunityBin({ bin: data.bin, now });
+  return {
+    closed:
+      bin.droppedBy.includes(visitorId ?? 0) ||
+      bin.droppedBy.length >= COMMUNITY_BIN_BUDDIES,
+    percentage: (bin.droppedBy.length / COMMUNITY_BIN_BUDDIES) * 100,
+  };
+};
+
+/** [VisitorBin] the dialog a visitor's click opens, for the Phaser farm. */
+export const CommunityBinVisitorDialog: React.FC<{ onClose: () => void }> = ({
+  onClose,
+}) => {
+  const { gameService } = useContext(Context);
+  const ownerId = useSelector(gameService, _farmId);
+  const ownerName = useSelector(gameService, _username);
+  const visitorId = useSelector(gameService, _visitorId);
+  const now = useNow({ live: true, intervalMs: 60_000 });
+  const { data } = useCommunityBin({ enabled: true });
+  // Decided on the click, like VisitorBin, so a drop doesn't swap the dialog.
+  const [dialog] = useState<VisitorDialog | undefined>(() =>
+    data
+      ? getBuddySlot({ slots: data.slots, farmId: visitorId ?? 0 }) !==
+        undefined
+        ? "drop"
+        : "requestBuddy"
+      : undefined,
+  );
+
+  if (dialog === "drop" && data) {
+    return (
+      <DropModal
+        data={data}
+        ownerName={ownerName}
+        now={now}
+        onClose={onClose}
+      />
+    );
+  }
+
+  if (dialog === "requestBuddy") {
+    return (
+      <RequestBuddyModal
+        ownerId={ownerId}
+        ownerName={ownerName}
+        now={now}
+        onClose={onClose}
+      />
+    );
+  }
+
+  return null;
+};
+
 /** Landscaping shows the bin without any of its interactions. */
 export const CommunityBinPreview: React.FC<CollectibleProps> = () => (
   <div className="absolute w-full h-full pointer-events-none">
