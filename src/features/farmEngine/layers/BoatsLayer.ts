@@ -21,6 +21,7 @@ import { runLoader } from "../core/assets";
 import { nativeScale } from "../core/pixelArt";
 import { queueArt, resolveArtObject } from "../core/animated";
 import { makeClickable } from "../core/clickable";
+import { applyHoverGlow, clearHoverGlow } from "../core/hoverGlow";
 import { gridToWorld } from "../core/coordinates";
 import { DEPTHS } from "../core/depths";
 import { EntityRenderer } from "../entities/EntityRenderer";
@@ -48,6 +49,8 @@ type Slice = {
   landscaping: boolean;
   visiting: boolean;
   expansionCount: number;
+  /** [DiscordBoat.tsx _expansions] falls back to 0, not 3. */
+  discordExpansionCount: number;
   islandType: IslandType;
   discordClaimed: boolean;
   discordConnected: boolean;
@@ -58,6 +61,9 @@ type Slice = {
 
 export class BoatsLayer extends EntityRenderer<Slice> {
   private bubbles: NPCSpeechBubbleSprite[] = [];
+
+  private restockBoat: Phaser.GameObjects.GameObject | undefined;
+  private unsubscribeRestock: (() => void) | undefined;
 
   private objects: { destroy(): void }[] = [];
 
@@ -74,6 +80,7 @@ export class BoatsLayer extends EntityRenderer<Slice> {
       landscaping: state.matches("landscaping"),
       visiting: state.context.visitorId !== undefined,
       expansionCount: game.inventory["Basic Land"]?.toNumber() ?? 3,
+      discordExpansionCount: game.inventory["Basic Land"]?.toNumber() ?? 0,
       islandType: game.island.type,
       discordClaimed: BONUSES["discord-signup"].isClaimed(game),
       discordConnected: !!state.context.discordId,
@@ -91,12 +98,31 @@ export class BoatsLayer extends EntityRenderer<Slice> {
     a.landscaping === b.landscaping &&
     a.visiting === b.visiting &&
     a.expansionCount === b.expansionCount &&
+    a.discordExpansionCount === b.discordExpansionCount &&
     a.islandType === b.islandType &&
     a.discordClaimed === b.discordClaimed &&
     a.discordConnected === b.discordConnected &&
     a.restockVisible === b.restockVisible &&
     a.laTomatinaActive === b.laTomatinaActive &&
     a.peteHint === b.peteHint;
+
+  mount() {
+    super.mount();
+    // [RestockBoat.tsx] the DOM boat unmounts in the same render as the
+    // Replenish tap. The layer's slice is derived lazily (selectorIntervalMs),
+    // so take the boat down the moment the shipment lands instead of up to
+    // 250ms later, still clickable.
+    this.unsubscribeRestock = this.bridge.subscribe(
+      (state) => state.context.state.shipments.restockedAt,
+      () => {
+        const game = this.bridge.select((state) => state.context.state);
+        if (this.restockBoat && !isRestockBoatVisible(game)) {
+          this.restockBoat.destroy();
+          this.restockBoat = undefined;
+        }
+      },
+    );
+  }
 
   async sync(slice: Slice) {
     const token = this.beginSync();
@@ -192,12 +218,14 @@ export class BoatsLayer extends EntityRenderer<Slice> {
   private createRestockBoat(slice: Slice) {
     const wharf = getWharfCoordinates(slice.expansionCount);
     const base = gridToWorld({ x: wharf.x + 17, y: wharf.y - 1.5 });
-    this.objects.push(
-      this.addImage(restockBoat, base.x, base.y, 68, {
-        flipX: true,
-        onClick: () => this.bridge.farmModal.open("restockBoat"),
-      }),
-    );
+    // [RestockBoat.tsx] hover:img-highlight on the boat.
+    const boat = this.addImage(restockBoat, base.x, base.y, 68, {
+      flipX: true,
+      glow: true,
+      onClick: () => this.bridge.farmModal.open("restockBoat"),
+    });
+    this.restockBoat = boat;
+    this.objects.push(boat);
   }
 
   /** [DiscordBoat.tsx] Wobble's gift boat sailing north of the land. */
@@ -205,20 +233,11 @@ export class BoatsLayer extends EntityRenderer<Slice> {
     // [DiscordBoat.tsx] `left-0` + translateX(650px) inside Water's wrapper,
     // which is the 0x0 box at the land's centre, so x is measured from 0.
     const baseX = 650 / PIXEL_SCALE;
-    const topY = -(16 * (getLandTopEdge(slice.expansionCount) + 1) + 46);
+    const topY = -(16 * (getLandTopEdge(slice.discordExpansionCount) + 1) + 46);
 
     const container = this.scene.add
       .container(baseX, topY)
       .setDepth(DEPTHS.WATER_DECOR);
-    container.setSize(104, 52);
-    container.setInteractive({
-      hitArea: new Phaser.Geom.Rectangle(52, 26, 104, 52),
-      hitAreaCallback: Phaser.Geom.Rectangle.Contains,
-      useHandCursor: true,
-    });
-    makeClickable(this.scene, container, () =>
-      this.bridge.openModal("DISCORD"),
-    );
 
     // The animated hull is queued under its strip's key [queueArt].
     const hull = (
@@ -236,6 +255,36 @@ export class BoatsLayer extends EntityRenderer<Slice> {
     nativeScale(chest, 16);
     container.add([hull, chat, chest]);
 
+    // [DiscordBoat.tsx] the clickable div has no height of its own: the
+    // target is the union of its children's boxes — the hull (104x46), the
+    // chat icon and the chest (both poking above the hull) and Wobble's
+    // 16x32 NPC box. The container's local origin is its top-left, and
+    // Phaser offsets hit points by the display origin (half the size).
+    const boxes = [
+      new Phaser.Geom.Rectangle(0, 0, hull.displayWidth, hull.displayHeight),
+      new Phaser.Geom.Rectangle(78, -4, chat.displayWidth, chat.displayHeight),
+      new Phaser.Geom.Rectangle(
+        43,
+        -6,
+        chest.displayWidth,
+        chest.displayHeight,
+      ),
+      new Phaser.Geom.Rectangle(58, 3, 16, 32),
+    ];
+    const size = { width: 104, height: 52 };
+    container.setSize(size.width, size.height);
+    container.setInteractive({
+      hitArea: new Phaser.Geom.Rectangle(0, 0, size.width, size.height),
+      hitAreaCallback: (_area: unknown, x: number, y: number) =>
+        boxes.some((box) =>
+          box.contains(x - size.width / 2, y - size.height / 2),
+        ),
+      useHandCursor: true,
+    });
+    makeClickable(this.scene, container, () =>
+      this.bridge.openModal("DISCORD"),
+    );
+
     const npc = new NPCSprite(this.scene, {
       parts: NPC_WEARABLES.wobble,
       x: 58,
@@ -244,7 +293,11 @@ export class BoatsLayer extends EntityRenderer<Slice> {
       container,
       shadowAboveScenery: true,
     });
-    void npc.create();
+    // [DiscordBoat.tsx] DOM order is hull, chat, Wobble, chest: the chest
+    // paints over Wobble, who is only added once his sheet has loaded.
+    void npc.create().then(() => {
+      if (chest.active) container.bringToTop(chest);
+    });
 
     // CSS `boating`: sail translateX(-850px -> 1800px) over 100s, looping,
     // until the gift is ready to claim (connected but unclaimed).
@@ -281,19 +334,37 @@ export class BoatsLayer extends EntityRenderer<Slice> {
     });
     const open = () => this.bridge.farmModal.open("islandUpgrader");
 
-    const raft = this.addImage(raftTexture, base.x + 2, base.y + 2, 62, {
-      onClick: open,
-    });
+    // [IslandUpgrader.tsx] one clickable div with hover:img-highlight wraps
+    // the raft AND Grubnuk: hovering either lights both.
     const npc = new NPCSprite(this.scene, {
       parts: NPC_WEARABLES.grubnuk,
       x: base.x + 2 + 24,
       y: base.y + 2 + 16,
       flipX: true,
       depth: DEPTHS.WATER_DECOR,
-      onClick: open,
       shadowAboveScenery: true,
     });
-    void npc.create();
+    const raft = this.addImage(raftTexture, base.x + 2, base.y + 2, 62, {
+      glow: true,
+      onClick: open,
+      onHoverChange: (hovered) => {
+        const body = npc.body();
+        if (!body) return;
+        if (hovered) applyHoverGlow(this.scene, body);
+        else clearHoverGlow(body);
+      },
+    });
+    void npc.create().then(() => {
+      const body = npc.body();
+      if (!body || !raft.active) return;
+      makeClickable(this.scene, body, open, {
+        glow: () => body,
+        onHoverChange: (hovered) => {
+          if (hovered) applyHoverGlow(this.scene, raft);
+          else clearHoverGlow(raft);
+        },
+      });
+    });
 
     this.objects.push(raft, npc);
   }
@@ -337,7 +408,13 @@ export class BoatsLayer extends EntityRenderer<Slice> {
     x: number,
     y: number,
     widthSourcePx: number,
-    options: { flipX?: boolean; onClick?: () => void } = {},
+    options: {
+      flipX?: boolean;
+      onClick?: () => void;
+      /** [hover:img-highlight] light the art on hover. */
+      glow?: boolean;
+      onHoverChange?: (hovered: boolean) => void;
+    } = {},
   ) {
     // Animated art (the Discord boat hull) becomes a looping Sprite; a
     // missing texture still yields Phaser's placeholder Image, as before.
@@ -351,12 +428,16 @@ export class BoatsLayer extends EntityRenderer<Slice> {
       .setFlipX(!!options.flipX);
     nativeScale(image, widthSourcePx);
     if (options.onClick) {
-      makeClickable(this.scene, image, options.onClick);
+      makeClickable(this.scene, image, options.onClick, {
+        glow: options.glow ? () => image : undefined,
+        onHoverChange: options.onHoverChange,
+      });
     }
     return image;
   }
 
   private clear() {
+    this.restockBoat = undefined;
     this.bubbles.forEach((bubble) => bubble.destroy());
     this.bubbles = [];
     this.objects.forEach((object) => object.destroy());
@@ -364,6 +445,8 @@ export class BoatsLayer extends EntityRenderer<Slice> {
   }
 
   protected onDestroy() {
+    this.unsubscribeRestock?.();
+    this.unsubscribeRestock = undefined;
     this.clear();
   }
 }
