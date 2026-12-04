@@ -125,10 +125,13 @@ export const GameProvider: React.FC<React.PropsWithChildren> = ({
     } catch {
       // storage unavailable
     }
-    if (harness) {
-      (window as { __gameService?: MachineInterpreter }).__gameService =
-        gameService;
-    }
+    if (!harness) return;
+    const hooks = window as { __gameService?: MachineInterpreter };
+    hooks.__gameService = gameService;
+    // A stale global would pin the old interpreter until overwritten.
+    return () => {
+      if (hooks.__gameService === gameService) delete hooks.__gameService;
+    };
   }, [gameService]);
 
   // ART_MODE / PR previews: expose `__sflPreview.link()` on the console so a
