@@ -78,43 +78,44 @@ const GREENHOUSE_SEED_OPTIONS: {
  * re-renders on every camera frame: a fresh `onClose` each frame made
  * QuickSelect re-bind its document listener per frame while panning.
  */
-const GreenhouseSeedPicker = React.memo<{ bridge: GameBridge; potId: string }>(
-  ({ bridge, potId }) => {
-    const { t } = useAppTranslation();
-    const onClose = useCallback(() => bridge.quickSelect.set(null), [bridge]);
-    const onSelected = useCallback(
-      (seed: InventoryItemName) => {
-        // [GreenhousePot.tsx plantSeed] the oil guard also applies here;
-        // an insufficient-oil pick closes the picker, and the next pot
-        // click surfaces the oil warning.
-        const game = bridge.select((state) => state.context.state);
-        const { usage } = getOilUsage({
+const SeedPicker: React.FC<{ bridge: GameBridge; potId: string }> = ({
+  bridge,
+  potId,
+}) => {
+  const { t } = useAppTranslation();
+  const onClose = useCallback(() => bridge.quickSelect.set(null), [bridge]);
+  const onSelected = useCallback(
+    (seed: InventoryItemName) => {
+      // [GreenhousePot.tsx plantSeed] the oil guard also applies here;
+      // an insufficient-oil pick closes the picker, and the next pot
+      // click surfaces the oil warning.
+      const game = bridge.select((state) => state.context.state);
+      const { usage } = getOilUsage({
+        seed: seed as GreenHouseCropSeedName,
+        game,
+      });
+      if (usage <= game.greenhouse.oil) {
+        bridge.dispatch("greenhouse.planted", {
+          id: Number(potId),
           seed: seed as GreenHouseCropSeedName,
-          game,
         });
-        if (usage <= game.greenhouse.oil) {
-          bridge.dispatch("greenhouse.planted", {
-            id: Number(potId),
-            seed: seed as GreenHouseCropSeedName,
-          });
-          playSound("plant");
-        }
-        bridge.quickSelect.set(null);
-      },
-      [bridge, potId],
-    );
-    return (
-      <QuickSelect
-        options={GREENHOUSE_SEED_OPTIONS}
-        onClose={onClose}
-        onSelected={onSelected}
-        type={t("quickSelect.greenhouseSeeds")}
-        showExpanded
-      />
-    );
-  },
-);
-GreenhouseSeedPicker.displayName = "GreenhouseSeedPicker";
+        playSound("plant");
+      }
+      bridge.quickSelect.set(null);
+    },
+    [bridge, potId],
+  );
+  return (
+    <QuickSelect
+      options={GREENHOUSE_SEED_OPTIONS}
+      onClose={onClose}
+      onSelected={onSelected}
+      type={t("quickSelect.greenhouseSeeds")}
+      showExpanded
+    />
+  );
+};
+const GreenhouseSeedPicker = React.memo(SeedPicker);
 
 const _state = (state: MachineState) => state.context.state;
 

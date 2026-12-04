@@ -493,9 +493,7 @@ const CompoundPopover: React.FC<{
     if (!waterTrap || waterTrap.readyAt <= now) return null;
     // [WaterTrapSpot.tsx] the stored catch only, and only once it has been
     // caught before; otherwise the confused face plus the chum that went in.
-    const caught = waterTrap.caught
-      ? getKeys(waterTrap.caught)[0]
-      : undefined;
+    const caught = waterTrap.caught ? getKeys(waterTrap.caught)[0] : undefined;
     const caughtItem =
       caught &&
       CRUSTACEANS.includes(caught) &&

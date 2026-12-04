@@ -57,7 +57,9 @@ export function installTouchCompatMouse(canvas: HTMLCanvasElement) {
       button: 0,
       view: window,
     };
-    document.dispatchEvent(new MouseEvent("mousedown", { ...init, buttons: 1 }));
+    document.dispatchEvent(
+      new MouseEvent("mousedown", { ...init, buttons: 1 }),
+    );
     document.dispatchEvent(new MouseEvent("mouseup", init));
     document.dispatchEvent(new MouseEvent("click", { ...init, detail: 1 }));
   };

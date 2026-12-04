@@ -376,7 +376,10 @@ export class FarmCameraController {
 
     // [ZoomProvider: window resize -> scale.start(1)] a resize or rotation
     // drops the zoom back to 1, keeping the middle of the view in place.
-    let lastSize = { width: this.scene.scale.width, height: this.scene.scale.height };
+    let lastSize = {
+      width: this.scene.scale.width,
+      height: this.scene.scale.height,
+    };
     const onResize = (gameSize: Phaser.Structs.Size) => {
       const resized =
         gameSize.width !== lastSize.width ||

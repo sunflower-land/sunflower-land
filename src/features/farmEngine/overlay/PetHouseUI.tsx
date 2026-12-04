@@ -84,70 +84,70 @@ export const PetHouseUI: React.FC<{ bridge: GameBridge }> = ({ bridge }) => {
       top: `${box.top - 20 * PIXEL_SCALE}px`,
     });
     return (
-        <>
-          {/* Pet guide disc [PetHouseInside.tsx right -5, top -20] */}
-          <div
-            className="absolute cursor-pointer z-10 hover:img-highlight pointer-events-auto"
-            style={disc(-5 * PIXEL_SCALE)}
-            onClick={() => setShowPetModal(true)}
+      <>
+        {/* Pet guide disc [PetHouseInside.tsx right -5, top -20] */}
+        <div
+          className="absolute cursor-pointer z-10 hover:img-highlight pointer-events-auto"
+          style={disc(-5 * PIXEL_SCALE)}
+          onClick={() => setShowPetModal(true)}
+        >
+          <img className="w-full" src={SUNNYSIDE.icons.disc} />
+          <img
+            className="absolute"
+            src={followIcon}
+            style={{
+              width: `${PIXEL_SCALE * 10}px`,
+              right: `${PIXEL_SCALE * 4}px`,
+              top: `${PIXEL_SCALE * 4}px`,
+            }}
+          />
+        </div>
+
+        {/* Quick pet-all [PetHouseInside.tsx right 15, top -20] */}
+        {nappingPetIds.length > 0 && (
+          <button
+            type="button"
+            className="absolute cursor-pointer z-10 hover:img-highlight p-0 border-0 bg-transparent pointer-events-auto"
+            style={disc(15 * PIXEL_SCALE)}
+            onClick={handlePetAll}
           >
-            <img className="w-full" src={SUNNYSIDE.icons.disc} />
+            <img className="w-full" src={SUNNYSIDE.icons.disc} alt="" />
             <img
               className="absolute"
-              src={followIcon}
+              src={unfollowIcon}
+              alt=""
               style={{
                 width: `${PIXEL_SCALE * 10}px`,
                 right: `${PIXEL_SCALE * 4}px`,
                 top: `${PIXEL_SCALE * 4}px`,
               }}
             />
-          </div>
+            <img
+              className="absolute"
+              src={sleepIcon}
+              alt=""
+              style={{
+                width: `${PIXEL_SCALE * 6}px`,
+                right: `${PIXEL_SCALE * 4}px`,
+                top: `${PIXEL_SCALE * 4}px`,
+              }}
+            />
+          </button>
+        )}
 
-          {/* Quick pet-all [PetHouseInside.tsx right 15, top -20] */}
-          {nappingPetIds.length > 0 && (
-            <button
-              type="button"
-              className="absolute cursor-pointer z-10 hover:img-highlight p-0 border-0 bg-transparent pointer-events-auto"
-              style={disc(15 * PIXEL_SCALE)}
-              onClick={handlePetAll}
-            >
-              <img className="w-full" src={SUNNYSIDE.icons.disc} alt="" />
-              <img
-                className="absolute"
-                src={unfollowIcon}
-                alt=""
-                style={{
-                  width: `${PIXEL_SCALE * 10}px`,
-                  right: `${PIXEL_SCALE * 4}px`,
-                  top: `${PIXEL_SCALE * 4}px`,
-                }}
-              />
-              <img
-                className="absolute"
-                src={sleepIcon}
-                alt=""
-                style={{
-                  width: `${PIXEL_SCALE * 6}px`,
-                  right: `${PIXEL_SCALE * 4}px`,
-                  top: `${PIXEL_SCALE * 4}px`,
-                }}
-              />
-            </button>
-          )}
-
-          {/* Upgrade disc [PetHouseInside.tsx left 9, top -20] */}
-          <img
-            src={SUNNYSIDE.icons.upgrade_disc}
-            alt="Upgrade Building"
-            className="absolute cursor-pointer z-10 pointer-events-auto"
-            style={{
-              width: `${PIXEL_SCALE * 18}px`,
-              left: `${box.left + 9 * PIXEL_SCALE}px`,
-              top: `${box.top - 20 * PIXEL_SCALE}px`,
-            }}
-            onClick={() => setShowUpgrade(true)}
-          />
-        </>
+        {/* Upgrade disc [PetHouseInside.tsx left 9, top -20] */}
+        <img
+          src={SUNNYSIDE.icons.upgrade_disc}
+          alt="Upgrade Building"
+          className="absolute cursor-pointer z-10 pointer-events-auto"
+          style={{
+            width: `${PIXEL_SCALE * 18}px`,
+            left: `${box.left + 9 * PIXEL_SCALE}px`,
+            top: `${box.top - 20 * PIXEL_SCALE}px`,
+          }}
+          onClick={() => setShowUpgrade(true)}
+        />
+      </>
     );
   };
 

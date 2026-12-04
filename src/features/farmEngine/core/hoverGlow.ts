@@ -86,7 +86,10 @@ export type GlowTarget = Phaser.GameObjects.Image | Phaser.GameObjects.Sprite;
  */
 type Pool = {
   free: HoverGlowPipeline[];
-  inUse: Map<GlowTarget, { pipeline: HoverGlowPipeline; onDestroy: () => void }>;
+  inUse: Map<
+    GlowTarget,
+    { pipeline: HoverGlowPipeline; onDestroy: () => void }
+  >;
 };
 const pools = new WeakMap<Phaser.Game, Pool>();
 
@@ -124,8 +127,7 @@ function release(game: Phaser.Game, target: GlowTarget) {
     if (i >= 0) host.postPipelines.splice(i, 1);
     host.hasPostPipeline = host.postPipelines.length > 0;
   }
-  entry.pipeline.gameObject =
-    null as unknown as Phaser.GameObjects.GameObject;
+  entry.pipeline.gameObject = null as unknown as Phaser.GameObjects.GameObject;
   pool.free.push(entry.pipeline);
 }
 

@@ -1,7 +1,10 @@
 import React, { createContext, useContext, useEffect, useRef } from "react";
 import type { AnchorRegistry, ScreenRect } from "../bridge/anchors";
 import { useWorldAnchor } from "../bridge/useWorldAnchor";
-import { PAN_DEAD_ZONE_CSS_PX, type FarmCameraController } from "../core/camera";
+import {
+  PAN_DEAD_ZONE_CSS_PX,
+  type FarmCameraController,
+} from "../core/camera";
 
 /**
  * The DOM layer above the canvas where in-world micro-UI lives — popovers,
@@ -96,7 +99,13 @@ function useOverlayGestures(
 
     // One drag at a time: the mouse, or the first finger.
     let drag:
-      | { x: number; y: number; startX: number; startY: number; panning: boolean }
+      | {
+          x: number;
+          y: number;
+          startX: number;
+          startY: number;
+          panning: boolean;
+        }
       | undefined;
     let pinch: { distance: number; zoom: number } | undefined;
 

@@ -44,6 +44,7 @@ import {
   WORLD_TILE,
 } from "../core/coordinates";
 import { DEPTHS } from "../core/depths";
+import { applyHoverGlow } from "../core/hoverGlow";
 import { DPR } from "../core/rendering";
 import type { FarmScene } from "../scenes/FarmScene";
 import {
@@ -74,8 +75,34 @@ const GRID_LINE_DEFAULT_ALPHA = 0.17;
 const GRID_LINE_REMOVAL = 0xdc2626;
 const GRID_LINE_REMOVAL_ALPHA = 0.55;
 
-const GHOST_OK = 0x00ff00;
-const GHOST_BAD = 0xff0000;
+/** [Placeable.tsx] bg-green-background/80 / bg-red-background/80. */
+const GHOST_OK = 0x63c74d;
+const GHOST_BAD = 0xe43b44;
+const GHOST_ALPHA = 0.8;
+/** [MovableComponent] bg-green-300 bg-opacity-50 / bg-red-500 bg-opacity-75. */
+const SELECT_OK = 0x86efac;
+const SELECT_OK_ALPHA = 0.5;
+const SELECT_BAD = 0xef4444;
+const SELECT_BAD_ALPHA = 0.75;
+
+/**
+ * [Placeable.tsx] placing a new item dims the whole board (bg-black
+ * opacity-40 at z-99) with the ghost above it at z-100 — above the clouds
+ * too, which sit lower in the DOM's stacking.
+ */
+const PLACING_DIM_DEPTH = DEPTHS.STATIC_CLOUDS + 1000;
+const GHOST_TINT_DEPTH = PLACING_DIM_DEPTH + 1;
+const GHOST_ART_DEPTH = PLACING_DIM_DEPTH + 2;
+
+/** The ghost's anchor, for its React chrome [LandscapingUI GhostChrome]. */
+export const GHOST_ANCHOR = "landscaping-ghost";
+
+/**
+ * [MovableComponent] the selection tint is the item's own bottom layer, so
+ * the art draws over it. At rest it sits just under the item (entities are
+ * ENTITY_BASE + box top); mid-drag the preview art carries it on top.
+ */
+const selectionTintDepth = (boxY: number) => DEPTHS.ENTITY_BASE + boxY - 0.01;
 
 type LandscapingSnapshot = {
   active: boolean;
@@ -142,6 +169,16 @@ export class LandscapingController {
   private drawnConflicts: unknown;
   private gridRemoval = false;
 
+  /** [Placeable.tsx] the extra dim while a new item is being placed. */
+  private placingDim: Phaser.GameObjects.Rectangle | undefined;
+  /**
+   * [Placeable.tsx pixelPerfect state] the toggle lives on the placing
+   * surface, not the ghost: it carries over to the next item.
+   */
+  private ghostPixelPerfect = false;
+  /** [Placeable.tsx hintResetToken] the origin whose "Drag me" was dismissed. */
+  private hintDismissedFor: string | undefined;
+
   private ghost:
     | {
         tint: Phaser.GameObjects.Rectangle;
@@ -156,7 +193,6 @@ export class LandscapingController {
         };
         name: string;
         dragging: boolean;
-        pixelPerfect: boolean;
         /** Ghost needs an initial camera-centre seed once per placeable. */
         seeded: boolean;
         /** Last cell a pointer drag sent, so repeat moves skip the UPDATE. */
@@ -369,7 +405,9 @@ export class LandscapingController {
       .setOrigin(0, 0)
       .setDepth(DEPTHS.ENTITY_BASE - 3000);
 
-    this.grid = this.scene.add.graphics().setDepth(DEPTHS.ALWAYS_ON_TOP + 101);
+    // [Land.tsx] the grid is the board's background image, under every
+    // entity (just above the dim).
+    this.grid = this.scene.add.graphics().setDepth(DEPTHS.ENTITY_BASE - 2999);
     this.drawGrid(this.last.removalMode);
     this.drawAoeOverlays();
   }
@@ -422,9 +460,16 @@ export class LandscapingController {
       const box = gridRectToWorld(placement.coordinates, placement.dims);
       this.conflictOverlays.push(
         this.scene.add
-          .rectangle(box.x, box.y, box.width, box.height, GHOST_BAD, 0.5)
+          .rectangle(
+            box.x,
+            box.y,
+            box.width,
+            box.height,
+            SELECT_BAD,
+            SELECT_BAD_ALPHA,
+          )
           .setOrigin(0, 0)
-          .setDepth(DEPTHS.ALWAYS_ON_TOP + 90),
+          .setDepth(selectionTintDepth(box.y)),
       );
     }
   }
@@ -435,7 +480,10 @@ export class LandscapingController {
    * getAOEExtent the gameplay gate uses, so the drawn area can't drift.
    */
   private drawAoeOverlays() {
-    this.aoeOverlays.forEach((object) => object.destroy());
+    this.aoeOverlays.forEach((object) => {
+      this.scene.tweens.killTweensOf(object);
+      object.destroy();
+    });
     this.aoeOverlays = [];
     const game = this.bridge.select((state) => state.context.state);
     const skills = game.bumpkin?.skills ?? {};
@@ -457,6 +505,15 @@ export class LandscapingController {
           .setOrigin(0, 0)
           .setDepth(DEPTHS.ALWAYS_ON_TOP + 100);
         this.aoeOverlays.push(rect);
+        // [animate-pulse] opacity 1 -> 0.5 -> 1 every 2s.
+        this.scene.tweens.add({
+          targets: rect,
+          alpha: 0.5,
+          duration: 1000,
+          ease: "Sine.easeInOut",
+          yoyo: true,
+          repeat: -1,
+        });
         if (this.scene.textures.exists(SUNNYSIDE.icons.lightning)) {
           const icon = this.scene.add
             .image(
@@ -468,6 +525,16 @@ export class LandscapingController {
             .setDepth(DEPTHS.ALWAYS_ON_TOP + 100.5);
           nativeScale(icon, 10);
           this.aoeOverlays.push(icon);
+          // [animate-pulsate] scale 1 -> 1.1 -> 1 every second.
+          this.scene.tweens.add({
+            targets: icon,
+            scaleX: icon.scaleX * 1.1,
+            scaleY: icon.scaleY * 1.1,
+            duration: 500,
+            ease: "Sine.easeInOut",
+            yoyo: true,
+            repeat: -1,
+          });
         }
       }
     }
@@ -497,7 +564,10 @@ export class LandscapingController {
   }
 
   private hideChrome() {
-    this.aoeOverlays.forEach((object) => object.destroy());
+    this.aoeOverlays.forEach((object) => {
+      this.scene.tweens.killTweensOf(object);
+      object.destroy();
+    });
     this.aoeOverlays = [];
     this.conflictOverlays.forEach((overlay) => overlay.destroy());
     this.conflictOverlays = [];
@@ -592,18 +662,18 @@ export class LandscapingController {
         dims.width * WORLD_TILE,
         dims.height * WORLD_TILE,
         GHOST_OK,
-        0.5,
+        GHOST_ALPHA,
       )
       .setOrigin(0, 0)
-      .setDepth(DEPTHS.ALWAYS_ON_TOP + 102);
+      .setDepth(GHOST_TINT_DEPTH);
 
     this.ghost = {
       tint,
       name,
       dragging: false,
-      pixelPerfect: false,
       seeded: false,
     };
+    this.showPlacingDim();
 
     const art = this.ghostArt(name);
     if (art) {
@@ -621,11 +691,12 @@ export class LandscapingController {
       const image = this.scene.add
         .image(0, 0, ghostTexture, 0)
         .setOrigin(0, 1)
-        .setDepth(DEPTHS.ALWAYS_ON_TOP + 103)
-        .setAlpha(0.9);
+        .setDepth(GHOST_ART_DEPTH);
       // Native pixels, exactly like the renderer will draw it — a scaled
       // preview lands "a pixel off" the moment the real art appears.
       image.setScale(1);
+      // [Placeable.tsx img-highlight] the ghost wears the white rim.
+      applyHoverGlow(this.scene, image);
       this.ghost.art = image;
       this.ghost.artOffset = {
         left: art.left,
@@ -671,7 +742,17 @@ export class LandscapingController {
     const worldY = -coordinates.y * WORLD_TILE;
 
     this.ghost.tint.setPosition(worldX, worldY);
-    this.ghost.tint.setFillStyle(collisionDetected ? GHOST_BAD : GHOST_OK, 0.5);
+    this.ghost.tint.setFillStyle(
+      collisionDetected ? GHOST_BAD : GHOST_OK,
+      GHOST_ALPHA,
+    );
+    this.bridge.anchors.setAnchor(GHOST_ANCHOR, {
+      x: worldX,
+      y: worldY,
+      width: dims.width * WORLD_TILE,
+      height: dims.height * WORLD_TILE,
+    });
+    this.publishGhostChrome();
     if (this.ghost.art) {
       this.positionArt(
         this.ghost.art,
@@ -783,10 +864,11 @@ export class LandscapingController {
       if (target && target.tagName === "INPUT") return;
 
       if (event.key === "p") {
-        this.ghost.pixelPerfect = !this.ghost.pixelPerfect;
+        this.ghostPixelPerfect = !this.ghostPixelPerfect;
+        this.publishGhostChrome();
         return;
       }
-      const step = this.ghost.pixelPerfect ? 1 / 16 : 1;
+      const step = this.ghostPixelPerfect ? 1 / 16 : 1;
       let dx = 0;
       let dy = 0;
       if (event.key === "ArrowUp" || event.key === "w") dy = step;
@@ -797,6 +879,7 @@ export class LandscapingController {
       event.preventDefault();
       const { coordinates } = this.last;
       this.sendUpdate(coordinates.x + dx, coordinates.y + dy);
+      this.dismissHint();
     };
 
     input.on(Phaser.Input.Events.POINTER_DOWN, onPointerDown);
@@ -839,7 +922,8 @@ export class LandscapingController {
         // Grid y is flipped: the box TOP is world -y*16, so centring needs +h/2.
         const rawX = world.worldX / WORLD_TILE - dims.width / 2;
         const rawY = -world.worldY / WORLD_TILE + dims.height / 2;
-        if (this.ghost.pixelPerfect) {
+        this.dismissHint();
+        if (this.ghostPixelPerfect) {
           this.dragGhostTo(
             Math.round(rawX * 16) / 16,
             Math.round(rawY * 16) / 16,
@@ -1205,9 +1289,16 @@ export class LandscapingController {
     this.clearSelection();
     const box = gridRectToWorld(placement.coordinates, placement.dims);
     const tint = this.scene.add
-      .rectangle(box.x, box.y, box.width, box.height, GHOST_OK, 0.5)
+      .rectangle(
+        box.x,
+        box.y,
+        box.width,
+        box.height,
+        SELECT_OK,
+        SELECT_OK_ALPHA,
+      )
       .setOrigin(0, 0)
-      .setDepth(DEPTHS.ALWAYS_ON_TOP + 102);
+      .setDepth(selectionTintDepth(box.y));
     this.selection = {
       placement,
       tint,
@@ -1321,20 +1412,20 @@ export class LandscapingController {
       hasFlip:
         !isMobile &&
         (placement.name in COLLECTIBLES_DIMENSIONS ||
-        placement.name === "FarmHand" ||
-        placement.name === "Bumpkin" ||
-        placement.name === "Bud" ||
-        placement.name === "Pet"),
+          placement.name === "FarmHand" ||
+          placement.name === "Bumpkin" ||
+          placement.name === "Bud" ||
+          placement.name === "Pet"),
       isFlipped: this.isFlipped(placement),
       hasPixelPerfect: isPixelPerfectAllowedFor(placement.name),
       canRemove:
         !isMobile &&
         !!getRemoveAction(
-        placement.name,
-        Date.now(),
-        collectible,
-        this.location,
-      ),
+          placement.name,
+          Date.now(),
+          collectible,
+          this.location,
+        ),
       controls: this.bridge.landscapingControls.get(),
     });
   }
@@ -1406,8 +1497,18 @@ export class LandscapingController {
     const box = gridRectToWorld({ x, y }, placement.dims);
     const offsetX = this.selection.pixelDelta.x;
     const offsetY = this.selection.pixelDelta.y;
-    this.selection.tint.setPosition(box.x + offsetX, box.y - offsetY);
-    this.selection.tint.setFillStyle(colliding ? GHOST_BAD : GHOST_OK, 0.5);
+    // [MovableComponent] the tint marks the cell: the pixel nudge moves the
+    // art only.
+    this.selection.tint.setPosition(box.x, box.y);
+    this.selection.tint.setDepth(
+      this.selection.dragActive
+        ? DEPTHS.ALWAYS_ON_TOP + 102
+        : selectionTintDepth(box.y),
+    );
+    this.selection.tint.setFillStyle(
+      colliding ? SELECT_BAD : SELECT_OK,
+      colliding ? SELECT_BAD_ALPHA : SELECT_OK_ALPHA,
+    );
     if (this.selection.art) {
       this.positionArt(
         this.selection.art,
@@ -1479,6 +1580,7 @@ export class LandscapingController {
     if (!this.selection || this.selection.dragActive) return;
     this.selection.dragActive = true;
     this.selection.art?.setVisible(true);
+    this.selection.tint.setDepth(DEPTHS.ALWAYS_ON_TOP + 102);
     this.bridge.landscapingMoving.set({
       id: this.selection.placement.id,
       name: this.selection.placement.name,
@@ -1495,6 +1597,7 @@ export class LandscapingController {
     const wasDragging = this.selection.dragActive;
     this.selection.dragActive = false;
     this.selection.art?.setVisible(false);
+    this.selection.tint.setDepth(selectionTintDepth(this.selection.tint.y));
     if (wasDragging) {
       this.bridge.landscapingMoving.set({
         id: this.selection.placement.id,
@@ -1663,6 +1766,65 @@ export class LandscapingController {
     this.ghost.tint.destroy();
     this.ghost.art?.destroy();
     this.ghost = undefined;
+    this.placingDim?.destroy();
+    this.placingDim = undefined;
+    this.bridge.anchors.removeAnchor(GHOST_ANCHOR);
+    this.bridge.ghostChrome.set(null);
+  }
+
+  /** [Placeable.tsx bg-overlay] the placing dim over the whole board. */
+  private showPlacingDim() {
+    if (this.placingDim) return;
+    const bounds = getGameboardWorldBounds(
+      this.bridge.select(
+        (state) => state.context.state.inventory["Basic Land"]?.toNumber() ?? 3,
+      ),
+    );
+    this.placingDim = this.scene.add
+      .rectangle(
+        bounds.x - 1000,
+        bounds.y - 1000,
+        bounds.width + 2000,
+        bounds.height + 2000,
+        0x000000,
+        0.4,
+      )
+      .setOrigin(0, 0)
+      .setDepth(PLACING_DIM_DEPTH);
+  }
+
+  private originKey() {
+    const origin = this.last.origin;
+    return origin ? `${origin.x}|${origin.y}` : "none";
+  }
+
+  /** [Placeable.tsx hideHint] a drag or key move dismisses "Drag me". */
+  private dismissHint() {
+    const key = this.originKey();
+    if (this.hintDismissedFor === key) return;
+    this.hintDismissedFor = key;
+    this.publishGhostChrome();
+  }
+
+  private publishGhostChrome() {
+    if (!this.ghost) {
+      this.bridge.ghostChrome.set(null);
+      return;
+    }
+    const hint = this.hintDismissedFor !== this.originKey();
+    const width = placeableDimensions(this.ghost.name).width * WORLD_TILE;
+    const current = this.bridge.ghostChrome.get();
+    if (
+      current?.hint === hint &&
+      current.pixelPerfect === this.ghostPixelPerfect &&
+      current.width === width
+    )
+      return;
+    this.bridge.ghostChrome.set({
+      hint,
+      pixelPerfect: this.ghostPixelPerfect,
+      width,
+    });
   }
 
   destroy() {

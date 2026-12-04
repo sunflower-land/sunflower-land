@@ -363,6 +363,16 @@ export interface GameBridge {
   /** Present while a placement is selected in landscaping. */
   landscapingControls: ValueStore<LandscapingControls | null>;
   /**
+   * [Placeable.tsx] the new-item ghost's DOM chrome — the "Drag me" hint and
+   * the "Pixel perfect" label — drawn by React over the ghost's anchor.
+   */
+  ghostChrome: ValueStore<{
+    hint: boolean;
+    pixelPerfect: boolean;
+    /** The ghost's footprint width in world (source) px. */
+    width: number;
+  } | null>;
+  /**
    * Select an inventory item (GameProvider's shortcutItem) — resources
    * auto-select their tool on strike, exactly like the DOM components.
    */
@@ -490,6 +500,11 @@ export function createGameBridge({
       dragging?: boolean;
     } | null>(null),
     landscapingControls: createValueStore<LandscapingControls | null>(null),
+    ghostChrome: createValueStore<{
+      hint: boolean;
+      pixelPerfect: boolean;
+      width: number;
+    } | null>(null),
     sftPopover: createValueStore<SftPopoverRequest>(null),
     overlapMenu: createValueStore<OverlapMenuRequest>(null),
     onGameEvent: (listener) => {
