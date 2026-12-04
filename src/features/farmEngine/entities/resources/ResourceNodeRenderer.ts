@@ -1,12 +1,13 @@
 import Phaser from "phaser";
-import { SUNNYSIDE } from "assets/sunnyside";
+import { PIXEL_SCALE } from "features/game/lib/constants";
 import type { MachineState } from "features/game/lib/gameMachine";
 import type { GameState, TemperateSeasonName } from "features/game/types/game";
 import {
   getCurrentBiome,
   type LandBiomeName,
 } from "features/island/biomes/biomes";
-import { runLoader } from "../../core/assets";
+import lightningIcon from "assets/icons/lightning.png";
+import { queueImage, runLoader } from "../../core/assets";
 import { nativeScale } from "../../core/pixelArt";
 import { makeClickable } from "../../core/clickable";
 import type { GlowTarget } from "../../core/hoverGlow";
@@ -157,6 +158,9 @@ export abstract class ResourceNodeRenderer<
     );
     const token = this.beginSync();
     this.collectAssets(slice);
+    // The boost flash's icon [scheduleBoostFlash]; it was never queued, so
+    // the flash silently skipped.
+    queueImage(this.scene, lightningIcon);
     await runLoader(this.scene);
     if (this.isStale(token)) return;
 
@@ -305,18 +309,21 @@ export abstract class ResourceNodeRenderer<
       if (!isReady()) return;
       const box = this.boxOf(id);
       if (!box) return;
-      const texture = SUNNYSIDE.icons.lightning;
-      if (!this.scene.textures.exists(texture)) return;
+      if (!this.scene.textures.exists(lightningIcon)) return;
+      // [Tree.tsx] the lightning png at -top-2 right-0 (8 CSS px up), rising
+      // from translate-y-4 (16 CSS px) as it fades in over 200ms; shown for
+      // 500ms, then a 100ms fade. Native size, per the pixel-art rule.
+      const top = box.y - 8 / PIXEL_SCALE;
       const icon = this.scene.add
-        .image(box.x + box.width, box.y + 2, texture)
-        .setOrigin(1, 1)
-        .setDepth(DEPTHS.ENTITY_BASE + box.y + 3)
+        .image(box.x + box.width, top + 16 / PIXEL_SCALE, lightningIcon)
+        .setOrigin(1, 0)
+        .setDepth(DEPTHS.ENTITY_BASE + box.y + box.height + 3)
         .setAlpha(0);
       nativeScale(icon);
       this.scene.tweens.add({
         targets: icon,
         alpha: 1,
-        y: icon.y - 4,
+        y: top,
         duration: 200,
         onComplete: () => {
           this.scene.time.delayedCall(300, () => {

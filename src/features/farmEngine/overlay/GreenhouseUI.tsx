@@ -1,11 +1,25 @@
-import React, { useEffect, useState } from "react";
+import React, { useContext, useEffect, useState } from "react";
+import { useSelector } from "@xstate/react";
 
 import { QuickSelect } from "features/greenhouse/QuickSelect";
 import { PIXEL_SCALE } from "features/game/lib/constants";
 import type { GreenHouseCropSeedName } from "features/game/types/crops";
 import { getOilUsage } from "features/game/events/landExpansion/plantGreenhouse";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
-import type { GameBridge, QuickSelectRequest } from "../bridge/GameBridge";
+import { Context } from "features/game/GameProvider";
+import type { MachineState } from "features/game/lib/gameMachine";
+import { getGreenhouseReadyAt } from "features/game/events/landExpansion/greenhouseReadiness";
+import {
+  getTranslatedItemName,
+  ITEM_DETAILS,
+} from "features/game/types/images";
+import { TimerPopover } from "features/island/common/TimerPopover";
+import { useNow } from "lib/utils/hooks/useNow";
+import type {
+  GameBridge,
+  PotTimerRequest,
+  QuickSelectRequest,
+} from "../bridge/GameBridge";
 import { useWorldAnchor } from "../bridge/useWorldAnchor";
 import { playSound } from "../core/sounds";
 
@@ -76,18 +90,77 @@ const GreenhouseQuickSelect: React.FC<{
   );
 };
 
+const _state = (state: MachineState) => state.context.state;
+
+/** [GreenhousePot.tsx] the growing crop's TimerPopover, shown 2s on click. */
+const GreenhousePotTimer: React.FC<{ anchorId: string; potId: number }> = ({
+  anchorId,
+  potId,
+}) => {
+  const { gameService } = useContext(Context);
+  const game = useSelector(gameService, _state);
+  const now = useNow({ live: true });
+  const rect = useWorldAnchor(anchorId);
+  const pot = game.greenhouse.pots[potId];
+  if (!rect?.visible || !pot?.plant) return null;
+
+  const boxCss = 28 * PIXEL_SCALE;
+  const readyAt = getGreenhouseReadyAt(pot.plant, game, pot.fertiliser);
+  const secondsLeft = Math.max(Math.ceil((readyAt - now) / 1000), 0);
+
+  return (
+    <div
+      className="absolute pointer-events-none"
+      style={{
+        left: `${rect.left}px`,
+        top: `${rect.top}px`,
+        width: 0,
+        height: 0,
+        transform: `scale(${rect.width / boxCss})`,
+        transformOrigin: "0 0",
+      }}
+    >
+      {/* [GreenhousePot.tsx] top-0 left-[90%], 200px wide */}
+      <div
+        className="flex top-0 absolute z-40 shadow-md w-[200px]"
+        style={{ left: `${boxCss * 0.9}px` }}
+      >
+        <TimerPopover
+          image={ITEM_DETAILS[pot.plant.name].image}
+          description={getTranslatedItemName(pot.plant.name)}
+          showPopover
+          timeLeft={secondsLeft}
+        />
+      </div>
+    </div>
+  );
+};
+
 export const GreenhouseUI: React.FC<{ bridge: GameBridge }> = ({ bridge }) => {
   const [request, setRequest] = useState<QuickSelectRequest>(
     bridge.quickSelect.get(),
   );
   useEffect(() => bridge.quickSelect.subscribe(setRequest), [bridge]);
+  const [potTimer, setPotTimer] = useState<PotTimerRequest>(
+    bridge.potTimer.get(),
+  );
+  useEffect(() => bridge.potTimer.subscribe(setPotTimer), [bridge]);
 
-  if (!request) return null;
   return (
-    <GreenhouseQuickSelect
-      bridge={bridge}
-      anchorId={request.anchorId}
-      potId={request.patchId}
-    />
+    <>
+      {request && (
+        <GreenhouseQuickSelect
+          bridge={bridge}
+          anchorId={request.anchorId}
+          potId={request.patchId}
+        />
+      )}
+      {potTimer && (
+        <GreenhousePotTimer
+          anchorId={potTimer.anchorId}
+          potId={potTimer.potId}
+        />
+      )}
+    </>
   );
 };

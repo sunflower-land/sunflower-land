@@ -15,10 +15,20 @@ import {
   syncCookingPlacements,
 } from "features/game/lib/cookingReadiness";
 import { getChestItemCount } from "features/island/hud/components/inventory/utils/inventory";
-import { isCollectibleWithTimestamps } from "features/game/events/landExpansion/placeCollectible";
+import {
+  isCollectibleWithTimestamps,
+  isPetCollectible,
+} from "features/game/events/landExpansion/placeCollectible";
 import { getAvailableNodes } from "features/game/lib/resourceNodes";
-import { updateBeehives } from "features/game/lib/updateBeehives";
-import { COLLECTIBLES_DIMENSIONS } from "features/game/types/craftables";
+import {
+  getHoneyRateSchedule,
+  resettleBeehives,
+  updateBeehives,
+} from "features/game/lib/updateBeehives";
+import {
+  COLLECTIBLES_DIMENSIONS,
+  type CollectibleName,
+} from "features/game/types/craftables";
 import { BUILDINGS_DIMENSIONS } from "features/game/types/buildings";
 import {
   RESOURCE_DIMENSIONS,
@@ -695,6 +705,7 @@ export function applyFarmLayout(
 ): { applied: number; skipped: number; noInventory: number } {
   const guardiansBefore = snapshotGuardianPlacements(state);
   const cookingBefore = snapshotCookingPlacements(state);
+  const honeyRateBefore = getHoneyRateSchedule(state, createdAt);
   const slots: LayoutSlot[] = [];
   let noInventory = 0;
 
@@ -711,6 +722,7 @@ export function applyFarmLayout(
     getBucket: (name: N) => PlacedItem[] | undefined,
     ensureBucket: (name: N) => PlacedItem[],
     newItem: (name: N, id: string) => PlacedItem,
+    takeLifted?: (name: N) => PlacedItem | undefined,
   ) => {
     getObjectEntries(layoutGroup).forEach(([name, entries]) => {
       const dimensions = PLACEABLE_DIMENSIONS[name];
@@ -765,7 +777,8 @@ export function applyFarmLayout(
             height: dimensions.height,
           },
           place: () => {
-            const item = reuse ?? newItem(name, newId(name, i));
+            const item =
+              reuse ?? takeLifted?.(name) ?? newItem(name, newId(name, i));
             if (!reuse) ensureBucket(name).push(item);
             item.coordinates = { ...entry.coordinates };
             item.flipped = entry.flipped;
@@ -790,12 +803,32 @@ export function applyFarmLayout(
       });
     });
   };
+  // A collectible lifted in another location is moved onto the farm rather
+  // than minted fresh, as placeCollectible does: a new record would drop the
+  // lifted one's per-instance state (a weather item's `usedUntil` / `used`,
+  // `extendedMs`, ...) - for weather items a free renewal - and orphan it.
+  const takeLiftedCollectible = (
+    name: CollectibleName,
+  ): PlacedItem | undefined => {
+    const elsewhere: (PlacedItem[] | undefined)[] = [
+      state.home?.collectibles[name],
+      isPetCollectible(name) ? state.petHouse?.pets[name] : undefined,
+      state.interior?.ground.collectibles[name],
+      state.interior?.level_one?.collectibles[name],
+    ];
+    for (const bucket of elsewhere) {
+      const index = bucket?.findIndex((item) => !item.coordinates) ?? -1;
+      if (bucket && index !== -1) return bucket.splice(index, 1)[0];
+    }
+    return undefined;
+  };
   addNamedSlots(
     layout.collectibles,
     (name) => state.collectibles[name],
     (name) => (state.collectibles[name] ??= []),
     (name, id) =>
       isCollectibleWithTimestamps(name) ? { id, createdAt } : { id },
+    takeLiftedCollectible,
   );
   addNamedSlots(
     layout.buildings,
@@ -1113,13 +1146,18 @@ export function applyFarmLayout(
     if (!stillBlocked) restore.apply();
   }
 
-  // Recompute honey now that beehives sit next to their flowers (mirrors the
-  // place events, which call this whenever a beehive or flower bed is placed).
-  if (affectsBeehives) {
+  syncGuardianPlacements(state, guardiansBefore, createdAt);
+
+  // A layout can place or lift a honey rate boost (Queen Bee, a Wildflower
+  // Lure, a Guardian): then bank honey at the old rates and rebuild every
+  // hive's schedule, like the place events do. Otherwise recompute honey only
+  // if beehives or flower beds moved. After the sync, so weather items are
+  // read from their `placedAt`.
+  if (getHoneyRateSchedule(state, createdAt) !== honeyRateBefore) {
+    state.beehives = resettleBeehives({ game: state, createdAt });
+  } else if (affectsBeehives) {
     state.beehives = updateBeehives({ game: state, createdAt });
   }
-
-  syncGuardianPlacements(state, guardiansBefore, createdAt);
   syncCookingPlacements(state, cookingBefore, createdAt);
 
   return { applied, skipped, noInventory };

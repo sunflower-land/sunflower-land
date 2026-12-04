@@ -1,4 +1,5 @@
 import { produce } from "immer";
+import { refreshBeehivesOnRateChange } from "features/game/lib/updateBeehives";
 import { Decimal } from "decimal.js-light";
 import { getKeys, getObjectEntries } from "lib/object";
 import type {
@@ -21,6 +22,7 @@ import { hasFeatureAccess } from "lib/flags";
 import { getChestItemCount } from "features/island/hud/components/inventory/utils/inventory";
 import { appendBoostHistory } from "features/game/lib/boostWindows";
 import {
+  getCoveredWindow,
   getWeatherEvents,
   isWeatherItemGreyed,
 } from "features/game/lib/weatherItemCover";
@@ -81,12 +83,18 @@ function renewWeatherItem(
     );
   });
 
-  appendBoostHistory(
+  // Keep the time it covered the event it was used on (see
+  // syncGuardianPlacements).
+  const covered = getCoveredWindow({
     game,
-    name,
-    { from: placement.placedAt ?? 0, to: createdAt },
-    createdAt,
-  );
+    item: name,
+    placement,
+    from: placement.placedAt ?? 0,
+    to: createdAt,
+    events: getWeatherEvents(game),
+  });
+  if (covered) appendBoostHistory(game, name, covered, createdAt);
+
   placement.placedAt = createdAt;
   delete placement.usedUntil;
   delete placement.weatherCheckedUntil;
@@ -97,7 +105,7 @@ export function renewWeatherCollectible({
   action,
   createdAt = Date.now(),
 }: Options): GameState {
-  return produce(state, (game) => {
+  const gameAfter = produce(state, (game) => {
     const isWeatherItem = isWeatherItemName(action.name);
 
     if (isWeatherItem && !hasFeatureAccess(game, "WEATHER")) {
@@ -183,5 +191,13 @@ export function renewWeatherCollectible({
     delete collectibleToRenew.used;
 
     return game;
+  });
+
+  // A renewed Wildflower Lure starts covering Bee Migration: re-settle the
+  // hives so honey already scheduled picks up the new rate.
+  return refreshBeehivesOnRateChange({
+    gameBefore: state as GameState,
+    gameAfter,
+    createdAt,
   });
 }

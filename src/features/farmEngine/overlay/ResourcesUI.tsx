@@ -13,7 +13,12 @@ import type { QuickSelectRequest } from "../bridge/GameBridge";
 import { useSelector } from "@xstate/react";
 
 import { InnerPanel } from "components/ui/Panel";
+import { TimeLeftPanel } from "components/ui/TimeLeftPanel";
+import Decimal from "decimal.js-light";
+import { getRequiredPickaxeAmount } from "features/game/events/landExpansion/stoneMine";
 import { TimerPopover } from "features/island/common/TimerPopover";
+import { InfoPopover } from "features/island/common/InfoPopover";
+import { getRequiredAxeAmount as getRequiredFruitAxeAmount } from "features/game/events/landExpansion/fruitTreeRemoved";
 import { ChestReward } from "features/island/common/chest-reward/ChestReward";
 import { Context } from "features/game/GameProvider";
 import type { MachineState } from "features/game/lib/gameMachine";
@@ -48,7 +53,6 @@ import { caughtCrustacean } from "features/game/types/crustaceans";
 import { isCollectibleBuilt } from "features/game/lib/collectibleBuilt";
 import { getKeys } from "lib/object";
 import { formatNumber } from "lib/utils/formatNumber";
-import { secondsToString } from "lib/utils/time";
 import { useNow } from "lib/utils/hooks/useNow";
 import { RESOURCE_RECOVERY_TIME } from "features/game/lib/resourceNodes";
 import {
@@ -139,6 +143,14 @@ const readNode = (
           : kind === "iron"
             ? "Stone Pickaxe"
             : "Iron Pickaxe";
+      // [Stone.tsx / Iron.tsx / Gold.tsx] a strike can cost several picks
+      // (rock multiplier; none with a Quarry for stone), and the hint names
+      // how many more to craft.
+      const required =
+        kind === "stone"
+          ? getRequiredPickaxeAmount(game, id).amount
+          : new Decimal(node.multiplier ?? 1);
+      const owned = game.inventory[tool] ?? new Decimal(0);
       return {
         node: node.stone,
         windows: getMineBoostWindows(game, name as never),
@@ -148,8 +160,8 @@ const readNode = (
         description: getTranslatedItemName(name as InventoryItemName),
         popoverTop: -20,
         tilesWide: 1,
-        hasTool: !!game.inventory[tool]?.gte(1),
-        noToolText: `${t("craft")} ${getTranslatedItemName(tool).toLowerCase()}`,
+        hasTool: required.lte(0) || owned.gte(required),
+        noToolText: `${t("craft")} ${required.sub(owned).toString()} ${getTranslatedItemName(tool).toLowerCase()}`,
       };
     }
     case "crimstone": {
@@ -262,6 +274,7 @@ const CompoundPopover: React.FC<{
   const { gameService } = useContext(Context);
   const game = useSelector(gameService, _state);
   const now = useNow({ live: true });
+  const { t } = useAppTranslation();
 
   const anchorId = `${kind}-${id}`;
 
@@ -273,14 +286,45 @@ const CompoundPopover: React.FC<{
       ...getTurbofruitMixWindows(node.fertiliser),
     ];
     const status = getFruitTreeStatus(node.fruit, now, windows);
+    if (status.stage === "Dead") {
+      // [DeadTree.tsx] the no-axe warning; same axe rule as the chop click.
+      const { amount: axesNeeded } = getRequiredFruitAxeAmount(
+        game.inventory,
+        game,
+      );
+      if (axesNeeded <= 0 || game.inventory.Axe?.gte(axesNeeded)) return null;
+      return (
+        <AnchoredScaled anchorId={anchorId} tilesWide={2}>
+          <div
+            className="flex justify-center absolute w-full"
+            style={{ top: `${PIXEL_SCALE * -14}px` }}
+          >
+            <InfoPopover showPopover>
+              <div className="flex flex-1 items-center text-xxs justify-center px-2 py-1 whitespace-nowrap">
+                <img src={SUNNYSIDE.tools.axe} className="w-4 mr-1" />
+                <span>{t("warning.noAxe")}</span>
+              </div>
+            </InfoPopover>
+          </div>
+        </AnchoredScaled>
+      );
+    }
     if (status.stage !== "Seedling" && status.stage !== "Replenishing") {
       return null;
     }
     const name = node.fruit?.name ?? "";
+    const translatedName = node.fruit
+      ? getTranslatedItemName(node.fruit.name)
+      : "";
+    // [ReplenishingTree.tsx / FruitSeedling.tsx]
     const description =
       status.stage === "Replenishing"
-        ? `${name} Replenishing`
-        : `${name} Growing`;
+        ? t("fruitPatch.replenishing", { name: translatedName })
+        : name === "Banana" || name === "Tomato" || name === "Lemon"
+          ? t("fruitPatch.plantGrowing", { name: translatedName })
+          : name === "Blueberry"
+            ? t("fruitPatch.bushGrowing", { name: translatedName })
+            : t("fruitPatch.treeGrowing", { name: translatedName });
     // Wall-clock countdown [FruitTree.tsx useNodeTimer]: the ready time is
     // derived live from the boost windows; a fruit with no marker reads as
     // its raw base duration.
@@ -336,7 +380,9 @@ const CompoundPopover: React.FC<{
             image={
               known ? ITEM_DETAILS[flower.name].image : SUNNYSIDE.icons.search
             }
-            description={known ? getTranslatedItemName(flower.name) : "Unknown"}
+            description={
+              known ? getTranslatedItemName(flower.name) : t("unknown")
+            }
             showPopover={true}
             timeLeft={secondsLeft}
           />
@@ -351,19 +397,30 @@ const CompoundPopover: React.FC<{
     const produced = getCurrentHoneyProduced(hive, now);
     const ready = produced >= DEFAULT_HONEY_PRODUCTION_TIME;
     if (ready) return null;
-    const text =
-      hive.flowers.length === 0 && !produced
-        ? "No flowers growing nearby"
-        : `Honey: ${formatNumber((produced / DEFAULT_HONEY_PRODUCTION_TIME) * 100, { decimalPlaces: 2 })}% full`;
+    const percentage = `${formatNumber(
+      (produced / DEFAULT_HONEY_PRODUCTION_TIME) * 100,
+      { decimalPlaces: 2, showTrailingZeros: true },
+    )}%`;
+    const noFlowers = hive.flowers.length === 0 && !produced;
+    // [Beehive.tsx] InfoPopover: "no flowers", or the honey level with a jar.
     return (
       <AnchoredScaled anchorId={anchorId} tilesWide={1}>
         <div
           className="flex justify-center absolute w-full"
           style={{ top: `${PIXEL_SCALE * -19}px` }}
         >
-          <InnerPanel className="absolute whitespace-nowrap w-fit z-50">
-            <div className="text-xxs mx-1 p-1">{text}</div>
-          </InnerPanel>
+          <InfoPopover showPopover>
+            <div className="flex flex-1 items-center text-xxs justify-center px-2 py-1 whitespace-nowrap">
+              {noFlowers ? (
+                <span>{t("beehive.noFlowersGrowing")}</span>
+              ) : (
+                <>
+                  <img src={ITEM_DETAILS.Honey.image} className="w-4 mr-1" />
+                  <span>{`${t("honey")}: ${percentage} ${t("full")}`}</span>
+                </>
+              )}
+            </div>
+          </InfoPopover>
         </div>
       </AnchoredScaled>
     );
@@ -386,26 +443,41 @@ const CompoundPopover: React.FC<{
     const rakeFree = isCollectibleBuilt({ name: "Ascended Idol", game });
     const rakes = Math.floor(game.inventory["Salt Rake"]?.toNumber() ?? 0);
 
-    let text: string | null = null;
+    // [SaltNode.tsx] next-charge countdown, or the missing-rake note.
     if (charges === 0) {
       const { nextChargeAt } = materializeSaltRegen(node.salt, now, {
         chargeIntervalMs: chargeGenerationTimeMs,
         maxCharges,
       });
-      const seconds = getNextSaltChargeInSeconds({ nextChargeAt, now });
-      text = `Next charge in ${secondsToString(seconds, { length: "medium" })}`;
-    } else if (!rakeFree && rakes === 0) {
-      text = "You need a Salt Rake";
+      return (
+        <AnchoredScaled anchorId={anchorId} tilesWide={1}>
+          <div
+            className="flex justify-center absolute w-full"
+            style={{ top: `${PIXEL_SCALE * -25}px` }}
+          >
+            <TimeLeftPanel
+              text={t("saltHarvest.nextChargeIn")}
+              timeLeft={getNextSaltChargeInSeconds({ nextChargeAt, now })}
+              showTimeLeft
+            />
+          </div>
+        </AnchoredScaled>
+      );
     }
-    if (!text) return null;
+    if (rakeFree || rakes > 0) return null;
     return (
       <AnchoredScaled anchorId={anchorId} tilesWide={1}>
         <div
           className="flex justify-center absolute w-full"
-          style={{ top: `${PIXEL_SCALE * -14}px` }}
+          style={{ top: `${PIXEL_SCALE * -25}px` }}
         >
-          <InnerPanel className="absolute whitespace-nowrap w-fit z-50">
-            <div className="text-xxs mx-1 p-1">{text}</div>
+          <InnerPanel
+            className="absolute w-fit z-50"
+            style={{ width: `${PIXEL_SCALE * 40}px` }}
+          >
+            <p className="text-xxs p-1">
+              {t("saltHarvest.blockedReason.notEnoughSaltRakes")}
+            </p>
           </InnerPanel>
         </div>
       </AnchoredScaled>
@@ -507,7 +579,7 @@ const ResourcePopover: React.FC<{
           style={{ top: `${PIXEL_SCALE * reading.popoverTop}px` }}
         >
           <InnerPanel className="absolute whitespace-nowrap w-fit z-50">
-            <div className="text-xxs mx-1 p-1">{reading.noToolText}</div>
+            <div className="text-xs mx-1 p-1">{reading.noToolText}</div>
           </InnerPanel>
         </div>
       </AnchoredScaled>

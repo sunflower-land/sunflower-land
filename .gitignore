@@ -54,3 +54,6 @@ cache
 
 /*.json
 /docs/superpowers/
+
+# Locally licensed fonts for the progress-bar lab (dev only, never commit)
+src/assets/fonts/local/

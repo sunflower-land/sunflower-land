@@ -1,4 +1,5 @@
 import Decimal from "decimal.js-light";
+import { callAtWallTime } from "../../core/wallClock";
 import oilReserveFull from "assets/resources/oil/oil_reserve_full.webp";
 import oilReserveHalf from "assets/resources/oil/oil_reserve_half.webp";
 import oilReserveEmpty from "assets/resources/oil/oil_reserve_empty.webp";
@@ -121,11 +122,16 @@ export class OilReserveRenderer extends ResourceNodeRenderer<OilNode> {
     // Re-render at the next state boundary (empty->half or half->full).
     const nextBoundarySeconds =
       workLeft > halfThreshold ? workLeft - halfThreshold : workLeft;
-    const timer = this.scene.time.delayedCall(
-      nextBoundarySeconds * 1000 + 100,
-      () => void this.sync(this.bridge.select((state) => this.selector(state))),
+    // Wall clock, not game time: see core/wallClock.ts.
+    this.recoveryTimers.set(
+      id,
+      callAtWallTime(
+        this.scene,
+        Date.now() + nextBoundarySeconds * 1000 + 100,
+        () =>
+          void this.sync(this.bridge.select((state) => this.selector(state))),
+      ),
     );
-    this.recoveryTimers.set(id, () => timer.remove());
   }
 
   protected onNodeClick(id: string) {

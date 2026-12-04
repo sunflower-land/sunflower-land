@@ -15,8 +15,21 @@ const getPortFromCLI = () => {
 };
 
 // https://vitejs.dev/config/
+/**
+ * `--base=/phaser/` builds the Phaser preview (src/lib/phaserPreview.ts). Its
+ * PWA must start inside its own scope and install as its own app: with
+ * /play's start_url and id, installing from /phaser opened /play.
+ */
+const isPhaserPreviewBuild = () =>
+  process.argv.some(
+    (arg, index, args) =>
+      arg === "--base=/phaser/" ||
+      (arg === "--base" && args[index + 1] === "/phaser/"),
+  );
+
 export default defineConfig(() => {
   const port = getPortFromCLI();
+  const phaserPreview = isPhaserPreviewBuild();
 
   return {
     plugins: [
@@ -64,12 +77,18 @@ export default defineConfig(() => {
         },
         filename: "sw.ts",
         manifest: {
-          name: "Sunflower Land",
-          id: "com.sunflower-land",
+          name: phaserPreview ? "Sunflower Land (Phaser)" : "Sunflower Land",
+          id: phaserPreview
+            ? "com.sunflower-land.phaser"
+            : "com.sunflower-land",
           description:
             "🧑‍🌾 Install our app for a more seamless farming experience. Enjoy full-screen action, easy access, and exclusive features!",
-          short_name: "Sunflower Land",
-          start_url: process.env.VITE_NETWORK === "mainnet" ? "/play/" : "/",
+          short_name: phaserPreview ? "SFL Phaser" : "Sunflower Land",
+          start_url: phaserPreview
+            ? "/phaser/"
+            : process.env.VITE_NETWORK === "mainnet"
+              ? "/play/"
+              : "/",
           theme_color: "#303443",
           display: "standalone",
           background_color: "#0099dc",
