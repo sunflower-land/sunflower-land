@@ -210,6 +210,7 @@ export const SeasonDayDetails: React.FC<Props> = ({
         )}
         {weatherOn ? (
           <WeatherEvents
+            showItems={hasWeatherShop}
             names={getKeys(WEATHER_EVENTS).filter((name) =>
               WEATHER_EVENTS[name].seasons.includes(season),
             )}
