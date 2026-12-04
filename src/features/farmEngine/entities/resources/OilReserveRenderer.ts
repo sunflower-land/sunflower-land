@@ -144,6 +144,19 @@ export class OilReserveRenderer extends ResourceNodeRenderer<OilNode> {
     );
   }
 
+  /** [RecoveredOilReserve.tsx] only the full reserve offers a drill. */
+  protected affordance(id: string) {
+    const game = this.game();
+    const node = game.oilReserves[id];
+    if (!node || this.workLeftSeconds(node, game, Date.now()) > 0) {
+      return "default" as const;
+    }
+    const drills = game.inventory["Oil Drill"] ?? new Decimal(0);
+    return drills.gte(getRequiredOilDrillAmount(game).amount)
+      ? ("pointer" as const)
+      : ("not-allowed" as const);
+  }
+
   protected onNodeClick(id: string) {
     const game = this.game();
     const node = game.oilReserves[id];

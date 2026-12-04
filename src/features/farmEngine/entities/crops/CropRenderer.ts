@@ -65,7 +65,7 @@ import {
 import { gameAnalytics } from "lib/gameAnalytics";
 import { queueImage, queueSpritesheet, runLoader } from "../../core/assets";
 import { nativeScale, fitWidth } from "../../core/pixelArt";
-import { makeClickable } from "../../core/clickable";
+import { makeClickable, type Affordance } from "../../core/clickable";
 import { readNodeTimer } from "../../core/clock";
 import { gridToWorld, WORLD_TILE } from "../../core/coordinates";
 import { DEPTHS } from "../../core/depths";
@@ -128,6 +128,8 @@ type PlotObjects = {
   bar?: ProgressBarSprite;
   timing?: PlotTiming;
   cornerIcons: Phaser.GameObjects.Image[];
+  /** The growing crop's timer spec, for the hover affordance. */
+  growing?: { crop: CropName; spec: Parameters<typeof readNodeTimer>[0] };
   /** The weather-destroyed event icon, kept while the plot stays affected. */
   weatherIcon?: Phaser.GameObjects.Image;
   /**
@@ -389,6 +391,7 @@ export class CropRenderer extends EntityRenderer<Slice> {
         onHoverChange: (hovered) =>
           this.bridge.hover.set(hovered ? { type: "crop", id } : null),
         glow: () => this.plots.get(id)?.art,
+        affordance: () => this.plotAffordance(id),
       });
       objects = { art, zone, cornerIcons: [], arrowEligible: false };
       this.plots.set(id, objects);
@@ -408,6 +411,7 @@ export class CropRenderer extends EntityRenderer<Slice> {
     objects.unregisterClock?.();
     objects.unregisterClock = undefined;
     objects.drawnFrom = { plot, fertile };
+    objects.growing = undefined;
 
     const game = this.gameState();
 
@@ -482,6 +486,7 @@ export class CropRenderer extends EntityRenderer<Slice> {
     };
     // Windowed ready time derived live from the boost windows [useNodeTimer].
     const readyAt = readNodeTimer(spec, Date.now()).readyAt;
+    objects.growing = { crop: crop.name, spec };
 
     const applyStage = () => {
       const progress = readNodeTimer(spec, Date.now()).progress * 100;
@@ -745,6 +750,23 @@ export class CropRenderer extends EntityRenderer<Slice> {
     ) {
       void this.sync(this.bridge.select((state) => this.selector(state)));
     }
+  }
+
+  /**
+   * [FertilePlot.tsx] cursor-pointer + highlight only on an empty or ready
+   * plot, or while applying fertiliser; a growing crop offers neither.
+   * NonFertile and weather plots always do.
+   */
+  private plotAffordance(id: string): Affordance {
+    const growing = this.plots.get(id)?.growing;
+    if (!growing) return "pointer";
+    const progress = readNodeTimer(growing.spec, Date.now()).progress * 100;
+    if (getGrowthStage(growing.crop, progress) === "ready") return "pointer";
+    const selected = this.bridge.ui.get().selectedItem;
+    const fertilised = !!this.gameState().crops[id]?.fertiliser;
+    return !!selected && selected in CROP_COMPOST && !fertilised
+      ? "pointer"
+      : "default";
   }
 
   /** See FarmInputs.timeKey. */

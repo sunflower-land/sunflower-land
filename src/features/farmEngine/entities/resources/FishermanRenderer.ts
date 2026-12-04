@@ -282,6 +282,12 @@ export class FishermanRenderer extends EntityRenderer<Slice> {
       .setDepth(depth);
     makeClickable(this.scene, zone, () => this.onClick(), {
       glow: () => this.npc,
+      // [FishermanNPC.tsx] cursor-pointer + highlight only before a cast.
+      affordance: () =>
+        this.bridge.select((state) => state.context.state.fishing.wharf)
+          .castedAt
+          ? "default"
+          : "pointer",
     });
     this.objects.push(zone);
 

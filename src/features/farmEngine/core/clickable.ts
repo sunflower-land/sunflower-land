@@ -36,13 +36,22 @@ type ClickableOptions = {
    * enableOnVisitClick] — everything else is click-dead on a visit.
    */
   visitClickable?: boolean;
+  /**
+   * What hovering offers right now [the DOM's cursor-pointer +
+   * hover:img-highlight, cursor-not-allowed while a "no tool" warning shows,
+   * or neither on a no-op state such as a growing crop]. Only "pointer"
+   * lights the glow. Default: always "pointer".
+   */
+  affordance?: () => Affordance;
 };
+
+export type Affordance = "pointer" | "not-allowed" | "default";
 
 export function makeClickable(
   scene: Phaser.Scene,
   obj: ClickableObject,
   onClick: () => void,
-  { onHoverChange, visitClickable, glow }: ClickableOptions = {},
+  { onHoverChange, visitClickable, glow, affordance }: ClickableOptions = {},
 ) {
   // Containers must have set their own hit area before this.
   if (!obj.input) {
@@ -144,11 +153,24 @@ export function makeClickable(
   });
 
   obj.on("pointerover", (pointer: Phaser.Input.Pointer) => {
+    // Phaser has just written the hand cursor; swap it for this state's.
+    const offer = affordance?.() ?? "pointer";
+    if (offer !== "pointer" && obj.input) {
+      obj.input.cursor = offer;
+      (
+        scene.input.manager as unknown as {
+          setCursor(input: { cursor: string }): void;
+        }
+      ).setCursor({ cursor: offer });
+    } else if (obj.input) {
+      obj.input.cursor = "pointer";
+    }
     // A held pointer entering is a tap or a pan crossing over, not a hover.
     if (hoverSuppressed || pointer.isDown) return;
     const flags = scene as { landscapingActive?: boolean };
-    // Landscaping has its own selection treatment; don't double up.
-    if (!flags.landscapingActive) showGlow();
+    // Landscaping has its own selection treatment; don't double up. Only an
+    // actionable state lights up [hover:img-highlight].
+    if (!flags.landscapingActive && offer === "pointer") showGlow();
     hovered = true;
     onHoverChange?.(true);
   });

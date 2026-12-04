@@ -112,6 +112,13 @@ export class AscensionCrystalRenderer extends ResourceNodeRenderer<CrystalNode> 
     });
   }
 
+  /** [RecoveredAscensionCrystal.tsx] cursor-not-allowed with no pickaxe. */
+  protected affordance(_id: string) {
+    return (this.game().inventory["Gold Pickaxe"] ?? new Decimal(0)).gte(1)
+      ? ("pointer" as const)
+      : ("not-allowed" as const);
+  }
+
   protected onNodeClick(id: string) {
     const game = this.game();
     const node = game.ascensionCrystals[id];

@@ -348,6 +348,17 @@ export class TreeRenderer extends ResourceNodeRenderer<TreeNode> {
     });
   }
 
+  protected affordance(id: string) {
+    const game = this.game();
+    const node = game.trees[id];
+    if (!node) return "default" as const;
+    if (Date.now() <= this.readyAt(node, game) || this.isRecentlyRestamped(id))
+      return "default" as const;
+    return this.hasTool(game, id)
+      ? ("pointer" as const)
+      : ("not-allowed" as const);
+  }
+
   protected onNodeClick(id: string) {
     const machine = this.bridge.select((state) => state);
     const game = machine.context.state;

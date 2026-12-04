@@ -382,6 +382,31 @@ export class FruitPatchRenderer extends ResourceNodeRenderer<FruitNode> {
     for (const id of this.bars.keys()) this.updateBar(id);
   }
 
+  /**
+   * [FruitSoil / ReplenishedTree cursor-pointer; FruitSeedling /
+   * ReplenishingTree none; DeadTree cursor-not-allowed without axes]
+   */
+  protected affordance(id: string) {
+    const game = this.game();
+    const node = game.fruitPatches[id];
+    if (!node) return "default" as const;
+    const status = getFruitTreeStatus(
+      node.fruit,
+      Date.now(),
+      this.windows(node, game),
+    );
+    if (status.stage === "Seedling" || status.stage === "Replenishing") {
+      return "default" as const;
+    }
+    if (status.stage === "Dead") {
+      const { amount } = getRequiredFruitAxeAmount(game.inventory, game);
+      return amount <= 0 || !!game.inventory.Axe?.gte(amount)
+        ? ("pointer" as const)
+        : ("not-allowed" as const);
+    }
+    return "pointer" as const;
+  }
+
   /** Port of FruitPatch.tsx's click branches. */
   protected onNodeClick(id: string) {
     const machine = this.bridge.select((state) => state);

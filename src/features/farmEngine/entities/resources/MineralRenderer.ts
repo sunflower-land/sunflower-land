@@ -244,6 +244,21 @@ export class MineralRenderer extends ResourceNodeRenderer<MineralNode> {
     }
   }
 
+  protected affordance(id: string) {
+    const game = this.game();
+    const node = this.config.selectNodes(game)[id];
+    if (!node) return "default" as const;
+    if (
+      this.config.isDepleted(node, game, Date.now()) ||
+      this.isRecentlyRestamped(id)
+    ) {
+      return "default" as const;
+    }
+    return this.config.hasTool(game, node)
+      ? ("pointer" as const)
+      : ("not-allowed" as const);
+  }
+
   protected onNodeClick(id: string) {
     const machine = this.bridge.select((state) => state);
     const game = machine.context.state;

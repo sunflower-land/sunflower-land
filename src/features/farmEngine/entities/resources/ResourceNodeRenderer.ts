@@ -9,7 +9,7 @@ import {
 import lightningIcon from "assets/icons/lightning.png";
 import { queueImage, runLoader } from "../../core/assets";
 import { nativeScale } from "../../core/pixelArt";
-import { makeClickable } from "../../core/clickable";
+import { makeClickable, type Affordance } from "../../core/clickable";
 import type { GlowTarget } from "../../core/hoverGlow";
 import type { ArtObject } from "../../core/animated";
 import { gridToWorld } from "../../core/coordinates";
@@ -271,6 +271,7 @@ export abstract class ResourceNodeRenderer<
       // The node's primary art object.
       glow: () => this.glowTarget(id),
       visitClickable: this.visitClickable,
+      affordance: () => this.affordance(id),
     });
     objects = { zone, extras: new Map(), touch: 0 };
     this.nodes.set(id, objects);
@@ -329,6 +330,14 @@ export abstract class ResourceNodeRenderer<
 
   /** Undoes a pending touch popover's open or its close listeners. */
   private cancelTouchPopover?: () => void;
+
+  /**
+   * The hover cursor and glow for a node's current state [Recovered*.tsx
+   * cursor-pointer, cursor-not-allowed with no tool; Depleted*.tsx none].
+   */
+  protected affordance(_id: string): Affordance {
+    return "pointer";
+  }
 
   /** Art lit by the hover glow; subclasses with their own art maps override. */
   protected glowTarget(id: string): GlowTarget | undefined {

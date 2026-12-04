@@ -195,7 +195,14 @@ function setPaused(
 }
 
 /** Cursors the custom-cursor stylesheet draws with its own pointer art. */
-const CUSTOM_CURSOR_COVERS = new Set(["pointer", "grab", "grabbing"]);
+const CUSTOM_CURSOR_COVERS = new Set([
+  "pointer",
+  "grab",
+  "grabbing",
+  // [styles.css] .cursor-not-allowed and the root arrow use the same art.
+  "not-allowed",
+  "default",
+]);
 
 /**
  * Keep the pixel-art cursor [styles.css .custom-cursor] over the world.
@@ -217,9 +224,20 @@ function keepCustomCursor(game: Phaser.Game) {
     typeof cursor === "string" &&
     CUSTOM_CURSOR_COVERS.has(cursor);
 
+  // The landscaping drag's cursor; entities crossed mid-drag must not
+  // replace it [MovableComponent keeps cursor-grabbing on the dragged item].
+  let dragCursor = "";
   const setCursor = manager.setCursor.bind(manager);
   manager.setCursor = (interactiveObject) => {
-    if (covered(interactiveObject.cursor)) return;
+    if (dragCursor === "grabbing") return;
+    if (covered(interactiveObject.cursor)) {
+      // Clear any inline value an earlier write left, so the stylesheet's
+      // art shows.
+      if (typeof interactiveObject.cursor === "string") {
+        game.canvas.style.cursor = "";
+      }
+      return;
+    }
     setCursor(interactiveObject);
   };
 
@@ -227,8 +245,28 @@ function keepCustomCursor(game: Phaser.Game) {
   // inline, "default" pinned the system arrow over the canvas for the rest
   // of the session; an empty value inherits whichever cursor the page uses.
   const setDefaultCursor = manager.setDefaultCursor.bind(manager);
-  manager.setDefaultCursor = (cursor: string) =>
+  manager.setDefaultCursor = (cursor: string) => {
+    dragCursor = cursor;
     setDefaultCursor(cursor === "default" || covered(cursor) ? "" : cursor);
+  };
+
+  // [customCursor.ts] the setting toggles a class on <html>; CSS follows at
+  // once, but an inline value written under the old setting would stay.
+  const customCursorOn = () =>
+    document.documentElement.classList.contains("custom-cursor");
+  let wasOn = customCursorOn();
+  const observer = new MutationObserver(() => {
+    const on = customCursorOn();
+    if (on === wasOn) return;
+    wasOn = on;
+    game.canvas.style.cursor =
+      dragCursor === "grabbing" && !covered(dragCursor) ? dragCursor : "";
+  });
+  observer.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ["class"],
+  });
+  game.events.once(Phaser.Core.Events.DESTROY, () => observer.disconnect());
 }
 
 /**
