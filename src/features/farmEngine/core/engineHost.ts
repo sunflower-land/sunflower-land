@@ -126,6 +126,10 @@ function createHost(parent: HTMLElement): Host {
   game.events.on(Phaser.Core.Events.VISIBLE, () =>
     setPaused(game, pauseReasons, "hidden", false),
   );
+  // Created in a background tab: no HIDDEN will come until it is shown and
+  // hidden again. Phaser creates scenes inside step, so the farm finishes
+  // booting when the tab is first shown.
+  if (document.hidden) setPaused(game, pauseReasons, "hidden", true);
 
   const onResize = () => {
     const { width, height } = canvasSize();
