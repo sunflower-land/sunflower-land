@@ -126,6 +126,7 @@ function createHost(parent: HTMLElement): Host {
       zoom: 1 / DPR,
     },
     scene: [],
+    audio: { noAudio: true }, // sounds play via Howler (core/sounds.ts)
   });
   // Before boot: the loop binds game.step when it starts.
   const pacer = installFramePacer(game);
