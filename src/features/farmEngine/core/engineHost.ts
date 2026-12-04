@@ -96,6 +96,7 @@ function createHost(parent: HTMLElement): Host {
       zoom: 1 / DPR,
     },
     scene: [],
+    audio: { noAudio: true }, // sounds play via Howler (core/sounds.ts)
   });
 
   // With canvas-only input, a drag released over a DOM element would lose its
