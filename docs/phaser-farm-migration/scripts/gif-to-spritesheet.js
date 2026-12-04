@@ -93,13 +93,14 @@ const REMOTE = [
   { key: "npcs.goblin_chef_doing", path: "/npcs/goblin_chef_doing.gif" },
   { key: "npcs.goblin_chef", path: "/npcs/goblin_chef.gif" },
   { key: "npcs.goblinSnorkling", path: "/npcs/goblin_snorkling.gif" },
-  // npcs.goblin_swimming: dropped for now — 63 frames of 96x64 is the
-  // largest strip we ship (1.5MB decoded); the still first frame will do.
+  // 63 frames of 96x64 (4032px): the largest strip we ship, but it fits a
+  // mobile GPU, and the DOM swims him.
+  { key: "npcs.goblin_swimming", path: "/npcs/goblin_swimming.gif" },
   { key: "npcs.fishMarket_npc_doing", path: "/npcs/neville_doing.gif" },
   { key: "npcs.smoothieChefMaking", path: "/npcs/smoothie_making.gif" },
   { key: "npcs.smoothieChef", path: "/npcs/smoothie.gif" },
   { key: "npcs.swimmer", path: "/npcs/swimmer.gif" },
-  // Ocean cast [WaterDecorLayer] (goblin_swimming stays static, see above).
+  // Ocean cast [WaterDecorLayer].
   { key: "npcs.swimmer2", path: "/npcs/swimmer2.webp" },
   { key: "npcs.swimmer3", path: "/npcs/swimmer3.webp" },
   { key: "npcs.swimmer4", path: "/npcs/swimmer4.webp" },
@@ -108,6 +109,9 @@ const REMOTE = [
     key: "decorations.frozen_cossies",
     path: "/decorations/frozen_cossies.webp",
   },
+  { key: "decorations.cossies2", path: "/decorations/cossies2.webp" },
+  { key: "decorations.cossies3", path: "/decorations/cossies3.webp" },
+  { key: "decorations.cossies4", path: "/decorations/cossies4.webp" },
   // Collectibles drawn from CDN art [CollectibleRenderer].
   {
     key: "decorations.mermaidFountain",
@@ -154,7 +158,11 @@ const sheetName = (source) =>
     .replace(/\.(gif|webp)$/, "")
     .replace(/[/]/g, "_");
 
-/** Animated webps under a tree (RIFF container with an ANIM chunk). */
+/**
+ * Animated webps under a tree: a RIFF container with an ANIM chunk, or GIF
+ * data saved under a .webp name (the Teeth Toy) — the browser sniffs and
+ * animates both. Static GIF data is dropped after decoding [convert].
+ */
 const findAnimatedWebps = (dir) => {
   const out = [];
   const walk = (d) => {
@@ -168,7 +176,7 @@ const findAnimatedWebps = (dir) => {
         const fd = fs.openSync(full, "r");
         fs.readSync(fd, head, 0, 400, 0);
         fs.closeSync(fd);
-        if (head.includes("ANIM"))
+        if (head.includes("ANIM") || head.subarray(0, 4).toString() === "GIF8")
           out.push(path.relative(path.join(REPO, "src"), full));
       }
     }
@@ -223,20 +231,27 @@ const tokenSources = () => {
  * as that frame's absolute tick, so `delaysOf` below preserves the real
  * timing and this stays the baseline.
  */
+/**
+ * Browsers play a GIF/WebP frame delay of 10ms or less (0 included) as 100ms,
+ * so art authored with near-zero delays doesn't strobe. Mirror that.
+ */
+const browserDelay = (delay) => (delay > 10 ? delay : 100);
+
 const frameRateOf = (delays) => {
-  const valid = (delays ?? []).filter((d) => d > 0);
+  const valid = (delays ?? []).map(browserDelay);
   if (!valid.length) return 10;
   const sorted = [...valid].sort((a, b) => a - b);
   const median = sorted[Math.floor(sorted.length / 2)];
-  return Math.max(1, Math.round(1000 / median));
+  // Exact, not rounded: a 400ms GIF rounded to 3fps ran 20% fast.
+  return Math.round((1000 / median) * 1000) / 1000;
 };
 
 /**
  * Per-frame delays in ms, but only when they actually vary — uniform art is
- * fully described by its frameRate and doesn't need to carry the array.
+ * fully described by its (exact) frameRate and doesn't need the array.
  */
 const delaysOf = (delays) => {
-  const list = (delays ?? []).filter((d) => d > 0);
+  const list = (delays ?? []).map(browserDelay);
   if (list.length < 2) return undefined;
   return new Set(list).size > 1 ? list : undefined;
 };
@@ -248,6 +263,8 @@ async function convert(buffer, name) {
   const frames = meta.pages ?? 1;
   const frameHeight = meta.pageHeight ?? meta.height;
   const outFile = path.join(OUT_DIR, `${name}.png`);
+  // A still image (e.g. single-frame GIF data in a .webp) needs no strip.
+  if (frames <= 1) return null;
   if (meta.width > MAX_SHEET_DIM || frameHeight * frames > MAX_SHEET_DIM) {
     // Drop any stale oversized strip a previous run emitted.
     if (fs.existsSync(outFile)) fs.unlinkSync(outFile);

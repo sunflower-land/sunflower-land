@@ -51,9 +51,6 @@ import animalsChickensRoosterGif from "assets/animals/chickens/rooster.webp";
 import animalsChickensSpeedChickenGif from "assets/animals/chickens/speed_chicken.webp";
 import animalsChickensUndeadChickenGif from "assets/animals/chickens/undead_chicken.webp";
 import buildingsCraftingBoxAnimationGif from "assets/buildings/crafting_box_animation.webp";
-import buildingsLevelOne2Gif from "assets/buildings/level-one-2.webp";
-import buildingsLevelOneStartGif from "assets/buildings/level-one-start.webp";
-import buildingsTentGif from "assets/buildings/tent.webp";
 import decorationsBannersBullRunBannerGif from "assets/decorations/banners/bull_run_banner.webp";
 import decorationsCandlesOnGif from "assets/decorations/candles_on.webp";
 import decorationsObserverGif from "assets/decorations/observer.webp";
@@ -129,6 +126,7 @@ import sftsHauntedTombGif from "assets/sfts/haunted_tomb.webp";
 import sftsHugeJackolanternGif from "assets/sfts/huge_jackolantern.webp";
 import sftsHummingbirdGif from "assets/sfts/hummingbird.webp";
 import sftsJellyLampGif from "assets/sfts/jelly_lamp.webp";
+import sftsJesterInABoxGif from "assets/sfts/jester_in_a_box.webp";
 import sftsKiteGif from "assets/sfts/kite.webp";
 import sftsMechaBullGif from "assets/sfts/mecha_bull.webp";
 import sftsMimicEggGif from "assets/sfts/mimic_egg.webp";
@@ -243,6 +241,7 @@ import sftsSkillShrimpyGif from "assets/sfts/skill_shrimpy.webp";
 import sftsSpinningWheelGif from "assets/sfts/spinning_wheel.webp";
 import sftsSummerChickenGif from "assets/sfts/summer_chicken.webp";
 import sftsSunflowerMutantGif from "assets/sfts/sunflower_mutant.webp";
+import sftsTeethToyGif from "assets/sfts/teeth_toy.webp";
 import sftsThermalStoneGif from "assets/sfts/thermal_stone.webp";
 import sftsTornadoPinwheelGif from "assets/sfts/tornado_pinwheel.webp";
 import sftsTuxedoClausGif from "assets/sfts/tuxedo_claus.webp";
@@ -250,9 +249,11 @@ import sftsUfoGif from "assets/sfts/ufo.webp";
 import sftsVampireCoffinGif from "assets/sfts/vampire_coffin.webp";
 import sftsWalrusGif from "assets/sfts/walrus.webp";
 import sftsWhiteTunnelBunnyGif from "assets/sfts/white_tunnel_bunny.webp";
+import sftsWildflowerLureGif from "assets/sfts/wildflower_lure.webp";
 import sftsWinterAlpacaGif from "assets/sfts/winter_alpaca.webp";
 import sftsWitchsCauldronGif from "assets/sfts/witchs_cauldron.webp";
 import sftsYellowPaintBucketGif from "assets/sfts/yellow_paint_bucket.webp";
+import sftsZombieHandToyGif from "assets/sfts/zombie_hand_toy.webp";
 import sftsFountain from "assets/animations/sfts_fountain.png";
 import sftsBeaver from "assets/animations/sfts_beaver.png";
 import sftsApprenticeBeaver from "assets/animations/sfts_apprentice_beaver.png";
@@ -297,9 +298,6 @@ import animalsChickensRooster from "assets/animations/animals_chickens_rooster.p
 import animalsChickensSpeedChicken from "assets/animations/animals_chickens_speed_chicken.png";
 import animalsChickensUndeadChicken from "assets/animations/animals_chickens_undead_chicken.png";
 import buildingsCraftingBoxAnimation from "assets/animations/buildings_crafting_box_animation.png";
-import buildingsLevelOne2 from "assets/animations/buildings_level-one-2.png";
-import buildingsLevelOneStart from "assets/animations/buildings_level-one-start.png";
-import buildingsTent from "assets/animations/buildings_tent.png";
 import decorationsBannersBullRunBanner from "assets/animations/decorations_banners_bull_run_banner.png";
 import decorationsCandlesOn from "assets/animations/decorations_candles_on.png";
 import decorationsObserver from "assets/animations/decorations_observer.png";
@@ -375,6 +373,7 @@ import sftsHauntedTomb from "assets/animations/sfts_haunted_tomb.png";
 import sftsHugeJackolantern from "assets/animations/sfts_huge_jackolantern.png";
 import sftsHummingbird from "assets/animations/sfts_hummingbird.png";
 import sftsJellyLamp from "assets/animations/sfts_jelly_lamp.png";
+import sftsJesterInABox from "assets/animations/sfts_jester_in_a_box.png";
 import sftsKite from "assets/animations/sfts_kite.png";
 import sftsMechaBull from "assets/animations/sfts_mecha_bull.png";
 import sftsMimicEgg from "assets/animations/sfts_mimic_egg.png";
@@ -489,6 +488,7 @@ import sftsSkillShrimpy from "assets/animations/sfts_skill_shrimpy.png";
 import sftsSpinningWheel from "assets/animations/sfts_spinning_wheel.png";
 import sftsSummerChicken from "assets/animations/sfts_summer_chicken.png";
 import sftsSunflowerMutant from "assets/animations/sfts_sunflower_mutant.png";
+import sftsTeethToy from "assets/animations/sfts_teeth_toy.png";
 import sftsThermalStone from "assets/animations/sfts_thermal_stone.png";
 import sftsTornadoPinwheel from "assets/animations/sfts_tornado_pinwheel.png";
 import sftsTuxedoClaus from "assets/animations/sfts_tuxedo_claus.png";
@@ -496,9 +496,11 @@ import sftsUfo from "assets/animations/sfts_ufo.png";
 import sftsVampireCoffin from "assets/animations/sfts_vampire_coffin.png";
 import sftsWalrus from "assets/animations/sfts_walrus.png";
 import sftsWhiteTunnelBunny from "assets/animations/sfts_white_tunnel_bunny.png";
+import sftsWildflowerLure from "assets/animations/sfts_wildflower_lure.png";
 import sftsWinterAlpaca from "assets/animations/sfts_winter_alpaca.png";
 import sftsWitchsCauldron from "assets/animations/sfts_witchs_cauldron.png";
 import sftsYellowPaintBucket from "assets/animations/sfts_yellow_paint_bucket.png";
+import sftsZombieHandToy from "assets/animations/sfts_zombie_hand_toy.png";
 import buildingsSmoke from "assets/animations/buildings_smoke.png";
 import fxSparkle2 from "assets/animations/fx_sparkle2.png";
 import landLevelsPontoon from "assets/animations/land_levels_pontoon.png";
@@ -511,6 +513,7 @@ import npcsCook from "assets/animations/npcs_cook.png";
 import npcsGoblinChefDoing from "assets/animations/npcs_goblin_chef_doing.png";
 import npcsGoblinChef from "assets/animations/npcs_goblin_chef.png";
 import npcsGoblinSnorkling from "assets/animations/npcs_goblin_snorkling.png";
+import npcsGoblinSwimming from "assets/animations/npcs_goblin_swimming.png";
 import npcsNevilleDoing from "assets/animations/npcs_neville_doing.png";
 import npcsSmoothieMaking from "assets/animations/npcs_smoothie_making.png";
 import npcsSmoothie from "assets/animations/npcs_smoothie.png";
@@ -552,11 +555,23 @@ export type AnimatedArt = {
 export const ANIMATED_ART: Record<string, AnimatedArt> = Object.fromEntries([
   [
     sftsFountainGif,
-    { sheet: sftsFountain, frameWidth: 26, frameHeight: 29, frames: 6, fps: 3 },
+    {
+      sheet: sftsFountain,
+      frameWidth: 26,
+      frameHeight: 29,
+      frames: 6,
+      fps: 2.5,
+    },
   ],
   [
     sftsBeaverGif,
-    { sheet: sftsBeaver, frameWidth: 15, frameHeight: 16, frames: 9, fps: 14 },
+    {
+      sheet: sftsBeaver,
+      frameWidth: 15,
+      frameHeight: 16,
+      frames: 9,
+      fps: 14.286,
+    },
   ],
   [
     sftsApprenticeBeaverGif,
@@ -565,7 +580,7 @@ export const ANIMATED_ART: Record<string, AnimatedArt> = Object.fromEntries([
       frameWidth: 15,
       frameHeight: 16,
       frames: 9,
-      fps: 14,
+      fps: 14.286,
     },
   ],
   [
@@ -575,12 +590,18 @@ export const ANIMATED_ART: Record<string, AnimatedArt> = Object.fromEntries([
       frameWidth: 15,
       frameHeight: 19,
       frames: 9,
-      fps: 14,
+      fps: 14.286,
     },
   ],
   [
     sftsKuebikoGif,
-    { sheet: sftsKuebiko, frameWidth: 30, frameHeight: 30, frames: 17, fps: 3 },
+    {
+      sheet: sftsKuebiko,
+      frameWidth: 30,
+      frameHeight: 30,
+      frames: 17,
+      fps: 2.5,
+    },
   ],
   [
     sftsTunnelMoleGif,
@@ -631,7 +652,7 @@ export const ANIMATED_ART: Record<string, AnimatedArt> = Object.fromEntries([
       frameWidth: 15,
       frameHeight: 24,
       frames: 9,
-      fps: 14,
+      fps: 14.286,
     },
   ],
   [
@@ -641,7 +662,7 @@ export const ANIMATED_ART: Record<string, AnimatedArt> = Object.fromEntries([
       frameWidth: 16,
       frameHeight: 16,
       frames: 9,
-      fps: 14,
+      fps: 14.286,
     },
   ],
   [
@@ -651,7 +672,7 @@ export const ANIMATED_ART: Record<string, AnimatedArt> = Object.fromEntries([
       frameWidth: 16,
       frameHeight: 16,
       frames: 9,
-      fps: 14,
+      fps: 14.286,
     },
   ],
   [
@@ -661,12 +682,18 @@ export const ANIMATED_ART: Record<string, AnimatedArt> = Object.fromEntries([
       frameWidth: 15,
       frameHeight: 15,
       frames: 9,
-      fps: 14,
+      fps: 14.286,
     },
   ],
   [
     sftsLadybugGif,
-    { sheet: sftsLadybug, frameWidth: 16, frameHeight: 15, frames: 9, fps: 14 },
+    {
+      sheet: sftsLadybug,
+      frameWidth: 16,
+      frameHeight: 15,
+      frames: 9,
+      fps: 14.286,
+    },
   ],
   [
     sftsBlackBearGif,
@@ -675,16 +702,28 @@ export const ANIMATED_ART: Record<string, AnimatedArt> = Object.fromEntries([
       frameWidth: 16,
       frameHeight: 18,
       frames: 4,
-      fps: 8,
+      fps: 8.333,
     },
   ],
   [
     sftsObieGif,
-    { sheet: sftsObie, frameWidth: 15, frameHeight: 19, frames: 9, fps: 14 },
+    {
+      sheet: sftsObie,
+      frameWidth: 15,
+      frameHeight: 19,
+      frames: 9,
+      fps: 14.286,
+    },
   ],
   [
     sftsMaximusGif,
-    { sheet: sftsMaximus, frameWidth: 23, frameHeight: 26, frames: 9, fps: 14 },
+    {
+      sheet: sftsMaximus,
+      frameWidth: 23,
+      frameHeight: 26,
+      frames: 9,
+      fps: 14.286,
+    },
   ],
   [
     sftsTomatoClownGif,
@@ -703,7 +742,7 @@ export const ANIMATED_ART: Record<string, AnimatedArt> = Object.fromEntries([
       frameWidth: 12,
       frameHeight: 22,
       frames: 9,
-      fps: 7,
+      fps: 6.667,
     },
   ],
   [
@@ -713,7 +752,7 @@ export const ANIMATED_ART: Record<string, AnimatedArt> = Object.fromEntries([
       frameWidth: 12,
       frameHeight: 20,
       frames: 9,
-      fps: 7,
+      fps: 6.667,
     },
   ],
   [
@@ -723,7 +762,7 @@ export const ANIMATED_ART: Record<string, AnimatedArt> = Object.fromEntries([
       frameWidth: 14,
       frameHeight: 21,
       frames: 9,
-      fps: 7,
+      fps: 6.667,
     },
   ],
   [
@@ -743,7 +782,7 @@ export const ANIMATED_ART: Record<string, AnimatedArt> = Object.fromEntries([
       frameWidth: 16,
       frameHeight: 16,
       frames: 20,
-      fps: 7,
+      fps: 7.143,
     },
   ],
   [
@@ -753,7 +792,7 @@ export const ANIMATED_ART: Record<string, AnimatedArt> = Object.fromEntries([
       frameWidth: 23,
       frameHeight: 22,
       frames: 9,
-      fps: 3,
+      fps: 2.857,
     },
   ],
   [
@@ -763,7 +802,7 @@ export const ANIMATED_ART: Record<string, AnimatedArt> = Object.fromEntries([
       frameWidth: 14,
       frameHeight: 20,
       frames: 9,
-      fps: 14,
+      fps: 14.286,
     },
   ],
   [
@@ -773,7 +812,7 @@ export const ANIMATED_ART: Record<string, AnimatedArt> = Object.fromEntries([
       frameWidth: 20,
       frameHeight: 24,
       frames: 41,
-      fps: 13,
+      fps: 12.5,
       delays: [
         220, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 220, 80, 80,
         80, 80, 80, 80, 80, 80, 220, 80, 80, 80, 80, 80, 80, 80, 80, 220, 80,
@@ -788,7 +827,7 @@ export const ANIMATED_ART: Record<string, AnimatedArt> = Object.fromEntries([
       frameWidth: 20,
       frameHeight: 24,
       frames: 41,
-      fps: 13,
+      fps: 12.5,
       delays: [
         220, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 220, 80, 80,
         80, 80, 80, 80, 80, 80, 220, 80, 80, 80, 80, 80, 80, 80, 80, 220, 80,
@@ -818,7 +857,7 @@ export const ANIMATED_ART: Record<string, AnimatedArt> = Object.fromEntries([
       frameWidth: 14,
       frameHeight: 20,
       frames: 9,
-      fps: 14,
+      fps: 14.286,
     },
   ],
   [
@@ -828,7 +867,7 @@ export const ANIMATED_ART: Record<string, AnimatedArt> = Object.fromEntries([
       frameWidth: 20,
       frameHeight: 24,
       frames: 6,
-      fps: 7,
+      fps: 6.667,
     },
   ],
   [
@@ -838,7 +877,7 @@ export const ANIMATED_ART: Record<string, AnimatedArt> = Object.fromEntries([
       frameWidth: 22,
       frameHeight: 36,
       frames: 2,
-      fps: 7,
+      fps: 6.667,
     },
   ],
   [
@@ -879,7 +918,7 @@ export const ANIMATED_ART: Record<string, AnimatedArt> = Object.fromEntries([
       frameWidth: 15,
       frameHeight: 20,
       frames: 8,
-      fps: 14,
+      fps: 14.286,
       delays: [70, 70, 70, 70, 70, 70, 140, 70],
     },
   ],
@@ -890,7 +929,7 @@ export const ANIMATED_ART: Record<string, AnimatedArt> = Object.fromEntries([
       frameWidth: 15,
       frameHeight: 26,
       frames: 7,
-      fps: 14,
+      fps: 14.286,
       delays: [70, 140, 70, 70, 70, 140, 70],
     },
   ],
@@ -901,7 +940,7 @@ export const ANIMATED_ART: Record<string, AnimatedArt> = Object.fromEntries([
       frameWidth: 16,
       frameHeight: 19,
       frames: 6,
-      fps: 7,
+      fps: 7.143,
       delays: [70, 140, 140, 140, 70, 70],
     },
   ],
@@ -912,7 +951,7 @@ export const ANIMATED_ART: Record<string, AnimatedArt> = Object.fromEntries([
       frameWidth: 17,
       frameHeight: 21,
       frames: 5,
-      fps: 14,
+      fps: 14.286,
       delays: [70, 70, 140, 280, 70],
     },
   ],
@@ -923,7 +962,7 @@ export const ANIMATED_ART: Record<string, AnimatedArt> = Object.fromEntries([
       frameWidth: 24,
       frameHeight: 24,
       frames: 16,
-      fps: 14,
+      fps: 14.286,
       delays: [
         5000, 70, 70, 70, 70, 70, 70, 70, 5000, 70, 70, 70, 70, 70, 70, 70,
       ],
@@ -946,7 +985,7 @@ export const ANIMATED_ART: Record<string, AnimatedArt> = Object.fromEntries([
       frameWidth: 21,
       frameHeight: 23,
       frames: 8,
-      fps: 14,
+      fps: 14.286,
       delays: [70, 70, 70, 70, 70, 140, 70, 70],
     },
   ],
@@ -957,7 +996,7 @@ export const ANIMATED_ART: Record<string, AnimatedArt> = Object.fromEntries([
       frameWidth: 15,
       frameHeight: 20,
       frames: 9,
-      fps: 11,
+      fps: 11.111,
     },
   ],
   [
@@ -967,7 +1006,7 @@ export const ANIMATED_ART: Record<string, AnimatedArt> = Object.fromEntries([
       frameWidth: 15,
       frameHeight: 20,
       frames: 8,
-      fps: 14,
+      fps: 14.286,
       delays: [140, 70, 70, 70, 70, 70, 140, 70],
     },
   ],
@@ -978,7 +1017,7 @@ export const ANIMATED_ART: Record<string, AnimatedArt> = Object.fromEntries([
       frameWidth: 15,
       frameHeight: 20,
       frames: 8,
-      fps: 11,
+      fps: 11.111,
       delays: [90, 90, 90, 90, 90, 90, 180, 90],
     },
   ],
@@ -993,43 +1032,13 @@ export const ANIMATED_ART: Record<string, AnimatedArt> = Object.fromEntries([
     },
   ],
   [
-    buildingsLevelOne2Gif,
-    {
-      sheet: buildingsLevelOne2,
-      frameWidth: 384,
-      frameHeight: 320,
-      frames: 1,
-      fps: 10,
-    },
-  ],
-  [
-    buildingsLevelOneStartGif,
-    {
-      sheet: buildingsLevelOneStart,
-      frameWidth: 384,
-      frameHeight: 320,
-      frames: 1,
-      fps: 10,
-    },
-  ],
-  [
-    buildingsTentGif,
-    {
-      sheet: buildingsTent,
-      frameWidth: 380,
-      frameHeight: 320,
-      frames: 1,
-      fps: 1000,
-    },
-  ],
-  [
     decorationsBannersBullRunBannerGif,
     {
       sheet: decorationsBannersBullRunBanner,
       frameWidth: 20,
       frameHeight: 35,
       frames: 6,
-      fps: 7,
+      fps: 6.667,
     },
   ],
   [
@@ -1073,7 +1082,7 @@ export const ANIMATED_ART: Record<string, AnimatedArt> = Object.fromEntries([
       frameWidth: 36,
       frameHeight: 35,
       frames: 20,
-      fps: 7,
+      fps: 6.667,
       delays: [
         150, 200, 200, 150, 200, 50, 150, 150, 150, 150, 70, 70, 150, 150, 150,
         150, 150, 150, 150, 150,
@@ -1087,7 +1096,7 @@ export const ANIMATED_ART: Record<string, AnimatedArt> = Object.fromEntries([
       frameWidth: 29,
       frameHeight: 38,
       frames: 9,
-      fps: 14,
+      fps: 14.286,
     },
   ],
   [
@@ -1147,7 +1156,13 @@ export const ANIMATED_ART: Record<string, AnimatedArt> = Object.fromEntries([
   ],
   [
     sftsCetusGif,
-    { sheet: sftsCetus, frameWidth: 50, frameHeight: 45, frames: 12, fps: 7 },
+    {
+      sheet: sftsCetus,
+      frameWidth: 50,
+      frameHeight: 45,
+      frames: 12,
+      fps: 6.667,
+    },
   ],
   [
     sftsCluckulatorGif,
@@ -1186,7 +1201,7 @@ export const ANIMATED_ART: Record<string, AnimatedArt> = Object.fromEntries([
       frameWidth: 32,
       frameHeight: 21,
       frames: 6,
-      fps: 7,
+      fps: 7.143,
       delays: [70, 140, 140, 70, 70, 140],
     },
   ],
@@ -1197,7 +1212,7 @@ export const ANIMATED_ART: Record<string, AnimatedArt> = Object.fromEntries([
       frameWidth: 16,
       frameHeight: 19,
       frames: 6,
-      fps: 8,
+      fps: 7.692,
       delays: [130, 100, 100, 100, 130, 260],
     },
   ],
@@ -1208,7 +1223,7 @@ export const ANIMATED_ART: Record<string, AnimatedArt> = Object.fromEntries([
       frameWidth: 20,
       frameHeight: 20,
       frames: 26,
-      fps: 6,
+      fps: 6.25,
       delays: [
         1660, 160, 160, 160, 160, 100, 100, 160, 160, 160, 160, 160, 480, 960,
         480, 160, 160, 160, 160, 160, 160, 160, 160, 160, 160, 3000,
@@ -1222,7 +1237,7 @@ export const ANIMATED_ART: Record<string, AnimatedArt> = Object.fromEntries([
       frameWidth: 17,
       frameHeight: 24,
       frames: 11,
-      fps: 7,
+      fps: 7.143,
       delays: [140, 140, 1500, 140, 140, 140, 140, 140, 140, 140, 140],
     },
   ],
@@ -1663,7 +1678,7 @@ export const ANIMATED_ART: Record<string, AnimatedArt> = Object.fromEntries([
       frameWidth: 16,
       frameHeight: 24,
       frames: 8,
-      fps: 14,
+      fps: 14.286,
       delays: [70, 70, 70, 140, 70, 70, 70, 70],
     },
   ],
@@ -1674,7 +1689,7 @@ export const ANIMATED_ART: Record<string, AnimatedArt> = Object.fromEntries([
       frameWidth: 34,
       frameHeight: 31,
       frames: 8,
-      fps: 8,
+      fps: 8.333,
     },
   ],
   [
@@ -1705,8 +1720,7 @@ export const ANIMATED_ART: Record<string, AnimatedArt> = Object.fromEntries([
       frameWidth: 22,
       frameHeight: 28,
       frames: 5,
-      fps: 1000,
-      delays: [3, 1, 1, 1, 3],
+      fps: 10,
     },
   ],
   [
@@ -1785,6 +1799,16 @@ export const ANIMATED_ART: Record<string, AnimatedArt> = Object.fromEntries([
     },
   ],
   [
+    sftsJesterInABoxGif,
+    {
+      sheet: sftsJesterInABox,
+      frameWidth: 32,
+      frameHeight: 32,
+      frames: 12,
+      fps: 12.5,
+    },
+  ],
+  [
     sftsKiteGif,
     { sheet: sftsKite, frameWidth: 24, frameHeight: 40, frames: 6, fps: 10 },
   ],
@@ -1825,7 +1849,7 @@ export const ANIMATED_ART: Record<string, AnimatedArt> = Object.fromEntries([
       frameWidth: 20,
       frameHeight: 16,
       frames: 7,
-      fps: 14,
+      fps: 14.286,
     },
   ],
   [
@@ -1867,7 +1891,7 @@ export const ANIMATED_ART: Record<string, AnimatedArt> = Object.fromEntries([
       frameWidth: 32,
       frameHeight: 38,
       frames: 9,
-      fps: 11,
+      fps: 11.111,
     },
   ],
   [
@@ -1877,7 +1901,7 @@ export const ANIMATED_ART: Record<string, AnimatedArt> = Object.fromEntries([
       frameWidth: 51,
       frameHeight: 32,
       frames: 13,
-      fps: 7,
+      fps: 6.667,
       delays: [150, 150, 150, 150, 150, 150, 150, 150, 150, 150, 150, 150, 300],
     },
   ],
@@ -2312,7 +2336,7 @@ export const ANIMATED_ART: Record<string, AnimatedArt> = Object.fromEntries([
       frameWidth: 32,
       frameHeight: 36,
       frames: 17,
-      fps: 14,
+      fps: 14.286,
       delays: [
         70, 70, 70, 140, 140, 70, 70, 500, 500, 70, 70, 70, 70, 70, 70, 70, 70,
       ],
@@ -2325,7 +2349,7 @@ export const ANIMATED_ART: Record<string, AnimatedArt> = Object.fromEntries([
       frameWidth: 20,
       frameHeight: 20,
       frames: 6,
-      fps: 6,
+      fps: 6.25,
       delays: [80, 160, 160, 80, 160, 80],
     },
   ],
@@ -2336,7 +2360,7 @@ export const ANIMATED_ART: Record<string, AnimatedArt> = Object.fromEntries([
       frameWidth: 16,
       frameHeight: 16,
       frames: 8,
-      fps: 14,
+      fps: 14.286,
       delays: [70, 140, 70, 70, 70, 70, 70, 70],
     },
   ],
@@ -2347,7 +2371,7 @@ export const ANIMATED_ART: Record<string, AnimatedArt> = Object.fromEntries([
       frameWidth: 22,
       frameHeight: 22,
       frames: 2,
-      fps: 3,
+      fps: 2.857,
     },
   ],
   [
@@ -2367,7 +2391,7 @@ export const ANIMATED_ART: Record<string, AnimatedArt> = Object.fromEntries([
       frameWidth: 15,
       frameHeight: 19,
       frames: 8,
-      fps: 13,
+      fps: 13.333,
     },
   ],
   [
@@ -2377,7 +2401,7 @@ export const ANIMATED_ART: Record<string, AnimatedArt> = Object.fromEntries([
       frameWidth: 22,
       frameHeight: 22,
       frames: 2,
-      fps: 3,
+      fps: 2.857,
     },
   ],
   [
@@ -2397,7 +2421,7 @@ export const ANIMATED_ART: Record<string, AnimatedArt> = Object.fromEntries([
       frameWidth: 16,
       frameHeight: 16,
       frames: 9,
-      fps: 14,
+      fps: 14.286,
     },
   ],
   [
@@ -2857,7 +2881,7 @@ export const ANIMATED_ART: Record<string, AnimatedArt> = Object.fromEntries([
       frameWidth: 22,
       frameHeight: 29,
       frames: 9,
-      fps: 7,
+      fps: 6.667,
     },
   ],
   [
@@ -2892,7 +2916,7 @@ export const ANIMATED_ART: Record<string, AnimatedArt> = Object.fromEntries([
       frameWidth: 18,
       frameHeight: 16,
       frames: 6,
-      fps: 6,
+      fps: 5.556,
       delays: [90, 180, 180, 90, 180, 90],
     },
   ],
@@ -2903,7 +2927,7 @@ export const ANIMATED_ART: Record<string, AnimatedArt> = Object.fromEntries([
       frameWidth: 14,
       frameHeight: 16,
       frames: 4,
-      fps: 5,
+      fps: 4.762,
       delays: [70, 140, 210, 210],
     },
   ],
@@ -2924,7 +2948,7 @@ export const ANIMATED_ART: Record<string, AnimatedArt> = Object.fromEntries([
       frameWidth: 21,
       frameHeight: 25,
       frames: 8,
-      fps: 14,
+      fps: 14.286,
       delays: [140, 70, 70, 70, 70, 70, 140, 70],
     },
   ],
@@ -2935,7 +2959,17 @@ export const ANIMATED_ART: Record<string, AnimatedArt> = Object.fromEntries([
       frameWidth: 22,
       frameHeight: 22,
       frames: 2,
-      fps: 3,
+      fps: 2.857,
+    },
+  ],
+  [
+    sftsTeethToyGif,
+    {
+      sheet: sftsTeethToy,
+      frameWidth: 32,
+      frameHeight: 20,
+      frames: 13,
+      fps: 10,
     },
   ],
   [
@@ -2945,7 +2979,7 @@ export const ANIMATED_ART: Record<string, AnimatedArt> = Object.fromEntries([
       frameWidth: 18,
       frameHeight: 22,
       frames: 5,
-      fps: 11,
+      fps: 11.111,
     },
   ],
   [
@@ -2955,7 +2989,7 @@ export const ANIMATED_ART: Record<string, AnimatedArt> = Object.fromEntries([
       frameWidth: 17,
       frameHeight: 33,
       frames: 16,
-      fps: 13,
+      fps: 12.5,
     },
   ],
   [
@@ -2965,7 +2999,7 @@ export const ANIMATED_ART: Record<string, AnimatedArt> = Object.fromEntries([
       frameWidth: 35,
       frameHeight: 46,
       frames: 8,
-      fps: 7,
+      fps: 6.667,
       delays: [150, 150, 150, 150, 150, 150, 300, 150],
     },
   ],
@@ -2990,7 +3024,7 @@ export const ANIMATED_ART: Record<string, AnimatedArt> = Object.fromEntries([
       frameWidth: 25,
       frameHeight: 26,
       frames: 5,
-      fps: 14,
+      fps: 14.286,
       delays: [70, 140, 280, 70, 70],
     },
   ],
@@ -3009,13 +3043,23 @@ export const ANIMATED_ART: Record<string, AnimatedArt> = Object.fromEntries([
     },
   ],
   [
+    sftsWildflowerLureGif,
+    {
+      sheet: sftsWildflowerLure,
+      frameWidth: 20,
+      frameHeight: 29,
+      frames: 8,
+      fps: 10,
+    },
+  ],
+  [
     sftsWinterAlpacaGif,
     {
       sheet: sftsWinterAlpaca,
       frameWidth: 32,
       frameHeight: 39,
       frames: 9,
-      fps: 7,
+      fps: 6.667,
     },
   ],
   [
@@ -3040,6 +3084,16 @@ export const ANIMATED_ART: Record<string, AnimatedArt> = Object.fromEntries([
     },
   ],
   [
+    sftsZombieHandToyGif,
+    {
+      sheet: sftsZombieHandToy,
+      frameWidth: 18,
+      frameHeight: 20,
+      frames: 8,
+      fps: 10,
+    },
+  ],
+  [
     `${CONFIG.PROTECTED_IMAGE_URL}/buildings/smoke.gif`,
     {
       sheet: buildingsSmoke,
@@ -3051,7 +3105,13 @@ export const ANIMATED_ART: Record<string, AnimatedArt> = Object.fromEntries([
   ],
   [
     `${CONFIG.PROTECTED_IMAGE_URL}/fx/sparkle2.gif`,
-    { sheet: fxSparkle2, frameWidth: 7, frameHeight: 7, frames: 16, fps: 8 },
+    {
+      sheet: fxSparkle2,
+      frameWidth: 7,
+      frameHeight: 7,
+      frames: 16,
+      fps: 8.333,
+    },
   ],
   [
     `${CONFIG.PROTECTED_IMAGE_URL}/land/levels/pontoon.gif`,
@@ -3060,7 +3120,7 @@ export const ANIMATED_ART: Record<string, AnimatedArt> = Object.fromEntries([
       frameWidth: 129,
       frameHeight: 57,
       frames: 23,
-      fps: 14,
+      fps: 14.286,
     },
   ],
   [
@@ -3080,7 +3140,7 @@ export const ANIMATED_ART: Record<string, AnimatedArt> = Object.fromEntries([
       frameWidth: 15,
       frameHeight: 17,
       frames: 9,
-      fps: 11,
+      fps: 11.111,
       delays: [90, 90, 70, 90, 90, 90, 90, 90, 90],
     },
   ],
@@ -3096,7 +3156,13 @@ export const ANIMATED_ART: Record<string, AnimatedArt> = Object.fromEntries([
   ],
   [
     `${CONFIG.PROTECTED_IMAGE_URL}/npcs/chef.gif`,
-    { sheet: npcsChef, frameWidth: 15, frameHeight: 18, frames: 9, fps: 14 },
+    {
+      sheet: npcsChef,
+      frameWidth: 15,
+      frameHeight: 18,
+      frames: 9,
+      fps: 14.286,
+    },
   ],
   [
     `${CONFIG.PROTECTED_IMAGE_URL}/npcs/cook_doing.gif`,
@@ -3110,7 +3176,13 @@ export const ANIMATED_ART: Record<string, AnimatedArt> = Object.fromEntries([
   ],
   [
     `${CONFIG.PROTECTED_IMAGE_URL}/npcs/cook.gif`,
-    { sheet: npcsCook, frameWidth: 14, frameHeight: 16, frames: 8, fps: 14 },
+    {
+      sheet: npcsCook,
+      frameWidth: 14,
+      frameHeight: 16,
+      frames: 8,
+      fps: 14.286,
+    },
   ],
   [
     `${CONFIG.PROTECTED_IMAGE_URL}/npcs/goblin_chef_doing.gif`,
@@ -3129,7 +3201,7 @@ export const ANIMATED_ART: Record<string, AnimatedArt> = Object.fromEntries([
       frameWidth: 22,
       frameHeight: 25,
       frames: 9,
-      fps: 14,
+      fps: 14.286,
     },
   ],
   [
@@ -3148,13 +3220,23 @@ export const ANIMATED_ART: Record<string, AnimatedArt> = Object.fromEntries([
     },
   ],
   [
+    `${CONFIG.PROTECTED_IMAGE_URL}/npcs/goblin_swimming.gif`,
+    {
+      sheet: npcsGoblinSwimming,
+      frameWidth: 96,
+      frameHeight: 64,
+      frames: 63,
+      fps: 12.5,
+    },
+  ],
+  [
     `${CONFIG.PROTECTED_IMAGE_URL}/npcs/neville_doing.gif`,
     {
       sheet: npcsNevilleDoing,
       frameWidth: 20,
       frameHeight: 19,
       frames: 8,
-      fps: 14,
+      fps: 14.286,
     },
   ],
   [
@@ -3164,7 +3246,7 @@ export const ANIMATED_ART: Record<string, AnimatedArt> = Object.fromEntries([
       frameWidth: 15,
       frameHeight: 18,
       frames: 9,
-      fps: 11,
+      fps: 11.111,
     },
   ],
   [
@@ -3174,7 +3256,7 @@ export const ANIMATED_ART: Record<string, AnimatedArt> = Object.fromEntries([
       frameWidth: 14,
       frameHeight: 17,
       frames: 9,
-      fps: 14,
+      fps: 14.286,
     },
   ],
   [
@@ -3245,7 +3327,7 @@ export const ANIMATED_ART: Record<string, AnimatedArt> = Object.fromEntries([
       frameWidth: 28,
       frameHeight: 28,
       frames: 23,
-      fps: 14,
+      fps: 14.286,
       delays: [
         630, 70, 70, 70, 70, 140, 70, 70, 70, 70, 70, 70, 70, 70, 70, 140, 70,
         70, 560, 70, 70, 70, 3360,
@@ -3254,7 +3336,13 @@ export const ANIMATED_ART: Record<string, AnimatedArt> = Object.fromEntries([
   ],
   [
     `${CONFIG.PROTECTED_IMAGE_URL}/npcs/betty.gif`,
-    { sheet: npcsBetty, frameWidth: 16, frameHeight: 19, frames: 9, fps: 14 },
+    {
+      sheet: npcsBetty,
+      frameWidth: 16,
+      frameHeight: 19,
+      frames: 9,
+      fps: 14.286,
+    },
   ],
   [
     `${CONFIG.PROTECTED_IMAGE_URL}/npcs/blacksmith.gif`,
@@ -3263,7 +3351,7 @@ export const ANIMATED_ART: Record<string, AnimatedArt> = Object.fromEntries([
       frameWidth: 14,
       frameHeight: 16,
       frames: 9,
-      fps: 14,
+      fps: 14.286,
     },
   ],
   [
@@ -3283,7 +3371,7 @@ export const ANIMATED_ART: Record<string, AnimatedArt> = Object.fromEntries([
       frameWidth: 13,
       frameHeight: 11,
       frames: 2,
-      fps: 1,
+      fps: 1.25,
     },
   ],
   [
@@ -3299,11 +3387,11 @@ export const ANIMATED_ART: Record<string, AnimatedArt> = Object.fromEntries([
   ],
   [
     "https://buds.sunflower-land.com/images/933.webp",
-    { sheet: buds933, frameWidth: 32, frameHeight: 32, frames: 9, fps: 14 },
+    { sheet: buds933, frameWidth: 32, frameHeight: 32, frames: 9, fps: 14.286 },
   ],
   [
     "https://testnet-buds.sunflower-land.com/images/933.webp",
-    { sheet: buds933, frameWidth: 32, frameHeight: 32, frames: 9, fps: 14 },
+    { sheet: buds933, frameWidth: 32, frameHeight: 32, frames: 9, fps: 14.286 },
   ],
   [
     "https://pets.sunflower-land.com/sleepings/20_animated.webp",
@@ -3312,7 +3400,7 @@ export const ANIMATED_ART: Record<string, AnimatedArt> = Object.fromEntries([
       frameWidth: 44,
       frameHeight: 44,
       frames: 2,
-      fps: 1,
+      fps: 1.429,
       delays: [700, 560],
     },
   ],
@@ -3323,7 +3411,7 @@ export const ANIMATED_ART: Record<string, AnimatedArt> = Object.fromEntries([
       frameWidth: 44,
       frameHeight: 44,
       frames: 2,
-      fps: 1,
+      fps: 1.429,
       delays: [700, 560],
     },
   ],
@@ -3334,7 +3422,7 @@ export const ANIMATED_ART: Record<string, AnimatedArt> = Object.fromEntries([
       frameWidth: 44,
       frameHeight: 44,
       frames: 2,
-      fps: 1,
+      fps: 1.429,
       delays: [700, 560],
     },
   ],
@@ -3345,7 +3433,7 @@ export const ANIMATED_ART: Record<string, AnimatedArt> = Object.fromEntries([
       frameWidth: 44,
       frameHeight: 44,
       frames: 2,
-      fps: 1,
+      fps: 1.429,
       delays: [700, 560],
     },
   ],
@@ -3356,7 +3444,7 @@ export const ANIMATED_ART: Record<string, AnimatedArt> = Object.fromEntries([
       frameWidth: 44,
       frameHeight: 44,
       frames: 9,
-      fps: 7,
+      fps: 7.143,
     },
   ],
   [
@@ -3366,7 +3454,7 @@ export const ANIMATED_ART: Record<string, AnimatedArt> = Object.fromEntries([
       frameWidth: 44,
       frameHeight: 44,
       frames: 9,
-      fps: 7,
+      fps: 7.143,
     },
   ],
 ]);
