@@ -177,12 +177,17 @@ export class FarmCameraController {
 
     const onPointerDown = (pointer: Phaser.Input.Pointer) => {
       this.panArmed = false;
-      // A finger landing catches a glide, exactly like native scrolling.
+      // A finger landing catches a glide, exactly like native scrolling, and
+      // like native momentum the press that stops it is not a tap.
+      this.pressCaughtGlide = this.glideVx !== 0 || this.glideVy !== 0;
       this.stopGlide();
       this.panSamples = [
         { time: performance.now(), x: pointer.x, y: pointer.y },
       ];
       const [first, second] = this.activePointers();
+      // A second finger makes this a pinch: neither finger's release is a
+      // tap [a pinch never fires a DOM click]. The next lone press resets it.
+      this.pressMultiTouch = !!(first && second);
       if (first && second) {
         this.pinchStartDistance = Phaser.Math.Distance.Between(
           first.x,
@@ -222,6 +227,9 @@ export class FarmCameraController {
       }
 
       if (!pointer.isDown || this.panSuspended) return;
+      // [react-indiana-drag-scroll buttons={[0]}] only the primary button
+      // (and touch) drags the farm.
+      if (pointer.button !== 0) return;
 
       // Tap dead zone: don't start panning until the pointer has clearly
       // moved from where it went down — fast taps jitter a few px and were
@@ -485,6 +493,21 @@ export class FarmCameraController {
     this.glideVy = 0;
     this.panTween = undefined;
   }
+
+  /**
+   * True while the press in progress has turned into a pan. Entity clicks
+   * read it on release: a drag that wanders back near where it started is
+   * still a pan, not a tap [drag-scroll suppresses the click once moved].
+   */
+  get isPanning() {
+    return this.panArmed || this.pressCaughtGlide || this.pressMultiTouch;
+  }
+
+  /** A second pointer joined the press in progress (pinch / two-finger). */
+  private pressMultiTouch = false;
+
+  /** The press in progress landed on a moving glide and stopped it. */
+  private pressCaughtGlide = false;
 
   /**
    * Smoothly centre the camera on a world rect (a clicked SFT, so its
