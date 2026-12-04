@@ -45,6 +45,7 @@ import {
   resolveArtObject,
   type ArtObject,
 } from "../../core/animated";
+import { pulsate, type Pulse } from "../../core/juice";
 import { makeClickable } from "../../core/clickable";
 import { isSoundPlaying, playSound } from "../../core/sounds";
 import type { SftPopoverRequest } from "../../bridge/GameBridge";
@@ -211,6 +212,8 @@ type NodeObjects = {
   sheet?: Phaser.GameObjects.Sprite;
   shadow?: Phaser.GameObjects.Image;
   bar?: ProgressBarSprite;
+  /** [Monument.tsx:243-257] the cheer bar, its own object beside `bar`. */
+  cheerBar?: ProgressBarSprite;
   /** Expiring boosts: status icon + its tween, and the grayscale flag. */
   expiryIcon?: Phaser.GameObjects.Image;
   expiryIconTween?: Phaser.Tweens.Tween;
@@ -963,24 +966,26 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
       objects.expiryIcon
         ?.setPosition(box.x + (isTwoWide ? 16 : 8), box.y + box.height - 14)
         .setDepth(depth + 2);
+      (objects.expiryIconTween as Pulse | undefined)?.reapply?.();
       if (wanted && !objects.expiryIcon && this.scene.textures.exists(wanted)) {
         const icon = this.scene.add
           .image(box.x + (isTwoWide ? 16 : 8), box.y + box.height - 14, wanted)
           .setOrigin(0, 0)
           .setDepth(depth + 2);
         nativeScale(icon, 14);
-        makeClickable(this.scene, icon, () =>
-          this.bridge.farmModal.open("bedFarmhand", { name }),
-        );
-        if (this.bridge.ui.get().showAnimations) {
-          objects.expiryIconTween = this.scene.tweens.add({
-            targets: icon,
-            scale: icon.scale * 1.15,
-            duration: 500,
-            yoyo: true,
-            repeat: -1,
-          });
-        }
+        // [Collectible.tsx InProgressCollectible] the bed sits in a
+        // pointer-events-none wrapper while constructing: its click opens
+        // the constructing panel instead.
+        makeClickable(this.scene, icon, () => {
+          const current = this.placementIndex.get(`${name}#${item.id}`);
+          if ((current?.item.readyAt ?? 0) > Date.now()) {
+            this.onCollectibleClick(name, item.id);
+            return;
+          }
+          this.bridge.farmModal.open("bedFarmhand", { name });
+        });
+        // [Bed.tsx:187] animate-pulsate, ungated.
+        objects.expiryIconTween = pulsate(this.scene, icon);
         objects.expiryIcon = icon;
       }
     }
@@ -1052,18 +1057,18 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
         const marginLeft = 4 / PIXEL_SCALE;
         const barX = box.x + box.width / 2 + marginLeft - (20 - marginLeft) / 2;
         const barY = box.y + box.height - 8 / PIXEL_SCALE;
-        objects.bar ??= new ProgressBarSprite(this.scene, {
+        objects.cheerBar ??= new ProgressBarSprite(this.scene, {
           x: barX,
           y: barY,
           formatLength: "full",
           type: "quantity",
           depth: depth + 2,
         });
-        objects.bar.setPosition(barX, barY);
-        objects.bar.set(Math.round((cheers / required) * 100), 0);
-      } else if (objects.bar) {
-        objects.bar.destroy();
-        objects.bar = undefined;
+        objects.cheerBar.setPosition(barX, barY);
+        objects.cheerBar.set(Math.round((cheers / required) * 100), 0);
+      } else if (objects.cheerBar) {
+        objects.cheerBar.destroy();
+        objects.cheerBar = undefined;
       }
     }
 
@@ -1083,10 +1088,7 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
       });
       objects.bar.setPosition(barX, barY);
       objects.bar.set(total > 0 ? (1 - left / total) * 100 : 0, 0);
-    } else if (objects.bar && !(name in REQUIRED_CHEERS)) {
-      // objects.bar is shared with the monument cheer bar above — an
-      // incomplete monument is never "constructing", so destroying here was
-      // killing its bar on the very same render pass that created it.
+    } else if (objects.bar) {
       objects.bar.destroy();
       objects.bar = undefined;
     }
@@ -1196,29 +1198,22 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
           box.x + cfg.activeIcon.left,
           box.y + cfg.activeIcon.top,
         );
-        // animate-pulse
-        if (this.bridge.ui.get().showAnimations) {
-          objects.expiryIconTween = this.scene.tweens.add({
-            targets: icon,
-            alpha: 0.4,
-            duration: 1000,
-            yoyo: true,
-            repeat: -1,
-          });
-        }
+        // [TimeWarpTotem.tsx:173] animate-pulse, ungated: opacity
+        // 1 -> 0.5 -> 1 over 2s.
+        objects.expiryIconTween = this.scene.tweens.add({
+          targets: icon,
+          alpha: 0.5,
+          duration: 1000,
+          yoyo: true,
+          repeat: -1,
+          ease: "Sine.easeInOut",
+        });
       } else if (wanted === SUNNYSIDE.icons.dig_icon) {
         // dig icon: 18px, right -8, top -8 of the box
         nativeScale(icon, 18);
         icon.setPosition(box.x + box.width + 8 - 18, box.y - 8);
-        if (this.bridge.ui.get().showAnimations) {
-          objects.expiryIconTween = this.scene.tweens.add({
-            targets: icon,
-            scale: icon.scale * 1.2,
-            duration: 500,
-            yoyo: true,
-            repeat: -1,
-          });
-        }
+        // [TimeWarpTotem.tsx:91] animate-pulsate, ungated.
+        objects.expiryIconTween = pulsate(this.scene, icon);
       } else {
         // "!" centred above; shrines sit it at top -20 [PetShrine.tsx]
         // (static — animated alerts read as jitter at this scale)
@@ -1954,6 +1949,7 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
     objects.sheet?.destroy();
     objects.shadow?.destroy();
     objects.bar?.destroy();
+    objects.cheerBar?.destroy();
   }
 
   /**
@@ -1971,6 +1967,7 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
       objects.sheet?.setVisible(!hidden);
       objects.shadow?.setVisible(!hidden);
       objects.bar?.setVisible(!hidden);
+      objects.cheerBar?.setVisible(!hidden);
       objects.expiryIcon?.setVisible(!hidden);
       objects.signText?.setVisible(!hidden);
     }

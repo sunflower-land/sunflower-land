@@ -8,6 +8,9 @@ import type Phaser from "phaser";
  * House rules these follow (see the art notes in ARCHITECTURE.md):
  * - Whole source pixels only. No scale tweens: scaling NEAREST art at our
  *   fractional zoom shimmers, and a scale-up hover was tried and rejected.
+ *   The exception is the DOM's own CSS scale animations (animate-pulsate,
+ *   bulgeRepeat), ported as-is so the canvas farm matches the DOM one, and
+ *   ungated like the CSS.
  * - No soft glows or alpha gradients. Particles are flat 1px squares in
  *   palette colours that vanish, rather than fade.
  * - No camera shake: this is a calm game and players act in long bursts.
@@ -16,6 +19,97 @@ import type Phaser from "phaser";
  */
 
 type Movable = Phaser.GameObjects.Image | Phaser.GameObjects.Sprite;
+
+export type Pulse = Phaser.Tweens.Tween & {
+  /** Re-apply the current pulse after a renderer reset scale/position. */
+  reapply(): void;
+};
+
+/**
+ * CSS transforms scale about the element's centre. Returns a setter that
+ * scales `target` by (kx, ky) of its rest scale with the centre held still,
+ * re-basing whenever a renderer moves the target to a new rest position.
+ */
+function centreScaler(target: Movable) {
+  const baseScaleX = target.scaleX;
+  const baseScaleY = target.scaleY;
+  let baseX = target.x;
+  let baseY = target.y;
+  let placedX = baseX;
+  let placedY = baseY;
+  return (kx: number, ky: number) => {
+    if (!target.active) return;
+    if (target.x !== placedX || target.y !== placedY) {
+      baseX = target.x;
+      baseY = target.y;
+    }
+    placedX =
+      baseX + (0.5 - target.originX) * target.width * baseScaleX * (1 - kx);
+    placedY =
+      baseY + (0.5 - target.originY) * target.height * baseScaleY * (1 - ky);
+    target.setScale(baseScaleX * kx, baseScaleY * ky);
+    target.setPosition(placedX, placedY);
+  };
+}
+
+/**
+ * Runs `frame(value)` from a repeating counter tween, and hands back the
+ * tween with `reapply` for renderers that reset the art every pass.
+ */
+function loopScale(
+  scene: Phaser.Scene,
+  target: Movable,
+  config: { to: number; duration: number; yoyo: boolean; ease: string },
+  scaleAt: (value: number) => [number, number],
+): Pulse {
+  const scale = centreScaler(target);
+  let value = 0;
+  const apply = () => scale(...scaleAt(value));
+  const tween = scene.tweens.addCounter({
+    from: 0,
+    ...config,
+    repeat: -1,
+    onUpdate: (counter) => {
+      value = counter.getValue() ?? 0;
+      apply();
+    },
+  }) as Pulse;
+  tween.reapply = apply;
+  target.once("destroy", () => tween.remove());
+  return tween;
+}
+
+/**
+ * [Tailwind `animate-pulsate`, styles.css pulsate] the DOM's helper-cue
+ * pulse: scale 1 -> 1.1 -> 1 about the art's centre over 1s, ease-in-out,
+ * forever. Like the CSS it runs whatever the "show animations" setting (the
+ * DOM never gates it). Follows the target if a renderer moves it, and stops
+ * when the target is destroyed.
+ */
+export function pulsate(scene: Phaser.Scene, target: Movable): Pulse {
+  return loopScale(
+    scene,
+    target,
+    { to: 1, duration: 500, yoyo: true, ease: "Sine.easeInOut" },
+    (value) => [1 + 0.1 * value, 1 + 0.1 * value],
+  );
+}
+
+/**
+ * [styles.css bulgeRepeat] a squash to scale(1.15, 0.9) and back in the
+ * first 300ms of every 1200ms, about the centre. Ungated, like the CSS.
+ */
+export function bulgeRepeat(scene: Phaser.Scene, target: Movable): Pulse {
+  return loopScale(
+    scene,
+    target,
+    { to: 1200, duration: 1200, yoyo: false, ease: "Linear" },
+    (ms) => {
+      const f = ms < 150 ? ms / 150 : ms < 300 ? (300 - ms) / 150 : 0;
+      return [1 + 0.15 * f, 1 - 0.1 * f];
+    },
+  );
+}
 
 /**
  * [Tailwind `transition-opacity`] the DOM's 150ms opacity ease, for art the

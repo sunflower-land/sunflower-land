@@ -78,7 +78,7 @@ import {
 } from "../../core/animated";
 import { makeClickable } from "../../core/clickable";
 import { nativeScale, outlinedTexture } from "../../core/pixelArt";
-import { fadeOpacity, floatBob } from "../../core/juice";
+import { fadeOpacity, floatBob, pulsate, type Pulse } from "../../core/juice";
 import { gridRectToWorld, type WorldRect } from "../../core/coordinates";
 import { DEPTHS } from "../../core/depths";
 import { playSound } from "../../core/sounds";
@@ -137,7 +137,9 @@ type BuildingObjects = {
   bar?: ProgressBarSprite;
   alertTween?: Phaser.Tweens.Tween;
   /** Pulse on the tutorial click pointer [FirePit.tsx / WorkBench.tsx]. */
-  helperTween?: Phaser.Tweens.Tween;
+  helperTween?: Pulse;
+  /** [PetHouse.tsx] the napping zZ's pulse; stops with its icon. */
+  sleepPulse?: Pulse;
   /** Crop Machine growth-stage loop sheet. */
   stageSheet?: Phaser.GameObjects.Sprite;
   /**
@@ -947,10 +949,8 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
       return null;
     }
 
-    // [PetHouse.tsx] zZ over the house while a pet inside is napping (own
-    // farm only): width 10, top -8, left 1. Static — the DOM's
-    // animate-pulsate is a scale pulse, which the house rules rule out
-    // [core/juice.ts].
+    // [PetHouse.tsx:121-134] zZ over the house while a pet inside is napping
+    // (own farm only): width 10, top -8, left 1, animate-pulsate.
     if (name === "Pet House") {
       const machine = this.bridge.select((state) => state);
       if (
@@ -964,13 +964,16 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
         machine.context.visitorId === undefined &&
         this.hasNappingPetInHouse(machine.context.state, now)
       ) {
-        this.addExtra(objects, "sleeping", SUNNYSIDE.icons.sleeping, {
+        const previous = objects.extras.get("sleeping");
+        const zz = this.addExtra(objects, "sleeping", SUNNYSIDE.icons.sleeping, {
           x: box.x + 1,
           y: box.y - 8,
           width: 10,
           topAnchored: true,
           depth: depth + 2,
         });
+        if (zz && zz !== previous) objects.sleepPulse = pulsate(this.scene, zz);
+        else objects.sleepPulse?.reapply();
       }
       return null;
     }
@@ -1244,9 +1247,6 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
   private addTutorialHelper(objects: BuildingObjects, depth: number) {
     const { box } = objects;
     const previous = objects.extras.get(TUTORIAL_HELPER);
-    // addExtra re-applies native scale every pass; hand the running pulse its
-    // value back so the icon doesn't snap to rest once a second.
-    const pulseScale = objects.helperTween ? previous?.scale : undefined;
     const icon = this.addExtra(
       objects,
       TUTORIAL_HELPER,
@@ -1261,23 +1261,14 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
       },
     );
     if (!icon) return;
-    const animate = this.bridge.ui.get().showAnimations;
-    if (icon !== previous || !animate) {
+    if (icon !== previous) {
       objects.helperTween?.remove();
       objects.helperTween = undefined;
     }
-    if (!animate) return;
-    if (objects.helperTween) {
-      if (pulseScale !== undefined) icon.setScale(pulseScale);
-      return;
-    }
-    objects.helperTween = this.scene.tweens.add({
-      targets: icon,
-      scale: icon.scale * 1.15,
-      duration: 500,
-      yoyo: true,
-      repeat: -1,
-    });
+    // [FirePit.tsx:179 / WorkBench.tsx:81] animate-pulsate, ungated. addExtra
+    // re-applies the rest scale every pass; put the running pulse back.
+    if (objects.helperTween) objects.helperTween.reapply();
+    else objects.helperTween = pulsate(this.scene, icon);
   }
 
   /** [ReadyRecipes.tsx] floating item icons hanging below the box. */

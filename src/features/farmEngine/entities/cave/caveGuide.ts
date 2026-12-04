@@ -12,6 +12,7 @@ import { caveSlotsForTier } from "features/game/expansion/placeable/lib/caveLayo
 import type { GameState } from "features/game/types/game";
 import type { CaveModal, GameBridge } from "../../bridge/GameBridge";
 import { nativeScale } from "../../core/pixelArt";
+import { pulsate } from "../../core/juice";
 
 /**
  * What the Cave's renderers and its React panels both derive from the same
@@ -110,17 +111,8 @@ export function createCaveHand(
   // Centred where the DOM's 18px-wide box is, so it pulses about its middle.
   const boxHeight = (HAND_WIDTH * icon.height) / icon.width;
   icon.setPosition(options.x + HAND_WIDTH / 2, options.y + boxHeight / 2);
-  // [styles.css pulsate] 1 -> 1.1 -> 1 over a second.
-  const tween = options.animate
-    ? scene.tweens.add({
-        targets: icon,
-        scale: 1.1,
-        duration: 500,
-        ease: "Sine.easeInOut",
-        yoyo: true,
-        repeat: -1,
-      })
-    : undefined;
+  // [CaveTutorial.tsx:123 animate-pulsate] ungated, like the CSS.
+  const tween = pulsate(scene, icon);
   return {
     destroy: () => {
       tween?.remove();

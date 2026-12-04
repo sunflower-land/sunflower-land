@@ -26,6 +26,7 @@ import { queueImage, runLoader } from "../core/assets";
 import { fitWidth, nativeScale } from "../core/pixelArt";
 import { queueArt, resolveArtObject } from "../core/animated";
 import { makeClickable } from "../core/clickable";
+import { pulsate } from "../core/juice";
 import { ProgressBarSprite } from "../components/ProgressBarSprite";
 import { LabelChip } from "../components/LabelSprite";
 import { LabelBadge } from "../components/LabelBadge";
@@ -252,16 +253,8 @@ export class UpcomingExpansionRenderer extends EntityRenderer<Slice> {
       .setDepth(DEPTHS.WATER_DECOR);
     fitWidth(confirm, 12);
 
-    this.tweens.push(
-      this.scene.tweens.add({
-        targets: [disc, confirm],
-        scale: "*=1.1",
-        duration: 500,
-        yoyo: true,
-        repeat: -1,
-        ease: "Sine.easeInOut",
-      }),
-    );
+    // [UpcomingExpansion.tsx:218] animate-pulsate.
+    this.tweens.push(pulsate(this.scene, disc), pulsate(this.scene, confirm));
 
     this.objects.push(land, disc, confirm);
   }
@@ -299,18 +292,8 @@ export class UpcomingExpansionRenderer extends EntityRenderer<Slice> {
       this.bridge.farmModal.open("expansionRequirements"),
     );
 
-    if (showHelper) {
-      this.tweens.push(
-        this.scene.tweens.add({
-          targets: icon,
-          scale: icon.scale * 1.2,
-          duration: 500,
-          yoyo: true,
-          repeat: -1,
-          ease: "Sine.easeInOut",
-        }),
-      );
-    }
+    // [UpcomingExpansion.tsx:85] animate-pulsate while the helper shows.
+    if (showHelper) this.tweens.push(pulsate(this.scene, icon));
 
     this.objects.push(icon);
     this.createRequirementLabels(block, blockSize);

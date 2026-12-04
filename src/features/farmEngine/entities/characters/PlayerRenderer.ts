@@ -19,7 +19,7 @@ import {
 import { DEPTHS } from "../../core/depths";
 import { makeClickable } from "../../core/clickable";
 import { nativeScale } from "../../core/pixelArt";
-import { fadeOpacity } from "../../core/juice";
+import { fadeOpacity, pulsate } from "../../core/juice";
 import { EntityRenderer } from "../EntityRenderer";
 import { NPCSprite } from "../npc/NPCSprite";
 
@@ -394,15 +394,8 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
           makeClickable(this.scene, helper, config.onClick, {
             glow: () => sprite.body(),
           });
-          if (this.bridge.ui.get().showAnimations) {
-            entry.helperTween = this.scene.tweens.add({
-              targets: helper,
-              scale: helper.scale * 1.15,
-              duration: 500,
-              yoyo: true,
-              repeat: -1,
-            });
-          }
+          // [PlayerNPC.tsx:80] animate-pulsate, ungated.
+          entry.helperTween = pulsate(this.scene, helper);
           entry.helper = helper;
         }
       }
