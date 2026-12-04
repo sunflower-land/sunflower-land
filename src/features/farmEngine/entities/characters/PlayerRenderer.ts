@@ -88,7 +88,9 @@ export const NPC_FIGURE = { above: 0, below: 8 } as const;
  * the house. In landscaping a tap on it starts placing it; the landscaping
  * controller reads this off the zone under the pointer.
  */
-export type HomeRowSelect = { name: "Bumpkin" } | { name: "FarmHand"; id: string };
+export type HomeRowSelect =
+  | { name: "Bumpkin" }
+  | { name: "FarmHand"; id: string };
 export const HOME_ROW_SELECT_KEY = "landscapingSelect";
 
 type Entry = {
