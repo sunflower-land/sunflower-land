@@ -225,11 +225,13 @@ const FishingChallengeHost: React.FC<{
             onDone();
           }}
           onMiss={() => {
-            // Keep easy fish, mark difficult fish as missed.
+            // [FishermanNPC.tsx onChallengeLost] keep easy fish, mark
+            // difficult fish as missed, and show what was caught straight
+            // away (the wharf change rebuilds the fisherman, so waiting for
+            // the caught clip would never open it).
             bridge.dispatch("map.missed" as never);
             bridge.dispatch("SAVE" as never);
-            onClose();
-            onDone();
+            bridge.farmModal.open("fisherman", { caught: true });
           }}
           onRetry={() => bridge.dispatch("fish.retried" as never)}
           maps={maps}
