@@ -66,14 +66,16 @@ export class AirdropRenderer extends EntityRenderer<Slice> {
         entry = undefined;
       }
       if (!entry) {
-        const chest = this.scene.add
-          .image(
-            world.x + 8,
-            world.y + 16,
-            SUNNYSIDE.decorations.treasure_chest,
-          )
-          .setOrigin(0.5, 1);
-        chest.setScale(16 / chest.width);
+        // [Airdrop.tsx] the 16x19 chest hangs from the box TOP (static
+        // top 0, overflowing the 16px box by 3), so the alert at top -12
+        // floats 3px clear of it. Centred origin: bulge-repeat scales about
+        // the centre (CSS transform-origin).
+        const chest = this.scene.add.image(
+          world.x + 8,
+          world.y,
+          SUNNYSIDE.decorations.treasure_chest,
+        );
+        chest.y += chest.height / 2;
         makeClickable(
           this.scene,
           chest,
@@ -85,7 +87,6 @@ export class AirdropRenderer extends EntityRenderer<Slice> {
         const alert = this.scene.add
           .image(world.x + 6, world.y - 12, SUNNYSIDE.icons.expression_alerted)
           .setOrigin(0, 0);
-        alert.setScale(4 / alert.width);
 
         // [Airdrop.tsx:64 bulge-repeat] ungated, about the chest's centre.
         const tweens: Phaser.Tweens.Tween[] = [bulgeRepeat(this.scene, chest)];

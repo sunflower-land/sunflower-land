@@ -3,7 +3,12 @@ import { SUNNYSIDE } from "assets/sunnyside";
 import { PIXEL_SCALE } from "features/game/lib/constants";
 import { queueImage } from "../core/assets";
 import { pixelText } from "./pixelText";
-import { trackUiText, uiFontFamily, uiFontPx } from "../core/uiFont";
+import {
+  trackUiText,
+  uiFontFamily,
+  uiFontPx,
+  uiLineHeightPx,
+} from "../core/uiFont";
 
 /**
  * The DOM `Label` [components/ui/Label.tsx] drawn in the scene at its own
@@ -44,7 +49,11 @@ const css = (value: number) => value / PIXEL_SCALE;
 
 /** [style.ts pixelizedBorderStyle] borderWidth PIXEL_SCALE * 2. */
 const BORDER = 2;
-const LINE_HEIGHT = css(14);
+/**
+ * [Label.tsx] `text-xs` line box: `--text-xs-line-height`, which the
+ * Settings font sets (16 CSS px for Default, not styles.css's 14).
+ */
+const lineHeight = () => css(uiLineHeightPx("xs"));
 /** [Label.tsx] paddings, with and without an icon. */
 const PAD = {
   left: css(3),
@@ -81,7 +90,9 @@ export class LabelBadge {
    * The DOM label's exact height. The box is drawn on whole source pixels;
    * stacks of labels step by this so a column keeps the DOM's rhythm.
    */
-  static readonly ROW_HEIGHT = BORDER * 2 + LINE_HEIGHT;
+  static get ROW_HEIGHT() {
+    return BORDER * 2 + lineHeight();
+  }
 
   constructor(
     scene: Phaser.Scene,
@@ -114,7 +125,7 @@ export class LabelBadge {
     this.width = Math.round(
       BORDER * 2 + padLeft + label.displayWidth + padRight,
     );
-    this.height = Math.round(BORDER * 2 + LINE_HEIGHT);
+    this.height = Math.round(BORDER * 2 + lineHeight());
 
     const children: Phaser.GameObjects.GameObject[] = [];
 

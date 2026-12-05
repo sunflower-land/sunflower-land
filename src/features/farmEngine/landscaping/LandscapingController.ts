@@ -36,6 +36,7 @@ import type { Unsubscribe } from "../bridge/subscriptions";
 import { queueImage, runLoader } from "../core/assets";
 import { artTexture, queueArt } from "../core/animated";
 import { readonlyResourceArt } from "./readonlyResourceArt";
+import { getLandImage } from "features/game/expansion/components/LandBase";
 import {
   collectibleDepth,
   collectiblesAt,
@@ -70,6 +71,7 @@ import {
   STATIC_COLLECTIBLES,
 } from "../entities/collectibles/staticCollectibles";
 import { DragSnapshot, movableArtObjects } from "../core/movableArt";
+import { setProgressBarsConfined } from "../components/ProgressBarSprite";
 import { NPCSprite } from "../entities/npc/NPCSprite";
 import {
   HOME_BOUNDS,
@@ -128,8 +130,11 @@ export const GHOST_ANCHOR = "landscaping-ghost";
  */
 const selectionTintDepth = (boxY: number) => DEPTHS.ENTITY_BASE + boxY - 0.01;
 
-/** [tailwind bg-blue-300 bg-opacity-50] the AOE guide box. */
-const AOE_FILL = 0x93c5fd;
+/**
+ * [bg-blue-300 bg-opacity-50] the AOE guide box. tailwind.config.js
+ * overrides blue-300 to #0099da (not Tailwind's default pale blue).
+ */
+const AOE_FILL = 0x0099da;
 const AOE_FILL_ALPHA = 0.5;
 
 /** [PlacedBumpkin.tsx] the main bumpkin sits 2 CSS px lower than a hand. */
@@ -203,6 +208,18 @@ const AOE_ITEMS: AoeItem[] = [
   "Sir Goldensnout",
   "Tin Turtle",
 ];
+
+/** Moves `object` to straight after `base` in a display list. */
+const placeAfter = (
+  list: Phaser.GameObjects.GameObject[],
+  object: Phaser.GameObjects.GameObject,
+  base: Phaser.GameObjects.GameObject,
+) => {
+  const from = list.indexOf(object);
+  if (from < 0 || list.indexOf(base) < 0) return;
+  list.splice(from, 1);
+  list.splice(list.indexOf(base) + 1, 0, object);
+};
 
 const isAoeItem = (name: string): name is AoeItem =>
   (AOE_ITEMS as string[]).includes(name);
@@ -469,6 +486,7 @@ export class LandscapingController {
     // the machine (a throw mid-refresh used to be enough) the whole farm goes
     // click-dead while still panning, with no way back. Cheap, and self-heals.
     this.scene.landscapingActive = snapshot.active;
+    setProgressBarsConfined(this.scene, snapshot.active);
     if (!snapshot.active && !previous.active) return;
     this.syncConflictOverlays(snapshot.active);
 
@@ -693,6 +711,8 @@ export class LandscapingController {
         box: WorldRect;
         flipped: boolean;
         depth: number;
+        /** The placement whose art the box stacks just above. */
+        owner?: { name: string; id: string };
       }
     >();
     if (this.last.active) {
@@ -718,12 +738,21 @@ export class LandscapingController {
             name,
             box,
             flipped: !!item.flipped,
-            // [P4-086] inside the item's own stacking context: the items in
-            // front of it paint over it. A selected item is lifted over
-            // everything [MovableComponent zIndex 10000].
+            // [P4-086] the box is z-50 inside the item's own stacking
+            // context: over the item's art, under every item that paints
+            // after it — including later items on the same row. So it takes
+            // the item's depth and sits right after its art in the display
+            // list (anchorAoe). A selected item is lifted over everything
+            // [MovableComponent zIndex 10000].
             depth: selected
               ? DEPTHS.ALWAYS_ON_TOP + 100
-              : DEPTHS.ENTITY_BASE + base.y + 0.5,
+              : collectibleDepth({
+                  name: name as CollectibleName,
+                  box: base,
+                  order: 0,
+                  location: this.location,
+                }),
+            owner: selected ? undefined : { name, id: item.id },
           });
         }
       }
@@ -759,6 +788,9 @@ export class LandscapingController {
         overlay.rect.setSize(area.width, area.height);
       }
       overlay.rect.setPosition(area.x, area.y).setDepth(spec.depth);
+      const anchored = spec.owner && this.anchorAoe(overlay, spec.owner);
+      // No art found at the item's depth: just over the item's row instead.
+      if (spec.owner && !anchored) overlay.rect.setDepth(spec.depth + 0.0005);
       if (
         !overlay.icon &&
         this.scene.textures.exists(SUNNYSIDE.icons.lightning)
@@ -777,9 +809,35 @@ export class LandscapingController {
           overlay.icon.height * (overlay.icon.getData("restScale") as number);
         overlay.icon
           .setPosition(area.iconX + 5, area.iconY + restHeight / 2)
-          .setDepth(spec.depth + 0.01);
+          .setDepth(overlay.rect.depth);
+        placeAfter(this.scene.children.list, overlay.icon, overlay.rect);
       }
     }
+  }
+
+  /**
+   * Puts the box right after the owner's art at the owner's depth, so the
+   * stable depth sort keeps it over the owner and under same-row items
+   * drawn after it (the DOM's sibling order). False if no art is found.
+   */
+  private anchorAoe(overlay: AoeOverlay, owner: { name: string; id: string }) {
+    const list = this.scene.children;
+    const depth = overlay.rect.depth;
+    let anchor: Phaser.GameObjects.GameObject | undefined;
+    let anchorIndex = -1;
+    for (const object of movableArtObjects(this.scene, owner.name, owner.id)) {
+      const candidate = object as Phaser.GameObjects.GameObject &
+        Partial<Phaser.GameObjects.Components.Depth>;
+      if (candidate.depth !== depth) continue;
+      const index = list.getIndex(candidate);
+      if (index > anchorIndex) {
+        anchor = candidate;
+        anchorIndex = index;
+      }
+    }
+    if (!anchor) return false;
+    placeAfter(list.list, overlay.rect, anchor);
+    return true;
   }
 
   private createAoe(): AoeOverlay {
@@ -948,17 +1006,31 @@ export class LandscapingController {
         return { x: -width / 2, y: -height / 2, width, height };
       }
     }
-    return getGameboardWorldBounds(
-      game.inventory["Basic Land"]?.toNumber() ?? 3,
-    );
+    // [Land.tsx] the farm grid div is w-full h-full of the land image's
+    // wrapper, so it covers the land image only (not the ocean around it).
+    const expansions = game.inventory["Basic Land"]?.toNumber() ?? 3;
+    const land = getLandImage(game.island, expansions, game.season.season);
+    if (this.scene.textures.exists(land)) {
+      const { width, height } = this.scene.textures.getFrame(land);
+      return { x: -width / 2, y: -height / 2, width, height };
+    }
+    return getGameboardWorldBounds(expansions);
   }
 
   private drawGrid(removal: boolean) {
     if (!this.grid) return;
     const bounds = this.gridRect();
     // [LandscapingGrid.tsx] the CSS gradient draws each cell's left and top
-    // line, so an interior grid has no closing right/bottom line.
-    const closed = this.location === "farm";
+    // line, clipped to the grid's box, so there is no closing right/bottom
+    // line. The farm pins a line to the centre (MapPlacement's 0,0)
+    // [Land.tsx backgroundPosition], so its lines sit on multiples of 16.
+    const farm = this.location === "farm";
+    const startX = farm
+      ? Math.ceil(bounds.x / WORLD_TILE) * WORLD_TILE
+      : bounds.x;
+    const startY = farm
+      ? Math.ceil(bounds.y / WORLD_TILE) * WORLD_TILE
+      : bounds.y;
     const right = bounds.x + bounds.width;
     const bottom = bounds.y + bounds.height;
     this.grid.clear();
@@ -968,10 +1040,10 @@ export class LandscapingController {
       removal ? GRID_LINE_REMOVAL_ALPHA : GRID_LINE_DEFAULT_ALPHA,
     );
     // Lines on tile boundaries (tile edges land on multiples of 16).
-    for (let x = bounds.x; closed ? x <= right : x < right; x += WORLD_TILE) {
+    for (let x = startX; x < right; x += WORLD_TILE) {
       this.grid.lineBetween(x, bounds.y, x, bottom);
     }
-    for (let y = bounds.y; closed ? y <= bottom : y < bottom; y += WORLD_TILE) {
+    for (let y = startY; y < bottom; y += WORLD_TILE) {
       this.grid.lineBetween(bounds.x, y, right, y);
     }
   }
@@ -2564,6 +2636,7 @@ export class LandscapingController {
     this.selectionControls?.destroy();
     this.selectionControls = undefined;
     this.hideChrome();
+    setProgressBarsConfined(this.scene, false);
     this.placementCache = undefined;
   }
 }
