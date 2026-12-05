@@ -1327,6 +1327,7 @@ export class AnimalHouseRenderer extends EntityRenderer<Slice> {
   }
 
   private destroyAnimal(objects: AnimalObjects) {
+    objects.levelPulse?.remove();
     objects.bubble?.destroy();
     objects.levelPulse?.remove();
     objects.barTween?.remove();

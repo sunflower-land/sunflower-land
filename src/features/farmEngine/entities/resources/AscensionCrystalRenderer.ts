@@ -5,6 +5,7 @@ import sunstoneSpark from "assets/resources/sunstone/sunstone_rock_spark.png";
 import { SUNNYSIDE } from "assets/sunnyside";
 import type { GameState } from "features/game/types/game";
 import { ITEM_DETAILS } from "features/game/types/images";
+import { ASCENSION_SHARDS_PER_MINE } from "features/game/events/landExpansion/mineAscensionCrystal";
 import { queueImage } from "../../core/assets";
 import { playSound } from "../../core/sounds";
 import { playYieldFloat } from "../../components/YieldFloat";
@@ -14,13 +15,7 @@ import {
   type NodeSlice,
   type RenderContext,
 } from "./ResourceNodeRenderer";
-import {
-  playDropSheet,
-  playSheet,
-  queueSheet,
-  type NodeBox,
-  type SheetSpec,
-} from "./lib";
+import { playDropSheet, queueSheet, type NodeBox, type SheetSpec } from "./lib";
 
 /**
  * Ascension crystals [AscensionCrystal.tsx + useMinedCrystalGhosts.ts].
@@ -30,8 +25,6 @@ import {
  */
 
 type CrystalNode = GameState["ascensionCrystals"][string];
-
-const SHARDS_PER_MINE = 3;
 
 const SPARK: SheetSpec = {
   url: sunstoneSpark,
@@ -75,7 +68,7 @@ export class AscensionCrystalRenderer extends ResourceNodeRenderer<CrystalNode> 
   }
 
   protected renderNode(
-    _id: string,
+    id: string,
     _node: CrystalNode,
     objects: NodeObjects,
     ctx: RenderContext,
@@ -87,13 +80,7 @@ export class AscensionCrystalRenderer extends ResourceNodeRenderer<CrystalNode> 
       right: 2,
     });
     if (objects.touch > 0) {
-      objects.strike = playSheet(
-        this.scene,
-        objects.strike,
-        ctx.box,
-        SPARK,
-        ctx.depth + 1,
-      );
+      this.playStrike(id, objects, ctx.box, SPARK, ctx.depth + 1);
       this.showHealthBar(objects, ctx.box);
     } else {
       objects.strike?.destroy();
@@ -114,16 +101,28 @@ export class AscensionCrystalRenderer extends ResourceNodeRenderer<CrystalNode> 
     const mined = this.minedIds.delete(id);
     if (!box || !deleted || !mined) return;
     if (!this.bridge.ui.get().showAnimations) return;
-    playDropSheet(this.scene, box, DROP, box.y + 100_000, 3000 - 400);
+    // [DepletingAscensionCrystal.tsx] a 500ms sheet, a 1000ms hold, then a
+    // 200ms fade; the +3 shares that lifetime, centred in a 48px strip at
+    // left -8, top -2.
+    playDropSheet(this.scene, box, DROP, box.y + 100_000, 1000);
     playYieldFloat(this.scene, {
-      x: box.x - 8,
+      x: box.x - 8 + 24,
       y: box.y - 2,
-      amount: SHARDS_PER_MINE,
+      amount: ASCENSION_SHARDS_PER_MINE,
       icon: ITEM_DETAILS["Ascension Shard"].image,
       iconWidth: 10,
       depth: box.y + 100_000,
-      durationMs: 3000,
+      durationMs: 1700,
+      align: "center",
+      raw: true,
     });
+  }
+
+  /** [RecoveredAscensionCrystal.tsx] cursor-not-allowed with no pickaxe. */
+  protected affordance(_id: string) {
+    return (this.game().inventory["Gold Pickaxe"] ?? new Decimal(0)).gte(1)
+      ? ("pointer" as const)
+      : ("not-allowed" as const);
   }
 
   protected onNodeClick(id: string) {
@@ -133,13 +132,17 @@ export class AscensionCrystalRenderer extends ResourceNodeRenderer<CrystalNode> 
     if (!(game.inventory["Gold Pickaxe"] ?? new Decimal(0)).gte(1)) return;
 
     this.bridge.selectItem("Gold Pickaxe");
-    playSound("mining");
     this.impact(id, "crystal");
 
     const fire = this.bumpTouch(id);
     // Only the struck node changes: redraw it alone.
-    this.renderOne(id);
-    if (!fire) return;
+    this.rerender(id);
+    // [RecoveredAscensionCrystal.tsx] 'mining' plays on touchCount > 0; the
+    // final strike batches it back to 0, so only mining_fall plays.
+    if (!fire) {
+      playSound("mining");
+      return;
+    }
 
     // Before the dispatch: mining deletes the node, and with it its box.
     this.impact(id, "crystal", "break");

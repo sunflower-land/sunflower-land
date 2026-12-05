@@ -120,7 +120,10 @@ export type FarmModalName =
   // Visiting (Phase 9)
   | "farmHelped";
 
-export type FarmModalRequest = { name: FarmModalName; data?: unknown };
+export type FarmModalRequest = {
+  name: FarmModalName;
+  data?: unknown;
+};
 
 /**
  * Pixel-perfect nudging for the selected placement [MovableComponent's

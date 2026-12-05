@@ -240,6 +240,8 @@ export function hitFlash(scene: Phaser.Scene, target: Movable, ms = 55) {
  * re-syncing it — the sequence abandons itself rather than fight for it, so
  * the art can never be left displaced.
  */
+const STEP_REST_Y = "juiceStepRestY";
+
 function stepOffsets(
   scene: Phaser.Scene,
   target: Movable,
@@ -248,11 +250,21 @@ function stepOffsets(
 ) {
   const base = target.y;
   let applied = 0;
+  // While the steps run, the art's real rest spot, for press() to restore
+  // to (a press mid-hop otherwise left the art 1-2px off its tile).
+  target.setData(STEP_REST_Y, base);
   offsets.forEach((offset, index) => {
     const apply = () => {
-      if (!target.active || target.y !== base + applied) return;
+      if (!target.active) return;
+      if (target.y !== base + applied) {
+        if (target.getData(STEP_REST_Y) === base) {
+          target.setData(STEP_REST_Y, undefined);
+        }
+        return;
+      }
       target.y = base + offset;
       applied = offset;
+      if (index === offsets.length - 1) target.setData(STEP_REST_Y, undefined);
     };
     if (index === 0) apply();
     else scene.time.delayedCall(index * stepMs, apply);
@@ -282,16 +294,32 @@ export function readyShake(
   scene: Phaser.Scene,
   target: Positioned,
   periodMs = 4000,
+  /**
+   * Live gate (the animations setting): a period that starts while it is
+   * off stays still, so a toggle takes effect without rebuilding the icon.
+   */
+  isOn: () => boolean = () => true,
 ) {
   const stepMs = periodMs * 0.02;
   const offsets = [1, -1, 1, -1, 1, -1, 0];
-  const baseX = target.x;
-  const shake = () =>
+  // Relative to wherever the target rests: if something else moves it (a
+  // re-layout, a landscaping move), the shake carries on from there.
+  let base = target.x;
+  let applied = 0;
+  const shake = () => {
+    if (!isOn()) return;
     offsets.forEach((offset, index) =>
       scene.time.delayedCall((index + 1) * stepMs, () => {
-        if (target.active) target.x = baseX + offset;
+        if (!target.active) return;
+        if (target.x !== base + applied) {
+          base = target.x;
+          applied = 0;
+        }
+        target.x = base + offset;
+        applied = offset;
       }),
     );
+  };
   shake();
   const loop = scene.time.addEvent({
     delay: periodMs,
@@ -313,7 +341,13 @@ export function floatBob(
   {
     periodMs = 3000,
     amplitude = 2,
-  }: { periodMs?: number; amplitude?: number } = {},
+    isOn = () => true,
+  }: {
+    periodMs?: number;
+    amplitude?: number;
+    /** Live gate (the animations setting); off holds the rest position. */
+    isOn?: () => boolean;
+  } = {},
 ) {
   let base = target.y;
   let applied = 0;
@@ -328,9 +362,9 @@ export function floatBob(
         applied = 0;
       }
       const t = ((scene.time.now - start) % periodMs) / periodMs;
-      const offset = Math.round(
-        (amplitude * (1 - Math.cos(2 * Math.PI * t))) / 2,
-      );
+      const offset = isOn()
+        ? Math.round((amplitude * (1 - Math.cos(2 * Math.PI * t))) / 2)
+        : 0;
       if (offset === applied) return;
       target.y = base + offset;
       applied = offset;
@@ -350,7 +384,9 @@ export function floatBob(
  */
 export function press(target: Movable): () => void {
   if (!target.active) return () => undefined;
-  const base = target.y;
+  // Mid-hop, the rest spot is where the hop started, not where it is now.
+  const stepRest = target.getData(STEP_REST_Y) as number | undefined;
+  const base = stepRest ?? target.y;
   target.y = base + 1;
   return () => {
     if (target.active && target.y === base + 1) target.y = base;

@@ -56,6 +56,15 @@ export class AirdropRenderer extends EntityRenderer<Slice> {
       const depth = rowDepth(world.y, "airdrops");
 
       let entry = this.entries.get(airdrop.id);
+      // Built under the other animations setting: rebuild it.
+      if (
+        entry &&
+        entry.tweens.length > 0 !== this.bridge.ui.get().showAnimations
+      ) {
+        this.destroyEntry(entry);
+        this.entries.delete(airdrop.id);
+        entry = undefined;
+      }
       if (!entry) {
         const chest = this.scene.add
           .image(
@@ -69,7 +78,8 @@ export class AirdropRenderer extends EntityRenderer<Slice> {
           this.scene,
           chest,
           () => this.bridge.farmModal.open("airdrop", { id: airdrop.id }),
-          { glow: () => chest },
+          // [Land.tsx] airdrops stay rendered and clickable in landscaping.
+          { glow: () => chest, landscapingClickable: true },
         );
 
         const alert = this.scene.add

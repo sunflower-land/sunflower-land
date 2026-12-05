@@ -9,7 +9,7 @@ import {
 import lightningIcon from "assets/icons/lightning.png";
 import { queueImage, runLoader } from "../../core/assets";
 import { nativeScale } from "../../core/pixelArt";
-import { makeClickable } from "../../core/clickable";
+import { makeClickable, type Affordance } from "../../core/clickable";
 import type { GlowTarget } from "../../core/hoverGlow";
 import type { ArtObject } from "../../core/animated";
 import { gridToWorld } from "../../core/coordinates";
@@ -18,7 +18,18 @@ import { registerMovableArt } from "../../core/movableArt";
 import { ProgressBarSprite } from "../../components/ProgressBarSprite";
 import type { ResourceHoverKind } from "../../bridge/GameBridge";
 import { EntityRenderer } from "../EntityRenderer";
-import { applyArt, type ArtSpec, type NodeBox } from "./lib";
+import {
+  sameBoostSources,
+  selectBoostSources,
+  type BoostSources,
+} from "../boostSources";
+import {
+  applyArt,
+  playSheet,
+  type ArtSpec,
+  type NodeBox,
+  type SheetSpec,
+} from "./lib";
 import { burst, hitFlash, type ChipMaterial } from "../../core/juice";
 
 /**
@@ -33,14 +44,13 @@ import { burst, hitFlash, type ChipMaterial } from "../../core/juice";
  * the DOM's document-level listener.
  */
 
-/** How long a touch tap's "why nothing happened" popover stays up. */
-const IDLE_POPOVER_TOUCH_MS = 3000;
-
 export type NodeSlice<N> = {
   nodes: Record<string, N>;
   island: GameState["island"];
   season: TemperateSeasonName;
   collectibles: GameState["collectibles"];
+  /** The other boost-window inputs [Tree.tsx recomputes from full state]. */
+  boostSources: BoostSources;
 };
 
 export type NodeObjects = {
@@ -112,6 +122,12 @@ export abstract class ResourceNodeRenderer<
    */
   protected clickOnlyArt = false;
 
+  /** Stays clickable while visiting [clickable.ts visitClickable]. */
+  protected visitClickable = false;
+
+  /** Stays clickable in landscaping [clickable.ts landscapingClickable]. */
+  protected landscapingClickable = false;
+
   protected nodes = new Map<string, NodeObjects>();
   protected prevNodes: Record<string, N> = {};
   private outsideClickHandler:
@@ -129,6 +145,7 @@ export abstract class ResourceNodeRenderer<
       island: game.island,
       season: game.season.season,
       collectibles: game.collectibles,
+      boostSources: selectBoostSources(game),
     };
   }
 
@@ -136,7 +153,8 @@ export abstract class ResourceNodeRenderer<
     a.nodes === b.nodes &&
     a.island === b.island &&
     a.season === b.season &&
-    a.collectibles === b.collectibles;
+    a.collectibles === b.collectibles &&
+    sameBoostSources(a.boostSources, b.boostSources);
 
   mount() {
     super.mount();
@@ -158,7 +176,18 @@ export abstract class ResourceNodeRenderer<
       Phaser.Input.Events.POINTER_DOWN,
       this.outsideClickHandler,
     );
+    // [Tree.tsx document capture listener] a click on the HUD, a modal or any
+    // other DOM above or beside the canvas is outside every node too.
+    this.domOutsideClickHandler = (event: Event) => {
+      if (event.target === this.scene.game.canvas) return;
+      for (const [id, objects] of this.nodes) {
+        if (objects.touch > 0) this.resetTouch(id);
+      }
+    };
+    document.addEventListener("click", this.domOutsideClickHandler, true);
   }
+
+  private domOutsideClickHandler: ((event: Event) => void) | undefined;
 
   private movingUnsubscribe?: () => void;
   private unregisterMovable?: () => void;
@@ -204,9 +233,10 @@ export abstract class ResourceNodeRenderer<
     for (const [id, node] of Object.entries(placed)) {
       const objects = this.ensureNode(id);
       const box = this.boxFor(node);
+      const depth = this.depthFor(node);
       objects.zone.setPosition(box.x, box.y);
       objects.zone.setSize(box.width, box.height);
-      objects.zone.setDepth(rowDepth(box.y, this.rowKind));
+      objects.zone.setDepth(depth);
       // Zone.setSize already resizes the hit area. Calling setInteractive()
       // again would also force input back on, undoing the visit pass-through
       // [core/clickable.ts VISITING_CHANGED].
@@ -214,7 +244,7 @@ export abstract class ResourceNodeRenderer<
       this.bridge.anchors.setAnchor(this.anchorId(id), box);
       this.renderNode(id, node, objects, {
         box,
-        depth: rowDepth(box.y, this.rowKind),
+        depth,
         biome,
         season: slice.season,
       });
@@ -235,16 +265,28 @@ export abstract class ResourceNodeRenderer<
     }
 
     this.prevNodes = placed;
+    // Objects (re)created mid-drag must stay hidden.
+    this.applyMovingVisibility();
   }
 
+  /**
+   * [Land.tsx -> MapPlacement] the node's box, shifted by its saved pixel
+   * offset (oX/oY, written by saved layouts).
+   */
   protected boxFor(node: N): NodeBox {
-    const world = gridToWorld({ x: node.x ?? 0, y: node.y ?? 0 });
+    const { oX, oY } = node as { oX?: number; oY?: number };
+    const world = gridToWorld({ x: node.x ?? 0, y: node.y ?? 0, oX, oY });
     return {
       x: world.x,
       y: world.y,
       width: this.tileDims.width * 16,
       height: this.tileDims.height * 16,
     };
+  }
+
+  /** Depth from the integer row: the DOM sorts by y, not by the offset. */
+  protected depthFor(node: N) {
+    return rowDepth(gridToWorld({ x: 0, y: node.y ?? 0 }).y, this.rowKind);
   }
 
   protected boxOf(id: string): NodeBox | undefined {
@@ -266,6 +308,9 @@ export abstract class ResourceNodeRenderer<
       },
       // The node's primary art object.
       glow: () => this.glowTarget(id),
+      visitClickable: this.visitClickable,
+      landscapingClickable: this.landscapingClickable,
+      affordance: () => this.affordance(id),
     });
     objects = { zone, extras: new Map(), touch: 0 };
     this.nodes.set(id, objects);
@@ -277,8 +322,9 @@ export abstract class ResourceNodeRenderer<
    * the same popover hovering does [RecoveredTree.tsx "Craft axe" /
    * DepletedTree.tsx timer], so the player sees why nothing happened.
    * clickable.ts clears the hover just before onClick, so this is set after
-   * it. With a mouse, leaving the node clears it as usual; a touch tap has no
-   * hover to leave, so it closes itself after a few seconds.
+   * it. With a mouse, leaving the node clears it as usual. A touch tap has no
+   * hover to leave: like the DOM's emulated mouseenter, the popover stays up
+   * until the next tap elsewhere.
    */
   protected showIdleClickPopover(id: string) {
     const kind = this.hoverKind;
@@ -288,15 +334,48 @@ export abstract class ResourceNodeRenderer<
       this.bridge.hover.set(entity);
       return;
     }
+    this.cancelTouchPopover?.();
     // Phaser sends a touch pointer "out" as the tap ends, which would clear
     // the popover straight away, so it opens on the next tick.
-    this.scene.time.delayedCall(0, () => this.bridge.hover.set(entity));
-    this.scene.time.delayedCall(IDLE_POPOVER_TOUCH_MS, () => {
-      const current = this.bridge.hover.get();
-      if (current?.type === "resource" && current.id === id) {
-        if (current.kind === kind) this.bridge.hover.set(null);
-      }
+    const open = this.scene.time.delayedCall(0, () => {
+      this.bridge.hover.set(entity);
+      const close = () => {
+        this.cancelTouchPopover = undefined;
+        const current = this.bridge.hover.get();
+        if (
+          current?.type === "resource" &&
+          current.kind === kind &&
+          current.id === id
+        ) {
+          this.bridge.hover.set(null);
+        }
+      };
+      // The next press anywhere (canvas, HUD, modal) closes it; a re-tap of
+      // this node opens it again on release.
+      document.addEventListener("pointerdown", close, {
+        once: true,
+        capture: true,
+      });
+      this.cancelTouchPopover = () => {
+        document.removeEventListener("pointerdown", close, { capture: true });
+        this.cancelTouchPopover = undefined;
+      };
     });
+    this.cancelTouchPopover = () => {
+      open.remove();
+      this.cancelTouchPopover = undefined;
+    };
+  }
+
+  /** Undoes a pending touch popover's open or its close listeners. */
+  private cancelTouchPopover?: () => void;
+
+  /**
+   * The hover cursor and glow for a node's current state [Recovered*.tsx
+   * cursor-pointer, cursor-not-allowed with no tool; Depleted*.tsx none].
+   */
+  protected affordance(_id: string): Affordance {
+    return "pointer";
   }
 
   /** Art lit by the hover glow; subclasses with their own art maps override. */
@@ -319,47 +398,114 @@ export abstract class ResourceNodeRenderer<
     if (!objects) return false;
     const stale = objects.touch;
     objects.touch += 1;
+    this.restartStrike.add(id);
     return stale >= threshold;
   }
 
   /**
-   * [Tree.tsx / Gold.tsx / Crimstone.tsx] boost feedback: when a node's
-   * recovery timestamp changes externally (a boost re-stamps it), flash the
-   * lightning icon at the top-right ~2s later if the node is recovered.
+   * Ids whose strike sheet restarts on their next render. The DOM replays
+   * the sheet only when touchCount changes [RecoveredStone.tsx goToAndPlay],
+   * so a sync for anything else must leave a playing sheet alone.
    */
-  protected scheduleBoostFlash(id: string, isReady: () => boolean) {
-    if (!this.bridge.ui.get().showAnimations) return;
-    this.scene.time.delayedCall(1900, () => {
-      if (!isReady()) return;
-      const box = this.boxOf(id);
-      if (!box) return;
-      if (!this.scene.textures.exists(lightningIcon)) return;
-      // [Tree.tsx] the lightning png at -top-2 right-0 (8 CSS px up), rising
-      // from translate-y-4 (16 CSS px) as it fades in over 200ms; shown for
-      // 500ms, then a 100ms fade. Native size, per the pixel-art rule.
-      const top = box.y - 8 / PIXEL_SCALE;
-      const icon = this.scene.add
-        .image(box.x + box.width, top + 16 / PIXEL_SCALE, lightningIcon)
-        .setOrigin(1, 0)
-        .setDepth(DEPTHS.ENTITY_BASE + box.y + box.height + 3)
-        .setAlpha(0);
-      nativeScale(icon);
-      this.scene.tweens.add({
-        targets: icon,
-        alpha: 1,
-        y: top,
-        duration: 200,
-        onComplete: () => {
-          this.scene.time.delayedCall(300, () => {
-            this.scene.tweens.add({
-              targets: icon,
-              alpha: 0,
-              duration: 100,
-              onComplete: () => icon.destroy(),
-            });
+  private restartStrike = new Set<string>();
+
+  /** The strike sheet over a struck node; restarts only after a strike. */
+  protected playStrike(
+    id: string,
+    objects: NodeObjects,
+    box: NodeBox,
+    spec: SheetSpec,
+    depth: number,
+  ) {
+    const restart = this.restartStrike.delete(id) || !objects.strike;
+    objects.strike = playSheet(
+      this.scene,
+      objects.strike,
+      box,
+      spec,
+      depth,
+      restart,
+    );
+  }
+
+  /**
+   * Re-render one node in place, from its last synced data (renderers
+   * compare it with prevNodes, so a not-yet-synced change must wait for its
+   * sync).
+   */
+  protected rerender(id: string) {
+    const objects = this.nodes.get(id);
+    const node = this.prevNodes[id];
+    if (!objects || !node) return;
+    const slice = this.bridge.select((state) => this.selector(state));
+    const box = this.boxFor(node);
+    this.renderNode(id, node, objects, {
+      box,
+      depth: this.depthFor(node),
+      biome: getCurrentBiome(slice.island),
+      season: slice.season,
+    });
+  }
+
+  private recentHolds = new Map<string, Phaser.Time.TimerEvent>();
+
+  /**
+   * [Tree.tsx isRecentlyChopped / Gold.tsx + Crimstone.tsx isRecentlyMined]
+   * true for 1.9s after the node's timestamp changed: the depleted view
+   * shows and strikes are ignored.
+   */
+  protected isRecentlyRestamped(id: string) {
+    return this.recentHolds.has(id);
+  }
+
+  /**
+   * [Tree.tsx / Gold.tsx / Crimstone.tsx] a node's recovery timestamp
+   * changed (a chop, or a boost re-stamping it): hold the depleted view for
+   * 1.9s (each change restarts it), then show the recovered node and, if it
+   * is ready, flash the lightning icon. The DOM's Transition is not gated on
+   * the animations setting.
+   */
+  protected holdThenFlash(id: string, isReady: () => boolean) {
+    this.recentHolds.get(id)?.remove();
+    const timer = this.scene.time.delayedCall(1900, () => {
+      this.recentHolds.delete(id);
+      if (!this.nodes.has(id)) return;
+      this.rerender(id);
+      if (isReady()) this.flashLightning(id);
+    });
+    this.recentHolds.set(id, timer);
+  }
+
+  /** The lightning icon at the node's top-right [Tree.tsx Transition]. */
+  private flashLightning(id: string) {
+    const box = this.boxOf(id);
+    if (!box) return;
+    if (!this.scene.textures.exists(lightningIcon)) return;
+    // [Tree.tsx] the lightning png at -top-2 right-0 (8 CSS px up), rising
+    // from translate-y-4 (16 CSS px) as it fades in over 200ms; shown for
+    // 500ms, then a 100ms fade. Native size, per the pixel-art rule.
+    const top = box.y - 8 / PIXEL_SCALE;
+    const icon = this.scene.add
+      .image(box.x + box.width, top + 16 / PIXEL_SCALE, lightningIcon)
+      .setOrigin(1, 0)
+      .setDepth(DEPTHS.ENTITY_BASE + box.y + box.height + 3)
+      .setAlpha(0);
+    nativeScale(icon);
+    this.scene.tweens.add({
+      targets: icon,
+      alpha: 1,
+      y: top,
+      duration: 200,
+      onComplete: () => {
+        this.scene.time.delayedCall(300, () => {
+          this.scene.tweens.add({
+            targets: icon,
+            alpha: 0,
+            duration: 100,
+            onComplete: () => icon.destroy(),
           });
-        },
-      });
+        });
+      },
     });
   }
 
@@ -426,26 +572,7 @@ export abstract class ResourceNodeRenderer<
     objects.bar?.destroy();
     objects.bar = undefined;
     // Restore the untouched look.
-    this.renderOne(id);
-  }
-
-  /**
-   * Redraw one node from its last synced data, synchronously — a strike only
-   * changes the tapped node's touch count [Tree.tsx / Crimstone.tsx keep it
-   * in local state], so it needn't re-sync (and re-await) every node.
-   */
-  protected renderOne(id: string) {
-    const objects = this.nodes.get(id);
-    const node = this.prevNodes[id];
-    if (!objects || !node) return;
-    const slice = this.bridge.select((state) => this.selector(state));
-    const box = this.boxFor(node);
-    this.renderNode(id, node, objects, {
-      box,
-      depth: DEPTHS.ENTITY_BASE + box.y,
-      biome: getCurrentBiome(slice.island),
-      season: slice.season,
-    });
+    this.rerender(id);
   }
 
   /** DOM health bar: centred, 2 source px above the box floor overhang. */
@@ -465,6 +592,9 @@ export abstract class ResourceNodeRenderer<
   }
 
   private destroyNode(id: string, objects: NodeObjects) {
+    this.recentHolds.get(id)?.remove();
+    this.recentHolds.delete(id);
+    this.restartStrike.delete(id);
     objects.zone.destroy();
     objects.art?.destroy();
     objects.strike?.destroy();
@@ -517,10 +647,24 @@ export abstract class ResourceNodeRenderer<
       objects.extras.forEach((extra) =>
         (extra as { setVisible?: (v: boolean) => void }).setVisible?.(!hidden),
       );
+      this.movingObjects(id).forEach((object) => object.setVisible(!hidden));
     }
   }
 
+  /**
+   * Per-node display objects a subclass keeps outside NodeObjects (bars,
+   * bees), hidden with the node while it is dragged.
+   */
+  protected movingObjects(
+    _id: string,
+  ): { setVisible(visible: boolean): unknown }[] {
+    return [];
+  }
+
   protected onDestroy() {
+    this.cancelTouchPopover?.();
+    this.recentHolds.forEach((timer) => timer.remove());
+    this.recentHolds.clear();
     this.movingUnsubscribe?.();
     this.unregisterMovable?.();
     if (this.outsideClickHandler) {
@@ -529,6 +673,10 @@ export abstract class ResourceNodeRenderer<
         this.outsideClickHandler,
       );
       this.outsideClickHandler = undefined;
+    }
+    if (this.domOutsideClickHandler) {
+      document.removeEventListener("click", this.domOutsideClickHandler, true);
+      this.domOutsideClickHandler = undefined;
     }
     for (const [id, objects] of this.nodes) {
       objects.zone.destroy();

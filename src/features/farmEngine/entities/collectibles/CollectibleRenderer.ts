@@ -48,11 +48,11 @@ import {
   resolveArtObject,
   type ArtObject,
 } from "../../core/animated";
-import { pulsate, type Pulse } from "../../core/juice";
+import { floatBob, pulsate, readyShake, type Pulse } from "../../core/juice";
 import { makeClickable } from "../../core/clickable";
 import { isSoundPlaying, playSound } from "../../core/sounds";
 import type { SftPopoverRequest } from "../../bridge/GameBridge";
-import { fitWidth, nativeScale } from "../../core/pixelArt";
+import { fitWidth, grayscaleTexture, nativeScale } from "../../core/pixelArt";
 import {
   gridRectToWorld,
   WORLD_TILE,
@@ -256,6 +256,8 @@ type NodeObjects = {
   /** Expiring boosts: status icon + its tween, and the grayscale flag. */
   expiryIcon?: Phaser.GameObjects.Image;
   expiryIconTween?: Phaser.Tweens.Tween;
+  /** Where expiryIcon was placed, for icons that must follow a move. */
+  expiryIconAt?: string;
   grayscaled?: boolean;
   /** [Sign.tsx] the Town Sign's painted display name. */
   signText?: Phaser.GameObjects.Text;
@@ -968,6 +970,8 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
       this.renderNode(objects, name, item, grid, slice, now);
       this.fitZoneToArt(objects);
     }
+    // Objects (re)created mid-drag must stay hidden.
+    this.applyMovingVisibility();
   }
 
   /** [collectibleDepth] for one of this renderer's nodes. */
@@ -1202,16 +1206,26 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
         objects.grayscaled = false;
       }
       const wanted = spent ? SUNNYSIDE.icons.expression_alerted : undefined;
-      if (objects.expiryIcon?.texture.key !== wanted) {
-        objects.expiryIcon?.destroy();
+      // The "!" is a child of the item, so it follows a move.
+      const iconX = box.x + (box.width - 4) / 2;
+      const iconY = box.y - 12;
+      if (
+        objects.expiryIcon &&
+        (objects.expiryIcon.texture.key !== wanted ||
+          objects.expiryIconAt !== `${iconX},${iconY}`)
+      ) {
+        objects.expiryIcon.destroy();
         objects.expiryIcon = undefined;
       }
       if (wanted && !objects.expiryIcon && this.scene.textures.exists(wanted)) {
         objects.expiryIcon = this.scene.add
-          .image(box.x + (box.width - 4) / 2, box.y - 12, wanted)
+          .image(iconX, iconY, wanted)
           .setOrigin(0, 0)
           .setDepth(depth + 1);
+        objects.expiryIconAt = `${iconX},${iconY}`;
         nativeScale(objects.expiryIcon, 4);
+        // [WeatherProtection.tsx / WeatherItem.tsx] `ready` with animations on.
+        this.shakeAlert(objects.expiryIcon);
       }
     }
 
@@ -1322,6 +1336,8 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
           .setOrigin(0, 1)
           .setDepth(depth + 1);
         nativeScale(objects.expiryIcon, 4);
+        // [Bean.tsx] animate-float with animations on.
+        this.floatAlert(objects.expiryIcon);
       }
     }
 
@@ -1348,6 +1364,8 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
           .setOrigin(0, 0)
           .setDepth(depth + 1);
         nativeScale(objects.expiryIcon, 4);
+        // [ManekiNeko.tsx] `ready` with animations on.
+        this.shakeAlert(objects.expiryIcon);
       }
     }
 
@@ -1511,7 +1529,11 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
       objects.art = this.scene.add.image(0, 0, texture);
     }
     const image = objects.art;
-    image.setTexture(texture);
+    // DOM: filter grayscale(100%) on the expired art, baked once.
+    const grayKey = hasExpired
+      ? grayscaleTexture(this.scene, texture)
+      : undefined;
+    image.setTexture(grayKey ?? texture);
     image.setDepth(depth);
     image.setOrigin(0, 1);
     nativeScale(image, cfg.width);
@@ -1526,9 +1548,9 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
     image.setPosition(x, box.y + box.height - cfg.bottom);
     image.setAlpha(1);
 
-    // DOM: filter grayscale(100%) on the expired art.
+    // The preFX only when the texture couldn't be baked.
     if (hasExpired && !objects.grayscaled) {
-      cssGrayscale(image);
+      if (!grayKey) cssGrayscale(image);
       objects.grayscaled = true;
       // the countdown bar flips buff -> error at the same moment
       objects.bar?.destroy();
@@ -1560,6 +1582,9 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
         ? SUNNYSIDE.icons.expression_alerted
         : SUNNYSIDE.icons.dig_icon
       : cfg.activeIcon?.src;
+    if (wanted !== SUNNYSIDE.icons.expression_alerted) {
+      this.dropStaleIconTween(objects);
+    }
     if (objects.expiryIcon?.texture.key !== wanted) {
       objects.expiryIconTween?.remove();
       objects.expiryIconTween = undefined;
@@ -1594,13 +1619,14 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
         // [TimeWarpTotem.tsx:91] animate-pulsate, ungated.
         objects.expiryIconTween = pulsate(this.scene, icon);
       } else {
-        // "!" centred above; shrines sit it at top -20 [PetShrine.tsx]
-        // (static — animated alerts read as jitter at this scale)
+        // "!" centred above; shrines sit it at top -20 [PetShrine.tsx],
+        // with the `ready` shake when animations are on.
         fitWidth(icon, 4);
         icon.setPosition(
           box.x + (box.width - 4) / 2,
           box.y + (cfg.alertTop ?? -12),
         );
+        this.shakeAlert(icon);
       }
       objects.expiryIcon = icon;
     }
@@ -1649,10 +1675,13 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
     // [ObsidianShrine.tsx] "!" at left-4 -top-12 (16 / 48 CSS px) while any
     // plot is ready for the shrine's bulk harvest. Re-checked on the 1s pass
     // (expiring nodes are time-sensitive): crops ripening change no state.
-    // Static, like every "!" on this farm.
+    // It bobs [animate-float].
     const alertTexture = SUNNYSIDE.icons.expression_alerted;
+    // Only the active shrine: the expired one draws just its own centred
+    // "!" [ObsidianShrine.tsx returns before this alert when expired].
     const cropsReady =
       name === "Obsidian Shrine" &&
+      !hasExpired &&
       Object.keys(getCropsToHarvest(game, now).readyCrops).length > 0;
     if (!cropsReady || !this.scene.textures.exists(alertTexture)) {
       objects.shrineAlert?.destroy();
@@ -1663,6 +1692,8 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
         .setOrigin(0, 0)
         .setDepth(depth + 3);
       fitWidth(alert, 4);
+      // [ObsidianShrine.tsx] animate-float, whatever the setting.
+      this.floatAlert(alert, true);
       objects.shrineAlert = alert;
     }
   }
@@ -2401,6 +2432,38 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
     return beds.indexOf(name) < availableBeds;
   }
 
+  /** The animations setting, read live by the alert loops. */
+  private animationsOn = () => this.bridge.ui.get().showAnimations;
+
+  /**
+   * [styles.css .ready] the 4s ready-shake on a "!" (gated on the animations
+   * setting unless `always`, as the DOM's class is).
+   */
+  private shakeAlert(icon: Phaser.GameObjects.Image, always = false) {
+    readyShake(this.scene, icon, 4000, always ? () => true : this.animationsOn);
+  }
+
+  /** [tailwind animate-float] the slow bob on an alert. */
+  private floatAlert(icon: Phaser.GameObjects.Image, always = false) {
+    floatBob(this.scene, icon, {
+      isOn: always ? () => true : this.animationsOn,
+    });
+  }
+
+  /**
+   * An icon whose tween was created under the other animations setting is
+   * rebuilt (destroyed here, recreated by its creator).
+   */
+  private dropStaleIconTween(objects: NodeObjects) {
+    if (!objects.expiryIcon) return;
+    const animated = this.bridge.ui.get().showAnimations;
+    if (!!objects.expiryIconTween === animated) return;
+    objects.expiryIconTween?.remove();
+    objects.expiryIconTween = undefined;
+    objects.expiryIcon.destroy();
+    objects.expiryIcon = undefined;
+  }
+
   /** Register the shared anchor at the clicked node's box, then open. */
   private openSftPopover(
     name: CollectibleName,
@@ -2540,8 +2603,7 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
 
   /**
    * [Project.tsx] the "!" 4px wide, centred over the box at -top-4 with the
-   * cooking pots' own margins. Static: the DOM's `.ready` shake reads as
-   * jitter at this scale.
+   * cooking pots' own margins, with the `.ready` shake.
    */
   private syncProjectAlert(
     objects: NodeObjects,
@@ -2565,6 +2627,8 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
       .setOrigin(0, 0)
       .setDepth(depth + 3);
     fitWidth(alert, 4);
+    // [Project.tsx] the `ready` class, whatever the setting.
+    this.shakeAlert(alert, true);
     objects.projectAlert = alert;
   }
 
@@ -2752,6 +2816,10 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
       objects.buildBar?.setVisible(!hidden);
       objects.expiryIcon?.setVisible(!hidden);
       objects.signText?.setVisible(!hidden);
+      // [MovableComponent] every indicator is part of the dragged item.
+      objects.projectAlert?.setVisible(!hidden);
+      objects.shrineAlert?.setVisible(!hidden);
+      objects.helpDisc?.forEach((disc) => disc.setVisible(!hidden));
     }
   }
 

@@ -168,7 +168,7 @@ export abstract class EntityRenderer<Slice> {
     } else {
       this.unsubscribe = this.bridge.subscribe(
         (state) => this.selector(state),
-        (slice) => void this.runSync(slice),
+        (slice) => this.scheduleSync(slice),
         this.sliceEquals,
       );
     }
@@ -177,11 +177,19 @@ export abstract class EntityRenderer<Slice> {
     // Renderers read the player's "show timers" setting during sync, so a
     // toggle must re-run it — otherwise bars (fruit patches, flower beds,
     // buildings...) kept the old setting until their own state next changed.
-    let showTimers = this.bridge.ui.get().showTimers;
+    // The animations setting likewise: React re-renders every consumer of
+    // it at once, so loops gated on it start or stop on the next sync.
+    let { showTimers, showAnimations } = this.bridge.ui.get();
     this.unsubscribeTimers = this.bridge.ui.subscribe(() => {
-      const next = this.bridge.ui.get().showTimers;
-      if (next === showTimers) return;
-      showTimers = next;
+      const next = this.bridge.ui.get();
+      if (
+        next.showTimers === showTimers &&
+        next.showAnimations === showAnimations
+      ) {
+        return;
+      }
+      showTimers = next.showTimers;
+      showAnimations = next.showAnimations;
       try {
         void this.runSync(this.bridge.select((state) => this.selector(state)));
       } catch (error) {
@@ -214,6 +222,28 @@ export abstract class EntityRenderer<Slice> {
     if (this.sliceEquals(this.deferredSlice as Slice, next)) return;
     this.deferredSlice = next;
     void this.runSync(next);
+  }
+
+  private pendingSlice: Slice | undefined;
+
+  private syncScheduled = false;
+
+  /**
+   * State changes landing in one synchronous burst (a harvest-all sending an
+   * event per crop machine pack, a bulk feed) coalesce into one sync with the
+   * latest slice, run as a microtask — before the next frame draws.
+   */
+  private scheduleSync(slice: Slice) {
+    this.pendingSlice = slice;
+    if (this.syncScheduled) return;
+    this.syncScheduled = true;
+    queueMicrotask(() => {
+      this.syncScheduled = false;
+      const next = this.pendingSlice as Slice;
+      this.pendingSlice = undefined;
+      if (this.destroyed) return;
+      void this.runSync(next);
+    });
   }
 
   /**

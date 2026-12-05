@@ -150,6 +150,8 @@ export function playSheet(
   box: NodeBox,
   spec: SheetSpec,
   depth: number,
+  /** false keeps a sprite already playing this sheet where it is. */
+  restart = true,
 ): Phaser.GameObjects.Sprite {
   const key = ensureSheetAnim(scene, spec);
   const target = sprite ?? scene.add.sprite(0, 0, spec.url).setOrigin(0, 0);
@@ -160,6 +162,9 @@ export function playSheet(
     spec.frameHeight,
   );
   target.setPosition(x, y).setDepth(depth);
+  if (!restart && sprite && target.anims.currentAnim?.key === key) {
+    return target;
+  }
   target.anims.stop();
   target.play(key);
   return target;

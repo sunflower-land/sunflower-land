@@ -24,6 +24,8 @@ const OUTLINE_EM = 0.15;
 export const GAIN_YELLOW = "#ffc63a";
 
 let fontLoad: Promise<unknown> | undefined;
+/** Set once the load settles: later texts are drawn right the first time. */
+let fontSettled = false;
 
 /**
  * Canvas text can't lazily pull a webfont the way DOM text does — the file
@@ -34,7 +36,11 @@ let fontLoad: Promise<unknown> | undefined;
 function ensureFontLoading(): Promise<unknown> | undefined {
   if (typeof document === "undefined") return undefined;
   try {
-    fontLoad ??= document.fonts.load(`${DISPLAY_BLACK} 16px Grandstander`);
+    fontLoad ??= document.fonts
+      .load(`${DISPLAY_BLACK} 16px Grandstander`)
+      .finally(() => {
+        fontSettled = true;
+      });
   } catch {
     // canvas falls back to sans-serif until the face arrives
   }
@@ -87,9 +93,12 @@ export function outlinedText(
     .text(x, y, content, outlinedDisplayStyle(options))
     .setScale(1 / PIXEL_SCALE);
   // The webfont may still be loading on first use; re-render once the LOAD
-  // settles so the mark doesn't stick with the fallback face.
-  void load?.then(() => {
-    if (text.active) text.updateText();
-  });
+  // settles so the mark doesn't stick with the fallback face. After that,
+  // a second raster (and texture upload) per text would be wasted.
+  if (!fontSettled) {
+    void load?.then(() => {
+      if (text.active) text.updateText();
+    });
+  }
   return text;
 }

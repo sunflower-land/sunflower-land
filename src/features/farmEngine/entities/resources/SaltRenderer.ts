@@ -37,7 +37,8 @@ const SALT_NODE_DEPTH = DEPTHS.COASTAL_CAST + 30;
  * stored on the nodes, so this is a standalone renderer rather than a
  * ResourceNodeRenderer. Stage art from stored charges (regenerating every
  * ~7h), alert icon when harvestable, plus upgrade placeholders for locked
- * nodes. A minute-level tick keeps stages fresh.
+ * nodes. A 1s pass keeps stages fresh [SaltNode.tsx useNow live], touching
+ * only nodes whose charge count changed.
  */
 
 type Slice = {
@@ -45,6 +46,9 @@ type Slice = {
   saltNodes: GameState["saltFarm"]["nodes"];
   saltFarmLevel: number;
   basicLand: number;
+  /** [SaltNode.tsx] skills, the Salt Sculpture and the gnome change these. */
+  chargeIntervalMs: number;
+  maxCharges: number;
 };
 
 type SaltObjects = {
@@ -52,9 +56,11 @@ type SaltObjects = {
   art: Phaser.GameObjects.Image;
   alert?: Phaser.GameObjects.Image;
   plus?: Phaser.GameObjects.Image;
+  /** Last drawn charge count and tile, to skip unchanged writes. */
+  charges?: number;
+  tileX?: number;
+  tileY?: number;
 };
-
-const TICK_MS = 30_000;
 
 /**
  * [SaltNode.tsx] the sprite is given width 18 but its max-width clamps it to
@@ -87,6 +93,11 @@ export class SaltRenderer extends EntityRenderer<Slice> {
       saltNodes: game.saltFarm.nodes,
       saltFarmLevel: game.saltFarm.level,
       basicLand: game.inventory["Basic Land"]?.toNumber() ?? 3,
+      chargeIntervalMs: getSaltChargeGenerationTime({ gameState: game })
+        .chargeGenerationTimeMs,
+      maxCharges: getMaxStoredSaltCharges(
+        game.sculptures?.["Salt Sculpture"]?.level ?? 0,
+      ),
     };
   }
 
@@ -94,7 +105,12 @@ export class SaltRenderer extends EntityRenderer<Slice> {
     a.landscaping === b.landscaping &&
     a.saltNodes === b.saltNodes &&
     a.saltFarmLevel === b.saltFarmLevel &&
-    a.basicLand === b.basicLand;
+    a.basicLand === b.basicLand &&
+    a.chargeIntervalMs === b.chargeIntervalMs &&
+    a.maxCharges === b.maxCharges;
+
+  /** The slice the objects were last built from (null until loaded). */
+  private applied: Slice | null = null;
 
   anchorId(id: string) {
     return `salt-${id}`;
@@ -104,6 +120,7 @@ export class SaltRenderer extends EntityRenderer<Slice> {
     const token = this.beginSync();
     // [Land.tsx:1302-1334] the DOM unmounts this during landscaping.
     if (slice.landscaping) {
+      this.applied = null;
       this.clear();
       return;
     }
@@ -116,17 +133,15 @@ export class SaltRenderer extends EntityRenderer<Slice> {
     await runLoader(this.scene);
     if (this.isStale(token)) return;
 
-    const game = this.game();
-    const now = Date.now();
-    const { chargeGenerationTimeMs } = getSaltChargeGenerationTime({
-      gameState: game,
-    });
-    const maxCharges = getMaxStoredSaltCharges(
-      (game as { sculptures?: Record<string, { level?: number }> })
-        .sculptures?.["Salt Sculpture"]?.level ?? 0,
-    );
+    this.applied = slice;
+    this.applyNodes(slice);
+    this.applyPlaceholders(slice);
+  }
 
-    // Active nodes.
+  /** Active nodes: stage art + '!' from the charges stored as of now. */
+  private applyNodes(slice: Slice) {
+    const now = Date.now();
+
     const liveIds = new Set(Object.keys(slice.saltNodes));
     for (const [id, objects] of this.nodes) {
       if (liveIds.has(id)) continue;
@@ -135,11 +150,9 @@ export class SaltRenderer extends EntityRenderer<Slice> {
       this.nodes.delete(id);
     }
     for (const [id, node] of Object.entries(slice.saltNodes)) {
-      const coordinates = getSaltNodeCoordinates(slice.basicLand, id);
-      const world = gridToWorld(coordinates);
       const charges = getStoredSaltCharges(node, now, {
-        chargeIntervalMs: chargeGenerationTimeMs,
-        maxCharges,
+        chargeIntervalMs: slice.chargeIntervalMs,
+        maxCharges: slice.maxCharges,
       });
 
       let objects = this.nodes.get(id);
@@ -157,41 +170,44 @@ export class SaltRenderer extends EntityRenderer<Slice> {
               hovered ? { type: "resource", kind: "salt", id } : null,
             ),
         });
-        objects = { zone, art };
+        // [SaltNode.tsx] `-top-2` (8 CSS px) puts the '!' icon's TOP above
+        // the tile; it is shown while the node holds a charge.
+        const alert = this.scene.add
+          .image(0, 0, SUNNYSIDE.icons.expression_alerted)
+          .setOrigin(0.5, 0);
+        fitWidth(alert, 4);
+        objects = { zone, art, alert };
         this.nodes.set(id, objects);
       }
 
-      objects.zone.setPosition(world.x, world.y);
-      objects.zone.setDepth(SALT_NODE_DEPTH);
-      objects.art.setTexture(getSaltNodeSprite(charges));
-      placeLikeClampedImg(objects.art, world.x, world.y);
-      objects.art.setDepth(SALT_NODE_DEPTH);
-
-      objects.alert?.destroy();
-      objects.alert = undefined;
-      if (charges > 0) {
-        // [SaltNode.tsx] `-top-2` (8 CSS px) puts the icon's TOP above the
-        // tile.
-        const alert = this.scene.add
-          .image(
-            world.x + WORLD_TILE / 2,
-            world.y - 8 / PIXEL_SCALE,
-            SUNNYSIDE.icons.expression_alerted,
-          )
-          .setOrigin(0.5, 0)
+      const world = gridToWorld(getSaltNodeCoordinates(slice.basicLand, id));
+      const moved = objects.tileX !== world.x || objects.tileY !== world.y;
+      if (moved) {
+        objects.tileX = world.x;
+        objects.tileY = world.y;
+        objects.zone.setPosition(world.x, world.y);
+        objects.zone.setDepth(SALT_NODE_DEPTH);
+        objects.art.setDepth(SALT_NODE_DEPTH);
+        objects.alert
+          ?.setPosition(world.x + WORLD_TILE / 2, world.y - 8 / PIXEL_SCALE)
           .setDepth(SALT_NODE_DEPTH + 1);
-        fitWidth(alert, 4);
-        objects.alert = alert;
+        this.bridge.anchors.setAnchor(this.anchorId(id), {
+          x: world.x,
+          y: world.y,
+          width: WORLD_TILE,
+          height: WORLD_TILE,
+        });
       }
-
-      this.bridge.anchors.setAnchor(this.anchorId(id), {
-        x: world.x,
-        y: world.y,
-        width: WORLD_TILE,
-        height: WORLD_TILE,
-      });
+      if (moved || objects.charges !== charges) {
+        objects.charges = charges;
+        objects.art.setTexture(getSaltNodeSprite(charges));
+        placeLikeClampedImg(objects.art, world.x, world.y);
+        objects.alert?.setVisible(charges > 0);
+      }
     }
+  }
 
+  private applyPlaceholders(slice: Slice) {
     // Upgrade placeholders for locked nodes.
     const pendingIds = getPendingSaltNodeIdsForUpgrade({
       level: slice.saltFarmLevel,
@@ -277,10 +293,13 @@ export class SaltRenderer extends EntityRenderer<Slice> {
     }
   }
 
-  /** Charges regenerate over hours — a coarse tick keeps stages honest. */
+  /**
+   * [SaltNode.tsx useNow live] stages and '!' follow the clock each second;
+   * only nodes whose charge count changed are redrawn.
+   */
   update(_time: number, delta: number) {
-    if (!this.secondElapsed(delta, TICK_MS)) return;
-    void this.sync(this.bridge.select((state) => this.selector(state)));
+    if (!this.secondElapsed(delta)) return;
+    if (this.applied) this.applyNodes(this.applied);
   }
 
   private game(): GameState {
@@ -305,6 +324,7 @@ export class SaltRenderer extends EntityRenderer<Slice> {
   }
 
   protected onDestroy() {
+    this.applied = null;
     this.unsubscribeUi?.();
     this.clear();
   }

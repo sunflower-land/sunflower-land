@@ -1,3 +1,4 @@
+import Decimal from "decimal.js-light";
 import type Phaser from "phaser";
 import { SUNNYSIDE } from "assets/sunnyside";
 import powerup from "assets/icons/level_up.png";
@@ -15,7 +16,6 @@ import {
   getTurbofruitMixWindows,
   computeReadyAt,
 } from "features/game/lib/boostWindows";
-import { getFruitYield } from "features/game/events/landExpansion/fruitHarvested";
 import {
   getRequiredAxeAmount as getRequiredFruitAxeAmount,
   getWoodReward,
@@ -190,6 +190,11 @@ export class FruitPatchRenderer extends ResourceNodeRenderer<FruitNode> {
 
     const art = this.artFor(status, node, ctx, lifecycle);
     this.setArt(objects, { ...ctx, depth: ctx.depth + 1 }, art);
+    // [ReplenishingTree.tsx resource-node-shake-animation] only on the
+    // replenishing art; a final harvest's dead tree doesn't shake.
+    if (this.pendingShake.delete(id) && status.stage === "Replenishing") {
+      this.shakeNode(id);
+    }
 
     // Fertiliser overlays [FruitPatch.tsx], in every stage.
     const fert = node.fertiliser?.name;
@@ -378,6 +383,31 @@ export class FruitPatchRenderer extends ResourceNodeRenderer<FruitNode> {
     for (const id of this.bars.keys()) this.updateBar(id);
   }
 
+  /**
+   * [FruitSoil / ReplenishedTree cursor-pointer; FruitSeedling /
+   * ReplenishingTree none; DeadTree cursor-not-allowed without axes]
+   */
+  protected affordance(id: string) {
+    const game = this.game();
+    const node = game.fruitPatches[id];
+    if (!node) return "default" as const;
+    const status = getFruitTreeStatus(
+      node.fruit,
+      Date.now(),
+      this.windows(node, game),
+    );
+    if (status.stage === "Seedling" || status.stage === "Replenishing") {
+      return "default" as const;
+    }
+    if (status.stage === "Dead") {
+      const { amount } = getRequiredFruitAxeAmount(game.inventory, game);
+      return amount <= 0 || !!game.inventory.Axe?.gte(amount)
+        ? ("pointer" as const)
+        : ("not-allowed" as const);
+    }
+    return "pointer" as const;
+  }
+
   /** Port of FruitPatch.tsx's click branches. */
   protected onNodeClick(id: string) {
     const machine = this.bridge.select((state) => state);
@@ -473,7 +503,8 @@ export class FruitPatchRenderer extends ResourceNodeRenderer<FruitNode> {
             icon: SUNNYSIDE.resource.wood,
             iconWidth: 11,
             depth: box.y + 100_000,
-            durationMs: 3000,
+            // [ResourceDropAnimator.tsx] fades out after 2s.
+            durationMs: 2000,
           });
         }
       }
@@ -482,23 +513,22 @@ export class FruitPatchRenderer extends ResourceNodeRenderer<FruitNode> {
 
     if (status.stage === "Replenished" && node.fruit) {
       const name = node.fruit.name;
-      const counter = game.farmActivity[`${name} Harvested`] ?? 0;
-      const amount =
-        node.fruit.amount ??
-        Number(
-          getFruitYield({
-            game,
-            name,
-            fertiliser: node.fertiliser?.name,
-            prngArgs: { farmId: machine.context.farmId, counter },
-            now: Date.now(),
-          }).amount,
-        );
-      this.shakeNode(id);
-      this.bridge.dispatch("fruit.harvested", { index: id });
+      // [FruitPatch.tsx harvestFruit] the float shows what the harvest
+      // actually credited: nothing when the event was diverted (captcha),
+      // and then the tree stays ready, so no shake either.
+      const before = game.inventory[name] ?? new Decimal(0);
+      const newState = this.bridge.dispatch("fruit.harvested", { index: id });
+      const amount = (newState.context.state.inventory[name] ?? new Decimal(0))
+        .minus(before)
+        .toNumber();
       playSound("harvest");
+      if (amount <= 0) return;
       this.impact(id, "leaf");
-      // [FruitPatch.tsx] the yield number shows with animations off too.
+      // [ReplenishingTree.tsx] the shake plays on the post-harvest art, so
+      // it starts once the harvest's re-render has swapped it in.
+      this.pendingShake.add(id);
+      // [ResourceDropAnimator.tsx] fades out after 2s; the yield number
+      // shows with animations off too.
       {
         const box = this.boxOf(id) ?? this.boxFor(node);
         playYieldFloat(this.scene, {
@@ -508,7 +538,7 @@ export class FruitPatchRenderer extends ResourceNodeRenderer<FruitNode> {
           icon: ITEM_DETAILS[name as InventoryItemName].image,
           iconWidth: 10,
           depth: box.y + 100_000,
-          durationMs: 3000,
+          durationMs: 2000,
         });
       }
       return;
@@ -523,7 +553,17 @@ export class FruitPatchRenderer extends ResourceNodeRenderer<FruitNode> {
     }
   }
 
+  /** Patches whose harvest shake waits for the post-harvest render. */
+  private pendingShake = new Set<string>();
+
+  /** [MovableComponent] the bar moves with the dragged node. */
+  protected movingObjects(id: string) {
+    const bar = this.bars.get(id);
+    return bar ? [bar] : [];
+  }
+
   protected onDestroy() {
+    this.pendingShake.clear();
     this.bars.forEach((bar) => bar.destroy());
     this.bars.clear();
     this.clocks.forEach((cancel) => cancel());

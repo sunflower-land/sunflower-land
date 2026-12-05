@@ -52,21 +52,13 @@ import {
   type NodeSlice,
   type RenderContext,
 } from "./ResourceNodeRenderer";
-import {
-  playDropSheet,
-  playSheet,
-  queueSheet,
-  type ArtSpec,
-  type SheetSpec,
-} from "./lib";
+import { playDropSheet, queueSheet, type ArtSpec, type SheetSpec } from "./lib";
 
 /**
  * Config-driven renderer for every mineable rock family [Stone.tsx, Iron.tsx,
  * Gold.tsx, Crimstone.tsx, Sunstone.tsx and their components]. The DOM
  * components are structurally identical; the differences live in the config
  * tables below (art, sheets, tools, events, stages).
- *
- * DEFERRED: the recover lightning flash (Gold/Crimstone Transition polish).
  */
 
 type MineralNode = Rock & { name?: string; minesLeft?: number };
@@ -89,6 +81,17 @@ export type MineralConfig = {
    * to stage 1) — the renderer re-syncs just after it.
    */
   nextArtChangeAt?: (node: MineralNode, game: GameState) => number;
+  /**
+   * [Gold.tsx / Crimstone.tsx isRecentlyMined] a minedAt change holds the
+   * depleted view for 1.9s, then flashes lightning when ready. Stone, iron
+   * and sunstone have neither.
+   */
+  restampHold?: boolean;
+  /**
+   * The strike sheet is a spark over the rock (crimstone, sunstone) rather
+   * than a replacement for it (stone, iron, gold) [Recovered*.tsx].
+   */
+  strikeKeepsArt?: boolean;
   isDepleted: (node: MineralNode, game: GameState, now: number) => boolean;
   hasTool: (game: GameState, node: MineralNode) => boolean;
   /** Item to auto-select on strike (undefined = skip, per Quarry rule). */
@@ -149,11 +152,18 @@ export class MineralRenderer extends ResourceNodeRenderer<MineralNode> {
     objects: NodeObjects,
     ctx: RenderContext,
   ) {
-    // Boost feedback [Gold.tsx / Crimstone.tsx]: external minedAt change ->
-    // lightning flash once recovered.
+    // [Gold.tsx / Crimstone.tsx] a minedAt change holds the depleted view
+    // for 1.9s, then flashes lightning once recovered. Skipped when the rock
+    // stays depleted past the hold anyway (an ordinary mine).
     const prevNode = this.prevNodes[id];
-    if (prevNode && prevNode.stone.minedAt !== node.stone.minedAt) {
-      this.scheduleBoostFlash(id, () => {
+    if (
+      this.config.restampHold &&
+      prevNode &&
+      prevNode.stone.minedAt !== node.stone.minedAt &&
+      getMineReadyAt(node, this.config.rockName(node), this.game()) <=
+        Date.now() + 1900
+    ) {
+      this.holdThenFlash(id, () => {
         const fresh = this.config.selectNodes(this.game())[id];
         return (
           !!fresh && !this.config.isDepleted(fresh, this.game(), Date.now())
@@ -165,7 +175,8 @@ export class MineralRenderer extends ResourceNodeRenderer<MineralNode> {
 
     const game = this.game();
     const now = Date.now();
-    const depleted = this.config.isDepleted(node, game, now);
+    const recovering = this.config.isDepleted(node, game, now);
+    const depleted = recovering || this.isRecentlyRestamped(id);
     const art = this.config.staticArt(node, game, now);
 
     if (depleted) {
@@ -178,6 +189,8 @@ export class MineralRenderer extends ResourceNodeRenderer<MineralNode> {
       // Windowed, like isDepleted; a rock with no marker reads as its raw
       // recovery time [getMineReadyAt].
       const readyAt = getMineReadyAt(node, this.config.rockName(node), game);
+      // The hold re-renders itself when it ends.
+      if (!recovering) return;
       // Wall clock, not game time: see core/wallClock.ts.
       this.recoveryTimers.set(
         id,
@@ -191,12 +204,15 @@ export class MineralRenderer extends ResourceNodeRenderer<MineralNode> {
       return;
     }
 
-    // Recovered: static art always visible; sparks layer on top while struck.
+    // Recovered: the static art; while struck, the strike sheet replaces it
+    // [RecoveredStone.tsx renders the image only when touchCount is 0] or
+    // sparks over it [RecoveredCrimstone.tsx].
     this.setArt(objects, ctx, art);
     if (objects.touch > 0) {
-      objects.strike = playSheet(
-        this.scene,
-        objects.strike,
+      if (!this.config.strikeKeepsArt) objects.art?.setVisible(false);
+      this.playStrike(
+        id,
+        objects,
         ctx.box,
         this.config.strikeSheet(node),
         ctx.depth + 1,
@@ -223,6 +239,21 @@ export class MineralRenderer extends ResourceNodeRenderer<MineralNode> {
     }
   }
 
+  protected affordance(id: string) {
+    const game = this.game();
+    const node = this.config.selectNodes(game)[id];
+    if (!node) return "default" as const;
+    if (
+      this.config.isDepleted(node, game, Date.now()) ||
+      this.isRecentlyRestamped(id)
+    ) {
+      return "default" as const;
+    }
+    return this.config.hasTool(game, node)
+      ? ("pointer" as const)
+      : ("not-allowed" as const);
+  }
+
   protected onNodeClick(id: string) {
     const machine = this.bridge.select((state) => state);
     const game = machine.context.state;
@@ -230,9 +261,11 @@ export class MineralRenderer extends ResourceNodeRenderer<MineralNode> {
     if (!node) return;
 
     const now = Date.now();
-    // Depleted, or no pickaxe: show the timer / "Craft pickaxe" popover.
+    // Depleted (or held after a re-stamp), or no pickaxe: show the timer /
+    // "Craft pickaxe" popover.
     if (
       this.config.isDepleted(node, game, now) ||
+      this.isRecentlyRestamped(id) ||
       !this.config.hasTool(game, node)
     ) {
       this.showIdleClickPopover(id);
@@ -242,7 +275,6 @@ export class MineralRenderer extends ResourceNodeRenderer<MineralNode> {
     const tool = this.config.toolToSelect(game);
     if (tool) this.bridge.selectItem(tool);
 
-    playSound("mining");
     this.impact(id, this.chipMaterial());
 
     if (this.config.instaMine(game)) {
@@ -252,8 +284,14 @@ export class MineralRenderer extends ResourceNodeRenderer<MineralNode> {
 
     const fire = this.bumpTouch(id);
     // Only the struck node changes: redraw it alone.
-    this.renderOne(id);
-    if (!fire) return;
+    this.rerender(id);
+    // [RecoveredStone.tsx] 'mining' plays from an effect on touchCount > 0;
+    // the collecting strike (and Tap Prospector) batch the count back to 0,
+    // so only mining_fall is heard.
+    if (!fire) {
+      playSound("mining");
+      return;
+    }
     this.mine(id);
   }
 
@@ -266,31 +304,44 @@ export class MineralRenderer extends ResourceNodeRenderer<MineralNode> {
     playSound("mining_fall");
     this.impact(id, this.chipMaterial(), "break");
 
-    if (this.bridge.ui.get().showAnimations) {
+    // The drop sheet is picked off the POST-hit rock, like the DOM's
+    // depleting view which renders after the event [DepletingCrimstone.tsx].
+    // A rock the hit deleted (a sunstone's last mine) unmounts with its
+    // Depleting view in the DOM, so nothing plays.
+    const minedGame = this.game();
+    const minedNode = this.config.selectNodes(minedGame)[id];
+    if (this.bridge.ui.get().showAnimations && minedNode) {
       const box = this.boxOf(id) ?? this.boxFor(node);
-      // The drop sheet is picked off the POST-hit rock, like the DOM's
-      // depleting view which renders after the event [DepletingCrimstone.tsx].
-      const minedGame = this.game();
-      const minedNode = this.config.selectNodes(minedGame)[id] ?? node;
       playDropSheet(
         this.scene,
         box,
         this.config.dropSheet(minedNode, minedGame, Date.now()),
         box.y + 100_000, // well above the entity band, like the DOM z-40
       );
-      const fx = this.config.yieldFx(node);
-      playYieldFloat(this.scene, {
-        x: box.x - 16,
-        y: box.y - 12,
-        amount,
-        icon: fx.icon,
-        iconWidth: fx.iconWidth,
-        depth: box.y + 100_000,
-        durationMs: 3000,
-      });
+      // [DepletingStone.tsx] hidden when 0; the raw amount, centred in a
+      // 48px strip at left -16, top -12.
+      if (amount) {
+        const fx = this.config.yieldFx(node);
+        playYieldFloat(this.scene, {
+          x: box.x - 16 + 24,
+          y: box.y - 12,
+          amount,
+          icon: fx.icon,
+          iconWidth: fx.iconWidth,
+          depth: box.y + 100_000,
+          durationMs: 3000,
+          align: "center",
+          raw: true,
+        });
+      }
     }
 
     this.resetTouch(id);
+  }
+
+  protected onNodeRemoved(id: string) {
+    this.recoveryTimers.get(id)?.();
+    this.recoveryTimers.delete(id);
   }
 
   protected onDestroy() {
@@ -442,6 +493,7 @@ export const IRON_CONFIG: MineralConfig = {
 export const GOLD_CONFIG: MineralConfig = {
   ...IRON_CONFIG,
   key: "gold",
+  restampHold: true,
   hoverKind: "gold",
   selectNodes: (game) => game.gold as Record<string, MineralNode>,
   staticArt: (node) => rockItemArt(nodeName(node, "Gold Rock")),
@@ -512,6 +564,8 @@ const crimstoneResetAt = (node: MineralNode, game: GameState) =>
 
 export const CRIMSTONE_CONFIG: MineralConfig = {
   key: "crimstone",
+  restampHold: true,
+  strikeKeepsArt: true,
   hoverKind: "crimstone",
   dims: { width: 2, height: 2 },
   selectNodes: (game) => game.crimstones as Record<string, MineralNode>,
@@ -607,6 +661,7 @@ export const CRIMSTONE_CONFIG: MineralConfig = {
 
 export const SUNSTONE_CONFIG: MineralConfig = {
   key: "sunstone",
+  strikeKeepsArt: true,
   hoverKind: "sunstone",
   dims: { width: 2, height: 2 },
   selectNodes: (game) => game.sunstones as Record<string, MineralNode>,

@@ -42,10 +42,18 @@ type ClickableOptions = {
    */
   ownPressArt?: boolean;
   /**
-   * Stay clickable in landscaping — for room fixtures the DOM never swapped
-   * for a read-only copy [Home.tsx painting].
+   * Stays clickable in landscaping: things the DOM keeps rendering (and
+   * clickable) in edit mode that are not placements themselves [Land.tsx
+   * mushrooms and airdrops, Home.tsx painting, Boulder.tsx].
    */
   landscapingClickable?: boolean;
+  /**
+   * What hovering offers right now [the DOM's cursor-pointer +
+   * hover:img-highlight, cursor-not-allowed while a "no tool" warning shows,
+   * or neither on a no-op state such as a growing crop]. Only "pointer"
+   * lights the glow. Default: always "pointer".
+   */
+  affordance?: () => Affordance;
 };
 
 /**
@@ -53,6 +61,8 @@ type ClickableOptions = {
  * FarmScene owns `visitingActive` and fires this.
  */
 export const VISITING_CHANGED = "farm:visiting-changed";
+
+export type Affordance = "pointer" | "not-allowed" | "default";
 
 export function makeClickable(
   scene: Phaser.Scene,
@@ -63,6 +73,7 @@ export function makeClickable(
     visitClickable,
     glow,
     ownPressArt,
+    affordance,
     landscapingClickable,
   }: ClickableOptions = {},
 ) {
@@ -84,6 +95,9 @@ export function makeClickable(
   }
 
   let hoverSuppressed = false;
+  // Whether this object raised the hover, so its destruction can lower it
+  // [a DOM popover's state dies with its component].
+  let hovered = false;
   let glowing: GlowTarget | undefined;
   const showGlow = () => {
     const art = glow?.();
@@ -159,21 +173,51 @@ export function makeClickable(
     hideGlow();
     if (onHoverChange) {
       hoverSuppressed = true;
+      hovered = false;
       onHoverChange(false);
     }
-    onClick();
+    // A reducer that rejects the tap throws out of bridge.dispatch. In the
+    // DOM that stays inside one onClick; here it would abort the rest of
+    // Phaser's pointer-up processing (the scene-level POINTER_UP the camera
+    // relies on), so it is logged instead.
+    try {
+      onClick();
+    } catch (error) {
+      // eslint-disable-next-line no-console
+      console.error("[farmEngine] click handler failed", error);
+    }
   });
 
   obj.on("pointerover", (pointer: Phaser.Input.Pointer) => {
+    // Phaser has just written the hand cursor; swap it for this state's.
+    const offer = affordance?.() ?? "pointer";
+    if (offer !== "pointer" && obj.input) {
+      obj.input.cursor = offer;
+      (
+        scene.input.manager as unknown as {
+          setCursor(input: { cursor: string }): void;
+        }
+      ).setCursor({ cursor: offer });
+    } else if (obj.input) {
+      obj.input.cursor = "pointer";
+    }
     // A held pointer entering is a tap or a pan crossing over, not a hover.
     if (hoverSuppressed || pointer.isDown) return;
     const flags = scene as { landscapingActive?: boolean };
-    // Landscaping has its own selection treatment; don't double up.
-    if (!flags.landscapingActive || landscapingClickable) showGlow();
+    // Landscaping has its own selection treatment; don't double up. Only an
+    // actionable state lights up [hover:img-highlight].
+    if (
+      (!flags.landscapingActive || landscapingClickable) &&
+      offer === "pointer"
+    ) {
+      showGlow();
+    }
+    hovered = true;
     onHoverChange?.(true);
   });
   obj.on("pointerout", () => {
     hoverSuppressed = false;
+    hovered = false;
     endPress();
     hideGlow();
     onHoverChange?.(false);
@@ -181,5 +225,9 @@ export function makeClickable(
   obj.once("destroy", () => {
     endPress();
     hideGlow();
+    if (hovered) {
+      hovered = false;
+      onHoverChange?.(false);
+    }
   });
 }

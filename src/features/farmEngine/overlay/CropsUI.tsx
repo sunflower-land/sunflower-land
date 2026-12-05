@@ -1,6 +1,9 @@
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { InnerPanel } from "components/ui/Panel";
-import { getAffectedWeather } from "features/game/events/landExpansion/plant";
+import {
+  getAffectedWeather,
+  isPlotFertile,
+} from "features/game/events/landExpansion/plant";
 import React, { useContext, useEffect, useMemo, useState } from "react";
 import { useSelector } from "@xstate/react";
 
@@ -99,11 +102,51 @@ const PlotStatus: React.FC<{
     windows,
     live: metrics.startAt > 0,
   });
-  const weather = getAffectedWeather({ id, game, createdAt: now });
   const isApplyingFertiliser =
     !!selectedItem && selectedItem in CROP_COMPOST && !fertiliser;
   // [FertilePlot.tsx] the TimerPopover fades in and out with the hover.
   const popoverVisible = useFadeIn(hovered && !isApplyingFertiliser);
+  // [Plot.tsx] fertility first: a dry plot is NonFertilePlot, whatever it
+  // holds and whatever the weather.
+  const fertile = isPlotFertile({
+    plotIndex: id,
+    crops: game.crops,
+    wellLevel: game.waterWell.level,
+    buildings: game.buildings,
+    upgradeReadyAt: game.waterWell.upgradeReadyAt ?? 0,
+    createdAt: now,
+    island: game.island.type,
+  });
+  if (!fertile) {
+    if (!hovered) return null;
+    // [NonFertilePlot.tsx] the water-well warning.
+    const hasWaterWellPlaced = (game.buildings["Water Well"]?.length ?? 0) > 0;
+    const hasWaterWellInInventory = game.inventory["Water Well"]?.gt(0);
+    return (
+      <PlotAnchored id={id}>
+        <div
+          className="flex justify-center absolute w-full pointer-events-none"
+          style={{ top: `${PIXEL_SCALE * -14}px` }}
+        >
+          <InnerPanel className="absolute whitespace-nowrap w-fit z-50">
+            <div className="text-xxs mx-1 p-1">
+              <span>
+                {t(
+                  hasWaterWellPlaced
+                    ? "statements.upgrade.water.well"
+                    : hasWaterWellInInventory
+                      ? "statements.water.well.needed.three"
+                      : "statements.water.well.needed.one",
+                )}
+              </span>
+            </div>
+          </InnerPanel>
+        </div>
+      </PlotAnchored>
+    );
+  }
+
+  const weather = getAffectedWeather({ id, game, createdAt: now });
 
   // [TornadoPlot/TsunamiPlot/GreatFreezePlot] hover warning.
   if (

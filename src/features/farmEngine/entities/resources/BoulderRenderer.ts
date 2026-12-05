@@ -20,6 +20,10 @@ export class BoulderRenderer extends ResourceNodeRenderer<BoulderNode> {
   protected readonly rendererKey = "boulder";
   protected readonly tileDims = { width: 2, height: 2 };
   protected readonly hoverKind = null;
+  // [Boulder.tsx] the teaser opens on a visit too.
+  protected visitClickable = true;
+  // [Resource.tsx] edit mode renders the interactive Boulder too.
+  protected landscapingClickable = true;
 
   protected selectNodes(game: GameState) {
     return (

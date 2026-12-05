@@ -413,7 +413,12 @@ export class FarmScene extends Phaser.Scene {
       if (this.tornDown || this.leaving) return;
       this.cameras.main.once(
         Phaser.Cameras.Scene2D.Events.FADE_IN_COMPLETE,
-        () => this.resolveSettled(),
+        () => {
+          // A completed fade still draws its full-screen rect (at alpha 0)
+          // every frame until reset.
+          this.cameras.main.fadeEffect.reset();
+          this.resolveSettled();
+        },
       );
       // fadeIn is a no-op while another fade runs, and then never completes.
       this.time.delayedCall(REVEAL_MS * 2, () => this.resolveSettled());

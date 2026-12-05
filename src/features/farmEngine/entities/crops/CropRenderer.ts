@@ -9,6 +9,7 @@ import locust from "assets/icons/locust.webp";
 import sunshower from "assets/icons/sunshower.webp";
 import bee from "assets/icons/bee.webp";
 import { getActiveCalendarEvent } from "features/game/types/calendar";
+import { getGreatFreezeLock } from "features/game/lib/weatherGreatFreeze";
 import type { MachineState } from "features/game/lib/gameMachine";
 import type { GameState } from "features/game/types/game";
 import { CROPS, type CropName } from "features/game/types/crops";
@@ -64,7 +65,7 @@ import {
 import { gameAnalytics } from "lib/gameAnalytics";
 import { queueImage, queueSpritesheet, runLoader } from "../../core/assets";
 import { nativeScale, fitWidth } from "../../core/pixelArt";
-import { makeClickable } from "../../core/clickable";
+import { makeClickable, type Affordance } from "../../core/clickable";
 import { readNodeTimer } from "../../core/clock";
 import { gridToWorld, WORLD_TILE } from "../../core/coordinates";
 import { registerMovableArt } from "../../core/movableArt";
@@ -75,6 +76,11 @@ import { burst, hop, pulsate, type ChipMaterial } from "../../core/juice";
 import { ProgressBarSprite } from "../../components/ProgressBarSprite";
 import { EntityRenderer } from "../EntityRenderer";
 import { callAtWallTime } from "../../core/wallClock";
+import {
+  sameBoostSources,
+  selectBoostSources,
+  type BoostSources,
+} from "../boostSources";
 import { getPlotRanks, isRankFertile } from "./plotFertility";
 
 /**
@@ -86,9 +92,6 @@ import { getPlotRanks, isRankFertile } from "./plotFertility";
  * hover TimerPopover (CropsUI) and the chest-reward flow (ResourcesUI), fed
  * through per-plot anchors and the bridge's hover/chestReward channels. Every
  * click dispatches the same machine events the DOM plot does.
- *
- * DEFERRED (tracked in the checklist): calendar-weather plot states
- * (tornado/tsunami/great-freeze art).
  */
 
 type Slice = {
@@ -99,6 +102,9 @@ type Slice = {
   // Boost windows and fertility read wider state; collectibles is the ref
   // that changes when boost sources are placed or removed.
   collectibles: GameState["collectibles"];
+  // The other boost-window and weather inputs [Plot.tsx recomputes its
+  // windows and weather from the whole state].
+  boostSources: BoostSources;
   // Inputs of the tutorial arrow [Plot.tsx getTutorialNudge + the target-plot
   // helpers]. Only a basic island can carry a plot nudge, so these stay
   // undefined everywhere else and established farms never re-sync on them.
@@ -124,6 +130,10 @@ type PlotObjects = {
   bar?: ProgressBarSprite;
   timing?: PlotTiming;
   cornerIcons: Phaser.GameObjects.Image[];
+  /** The growing crop's timer spec, for the hover affordance. */
+  growing?: { crop: CropName; spec: Parameters<typeof readNodeTimer>[0] };
+  /** The weather-destroyed event icon, kept while the plot stays affected. */
+  weatherIcon?: Phaser.GameObjects.Image;
   /**
    * Whether the plot renders as a FertilePlot — Plot.tsx returns the
    * non-fertile / weather plots before it ever draws the tutorial arrow.
@@ -147,10 +157,13 @@ type FarmInputs = {
   waterWell: GameState["waterWell"];
   buildings: GameState["buildings"];
   collectibles: GameState["collectibles"];
-  homeCollectibles: GameState["home"]["collectibles"] | undefined;
-  buffs: GameState["buffs"];
-  boostHistory: GameState["boostHistory"];
-  calendar: GameState["calendar"];
+  boostSources: BoostSources;
+  /**
+   * Time-driven weather and fertility: the active calendar event (24h
+   * windows), the Great Freeze lock and the supported plot count (a well
+   * upgrade finishing) [Plot.tsx re-reads them on its 1s clock].
+   */
+  timeKey: string;
   showTimers: boolean;
 };
 
@@ -170,11 +183,33 @@ const DRY_TOP_OFFSET = 2; // non-fertile soil sits low in it
 
 export const cropAnchorId = (id: string) => `plot-${id}`;
 
+/**
+ * [Land.tsx -> MapPlacement] a plot's top-left with its saved pixel offset
+ * (oX/oY), and `rowY`, its row without the offset: the DOM sorts by the
+ * integer y, so the offset moves the art but not its depth.
+ */
+const plotWorld = (plot: {
+  x?: number;
+  y?: number;
+  oX?: number;
+  oY?: number;
+}) => {
+  const world = gridToWorld({
+    x: plot.x ?? 0,
+    y: plot.y ?? 0,
+    oX: plot.oX,
+    oY: plot.oY,
+  });
+  return { ...world, rowY: gridToWorld({ x: 0, y: plot.y ?? 0 }).y };
+};
+
 export class CropRenderer extends EntityRenderer<Slice> {
   private plots = new Map<string, PlotObjects>();
   // Per-plot, like the DOM's per-component clickedAt — a global buffer would
   // swallow rapid taps across DIFFERENT plots.
   private clickedAt = new Map<string, number>();
+  /** Date.now() at the last once-a-second pass [Plot.tsx useNow live]. */
+  private tickNow = 0;
   /** A crop just became ready — the tutorial arrow may have a new target. */
   private tutorialDirty = false;
   /** The farm-wide inputs of the last sync. */
@@ -184,11 +219,6 @@ export class CropRenderer extends EntityRenderer<Slice> {
    * the clock: when it finishes, the newly supported plots turn fertile.
    */
   private wellUpgradeAt: number | undefined;
-  /**
-   * [Plot.tsx getAffectedWeather] the weather in force when the plots were
-   * last drawn: a storm's window opening or closing redraws them.
-   */
-  private drawnWeather: string | undefined;
   private cancelWellUpgrade: (() => void) | undefined;
   /** The plot ids of the last sync, joined. */
   private drawnPlotIds = "";
@@ -206,6 +236,7 @@ export class CropRenderer extends EntityRenderer<Slice> {
       waterWell: game.waterWell,
       buildings: game.buildings,
       collectibles: game.collectibles,
+      boostSources: selectBoostSources(game),
       farmActivity: tutorialIsland ? game.farmActivity : undefined,
       inventory: tutorialIsland ? game.inventory : undefined,
       experience: tutorialIsland ? game.bumpkin.experience : undefined,
@@ -224,6 +255,7 @@ export class CropRenderer extends EntityRenderer<Slice> {
     a.waterWell === b.waterWell &&
     a.buildings === b.buildings &&
     a.collectibles === b.collectibles &&
+    sameBoostSources(a.boostSources, b.boostSources) &&
     a.farmActivity === b.farmActivity &&
     a.inventory === b.inventory &&
     a.experience === b.experience &&
@@ -233,22 +265,6 @@ export class CropRenderer extends EntityRenderer<Slice> {
   private movingUnsubscribe?: () => void;
   private unregisterMovable?: () => void;
 
-  /**
-   * [MovableComponent] while a plot is dragged in landscaping, the
-   * controller moves a copy of it [movableArt] — hide the original.
-   */
-  private applyMovingVisibility() {
-    const moving = this.bridge.landscapingMoving.get();
-    for (const [id, objects] of this.plots) {
-      const hidden =
-        !!moving?.dragging && moving.name === "Crop Plot" && moving.id === id;
-      objects.art.setVisible(!hidden);
-      objects.bar?.setVisible(!hidden);
-      objects.cornerIcons.forEach((icon) => icon.setVisible(!hidden));
-      objects.tutorialIcon?.setVisible(!hidden);
-    }
-  }
-
   async sync(slice: Slice) {
     this.movingUnsubscribe ??= this.bridge.landscapingMoving.subscribe(() =>
       this.applyMovingVisibility(),
@@ -257,7 +273,12 @@ export class CropRenderer extends EntityRenderer<Slice> {
       if (name !== "Crop Plot") return undefined;
       const objects = this.plots.get(id);
       return objects
-        ? [objects.art, ...objects.cornerIcons, objects.tutorialIcon]
+        ? [
+            objects.art,
+            ...objects.cornerIcons,
+            objects.weatherIcon,
+            objects.tutorialIcon,
+          ]
         : undefined;
     });
     const token = this.beginSync();
@@ -326,6 +347,7 @@ export class CropRenderer extends EntityRenderer<Slice> {
       objects.tutorialTween?.remove();
       objects.tutorialIcon?.destroy();
       this.clearCornerIcons(objects);
+      this.clearWeatherIcon(objects);
       this.bridge.anchors.removeAnchor(cropAnchorId(id));
       this.plots.delete(id);
       this.clickedAt.delete(id);
@@ -346,10 +368,8 @@ export class CropRenderer extends EntityRenderer<Slice> {
       waterWell: slice.waterWell,
       buildings: slice.buildings,
       collectibles: slice.collectibles,
-      homeCollectibles: game.home?.collectibles,
-      buffs: game.buffs,
-      boostHistory: game.boostHistory,
-      calendar: game.calendar,
+      boostSources: slice.boostSources,
+      timeKey: this.timeKey(game, Date.now()),
       showTimers: this.bridge.ui.get().showTimers,
     };
     // Adding or removing a plot can move other plots in or out of a
@@ -362,7 +382,6 @@ export class CropRenderer extends EntityRenderer<Slice> {
       !sameFarm(this.drawnFarm, farm);
     this.drawnFarm = farm;
     this.drawnPlotIds = plotIds;
-    this.drawnWeather = getActiveCalendarEvent({ calendar: game.calendar });
 
     // Fertility ranks once per sync, not a full sort per plot.
     const ranks = getPlotRanks(slice.crops);
@@ -391,7 +410,25 @@ export class CropRenderer extends EntityRenderer<Slice> {
 
     this.tutorialDirty = false;
     this.syncTutorialIcons();
+    // Objects (re)created mid-drag must stay hidden.
     this.applyMovingVisibility();
+  }
+
+  /**
+   * [MovableComponent] the landscaping drag preview IS the plot: hide the
+   * original, its bar and its icons while it is dragged.
+   */
+  private applyMovingVisibility() {
+    const moving = this.bridge.landscapingMoving.get();
+    for (const [id, objects] of this.plots) {
+      const hidden =
+        !!moving?.dragging && moving.name === "Crop Plot" && moving.id === id;
+      objects.art.setVisible(!hidden);
+      objects.bar?.setVisible(!hidden);
+      objects.weatherIcon?.setVisible(!hidden);
+      objects.tutorialIcon?.setVisible(!hidden);
+      objects.cornerIcons.forEach((icon) => icon.setVisible(!hidden));
+    }
   }
 
   private syncPlot(
@@ -402,7 +439,7 @@ export class CropRenderer extends EntityRenderer<Slice> {
     getPlotWindows: () => ReturnType<typeof getCropPlotBoostWindows>,
   ) {
     const plot = slice.crops[id];
-    const world = gridToWorld({ x: plot.x ?? 0, y: plot.y ?? 0 });
+    const world = plotWorld(plot);
 
     let objects = this.plots.get(id);
     if (!objects) {
@@ -416,14 +453,15 @@ export class CropRenderer extends EntityRenderer<Slice> {
         onHoverChange: (hovered) =>
           this.bridge.hover.set(hovered ? { type: "crop", id } : null),
         glow: () => this.plots.get(id)?.art,
+        affordance: () => this.plotAffordance(id),
       });
       objects = { art, zone, cornerIcons: [], arrowEligible: false };
       this.plots.set(id, objects);
     }
 
     objects.zone.setPosition(world.x, world.y);
-    objects.zone.setDepth(DEPTHS.ENTITY_BASE + world.y);
-    objects.art.setDepth(DEPTHS.ENTITY_BASE + world.y);
+    objects.zone.setDepth(DEPTHS.ENTITY_BASE + world.rowY);
+    objects.art.setDepth(DEPTHS.ENTITY_BASE + world.rowY);
 
     this.bridge.anchors.setAnchor(cropAnchorId(id), {
       x: world.x,
@@ -435,8 +473,18 @@ export class CropRenderer extends EntityRenderer<Slice> {
     objects.unregisterClock?.();
     objects.unregisterClock = undefined;
     objects.drawnFrom = { plot, fertile };
+    objects.growing = undefined;
 
     const game = this.gameState();
+
+    // [Plot.tsx] a non-fertile plot is NonFertilePlot before any weather.
+    if (!fertile) {
+      objects.arrowEligible = false;
+      this.setArt(objects, world, SOIL_IMAGES[biome].dry, DRY_TOP_OFFSET);
+      this.clearBar(objects);
+      this.clearWeatherIcon(objects);
+      return;
+    }
 
     // Weather-destroyed plot [TornadoPlot/TsunamiPlot/GreatFreezePlot]: dry
     // soil + the event icon top-right; click opens the affected modal.
@@ -445,7 +493,7 @@ export class CropRenderer extends EntityRenderer<Slice> {
       weather === "tornado" ||
       weather === "tsunami" ||
       weather === "greatFreeze";
-    objects.arrowEligible = fertile && !weatherAffected;
+    objects.arrowEligible = !weatherAffected;
     if (weatherAffected) {
       this.setArt(objects, world, SOIL_IMAGES[biome].dry, DRY_TOP_OFFSET);
       this.clearBar(objects);
@@ -456,23 +504,22 @@ export class CropRenderer extends EntityRenderer<Slice> {
             ? tsunamiIcon
             : greatFreezeIcon;
       if (this.scene.textures.exists(iconSrc)) {
-        const icon = this.scene.add
-          .image(world.x + WORLD_TILE - 12, world.y - 4, iconSrc)
-          .setOrigin(0, 0)
-          .setDepth(DEPTHS.ENTITY_BASE + world.y + 1);
+        // Kept across syncs; only its texture changes with the event.
+        const icon =
+          objects.weatherIcon ??
+          this.scene.add.image(0, 0, iconSrc).setOrigin(0, 0);
+        objects.weatherIcon = icon;
+        if (icon.texture.key !== iconSrc) icon.setTexture(iconSrc);
+        icon
+          .setPosition(world.x + WORLD_TILE - 12, world.y - 4)
+          .setDepth(DEPTHS.ENTITY_BASE + world.rowY + 1);
         // [TornadoPlot.tsx] 12 wide at the tile's top-right, top -4: the
         // native art re-centres on that slot [core/pixelArt.ts].
         icon.x += nativeScale(icon, 12);
-        objects.cornerIcons.push(icon);
       }
       return;
     }
-
-    if (!fertile) {
-      this.setArt(objects, world, SOIL_IMAGES[biome].dry, DRY_TOP_OFFSET);
-      this.clearBar(objects);
-      return;
-    }
+    this.clearWeatherIcon(objects);
 
     const crop = plot.crop;
     if (!crop) {
@@ -503,6 +550,7 @@ export class CropRenderer extends EntityRenderer<Slice> {
     };
     // Windowed ready time derived live from the boost windows [useNodeTimer].
     const readyAt = readNodeTimer(spec, Date.now()).readyAt;
+    objects.growing = { crop: crop.name, spec };
 
     const applyStage = () => {
       const progress = readNodeTimer(spec, Date.now()).progress * 100;
@@ -552,7 +600,7 @@ export class CropRenderer extends EntityRenderer<Slice> {
         x: world.x,
         y: world.y + 9,
         formatLength: "short",
-        depth: DEPTHS.ENTITY_BASE + world.y + 0.5,
+        depth: DEPTHS.ENTITY_BASE + world.rowY + 0.5,
       });
       objects.bar.setPosition(world.x, world.y + 9);
       this.updateBar(objects);
@@ -605,12 +653,22 @@ export class CropRenderer extends EntityRenderer<Slice> {
     }
 
     const src = SUNNYSIDE.icons.click_icon;
-    const world = gridToWorld({ x: plot.x ?? 0, y: plot.y ?? 0 });
+    const world = plotWorld(plot);
     // 18px, right -8 / top 6 of the tile, pulsating.
     const x = world.x + WORLD_TILE + 8 - 18;
     const y = world.y + 6;
-    const depth = DEPTHS.ENTITY_BASE + world.y + 2;
+    const depth = DEPTHS.ENTITY_BASE + world.rowY + 2;
 
+    // Built under the other animations setting: rebuild it.
+    if (
+      objects.tutorialIcon &&
+      !!objects.tutorialTween !== this.bridge.ui.get().showAnimations
+    ) {
+      objects.tutorialTween?.remove();
+      objects.tutorialTween = undefined;
+      objects.tutorialIcon.destroy();
+      objects.tutorialIcon = undefined;
+    }
     if (objects.tutorialIcon) {
       objects.tutorialIcon.setPosition(x, y).setDepth(depth);
       return;
@@ -642,6 +700,11 @@ export class CropRenderer extends EntityRenderer<Slice> {
     this.clearCornerIcons(objects);
   }
 
+  private clearWeatherIcon(objects: PlotObjects) {
+    objects.weatherIcon?.destroy();
+    objects.weatherIcon = undefined;
+  }
+
   private clearCornerIcons(objects: PlotObjects) {
     objects.cornerIcons.forEach((icon) => icon.destroy());
     objects.cornerIcons = [];
@@ -654,7 +717,7 @@ export class CropRenderer extends EntityRenderer<Slice> {
   private syncCornerIcons(
     objects: PlotObjects,
     plot: GameState["crops"][string],
-    world: { x: number; y: number },
+    world: { x: number; y: number; rowY: number },
   ) {
     // [FertilePlot.tsx] drawn whatever the plot holds: weather, bees and
     // fertiliser show on an empty or ready plot too.
@@ -691,7 +754,7 @@ export class CropRenderer extends EntityRenderer<Slice> {
       const image = this.scene.add
         .image(0, 0, icon.src)
         .setOrigin(0, 0)
-        .setDepth(DEPTHS.ENTITY_BASE + world.y + 1);
+        .setDepth(DEPTHS.ENTITY_BASE + world.rowY + 1);
       // UI icons at the DOM's exact width [FertilePlot.tsx], not native
       // size — a 16px stopwatch at native size swamped the plot.
       fitWidth(image, icon.size);
@@ -752,22 +815,54 @@ export class CropRenderer extends EntityRenderer<Slice> {
       this.syncTutorialIcons();
     }
     if (!this.secondElapsed(delta)) return;
+    this.tickNow = Date.now();
     for (const objects of this.plots.values()) {
       this.updateBar(objects);
     }
-    const weather = getActiveCalendarEvent({
-      calendar: this.gameState().calendar,
-    });
-    if (weather !== this.drawnWeather) {
-      this.drawnWeather = weather;
-      this.drawnFarm = undefined;
+    // [Plot.tsx useNow live] a weather event's 24h window, a Great Freeze
+    // lock or a well upgrade ending flips plots with no state change.
+    if (
+      this.drawnFarm &&
+      this.timeKey(this.gameState(), Date.now()) !== this.drawnFarm.timeKey
+    ) {
       void this.sync(this.bridge.select((state) => this.selector(state)));
     }
   }
 
+  /**
+   * [FertilePlot.tsx] cursor-pointer + highlight only on an empty or ready
+   * plot, or while applying fertiliser; a growing crop offers neither.
+   * NonFertile and weather plots always do.
+   */
+  private plotAffordance(id: string): Affordance {
+    const growing = this.plots.get(id)?.growing;
+    if (!growing) return "pointer";
+    const progress = readNodeTimer(growing.spec, Date.now()).progress * 100;
+    if (getGrowthStage(growing.crop, progress) === "ready") return "pointer";
+    const selected = this.bridge.ui.get().selectedItem;
+    const fertilised = !!this.gameState().crops[id]?.fertiliser;
+    return !!selected && selected in CROP_COMPOST && !fertilised
+      ? "pointer"
+      : "default";
+  }
+
+  /** See FarmInputs.timeKey. */
+  private timeKey(game: GameState, now: number) {
+    const event = getActiveCalendarEvent({ calendar: game.calendar }) ?? "";
+    const frozen = getGreatFreezeLock({ game, now })?.plotIds.join() ?? "";
+    const supported = getSupportedPlots({
+      wellLevel: game.waterWell.level,
+      buildings: game.buildings,
+      upgradeReadyAt: game.waterWell.upgradeReadyAt ?? 0,
+      createdAt: now,
+      island: game.island.type,
+    });
+    return `${event}|${frozen}|${supported}`;
+  }
+
   private setArt(
     objects: PlotObjects,
-    world: { x: number; y: number },
+    world: { x: number; y: number; rowY: number },
     texture: string,
     topOffset: number,
   ) {
@@ -785,17 +880,8 @@ export class CropRenderer extends EntityRenderer<Slice> {
 
     const now = Date.now();
 
-    // [Plot.tsx] weather-destroyed plots open the affected modal.
-    const weather = getAffectedWeather({ id, game, createdAt: now });
-    if (
-      weather === "tornado" ||
-      weather === "tsunami" ||
-      weather === "greatFreeze"
-    ) {
-      this.bridge.farmModal.open("weatherPlot", { event: weather });
-      return;
-    }
-
+    // [Plot.tsx] fertility is checked first (NonFertilePlot), then the
+    // weather-destroyed plots open the affected modal.
     const fertile = isPlotFertile({
       plotIndex: id,
       crops: game.crops,
@@ -810,6 +896,16 @@ export class CropRenderer extends EntityRenderer<Slice> {
       return;
     }
 
+    const weather = getAffectedWeather({ id, game, createdAt: now });
+    if (
+      weather === "tornado" ||
+      weather === "tsunami" ||
+      weather === "greatFreeze"
+    ) {
+      this.bridge.farmModal.open("weatherPlot", { event: weather });
+      return;
+    }
+
     const seed = this.bridge.ui.get().selectedItem as SeedName | undefined;
     const crop = plot.crop;
     const fertiliser = plot.fertiliser;
@@ -818,10 +914,13 @@ export class CropRenderer extends EntityRenderer<Slice> {
       !!crop && isReadyToHarvest(now, crop, CROPS[crop.name], game, fertiliser);
     const wantsToPlant = !crop && !!seed && isCropSeed(seed);
 
-    // Double-click buffer (Plot.tsx): harvest -> plant flows skip it.
+    // Double-click buffer (Plot.tsx): harvest -> plant flows skip it. The
+    // DOM reads its 1s live clock here, so any repeat click within the same
+    // tick is dropped; the renderer's once-a-second clock stands in for it.
+    const tickNow = this.tickNow || now;
     const lastClick = this.clickedAt.get(id) ?? 0;
-    if (lastClick > 0 && now - lastClick < 100 && !wantsToPlant) return;
-    this.clickedAt.set(id, now);
+    if (lastClick > 0 && tickNow - lastClick < 100 && !wantsToPlant) return;
+    this.clickedAt.set(id, tickNow);
 
     // Chest reward on a ready crop.
     if (crop && readyToHarvest) {
@@ -916,12 +1015,12 @@ export class CropRenderer extends EntityRenderer<Slice> {
     if (!this.bridge.ui.get().showAnimations) return;
     const plot = this.gameState().crops[id];
     if (!plot) return;
-    const world = gridToWorld({ x: plot.x ?? 0, y: plot.y ?? 0 });
+    const world = plotWorld(plot);
     burst(this.scene, {
       x: world.x + WORLD_TILE / 2,
       y: world.y + WORLD_TILE / 2 - 2,
       material,
-      depth: DEPTHS.ENTITY_BASE + world.y + WORLD_TILE + 4,
+      depth: DEPTHS.ENTITY_BASE + world.rowY + WORLD_TILE + 4,
       count: 5,
       spread: 7,
       lift: 7,
@@ -987,7 +1086,7 @@ export class CropRenderer extends EntityRenderer<Slice> {
     }
 
     if (showAnimations) {
-      const world = gridToWorld({ x: plot.x ?? 0, y: plot.y ?? 0 });
+      const world = plotWorld(plot);
       playYieldFloat(this.scene, {
         x: world.x + 16 * 0.4,
         y: world.y - 2,
@@ -1024,11 +1123,11 @@ export class CropRenderer extends EntityRenderer<Slice> {
       });
     }
 
-    const world = gridToWorld({ x: plot.x ?? 0, y: plot.y ?? 0 });
+    const world = plotWorld(plot);
     const sprite = this.scene.add
       .sprite(world.x - 10, world.y - 23, sheet)
       .setOrigin(0, 0)
-      .setDepth(DEPTHS.ENTITY_BASE + world.y + 1);
+      .setDepth(DEPTHS.ENTITY_BASE + world.rowY + 1);
     sprite.play(animKey);
     sprite.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () =>
       sprite.destroy(),
@@ -1043,6 +1142,7 @@ export class CropRenderer extends EntityRenderer<Slice> {
     this.cancelWellUpgrade?.();
     this.cancelWellUpgrade = undefined;
     this.movingUnsubscribe?.();
+    this.movingUnsubscribe = undefined;
     this.unregisterMovable?.();
     this.drawnFarm = undefined;
     for (const [id, objects] of this.plots) {
@@ -1053,6 +1153,7 @@ export class CropRenderer extends EntityRenderer<Slice> {
       objects.tutorialTween?.remove();
       objects.tutorialIcon?.destroy();
       this.clearCornerIcons(objects);
+      this.clearWeatherIcon(objects);
       this.bridge.anchors.removeAnchor(cropAnchorId(id));
     }
     this.plots.clear();

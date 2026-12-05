@@ -1,4 +1,5 @@
 import type Phaser from "phaser";
+import { readyShake } from "../../core/juice";
 import { SUNNYSIDE } from "assets/sunnyside";
 import type { MachineState } from "features/game/lib/gameMachine";
 import type { GameState } from "features/game/types/game";
@@ -379,14 +380,29 @@ export class GreenhousePotRenderer extends EntityRenderer<Slice> {
     depth: number,
   ) {
     const texture = SUNNYSIDE.icons.expression_alerted;
-    if (!objects.alert) {
-      if (!this.scene.textures.exists(texture)) return;
-      objects.alert = this.scene.add.image(0, 0, texture).setOrigin(0, 0);
-      objects.alert.setScale(4 / objects.alert.width);
-    }
     // The DOM box is as tall as the empty pot drawn 28 wide.
     const potHeight = (POT_WIDTH * objects.art.height) / objects.art.width;
-    objects.alert.setPosition(x + POT_WIDTH / 2 - 2, bottom - potHeight - 10);
+    const alertX = x + POT_WIDTH / 2 - 2;
+    const alertY = bottom - potHeight - 10;
+    if (!objects.alert) {
+      if (!this.scene.textures.exists(texture)) return;
+      objects.alert = this.scene.add
+        .image(alertX, alertY, texture)
+        .setOrigin(0, 0);
+      objects.alert.setScale(4 / objects.alert.width);
+      // [GreenhousePot.tsx] the `ready` shake with animations on.
+      readyShake(
+        this.scene,
+        objects.alert,
+        4000,
+        () => this.bridge.ui.get().showAnimations,
+      );
+    }
+    // Only moved when its spot changes, so a running shake isn't reset.
+    if (objects.alert.getData("restAt") !== `${alertX},${alertY}`) {
+      objects.alert.setPosition(alertX, alertY);
+      objects.alert.setData("restAt", `${alertX},${alertY}`);
+    }
     objects.alert.setDepth(depth + 2);
   }
 

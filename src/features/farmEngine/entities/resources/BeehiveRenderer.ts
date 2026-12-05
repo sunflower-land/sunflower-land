@@ -48,7 +48,17 @@ export class BeehiveRenderer extends ResourceNodeRenderer<HiveNode> {
   protected readonly hoverKind = "beehive" as const;
 
   private bars = new Map<string, ProgressBarSprite>();
-  private activeFlowerIds = new Map<string, string | undefined>();
+  /**
+   * [beehiveMachine context.attachedFlower] the flower the hive's machine
+   * last took on. A bee flies only when this is empty and a flower is active
+   * (hasNewActiveFlower), on load as well as on the per-second BUZZ.
+   */
+  private attachedFlowers = new Map<
+    string,
+    { id: string; attachedUntil: number } | undefined
+  >();
+  /** [Beehive.tsx compareHive] the hive as last synced, to spot UPDATE_HIVE. */
+  private hiveJson = new Map<string, string>();
   private flyingBees = new Map<string, Phaser.GameObjects.Image>();
   /**
    * [Beehive.tsx showProducingBee] undefined until the hive first produces;
@@ -57,13 +67,22 @@ export class BeehiveRenderer extends ResourceNodeRenderer<HiveNode> {
   private producingBeeOut = new Map<string, boolean>();
   private producingBees = new Map<string, Phaser.GameObjects.Image>();
 
+  private selectedFrom?: GameState["beehives"];
+  private selected: Record<string, HiveNode> = {};
+
   protected selectNodes(game: GameState) {
+    // Memoised on the beehives branch: a fresh object per transition made
+    // the slice compare unequal on every event [Beehive.tsx re-renders only
+    // when its own hive changes].
+    if (game.beehives === this.selectedFrom) return this.selected;
+    this.selectedFrom = game.beehives;
     // The DOM early-returns hives without coordinates.
-    return Object.fromEntries(
+    this.selected = Object.fromEntries(
       Object.entries(game.beehives).filter(
         ([, hive]) => hive.x !== undefined && hive.y !== undefined,
       ),
     );
+    return this.selected;
   }
 
   protected collectAssets(_slice: NodeSlice<HiveNode>) {
@@ -97,7 +116,25 @@ export class BeehiveRenderer extends ResourceNodeRenderer<HiveNode> {
     nativeScale(drop, 7);
     drop.setPosition(ctx.box.x + ctx.box.width - 2 - 7, ctx.box.y);
 
-    this.refreshHive(id, node, ctx, true);
+    // [beehiveMachine] first sight is prepareHive (flies when a flower is
+    // active and the hive isn't full); a changed hive is UPDATE_HIVE, which
+    // takes on the active flower without a flight.
+    const json = JSON.stringify(node);
+    const previous = this.hiveJson.get(id);
+    this.hiveJson.set(id, json);
+    if (previous === undefined) {
+      this.attachedFlowers.delete(id);
+      this.refreshHive(id, node, ctx, "prepare");
+    } else if (previous !== json) {
+      const active = getActiveFlower(node, Date.now());
+      this.attachedFlowers.set(
+        id,
+        active && { id: active.id, attachedUntil: active.attachedUntil },
+      );
+      this.refreshHive(id, node, ctx, "update");
+    } else {
+      this.refreshHive(id, node, ctx, "update");
+    }
   }
 
   /** Per-second state: honey fill, ready indicator, new-flower bee flight. */
@@ -105,7 +142,7 @@ export class BeehiveRenderer extends ResourceNodeRenderer<HiveNode> {
     id: string,
     node: HiveNode,
     ctx: RenderContext,
-    initial = false,
+    phase: "prepare" | "update" | "buzz",
   ) {
     const objects = this.nodes.get(id);
     if (!objects) return;
@@ -151,13 +188,23 @@ export class BeehiveRenderer extends ResourceNodeRenderer<HiveNode> {
       this.bars.delete(id);
     }
 
-    // Newly attached flower -> bee flight [Bee.tsx].
+    // [beehiveMachine prepareHive / BUZZ] a full hive sits in honeyReady and
+    // ignores BUZZ; otherwise an expired flower is dropped first
+    // (isFlowerReady), and a hive holding none flies to the active one
+    // (hasNewActiveFlower) [Bee.tsx].
     const active = getActiveFlower(node, now);
-    const prev = this.activeFlowerIds.get(id);
-    if (!initial && active?.id && active.id !== prev) {
-      this.flyBee(id, node, ctx, active.id);
+    if (phase !== "update" && !honeyReady) {
+      const attached = this.attachedFlowers.get(id);
+      if (phase === "buzz" && attached && attached.attachedUntil < now) {
+        this.attachedFlowers.set(id, undefined);
+      } else if (!attached && active) {
+        this.attachedFlowers.set(id, {
+          id: active.id,
+          attachedUntil: active.attachedUntil,
+        });
+        this.flyBee(id, node, ctx, active.id);
+      }
     }
-    this.activeFlowerIds.set(id, active?.id);
 
     this.syncProducingBee(id, ctx, !!active, honeyReady);
   }
@@ -249,7 +296,12 @@ export class BeehiveRenderer extends ResourceNodeRenderer<HiveNode> {
     at(0.75, () => bee.setVisible(false));
   }
 
-  /** The react-spring bee flight as a tween chain (geometry from Bee.tsx). */
+  /**
+   * The react-spring bee flight [Bee.tsx]: grow in at the hive, fly to the
+   * flower (linear, react-spring's easing for a fixed duration), hover 1s,
+   * turn, fly back, then shrink into the hive towards its bottom edge. The
+   * img's `bee-flight` bob (6 CSS px over 750ms) rides on top throughout.
+   */
   private flyBee(
     id: string,
     node: HiveNode,
@@ -263,19 +315,25 @@ export class BeehiveRenderer extends ResourceNodeRenderer<HiveNode> {
     if (!flower || flower.x === undefined || flower.y === undefined) return;
     if (node.x === undefined || node.y === undefined) return;
 
-    // CSS-px maths from Bee.tsx, converted to world px (/ PIXEL_SCALE).
+    // CSS-px maths from Bee.tsx, converted to world px (/ PIXEL_SCALE). The
+    // flight time is measured without the 20px flower-height offset.
     const beeWidthCss = PIXEL_SCALE * 7;
     const xOffsetCss = (GRID_WIDTH_PX * FLOWER_BED_TILES) / 2 - beeWidthCss / 2;
     const dxCss = (flower.x - node.x) * GRID_WIDTH_PX + xOffsetCss;
-    const dyCss = (node.y - flower.y) * GRID_WIDTH_PX - 20;
-    const dx = dxCss / PIXEL_SCALE;
-    const dy = dyCss / PIXEL_SCALE;
-    const distanceCss = Math.sqrt(dxCss * dxCss + dyCss * dyCss);
+    const dyFlowerCss = (node.y - flower.y) * GRID_WIDTH_PX;
+    const dyCss = dyFlowerCss - 20;
+    const distanceCss = Math.sqrt(dxCss * dxCss + dyFlowerCss * dyFlowerCss);
     const flightMs = (distanceCss / BEE_SPEED_PX_PER_S) * 1000;
-    const direction = flower.x < node.x ? 1 : -1;
+    // [Bee.tsx getBeeDirection] a flower to the right (or straight above or
+    // below) faces the bee left on the way out.
+    const direction = flower.x >= node.x ? -1 : 1;
 
-    const homeX = ctx.box.x + 13 / PIXEL_SCALE + 3.5;
-    const homeY = ctx.box.y - 13 / PIXEL_SCALE + 3.5;
+    // The 7px bee's centre at the hive [translate(13px, -13px)].
+    const half = 3.5;
+    const homeX = ctx.box.x + 13 / PIXEL_SCALE + half;
+    const homeY = ctx.box.y - 13 / PIXEL_SCALE + half;
+    const flowerX = ctx.box.x + dxCss / PIXEL_SCALE + half;
+    const flowerY = ctx.box.y + dyCss / PIXEL_SCALE + half;
 
     const bee = this.scene.add
       .image(homeX, homeY, beeIcon)
@@ -286,27 +344,49 @@ export class BeehiveRenderer extends ResourceNodeRenderer<HiveNode> {
     this.flyingBees.set(id, bee);
     const beeScale = 7 / bee.width;
 
+    // The path the spring moves; the bob is added when it is applied.
+    const path = { x: homeX, y: homeY, scale: 0 };
+    const bobPx = 6 / PIXEL_SCALE;
+    const startedAt = this.scene.time.now;
+    const apply = () => {
+      if (!bee.active) return;
+      const t = ((this.scene.time.now - startedAt) % 750) / 750;
+      const bob = (bobPx * (1 - Math.cos(2 * Math.PI * t))) / 2;
+      bee.setPosition(path.x, path.y + bob).setScale(path.scale);
+    };
+
     this.scene.tweens.chain({
-      targets: bee,
+      targets: path,
       tweens: [
-        { scale: beeScale, duration: 500 },
+        { scale: beeScale, duration: 500, onUpdate: apply },
         {
-          x: ctx.box.x + dx + 3.5,
-          y: ctx.box.y + dy + 3.5,
+          x: flowerX,
+          y: flowerY,
           duration: flightMs,
-          ease: "Sine.easeInOut",
+          ease: "Linear",
+          onUpdate: apply,
         },
-        { scale: beeScale, duration: 1000 }, // hover at the flower
+        // Hover at the flower.
+        { scale: beeScale, duration: 1000, onUpdate: apply },
         {
           x: homeX,
           y: homeY,
           duration: flightMs,
-          ease: "Sine.easeInOut",
+          ease: "Linear",
           onStart: () => bee.setFlipX(direction === 1),
+          onUpdate: apply,
         },
+        // [translate(13px, -1px) scale(0), origin centre bottom] shrinks
+        // into the hive towards its bottom edge.
         {
+          y: homeY + 12 / PIXEL_SCALE + half,
           scale: 0,
           duration: 500,
+          onStart: () => {
+            bee.setOrigin(0.5, 1);
+            path.y += half;
+          },
+          onUpdate: apply,
           onComplete: () => {
             bee.destroy();
             this.flyingBees.delete(id);
@@ -324,13 +404,30 @@ export class BeehiveRenderer extends ResourceNodeRenderer<HiveNode> {
     const slice = this.bridge.select((state) => this.selector(state));
     for (const [id, node] of Object.entries(slice.nodes)) {
       const box = this.boxFor(node);
-      this.refreshHive(id, node, {
-        box,
-        depth: DEPTHS.ENTITY_BASE + box.y,
-        biome: "Basic Biome",
-        season: slice.season,
-      });
+      this.refreshHive(
+        id,
+        node,
+        {
+          box,
+          depth: this.depthFor(node),
+          biome: "Basic Biome",
+          season: slice.season,
+        },
+        "buzz",
+      );
     }
+  }
+
+  protected onNodeRemoved(id: string) {
+    this.hiveJson.delete(id);
+    this.attachedFlowers.delete(id);
+    this.bars.get(id)?.destroy();
+    this.bars.delete(id);
+    this.flyingBees.get(id)?.destroy();
+    this.flyingBees.delete(id);
+    this.producingBees.get(id)?.destroy();
+    this.producingBees.delete(id);
+    this.producingBeeOut.delete(id);
   }
 
   /** [Beehive.tsx handleHiveClick + handleHarvestHoney] */
@@ -355,6 +452,15 @@ export class BeehiveRenderer extends ResourceNodeRenderer<HiveNode> {
     this.bridge.farmModal.open("beehiveLevel", id);
   }
 
+  /** [MovableComponent] the bar and bees move with the dragged hive. */
+  protected movingObjects(id: string) {
+    return [
+      this.bars.get(id),
+      this.producingBees.get(id),
+      this.flyingBees.get(id),
+    ].filter((object) => object !== undefined);
+  }
+
   protected onDestroy() {
     this.bars.forEach((bar) => bar.destroy());
     this.bars.clear();
@@ -363,7 +469,8 @@ export class BeehiveRenderer extends ResourceNodeRenderer<HiveNode> {
     this.producingBees.forEach((bee) => bee.destroy());
     this.producingBees.clear();
     this.producingBeeOut.clear();
-    this.activeFlowerIds.clear();
+    this.attachedFlowers.clear();
+    this.hiveJson.clear();
     super.onDestroy();
   }
 }

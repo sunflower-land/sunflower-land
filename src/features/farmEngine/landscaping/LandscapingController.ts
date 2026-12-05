@@ -1602,6 +1602,9 @@ export class LandscapingController {
       for (const [id, node] of Object.entries(map ?? {})) {
         if (node?.x === undefined || node?.y === undefined) continue;
         const name = (node.name ?? fallbackName) as LandscapingPlaceable;
+        // [Land.tsx -> MapPlacement] the click target carries the node's
+        // saved pixel offset.
+        const { oX, oY } = node as { oX?: number; oY?: number };
         push(
           name,
           id,
@@ -1908,9 +1911,22 @@ export class LandscapingController {
 
   private select(placement: Placement) {
     this.clearSelection();
+    // The item's box carries its saved pixel offset; the tint stays on the
+    // integer collision tile [MovableComponent translates it back].
     const box = gridRectToWorld(placement.coordinates, placement.dims);
+    const tileBox = gridRectToWorld(
+      { x: placement.coordinates.x, y: placement.coordinates.y },
+      placement.dims,
+    );
     const tint = this.scene.add
-      .rectangle(box.x, box.y, box.width, box.height, GHOST_OK, 0.5)
+      .rectangle(
+        tileBox.x,
+        tileBox.y,
+        tileBox.width,
+        tileBox.height,
+        GHOST_OK,
+        0.5,
+      )
       .setOrigin(0, 0)
       .setDepth(DEPTHS.ALWAYS_ON_TOP + 102);
     this.selection = {

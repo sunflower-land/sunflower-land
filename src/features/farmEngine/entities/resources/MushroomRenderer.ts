@@ -45,6 +45,8 @@ export class MushroomRenderer extends ResourceNodeRenderer<MushroomNode> {
   protected readonly rendererKey = "mushroom";
   protected readonly tileDims = { width: 1, height: 1 };
   protected readonly hoverKind = null;
+  // [Land.tsx] mushrooms stay rendered and clickable in landscaping.
+  protected landscapingClickable = true;
 
   private sprites = new Map<string, Phaser.GameObjects.Sprite>();
 
@@ -96,7 +98,9 @@ export class MushroomRenderer extends ResourceNodeRenderer<MushroomNode> {
         this.timers.set(id, timer);
       };
       sprite.on(Phaser.Animations.Events.ANIMATION_COMPLETE, scheduleReplay);
-      sprite.play(animKey);
+      // [SpriteAnimator.tsx play] the first play waits the random delay
+      // too, so mushrooms don't all start in step.
+      scheduleReplay();
     }
 
     // Centred in the tile, 10px art, always on top (DOM z=99999).

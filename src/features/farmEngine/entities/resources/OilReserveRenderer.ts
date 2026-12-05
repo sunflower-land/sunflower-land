@@ -7,6 +7,7 @@ import spurtingWell from "assets/resources/oil/spurting_well.webp";
 import oilIcon from "assets/resources/oil.webp";
 import type { GameState } from "features/game/types/game";
 import {
+  computeReadyAt,
   getOilBoostWindows,
   workAccruedAt,
 } from "features/game/lib/boostWindows";
@@ -122,18 +123,40 @@ export class OilReserveRenderer extends ResourceNodeRenderer<OilNode> {
     });
 
     // Re-render at the next state boundary (empty->half or half->full).
-    const nextBoundarySeconds =
-      workLeft > halfThreshold ? workLeft - halfThreshold : workLeft;
+    // The boundary is a WORK amount; while a boost window (Stag Shrine) runs,
+    // work accrues faster than wall time, so convert it to the wall instant
+    // it is reached [OilReserve.tsx re-derives work left every second].
+    const base = this.baseDurationMs(node);
+    const boundaryAt = computeReadyAt({
+      startedAt: node.oil.drilledAt,
+      baseDurationMs: workLeft > halfThreshold ? base / 2 : base,
+      windows: getOilBoostWindows(game),
+    });
     // Wall clock, not game time: see core/wallClock.ts.
     this.recoveryTimers.set(
       id,
-      callAtWallTime(
-        this.scene,
-        Date.now() + nextBoundarySeconds * 1000 + 100,
-        () =>
-          void this.sync(this.bridge.select((state) => this.selector(state))),
-      ),
+      callAtWallTime(this.scene, Math.max(boundaryAt, now) + 100, () => {
+        const latest = this.bridge.select((state) => this.selector(state))
+          .nodes[id];
+        const current = this.nodes.get(id);
+        // A move or any slice change re-syncs (and re-arms this timer), so
+        // the node is still where ctx says it is.
+        if (latest && current) this.renderNode(id, latest, current, ctx);
+      }),
     );
+  }
+
+  /** [RecoveredOilReserve.tsx] only the full reserve offers a drill. */
+  protected affordance(id: string) {
+    const game = this.game();
+    const node = game.oilReserves[id];
+    if (!node || this.workLeftSeconds(node, game, Date.now()) > 0) {
+      return "default" as const;
+    }
+    const drills = game.inventory["Oil Drill"] ?? new Decimal(0);
+    return drills.gte(getRequiredOilDrillAmount(game).amount)
+      ? ("pointer" as const)
+      : ("not-allowed" as const);
   }
 
   protected onNodeClick(id: string) {
@@ -166,8 +189,15 @@ export class OilReserveRenderer extends ResourceNodeRenderer<OilNode> {
         iconWidth: 7,
         depth: box.y + 100_000,
         durationMs: 2000,
+        // [DepletedOilReserve.tsx] `+${oilAmount}` as JS prints it.
+        raw: true,
       });
     }
+  }
+
+  protected onNodeRemoved(id: string) {
+    this.recoveryTimers.get(id)?.();
+    this.recoveryTimers.delete(id);
   }
 
   protected onDestroy() {

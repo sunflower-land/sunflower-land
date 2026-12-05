@@ -25,7 +25,7 @@ import {
 } from "features/island/pets/lib/petShared";
 import { isHelpComplete } from "features/game/types/monuments";
 import { addHelpDisc, queueHelpDiscAssets } from "../../components/HelpDisc";
-import { playYieldFloat } from "../../components/YieldFloat";
+import { yieldText } from "../../components/YieldFloat";
 import { queueImage, queueSpritesheet, runLoader } from "../../core/assets";
 import {
   queueArt,
@@ -817,23 +817,36 @@ export class PetRenderer extends EntityRenderer<Slice> {
 
   /**
    * [LandPet.tsx] the "+10XP" / "-500XP" popup over the pet after petting or
-   * marking neglect — green for the treat, red for the scolding.
+   * marking neglect — green for the treat, red for the scolding. Its
+   * Transition (not gated on the animations setting): centred at -top-2,
+   * rising 16 CSS px as it fades in over 200ms, gone at 1s with a 100ms fade.
    */
   private playXpFloat(key: string, xp: number) {
-    if (!this.bridge.ui.get().showAnimations) return;
     // [LandPetNFT.tsx] the popup is a child of the clicked pet: match its
     // entry exactly (a prefix found nft#12 for nft#1).
     const entry = this.entries.get(key);
     if (!entry) return;
     const { x, y, width } = entry.box;
-    playYieldFloat(this.scene, {
-      x: x + width / 2 - 8,
-      y: y - 4,
-      amount: xp,
-      suffix: "XP",
-      color: xp > 0 ? "#71e358" : "#ff0000",
-      depth: y + 100_000,
-      durationMs: 1600,
+    const top = y - 8 / PIXEL_SCALE;
+    const label = yieldText(
+      this.scene,
+      x + width / 2,
+      `${xp > 0 ? "+" : "-"}${Math.abs(xp)}XP`,
+      xp > 0 ? "#71e358" : "#ff0000",
+      top + 16 / PIXEL_SCALE,
+    )
+      .setOrigin(0.5, 0)
+      .setDepth(y + 100_000)
+      .setAlpha(0);
+    this.scene.tweens.add({ targets: label, alpha: 1, y: top, duration: 200 });
+    this.scene.time.delayedCall(1000, () => {
+      if (!label.active) return;
+      this.scene.tweens.add({
+        targets: label,
+        alpha: 0,
+        duration: 100,
+        onComplete: () => label.destroy(),
+      });
     });
   }
 
