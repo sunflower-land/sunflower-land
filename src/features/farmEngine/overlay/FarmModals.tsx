@@ -153,7 +153,6 @@ import { SpeakingText } from "features/game/components/SpeakingModal";
 import { BeeSwarm } from "features/game/expansion/components/resources/beehive/BeeSwarm";
 import { calculateSwarmBoost } from "features/game/events/landExpansion/harvestBeehive";
 import { formatNumber } from "lib/utils/formatNumber";
-import { BoulderPanel } from "features/island/boulder/Boulder";
 import { BuildingModals } from "./BuildingModals";
 import { CharacterModals } from "./CharacterModals";
 import { CollectibleModals } from "./CollectibleModals";
@@ -1287,11 +1286,6 @@ const FarmModalsBody: React.FC<{
         {open?.name === "lavaPit" && typeof open.data === "string" && (
           <LavaPitModalContent id={open.data} onClose={close} />
         )}
-      </Modal>
-
-      {/* [Boulder.tsx] teaser */}
-      <Modal show={open?.name === "boulder"} onHide={close}>
-        <BoulderPanel onClose={close} />
       </Modal>
 
       {/* [FlowerBed.tsx] plant / cross-breed */}

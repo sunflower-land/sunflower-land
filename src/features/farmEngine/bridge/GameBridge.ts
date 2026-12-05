@@ -57,7 +57,6 @@ export type FarmModalName =
   | "seasonalSeed"
   | "nonFertilePlot"
   | "lavaPit"
-  | "boulder"
   | "flowerBed"
   | "flowerInstaGrow"
   | "flowerCongratulations"

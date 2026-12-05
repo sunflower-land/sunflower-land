@@ -87,6 +87,12 @@ const GRINDER_OVERHANG = css(16);
 
 /** Above the room art and the animals. */
 const CONTROL_DEPTH = DEPTHS.ALWAYS_ON_TOP + 50;
+/**
+ * [FeederMachine.tsx] the machine img is `relative z-0` and comes before the
+ * animals' MapPlacement, so the animals paint (and click) over it; only its
+ * z-20 grinder badge and the z-10 buttons beside it stay on top.
+ */
+const MACHINE_DEPTH = DEPTHS.ENTITY_BASE - 2_000;
 
 export class AnimalHouseControls extends EntityRenderer<Slice> {
   private objects: Phaser.GameObjects.Image[] = [];
@@ -294,7 +300,7 @@ export class AnimalHouseControls extends EntityRenderer<Slice> {
       centreX - MACHINE / 2,
       room.y - 4,
       MACHINE,
-      CONTROL_DEPTH,
+      MACHINE_DEPTH,
     );
     if (!machine) return;
     // The grinder badge rides the machine's top-right, overhanging it

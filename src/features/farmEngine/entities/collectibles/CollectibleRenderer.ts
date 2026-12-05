@@ -321,6 +321,12 @@ export const collectibleDepth = ({
   order: number;
   location: FarmSurface;
 }): number => {
+  // [TomatoBombard.tsx] its sheets carry zIndex 99999999 inside a placement
+  // that sets no z, so they paint (and click) over every row and over the
+  // mushrooms' z=99999, on every surface. Row breaks ties between two.
+  if (name === "Tomato Bombard") {
+    return DEPTHS.ALWAYS_ON_TOP + 1 + box.y * ROW_STEP * ORDER_STEP;
+  }
   const nonColliding = NON_COLLIDING_OBJECTS.includes(name);
   if (location === "farm") {
     if (nonColliding && name.includes("Tile")) {

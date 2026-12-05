@@ -56,7 +56,18 @@ const decoderClass = () =>
 /** Can this browser decode animated art at runtime? */
 export const canDecodeAnimatedArt = () => !!decoderClass();
 
-const typeFor = (url: string, header: string | null) => {
+/**
+ * The art's real type, read from its magic bytes the way an <img> sniffs it.
+ * The bud CDN serves GIF data as `image/webp` from `.webp` URLs, so neither
+ * the header nor the extension can be trusted.
+ */
+const typeFor = (url: string, header: string | null, data: ArrayBuffer) => {
+  const magic = String.fromCharCode(...new Uint8Array(data.slice(0, 12)));
+  if (magic.startsWith("GIF8")) return "image/gif";
+  if (magic.startsWith("RIFF") && magic.slice(8, 12) === "WEBP") {
+    return "image/webp";
+  }
+  if (magic.startsWith("\x89PNG")) return "image/png";
   const type = header?.split(";")[0].trim();
   if (type?.startsWith("image/")) return type;
   return /\.gif(\?|$)/i.test(url) ? "image/gif" : "image/webp";
@@ -74,10 +85,11 @@ async function decode(url: string): Promise<RuntimeAnimatedArt | undefined> {
   // Network trouble throws, so a later request tries again.
   const response = await fetch(url, { mode: "cors" });
   if (!response.ok) throw new Error(`${response.status} ${url}`);
-  const type = typeFor(url, response.headers.get("content-type"));
+  const data = await response.arrayBuffer();
+  const type = typeFor(url, response.headers.get("content-type"), data);
   if (!(await Decoder.isTypeSupported(type))) return undefined;
 
-  const decoder = new Decoder({ data: await response.arrayBuffer(), type });
+  const decoder = new Decoder({ data, type });
   try {
     await decoder.tracks.ready;
     // The whole file is in memory, so the frame count is final once parsed.
