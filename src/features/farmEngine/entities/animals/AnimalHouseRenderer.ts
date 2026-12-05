@@ -99,7 +99,6 @@ type Slice = {
   collectibles: GameState["collectibles"];
   bumpkin: GameState["bumpkin"];
   inventory: GameState["inventory"];
-  selectedItem?: string;
 };
 
 type AnimalVisualState =
@@ -323,7 +322,6 @@ export class AnimalHouseRenderer extends EntityRenderer<Slice> {
       collectibles: game.collectibles,
       bumpkin: game.bumpkin,
       inventory: game.inventory,
-      selectedItem: this.bridge.ui.get().selectedItem,
     };
   }
 
@@ -332,8 +330,7 @@ export class AnimalHouseRenderer extends EntityRenderer<Slice> {
     a.level === b.level &&
     a.collectibles === b.collectibles &&
     a.bumpkin === b.bumpkin &&
-    a.inventory === b.inventory &&
-    a.selectedItem === b.selectedItem;
+    a.inventory === b.inventory;
 
   /**
    * [BarnInside.tsx] sort by type then experience, flow across the floor.

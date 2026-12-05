@@ -103,6 +103,7 @@ export type MineralConfig = {
 };
 
 export class MineralRenderer extends ResourceNodeRenderer<MineralNode> {
+  protected readonly rowKind = "minerals" as const;
   /** Chip colours for strike feedback, by mineral. */
   private chipMaterial(): ChipMaterial {
     return this.config.key in CHIPS

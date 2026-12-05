@@ -26,6 +26,7 @@ import {
 type LavaPitNode = GameState["lavaPits"][string];
 
 export class LavaPitRenderer extends ResourceNodeRenderer<LavaPitNode> {
+  protected readonly rowKind = "lavaPits" as const;
   protected readonly rendererKey = "lavaPit";
   protected readonly tileDims = { width: 2, height: 2 };
   protected readonly hoverKind = null;

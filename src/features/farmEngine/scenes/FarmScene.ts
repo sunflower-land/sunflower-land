@@ -21,6 +21,7 @@ import { StressBumpkins } from "../dev/StressBumpkins";
 import { installCameraCulling } from "../core/culling";
 import { VISITING_CHANGED } from "../core/clickable";
 import { ACTIVE_HOLD_MS } from "../core/framePacer";
+import { devHooksEnabled } from "../core/engineHost";
 
 /**
  * [Home.tsx / BarnInside.tsx / HenHouseInside.tsx / PigpenInside.tsx /
@@ -53,6 +54,11 @@ const ROOM_BOARD_SURFACES = new Set<string>([
 
 const _expansionCount = (state: MachineState) =>
   state.context.state.inventory["Basic Land"]?.toNumber() ?? 3;
+
+function reportFailure(what: string, error: unknown) {
+  // eslint-disable-next-line no-console
+  console.error(`[farmEngine] ${what}`, error);
+}
 
 /**
  * What the camera clears to before this surface's own art has painted.
@@ -121,6 +127,8 @@ export class FarmScene extends Phaser.Scene {
   private renderers: EntityRenderer<unknown>[] = [];
   /** Island renderers torn down while the game is PAUSEd, by slot. */
   private pausedSlots = new Map<number, RendererFactory>();
+  /** Renderers whose per-frame work has thrown (logged once each). */
+  private failedRenderers = new WeakSet<EntityRenderer<unknown>>();
   private subscriptions: Unsubscribe[] = [];
   private debugGrid: DebugGrid | undefined;
   private stressBumpkins: StressBumpkins | undefined;
@@ -183,6 +191,21 @@ export class FarmScene extends Phaser.Scene {
 
   create() {
     this.created = true;
+    // Whatever fails while building, the surface still reveals (with what
+    // did build) and the boot cover lifts — never a cover stuck up forever.
+    try {
+      this.build();
+    } catch (error) {
+      reportFailure(`scene create failed (${this.location})`, error);
+    }
+    // Fallbacks only — the mount calls dispose() before stopping the scene.
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.dispose());
+    this.events.once(Phaser.Scenes.Events.DESTROY, () => this.dispose());
+
+    void this.revealWhenReady();
+  }
+
+  private build() {
     performance.mark(`farm:scene-create:${this.location}`);
     this.cameras.main.setBackgroundColor(
       CLEAR_COLOR[this.location] ?? INTERIOR_CLEAR_COLOR,
@@ -256,9 +279,29 @@ export class FarmScene extends Phaser.Scene {
       }),
     );
 
-    const entries = Object.entries(this.rendererSet);
-    this.renderers = entries.map(([, factory]) => factory(this, this.bridge));
-    this.renderers.forEach((renderer) => renderer.mount());
+    // One renderer failing to build takes out only itself, like a component
+    // under an error boundary — never scene creation, which would leave the
+    // boot cover up for good.
+    const mountRenderer = (name: string, factory: RendererFactory) => {
+      try {
+        const renderer = factory(this, this.bridge);
+        renderer.mount();
+        return renderer;
+      } catch (error) {
+        reportFailure(`renderer ${name} failed to mount`, error);
+        return undefined;
+      }
+    };
+    // The mounted renderers' entries, slot for slot.
+    const entries: [string, RendererFactory][] = [];
+    this.renderers = Object.entries(this.rendererSet).flatMap(
+      ([name, factory]) => {
+        const renderer = mountRenderer(name, factory);
+        if (!renderer) return [];
+        entries.push([name, factory]);
+        return [renderer];
+      },
+    );
 
     // [Land.tsx] `{!paused && islandElements}`: PAUSE (the island upgrade)
     // unmounts the island's entities and PLAY mounts them afresh on the
@@ -272,9 +315,11 @@ export class FarmScene extends Phaser.Scene {
             this.renderers[slot].destroy();
             this.pausedSlots.set(slot, factory);
           } else if (!paused && this.pausedSlots.has(slot)) {
+            const renderer = mountRenderer(key, factory);
+            // A renderer that fails to come back stays out, as if paused.
+            if (!renderer) return;
             this.pausedSlots.delete(slot);
-            this.renderers[slot] = factory(this, this.bridge);
-            this.renderers[slot].mount();
+            this.renderers[slot] = renderer;
           }
         });
       };
@@ -282,22 +327,28 @@ export class FarmScene extends Phaser.Scene {
       this.subscriptions.push(this.bridge.subscribe(_paused, onPaused));
     }
 
-    this.landscaping = new LandscapingController(this, this.bridge);
-    this.landscaping.mount();
-
-    if (localStorage.getItem("phaserFarm.debug")) {
-      this.debugGrid = new DebugGrid(this);
-    }
-    if (localStorage.getItem("phaserFarm.dev.stress")) {
-      this.stressBumpkins = new StressBumpkins(this);
-      void this.stressBumpkins.create();
+    try {
+      this.landscaping = new LandscapingController(this, this.bridge);
+      this.landscaping.mount();
+    } catch (error) {
+      reportFailure("landscaping failed to mount", error);
     }
 
-    // Fallbacks only — the mount calls dispose() before stopping the scene.
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.dispose());
-    this.events.once(Phaser.Scenes.Events.DESTROY, () => this.dispose());
-
-    void this.revealWhenReady();
+    // Dev-only harness switches; storage can throw (sandboxed iframes,
+    // blocked webview storage), and that must not stop the reveal.
+    if (import.meta.env.DEV || devHooksEnabled()) {
+      try {
+        if (localStorage.getItem("phaserFarm.debug")) {
+          this.debugGrid = new DebugGrid(this);
+        }
+        if (localStorage.getItem("phaserFarm.dev.stress")) {
+          this.stressBumpkins = new StressBumpkins(this);
+          void this.stressBumpkins.create();
+        }
+      } catch {
+        // no dev overlays
+      }
+    }
   }
 
   private async revealWhenReady() {
@@ -468,8 +519,17 @@ export class FarmScene extends Phaser.Scene {
     this.clock.tick(delta);
     this.renderers.forEach((renderer, slot) => {
       if (this.pausedSlots.has(slot)) return;
-      renderer.flushDeferred(time);
-      renderer.update(time, delta);
+      // A throw here would stop the frame for every renderer after it, every
+      // frame: contain it to the one renderer.
+      try {
+        renderer.flushDeferred(time);
+        renderer.update(time, delta);
+      } catch (error) {
+        if (!this.failedRenderers.has(renderer)) {
+          this.failedRenderers.add(renderer);
+          reportFailure(`${renderer.constructor.name} update failed`, error);
+        }
+      }
     });
   }
 

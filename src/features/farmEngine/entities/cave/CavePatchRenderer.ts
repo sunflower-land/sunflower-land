@@ -1,4 +1,5 @@
 import type Phaser from "phaser";
+import { trackUiText, uiFontFamily, uiFontPx } from "../../core/uiFont";
 import { SUNNYSIDE } from "assets/sunnyside";
 import shopIcon from "assets/icons/shop.png";
 import { translate } from "lib/i18n/translate";
@@ -504,7 +505,7 @@ export class CavePatchRenderer extends EntityRenderer<Slice> {
       // shadow, so the up-left one is a black copy 1 CSS px up-left.
       const x = left + WORLD_TILE - css(2);
       const y = top + WORLD_TILE;
-      const style = { fontSize: 24, fontFamily: "Basic" };
+      const style = { fontSize: uiFontPx("xs"), fontFamily: uiFontFamily() };
       const upLeft = pixelText(
         this.scene,
         x - css(1),
@@ -521,6 +522,8 @@ export class CavePatchRenderer extends EntityRenderer<Slice> {
       const clue = pixelText(this.scene, x, y, String(tile.clue), style)
         .setOrigin(1, 1)
         .setDepth(CAVE_DEPTHS.TILE_CONTENT + 2);
+      trackUiText(upLeft, "xs");
+      trackUiText(clue, "xs");
       objects.push(upLeft, clue);
     }
 

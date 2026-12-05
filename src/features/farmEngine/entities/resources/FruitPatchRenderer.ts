@@ -105,6 +105,7 @@ type PatchTiming = {
 };
 
 export class FruitPatchRenderer extends ResourceNodeRenderer<FruitNode> {
+  protected readonly rowKind = "fruitPatches" as const;
   protected readonly rendererKey = "fruitPatch";
   protected readonly tileDims = { width: 2, height: 2 };
   protected readonly hoverKind = "fruitPatch" as const;

@@ -15,8 +15,8 @@ import type { FarmScene } from "../scenes/FarmScene";
  * [FarmScene.revealWhenReady], so this component only has to cover what the
  * canvas can't:
  *
- * - Cold boot (the engine was just created): an opaque cover above
- *   EVERYTHING — the HUD would otherwise sit over an empty world — in the
+ * - Cold boot (the engine was just created): an opaque cover above the
+ *   HUD but under modals — the HUD would otherwise sit over an empty world — in the
  *   veil's own tone, lifting in step with the scene's dissolve.
  * - Warm hop (farm <-> interior on a running engine): nothing at all. The
  *   textures are cached, the scene is ready within a frame or two and the
@@ -39,6 +39,8 @@ const PANEL_DELAY_MS = 900;
 const HOP_LABEL_DELAY_MS = 600;
 const FADE_MS = 220;
 const PROGRESS_POLL_MS = 80;
+/** Above the HUD (z-10), below Modal (z-50) — see the cover's portal. */
+const COVER_Z_INDEX = 49;
 
 type Phase = "covering" | "fading" | "done";
 
@@ -110,13 +112,18 @@ export const FarmLoading: React.FC<{
 
   // Own body portal: the HUD portals to <body> with its own z-index, so the
   // cover must too (a child z-index inside the engine wrapper loses).
+  //
+  // It sits above the HUD (HudContainer z-10) but BELOW every Modal (z-50):
+  // the React farm shows load-time popups and auto-opened modals at once
+  // [Game.tsx], so they must never sit hidden behind the cover with only
+  // their open sound to say they're there.
   return createPortal(
     <div
       className="fixed inset-0 flex items-center justify-center transition-opacity ease-out"
       style={{
         // The veil tone the world dissolves in from [FarmScene VEIL_COLOR].
         backgroundColor: "#0e4a6d",
-        zIndex: 2000,
+        zIndex: COVER_Z_INDEX,
         opacity: phase === "fading" ? 0 : 1,
         transitionDuration: `${FADE_MS}ms`,
         pointerEvents: phase === "fading" ? "none" : "auto",

@@ -45,7 +45,9 @@ const RELEASE_GRACE_MS = 10_000;
 
 type Host = {
   game: Phaser.Game;
+  /** Fit the canvas to the window now (no-op when the size is unchanged). */
   onResize: () => void;
+  stopResizeWatch: () => void;
   pacer: FramePacer;
   stopModalWatch: () => void;
   /** Each running scene's activity-source removal, by scene key. */
@@ -61,7 +63,7 @@ type Host = {
  * Why the engine may be paused. Each holder adds and removes only its own
  * reason, so one resuming never un-pauses the game under another.
  */
-export type PauseReason = "hidden" | "route";
+export type PauseReason = "hidden" | "route" | "machine" | "released";
 
 let host: Host | undefined;
 let sceneSerial = 0;
@@ -162,15 +164,35 @@ function createHost(parent: HTMLElement): Host {
   // booting when the tab is first shown.
   if (document.hidden) setPaused(game, pauseReasons, "hidden", true);
 
-  const onResize = () => {
+  // Resizing reallocates the drawing buffer, so only do it when the size
+  // really changed (every warm hop calls this too), and at most once a frame
+  // while a window edge is being dragged.
+  let resizeFrame: number | undefined;
+  const applySize = () => {
+    resizeFrame = undefined;
     const { width, height } = canvasSize();
+    if (game.scale.width === width && game.scale.height === height) return;
     game.scale.resize(width, height);
   };
-  window.addEventListener("resize", onResize);
+  const onWindowResize = () => {
+    if (resizeFrame === undefined) {
+      resizeFrame = requestAnimationFrame(applySize);
+    }
+  };
+  const onResize = () => {
+    if (resizeFrame !== undefined) cancelAnimationFrame(resizeFrame);
+    applySize();
+  };
+  window.addEventListener("resize", onWindowResize);
+  const stopResizeWatch = () => {
+    window.removeEventListener("resize", onWindowResize);
+    if (resizeFrame !== undefined) cancelAnimationFrame(resizeFrame);
+  };
 
   return {
     game,
     onResize,
+    stopResizeWatch,
     pacer,
     stopModalWatch,
     sceneActivity: new Map(),
@@ -239,10 +261,10 @@ function keepCustomCursor(game: Phaser.Game) {
  */
 function destroyHost(now = false) {
   if (!host) return;
-  const { game, onResize, pacer, stopModalWatch, releaseTimer } = host;
+  const { game, stopResizeWatch, pacer, stopModalWatch, releaseTimer } = host;
   host = undefined;
   if (releaseTimer !== undefined) clearTimeout(releaseTimer);
-  window.removeEventListener("resize", onResize);
+  stopResizeWatch();
   stopModalWatch();
   pacer.dispose();
   // Clear the dev hooks — a stale global pins the destroyed game's memory.
@@ -300,8 +322,17 @@ export function acquireEngine(parent: HTMLElement): {
   // or paused under a nested route.
   game.input.enabled = true;
   setPaused(game, host.pauseReasons, "route", false);
+  setPaused(game, host.pauseReasons, "machine", false);
+  setPaused(game, host.pauseReasons, "released", false);
   return { game, warm: host.scenesStarted > 0 };
 }
+
+/**
+ * Whether acquiring now would hand back a warm engine (one that has already
+ * run a scene) — known before the mount's effect runs, so its first render
+ * picks the right cover.
+ */
+export const isEngineWarm = (): boolean => !!host && host.scenesStarted > 0;
 
 /** Pause or resume the engine for `reason`, independent of other reasons. */
 export function setEnginePaused(
@@ -316,6 +347,10 @@ export function setEnginePaused(
 /** Give the engine back. It is destroyed if nothing re-acquires it soon. */
 export function releaseEngine(game: Phaser.Game) {
   if (!host || host.game !== game) return;
+  // Nothing is mounted: stop stepping and drawing for the grace period (a
+  // pending destroy still runs while paused). A hop re-acquires within the
+  // same commit and resumes.
+  setPaused(game, host.pauseReasons, "released", true);
   if (host.releaseTimer !== undefined) clearTimeout(host.releaseTimer);
   host.releaseTimer = setTimeout(() => destroyHost(), RELEASE_GRACE_MS);
 }

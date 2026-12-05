@@ -277,7 +277,8 @@ export class FishermanRenderer extends EntityRenderer<Slice> {
     const wharfGrid = getWharfCoordinates(slice.expansionCount);
     const box = gridToWorld(wharfGrid);
     const boxWidth = BOX_TILES * 16;
-    const depth = DEPTHS.ENTITY_BASE + box.y;
+    // [Land.tsx] rendered after the sorted island elements.
+    const depth = DEPTHS.COASTAL_CAST;
 
     // Dock art (right/top anchored inside the box).
     const dock = wharfArt(slice.islandType, slice.expansionCount);

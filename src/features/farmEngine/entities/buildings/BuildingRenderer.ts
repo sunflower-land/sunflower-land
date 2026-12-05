@@ -86,7 +86,7 @@ import { makeClickable } from "../../core/clickable";
 import { nativeScale, outlinedTexture } from "../../core/pixelArt";
 import { fadeOpacity, floatBob, pulsate, type Pulse } from "../../core/juice";
 import { gridRectToWorld, type WorldRect } from "../../core/coordinates";
-import { DEPTHS } from "../../core/depths";
+import { DEPTHS, rowDepth } from "../../core/depths";
 import { playSound } from "../../core/sounds";
 import { ProgressBarSprite } from "../../components/ProgressBarSprite";
 import { EntityRenderer } from "../EntityRenderer";
@@ -124,6 +124,7 @@ type Slice = {
   waterWell: GameState["waterWell"];
   petHouseLevel: number;
   agingShedLevel: number;
+  agingShedRacks: GameState["agingShed"]["racks"];
   calendar: GameState["calendar"];
   craftingBoxQueue: GameState["craftingBox"]["queue"];
   greenhousePots: GameState["greenhouse"]["pots"];
@@ -267,6 +268,12 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
     raw: string;
     parsed: ReturnType<typeof parseCaveMerchantSeen>;
   };
+  /**
+   * The building pass in flight [refreshBuilding]: whether it is built
+   * (BuildingPlaced's `isBuilt`), and the opacity of everything it draws —
+   * 0.5 while constructing, as the DOM dims the whole BuildingPlaced.
+   */
+  private pass = { built: true, alpha: 1 };
   private unsubscribeEvents: (() => void) | undefined;
 
   /**
@@ -322,6 +329,9 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
       waterWell: game.waterWell,
       petHouseLevel: game.petHouse.level ?? 1,
       agingShedLevel: game.agingShed.level,
+      // [AgingShed.tsx] the ready alert reads the racks: a rack change must
+      // re-sync at once, not wait for the next 1s pass.
+      agingShedRacks: game.agingShed.racks,
       calendar: game.calendar,
       craftingBoxQueue: game.craftingBox.queue,
       greenhousePots: game.greenhouse.pots,
@@ -342,6 +352,7 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
     a.waterWell === b.waterWell &&
     a.petHouseLevel === b.petHouseLevel &&
     a.agingShedLevel === b.agingShedLevel &&
+    a.agingShedRacks === b.agingShedRacks &&
     a.calendar === b.calendar &&
     a.craftingBoxQueue === b.craftingBoxQueue &&
     a.greenhousePots === b.greenhousePots &&
@@ -531,7 +542,7 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
       objects.zone.setSize(box.width, box.height);
       // Input hit-testing follows depth too — without this a tall building's
       // zone would swallow clicks meant for entities in rows below it.
-      objects.zone.setDepth(DEPTHS.ENTITY_BASE + box.y);
+      objects.zone.setDepth(rowDepth(box.y, "buildings"));
 
       this.refreshBuilding(objects, slice, Date.now());
     }
@@ -597,7 +608,7 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
     // [Land.tsx:1193-1237] the DOM sorts by the PLACEMENT row (grid y of the
     // origin cell), not the box bottom — entities in rows below a tall
     // building paint (and click) over it.
-    const depth = DEPTHS.ENTITY_BASE + box.y;
+    const depth = rowDepth(box.y, "buildings");
     // Animated art (the crafting box at work) plays as a looping sprite.
     const base = resolveArtObject(this.scene, objects.base, art.texture);
     if (!base) return;
@@ -614,8 +625,14 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
     );
     objects.base.setDepth(depth);
 
-    // Constructing: normal art at 50% + centred progress bar [Building.tsx].
-    objects.base.setAlpha(constructing ? 0.5 : 1);
+    // Constructing: the whole BuildingPlaced at 50% (NPCs, shadows, desks
+    // and all) + centred progress bar [Building.tsx InProgressBuilding].
+    // Neither DestroyedBuilding nor InProgressBuilding passes `isBuilt`.
+    this.pass = {
+      built: !constructing && !destroyedBy,
+      alpha: constructing ? 0.5 : 1,
+    };
+    objects.base.setAlpha(this.pass.alpha);
 
     // Per-state extras are RECLAIMED, not rebuilt. Destroying the whole map
     // each pass churned ~58 display objects a second across 22 buildings, and
@@ -628,14 +645,18 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
     objects.alertTween = undefined;
 
     const showTimers = this.bridge.ui.get().showTimers;
+    // [Building.tsx] the DOM renders the building's own component in every
+    // state — destroyed (live art + badge), constructing (dimmed, not
+    // built) and built — so its extras are drawn in all three.
     let barConfig: {
       x: number;
       y: number;
       pct: number;
       seconds: number;
-    } | null = null;
+    } | null = this.refreshStateExtras(objects, slice, item, now, depth);
 
     if (constructing) {
+      barConfig = null;
       if (showTimers) {
         const total = ((item.readyAt ?? 0) - (item.createdAt ?? 0)) / 1000;
         const left = ((item.readyAt ?? 0) - now) / 1000;
@@ -646,19 +667,16 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
           seconds: 0,
         };
       }
-    } else {
-      // [Building.tsx DestroyedBuilding] the full live building, plus the
-      // badge at top -4, right 0, width 12.
-      barConfig = this.refreshStateExtras(objects, slice, item, now, depth);
-      if (destroyedBy) {
-        const icon = destroyedBy === "tornado" ? tornadoIcon : tsunamiIcon;
-        this.addExtra(objects, "destroyed", icon, {
-          x: box.x + box.width - 12,
-          y: box.y - 4,
-          width: 12,
-          depth: depth + 2,
-        });
-      }
+    } else if (destroyedBy) {
+      // [Building.tsx DestroyedBuilding] the badge at top -4, right 0,
+      // width 12.
+      const icon = destroyedBy === "tornado" ? tornadoIcon : tsunamiIcon;
+      this.addExtra(objects, "destroyed", icon, {
+        x: box.x + box.width - 12,
+        y: box.y - 4,
+        width: 12,
+        depth: depth + 2,
+      });
     }
 
     if (barConfig) {
@@ -713,8 +731,8 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
   }
 
   /**
-   * Built, not destroyed: per-building indicators. Returns the progress-bar
-   * placement if this building shows one.
+   * Per-building indicators. Returns the progress-bar placement if this
+   * building shows one. `this.pass.built` is BuildingPlaced's `isBuilt`.
    */
   private refreshStateExtras(
     objects: BuildingObjects,
@@ -766,10 +784,12 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
         depth: depth + 2,
       });
       const nudge = getTutorialNudge(this.game());
+      // [WorkBench.tsx showHelper] `isBuilt && ...`.
       if (
-        nudge === "workbench-axes" ||
-        nudge === "workbench-scarecrow" ||
-        nudge === "workbench-well"
+        this.pass.built &&
+        (nudge === "workbench-axes" ||
+          nudge === "workbench-scarecrow" ||
+          nudge === "workbench-well")
       ) {
         this.addTutorialHelper(objects, depth);
       }
@@ -794,7 +814,11 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
           now,
           this.caveMerchantSeen(machine.context.farmId),
         );
-      if (hasReadyPatch || hasIdleCaveMachine(cave) || hasUnseenOffers) {
+      // [CaveBuilding.tsx] `ready={isBuilt && ...}`.
+      if (
+        this.pass.built &&
+        (hasReadyPatch || hasIdleCaveMachine(cave) || hasUnseenOffers)
+      ) {
         this.addReadyAlert(objects, depth);
       }
       return null;
@@ -833,8 +857,10 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
             depth: depth + 1,
           });
           void sprite.create();
+          sprite.setAlpha(this.pass.alpha);
           this.npcSprites.set(key, sprite);
         } else {
+          existing.setAlpha(this.pass.alpha);
           // The sprite is cached across refreshes, so it has to be told when
           // its building moves (landscaping) or it stays at the old spot.
           existing.setPosition(box.x - 4, box.y + 11);
@@ -993,7 +1019,8 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
         { length: MAX_POTS },
         (_, i) => !potsById[i + 1]?.plant,
       ).some(Boolean);
-      if (hasEmptyPot) this.addReadyAlert(objects, depth);
+      // [Greenhouse.tsx] `ready={isBuilt && hasEmptyPot}`.
+      if (this.pass.built && hasEmptyPot) this.addReadyAlert(objects, depth);
       if (hasActive) {
         this.addExtra(objects, "smoke", SUNNYSIDE.building.smoke, {
           x: box.x + 26 - 50 / PIXEL_SCALE,
@@ -1186,6 +1213,7 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
         }
         objects.stageSheet.setPosition(box.x, box.y + box.height);
         objects.stageSheet.setDepth(depth + 1);
+        objects.stageSheet.setAlpha(this.pass.alpha);
         // [<Planting paused />] the out-of-oil pack's sheet stops animating.
         if (paused) objects.stageSheet.anims.pause();
         else objects.stageSheet.anims.resume();
@@ -1236,7 +1264,7 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
     const cooking = crafting.find((product) => product.readyAt > now);
     const ready = crafting.filter((product) => product.readyAt <= now);
 
-    objects.base?.setAlpha(cooking ? 0.8 : 1);
+    objects.base?.setAlpha((cooking ? 0.8 : 1) * this.pass.alpha);
 
     if (layout.shadow) {
       this.addExtra(objects, "shadow", shadow, {
@@ -1264,6 +1292,8 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
           width: 24,
           topAnchored: true,
           depth: depth + 3,
+          // [SmoothieShack.tsx] the desk dims with the shack while cooking.
+          alpha: cooking ? 0.8 : 1,
         });
       }
     }
@@ -1820,6 +1850,8 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
       flip?: boolean;
       /** White img-highlight rim, in source px [core/pixelArt.outlinedTexture]. */
       outline?: number;
+      /** The extra's own opacity, before the pass's [pass.alpha]. */
+      alpha?: number;
       /**
        * Bound ONCE, when the object is first created. Extras survive across
        * passes now, so a caller wiring its own makeClickable on the returned
@@ -1842,6 +1874,7 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
     // Explicitly cleared, not just set: a reused object keeps the last pass's
     // flip otherwise.
     image.setFlipX(!!options.flip);
+    image.setAlpha((options.alpha ?? 1) * this.pass.alpha);
     // Native pixels, re-centred on the spot the DOM's width put it.
     const shift = nativeScale(image, options.width);
     image.setPosition(options.x + shift, options.y);

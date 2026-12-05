@@ -32,7 +32,8 @@ const CHIP_STYLE: Record<
     text: "#ffffff",
     border: () => SUNNYSIDE.ui.redBorder,
   },
-  transparent: { text: "#ffffff" },
+  // [Label.tsx LABEL_STYLES.transparent] no box, dark type.
+  transparent: { text: "#181425" },
 };
 
 /** The DOM's borderWidth is PIXEL_SCALE*2 CSS px = 2 source px. */
@@ -57,6 +58,8 @@ export class LabelChip {
       /** Icon width in source px. */
       iconWidth?: number;
       type?: LabelChipType;
+      /** [Label style.color] overrides the type's text colour. */
+      textColor?: string;
       depth: number;
     },
   ) {
@@ -67,6 +70,7 @@ export class LabelChip {
       icon,
       iconWidth = 6,
       type = "default",
+      textColor,
       depth,
     } = options;
     const style = CHIP_STYLE[type];
@@ -84,9 +88,11 @@ export class LabelChip {
       cursor += iconWidth + ICON_GAP;
     }
 
+    const color = textColor ?? style.text;
     const label = pixelText(scene, cursor, CHIP_HEIGHT / 2, text, {
-      color: style.text,
-      shadow: type !== "default",
+      color,
+      // Light type on the art needs its drop; dark type never had one.
+      shadow: type !== "default" && color.toLowerCase() === "#ffffff",
     });
     label.setOrigin(0, 0.5);
     cursor += label.width / PIXEL_SCALE + PAD_X;

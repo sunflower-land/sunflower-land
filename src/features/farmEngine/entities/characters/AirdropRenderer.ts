@@ -6,7 +6,7 @@ import { queueImage, runLoader } from "../../core/assets";
 import { makeClickable } from "../../core/clickable";
 import { bulgeRepeat } from "../../core/juice";
 import { gridToWorld } from "../../core/coordinates";
-import { DEPTHS } from "../../core/depths";
+import { rowDepth } from "../../core/depths";
 import { EntityRenderer } from "../EntityRenderer";
 
 /**
@@ -53,7 +53,7 @@ export class AirdropRenderer extends EntityRenderer<Slice> {
 
     for (const airdrop of placed) {
       const world = gridToWorld(airdrop.coordinates!);
-      const depth = DEPTHS.ENTITY_BASE + world.y;
+      const depth = rowDepth(world.y, "airdrops");
 
       let entry = this.entries.get(airdrop.id);
       if (!entry) {

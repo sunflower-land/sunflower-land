@@ -16,6 +16,7 @@ import {
 type BoulderNode = { x?: number; y?: number };
 
 export class BoulderRenderer extends ResourceNodeRenderer<BoulderNode> {
+  protected readonly rowKind = "clutter" as const;
   protected readonly rendererKey = "boulder";
   protected readonly tileDims = { width: 2, height: 2 };
   protected readonly hoverKind = null;

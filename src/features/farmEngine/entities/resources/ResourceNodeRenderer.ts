@@ -13,7 +13,7 @@ import { makeClickable } from "../../core/clickable";
 import type { GlowTarget } from "../../core/hoverGlow";
 import type { ArtObject } from "../../core/animated";
 import { gridToWorld } from "../../core/coordinates";
-import { DEPTHS } from "../../core/depths";
+import { DEPTHS, rowDepth, type RowKind } from "../../core/depths";
 import { ProgressBarSprite } from "../../components/ProgressBarSprite";
 import type { ResourceHoverKind } from "../../bridge/GameBridge";
 import { EntityRenderer } from "../EntityRenderer";
@@ -64,6 +64,8 @@ export abstract class ResourceNodeRenderer<
 > extends EntityRenderer<NodeSlice<N>> {
   /** Anchor prefix + registry label. */
   protected abstract readonly rendererKey: string;
+  /** Same-row tie-break: this kind's place in Land.tsx's element list. */
+  protected abstract readonly rowKind: RowKind;
   /** Placement box, tiles. */
   protected abstract readonly tileDims: { width: number; height: number };
   /** Hover kind for the React overlay (null = no hover popovers). */
@@ -196,7 +198,7 @@ export abstract class ResourceNodeRenderer<
       const box = this.boxFor(node);
       objects.zone.setPosition(box.x, box.y);
       objects.zone.setSize(box.width, box.height);
-      objects.zone.setDepth(DEPTHS.ENTITY_BASE + box.y);
+      objects.zone.setDepth(rowDepth(box.y, this.rowKind));
       // Zone.setSize already resizes the hit area. Calling setInteractive()
       // again would also force input back on, undoing the visit pass-through
       // [core/clickable.ts VISITING_CHANGED].
@@ -204,7 +206,7 @@ export abstract class ResourceNodeRenderer<
       this.bridge.anchors.setAnchor(this.anchorId(id), box);
       this.renderNode(id, node, objects, {
         box,
-        depth: DEPTHS.ENTITY_BASE + box.y,
+        depth: rowDepth(box.y, this.rowKind),
         biome,
         season: slice.season,
       });

@@ -451,8 +451,12 @@ const FishingChallengeHost: React.FC<{
   );
 };
 
-/** [PlayerNPC.tsx] PlayerModal + Discovery, wired to auth + airdrop access. */
-const PlayerModalHost: React.FC = () => {
+/**
+ * [PlayerNPC.tsx] PlayerModal + Discovery, wired to auth + airdrop access.
+ * Memoised: it takes no props, and the shell above re-renders on every modal
+ * open/close.
+ */
+const PlayerModalHost: React.FC = React.memo(function PlayerModalHost() {
   const { gameService } = useContext(Context);
   const { authService } = useContext(AuthContext);
   const token = useSelector(
@@ -479,7 +483,7 @@ const PlayerModalHost: React.FC = () => {
       <Discovery />
     </>
   );
-};
+});
 
 /** [MovableComponent] removal side-effect warnings; confirm sends REMOVE. */
 const RemoveWarningHost: React.FC<{
@@ -933,6 +937,13 @@ const FarmModalsBody: React.FC<{
     if (islandType === "spring" && weatherOn) openModal("WEATHER_INTRO");
   };
 
+  // [IslandUpgrader.tsx onClose] no closing mid-travel, from either the
+  // backdrop or the modal's own close button.
+  const closeUpgrader = () => {
+    if (showTravelAnimation) return;
+    close();
+  };
+
   const busy = showTravelAnimation || showUpgraded;
   useEffect(() => {
     onBusyChange(busy);
@@ -1199,11 +1210,8 @@ const FarmModalsBody: React.FC<{
       </Modal>
 
       {/* [IslandUpgrader.tsx] */}
-      <Modal
-        show={open?.name === "islandUpgrader"}
-        onHide={showTravelAnimation ? undefined : close}
-      >
-        <IslandUpgraderModal onUpgrade={onUpgrade} onClose={close} />
+      <Modal show={open?.name === "islandUpgrader"} onHide={closeUpgrader}>
+        <IslandUpgraderModal onUpgrade={onUpgrade} onClose={closeUpgrader} />
       </Modal>
       {createPortal(
         <Transition

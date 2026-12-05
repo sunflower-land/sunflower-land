@@ -1,4 +1,4 @@
-import React, { useContext } from "react";
+import React, { useContext, useState } from "react";
 import { useSelector } from "@xstate/react";
 
 import { SUNNYSIDE } from "assets/sunnyside";
@@ -135,8 +135,22 @@ const FarmHandEquipHost: React.FC<{
     (state: MachineState) => state.context.state.farmHands.bumpkins?.[id],
   );
   const { t } = useAppTranslation();
-  useCloseWhenMissing(show, !!farmHand, onClose);
-  if (!farmHand) return null;
+  // [Land.tsx farmHandElements] the modal lives inside the placed hand, so
+  // it unmounts when the hand leaves the surface it was opened on — e.g. a
+  // promotion swapping it with the Bumpkin [promoteFarmhand.ts]. The host
+  // stays mounted, so the surface is re-read on every open.
+  const placedAt = farmHand?.coordinates
+    ? (farmHand.location ?? "farm")
+    : undefined;
+  const [openedAt, setOpenedAt] = useState(placedAt);
+  const [wasShown, setWasShown] = useState(show);
+  if (show !== wasShown) {
+    setWasShown(show);
+    if (show) setOpenedAt(placedAt);
+  }
+  const detached = !farmHand || placedAt !== openedAt;
+  useCloseWhenMissing(show, !detached, onClose);
+  if (!farmHand || detached) return null;
 
   return (
     <Modal show={show} onHide={onClose} size="lg">

@@ -123,7 +123,8 @@ export class WaterTrapRenderer extends EntityRenderer<Slice> {
       );
       if (!coordinates) continue;
       const world = gridToWorld(coordinates);
-      const depth = DEPTHS.ENTITY_BASE + world.y;
+      // [Land.tsx] after the sorted island elements and the Fisherman.
+      const depth = DEPTHS.COASTAL_CAST + 10;
 
       let objects = this.traps.get(id);
       if (!objects) {

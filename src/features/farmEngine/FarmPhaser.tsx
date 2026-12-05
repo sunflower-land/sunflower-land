@@ -25,6 +25,7 @@ import { createGameBridge, type GameBridge } from "./bridge/GameBridge";
 import {
   acquireEngine,
   devHooksEnabled,
+  isEngineWarm,
   nextSceneKey,
   releaseEngine,
   setEnginePaused,
@@ -47,7 +48,6 @@ import { hasFeatureAccess } from "lib/flags";
 import { useNow } from "lib/utils/hooks/useNow";
 import { isBuildingDestroyed } from "features/island/buildings/components/building/Building";
 import type { BuildingName } from "features/game/types/buildings";
-import type { PlaceableLocation } from "features/game/types/collectibles";
 import { FarmOverlay } from "./overlay/FarmOverlay";
 import { FarmModals } from "./overlay/FarmModals";
 import { CropsUI } from "./overlay/CropsUI";
@@ -67,7 +67,6 @@ import { PetHouseUI } from "./overlay/PetHouseUI";
 import { SftPopoverUI } from "./overlay/SftPopoverUI";
 import { DevPanel } from "./dev/DevPanel";
 import { BarLabPanel } from "./dev/BarLabPanel";
-import { barLabEnabled } from "./components/barLab";
 import { PerfPanel } from "./dev/PerfPanel";
 import { FarmLoading } from "./overlay/FarmLoading";
 
@@ -83,8 +82,6 @@ import { FarmLoading } from "./overlay/FarmLoading";
  * flag flips (Phase 10).
  */
 /** Renderer sets for the non-farm surfaces; the farm uses the default. */
-/** Progress-bar style switcher [dev/BarLabPanel.tsx]; read once per load. */
-const SHOW_BAR_LAB = barLabEnabled();
 
 const INTERIOR_RENDERERS: Partial<
   Record<string, Record<string, RendererFactory>>
@@ -154,6 +151,8 @@ export const FarmPhaser = React.memo(FarmPhaserRoot);
 
 const _never = () => false;
 
+const _isMachinePaused = (state: MachineState) => !!state.context.paused;
+
 const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
   const {
     gameService,
@@ -167,6 +166,7 @@ const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
   const isLandscaping = useSelector(gameService, (state: MachineState) =>
     state.matches("landscaping"),
   );
+  const isMachinePaused = useSelector(gameService, _isMachinePaused);
   const { isVisiting } = useVisiting();
   // [Interior.tsx / LevelOne.tsx] an unavailable floor is only its empty
   // state: no HUD (and nothing it auto-opens) over it.
@@ -220,18 +220,18 @@ const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
     () => bridge.animalDeal.get() !== null,
   );
 
-  const hudLocation: PlaceableLocation = isPlacementSurface(surface)
-    ? surface
-    : "home";
-
   const gameRef = useRef<Phaser.Game | undefined>(undefined);
+  // Stable, so the dev PerfPanel's observers aren't rebuilt every render.
+  const getGame = useCallback(() => gameRef.current, []);
   const sceneRef = useRef<FarmScene | undefined>(undefined);
   // The running scene, and whether the engine was already warm when this
-  // surface mounted — the boot cover behaves differently for a hop.
+  // surface mounted — the boot cover behaves differently for a hop. A hop
+  // knows it is warm before the engine is acquired, so the cold cover never
+  // paints for its first frame.
   const [mounted, setMounted] = useState<{
     scene: FarmScene | undefined;
     warm: boolean;
-  }>({ scene: undefined, warm: false });
+  }>(() => ({ scene: undefined, warm: isEngineWarm() }));
 
   // Leaving for another surface dissolves this one out first. Every route
   // change the engine or its overlay starts goes through bridge.navigateTo.
@@ -330,6 +330,16 @@ const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mounted.scene]);
 
+  // [Land.tsx `!paused && islandElements`] PAUSE/PLAY (the island upgrade,
+  // under its opaque travel cover) takes the world off screen while the
+  // state is swapped underneath: hold the engine until PLAY.
+  useEffect(() => {
+    const game = gameRef.current;
+    if (!game || !isMachinePaused) return;
+    setEnginePaused(game, "machine", true);
+    return () => setEnginePaused(game, "machine", false);
+  }, [isMachinePaused, mounted.scene]);
+
   // A matched child route (marketplace, dashboards) covers the farm entirely.
   // Rendering <Outlet/> bare left the canvas both visible through the
   // marketplace and still listening, so the farm panned behind it.
@@ -386,11 +396,11 @@ const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
         <LandscapingUI bridge={bridge} />
         <SftPopoverUI bridge={bridge} />
         {import.meta.env.DEV && <DevPanel />}
-        {SHOW_BAR_LAB && <BarLabPanel />}
-        {import.meta.env.DEV && <PerfPanel getGame={() => gameRef.current} />}
+        {import.meta.env.DEV && <BarLabPanel />}
+        {import.meta.env.DEV && <PerfPanel getGame={getGame} />}
       </FarmOverlay>
     ),
-    [bridge, surface],
+    [bridge, surface, getGame],
   );
   const modals = useMemo(
     () => (
@@ -404,12 +414,16 @@ const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
   );
   const hud = useMemo(
     () =>
-      hasNestedRoute || floorEmpty ? null : isLandscaping ? (
-        <LandscapingHud location={hudLocation} />
-      ) : isVisiting ? (
-        <VisitingHud />
+      hasNestedRoute || floorEmpty ? null : isPlacementSurface(surface) ? (
+        <>
+          {isLandscaping && <LandscapingHud location={surface} />}
+          {isVisiting && <VisitingHud />}
+          {!isLandscaping && !isVisiting && (
+            <Hud isFarming location={surface} />
+          )}
+        </>
       ) : animalDeal ? null : ( // ExchangeHud renders inside AnimalHouseUI
-        <Hud isFarming={isPlacementSurface(surface)} location={hudLocation} />
+        <Hud isFarming={false} location="home" />
       ),
     [
       hasNestedRoute,
@@ -417,7 +431,6 @@ const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
       isLandscaping,
       isVisiting,
       animalDeal,
-      hudLocation,
       surface,
     ],
   );
@@ -429,12 +442,16 @@ const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
       <div ref={containerRef} className="absolute inset-0" />
       {overlay}
       {modals}
-      {/* [Land.tsx:1348-1352] edit/visit modes swap the HUD. The fixed rooms
-          (greenhouse, animal houses) pass location="home" and isFarming=false,
-          exactly as their DOM screens do. A nested route (marketplace,
-          dashboards) brings its own header and close button, so the HUD
-          steps aside: both portal to body at z-10, which left whichever
-          mounted last on top — often the HUD. */}
+      {/* [Land.tsx / Home.tsx / Interior.tsx / PetHouseInside.tsx] on a
+          placement surface the edit and visit modes swap the HUD, as
+          independent conditionals: LandscapingHud while landscaping,
+          VisitingHud while visiting, the plain Hud when neither. The fixed
+          rooms [GreenhouseInside.tsx, Cave.tsx, the animal houses] have no
+          landscaping or visiting HUD at all: they always show
+          <Hud location="home" isFarming={false} />. A nested route
+          (marketplace, dashboards) brings its own header and close button,
+          so the HUD steps aside: both portal to body at z-10, which left
+          whichever mounted last on top — often the HUD. */}
       {hud}
       {/* Nested routes (marketplace, dashboards) render above the canvas
           farm, in the same wrapper the DOM farm gives them [Land.tsx]: a

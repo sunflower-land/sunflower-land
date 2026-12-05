@@ -78,6 +78,7 @@ type TreeSlice = NodeSlice<TreeNode> & {
 const HELPER_KEY = "helper";
 
 export class TreeRenderer extends ResourceNodeRenderer<TreeNode> {
+  protected readonly rowKind = "trees" as const;
   protected readonly rendererKey = "tree";
   protected readonly tileDims = { width: 2, height: 2 };
   protected readonly hoverKind = "tree" as const;
@@ -458,12 +459,17 @@ export class TreeRenderer extends ResourceNodeRenderer<TreeNode> {
       });
     }
 
-    if (treesChopped === 1) {
-      gameAnalytics.trackMilestone({
-        event: "Tutorial:TreeChopped:Completed",
-      });
-    }
-
     this.resetTouch(id);
+
+    // [Tree.tsx] the milestone fires after the 3s collecting wait when
+    // animations are on (straight away when they're off).
+    if (treesChopped === 1) {
+      const track = () =>
+        gameAnalytics.trackMilestone({
+          event: "Tutorial:TreeChopped:Completed",
+        });
+      if (showAnimations) setTimeout(track, 3000);
+      else track();
+    }
   }
 }

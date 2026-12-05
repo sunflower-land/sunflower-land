@@ -42,6 +42,7 @@ const HIVE_BEE_MS = 1500;
 const FLOWER_BED_TILES = RESOURCE_DIMENSIONS["Flower Bed"].width;
 
 export class BeehiveRenderer extends ResourceNodeRenderer<HiveNode> {
+  protected readonly rowKind = "beehives" as const;
   protected readonly rendererKey = "beehive";
   protected readonly tileDims = { width: 1, height: 1 };
   protected readonly hoverKind = "beehive" as const;
@@ -279,7 +280,7 @@ export class BeehiveRenderer extends ResourceNodeRenderer<HiveNode> {
     const bee = this.scene.add
       .image(homeX, homeY, beeIcon)
       .setOrigin(0.5, 0.5)
-      .setDepth(ctx.box.y + 100_000)
+      .setDepth(DEPTHS.BEES)
       .setFlipX(direction === -1)
       .setScale(0);
     this.flyingBees.set(id, bee);

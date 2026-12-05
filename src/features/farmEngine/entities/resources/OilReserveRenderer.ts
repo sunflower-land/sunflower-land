@@ -36,6 +36,7 @@ import {
 type OilNode = GameState["oilReserves"][string];
 
 export class OilReserveRenderer extends ResourceNodeRenderer<OilNode> {
+  protected readonly rowKind = "oilReserves" as const;
   protected readonly rendererKey = "oil";
   protected readonly tileDims = { width: 2, height: 2 };
   protected readonly hoverKind = "oil" as const;

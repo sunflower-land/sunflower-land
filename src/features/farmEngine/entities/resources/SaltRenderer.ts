@@ -25,6 +25,13 @@ import { EntityRenderer } from "../EntityRenderer";
 import type { Unsubscribe } from "../../bridge/subscriptions";
 
 /**
+ * [Land.tsx] salt placeholders, then salt nodes, render after the sorted
+ * island elements (and the Fisherman and water traps) [DEPTHS.COASTAL_CAST].
+ */
+const SALT_PLACEHOLDER_DEPTH = DEPTHS.COASTAL_CAST + 20;
+const SALT_NODE_DEPTH = DEPTHS.COASTAL_CAST + 30;
+
+/**
  * The salt farm [salt/SaltNode.tsx + SaltNodePlaceholder.tsx]. Node positions
  * are DERIVED (dock offset + per-node table via getSaltNodeCoordinates), not
  * stored on the nodes, so this is a standalone renderer rather than a
@@ -155,10 +162,10 @@ export class SaltRenderer extends EntityRenderer<Slice> {
       }
 
       objects.zone.setPosition(world.x, world.y);
-      objects.zone.setDepth(DEPTHS.ENTITY_BASE + world.y);
+      objects.zone.setDepth(SALT_NODE_DEPTH);
       objects.art.setTexture(getSaltNodeSprite(charges));
       placeLikeClampedImg(objects.art, world.x, world.y);
-      objects.art.setDepth(DEPTHS.ENTITY_BASE + world.y);
+      objects.art.setDepth(SALT_NODE_DEPTH);
 
       objects.alert?.destroy();
       objects.alert = undefined;
@@ -172,7 +179,7 @@ export class SaltRenderer extends EntityRenderer<Slice> {
             SUNNYSIDE.icons.expression_alerted,
           )
           .setOrigin(0.5, 0)
-          .setDepth(DEPTHS.ENTITY_BASE + world.y + 1);
+          .setDepth(SALT_NODE_DEPTH + 1);
         fitWidth(alert, 4);
         objects.alert = alert;
       }
@@ -217,14 +224,14 @@ export class SaltRenderer extends EntityRenderer<Slice> {
         this.placeholders.set(id, objects);
       }
       objects.zone.setPosition(world.x, world.y);
-      objects.zone.setDepth(DEPTHS.ENTITY_BASE + world.y);
+      objects.zone.setDepth(SALT_PLACEHOLDER_DEPTH);
       nativeScale(objects.art, 18);
       objects.art.setPosition(world.x, world.y);
-      objects.art.setDepth(DEPTHS.ENTITY_BASE + world.y);
+      objects.art.setDepth(SALT_PLACEHOLDER_DEPTH);
       if (objects.plus) {
         nativeScale(objects.plus, 8);
         objects.plus.setPosition(world.x + 4, world.y + 2);
-        objects.plus.setDepth(DEPTHS.ENTITY_BASE + world.y + 1);
+        objects.plus.setDepth(SALT_PLACEHOLDER_DEPTH + 1);
       }
     }
   }

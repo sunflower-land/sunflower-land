@@ -3,6 +3,7 @@ import { callAtWallTime } from "../core/wallClock";
 import type Phaser from "phaser";
 import confetti from "canvas-confetti";
 import { SUNNYSIDE } from "assets/sunnyside";
+import { PIXEL_SCALE } from "features/game/lib/constants";
 import type { MachineState } from "features/game/lib/gameMachine";
 import type { GameState, IslandType } from "features/game/types/game";
 import {
@@ -44,7 +45,9 @@ import { EntityRenderer } from "./EntityRenderer";
 type ChipSpec = {
   icon: string;
   text: string;
-  type: "default" | "danger";
+  /** Met: a box-less label with a tick; short: a red `danger` label. */
+  met: boolean;
+  textColor?: string;
 };
 
 /**
@@ -95,7 +98,7 @@ const labelsOf = (
       chips.push({
         icon: coinsIcon,
         text: `${formatNumber(coinCost)}`,
-        type: game.coins >= coinCost ? "default" : "danger",
+        met: game.coins >= coinCost,
       });
     }
     for (const name of getKeys(requirements.resources ?? {})) {
@@ -105,7 +108,9 @@ const labelsOf = (
       chips.push({
         icon: ITEM_DETAILS[name].image,
         text: `${formatNumber(have)}/${formatNumber(required)}`,
-        type: have.gte(required) ? "default" : "danger",
+        met: have.gte(required),
+        // [ExpandIcon] item labels pass textColor "white".
+        textColor: "#ffffff",
       });
     }
     const playerLevel = getAscensionLevel({
@@ -142,7 +147,9 @@ export class UpcomingExpansionRenderer extends EntityRenderer<Slice> {
   private cancelReadyTimer: (() => void) | undefined;
   private pontoonBar: ProgressBarSprite | undefined;
   private pontoonTiming: { createdAt: number; readyAt: number } | undefined;
-  private chips: (LabelChip | LabelBadge)[] = [];
+  private chips: (LabelChip | LabelBadge | Phaser.GameObjects.Image)[] = [];
+  /** A reveal was sent; cleared by the next sync's rebuild. */
+  private revealing = false;
 
   // Derived from several farm-wide checks; nothing here needs to react
   // within the same frame as the tap that changed it.
@@ -235,6 +242,7 @@ export class UpcomingExpansionRenderer extends EntityRenderer<Slice> {
 
     this.clear();
     this.builtKey = key;
+    this.revealing = false;
 
     const origin = EXPANSION_ORIGINS[slice.basicLand];
     if (!origin) return;
@@ -360,6 +368,20 @@ export class UpcomingExpansionRenderer extends EntityRenderer<Slice> {
 
   /** UpcomingExpansion's onReveal, verbatim behaviour. */
   private onReveal(slice: Slice) {
+    // The DOM unmounts ExpansionBuilding in the same render as the send; the
+    // selector here re-derives on an interval, so take the marker down now —
+    // a second tap would send land.revealed again (and throw).
+    if (this.revealing) return;
+    this.revealing = true;
+    // The next sync rebuilds rather than redrawing labels in place.
+    this.builtKey = undefined;
+    this.tweens.forEach((tween) => tween.remove());
+    this.tweens = [];
+    this.objects.forEach((object) =>
+      (object as Phaser.GameObjects.Image)
+        .disableInteractive()
+        .setVisible(false),
+    );
     this.bridge.dispatch("land.revealed");
     this.bridge.dispatch("SAVE");
 
@@ -416,28 +438,54 @@ export class UpcomingExpansionRenderer extends EntityRenderer<Slice> {
     const depth = DEPTHS.WATER_DECOR + 1;
 
     if (labels.chips) {
-      const chips = labels.chips.map(
-        (chip) =>
-          new LabelChip(this.scene, {
-            x: 0,
-            y: 0,
-            icon: chip.icon,
-            iconWidth: 6,
-            text: chip.text,
-            type: chip.type,
-            depth,
-          }),
-      );
-      const gap = 2;
+      // [ExpandIcon] each requirement is a RequirementLabel (red `danger`
+      // when short, box-less `transparent` when met) followed by a confirm
+      // tick (h-4, ml-0.5) once met, in an `mr-3` wrapping row.
+      const TICK_HEIGHT = 16 / PIXEL_SCALE;
+      const TICK_GAP = 2 / PIXEL_SCALE;
+      const ROW_GAP = 12 / PIXEL_SCALE;
+      const tickWidth = (() => {
+        if (!this.scene.textures.exists(SUNNYSIDE.icons.confirm)) return 0;
+        const frame = this.scene.textures.get(SUNNYSIDE.icons.confirm).get();
+        return (frame.width / frame.height) * TICK_HEIGHT;
+      })();
+      const requirements = labels.chips.map((spec) => ({
+        met: spec.met,
+        chip: new LabelChip(this.scene, {
+          x: 0,
+          y: 0,
+          icon: spec.icon,
+          iconWidth: 6,
+          text: spec.text,
+          type: spec.met ? "transparent" : "danger",
+          textColor: spec.textColor,
+          depth,
+        }),
+      }));
+      const spanOf = ({ chip, met }: (typeof requirements)[number]) =>
+        chip.width + (met && tickWidth ? TICK_GAP + tickWidth : 0);
       const total =
-        chips.reduce((sum, chip) => sum + chip.width, 0) +
-        gap * (chips.length - 1);
+        requirements.reduce((sum, item) => sum + spanOf(item), 0) +
+        ROW_GAP * (requirements.length - 1);
       let x = centreX - total / 2;
-      for (const chip of chips) {
-        chip.setPosition(x, rowY);
-        x += chip.width + gap;
+      for (const item of requirements) {
+        item.chip.setPosition(x, rowY);
+        this.chips.push(item.chip);
+        if (item.met && tickWidth) {
+          const tick = this.scene.add
+            .image(
+              x + item.chip.width + TICK_GAP,
+              rowY + 4,
+              SUNNYSIDE.icons.confirm,
+            )
+            .setOrigin(0, 0.5)
+            .setDepth(depth);
+          tick.setDisplaySize(tickWidth, TICK_HEIGHT);
+          // With the chips: a labels-only redraw replaces both.
+          this.chips.push(tick);
+        }
+        x += spanOf(item) + ROW_GAP;
       }
-      this.chips.push(...chips);
       rowY += 10;
     }
 

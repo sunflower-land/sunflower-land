@@ -33,13 +33,8 @@ type LoadTracker = {
   settle: (key: string) => void;
   /** URLs waiting on an atlas page this scene is loading, by page. */
   atlasWaiters: Map<number, Map<string, AtlasFrame>>;
-  /** What each key in flight was queued as. */
-  kinds: Map<string, "image" | "spritesheet">;
-  /**
-   * Keys first queued as an image and then asked for as a sheet: the image
-   * completing must not settle them — the sheet that replaces it does.
-   */
-  sheetAfterImage: Set<string>;
+  /** Keys this scene has asked the loader for as plain images. */
+  ownImages: Set<string>;
 };
 
 const trackers = new WeakMap<Phaser.Scene, LoadTracker>();
@@ -55,8 +50,7 @@ function trackerFor(scene: Phaser.Scene): LoadTracker {
     settled: 0,
     settle: (key) => settle(key),
     atlasWaiters: new Map(),
-    kinds: new Map(),
-    sheetAfterImage: new Set(),
+    ownImages: new Set(),
   };
   trackers.set(scene, tracker);
 
@@ -64,7 +58,6 @@ function trackerFor(scene: Phaser.Scene): LoadTracker {
     const entry = tracker.pending.get(key);
     if (!entry) return;
     tracker.pending.delete(key);
-    tracker.kinds.delete(key);
     tracker.settled += 1;
     entry.resolve();
   };
@@ -73,21 +66,14 @@ function trackerFor(scene: Phaser.Scene): LoadTracker {
   // FILE_COMPLETE fires before the per-key `filecomplete-<type>-<key>` event
   // in the same call stack, and awaiters resume on a microtask — so the
   // NEAREST filter and frame extrusion below have always run by then.
-  scene.load.on(
-    Phaser.Loader.Events.FILE_COMPLETE,
-    (key: string, type: string) => {
-      if (type === "image" && tracker.sheetAfterImage.has(key)) return;
-      settle(key);
-    },
+  scene.load.on(Phaser.Loader.Events.FILE_COMPLETE, (key: string) =>
+    settle(key),
   );
   // A failed file settles too: its renderer carries on without the texture
   // rather than hanging (and holding the boot cover up) forever.
   scene.load.on(
     Phaser.Loader.Events.FILE_LOAD_ERROR,
-    (file: Phaser.Loader.File) => {
-      tracker.sheetAfterImage.delete(file.key);
-      settle(file.key);
-    },
+    (file: Phaser.Loader.File) => settle(file.key),
   );
   // Belt and braces — nothing may stay pending once the loader is idle or
   // the scene is gone.
@@ -204,7 +190,7 @@ function addAtlasAlias(scene: Phaser.Scene, url: string, frame: AtlasFrame) {
 
 /** Queue one image the normal way: its own request, its own texture. */
 function queueOwnImage(scene: Phaser.Scene, url: string) {
-  trackerFor(scene).kinds.set(url, "image");
+  trackerFor(scene).ownImages.add(url);
   scene.load.image(url, url);
   nearestOnLoad(scene, "image", url);
 }
@@ -397,40 +383,66 @@ export function queueSpritesheet(
   if (scene.textures.exists(url) && isAtlasAlias(scene.textures.get(url))) {
     scene.textures.remove(url);
   }
-  // An atlas waiter taken off its page is no longer coming from anywhere:
-  // queue the real sheet for it below.
-  let leftAtlas = false;
-  trackers.get(scene)?.atlasWaiters.forEach((waiters) => {
-    if (waiters.delete(url)) leftAtlas = true;
+  const tracker = trackers.get(scene);
+  // Waiting on an atlas page as an image: that wait no longer applies, and
+  // the key must still load as a sheet below. (Dropping it from the waiters
+  // but counting it "in flight" used to leave the sheet never requested.)
+  let wasAtlasWaiter = false;
+  tracker?.atlasWaiters.forEach((waiters) => {
+    if (waiters.delete(url)) wasAtlasWaiter = true;
   });
-  if (!scene.textures.exists(url)) {
-    const tracker = trackerFor(scene);
-    const inFlight = tracker.pending.has(url) && !leftAtlas;
-    const inFlightKind = inFlight ? tracker.kinds.get(url) : undefined;
-    track(scene, url);
-    const loadSheet = () => {
-      tracker.kinds.set(url, "spritesheet");
-      scene.load.spritesheet(url, url, frameConfig);
-      nearestOnLoad(scene, "spritesheet", url);
-      scene.load.once(`filecomplete-spritesheet-${url}`, () =>
-        extrudeFrames(scene, url, frameConfig),
-      );
-    };
-    if (!inFlight) {
-      loadSheet();
-    } else if (inFlightKind === "image" && !tracker.sheetAfterImage.has(url)) {
-      // The same file is already on its way as a plain image (one frame).
-      // Once it lands, swap it for the sheet, and only settle on that.
-      tracker.sheetAfterImage.add(url);
-      scene.load.once(`filecomplete-image-${url}`, () => {
-        if (!tracker.sheetAfterImage.delete(url)) return;
-        if (scene.textures.exists(url)) scene.textures.remove(url);
-        loadSheet();
-        scene.load.start();
-      });
-    }
+
+  if (scene.textures.exists(url)) {
+    // Loaded earlier as a plain image: cut the frames from what is in memory.
+    sliceLoadedImage(scene, url, frameConfig);
+    return url;
+  }
+
+  const inFlight = !wasAtlasWaiter && trackerFor(scene).pending.has(url);
+  track(scene, url);
+  if (!inFlight) {
+    scene.load.spritesheet(url, url, frameConfig);
+    nearestOnLoad(scene, "spritesheet", url);
+    scene.load.once(`filecomplete-spritesheet-${url}`, () =>
+      extrudeFrames(scene, url, frameConfig),
+    );
+  } else if (trackerFor(scene).ownImages.has(url)) {
+    // In flight as a plain image: one request is enough — cut the frames
+    // when it lands (before any awaiting renderer resumes: the per-key event
+    // fires in the same stack as FILE_COMPLETE, awaiters on a microtask).
+    scene.load.once(`filecomplete-image-${url}`, () =>
+      sliceLoadedImage(scene, url, frameConfig),
+    );
   }
   return url;
+}
+
+/**
+ * Re-register a texture that loaded as a single-frame image as a sheet with
+ * `frameConfig` frames (then extrude them like a loaded sheet).
+ */
+function sliceLoadedImage(
+  scene: Phaser.Scene,
+  url: string,
+  frameConfig: FrameSize,
+) {
+  const textures = scene.textures;
+  const texture = textures.get(url);
+  if (isAtlasAlias(texture)) return;
+  // Already a sheet (cut frames beyond __BASE): nothing to do.
+  if (texture.frameTotal > 1) return;
+  const source = texture.getSourceImage() as HTMLImageElement;
+  if (
+    source.width <= frameConfig.frameWidth &&
+    source.height <= frameConfig.frameHeight
+  ) {
+    return;
+  }
+  textures.remove(url);
+  const sheet = textures.addSpriteSheet(url, source, frameConfig);
+  if (!sheet) return;
+  sheet.setFilter(Phaser.Textures.FilterMode.NEAREST);
+  extrudeFrames(scene, url, frameConfig);
 }
 
 /**

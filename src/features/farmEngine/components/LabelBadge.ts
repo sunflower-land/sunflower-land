@@ -3,6 +3,7 @@ import { SUNNYSIDE } from "assets/sunnyside";
 import { PIXEL_SCALE } from "features/game/lib/constants";
 import { queueImage } from "../core/assets";
 import { pixelText } from "./pixelText";
+import { trackUiText, uiFontFamily, uiFontPx } from "../core/uiFont";
 
 /**
  * The DOM `Label` [components/ui/Label.tsx] drawn in the scene at its own
@@ -43,8 +44,6 @@ const css = (value: number) => value / PIXEL_SCALE;
 
 /** [style.ts pixelizedBorderStyle] borderWidth PIXEL_SCALE * 2. */
 const BORDER = 2;
-/** [styles.css] text-xs: 24px type on a 14px line. */
-const FONT_PX = 24;
 const LINE_HEIGHT = css(14);
 /** [Label.tsx] paddings, with and without an icon. */
 const PAD = {
@@ -102,9 +101,12 @@ export class LabelBadge {
     const label = pixelText(scene, 0, 0, text, {
       color: style.text,
       shadow: false,
-      fontSize: FONT_PX,
-      fontFamily: "Basic",
+      // [Label.tsx] `text-xs` in the body face: whatever the player's
+      // Settings font and language resolve it to.
+      fontSize: uiFontPx("xs"),
+      fontFamily: uiFontFamily(),
     });
+    trackUiText(label, "xs");
 
     const padLeft = icon ? PAD.iconLeft : PAD.left;
     const padRight = icon ? PAD.iconRight : PAD.right;

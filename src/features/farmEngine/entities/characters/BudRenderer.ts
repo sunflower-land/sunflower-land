@@ -13,7 +13,7 @@ import {
 import { animatedArtFor } from "../../core/animatedArt";
 import { makeClickable } from "../../core/clickable";
 import { gridToWorld, WORLD_TILE } from "../../core/coordinates";
-import { DEPTHS } from "../../core/depths";
+import { rowDepth } from "../../core/depths";
 import { EntityRenderer } from "../EntityRenderer";
 import { decodeAnimatedArt } from "../../core/runtimeAnimatedArt";
 
@@ -87,7 +87,7 @@ export class BudRenderer extends EntityRenderer<Slice> {
     let retryIn: number | undefined;
     for (const [id, bud] of placed) {
       const world = gridToWorld(bud.coordinates!);
-      const depth = DEPTHS.ENTITY_BASE + world.y;
+      const depth = rowDepth(world.y, "buds");
       const texture = getBudImage(Number(id));
 
       if (this.scene.textures.exists(artTexture(texture))) {
@@ -148,7 +148,7 @@ export class BudRenderer extends EntityRenderer<Slice> {
     );
     if (!entry || !bud?.coordinates) return;
     const world = gridToWorld(bud.coordinates);
-    const depth = DEPTHS.ENTITY_BASE + world.y;
+    const depth = rowDepth(world.y, "buds");
     const previous = entry.art;
     entry.art = resolveArtObject(
       this.scene,

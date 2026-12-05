@@ -98,6 +98,8 @@ export class NPCSprite {
   private auraBack: Phaser.GameObjects.Sprite | undefined;
   private auraFront: Phaser.GameObjects.Sprite | undefined;
   private destroyed = false;
+  /** Group opacity [setAlpha] — also applied once the async create lands. */
+  private alpha = 1;
   /** Box origin the children were laid out against, for setPosition deltas. */
   private originX = 0;
   private originY = 0;
@@ -246,6 +248,7 @@ export class NPCSprite {
         glow: () => this.sprite,
       });
     }
+    if (this.alpha !== 1) this.setAlpha(this.alpha);
 
     // Ease a late arrival in rather than popping it onto a settled scene.
     if (arrivesLate) {
@@ -258,7 +261,7 @@ export class NPCSprite {
       layers.forEach((layer) => layer.setAlpha(0));
       this.scene.tweens.add({
         targets: layers,
-        alpha: 1,
+        alpha: this.alpha,
         duration: LATE_ARRIVAL_FADE_MS,
         ease: "Sine.easeOut",
       });
@@ -362,6 +365,15 @@ export class NPCSprite {
   /** Face left/right — the service sheets face right. */
   setFlip(flipX: boolean) {
     this.sprite?.setFlipX(flipX);
+  }
+
+  /** Opacity of the whole NPC (e.g. inside a building under construction). */
+  setAlpha(alpha: number) {
+    this.alpha = alpha;
+    this.sprite?.setAlpha(alpha);
+    this.shadow?.setAlpha(alpha);
+    this.auraBack?.setAlpha(alpha);
+    this.auraFront?.setAlpha(alpha);
   }
 
   setVisible(visible: boolean) {

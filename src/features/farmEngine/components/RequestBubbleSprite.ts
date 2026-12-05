@@ -4,6 +4,7 @@ import { PIXEL_SCALE } from "features/game/lib/constants";
 import { formatNumber } from "lib/utils/formatNumber";
 import { queueImage } from "../core/assets";
 import { pixelText } from "./pixelText";
+import { trackUiText, uiFontFamily, uiFontPx } from "../core/uiFont";
 
 /**
  * In-scene item-request bubble [animals/RequestBubble.tsx]: the speech
@@ -82,10 +83,13 @@ export class RequestBubbleSprite {
     if (quantity !== undefined) {
       this.label = pixelText(scene, 0, 0, `x${formatNumber(quantity)}`, {
         color: "#000000",
-        fontFamily: "Basic",
-        fontSize: 20,
+        // text-xxs in the body face [RequestBubble.tsx]: follows the
+        // player's Settings font and language like the DOM does.
+        fontFamily: uiFontFamily(),
+        fontSize: uiFontPx("xxs"),
         shadow: false,
       }).setOrigin(0, 0.5);
+      trackUiText(this.label, "xxs", () => this.layout());
       this.label.setPadding(0, 0, LABEL_PAD_RIGHT, 0);
       children.push(this.label);
     }
@@ -97,12 +101,14 @@ export class RequestBubbleSprite {
     // requested).
     if (this.label && typeof document !== "undefined" && document.fonts?.load) {
       try {
-        void document.fonts.load("20px Basic").then(() => {
-          if (this.label?.active) {
-            this.label.updateText();
-            this.layout();
-          }
-        });
+        void document.fonts
+          .load(`${uiFontPx("xxs")}px ${uiFontFamily()}`)
+          .then(() => {
+            if (this.label?.active) {
+              this.label.updateText();
+              this.layout();
+            }
+          });
       } catch {
         // fallback metrics stand
       }
