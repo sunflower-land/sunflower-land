@@ -51,7 +51,7 @@ type ClickableOptions = {
   /**
    * Stays clickable in landscaping: things the DOM keeps rendering (and
    * clickable) in edit mode that are not placements themselves [Land.tsx
-   * mushrooms and airdrops, Home.tsx painting, Boulder.tsx].
+   * mushrooms and airdrops, Home.tsx painting].
    */
   landscapingClickable?: boolean;
   /**

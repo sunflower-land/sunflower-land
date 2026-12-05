@@ -1549,8 +1549,8 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
     const machine = this.bridge.select((state) => state);
     const game = machine.context.state;
     const visiting = machine.context.visitorId !== undefined;
-    // DOM source order puts the mailbox and chest ABOVE the HomeBumpkins row
-    // (chest wrapper is z-20) — their zones must beat the row's NPC zones.
+    // The chest wrapper is z-20 in the DOM, so it beats the HomeBumpkins row
+    // and every row below the building.
     const topDepth = DEPTHS.ENTITY_BASE + box.y + box.height;
 
     // Daily-reward chest [DailyReward.tsx]: level 6+, own farm only.
@@ -1610,11 +1610,15 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
       "bottomUp" in offsets.letter
         ? box.y + box.height - offsets.letter.bottomUp - 16
         : box.y + offsets.letter.y;
+    // [LetterBox.tsx] the mailbox img and its hit div set no z, so they paint
+    // (and click) with the home building's own placement row: fences, crops
+    // and collectibles in the rows below cover them.
+    const mailDepth = depth + 1;
     this.addExtra(objects, "mailbox", mailboxImg, {
       x: mailX + 4,
       y: mailY,
       width: 8,
-      depth: topDepth + 1,
+      depth: mailDepth,
     });
 
     let hasNews = false;
@@ -1679,7 +1683,7 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
     objects.letterZone
       .setPosition(mailX, mailY - iconTop)
       .setSize(16, 16 + iconTop)
-      .setDepth(topDepth + 4);
+      .setDepth(mailDepth);
     if (!objects.letterZone.input) {
       makeClickable(
         this.scene,

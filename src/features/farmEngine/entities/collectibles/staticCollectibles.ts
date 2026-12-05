@@ -521,7 +521,9 @@ export const STATIC_COLLECTIBLES: Partial<
   "Pirate Bear": { width: 19 },
   "Plague Crow": { width: 17 },
   "Pony Toy": { width: 18 },
-  Poppy: { width: 11 },
+  // [Poppy.tsx] centred across the box, flush with its top: the flex
+  // wrapper's h-full resolves to nothing inside the popover button.
+  Poppy: { width: 11, centered: true, top: 0 },
   "Pork Jelly": { width: 16 },
   Poseidon: { art: art22, width: 32 },
   "Potato Statue": { width: 24, bottom: 1, left: 4 },
