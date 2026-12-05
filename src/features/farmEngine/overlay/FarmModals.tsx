@@ -30,7 +30,10 @@ import sharkBumpkin from "assets/npcs/shark.png";
 import { SUNNYSIDE } from "assets/sunnyside";
 
 import { Modal } from "components/ui/Modal";
-import { LetterBoxModals } from "features/farming/mail/LetterBox";
+import {
+  DiscordNewsPreloader,
+  LetterBoxModals,
+} from "features/farming/mail/LetterBox";
 import { SaltSculptureModal } from "features/island/collectibles/components/SaltSculpture";
 import { RevealModals } from "./RevealModals";
 import {
@@ -56,6 +59,20 @@ import { hasFeatureAccess } from "lib/flags";
 import { ModalContext } from "features/game/components/modal/ModalProvider";
 import { useTimeBasedFeatureAccess } from "lib/utils/hooks/useTimeBasedFeatureAccess";
 import { RenewWeatherCollectible } from "features/game/components/RenewWeatherCollectible";
+import { RenewWeatherItem } from "features/game/components/RenewWeatherItem";
+import { UpgradeWildflowerLure } from "features/game/components/UpgradeWildflowerLure";
+import type { WeatherItemName } from "features/game/types/weatherItems";
+import {
+  getWeatherItemStatus,
+  WeatherItemStatusLabel,
+} from "features/island/collectibles/components/WeatherItem";
+import { CommunityBinModal } from "features/island/collectibles/components/communityBin/CommunityBinModal";
+import {
+  CommunityBinVisitorDialog,
+  useCommunityBinVisitorView,
+} from "features/island/collectibles/components/communityBin/CommunityBin";
+import { isCommunityBinPlaced } from "features/game/types/communityBin";
+import { PRE_ACTION_TICK_MS } from "features/game/lib/timerDisplay";
 import type { WeatherShopItem } from "features/game/types/calendar";
 import { RemoveKuebikoModal } from "features/island/collectibles/RemoveKuebikoModal";
 import { FishermanPuzzle } from "features/island/fisherman/FishingPuzzle";
@@ -232,6 +249,73 @@ const RenewWeatherHost: React.FC<{
       location={location}
     />
   );
+};
+
+/** [WeatherItem.tsx] an unused Wildflower Lure's upgrade window. */
+const UpgradeLureHost: React.FC<{
+  id: string;
+  location?: PlaceableLocation;
+  onClose: () => void;
+}> = ({ id, location = "farm", onClose }) => {
+  const { gameService } = useContext(Context);
+  const now = useNow({ live: true, intervalMs: PRE_ACTION_TICK_MS });
+  const status = useSelector(
+    gameService,
+    useCallback(
+      (state: MachineState) =>
+        getWeatherItemStatus({
+          game: state.context.state,
+          name: "Wildflower Lure",
+          id,
+          now,
+        }),
+      [id, now],
+    ),
+  );
+  return (
+    <UpgradeWildflowerLure
+      show
+      onHide={onClose}
+      id={id}
+      location={location}
+      status={
+        <WeatherItemStatusLabel
+          name="Wildflower Lure"
+          status={status}
+          canRenew={false}
+        />
+      }
+    />
+  );
+};
+
+const _binVisitorEnabled = (state: MachineState) =>
+  state.matches("visiting") &&
+  !!state.context.visitorState &&
+  hasFeatureAccess(state.context.visitorState, "BUDDIES") &&
+  hasFeatureAccess(state.context.state, "BUDDIES") &&
+  isCommunityBinPlaced(state.context.state);
+
+/**
+ * [CommunityBin.tsx VisitorBin] fetches the visited farm's bin and hands the
+ * art state and progress to the Phaser renderer.
+ */
+const CommunityBinHost: React.FC<{ bridge: GameBridge }> = ({ bridge }) => {
+  const { gameService } = useContext(Context);
+  const enabled = useSelector(gameService, _binVisitorEnabled);
+  const view = useCommunityBinVisitorView({ enabled });
+  const closed = view?.closed;
+  const percentage = view?.percentage;
+
+  useEffect(() => {
+    bridge.communityBin.set(
+      enabled && closed !== undefined && percentage !== undefined
+        ? { closed, percentage }
+        : null,
+    );
+  }, [bridge, enabled, closed, percentage]);
+
+  return null;
 };
 
 /** [PetShrine.tsx / ObsidianShrine.tsx] closes once renewed or removed. */
@@ -799,6 +883,10 @@ export const FarmModals: React.FC<{
           mounted. */}
       {/* [Land.tsx] nested pages mount their own player modal. */}
       {!hasNestedRoute && <PlayerModalHost />}
+      {/* [LetterBox.tsx useDiscordNewsAlert] the DOM mailbox preloads the
+          Discord news on farm load so the unread alert shows straight away. */}
+      <DiscordNewsPreloader />
+      <CommunityBinHost bridge={bridge} />
       {(anyOpen || everOpened) && (
         <FarmModalsBody
           bridge={bridge}
@@ -1344,6 +1432,38 @@ const FarmModalsBody: React.FC<{
           onClose={close}
         />
       ))}
+
+      {/* [WeatherItem.tsx] renew a used weather item */}
+      {open?.name === "renewWeatherItem" && (
+        <RenewWeatherItem
+          show
+          onHide={close}
+          name={(open.data as { name: WeatherItemName }).name}
+          id={(open.data as { id: string }).id}
+          location={
+            (open.data as { location?: PlaceableLocation }).location ?? "farm"
+          }
+        />
+      )}
+
+      {/* [WeatherItem.tsx] upgrade an unused Wildflower Lure */}
+      {open?.name === "upgradeLure" && (
+        <UpgradeLureHost
+          id={(open.data as { id: string }).id}
+          location={(open.data as { location?: PlaceableLocation }).location}
+          onClose={close}
+        />
+      )}
+
+      {/* [CommunityBin.tsx OwnerBin / VisitorBin] */}
+      {open?.name === "communityBin" && (
+        <Modal show onHide={close}>
+          <CommunityBinModal onClose={close} />
+        </Modal>
+      )}
+      {open?.name === "communityBinVisitor" && (
+        <CommunityBinVisitorDialog onClose={close} />
+      )}
 
       {/* [PetShrine.tsx / ObsidianShrine.tsx] expired-shrine renewal */}
       {renewPetShrines.map(({ key, data, show }) => (

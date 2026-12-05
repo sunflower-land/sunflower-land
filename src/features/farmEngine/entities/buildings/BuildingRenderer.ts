@@ -32,6 +32,7 @@ import { getHelpRequired, isHelpComplete } from "features/game/types/monuments";
 import { isGreenhouseReady } from "features/game/events/landExpansion/greenhouseReadiness";
 import { PIXEL_SCALE } from "features/game/lib/constants";
 import mailboxImg from "assets/decorations/mailbox.png";
+import { calculateFPS } from "features/island/buildings/components/building/cropMachine/lib/calculateFps";
 import newsIcon from "assets/icons/chapter_icon_2.webp";
 import {
   getDiscordNewsLatestAt,
@@ -174,6 +175,19 @@ const HIGHLIGHT_HEAVY = 2 / PIXEL_SCALE;
 const READY_ROW_DEPTH = DEPTHS.ALWAYS_ON_TOP - 2_000;
 const Z10_DEPTH = DEPTHS.ALWAYS_ON_TOP - 3_000;
 const TUTORIAL_HELPER = "tutorialHelper";
+
+/** [cropMachine/components/*.tsx] each stage sheet's single SpriteAnimator fps. */
+const CROP_MACHINE_FPS = {
+  planting: calculateFPS(new Array(16).fill(80), 1.28)[0],
+  growing: calculateFPS(
+    [320, 80, 160, 160, 80, 800, 80, 160, 160, 80, 800, 80, 160, 160, 80, 480],
+    3.84,
+  )[0],
+  harvesting: calculateFPS(
+    [1004, 80, 80, 80, 1004, 80, 80, 80, 1004, 80, 80, 80, 960],
+    4.8,
+  )[0],
+};
 
 /**
  * Per-home-building wrapper offsets for the daily chest / bumpkin row /
@@ -1104,21 +1118,45 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
       const stage1 = growing.startTime + stageDuration;
       const stage2 = stage1 + stageDuration;
       const harvestAt = growing.startTime + stageDuration * 3 - 5000;
+      // [cropMachine.ts needsOilToFinishPack -> "paused"] a pack that ran out
+      // of oil freezes: the machine stops ticking, so its stage stays the one
+      // it had when the oil ran out, and the sheet stops animating.
+      const paused =
+        !growing.readyAt && !!growing.growsUntil && growing.growsUntil <= now;
+      const stageAt = paused ? (growing.growsUntil as number) : now;
       const stage =
-        now < stage1
+        stageAt < stage1
           ? "planting"
-          : now < stage2
+          : stageAt < stage2
             ? "sprouting"
-            : now < harvestAt
+            : stageAt < harvestAt
               ? "maturing"
               : "harvesting";
-      const sheets: Record<string, { url: string; steps: number }> = {
-        planting: { url: SUNNYSIDE.building.plantingCropMachine, steps: 16 },
-        sprouting: { url: SUNNYSIDE.building.sproutingCropMachine, steps: 16 },
-        maturing: { url: SUNNYSIDE.building.maturingCropMachine, steps: 16 },
+      // [Planting/Sprouting/Maturing/Harvesting.tsx] each plays at its
+      // calculateFPS(...)[0] rate (SpriteAnimator takes one fps).
+      const sheets: Record<
+        string,
+        { url: string; steps: number; fps: number }
+      > = {
+        planting: {
+          url: SUNNYSIDE.building.plantingCropMachine,
+          steps: 16,
+          fps: CROP_MACHINE_FPS.planting,
+        },
+        sprouting: {
+          url: SUNNYSIDE.building.sproutingCropMachine,
+          steps: 16,
+          fps: CROP_MACHINE_FPS.growing,
+        },
+        maturing: {
+          url: SUNNYSIDE.building.maturingCropMachine,
+          steps: 16,
+          fps: CROP_MACHINE_FPS.growing,
+        },
         harvesting: {
           url: SUNNYSIDE.building.harvestingCropMachine,
           steps: 13,
+          fps: CROP_MACHINE_FPS.harvesting,
         },
       };
       const sheet = sheets[stage];
@@ -1131,7 +1169,7 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
               start: 0,
               end: sheet.steps - 1,
             }),
-            frameRate: 10,
+            frameRate: sheet.fps,
             repeat: -1,
           });
         }
@@ -1148,10 +1186,7 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
         }
         objects.stageSheet.setPosition(box.x, box.y + box.height);
         objects.stageSheet.setDepth(depth + 1);
-        // [cropMachine.ts needsOilToFinishPack -> <Planting paused />] a pack
-        // that ran out of oil keeps its stage sheet but stops animating.
-        const paused =
-          !growing.readyAt && !!growing.growsUntil && growing.growsUntil <= now;
+        // [<Planting paused />] the out-of-oil pack's sheet stops animating.
         if (paused) objects.stageSheet.anims.pause();
         else objects.stageSheet.anims.resume();
       }
@@ -1576,7 +1611,11 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
         this.scene,
         objects.letterZone,
         () => this.bridge.farmModal.open("letterBox"),
-        { glow: () => objects.extras.get("mailbox") },
+        {
+          // [TownCenter.tsx / House.tsx] the DOM mailbox opens on a visit too.
+          visitClickable: true,
+          glow: () => objects.extras.get("mailbox"),
+        },
       );
     }
 
@@ -1820,7 +1859,9 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
       );
     }
     if (options.onClick && image !== previous) {
+      // [DailyReward.tsx] hover:img-highlight on the chest.
       makeClickable(this.scene, image, options.onClick, {
+        glow: () => image,
         visitClickable: options.visitClickable,
       });
     }

@@ -76,7 +76,9 @@ const WorldPinned: React.FC<{
   }, [bridge, anchor, x, y, width, height]);
 
   const rect = useWorldAnchor(anchor);
-  if (!rect?.visible) return null;
+  // Mounted even off screen (the overlay clips it): an open upgrade modal
+  // inside must survive a pan, as the DOM button's does.
+  if (!rect) return null;
   return (
     <div
       className="absolute pointer-events-auto"

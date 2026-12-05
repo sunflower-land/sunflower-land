@@ -102,6 +102,10 @@ export type FarmModalName =
   | "projectComplete"
   | "villageProject"
   | "renewWeather"
+  | "renewWeatherItem"
+  | "upgradeLure"
+  | "communityBin"
+  | "communityBinVisitor"
   | "bumpkinPainting"
   | "wardrobe"
   | "animalDetails"
@@ -292,7 +296,23 @@ export type SftPopoverRequest = {
   readyAt?: number;
   /** Maneki Neko adds its next-shake countdown [ManekiNeko.tsx]. */
   variant?: "manekiNeko";
+  /**
+   * Headless UI anchor: "left start" (default) top-aligns with the node;
+   * "left" centres on the button, which in the DOM has no height, so on the
+   * node's top edge.
+   */
+  align?: "start" | "center";
+  /** Shown while hovered (closes on pointer-out), not on a click. */
+  hover?: boolean;
+  /** Weather items add their status label [WeatherItem.tsx]. */
+  weather?: { status: "ready" | "active" | "used"; canRenew: boolean };
 } | null;
+
+/**
+ * [CommunityBin.tsx VisitorBin] the fetched bin a visitor sees: closed once
+ * they have dropped (or it is full) and today's progress. Null until loaded.
+ */
+export type CommunityBinView = { closed: boolean; percentage: number } | null;
 
 export type ValueStore<T> = {
   get(): T;
@@ -397,6 +417,8 @@ export interface GameBridge {
   } | null>;
   /** Present while a placement is selected in landscaping. */
   landscapingControls: ValueStore<LandscapingControls | null>;
+  /** The visited farm's Community Bin, published by the React host. */
+  communityBin: ValueStore<CommunityBinView>;
   /**
    * Select an inventory item (GameProvider's shortcutItem) — resources
    * auto-select their tool on strike, exactly like the DOM components.
@@ -538,6 +560,7 @@ export function createGameBridge({
       dragging?: boolean;
     } | null>(null),
     landscapingControls: createValueStore<LandscapingControls | null>(null),
+    communityBin: createValueStore<CommunityBinView>(null),
     sftPopover: createValueStore<SftPopoverRequest>(null),
     overlapMenu: createValueStore<OverlapMenuRequest>(null),
     onGameEvent: (listener) => {

@@ -79,7 +79,9 @@ export const InteriorUI: React.FC<{
   );
 
   const rect = useWorldAnchor(ROOM_ANCHOR);
-  if (!rect?.visible) return null;
+  // Mounted even while the room is off camera (the overlay clips it): the
+  // intro, bumpkin row modals and discs live as long as the room [Home.tsx].
+  if (!rect) return null;
 
   return (
     <>

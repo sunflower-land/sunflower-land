@@ -32,6 +32,11 @@ import {
   resolveArtObject,
   type ArtObject,
 } from "../../core/animated";
+import { animatedArtFor } from "../../core/animatedArt";
+import {
+  decodeAnimatedArt,
+  runtimeAnimatedArtFor,
+} from "../../core/runtimeAnimatedArt";
 import { collectiblesAt } from "../collectibles/CollectibleRenderer";
 import { makeClickable } from "../../core/clickable";
 import { gridRectToWorld } from "../../core/coordinates";
@@ -45,8 +50,10 @@ import { EntityRenderer } from "../EntityRenderer";
  * names — this renderer owns both kinds so the napping/neglected art +
  * click logic is shared.
  *
- * NFT art: CDN 44×44 sheets (idle 0-8 @8fps) when awake; sleeping webp
- * (first frame) when napping/neglected/type-fed; the egg before reveal.
+ * NFT art: the DOM's own CDN webps, decoded in the browser [core/
+ * runtimeAnimatedArt.ts] — the idle loop when awake, the sleeping loop when
+ * napping/neglected/type-fed — shown as their still first frame (awake: the
+ * 44×44 idle sheet) until decoded; the egg before reveal.
  * Common art: PET_STATE_IMAGES happy/asleep + PET_PIXEL_STYLES offsets.
  *
  * Clicks port LandPetNFT/LandPet: neglected -> pet.neglected, napping ->
@@ -91,6 +98,8 @@ export const isCommonPetName = (name: string): name is PetName =>
   name in PET_STATE_IMAGES;
 
 type Entry = {
+  /** The placement box (the click zone can be the art instead). */
+  box: { x: number; y: number; width: number; height: number };
   /** Static image OR a looping sprite from a converted strip [core/animated.ts]. */
   art?: ArtObject;
   sheet?: Phaser.GameObjects.Sprite;
@@ -272,11 +281,21 @@ export class PetRenderer extends EntityRenderer<Slice> {
     const box = gridRectToWorld(pet.coordinates!, { width: 2, height: 2 });
     const depth = DEPTHS.ENTITY_BASE + box.y;
 
+    const spriteX = box.x + box.width / 2 - NFT_FRAME / 2;
+    const spriteY = box.y + box.height + 3.05; // bottom -8 css px
+
+    // [PetSprite.tsx] only the 44×44 img clicks, not the 2×2 box.
     const entry = this.ensureEntry(
       key,
       box,
       () => this.onNftClick(id),
       () => this.canHelp(numeric, pet.visitedAt),
+      {
+        x: spriteX,
+        y: spriteY - NFT_FRAME,
+        width: NFT_FRAME,
+        height: NFT_FRAME,
+      },
     );
 
     const revealed = isPetNFTRevealed(numeric, now);
@@ -291,9 +310,15 @@ export class PetRenderer extends EntityRenderer<Slice> {
         })
       : false;
     const asleep = neglected || napping || typeFed;
-
-    const spriteX = box.x + box.width / 2 - NFT_FRAME / 2;
-    const spriteY = box.y + box.height + 3.05; // bottom -8 css px
+    // [PetSprite.tsx] getPetImage: the idle or sleeping webp, egg unrevealed.
+    const petArt = revealed
+      ? getPetImage(asleep ? "asleep" : "happy", numeric)
+      : petEgg;
+    if (revealed && !animatedArtFor(petArt) && !runtimeAnimatedArtFor(petArt)) {
+      void decodeAnimatedArt(petArt).then((art) => {
+        if (art) this.rerenderNft(id);
+      });
+    }
 
     entry.sheet?.setVisible(false);
     entry.art?.setVisible(false);
@@ -301,6 +326,7 @@ export class PetRenderer extends EntityRenderer<Slice> {
     if (
       revealed &&
       !asleep &&
+      !runtimeAnimatedArtFor(petArt) &&
       this.scene.textures.exists(this.nftSheetUrl(numeric))
     ) {
       if (!entry.sheet) {
@@ -326,7 +352,10 @@ export class PetRenderer extends EntityRenderer<Slice> {
       // [PetSprite.tsx] scaleX(-1) when flipped in landscaping.
       entry.sheet.setFlipX(!!pet.flipped);
     } else {
-      const texture = revealed ? getPetImage("asleep", numeric) : petEgg;
+      const texture =
+        revealed && !asleep && !runtimeAnimatedArtFor(petArt)
+          ? getPetImage("asleep", numeric)
+          : petArt;
       entry.art = resolveArtObject(this.scene, entry.art, texture);
       if (!entry.art) return;
       entry.art.setVisible(true);
@@ -351,6 +380,8 @@ export class PetRenderer extends EntityRenderer<Slice> {
       centreX: spriteX + NFT_FRAME / 2,
       top: spriteY - NFT_FRAME,
       depth: depth + 2,
+      // [PetSprite.tsx] the bubble sits in the scaleX(-1) wrapper.
+      mirrored: !!pet.flipped,
     });
     // [VisitingPetNFT.tsx] a -top-4 -right-4 (16 CSS px) wrapper around a
     // 20px disc with mr-2 (8 CSS px), itself nudged top -4 / right -4.
@@ -379,6 +410,14 @@ export class PetRenderer extends EntityRenderer<Slice> {
       !hasHelped &&
       !isPetExcludedByMissingPetHouse({ pet, game: machine.context.state })
     );
+  }
+
+  /** Redraw one NFT pet, e.g. once its art has been decoded. */
+  private rerenderNft(id: string) {
+    if (!this.entries.has(`nft#${id}`)) return;
+    const pet = this.game().pets?.nfts?.[Number(id)];
+    if (!pet?.coordinates) return;
+    this.renderNft(id, pet, Date.now());
   }
 
   /** [VisitingPet.tsx] disc while this pet still needs help on a visit. */
@@ -450,15 +489,10 @@ export class PetRenderer extends EntityRenderer<Slice> {
       entry.art.setVisible(true);
       entry.art.setOrigin(0, 0);
       entry.art.setScale((style?.width ?? 16) / entry.art.width);
-      // [Collectible.tsx] a flipped collectible mirrors its whole box.
-      const mirrored = !!placement.flipped;
-      entry.art.setFlipX(mirrored);
-      entry.art.setPosition(
-        mirrored
-          ? box.x + box.width - (artX - box.x) - entry.art.displayWidth
-          : artX,
-        artY,
-      );
+      // [styles.css `.flipped img`] a flipped collectible mirrors each of
+      // its images in place; nothing moves.
+      entry.art.setFlipX(!!placement.flipped);
+      entry.art.setPosition(artX, artY);
       entry.art.setDepth(depth);
     }
 
@@ -469,12 +503,14 @@ export class PetRenderer extends EntityRenderer<Slice> {
       y: artY,
       positions: undefined, // commons: -8 css px both axes
       depth: depth + 1,
+      flipInPlace: !!placement.flipped,
     });
     this.refreshHunger(entry, {
       hungry: !!pet && !asleep && isPetHungry(pet, now),
       centreX: artX + (style?.width ?? 16) / 2,
       top: artY,
       depth: depth + 2,
+      iconMirrored: !!placement.flipped,
     });
     // [VisitingPet.tsx] the disc wrapper follows the absolute sprite in flow
     // (the 16px box's top-left), as `relative -top-8 -right-4` (32 / 16 CSS
@@ -505,6 +541,8 @@ export class PetRenderer extends EntityRenderer<Slice> {
        * pet so it stays by its head [PetSprite.tsx].
        */
       mirrorIn?: number;
+      /** [styles.css `.flipped img`] mirror the icon itself, in place. */
+      flipInPlace?: boolean;
     },
   ) {
     const { neglected, napping } = options;
@@ -516,6 +554,7 @@ export class PetRenderer extends EntityRenderer<Slice> {
             options.y,
             options.depth,
             options.mirrorIn,
+            options.flipInPlace,
             options.positions?.[neglected ? "neglected" : "nap"].top,
             options.positions?.[neglected ? "neglected" : "nap"].left,
           ].join("|")
@@ -553,6 +592,7 @@ export class PetRenderer extends EntityRenderer<Slice> {
       .setOrigin(0, 0)
       .setDepth(options.depth);
     icon.setScale(width / icon.width);
+    icon.setFlipX(!!options.flipInPlace);
     entry.icon = icon;
     entry.iconKey = key;
   }
@@ -564,14 +604,21 @@ export class PetRenderer extends EntityRenderer<Slice> {
    */
   private refreshHunger(
     entry: Entry,
-    options: { hungry: boolean; centreX: number; top: number; depth: number },
+    options: {
+      hungry: boolean;
+      centreX: number;
+      top: number;
+      depth: number;
+      mirrored?: boolean;
+      iconMirrored?: boolean;
+    },
   ) {
     const visiting = this.bridge.select(
       (state) => state.context.visitorId !== undefined,
     );
     const key =
       options.hungry && !visiting
-        ? `${options.centreX}|${options.top}|${options.depth}`
+        ? `${options.centreX}|${options.top}|${options.depth}|${!!options.mirrored}|${!!options.iconMirrored}`
         : undefined;
     if (entry.hunger && key !== undefined && key === entry.hungerKey) return;
     entry.hunger?.destroy();
@@ -585,6 +632,8 @@ export class PetRenderer extends EntityRenderer<Slice> {
       iconWidth: HUNGER_ICON_WIDTH,
       depth: options.depth,
     });
+    entry.hunger.setMirrored(!!options.mirrored);
+    entry.hunger.setIconMirrored(!!options.iconMirrored);
   }
 
   private ensureEntry(
@@ -593,11 +642,12 @@ export class PetRenderer extends EntityRenderer<Slice> {
     onClick: () => void,
     /** [PetSprite clickable] on a visit, highlight only a helpable pet. */
     canHelp: () => boolean,
+    hit: { x: number; y: number; width: number; height: number } = box,
   ): Entry {
     let entry = this.entries.get(key);
     if (!entry) {
       const zone = this.scene.add
-        .zone(0, 0, box.width, box.height)
+        .zone(0, 0, hit.width, hit.height)
         .setOrigin(0, 0);
       makeClickable(this.scene, zone, onClick, {
         visitClickable: true,
@@ -607,11 +657,12 @@ export class PetRenderer extends EntityRenderer<Slice> {
           return live?.sheet?.visible ? live.sheet : live?.art;
         },
       });
-      entry = { zone };
+      entry = { zone, box };
       this.entries.set(key, entry);
     }
-    entry.zone.setPosition(box.x, box.y);
-    entry.zone.setSize(box.width, box.height);
+    entry.box = box;
+    entry.zone.setPosition(hit.x, hit.y);
+    entry.zone.setSize(hit.width, hit.height);
     // Depth-parity rule: input follows depth — an unset (0) zone depth
     // swallows clicks for every entity placed below row 0.
     entry.zone.setDepth(DEPTHS.ENTITY_BASE + box.y);
@@ -766,7 +817,7 @@ export class PetRenderer extends EntityRenderer<Slice> {
     // entry exactly (a prefix found nft#12 for nft#1).
     const entry = this.entries.get(key);
     if (!entry) return;
-    const { x, y, width } = entry.zone;
+    const { x, y, width } = entry.box;
     playYieldFloat(this.scene, {
       x: x + width / 2 - 8,
       y: y - 4,

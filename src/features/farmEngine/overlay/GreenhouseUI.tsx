@@ -27,7 +27,8 @@ import {
 } from "../bridge/GameBridge";
 import { useWorldAnchor } from "../bridge/useWorldAnchor";
 import { useLastShown } from "./useLastShown";
-import { playSound } from "../core/sounds";
+import { GREENHOUSE_COMPOST } from "features/game/types/composters";
+import { useFadeIn, useLingering } from "./useFade";
 
 /**
  * Greenhouse overlay chrome [greenhouse/GreenhousePot.tsx]: the quick-select
@@ -138,15 +139,21 @@ const GreenhouseOilWarning: React.FC<{
 const _state = (state: MachineState) => state.context.state;
 
 /** [GreenhousePot.tsx] the growing crop's TimerPopover, shown 2s on click. */
-const GreenhousePotTimer: React.FC<{ anchorId: string; potId: number }> = ({
-  anchorId,
-  potId,
-}) => {
-  const { gameService } = useContext(Context);
+const GreenhousePotTimer: React.FC<{
+  anchorId: string;
+  potId: number;
+  show: boolean;
+}> = ({ anchorId, potId, show }) => {
+  const { gameService, selectedItem } = useContext(Context);
   const game = useSelector(gameService, _state);
   const now = useNow({ live: true });
   const rect = useWorldAnchor(anchorId);
   const pot = game.greenhouse.pots[potId];
+  // [GreenhousePot.tsx] hidden while a fertiliser could go on this pot.
+  const canApplyFertiliser =
+    !!selectedItem && selectedItem in GREENHOUSE_COMPOST && !pot?.fertiliser;
+  // [GreenhousePot.tsx] Transition + TimerPopover opacity: fades in and out.
+  const visible = useFadeIn(show && !canApplyFertiliser);
   if (!rect?.visible || !pot?.plant) return null;
 
   const boxCss = 28 * PIXEL_SCALE;
@@ -173,7 +180,7 @@ const GreenhousePotTimer: React.FC<{ anchorId: string; potId: number }> = ({
         <TimerPopover
           image={ITEM_DETAILS[pot.plant.name].image}
           description={getTranslatedItemName(pot.plant.name)}
-          showPopover
+          showPopover={visible}
           timeLeft={secondsLeft}
         />
       </div>
@@ -198,6 +205,8 @@ export const GreenhouseUI: React.FC<{ bridge: GameBridge }> = ({ bridge }) => {
   // Kept through the fade-out.
   const shownRequest = useLastShown(request);
   const shownOilWarning = useLastShown(oilWarning);
+  // The last request stays mounted for the fade-out.
+  const shownTimer = useLingering(potTimer ?? undefined);
 
   return (
     <>
@@ -235,10 +244,12 @@ export const GreenhouseUI: React.FC<{ bridge: GameBridge }> = ({ bridge }) => {
       >
         {shownOilWarning && <GreenhouseOilWarning warning={shownOilWarning} />}
       </Transition>
-      {potTimer && (
+      {shownTimer.value && (
         <GreenhousePotTimer
-          anchorId={potTimer.anchorId}
-          potId={potTimer.potId}
+          key={shownTimer.value.potId}
+          anchorId={shownTimer.value.anchorId}
+          potId={shownTimer.value.potId}
+          show={shownTimer.active}
         />
       )}
     </>

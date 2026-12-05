@@ -1,0 +1,170 @@
+import type { AnimatedArt } from "./animatedArt";
+
+/**
+ * Animated art that can't be converted ahead of time: per-token CDN images
+ * (each Bud, each NFT pet's sleeping and awake loop). There are thousands of
+ * them, so instead of committed strips [scripts/gif-to-spritesheet.js] the
+ * engine decodes the same GIF/WebP the DOM's <img> plays, in the browser,
+ * with WebCodecs' ImageDecoder, and lays its composited frames out as a
+ * sheet with their own delays.
+ *
+ * Where ImageDecoder is missing (older Safari) the art stays the still first
+ * frame the loader already shows.
+ */
+
+/** Mobile GPUs top out at a 4096px texture [core/animated.ts]. */
+const MAX_SHEET_DIM = 4096;
+
+export type RuntimeAnimatedArt = AnimatedArt & {
+  /** The decoded frames, laid out row-major, unpadded. */
+  canvas: HTMLCanvasElement;
+};
+
+const decoded = new Map<string, RuntimeAnimatedArt>();
+const pending = new Map<string, Promise<RuntimeAnimatedArt | undefined>>();
+/** Still art and unsupported types: never decoded again this session. */
+const settled = new Set<string>();
+
+/** The decoded sheet for an art URL, once decodeAnimatedArt has finished. */
+export const runtimeAnimatedArtFor = (url: string) => decoded.get(url);
+
+type DecoderClass = {
+  new (init: { data: ArrayBuffer; type: string }): ImageDecoderLike;
+  isTypeSupported(type: string): Promise<boolean>;
+};
+
+type ImageDecoderLike = {
+  tracks: {
+    ready: Promise<void>;
+    selectedTrack: { animated: boolean; frameCount: number } | null;
+  };
+  completed: Promise<void>;
+  decode(options: { frameIndex: number }): Promise<{
+    image: CanvasImageSource & {
+      displayWidth: number;
+      displayHeight: number;
+      duration: number | null;
+      close(): void;
+    };
+  }>;
+  close(): void;
+};
+
+const decoderClass = () =>
+  (globalThis as unknown as { ImageDecoder?: DecoderClass }).ImageDecoder;
+
+/** Can this browser decode animated art at runtime? */
+export const canDecodeAnimatedArt = () => !!decoderClass();
+
+const typeFor = (url: string, header: string | null) => {
+  const type = header?.split(";")[0].trim();
+  if (type?.startsWith("image/")) return type;
+  return /\.gif(\?|$)/i.test(url) ? "image/gif" : "image/webp";
+};
+
+const median = (values: number[]) => {
+  const sorted = [...values].sort((a, b) => a - b);
+  return sorted[Math.floor(sorted.length / 2)];
+};
+
+async function decode(url: string): Promise<RuntimeAnimatedArt | undefined> {
+  const Decoder = decoderClass();
+  if (!Decoder) return undefined;
+
+  // Network trouble throws, so a later request tries again.
+  const response = await fetch(url, { mode: "cors" });
+  if (!response.ok) throw new Error(`${response.status} ${url}`);
+  const type = typeFor(url, response.headers.get("content-type"));
+  if (!(await Decoder.isTypeSupported(type))) return undefined;
+
+  const decoder = new Decoder({ data: await response.arrayBuffer(), type });
+  try {
+    await decoder.tracks.ready;
+    // The whole file is in memory, so the frame count is final once parsed.
+    await decoder.completed;
+    const track = decoder.tracks.selectedTrack;
+    if (!track?.animated || track.frameCount < 2) return undefined;
+
+    const frames = track.frameCount;
+    const first = await decoder.decode({ frameIndex: 0 });
+    const frameWidth = first.image.displayWidth;
+    const frameHeight = first.image.displayHeight;
+    const cols = Math.max(
+      1,
+      Math.min(frames, Math.floor(MAX_SHEET_DIM / frameWidth)),
+    );
+    const rows = Math.ceil(frames / cols);
+    if (frameWidth > MAX_SHEET_DIM || rows * frameHeight > MAX_SHEET_DIM) {
+      first.image.close();
+      return undefined;
+    }
+
+    const canvas = document.createElement("canvas");
+    canvas.width = cols * frameWidth;
+    canvas.height = rows * frameHeight;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) {
+      first.image.close();
+      return undefined;
+    }
+
+    const delays: number[] = [];
+    for (let index = 0; index < frames; index++) {
+      // decode() hands back each frame fully composited (disposal applied).
+      const { image } =
+        index === 0 ? first : await decoder.decode({ frameIndex: index });
+      ctx.drawImage(
+        image,
+        (index % cols) * frameWidth,
+        Math.floor(index / cols) * frameHeight,
+      );
+      // VideoFrame durations are in microseconds.
+      delays.push(Math.round((image.duration ?? 0) / 1000));
+      image.close();
+    }
+
+    const nominal = median(delays) || 100;
+    const uniform = delays.every((delay) => delay === delays[0]);
+    return {
+      sheet: `runtime-anim:${url}`,
+      frameWidth,
+      frameHeight,
+      frames,
+      fps: 1000 / nominal,
+      // Uniform art plays at its exact delay too: an integer fps would drift.
+      delays: uniform ? delays.map(() => nominal) : delays,
+      canvas,
+    };
+  } finally {
+    decoder.close();
+  }
+}
+
+/**
+ * Decode an art URL's animation once per session. Resolves with the sheet
+ * (or undefined when the art is still, unsupported or unreachable).
+ */
+export function decodeAnimatedArt(
+  url: string,
+): Promise<RuntimeAnimatedArt | undefined> {
+  const done = decoded.get(url);
+  if (done) return Promise.resolve(done);
+  if (settled.has(url)) return Promise.resolve(undefined);
+  let request = pending.get(url);
+  if (!request) {
+    request = decode(url).then(
+      (art) => {
+        pending.delete(url);
+        if (art) decoded.set(url, art);
+        else settled.add(url);
+        return art;
+      },
+      () => {
+        pending.delete(url);
+        return undefined;
+      },
+    );
+    pending.set(url, request);
+  }
+  return request;
+}

@@ -16,6 +16,7 @@ import classNames from "classnames";
 import { CloseButtonPanel } from "features/game/components/CloseablePanel";
 import { InnerPanel, OuterPanel } from "components/ui/Panel";
 import { Context } from "features/game/GameProvider";
+import type { MachineState } from "features/game/lib/gameMachine";
 import { useSelector } from "@xstate/react";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import giftIcon from "assets/icons/gift.png";
@@ -34,14 +35,40 @@ import {
   preloadDiscordNews,
 } from "./actions/discordNews";
 
+const _isVisiting = (state: MachineState) => state.matches("visiting");
+
+/**
+ * Fetches the Discord news cache on farm load (own farm only), so the mailbox
+ * unread alert shows without opening the letterbox first.
+ */
+export const useDiscordNewsPreload = () => {
+  const { gameService } = useContext(Context);
+  const { authState } = useAuth();
+  const isVisiting = useSelector(gameService, _isVisiting);
+
+  useEffect(() => {
+    if (isVisiting) return;
+
+    const token = authState.context.user.rawToken as string | undefined;
+    if (!token) return;
+
+    // Cache + timestamps are written to localStorage; UI reacts via useSyncExternalStore.
+    preloadDiscordNews({ token });
+  }, [authState.context.user.rawToken, isVisiting]);
+};
+
+/** Renders nothing; preloads the Discord news for hosts without the mailbox art. */
+export const DiscordNewsPreloader: React.FC = () => {
+  useDiscordNewsPreload();
+  return null;
+};
+
 /** News-alert state shared by the mailbox art and the modal tabs. */
 export const useDiscordNewsAlert = () => {
   const { gameService } = useContext(Context);
-  const { authState } = useAuth();
+  useDiscordNewsPreload();
 
-  const isVisiting = useSelector(gameService, (state) =>
-    state.matches("visiting"),
-  );
+  const isVisiting = useSelector(gameService, _isVisiting);
 
   const discordNewsSubscribe = (onStoreChange: () => void) => {
     if (typeof window === "undefined") return () => {};
@@ -72,16 +99,6 @@ export const useDiscordNewsAlert = () => {
     },
     () => null,
   );
-
-  useEffect(() => {
-    if (isVisiting) return;
-
-    const token = authState.context.user.rawToken as string | undefined;
-    if (!token) return;
-
-    // Cache + timestamps are written to localStorage; UI reacts via useSyncExternalStore.
-    preloadDiscordNews({ token });
-  }, [authState.context.user.rawToken, isVisiting]);
 
   const hasUnreadDiscordUpdate = !!(
     discordNewsLatestAt &&

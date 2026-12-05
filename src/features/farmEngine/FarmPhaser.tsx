@@ -1,4 +1,5 @@
 import React, {
+  useCallback,
   useContext,
   useEffect,
   useMemo,
@@ -292,7 +293,9 @@ const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
   // house and animal house panels, ModalProvider's global modals, HUD
   // modals): over the DOM farm each one's backdrop blocked the world.
   const deafGates = useRef({ modal: false, route: false, anyModal: false });
-  const applyInputGate = () => {
+  // Reads refs only, so it is stable — the memoised overlay, modal host and
+  // HUD below don't re-render on every provider change.
+  const applyInputGate = useCallback(() => {
     const game = gameRef.current;
     if (!game) return;
     const { modal, route, anyModal } = deafGates.current;
@@ -300,16 +303,19 @@ const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
     // A modal opening mid-press swallows the pointerup, leaving isDown stuck
     // true — the camera would then pan forever after the modal closes.
     game.input.pointers.forEach((pointer) => pointer.reset());
-  };
+  }, []);
 
-  const onModalOpenChange = (open: boolean) => {
-    deafGates.current.modal = open;
-    applyInputGate();
-    // Scene-side feedback (yield floats) holds until the modal is gone.
-    bridge.modalOpen.set(open);
-    // The world behind the backdrop steps at a lower rate meanwhile.
-    if (gameRef.current) setModalCovering(gameRef.current, open);
-  };
+  const onModalOpenChange = useCallback(
+    (open: boolean) => {
+      deafGates.current.modal = open;
+      applyInputGate();
+      // Scene-side feedback (yield floats) holds until the modal is gone.
+      bridge.modalOpen.set(open);
+      // The world behind the backdrop steps at a lower rate meanwhile.
+      if (gameRef.current) setModalCovering(gameRef.current, open);
+    },
+    [applyInputGate, bridge],
+  );
 
   useEffect(() => {
     const onCount = (count: number) => {
@@ -355,11 +361,10 @@ const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hasNestedRoute]);
 
-  return createPortal(
-    // No z-index: as a late body sibling this already paints above the app,
-    // while HudContainer's z-10 body portal (and every modal) stays above it.
-    <div className="fixed inset-0">
-      <div ref={containerRef} className="absolute inset-0" />
+  // Memoised: FarmPhaserSurface re-renders on every game-context change
+  // (selectedItem, settings), and none of these depend on those.
+  const overlay = useMemo(
+    () => (
       <FarmOverlay registry={bridge.anchors}>
         {surface !== "farm" && (
           <InteriorUI bridge={bridge} location={surface} />
@@ -384,24 +389,53 @@ const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
         {SHOW_BAR_LAB && <BarLabPanel />}
         {import.meta.env.DEV && <PerfPanel getGame={() => gameRef.current} />}
       </FarmOverlay>
+    ),
+    [bridge, surface],
+  );
+  const modals = useMemo(
+    () => (
       <FarmModals
         bridge={bridge}
         onOpenChange={onModalOpenChange}
         hasNestedRoute={hasNestedRoute}
       />
+    ),
+    [bridge, onModalOpenChange, hasNestedRoute],
+  );
+  const hud = useMemo(
+    () =>
+      hasNestedRoute || floorEmpty ? null : isLandscaping ? (
+        <LandscapingHud location={hudLocation} />
+      ) : isVisiting ? (
+        <VisitingHud />
+      ) : animalDeal ? null : ( // ExchangeHud renders inside AnimalHouseUI
+        <Hud isFarming={isPlacementSurface(surface)} location={hudLocation} />
+      ),
+    [
+      hasNestedRoute,
+      floorEmpty,
+      isLandscaping,
+      isVisiting,
+      animalDeal,
+      hudLocation,
+      surface,
+    ],
+  );
+
+  return createPortal(
+    // No z-index: as a late body sibling this already paints above the app,
+    // while HudContainer's z-10 body portal (and every modal) stays above it.
+    <div className="fixed inset-0">
+      <div ref={containerRef} className="absolute inset-0" />
+      {overlay}
+      {modals}
       {/* [Land.tsx:1348-1352] edit/visit modes swap the HUD. The fixed rooms
           (greenhouse, animal houses) pass location="home" and isFarming=false,
           exactly as their DOM screens do. A nested route (marketplace,
           dashboards) brings its own header and close button, so the HUD
           steps aside: both portal to body at z-10, which left whichever
           mounted last on top — often the HUD. */}
-      {hasNestedRoute || floorEmpty ? null : isLandscaping ? (
-        <LandscapingHud location={hudLocation} />
-      ) : isVisiting ? (
-        <VisitingHud />
-      ) : animalDeal ? null : ( // ExchangeHud renders inside AnimalHouseUI
-        <Hud isFarming={isPlacementSurface(surface)} location={hudLocation} />
-      )}
+      {hud}
       {/* Nested routes (marketplace, dashboards) render above the canvas
           farm, in the same wrapper the DOM farm gives them [Land.tsx]: a
           full-bleed, opaque-by-its-own-background surface that swallows

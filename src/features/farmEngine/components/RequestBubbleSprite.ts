@@ -137,7 +137,27 @@ export class RequestBubbleSprite {
   }
 
   setPosition(x: number, y: number) {
-    this.container.setPosition(x, y);
+    this.container.setPosition(
+      this.container.scaleX < 0 ? x + (this.bubble?.width ?? 0) : x,
+      y,
+    );
+  }
+
+  /**
+   * Mirror the whole bubble in place, tail included — the DOM bubble inside
+   * a flipped pet's scaleX(-1) wrapper [PetSprite.tsx].
+   */
+  setMirrored(mirrored: boolean) {
+    const width = this.bubble?.width ?? 0;
+    const left =
+      this.container.scaleX < 0 ? this.container.x - width : this.container.x;
+    this.container.setScale(mirrored ? -1 : 1, 1);
+    this.container.x = mirrored ? left + width : left;
+  }
+
+  /** Mirror only the icon in place [styles.css `.flipped img`]. */
+  setIconMirrored(mirrored: boolean) {
+    this.image?.setFlipX(mirrored);
   }
 
   static queueAssets(scene: Phaser.Scene) {

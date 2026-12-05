@@ -1,6 +1,7 @@
 import type Phaser from "phaser";
-import { animatedArtFor } from "./animatedArt";
-import { queueImage, queueSpritesheet } from "./assets";
+import { animatedArtFor, type AnimatedArt } from "./animatedArt";
+import { addCanvasSheet, queueImage, queueSpritesheet } from "./assets";
+import { runtimeAnimatedArtFor } from "./runtimeAnimatedArt";
 
 /**
  * Animated-GIF art support. The DOM farm renders these as <img> GIFs; Phaser
@@ -23,7 +24,24 @@ const MAX_SHEET_DIM = 4096;
 
 const warnedOversized = new Set<string>();
 
-const usableAnimatedArtFor = (url: string) => {
+/**
+ * Committed strips first; then art decoded in the browser
+ * [core/runtimeAnimatedArt.ts], whose sheet is added to this scene's
+ * textures on first use.
+ */
+const usableAnimatedArtFor = (
+  url: string,
+  scene?: Phaser.Scene,
+): AnimatedArt | undefined => {
+  const runtime = animatedArtFor(url) ? undefined : runtimeAnimatedArtFor(url);
+  if (runtime) {
+    if (!scene) return runtime;
+    addCanvasSheet(scene, runtime.sheet, runtime.canvas, {
+      frameWidth: runtime.frameWidth,
+      frameHeight: runtime.frameHeight,
+    });
+    return scene.textures.exists(runtime.sheet) ? runtime : undefined;
+  }
   const animated = animatedArtFor(url);
   if (!animated) return undefined;
   if (
@@ -44,8 +62,9 @@ const usableAnimatedArtFor = (url: string) => {
 
 /** Queue an art URL — as its converted strip when animated, else an image. */
 export function queueArt(scene: Phaser.Scene, url: string): string {
-  const animated = usableAnimatedArtFor(url);
+  const animated = usableAnimatedArtFor(url, scene);
   if (!animated) return queueImage(scene, url);
+  if (runtimeAnimatedArtFor(url) === animated) return animated.sheet;
   queueSpritesheet(scene, animated.sheet, {
     frameWidth: animated.frameWidth,
     frameHeight: animated.frameHeight,
@@ -72,7 +91,7 @@ export function resolveArtObject(
   existing: ArtObject | undefined,
   url: string,
 ): ArtObject | undefined {
-  const animated = usableAnimatedArtFor(url);
+  const animated = usableAnimatedArtFor(url, scene);
   const texture = animated?.sheet ?? url;
   if (!scene.textures.exists(texture)) return existing;
 
