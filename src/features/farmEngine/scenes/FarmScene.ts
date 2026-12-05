@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { setClearColor } from "../core/clearColor";
 import type { MachineState } from "features/game/lib/gameMachine";
 import type { GameBridge } from "../bridge/GameBridge";
 import type { Unsubscribe } from "../bridge/subscriptions";
@@ -188,9 +189,7 @@ export class FarmScene extends Phaser.Scene {
 
   private build() {
     performance.mark(`farm:scene-create:${this.location}`);
-    this.cameras.main.setBackgroundColor(
-      CLEAR_COLOR[this.location] ?? INTERIOR_CLEAR_COLOR,
-    );
+    setClearColor(this, CLEAR_COLOR[this.location] ?? INTERIOR_CLEAR_COLOR);
     // Start fully veiled: renderers fill the surface in behind it, so the
     // player never watches the world assemble group by group.
     this.cameras.main.fadeOut(1, ...VEIL_RGB);

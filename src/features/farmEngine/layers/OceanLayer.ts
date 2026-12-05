@@ -14,8 +14,11 @@ import { EntityRenderer } from "../entities/EntityRenderer";
  * background-image tiled at 64 source px per tile, anchored at the board's
  * top-left; frozen in winter, dark from volcano islands up.
  *
- * Tiled by stamping plain images into one RenderTexture — never a
- * TileSprite, which blurs NEAREST texels in WebGL (project-ii's lesson).
+ * Drawn as one Image whose frame is board-sized over a 64 px power-of-two
+ * canvas tile: WebGL repeats a POT texture, so the board tiles exactly like
+ * the DOM background, NEAREST-filtered (a TileSprite blurs NEAREST texels,
+ * project-ii's lesson). A board-sized RenderTexture drew the same pixels
+ * but held ~37 MB of colour and depth-stencil memory for them.
  */
 
 type OceanSlice = {
@@ -41,7 +44,7 @@ const surfaceKey = (slice: OceanSlice) =>
 export class OceanLayer extends EntityRenderer<OceanSlice> {
   readonly gatesReveal = true;
 
-  private surface: Phaser.GameObjects.RenderTexture | undefined;
+  private surface: Phaser.GameObjects.Image | undefined;
 
   selector(state: MachineState): OceanSlice {
     return {
@@ -59,25 +62,7 @@ export class OceanLayer extends EntityRenderer<OceanSlice> {
 
   private stampedKey: string | undefined;
 
-  private lastSlice: OceanSlice | undefined;
-  private offRestore: (() => void) | undefined;
-
-  mount() {
-    super.mount();
-    // A RenderTexture's pixels live only on the GPU: after a lost WebGL
-    // context is restored it comes back blank, so stamp it again (the DOM's
-    // background never needed this).
-    const renderer = this.scene.game.renderer;
-    const onRestore = () => {
-      if (this.lastSlice) void this.sync(this.lastSlice);
-    };
-    renderer.on(Phaser.Renderer.Events.RESTORE_WEBGL, onRestore);
-    this.offRestore = () =>
-      renderer.off(Phaser.Renderer.Events.RESTORE_WEBGL, onRestore);
-  }
-
   async sync(slice: OceanSlice) {
-    this.lastSlice = slice;
     const token = this.beginSync();
     const key = surfaceKey(slice);
     if (this.surface && key === this.stampedKey) return;
@@ -88,35 +73,47 @@ export class OceanLayer extends EntityRenderer<OceanSlice> {
 
     const bounds = getGameboardWorldBounds(slice.expansionCount);
 
+    // CSS renders the tile at 64 src px regardless of the file's size.
+    const tileKey = `ocean-tile:${texture}`;
+    if (!this.scene.textures.exists(tileKey)) {
+      const source = this.scene.textures.get(texture).get();
+      const canvas = document.createElement("canvas");
+      canvas.width = OCEAN_TILE_SOURCE_PX;
+      canvas.height = OCEAN_TILE_SOURCE_PX;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(
+        source.source.image as CanvasImageSource,
+        source.cutX,
+        source.cutY,
+        source.cutWidth,
+        source.cutHeight,
+        0,
+        0,
+        OCEAN_TILE_SOURCE_PX,
+        OCEAN_TILE_SOURCE_PX,
+      );
+      this.scene.textures.addCanvas(tileKey, canvas);
+      this.scene.textures
+        .get(tileKey)
+        .setFilter(Phaser.Textures.FilterMode.NEAREST);
+    }
+    const tiled = this.scene.textures.get(tileKey);
+    const frameName = `${bounds.width}x${bounds.height}`;
+    if (!tiled.has(frameName)) {
+      tiled.add(frameName, 0, 0, 0, bounds.width, bounds.height);
+    }
+
     this.surface?.destroy();
     this.surface = this.scene.add
-      .renderTexture(bounds.x, bounds.y, bounds.width, bounds.height)
+      .image(bounds.x, bounds.y, tileKey, frameName)
       .setOrigin(0, 0)
       .setDepth(DEPTHS.OCEAN);
-    this.surface.texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
-
-    // CSS renders the tile at 64 src px regardless of the file's size.
-    const source = this.scene.textures.get(texture).get();
-    const stamp = this.scene.make
-      .image({ key: texture, add: false })
-      .setOrigin(0, 0)
-      .setScale(OCEAN_TILE_SOURCE_PX / source.width);
-
-    this.surface.beginDraw();
-    for (let x = 0; x < bounds.width; x += OCEAN_TILE_SOURCE_PX) {
-      for (let y = 0; y < bounds.height; y += OCEAN_TILE_SOURCE_PX) {
-        this.surface.batchDraw(stamp, x, y);
-      }
-    }
-    this.surface.endDraw();
-    stamp.destroy();
     this.stampedKey = key;
   }
 
   protected onDestroy() {
-    this.offRestore?.();
-    this.offRestore = undefined;
-    this.lastSlice = undefined;
     this.surface?.destroy();
     this.surface = undefined;
     this.stampedKey = undefined;

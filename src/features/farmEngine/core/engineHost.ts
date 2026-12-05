@@ -119,6 +119,13 @@ function createHost(parent: HTMLElement): Host {
       // 4x colour and depth-stencil buffers it needs are ~145 MB.
       antialiasGL: false,
       roundPixels: true,
+      // Phaser picks its single-texture "mobile" pipeline on phones: one draw
+      // call per texture change, ~530 a frame on a full farm. The batching
+      // pipeline with 8 texture units takes that to ~90 with an identical
+      // picture; 8 rather than 16 keeps the shader light for older mobile
+      // GPUs. Desktop keeps every unit the device has.
+      autoMobilePipeline: false,
+      maxTextures: IS_COARSE_POINTER ? 8 : -1,
     },
     loader: {
       // Boot is ~200 tiny image requests (median 21x21px), so it is bound by

@@ -1,3 +1,4 @@
+import { setClearColor } from "../core/clearColor";
 import { getCaveRoomImage } from "features/cave/lib/caveImages";
 import { CAVE_IMAGE_SIZE } from "features/game/expansion/placeable/lib/caveLayout";
 import type Phaser from "phaser";
@@ -282,7 +283,7 @@ export class InteriorBackdropLayer extends EntityRenderer<Slice> {
       // The camera clears to the void colour itself, so the void costs no
       // object and no extra full-screen fill. Set here, at the moment the
       // void used to appear, so a hop shows the same colours as before.
-      this.scene.cameras.main.setBackgroundColor(DARK_VOID);
+      setClearColor(this.scene, DARK_VOID);
     }
 
     // Rebuilt only when what it shows changes (the biome), not on every
