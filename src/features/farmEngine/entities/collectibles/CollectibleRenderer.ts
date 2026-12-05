@@ -104,6 +104,7 @@ import { EntityRenderer } from "../EntityRenderer";
 import squirrelMonkeySheet from "assets/sfts/squirrel_monkey_sheet.png";
 import { ensureSheetAnim, type SheetSpec } from "../resources/lib";
 import { queueSpritesheet } from "../../core/assets";
+import { applyColorFilter, clearColorFilter } from "../../core/colorFilter";
 import {
   READONLY_COLLECTIBLE_SPECS,
   STATIC_COLLECTIBLES,
@@ -456,47 +457,6 @@ const WEATHER_PROTECTION: WeatherShopItem[] = [
   "Thermal Stone",
   "Protective Pesticide",
 ];
-
-/**
- * CSS `saturate(s)` as a colour matrix (Filter Effects spec weights). Phaser's
- * own grayscale/saturate average the channels equally, which reads lighter
- * than the DOM's luminance-weighted filter on the same art.
- */
-function cssSaturate(image: ArtObject, s: number) {
-  const r = 0.213,
-    g = 0.715,
-    b = 0.072;
-  image.preFX
-    ?.addColorMatrix()
-    .set([
-      r + (1 - r) * s,
-      g - g * s,
-      b - b * s,
-      0,
-      0,
-      r - r * s,
-      g + (1 - g) * s,
-      b - b * s,
-      0,
-      0,
-      r - r * s,
-      g - g * s,
-      b + (1 - b) * s,
-      0,
-      0,
-      0,
-      0,
-      0,
-      1,
-      0,
-    ]);
-}
-
-/** CSS `grayscale(100%)` [Filter Effects spec luminance weights]. */
-function cssGrayscale(image: ArtObject) {
-  const row = [0.2126, 0.7152, 0.0722, 0, 0];
-  image.preFX?.addColorMatrix().set([...row, ...row, ...row, 0, 0, 0, 1, 0]);
-}
 
 /** [Sign.tsx] `.font-pixel` font size. */
 const SIGN_FONT_CSS_PX = 22;
@@ -1196,10 +1156,10 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
     if (name === "Genie Lamp") {
       const rubbed = ((item as { rubbedCount?: number }).rubbedCount ?? 0) > 0;
       if (rubbed && !objects.grayscaled) {
-        cssSaturate(image, 0.5);
+        applyColorFilter(image, "saturate50");
         objects.grayscaled = true;
       } else if (!rubbed && objects.grayscaled) {
-        image.preFX?.clear();
+        clearColorFilter(image);
         objects.grayscaled = false;
       }
     }
@@ -1214,10 +1174,10 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
     ) {
       const spent = this.isWeatherSpent(name, item, now);
       if (spent && !objects.grayscaled) {
-        cssGrayscale(image);
+        applyColorFilter(image, "grayscale");
         objects.grayscaled = true;
       } else if (!spent && objects.grayscaled) {
-        image.preFX?.clear();
+        clearColorFilter(image);
         objects.grayscaled = false;
       }
       const wanted = spent ? SUNNYSIDE.icons.expression_alerted : undefined;
@@ -1563,15 +1523,15 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
     image.setPosition(x, box.y + box.height - cfg.bottom);
     image.setAlpha(1);
 
-    // The preFX only when the texture couldn't be baked.
+    // The filter pipeline only when the texture couldn't be baked.
     if (hasExpired && !objects.grayscaled) {
-      if (!grayKey) cssGrayscale(image);
+      if (!grayKey) applyColorFilter(image, "grayscale");
       objects.grayscaled = true;
       // the countdown bar flips buff -> error at the same moment
       objects.bar?.destroy();
       objects.bar = undefined;
     } else if (!hasExpired && objects.grayscaled) {
-      image.preFX?.clear();
+      clearColorFilter(image);
       objects.grayscaled = false;
       objects.bar?.destroy();
       objects.bar = undefined;

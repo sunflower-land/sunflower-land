@@ -71,7 +71,72 @@ export class HoverGlowPipeline extends Phaser.Renderer.WebGL.Pipelines
     this.set1f("uZoom", camera ? camera.zoom : 1);
     this.set2f("uTexel", 1 / this.renderer.width, 1 / this.renderer.height);
   }
+
+  /**
+   * The post pass draws a full-canvas quad. Scissor it to the glowing
+   * object's screen box, so it shades a few thousand pixels instead of the
+   * whole (DPR-scaled) canvas on every hover frame.
+   */
+  onDraw(renderTarget: Phaser.Renderer.WebGL.RenderTarget) {
+    const target = this.gameObject as Phaser.GameObjects.GameObject | null;
+    const scissored = target ? this.scissorTo(target) : false;
+    this.bindAndDraw(renderTarget);
+    if (scissored) this.renderer.resetScissor();
+  }
+
+  /** Limit the GL scissor to `target`'s screen box (within the current one). */
+  private scissorTo(target: Phaser.GameObjects.GameObject): boolean {
+    const object = target as GlowTarget;
+    const camera = object.scene?.cameras?.main;
+    // Draws into a camera framebuffer would need that buffer's coordinates.
+    if (!camera || camera.hasPostPipeline || !object.getBounds) return false;
+    const bounds = object.getBounds();
+    // The camera's view transform (zoom and origin, without scroll), as
+    // Phaser's own GetCalcMatrix uses it; not in Phaser's typings.
+    const { matrix } = camera as unknown as {
+      matrix: Phaser.GameObjects.Components.TransformMatrix;
+    };
+    const scrollX = camera.scrollX * object.scrollFactorX;
+    const scrollY = camera.scrollY * object.scrollFactorY;
+    matrix.transformPoint(
+      bounds.left - scrollX,
+      bounds.top - scrollY,
+      corners[0],
+    );
+    matrix.transformPoint(
+      bounds.right - scrollX,
+      bounds.bottom - scrollY,
+      corners[1],
+    );
+    let x = Math.floor(Math.min(corners[0].x, corners[1].x)) - SCISSOR_PAD;
+    let y = Math.floor(Math.min(corners[0].y, corners[1].y)) - SCISSOR_PAD;
+    let right = Math.ceil(Math.max(corners[0].x, corners[1].x)) + SCISSOR_PAD;
+    let bottom = Math.ceil(Math.max(corners[0].y, corners[1].y)) + SCISSOR_PAD;
+
+    const renderer = this.renderer;
+    const current = renderer.currentScissor as ArrayLike<number> | null;
+    if (current) {
+      x = Math.max(x, current[0]);
+      y = Math.max(y, current[1]);
+      right = Math.min(right, current[0] + current[2]);
+      bottom = Math.min(bottom, current[1] + current[3]);
+    }
+    const width = Math.max(0, right - x);
+    const height = Math.max(0, bottom - y);
+    // Phaser keeps SCISSOR_TEST enabled; GL's scissor origin is bottom-left.
+    this.gl.scissor(
+      x,
+      renderer.drawingBufferHeight - y - height,
+      width,
+      height,
+    );
+    return true;
+  }
 }
+
+/** Screen px kept around the box: the rim and FX padding sit just outside. */
+const SCISSOR_PAD = 4;
+const corners = [new Phaser.Math.Vector2(), new Phaser.Math.Vector2()];
 
 export const HOVER_GLOW_KEY = "HoverGlow";
 

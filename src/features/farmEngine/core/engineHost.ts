@@ -8,6 +8,7 @@ import {
   type ActivitySource,
   type FramePacer,
 } from "./framePacer";
+import { trimUnusedRenderTargets } from "./renderTargets";
 
 /**
  * One Phaser.Game for the whole farm session.
@@ -87,6 +88,9 @@ export const devHooksEnabled = (): boolean => {
   }
 };
 
+/** How long the window size must hold still before the canvas follows. */
+const RESIZE_SETTLE_MS = 150;
+
 const canvasSize = () => ({
   width: Math.round(window.innerWidth * DPR),
   height: Math.round(window.innerHeight * DPR),
@@ -100,12 +104,20 @@ function createHost(parent: HTMLElement): Host {
   const game = new Phaser.Game({
     type: Phaser.AUTO,
     parent,
+    // No preFX: its render-target pool is sized by the canvas short side
+    // (75 targets on a phone, 171 on a desktop) and nothing needs it — the
+    // collectible colour filters are a plain pipeline (core/colorFilter.ts).
+    // Phaser reads this flag from the root config, not from `render`.
+    disablePreFX: true,
     render: {
       pixelArt: false,
       antialias: true,
-      // MSAA buffers on top of a DPR-supersampled canvas are pure memory
-      // cost on phones — the supersample already smooths the downscale.
-      antialiasGL: !IS_COARSE_POINTER,
+      // No MSAA anywhere. The canvas is already DPR-supersampled, sprite
+      // texels are NEAREST-sampled (MSAA never touches them) and Phaser's
+      // own render targets are single-sampled; MSAA only softened quad
+      // edges on the default framebuffer. On a 2880x1800 desktop canvas the
+      // 4x colour and depth-stencil buffers it needs are ~145 MB.
+      antialiasGL: false,
       roundPixels: true,
     },
     loader: {
@@ -149,6 +161,7 @@ function createHost(parent: HTMLElement): Host {
     });
     keepCustomCursor(game);
     installTouchCompatMouse(game.canvas);
+    trimUnusedRenderTargets(game);
   });
 
   // Phaser's own hidden handling only shifts its clock: the loop keeps
@@ -166,29 +179,35 @@ function createHost(parent: HTMLElement): Host {
   // booting when the tab is first shown.
   if (document.hidden) setPaused(game, pauseReasons, "hidden", true);
 
-  // Resizing reallocates the drawing buffer, so only do it when the size
-  // really changed (every warm hop calls this too), and at most once a frame
-  // while a window edge is being dragged.
-  let resizeFrame: number | undefined;
+  // Resizing deletes and re-creates every canvas-sized render target and the
+  // drawing buffer, so only do it when the size really changed (every warm
+  // hop calls this too). A window drag, or a phone's URL bar and keyboard,
+  // fire `resize` many times a second: the canvas follows once the size has
+  // held still for RESIZE_SETTLE_MS.
+  let resizeTimer: ReturnType<typeof setTimeout> | undefined;
   const applySize = () => {
-    resizeFrame = undefined;
+    resizeTimer = undefined;
     const { width, height } = canvasSize();
-    if (game.scale.width === width && game.scale.height === height) return;
+    if (game.scale.width === width && game.scale.height === height) {
+      // Only the canvas's page position may have moved (a new parent on a
+      // surface hop): refresh it for input.
+      game.scale.updateBounds();
+      return;
+    }
     game.scale.resize(width, height);
   };
   const onWindowResize = () => {
-    if (resizeFrame === undefined) {
-      resizeFrame = requestAnimationFrame(applySize);
-    }
+    if (resizeTimer !== undefined) clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(applySize, RESIZE_SETTLE_MS);
   };
   const onResize = () => {
-    if (resizeFrame !== undefined) cancelAnimationFrame(resizeFrame);
+    if (resizeTimer !== undefined) clearTimeout(resizeTimer);
     applySize();
   };
   window.addEventListener("resize", onWindowResize);
   const stopResizeWatch = () => {
     window.removeEventListener("resize", onWindowResize);
-    if (resizeFrame !== undefined) cancelAnimationFrame(resizeFrame);
+    if (resizeTimer !== undefined) clearTimeout(resizeTimer);
   };
 
   return {

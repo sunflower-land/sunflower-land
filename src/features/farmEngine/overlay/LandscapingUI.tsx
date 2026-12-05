@@ -16,6 +16,7 @@ import { ITEM_DETAILS } from "features/game/types/images";
 import { getPetImage } from "features/island/pets/lib/petShared";
 import type { GameBridge } from "../bridge/GameBridge";
 import { useWorldAnchor } from "../bridge/useWorldAnchor";
+import { isCanvasTapEvent } from "../core/touchCompat";
 
 /**
  * What's left of landscaping's React surface: the same-tile disambiguation
@@ -62,6 +63,7 @@ const OverlapMenuPanel: React.FC<{
       // onPointerDown]: a touch tap's late compat mousedown on the canvas
       // would otherwise close the picker that very tap opened.
       if (event.target instanceof HTMLCanvasElement) return;
+      if (isCanvasTapEvent(event)) return;
       if (ref.current && !ref.current.contains(event.target as Node)) {
         bridge.overlapMenu.set(null);
       }

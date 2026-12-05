@@ -32,6 +32,11 @@ export function isCanvasEvent(event: Event, canvas: HTMLCanvasElement) {
   return event.target === canvas || canvasTapEvents.has(event);
 }
 
+/** Whether `event` is the compat copy of a canvas tap (see above). */
+export function isCanvasTapEvent(event: Event) {
+  return canvasTapEvents.has(event);
+}
+
 export function installTouchCompatMouse(canvas: HTMLCanvasElement) {
   let start: { id: number; x: number; y: number } | undefined;
   let multi = false;
