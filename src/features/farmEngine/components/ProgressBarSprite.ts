@@ -67,6 +67,24 @@ const barDepth = (depth: number) =>
     ? depth
     : DEPTHS.PROGRESS_BARS + depth / 1000;
 
+/**
+ * [MovableComponent] while landscaping, react-draggable puts a `transform`
+ * on every placement, so each one is its own stacking context: the bar's
+ * z-30 copies no longer rise over the rows in front, and the next row's
+ * art covers the whole bar (a flower bed under a lava pit hides its timer).
+ * Per scene: which scenes confine their bars, and the live bars to re-depth.
+ */
+const confinedScenes = new WeakSet<Phaser.Scene>();
+const liveBars = new WeakMap<Phaser.Scene, Set<ProgressBarSprite>>();
+
+/** Landscaping on/off: bars stack with their owner, or in the bar band. */
+export function setProgressBarsConfined(scene: Phaser.Scene, on: boolean) {
+  if (on === confinedScenes.has(scene)) return;
+  if (on) confinedScenes.add(scene);
+  else confinedScenes.delete(scene);
+  liveBars.get(scene)?.forEach((bar) => bar.applyDepth());
+}
+
 const roundOdd = (value: number) => {
   const whole = Math.ceil(value);
   return whole % 2 ? whole : whole + 1;
@@ -145,7 +163,11 @@ export class ProgressBarSprite {
     this.formatLength = formatLength;
     this.colors = PROGRESS_COLORS[type];
     this.ownerDepth = depth;
-    this.container = scene.add.container(x, y).setDepth(barDepth(depth));
+    this.container = scene.add.container(x, y);
+    this.applyDepth();
+    let bars = liveBars.get(scene);
+    if (!bars) liveBars.set(scene, (bars = new Set()));
+    bars.add(this);
     this.parts = this.build();
     this.layout();
 
@@ -153,6 +175,18 @@ export class ProgressBarSprite {
     // Rebuild once the face is in: auto-sized fonts only know their size then.
     // Start loading the chosen face; barLab redraws every bar when it lands.
     void ensureFont(currentFont());
+  }
+
+  /**
+   * The bar band, or — while landscaping confines bars — just over the
+   * solid copy at the owner's depth, so the next row covers both.
+   */
+  applyDepth() {
+    this.container.setDepth(
+      confinedScenes.has(this.scene)
+        ? this.ownerDepth + 0.0005
+        : barDepth(this.ownerDepth),
+    );
   }
 
   /** Change the time label's format (a countdown crossing a day). */
@@ -497,6 +531,7 @@ export class ProgressBarSprite {
 
   destroy() {
     this.destroyed = true;
+    liveBars.get(this.scene)?.delete(this);
     this.unsubscribe();
     this.container.destroy();
     this.under?.container.destroy();

@@ -631,12 +631,16 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
       });
       return;
     }
+    // Native size (18x19) instead of the DOM's 10-wide squash, so it keeps
+    // the DOM icon's centre column and its BOTTOM edge (top -6 + 10's
+    // scaled height): it still sits clear above the NPC's head.
     const icon = this.scene.add
       .image(world.x + 4, world.y - 6, SUNNYSIDE.icons.click_icon)
       .setOrigin(0, 0)
       // z-10 inside the slot: over the NPC.
       .setDepth(DEPTHS.ENTITY_BASE + world.y + 3);
     icon.x += nativeScale(icon, 10);
+    icon.y += Math.round((10 * icon.height) / icon.width) - icon.height;
     // [animate-float] runs whatever the animations setting, like the DOM.
     floatBob(this.scene, icon);
     entry.placeIcon = icon;

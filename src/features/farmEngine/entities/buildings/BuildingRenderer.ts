@@ -668,9 +668,11 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
 
     // Constructing: the whole BuildingPlaced at 50% (NPCs, shadows, desks
     // and all) + centred progress bar [Building.tsx InProgressBuilding].
-    // Neither DestroyedBuilding nor InProgressBuilding passes `isBuilt`.
+    // Neither DestroyedBuilding nor InProgressBuilding passes `isBuilt`, and
+    // nor does landscaping's MoveableBuilding [Building.tsx], so a built
+    // building drawn by its live component there shows no `isBuilt` alerts.
     this.pass = {
-      built: !constructing && !destroyedBy,
+      built: !constructing && !destroyedBy && !landscapingBuilt,
       alpha: constructing ? 0.5 : 1,
     };
     objects.base.setAlpha(this.pass.alpha);
