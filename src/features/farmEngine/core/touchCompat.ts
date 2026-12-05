@@ -19,6 +19,19 @@ import { PAN_DEAD_ZONE_CSS_PX } from "./camera";
  * events and the click handler both follow touchend there, closers first).
  * Dispatched on the document, they never reach Phaser's canvas listeners.
  */
+/** The compat events re-sent for canvas taps (see below). */
+const canvasTapEvents = new WeakSet<Event>();
+
+/**
+ * Whether a document-level mouse event came from the canvas: a real event
+ * on it, or the compat copy of a canvas tap. The copies are dispatched on
+ * the document, so "outside the canvas" checks must not read them as
+ * presses elsewhere (that reset a tree's hit count on every tap).
+ */
+export function isCanvasEvent(event: Event, canvas: HTMLCanvasElement) {
+  return event.target === canvas || canvasTapEvents.has(event);
+}
+
 export function installTouchCompatMouse(canvas: HTMLCanvasElement) {
   let start: { id: number; x: number; y: number } | undefined;
   let multi = false;
@@ -57,11 +70,13 @@ export function installTouchCompatMouse(canvas: HTMLCanvasElement) {
       button: 0,
       view: window,
     };
-    document.dispatchEvent(
-      new MouseEvent("mousedown", { ...init, buttons: 1 }),
-    );
-    document.dispatchEvent(new MouseEvent("mouseup", init));
-    document.dispatchEvent(new MouseEvent("click", { ...init, detail: 1 }));
+    const send = (event: MouseEvent) => {
+      canvasTapEvents.add(event);
+      document.dispatchEvent(event);
+    };
+    send(new MouseEvent("mousedown", { ...init, buttons: 1 }));
+    send(new MouseEvent("mouseup", init));
+    send(new MouseEvent("click", { ...init, detail: 1 }));
   };
 
   const onTouchCancel = () => {

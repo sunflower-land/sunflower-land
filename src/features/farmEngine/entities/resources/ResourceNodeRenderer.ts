@@ -31,6 +31,7 @@ import {
   type SheetSpec,
 } from "./lib";
 import { burst, hitFlash, type ChipMaterial } from "../../core/juice";
+import { isCanvasEvent } from "../../core/touchCompat";
 
 /**
  * Base for every resource node (trees, rocks, oil...): reconciles a
@@ -179,7 +180,7 @@ export abstract class ResourceNodeRenderer<
     // [Tree.tsx document capture listener] a click on the HUD, a modal or any
     // other DOM above or beside the canvas is outside every node too.
     this.domOutsideClickHandler = (event: Event) => {
-      if (event.target === this.scene.game.canvas) return;
+      if (isCanvasEvent(event, this.scene.game.canvas)) return;
       for (const [id, objects] of this.nodes) {
         if (objects.touch > 0) this.resetTouch(id);
       }

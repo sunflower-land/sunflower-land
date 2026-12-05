@@ -82,6 +82,7 @@ import {
   HOME_WALL_OFFSET,
   interiorRoomRect,
 } from "../layers/InteriorBackdropLayer";
+import { isCanvasEvent } from "../core/touchCompat";
 
 /**
  * Landscaping (edit) mode [Land.tsx landscaping branches + Placeable.tsx +
@@ -1529,7 +1530,7 @@ export class LandscapingController {
     // The overlap picker's rows stop the event, as the DOM's do.
     const onDocumentMouseDown = (event: MouseEvent) => {
       if (!this.selection || !this.last.active) return;
-      if (event.target === this.scene.game.canvas) return;
+      if (isCanvasEvent(event, this.scene.game.canvas)) return;
       this.blurSelection();
     };
 
