@@ -133,10 +133,8 @@ export class RequestBubbleSprite {
       innerHeight + SLICE.top + SLICE.bottom,
     );
 
-    // +0.75: the DOM's content rides slightly low in the frame (measured
-    // against the React render — the 2/4 top/bottom borders aren't optically
-    // even).
-    const middle = SLICE.top + innerHeight / 2 + 0.75;
+    // [inline-flex items-center] the row is centred in the content box.
+    const middle = SLICE.top + innerHeight / 2;
     const contentX = SLICE.left + CONTENT_MARGIN_LEFT;
     this.image?.setPosition(contentX, middle);
     this.label?.setPosition(contentX + iconSpan, middle);

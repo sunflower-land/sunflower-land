@@ -2,7 +2,12 @@ import Phaser from "phaser";
 import type { MachineState } from "features/game/lib/gameMachine";
 import type { GameBridge } from "../bridge/GameBridge";
 import type { Unsubscribe } from "../bridge/subscriptions";
-import { FarmCameraController, ROOM_CAMERA_VIEW } from "../core/camera";
+import {
+  FarmCameraController,
+  PET_HOUSE_CAMERA_VIEW,
+  ROOM_CAMERA_VIEW,
+  farmOpeningCentre,
+} from "../core/camera";
 import { YieldEventFloats } from "../components/YieldEventFloats";
 import { FarmClock } from "../core/clock";
 import type { EntityRenderer } from "../entities/EntityRenderer";
@@ -235,8 +240,13 @@ export class FarmScene extends Phaser.Scene {
         ? CAVE_CAMERA_VIEW
         : this.location === "farm"
           ? undefined
-          : ROOM_CAMERA_VIEW,
+          : this.location === "petHouse"
+            ? PET_HOUSE_CAMERA_VIEW
+            : ROOM_CAMERA_VIEW,
       this.location === "farm",
+      farmOpeningCentre(
+        this.bridge.select((state) => state.context.state.season.season),
+      ),
     );
     // The SFT popover is NOT dismissed by pans or zooms here: like the DOM's
     // Headless UI popover it follows its node and closes on an outside

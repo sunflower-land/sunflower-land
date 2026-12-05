@@ -15,7 +15,8 @@ import { nativeScale } from "../../core/pixelArt";
 import { makeClickable } from "../../core/clickable";
 import { DEPTHS } from "../../core/depths";
 import { EntityRenderer } from "../EntityRenderer";
-import { LabelChip } from "../../components/LabelSprite";
+import { LabelBadge } from "../../components/LabelBadge";
+import { uiLineHeightPx } from "../../core/uiFont";
 
 /**
  * The greenhouse oil machine [greenhouse/GreenhouseOil.tsx]: the barrels at
@@ -40,7 +41,7 @@ const BARRELS = {
 export class GreenhouseOilRenderer extends EntityRenderer<Slice> {
   private barrels?: Phaser.GameObjects.Image;
   private zone?: Phaser.GameObjects.Zone;
-  private chip?: LabelChip;
+  private chip?: LabelBadge;
   private chipKey?: string;
   private smoke?: ArtObject;
 
@@ -59,7 +60,7 @@ export class GreenhouseOilRenderer extends EntityRenderer<Slice> {
     queueImage(this.scene, oilBarrels);
     queueImage(this.scene, oilIcon);
     queueArt(this.scene, SUNNYSIDE.building.smoke);
-    LabelChip.queueAssets(this.scene);
+    LabelBadge.queueAssets(this.scene);
     await runLoader(this.scene);
     if (this.isStale(token)) return;
 
@@ -87,7 +88,8 @@ export class GreenhouseOilRenderer extends EntityRenderer<Slice> {
       );
     }
 
-    // Oil label, centred above the barrels [GreenhouseOil.tsx top -6].
+    // Oil label [GreenhouseOil.tsx]: a real `Label`, its box centred over
+    // the barrels (the icon hangs off its left edge) with its top 6px up.
     const text = translate("greenhouse.oilInMachine", {
       oil: formatNumber(slice.oil),
     });
@@ -95,16 +97,16 @@ export class GreenhouseOilRenderer extends EntityRenderer<Slice> {
     if (chipKey !== this.chipKey) {
       this.chip?.destroy();
       this.chipKey = chipKey;
-      this.chip = new LabelChip(this.scene, {
-        x: BARRELS.x + BARRELS.width / 2,
+      this.chip = new LabelBadge(this.scene, {
+        x: 0,
         y: BARRELS.y - 6,
         text,
         icon: oilIcon,
-        iconWidth: 7, // native oil.webp width — 1:1 pixels
         type: slice.oil <= 0 ? "danger" : "default",
         depth: depth + 1,
+        lineHeightPx: uiLineHeightPx("xs"),
       });
-      this.chip.container.x -= this.chip.width / 2;
+      this.chip.container.x = BARRELS.x + (BARRELS.width - this.chip.width) / 2;
     }
 
     // Smoke while any pot grows [GreenhouseOil.tsx left 58, bottom 30].

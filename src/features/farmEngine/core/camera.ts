@@ -2,7 +2,12 @@ import Phaser from "phaser";
 import { PIXEL_SCALE } from "features/game/lib/constants";
 import type { MachineState } from "features/game/lib/gameMachine";
 import type { AnchorRegistry, ScreenRect } from "../bridge/anchors";
-import { getGameboardWorldBounds, type WorldRect } from "./coordinates";
+import type { TemperateSeasonName } from "features/game/types/game";
+import {
+  WORLD_TILE,
+  getGameboardWorldBounds,
+  type WorldRect,
+} from "./coordinates";
 import { DPR, IS_COARSE_POINTER } from "./rendering";
 
 /**
@@ -19,8 +24,8 @@ import { DPR, IS_COARSE_POINTER } from "./rendering";
  *   ctrl+scroll on a mouse) zooms, as does a two-pointer touch pinch;
  * - the viewport is clamped to the gameboard (84x56 tiles + expansion margin);
  * - position survives an interior visit via sessionStorage, one-shot restore,
- *   mirroring islandScroll.ts; first visit centres the land base (the
- *   scrollIntoView(GenesisBlock) behaviour).
+ *   mirroring islandScroll.ts; first visit opens where the DOM's
+ *   scrollIntoView(GenesisBlock) lands [farmOpeningCentre].
  *
  * Also owns the anchor projection: whenever the camera moves or zooms, every
  * registered world anchor is reprojected so overlay UI tracks the world.
@@ -108,8 +113,10 @@ let sharedUserZoom = 1;
  */
 export type FixedCameraView = {
   bounds: WorldRect;
-  /** Omitted: the view opens centred on the world origin. */
+  /** Omitted: the view opens centred on `centre`. */
   openAt?: { x: number; y: number };
+  /** The world point the view opens centred on. Omitted: the origin. */
+  centre?: { x: number; y: number };
 };
 
 /**
@@ -120,6 +127,34 @@ export type FixedCameraView = {
 export const ROOM_CAMERA_VIEW: FixedCameraView = {
   bounds: getGameboardWorldBounds(0),
 };
+
+/**
+ * [PetHouseInside.tsx] the GenesisBlock the DOM scrolls into view is the room
+ * img itself, and it carries a `left: halfTile` nudge: the view centres the
+ * nudged room, which leaves the world origin half a tile left of centre.
+ */
+export const PET_HOUSE_CAMERA_VIEW: FixedCameraView = {
+  ...ROOM_CAMERA_VIEW,
+  centre: { x: WORLD_TILE / 2, y: 0 },
+};
+
+/**
+ * [Land.tsx useLayoutEffect -> scrollIntoView(GenesisBlock, "auto")] where the
+ * farm's first view is centred, in world px.
+ *
+ * The DOM scrolls in a layout effect, before the land image has loaded:
+ * NaturalImage has no size yet, so the GenesisBlock img is a 0x0 box at the
+ * top-left of its translate(-50%) wrapper. That wrapper is then only as wide
+ * as its in-flow children — the Snorkler and SharkBumpkin popover shells in
+ * Water.tsx, 24 source px wide, which only render outside winter — so the
+ * point scrolled to the middle sits half of that left of the origin. Chrome's
+ * centring also lands the point one CSS px above the middle (measured at
+ * 390x844 and 1200x800). The land then loads and keeps that scroll.
+ */
+export function farmOpeningCentre(season: TemperateSeasonName) {
+  const wrapperWidth = season === "winter" ? 0 : 24;
+  return { x: -wrapperWidth / 2, y: 1 / PIXEL_SCALE };
+}
 
 export class FarmCameraController {
   private userZoom = sharedUserZoom;
@@ -200,6 +235,8 @@ export class FarmCameraController {
     expansionCount: number,
     fixedView?: FixedCameraView,
     persistView = true,
+    /** The farm's first view [farmOpeningCentre]. */
+    openingCentre = { x: 0, y: 0 },
   ) {
     this.fixedView = fixedView;
     this.persistView = persistView;
@@ -212,9 +249,10 @@ export class FarmCameraController {
     if (fixedView?.openAt) {
       this.openAt(fixedView.openAt);
     } else if (fixedView) {
-      this.scene.cameras.main.centerOn(0, 0);
+      const centre = fixedView.centre ?? { x: 0, y: 0 };
+      this.scene.cameras.main.centerOn(centre.x, centre.y);
     } else if (!persistView || !this.restore()) {
-      this.scene.cameras.main.centerOn(0, 0);
+      this.scene.cameras.main.centerOn(openingCentre.x, openingCentre.y);
     }
 
     this.anchors.setProjection((world) => this.projectWorldRect(world));
