@@ -70,6 +70,8 @@ const css = (px: number) => px / PIXEL_SCALE;
 const DISC_INSET = css(18);
 /** Feed All sits to the right of the feeder machine [AnimalHouseUI]. */
 const FEED_ALL_OFFSET = { x: css(58), y: css(11) };
+/** [FeedAllButton.tsx] the bolt overhangs the grinder by `-top-0.5 -right-0.5`. */
+const FEED_ALL_BADGE_OVERHANG = css(2);
 /** [ApplyMudButton.tsx] disc w18, Mud icon w10, lightning corner badge w6. */
 const MUD_ICON = 10;
 const MUD_LIGHTNING = 6;
@@ -346,10 +348,12 @@ export class AnimalHouseControls extends EntityRenderer<Slice> {
     if (!grinder) return;
     grinder.setAlpha(enabled ? 1 : 0.6);
 
+    // [FeedAllButton.tsx `absolute -top-0.5 -right-0.5`] the bolt's
+    // top-right corner sits 2 CSS px up and right of the grinder's.
     const bolt = this.image(
       SUNNYSIDE.icons.lightning,
-      x + GRINDER - LIGHTNING / 2,
-      y - LIGHTNING / 4,
+      x + GRINDER + FEED_ALL_BADGE_OVERHANG - LIGHTNING,
+      y - FEED_ALL_BADGE_OVERHANG,
       LIGHTNING,
       CONTROL_DEPTH + 3,
     );

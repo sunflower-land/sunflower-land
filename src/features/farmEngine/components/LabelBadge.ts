@@ -12,10 +12,11 @@ import { trackUiText, uiFontFamily, uiFontPx } from "../core/uiFont";
  *
  * `LabelChip` [LabelSprite.ts] is the compact chip the farm's own in-world
  * hints use; this is for surfaces whose DOM screen shows real `Label`s over
- * the world (the Cave's patch status, expansion sign and dig feedback).
+ * the world (the Cave's patch status, expansion sign and dig feedback, the
+ * greenhouse oil count).
  */
 
-export type LabelBadgeType = "default" | "success" | "warning";
+export type LabelBadgeType = "default" | "success" | "warning" | "danger";
 
 /** [Label.tsx LABEL_STYLES] */
 const STYLES: Record<
@@ -36,6 +37,11 @@ const STYLES: Record<
     background: 0xf09100,
     text: "#3e2731",
     border: () => SUNNYSIDE.ui.orangeBorder,
+  },
+  danger: {
+    background: 0xe43b44,
+    text: "#ffffff",
+    border: () => SUNNYSIDE.ui.redBorder,
   },
 };
 
@@ -93,9 +99,19 @@ export class LabelBadge {
       type?: LabelBadgeType;
       icon?: string;
       depth: number;
+      /**
+       * Line height in CSS px. Omitted: the fixed 14px the Cave and
+       * expansion badges were laid out with; pass `uiLineHeightPx("xs")`
+       * for the `text-xs` line the player's Settings font resolves to.
+       */
+      lineHeightPx?: number;
     },
   ) {
     const { x, y, text, type = "default", icon, depth } = options;
+    const lineHeight =
+      options.lineHeightPx === undefined
+        ? LINE_HEIGHT
+        : css(options.lineHeightPx);
     const style = STYLES[type];
 
     const label = pixelText(scene, 0, 0, text, {
@@ -114,7 +130,7 @@ export class LabelBadge {
     this.width = Math.round(
       BORDER * 2 + padLeft + label.displayWidth + padRight,
     );
-    this.height = Math.round(BORDER * 2 + LINE_HEIGHT);
+    this.height = Math.round(BORDER * 2 + lineHeight);
 
     const children: Phaser.GameObjects.GameObject[] = [];
 
@@ -175,6 +191,7 @@ export class LabelBadge {
     queueImage(scene, SUNNYSIDE.ui.grayBorder);
     queueImage(scene, SUNNYSIDE.ui.greenBorder);
     queueImage(scene, SUNNYSIDE.ui.orangeBorder);
+    queueImage(scene, SUNNYSIDE.ui.redBorder);
   }
 
   destroy() {

@@ -34,6 +34,18 @@ export function uiFontPx(tier: UiTextTier): number {
   return Number.isFinite(value) && value > 0 ? value : fallback;
 }
 
+/** `var(--text-<tier>-line-height)` in CSS px. */
+export function uiLineHeightPx(tier: UiTextTier): number {
+  const fallback = FONT_CONFIG.Default[tier][1];
+  if (typeof document === "undefined") return fallback;
+  const value = parseFloat(
+    document.documentElement.style.getPropertyValue(
+      `--text-${tier}-line-height`,
+    ),
+  );
+  return Number.isFinite(value) && value > 0 ? value : fallback;
+}
+
 type Tracked = {
   text: Phaser.GameObjects.Text;
   tier: UiTextTier;
