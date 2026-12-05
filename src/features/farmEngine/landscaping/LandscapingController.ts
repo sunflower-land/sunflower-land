@@ -229,6 +229,10 @@ type AoeOverlay = {
   rect: Phaser.GameObjects.Rectangle;
   icon?: Phaser.GameObjects.Image;
   tweens: Phaser.Tweens.Tween[];
+  /** The placement whose art the box stacks just above [anchorAoe]. */
+  owner?: { name: string; id: string };
+  /** The owner's depth (or the lifted selection / ghost depth). */
+  depth: number;
 };
 
 const SELECTION_ANCHOR = "landscaping-selected";
@@ -288,6 +292,8 @@ export class LandscapingController {
 
   private grid: Phaser.GameObjects.Graphics | undefined;
   private aoeOverlays = new Map<string, AoeOverlay>();
+  /** Something joined the scene since the boxes were last anchored. */
+  private aoeAnchorsDirty = false;
   /** Red tints over items the server refused in the last save. */
   private conflictOverlays: Phaser.GameObjects.Rectangle[] = [];
   private drawnConflicts: unknown;
@@ -424,6 +430,7 @@ export class LandscapingController {
       }),
     );
     this.watchChild();
+    this.watchAoeAnchors();
     this.attachInput();
     this.refresh();
   }
@@ -751,6 +758,7 @@ export class LandscapingController {
                   box: base,
                   order: 0,
                   location: this.location,
+                  landscaping: true,
                 }),
             owner: selected ? undefined : { name, id: item.id },
           });
@@ -787,10 +795,10 @@ export class LandscapingController {
       ) {
         overlay.rect.setSize(area.width, area.height);
       }
-      overlay.rect.setPosition(area.x, area.y).setDepth(spec.depth);
-      const anchored = spec.owner && this.anchorAoe(overlay, spec.owner);
-      // No art found at the item's depth: just over the item's row instead.
-      if (spec.owner && !anchored) overlay.rect.setDepth(spec.depth + 0.0005);
+      overlay.rect.setPosition(area.x, area.y);
+      overlay.owner = spec.owner;
+      overlay.depth = spec.depth;
+      this.stackAoe(overlay);
       if (
         !overlay.icon &&
         this.scene.textures.exists(SUNNYSIDE.icons.lightning)
@@ -807,12 +815,50 @@ export class LandscapingController {
         // Centred on the DOM's 10px-wide img (the pulse scales about it).
         const restHeight =
           overlay.icon.height * (overlay.icon.getData("restScale") as number);
-        overlay.icon
-          .setPosition(area.iconX + 5, area.iconY + restHeight / 2)
-          .setDepth(overlay.rect.depth);
-        placeAfter(this.scene.children.list, overlay.icon, overlay.rect);
+        overlay.icon.setPosition(area.iconX + 5, area.iconY + restHeight / 2);
+        this.stackAoe(overlay);
       }
     }
+  }
+
+  /** Box (and its icon) at the owner's depth, right after the owner's art. */
+  private stackAoe(overlay: AoeOverlay) {
+    overlay.rect.setDepth(overlay.depth);
+    const anchored = overlay.owner && this.anchorAoe(overlay, overlay.owner);
+    // No art found at the item's depth: just over the item's row instead.
+    if (overlay.owner && !anchored)
+      overlay.rect.setDepth(overlay.depth + 0.0005);
+    if (overlay.icon) {
+      overlay.icon.setDepth(overlay.rect.depth);
+      placeAfter(this.scene.children.list, overlay.icon, overlay.rect);
+    }
+  }
+
+  /**
+   * An owner's art made after its box was anchored (a READONLY landscaping
+   * image whose texture loads late, art rebuilt on a mode switch) joins the
+   * display list at the end, after the box, so the box would paint under
+   * it. Re-anchor every box before a frame renders whenever anything was
+   * added to the scene.
+   */
+  private watchAoeAnchors() {
+    const events = this.scene.events;
+    const onAdded = () => {
+      this.aoeAnchorsDirty = true;
+    };
+    const onPreRender = () => {
+      if (!this.aoeAnchorsDirty) return;
+      this.aoeAnchorsDirty = false;
+      this.aoeOverlays.forEach((overlay) => {
+        if (overlay.owner) this.stackAoe(overlay);
+      });
+    };
+    events.on(Phaser.Scenes.Events.ADDED_TO_SCENE, onAdded);
+    events.on(Phaser.Scenes.Events.PRE_RENDER, onPreRender);
+    this.subscriptions.push(() => {
+      events.off(Phaser.Scenes.Events.ADDED_TO_SCENE, onAdded);
+      events.off(Phaser.Scenes.Events.PRE_RENDER, onPreRender);
+    });
   }
 
   /**
@@ -853,7 +899,7 @@ export class LandscapingController {
       yoyo: true,
       repeat: -1,
     });
-    return { rect, tweens: [pulse] };
+    return { rect, tweens: [pulse], depth: 0 };
   }
 
   /** The lightning icon: opacity-50 under the box's pulse, animate-pulsate. */
@@ -1764,6 +1810,7 @@ export class LandscapingController {
         box,
         order: placement.order,
         location: this.location,
+        landscaping: this.last.active,
       });
     }
     return DEPTHS.ENTITY_BASE + box.y;
