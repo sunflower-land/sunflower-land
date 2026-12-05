@@ -13,7 +13,8 @@ import { InteriorBumpkins } from "features/home/components/InteriorBumpkins";
 import { useVisiting } from "lib/utils/visitUtils";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { interiorRoomRect } from "../layers/InteriorBackdropLayer";
-import { useWorldAnchor } from "../bridge/useWorldAnchor";
+import { AnchorRender } from "./FarmOverlay";
+import type { ScreenRect } from "../bridge/anchors";
 import type { GameBridge } from "../bridge/GameBridge";
 
 /**
@@ -78,10 +79,76 @@ export const InteriorUI: React.FC<{
     () => location === "home" && !hasReadHomeIntro() && !isVisiting,
   );
 
-  const rect = useWorldAnchor(ROOM_ANCHOR);
-  // Mounted even while the room is off camera (the overlay clips it): the
-  // intro, bumpkin row modals and discs live as long as the room [Home.tsx].
-  if (!rect) return null;
+  // Built once per host render and passed through AnchorRender, which alone
+  // follows the camera: the same element objects let React skip them.
+  const bumpkins = <InteriorBumpkins />;
+  const showBumpkins = location === "home" && !isVisiting;
+  // The interior floors navigate by stairs + HUD, not an exit button
+  // [Interior.tsx]; [Cave.tsx] the cave is left by its ladder, drawn in the
+  // scene.
+  const showExit =
+    !landscaping &&
+    !dealActive &&
+    location !== "interior" &&
+    location !== "level_one" &&
+    location !== "cave";
+  const exitButton = (
+    <Button
+      className={`absolute -bottom-16 pointer-events-auto ${
+        location === "petHouse" ? "left-[18px]" : ""
+      }`}
+      onClick={() =>
+        // Through the bridge so the room dissolves out first.
+        bridge.navigateTo(
+          isVisiting
+            ? `/visit/${gameService.getSnapshot().context.farmId}`
+            : "/",
+        )
+      }
+    >
+      {t("exit")}
+    </Button>
+  );
+
+  // The chrome lives inside the room's own box, scaled with the camera zoom
+  // as the DOM board scaled it [Home.tsx / BarnInside.tsx].
+  const renderChrome = (rect: ScreenRect) =>
+    room && (
+      <div
+        className="absolute pointer-events-none"
+        style={{
+          // [PetHouseInside.tsx] the chrome sits in the room's wrapper,
+          // which the img's half-tile nudge doesn't move.
+          left: `${
+            rect.left -
+            (location === "petHouse"
+              ? (rect.width / room.width) * (room.offsetX ?? 0)
+              : 0)
+          }px`,
+          top: `${rect.top}px`,
+          width: 0,
+          height: 0,
+          transform: `scale(${rect.width / (room.width * PIXEL_SCALE)})`,
+          transformOrigin: "0 0",
+        }}
+      >
+        <div
+          className="relative"
+          style={{
+            width: `${room.width * PIXEL_SCALE}px`,
+            height: `${room.height * PIXEL_SCALE}px`,
+          }}
+        >
+          {/* Only the house has the unplaced-bumpkin row [Home.tsx]. */}
+          {showBumpkins && (
+            <div className="absolute -top-16 left-0 w-full pointer-events-auto">
+              {bumpkins}
+            </div>
+          )}
+          {showExit && exitButton}
+        </div>
+      </div>
+    );
 
   return (
     <>
@@ -100,68 +167,9 @@ export const InteriorUI: React.FC<{
           }}
         />
       </Modal>
-      {/* The chrome lives inside the room's own box, scaled with the camera
-          zoom as the DOM board scaled it [Home.tsx / BarnInside.tsx]. */}
-      {room && (
-        <div
-          className="absolute pointer-events-none"
-          style={{
-            // [PetHouseInside.tsx] the chrome sits in the room's wrapper,
-            // which the img's half-tile nudge doesn't move.
-            left: `${
-              rect.left -
-              (location === "petHouse"
-                ? (rect.width / room.width) * (room.offsetX ?? 0)
-                : 0)
-            }px`,
-            top: `${rect.top}px`,
-            width: 0,
-            height: 0,
-            transform: `scale(${rect.width / (room.width * PIXEL_SCALE)})`,
-            transformOrigin: "0 0",
-          }}
-        >
-          <div
-            className="relative"
-            style={{
-              width: `${room.width * PIXEL_SCALE}px`,
-              height: `${room.height * PIXEL_SCALE}px`,
-            }}
-          >
-            {/* Only the house has the unplaced-bumpkin row [Home.tsx]. */}
-            {location === "home" && !isVisiting && (
-              <div className="absolute -top-16 left-0 w-full pointer-events-auto">
-                <InteriorBumpkins />
-              </div>
-            )}
-
-            {/* The interior floors navigate by stairs + HUD, not an exit
-                button [Interior.tsx]. */}
-            {!landscaping &&
-              !dealActive &&
-              location !== "interior" &&
-              location !== "level_one" &&
-              // [Cave.tsx] the cave is left by its ladder, drawn in the scene.
-              location !== "cave" && (
-                <Button
-                  className={`absolute -bottom-16 pointer-events-auto ${
-                    location === "petHouse" ? "left-[18px]" : ""
-                  }`}
-                  onClick={() =>
-                    // Through the bridge so the room dissolves out first.
-                    bridge.navigateTo(
-                      isVisiting
-                        ? `/visit/${gameService.getSnapshot().context.farmId}`
-                        : "/",
-                    )
-                  }
-                >
-                  {t("exit")}
-                </Button>
-              )}
-          </div>
-        </div>
-      )}
+      {/* Mounted even while the room is off camera (the overlay clips it):
+          the bumpkin row's modals live as long as the room [Home.tsx]. */}
+      <AnchorRender anchorId={ROOM_ANCHOR} render={renderChrome} keepMounted />
     </>
   );
 };

@@ -94,6 +94,13 @@ type PanSample = { time: number; x: number; y: number };
 type SavedCamera = { scrollX: number; scrollY: number; userZoom: number };
 
 /**
+ * [ZoomContext] one zoom for every surface: the DOM farm scales a single
+ * GameBoard spring that the farm, the interiors and the cave all read, so
+ * walking into a building keeps the zoom. Module scope, like the engine.
+ */
+let sharedUserZoom = 1;
+
+/**
  * A surface with a board of its own [Cave.tsx]: fixed bounds instead of the
  * farm's gameboard, and a fixed opening view (the world point shown at the
  * viewport's top-left, the DOM's `scrollIntoView` start/start) instead of the
@@ -101,12 +108,26 @@ type SavedCamera = { scrollX: number; scrollY: number; userZoom: number };
  */
 export type FixedCameraView = {
   bounds: WorldRect;
-  /** The view's top-left on open; centred on the origin when omitted. */
+  /** Omitted: the view opens centred on the world origin. */
   openAt?: { x: number; y: number };
 };
 
+/**
+ * [Interior.tsx / BarnInside.tsx / PetHouseInside.tsx ...] every room sits
+ * on a fixed 84x56 board centred on its GenesisBlock — the world origin
+ * here — rather than the farm's expansion-sized gameboard.
+ */
+export const ROOM_CAMERA_VIEW: FixedCameraView = {
+  bounds: getGameboardWorldBounds(0),
+};
+
 export class FarmCameraController {
-  private userZoom = 1;
+  private userZoom = sharedUserZoom;
+
+  /** A pan or wheel moved the camera; anchors reproject once per frame. */
+  private anchorsDirty = false;
+  /** Camera state at the last hover re-test [see pollHoverAfterMove]. */
+  private lastView = { x: NaN, y: NaN, zoom: NaN };
 
   /** Set while landscaping drags a ghost/item so panning doesn't fight it. */
   panSuspended = false;
@@ -183,6 +204,7 @@ export class FarmCameraController {
     this.fixedView = fixedView;
     this.persistView = persistView;
     this.slot = storageKey(this.visitedFarmId());
+    this.userZoom = sharedUserZoom;
     this.keepTrueScroll();
     this.setExpansionCount(expansionCount);
     this.applyZoom();
@@ -291,13 +313,21 @@ export class FarmCameraController {
       const camera = this.scene.cameras.main;
       camera.scrollX -= (pointer.x - pointer.prevPosition.x) / camera.zoom;
       camera.scrollY -= (pointer.y - pointer.prevPosition.y) / camera.zoom;
-      this.anchors.reprojectAll();
+      this.anchorsDirty = true;
 
+      // Trim in place: a fresh filtered array per move was garbage on every
+      // pointer event of a pan.
       const now = performance.now();
-      this.panSamples.push({ time: now, x: pointer.x, y: pointer.y });
-      this.panSamples = this.panSamples.filter(
-        (sample) => now - sample.time <= GLIDE_SAMPLE_WINDOW_MS,
-      );
+      const samples = this.panSamples;
+      samples.push({ time: now, x: pointer.x, y: pointer.y });
+      let stale = 0;
+      while (
+        stale < samples.length &&
+        now - samples[stale].time > GLIDE_SAMPLE_WINDOW_MS
+      ) {
+        stale += 1;
+      }
+      if (stale > 0) samples.splice(0, stale);
     };
 
     const onPointerUp = (pointer: Phaser.Input.Pointer) => {
@@ -326,33 +356,9 @@ export class FarmCameraController {
       deltaX: number,
       deltaY: number,
     ) => {
-      // macOS delivers a trackpad pinch as wheel + ctrlKey; a plain wheel is
-      // the two-finger scroll, which the DOM farm treats as scrolling — pan.
       const native = pointer.event as WheelEvent | undefined;
-      if (native?.ctrlKey || native?.metaKey) {
-        native.preventDefault?.();
-        // Ease toward the target and keep the point under the cursor fixed:
-        // a mouse wheel arrives in coarse notches, and one notch applied
-        // directly jumped most of the zoom range about the screen centre.
-        this.zoomTarget = Phaser.Math.Clamp(
-          (this.zoomTarget ?? this.userZoom) *
-            Math.exp(-deltaY * PINCH_ZOOM_SENSITIVITY),
-          MIN_USER_ZOOM,
-          MAX_USER_ZOOM,
-        );
-        this.pinZoom(pointer.x, pointer.y);
-        this.stopGlide();
-        this.onUserGesture?.();
-        return;
-      }
-      if (this.panSuspended) return;
-      this.stopGlide();
-      this.onUserGesture?.();
-      const camera = this.scene.cameras.main;
-      // Wheel deltas are CSS px; camera maths are buffer px (CSS * DPR).
-      camera.scrollX += (deltaX * DPR) / camera.zoom;
-      camera.scrollY += (deltaY * DPR) / camera.zoom;
-      this.anchors.reprojectAll();
+      if (native?.ctrlKey) native.preventDefault?.();
+      this.applyWheel(deltaX, deltaY, !!native?.ctrlKey, pointer.x, pointer.y);
     };
 
     input.on(Phaser.Input.Events.POINTER_DOWN, onPointerDown);
@@ -360,13 +366,47 @@ export class FarmCameraController {
     input.on(Phaser.Input.Events.POINTER_UP, onPointerUp);
     input.on(Phaser.Input.Events.POINTER_WHEEL, onWheel);
 
+    // While a pan is under way the pointer is dragging the world, not
+    // pointing at it: skip Phaser's per-move hit test of every interactive
+    // zone (and the over/out churn for each entity the finger crosses). The
+    // release is hit-tested as usual (isDown is false by then).
+    const hitTestPointer = input.hitTestPointer.bind(input);
+    input.hitTestPointer = (pointer: Phaser.Input.Pointer) =>
+      this.panArmed && pointer.isDown && !this.panSuspended
+        ? []
+        : hitTestPointer(pointer);
+
     const onUpdate = (_time: number, delta: number) => {
       this.tickZoom(delta);
       this.tickGlide(delta);
+      if (this.anchorsDirty) {
+        this.anchorsDirty = false;
+        this.anchors.reprojectAll();
+      }
+      this.pollHoverAfterMove();
     };
     this.scene.events.on(Phaser.Scenes.Events.UPDATE, onUpdate);
 
-    const onResize = () => this.anchors.reprojectAll();
+    // [ZoomProvider: window resize -> scale.start(1)] a resize or rotation
+    // drops the zoom back to 1, keeping the middle of the view in place.
+    let lastSize = {
+      width: this.scene.scale.width,
+      height: this.scene.scale.height,
+    };
+    const onResize = (gameSize: Phaser.Structs.Size) => {
+      const resized =
+        gameSize.width !== lastSize.width ||
+        gameSize.height !== lastSize.height;
+      lastSize = { width: gameSize.width, height: gameSize.height };
+      if (resized && this.userZoom !== 1) {
+        this.zoomTarget = undefined;
+        this.zoomAnchor = undefined;
+        this.userZoom = 1;
+        sharedUserZoom = 1;
+        this.applyZoom();
+      }
+      this.anchors.reprojectAll();
+    };
     this.scene.scale.on(Phaser.Scale.Events.RESIZE, onResize);
 
     this.detachInput = () => {
@@ -374,11 +414,82 @@ export class FarmCameraController {
       input.off(Phaser.Input.Events.POINTER_MOVE, onPointerMove);
       input.off(Phaser.Input.Events.POINTER_UP, onPointerUp);
       input.off(Phaser.Input.Events.POINTER_WHEEL, onWheel);
+      input.hitTestPointer = hitTestPointer;
       this.scene.events.off(Phaser.Scenes.Events.UPDATE, onUpdate);
       this.scene.scale.off(Phaser.Scale.Events.RESIZE, onResize);
     };
 
     this.anchors.reprojectAll();
+  }
+
+  /**
+   * A wheel step. macOS delivers a trackpad pinch as wheel + ctrlKey; a plain
+   * wheel is the two-finger scroll, which the DOM farm treats as scrolling —
+   * pan. [usePinch] only ctrl+wheel is a pinch; Cmd+wheel scrolls like any
+   * wheel. `x`/`y` are the cursor in buffer px.
+   */
+  private applyWheel(
+    deltaX: number,
+    deltaY: number,
+    ctrlKey: boolean,
+    x: number,
+    y: number,
+  ) {
+    if (ctrlKey) {
+      // Ease toward the target and keep the point under the cursor fixed:
+      // a mouse wheel arrives in coarse notches, and one notch applied
+      // directly jumped most of the zoom range about the screen centre.
+      this.zoomTarget = Phaser.Math.Clamp(
+        (this.zoomTarget ?? this.userZoom) *
+          Math.exp(-deltaY * PINCH_ZOOM_SENSITIVITY),
+        MIN_USER_ZOOM,
+        MAX_USER_ZOOM,
+      );
+      this.pinZoom(x, y);
+      this.stopGlide();
+      this.onUserGesture?.();
+      return;
+    }
+    if (this.panSuspended) return;
+    this.stopGlide();
+    this.onUserGesture?.();
+    const camera = this.scene.cameras.main;
+    // Wheel deltas are CSS px; camera maths are buffer px (CSS * DPR).
+    camera.scrollX += (deltaX * DPR) / camera.zoom;
+    camera.scrollY += (deltaY * DPR) / camera.zoom;
+    this.anchorsDirty = true;
+  }
+
+  /**
+   * Gestures that start on overlay DOM (stairs, discs, popovers) instead of
+   * the canvas [Interior.tsx ScrollContainer: drag-scroll covers every
+   * child]. Positions are CSS px relative to the canvas.
+   */
+  domWheel(event: WheelEvent, cssX: number, cssY: number) {
+    if (event.ctrlKey) event.preventDefault();
+    this.applyWheel(
+      event.deltaX,
+      event.deltaY,
+      event.ctrlKey,
+      cssX * DPR,
+      cssY * DPR,
+    );
+  }
+
+  /** Drag-pan by a CSS-px pointer delta. */
+  domPan(dxCss: number, dyCss: number) {
+    if (this.panSuspended) return;
+    this.stopGlide();
+    this.onUserGesture?.();
+    const camera = this.scene.cameras.main;
+    camera.scrollX -= (dxCss * DPR) / camera.zoom;
+    camera.scrollY -= (dyCss * DPR) / camera.zoom;
+    this.anchorsDirty = true;
+  }
+
+  /** A two-finger pinch: zoom relative to the zoom when it began. */
+  domPinch(startZoom: number, ratio: number) {
+    this.setUserZoom(startZoom * ratio);
   }
 
   /** Re-clamp the viewport when land expands (bounds grow with the board). */
@@ -442,6 +553,7 @@ export class FarmCameraController {
     const clamped = Phaser.Math.Clamp(zoom, MIN_USER_ZOOM, MAX_USER_ZOOM);
     if (clamped === this.userZoom) return;
     this.userZoom = clamped;
+    sharedUserZoom = clamped;
     this.applyZoom();
     this.anchors.reprojectAll();
     // Every zoom path is a user gesture (pinch, ctrl+wheel) — restore() sets
@@ -504,11 +616,8 @@ export class FarmCameraController {
       sessionStorage.removeItem(this.slot);
 
       const saved = JSON.parse(raw) as SavedCamera;
-      this.userZoom = Phaser.Math.Clamp(
-        saved.userZoom,
-        MIN_USER_ZOOM,
-        MAX_USER_ZOOM,
-      );
+      // The zoom is the one shared by every surface [ZoomContext]; only the
+      // scroll position is per farm [islandScroll.ts].
       this.applyZoom();
       this.scene.cameras.main.setScroll(saved.scrollX, saved.scrollY);
       return true;
@@ -705,6 +814,7 @@ export class FarmCameraController {
     if (next === this.zoomTarget) this.zoomTarget = undefined;
 
     this.userZoom = next;
+    sharedUserZoom = next;
     this.applyZoom();
 
     const camera = this.scene.cameras.main;
@@ -727,6 +837,34 @@ export class FarmCameraController {
     }
     if (this.zoomTarget === undefined) this.zoomAnchor = undefined;
     this.anchors.reprojectAll();
+  }
+
+  /**
+   * The DOM re-hit-tests the cursor after the page scrolls under it, so a
+   * hover follows a wheel pan, a glide or a zoom. Phaser only hit-tests on
+   * pointer events: after the camera moves under a still mouse, poll once.
+   * Touch pointers have no hover to refresh.
+   */
+  private pollHoverAfterMove() {
+    const camera = this.scene.cameras.main;
+    const view = this.lastView;
+    const moved =
+      view.x !== camera.scrollX ||
+      view.y !== camera.scrollY ||
+      view.zoom !== camera.zoom;
+    view.x = camera.scrollX;
+    view.y = camera.scrollY;
+    view.zoom = camera.zoom;
+    const input = this.scene.input;
+    const mouse = input.mousePointer;
+    const poll =
+      moved &&
+      !!mouse &&
+      input.activePointer === mouse &&
+      !mouse.isDown &&
+      input.manager.isOver;
+    // Polled in the next step's preUpdate; -1 is Phaser's poll-on-move.
+    input.pollRate = poll ? 0 : -1;
   }
 
   private applyZoom() {

@@ -16,8 +16,9 @@ import { useVisiting } from "lib/utils/visitUtils";
 import { useNow } from "lib/utils/hooks/useNow";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import type { GameBridge } from "../bridge/GameBridge";
-import { useWorldAnchor } from "../bridge/useWorldAnchor";
 import { interiorRoomRect } from "../layers/InteriorBackdropLayer";
+import { AnchorRender } from "./FarmOverlay";
+import type { ScreenRect } from "../bridge/anchors";
 
 /**
  * Pet house chrome that stays React [petHouse/PetHouseInside.tsx]: the pet
@@ -46,8 +47,6 @@ export const PetHouseUI: React.FC<{ bridge: GameBridge }> = ({ bridge }) => {
 
   const [showUpgrade, setShowUpgrade] = useState(false);
   const [showPetModal, setShowPetModal] = useState(false);
-
-  const rect = useWorldAnchor(ROOM_ANCHOR);
 
   // [PetHouseInside.tsx] common-pet PLACEMENT lives in petHouse.pets; the
   // behaviour record (naps) lives in pets.common.
@@ -91,15 +90,6 @@ export const PetHouseUI: React.FC<{ bridge: GameBridge }> = ({ bridge }) => {
   // scale with the camera like the room does.
   const island = useSelector(gameService, _island);
   const room = interiorRoomRect("petHouse", island.type, petHouse?.level ?? 1);
-  // Null-safe: the anchor can vanish between subscription pushes (scene
-  // rebuild), and a stale closure reading it then crashes the overlay tree.
-  const scale =
-    rect?.visible && room ? rect.width / (room.width * PIXEL_SCALE) : undefined;
-  // [PetHouseInside.tsx] the chrome is positioned against the room's
-  // wrapper, which the img's half-tile `left` nudge doesn't move; the anchor
-  // is the nudged art box, so take the nudge back out.
-  const nudge =
-    rect && room ? (rect.width / room.width) * (room.offsetX ?? 0) : 0;
 
   const disc = (right: number) => ({
     width: `${PIXEL_SCALE * 18}px`,
@@ -108,92 +98,106 @@ export const PetHouseUI: React.FC<{ bridge: GameBridge }> = ({ bridge }) => {
     top: `${-20 * PIXEL_SCALE}px`,
   });
 
-  return (
-    <>
-      {rect && room && scale !== undefined && !landscaping && !isVisiting && (
+  // The discs follow the camera inside AnchorRender, so this host (naps,
+  // selectors, modals) doesn't re-render on every pan frame.
+  const renderDiscs = (rect: ScreenRect) => {
+    if (!room) return null;
+    const scale = rect.width / (room.width * PIXEL_SCALE);
+    // [PetHouseInside.tsx] the chrome is positioned against the room's
+    // wrapper, which the img's half-tile `left` nudge doesn't move; the
+    // anchor is the nudged art box, so take the nudge back out.
+    const nudge = (rect.width / room.width) * (room.offsetX ?? 0);
+    return (
+      <div
+        className="absolute pointer-events-none"
+        style={{
+          left: `${rect.left - nudge}px`,
+          top: `${rect.top}px`,
+          width: 0,
+          height: 0,
+          transform: `scale(${scale})`,
+          transformOrigin: "0 0",
+        }}
+      >
         <div
-          className="absolute pointer-events-none"
+          className="relative"
           style={{
-            left: `${rect.left - nudge}px`,
-            top: `${rect.top}px`,
-            width: 0,
-            height: 0,
-            transform: `scale(${scale})`,
-            transformOrigin: "0 0",
+            width: `${room.width * PIXEL_SCALE}px`,
+            height: `${room.height * PIXEL_SCALE}px`,
           }}
         >
+          {/* Pet guide disc [PetHouseInside.tsx right -5, top -20] */}
           <div
-            className="relative"
-            style={{
-              width: `${room.width * PIXEL_SCALE}px`,
-              height: `${room.height * PIXEL_SCALE}px`,
-            }}
+            className="absolute cursor-pointer z-10 hover:img-highlight pointer-events-auto"
+            style={disc(-5 * PIXEL_SCALE)}
+            onClick={() => setShowPetModal(true)}
           >
-            {/* Pet guide disc [PetHouseInside.tsx right -5, top -20] */}
-            <div
-              className="absolute cursor-pointer z-10 hover:img-highlight pointer-events-auto"
-              style={disc(-5 * PIXEL_SCALE)}
-              onClick={() => setShowPetModal(true)}
+            <img className="w-full" src={SUNNYSIDE.icons.disc} />
+            <img
+              className="absolute"
+              src={followIcon}
+              style={{
+                width: `${PIXEL_SCALE * 10}px`,
+                right: `${PIXEL_SCALE * 4}px`,
+                top: `${PIXEL_SCALE * 4}px`,
+              }}
+            />
+          </div>
+
+          {/* Quick pet-all [PetHouseInside.tsx right 15, top -20] */}
+          {nappingPetIds.length > 0 && (
+            <button
+              type="button"
+              aria-label={t("pets.petPet", { pet: nappingPetNames })}
+              className="absolute cursor-pointer z-10 hover:img-highlight p-0 border-0 bg-transparent pointer-events-auto"
+              style={disc(15 * PIXEL_SCALE)}
+              onClick={handlePetAll}
             >
-              <img className="w-full" src={SUNNYSIDE.icons.disc} />
+              <img className="w-full" src={SUNNYSIDE.icons.disc} alt="" />
               <img
                 className="absolute"
-                src={followIcon}
+                src={unfollowIcon}
+                alt=""
                 style={{
                   width: `${PIXEL_SCALE * 10}px`,
                   right: `${PIXEL_SCALE * 4}px`,
                   top: `${PIXEL_SCALE * 4}px`,
                 }}
               />
-            </div>
+              <img
+                className="absolute"
+                src={sleepIcon}
+                alt=""
+                style={{
+                  width: `${PIXEL_SCALE * 6}px`,
+                  right: `${PIXEL_SCALE * 4}px`,
+                  top: `${PIXEL_SCALE * 4}px`,
+                }}
+              />
+            </button>
+          )}
 
-            {/* Quick pet-all [PetHouseInside.tsx right 15, top -20] */}
-            {nappingPetIds.length > 0 && (
-              <button
-                type="button"
-                aria-label={t("pets.petPet", { pet: nappingPetNames })}
-                className="absolute cursor-pointer z-10 hover:img-highlight p-0 border-0 bg-transparent pointer-events-auto"
-                style={disc(15 * PIXEL_SCALE)}
-                onClick={handlePetAll}
-              >
-                <img className="w-full" src={SUNNYSIDE.icons.disc} alt="" />
-                <img
-                  className="absolute"
-                  src={unfollowIcon}
-                  alt=""
-                  style={{
-                    width: `${PIXEL_SCALE * 10}px`,
-                    right: `${PIXEL_SCALE * 4}px`,
-                    top: `${PIXEL_SCALE * 4}px`,
-                  }}
-                />
-                <img
-                  className="absolute"
-                  src={sleepIcon}
-                  alt=""
-                  style={{
-                    width: `${PIXEL_SCALE * 6}px`,
-                    right: `${PIXEL_SCALE * 4}px`,
-                    top: `${PIXEL_SCALE * 4}px`,
-                  }}
-                />
-              </button>
-            )}
-
-            {/* Upgrade disc [PetHouseInside.tsx left 9, top -20] */}
-            <img
-              src={SUNNYSIDE.icons.upgrade_disc}
-              alt="Upgrade Building"
-              className="absolute cursor-pointer z-10 pointer-events-auto"
-              style={{
-                width: `${PIXEL_SCALE * 18}px`,
-                left: `${9 * PIXEL_SCALE}px`,
-                top: `${-20 * PIXEL_SCALE}px`,
-              }}
-              onClick={() => setShowUpgrade(true)}
-            />
-          </div>
+          {/* Upgrade disc [PetHouseInside.tsx left 9, top -20] */}
+          <img
+            src={SUNNYSIDE.icons.upgrade_disc}
+            alt="Upgrade Building"
+            className="absolute cursor-pointer z-10 pointer-events-auto"
+            style={{
+              width: `${PIXEL_SCALE * 18}px`,
+              left: `${9 * PIXEL_SCALE}px`,
+              top: `${-20 * PIXEL_SCALE}px`,
+            }}
+            onClick={() => setShowUpgrade(true)}
+          />
         </div>
+      </div>
+    );
+  };
+
+  return (
+    <>
+      {!landscaping && !isVisiting && (
+        <AnchorRender anchorId={ROOM_ANCHOR} render={renderDiscs} />
       )}
 
       <UpgradeBuildingModal

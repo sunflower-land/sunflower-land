@@ -52,7 +52,10 @@ import {
   getSaltNodesWithPositions,
   materializeSaltRegen,
 } from "features/game/types/salt";
-import { CRUSTACEANS } from "features/game/types/crustaceans";
+import {
+  CRUSTACEAN_CHUM_AMOUNTS,
+  CRUSTACEANS,
+} from "features/game/types/crustaceans";
 import { isWearableActive } from "features/game/lib/wearables";
 import { isCollectibleBuilt } from "features/game/lib/collectibleBuilt";
 import { getKeys } from "lib/object";
@@ -555,13 +558,16 @@ const CompoundPopover: React.FC<{
     const spot = game.crabTraps.trapSpots?.[id];
     const waterTrap = spot?.waterTrap;
     if (!waterTrap || waterTrap.readyAt <= now) return null;
-    // [WaterTrapSpot.tsx] only a recorded catch, and only a crustacean the
-    // player has caught before, is named.
+    // [WaterTrapSpot.tsx] the stored catch only, and only once it has been
+    // caught before; otherwise the confused face plus the chum that went in.
     const caught = waterTrap.caught ? getKeys(waterTrap.caught)[0] : undefined;
-    const known =
-      !!caught &&
-      CRUSTACEANS.includes(caught as never) &&
-      (game.farmActivity[`${caught} Caught`] ?? 0) > 0;
+    const caughtItem =
+      caught &&
+      CRUSTACEANS.includes(caught) &&
+      (game.farmActivity[`${caught} Caught`] ?? 0) > 0
+        ? caught
+        : undefined;
+    const chum = !caughtItem ? waterTrap.chum : undefined;
     return (
       <AnchoredScaled anchorId={anchorId} tilesWide={1}>
         <div
@@ -570,17 +576,20 @@ const CompoundPopover: React.FC<{
         >
           <TimerPopover
             image={
-              known && caught
-                ? ITEM_DETAILS[caught as InventoryItemName]?.image
+              caughtItem
+                ? ITEM_DETAILS[caughtItem].image
                 : SUNNYSIDE.icons.expression_confused
             }
-            description={
-              known && caught
-                ? getTranslatedItemName(caught as InventoryItemName)
-                : ""
-            }
+            description={caughtItem ? getTranslatedItemName(caughtItem) : ""}
             showPopover={visible}
-            timeLeft={Math.max((waterTrap.readyAt - now) / 1000, 0)}
+            secondaryImage={chum != null ? ITEM_DETAILS[chum].image : undefined}
+            secondaryDescription={
+              chum != null
+                ? `${CRUSTACEAN_CHUM_AMOUNTS[chum]} ${chum}`
+                : undefined
+            }
+            // [useCountdown totalSeconds] whole seconds, rounded up.
+            timeLeft={Math.max(Math.ceil((waterTrap.readyAt - now) / 1000), 0)}
           />
         </div>
       </AnchoredScaled>

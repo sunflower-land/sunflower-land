@@ -432,6 +432,16 @@ export interface GameBridge {
   /** The visited farm's Community Bin, published by the React host. */
   communityBin: ValueStore<CommunityBinView>;
   /**
+   * [Placeable.tsx] the new-item ghost's DOM chrome — the "Drag me" hint and
+   * the "Pixel perfect" label — drawn by React over the ghost's anchor.
+   */
+  ghostChrome: ValueStore<{
+    hint: boolean;
+    pixelPerfect: boolean;
+    /** The ghost's footprint width in world (source) px. */
+    width: number;
+  } | null>;
+  /**
    * Select an inventory item (GameProvider's shortcutItem) — resources
    * auto-select their tool on strike, exactly like the DOM components.
    */
@@ -573,6 +583,11 @@ export function createGameBridge({
     } | null>(null),
     landscapingControls: createValueStore<LandscapingControls | null>(null),
     communityBin: createValueStore<CommunityBinView>(null),
+    ghostChrome: createValueStore<{
+      hint: boolean;
+      pixelPerfect: boolean;
+      width: number;
+    } | null>(null),
     sftPopover: createValueStore<SftPopoverRequest>(null),
     overlapMenu: createValueStore<OverlapMenuRequest>(null),
     onGameEvent: (listener) => {

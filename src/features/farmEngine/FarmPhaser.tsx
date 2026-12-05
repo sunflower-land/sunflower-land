@@ -284,6 +284,9 @@ const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
     // per surface (keyed below), so this runs once per mount.
   }, [bridge, surface]);
 
+  // Gestures that start on overlay DOM drive this surface's camera.
+  const getCamera = useCallback(() => sceneRef.current?.farmCamera, []);
+
   // While an in-world modal is open — or a nested route like the marketplace
   // has taken the screen — the world must go deaf: Phaser also listens at
   // window level, so a tap on the UI would otherwise land in the scene too
@@ -375,7 +378,7 @@ const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
   // (selectedItem, settings), and none of these depend on those.
   const overlay = useMemo(
     () => (
-      <FarmOverlay registry={bridge.anchors}>
+      <FarmOverlay registry={bridge.anchors} getCamera={getCamera}>
         {surface !== "farm" && (
           <InteriorUI bridge={bridge} location={surface} />
         )}
@@ -400,7 +403,7 @@ const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
         {import.meta.env.DEV && <PerfPanel getGame={getGame} />}
       </FarmOverlay>
     ),
-    [bridge, surface, getGame],
+    [bridge, surface, getGame, getCamera],
   );
   const modals = useMemo(
     () => (
@@ -414,7 +417,7 @@ const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
   );
   const hud = useMemo(
     () =>
-      hasNestedRoute || floorEmpty ? null : isPlacementSurface(surface) ? (
+      floorEmpty ? null : isPlacementSurface(surface) ? (
         <>
           {isLandscaping && <LandscapingHud location={surface} />}
           {isVisiting && <VisitingHud />}
@@ -425,14 +428,7 @@ const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
       ) : animalDeal ? null : ( // ExchangeHud renders inside AnimalHouseUI
         <Hud isFarming={false} location="home" />
       ),
-    [
-      hasNestedRoute,
-      floorEmpty,
-      isLandscaping,
-      isVisiting,
-      animalDeal,
-      surface,
-    ],
+    [floorEmpty, isLandscaping, isVisiting, animalDeal, surface],
   );
 
   return createPortal(
@@ -448,32 +444,38 @@ const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
           VisitingHud while visiting, the plain Hud when neither. The fixed
           rooms [GreenhouseInside.tsx, Cave.tsx, the animal houses] have no
           landscaping or visiting HUD at all: they always show
-          <Hud location="home" isFarming={false} />. A nested route
-          (marketplace, dashboards) brings its own header and close button,
-          so the HUD steps aside: both portal to body at z-10, which left
-          whichever mounted last on top — often the HUD. */}
+          <Hud location="home" isFarming={false} />. Like the DOM farm
+          [Land.tsx:1372-1376], the HUD stays mounted under a nested route
+          (marketplace, dashboards), so its state survives the visit; the
+          route's body portal below covers it. */}
       {hud}
       {/* Nested routes (marketplace, dashboards) render above the canvas
           farm, in the same wrapper the DOM farm gives them [Land.tsx]: a
           full-bleed, opaque-by-its-own-background surface that swallows
           pointer events so they never reach the canvas underneath. */}
-      {hasNestedRoute && (
-        <div
-          data-html2canvas-ignore="true"
-          aria-label="Hud"
-          className="fixed inset-safe-area z-10"
-        >
+      {hasNestedRoute &&
+        // Its own body portal, like the DOM farm's [Land.tsx]: the HUD's
+        // z-10 portal sits at body level too, and this one, mounted after
+        // it, paints above it. Inside the farm's fixed root it would sit
+        // under the HUD whatever its z-index.
+        createPortal(
           <div
-            onMouseDown={(e) => e.stopPropagation()}
-            onMouseUp={(e) => e.stopPropagation()}
-            onTouchStart={(e) => e.stopPropagation()}
-            onTouchEnd={(e) => e.stopPropagation()}
-            className="pointer-events-auto w-full h-full"
+            data-html2canvas-ignore="true"
+            aria-label="Hud"
+            className="fixed inset-safe-area z-10"
           >
-            {outlet}
-          </div>
-        </div>
-      )}
+            <div
+              onMouseDown={(e) => e.stopPropagation()}
+              onMouseUp={(e) => e.stopPropagation()}
+              onTouchStart={(e) => e.stopPropagation()}
+              onTouchEnd={(e) => e.stopPropagation()}
+              className="pointer-events-auto w-full h-full"
+            >
+              {outlet}
+            </div>
+          </div>,
+          document.body,
+        )}
       {/* Boot cover — above the HUD until the engine's first loads settle */}
       <FarmLoading scene={mounted.scene} warm={mounted.warm} />
     </div>,

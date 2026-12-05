@@ -320,55 +320,15 @@ export abstract class ResourceNodeRenderer<
   /**
    * A click that can't act (no tool, or the node is still recovering) shows
    * the same popover hovering does [RecoveredTree.tsx "Craft axe" /
-   * DepletedTree.tsx timer], so the player sees why nothing happened.
-   * clickable.ts clears the hover just before onClick, so this is set after
-   * it. With a mouse, leaving the node clears it as usual. A touch tap has no
-   * hover to leave: like the DOM's emulated mouseenter, the popover stays up
-   * until the next tap elsewhere.
+   * DepletedTree.tsx timer], so the player sees why nothing happened. A
+   * click that changes nothing keeps the hover (clickable.ts), and a touch
+   * tap raises it until the next tap elsewhere; this makes sure it is up.
    */
   protected showIdleClickPopover(id: string) {
     const kind = this.hoverKind;
     if (!kind) return;
-    const entity = { type: "resource" as const, kind, id };
-    if (!this.scene.input.activePointer.wasTouch) {
-      this.bridge.hover.set(entity);
-      return;
-    }
-    this.cancelTouchPopover?.();
-    // Phaser sends a touch pointer "out" as the tap ends, which would clear
-    // the popover straight away, so it opens on the next tick.
-    const open = this.scene.time.delayedCall(0, () => {
-      this.bridge.hover.set(entity);
-      const close = () => {
-        this.cancelTouchPopover = undefined;
-        const current = this.bridge.hover.get();
-        if (
-          current?.type === "resource" &&
-          current.kind === kind &&
-          current.id === id
-        ) {
-          this.bridge.hover.set(null);
-        }
-      };
-      // The next press anywhere (canvas, HUD, modal) closes it; a re-tap of
-      // this node opens it again on release.
-      document.addEventListener("pointerdown", close, {
-        once: true,
-        capture: true,
-      });
-      this.cancelTouchPopover = () => {
-        document.removeEventListener("pointerdown", close, { capture: true });
-        this.cancelTouchPopover = undefined;
-      };
-    });
-    this.cancelTouchPopover = () => {
-      open.remove();
-      this.cancelTouchPopover = undefined;
-    };
+    this.bridge.hover.set({ type: "resource", kind, id });
   }
-
-  /** Undoes a pending touch popover's open or its close listeners. */
-  private cancelTouchPopover?: () => void;
 
   /**
    * The hover cursor and glow for a node's current state [Recovered*.tsx
@@ -662,7 +622,6 @@ export abstract class ResourceNodeRenderer<
   }
 
   protected onDestroy() {
-    this.cancelTouchPopover?.();
     this.recentHolds.forEach((timer) => timer.remove());
     this.recentHolds.clear();
     this.movingUnsubscribe?.();

@@ -1,11 +1,18 @@
 import { InnerPanel } from "components/ui/Panel";
 import { getBudImage } from "lib/buds/types";
 import type { OverlapMenuRequest } from "../bridge/GameBridge";
-import React, { useEffect, useState, useRef } from "react";
+import React, {
+  useEffect,
+  useState,
+  useRef,
+  useSyncExternalStore,
+} from "react";
+import { PIXEL_SCALE } from "features/game/lib/constants";
+import { useAppTranslation } from "lib/i18n/useAppTranslations";
+import { GHOST_ANCHOR } from "../landscaping/LandscapingController";
 
 import { SUNNYSIDE } from "assets/sunnyside";
 import { ITEM_DETAILS } from "features/game/types/images";
-import { PIXEL_SCALE } from "features/game/lib/constants";
 import { getPetImage } from "features/island/pets/lib/petShared";
 import type { GameBridge } from "../bridge/GameBridge";
 import { useWorldAnchor } from "../bridge/useWorldAnchor";
@@ -119,6 +126,66 @@ const OverlapMenu: React.FC<{ bridge: GameBridge }> = ({ bridge }) => {
   return <OverlapMenuPanel bridge={bridge} request={request} />;
 };
 
+/**
+ * [Placeable.tsx] the new-item ghost's chrome: the "Drag me" hint above it
+ * until the first move, and the "Pixel perfect" label below it while that
+ * mode is on. Laid out in the DOM's board px and scaled with the zoom.
+ */
+const GhostChrome: React.FC<{ bridge: GameBridge }> = ({ bridge }) => {
+  const { t } = useAppTranslation();
+  const chrome = useSyncExternalStore(
+    (onChange) => bridge.ghostChrome.subscribe(onChange),
+    () => bridge.ghostChrome.get(),
+  );
+  const rect = useWorldAnchor(GHOST_ANCHOR);
+  if (!chrome || !rect?.visible) return null;
+  if (!chrome.hint && !chrome.pixelPerfect) return null;
+  const boardWidth = chrome.width * PIXEL_SCALE;
+
+  return (
+    <div
+      className="absolute pointer-events-none"
+      style={{
+        left: `${rect.left}px`,
+        top: `${rect.top}px`,
+        width: 0,
+        height: 0,
+        transform: `scale(${rect.width / boardWidth})`,
+        transformOrigin: "0 0",
+      }}
+    >
+      <div
+        className="absolute flex flex-col items-center"
+        style={{
+          width: `${boardWidth}px`,
+          height: `${(rect.height / rect.width) * boardWidth}px`,
+        }}
+      >
+        {chrome.hint && (
+          <div
+            className="flex absolute pointer-events-none z-50 bg-[#000000af] p-1 rounded w-max"
+            style={{ top: "-35px" }}
+          >
+            <img src={SUNNYSIDE.icons.drag} className="h-6 mr-2" />
+            <span className="text-white text-sm">{t("landscape.dragMe")}</span>
+          </div>
+        )}
+        {chrome.pixelPerfect && (
+          <div
+            className="flex absolute pointer-events-none z-50 bg-[#000000af] px-1.5 py-0.5 rounded w-max"
+            style={{ bottom: "-24px" }}
+          >
+            <span className="text-white text-xs">{"Pixel perfect"}</span>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
 export const LandscapingUI: React.FC<{ bridge: GameBridge }> = ({ bridge }) => (
-  <OverlapMenu bridge={bridge} />
+  <>
+    <OverlapMenu bridge={bridge} />
+    <GhostChrome bridge={bridge} />
+  </>
 );
