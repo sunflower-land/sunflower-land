@@ -14,6 +14,7 @@ import { animatedArtFor } from "../../core/animatedArt";
 import { makeClickable } from "../../core/clickable";
 import { gridToWorld, WORLD_TILE } from "../../core/coordinates";
 import { rowDepth } from "../../core/depths";
+import { registerMovableArt } from "../../core/movableArt";
 import { EntityRenderer } from "../EntityRenderer";
 import { decodeAnimatedArt } from "../../core/runtimeAnimatedArt";
 
@@ -59,6 +60,11 @@ export class BudRenderer extends EntityRenderer<Slice> {
     this.movingUnsubscribe ??= this.bridge.landscapingMoving.subscribe(() =>
       this.applyMovingVisibility(),
     );
+    this.unregisterMovable ??= registerMovableArt(this.scene, (name, id) => {
+      if (name !== "Bud") return undefined;
+      const entry = this.entries.get(id);
+      return entry ? [entry.shadow, entry.art] : undefined;
+    });
     const token = this.beginSync();
     const placed = Object.entries(slice.buds ?? {}).filter(
       ([, bud]) =>
@@ -181,6 +187,7 @@ export class BudRenderer extends EntityRenderer<Slice> {
   }
 
   private movingUnsubscribe?: () => void;
+  private unregisterMovable?: () => void;
 
   /** [Bud.tsx] click -> anchored detail popover. */
   private onBudClick(id: string) {
@@ -209,6 +216,7 @@ export class BudRenderer extends EntityRenderer<Slice> {
   protected onDestroy() {
     this.movingUnsubscribe?.();
     this.retryTimer?.remove();
+    this.unregisterMovable?.();
     this.entries.forEach((entry) => {
       entry.shadow.destroy();
       entry.art?.destroy();

@@ -58,6 +58,12 @@ export type BuildingBaseArt = {
    * width). Defaults to the box width.
    */
   containerWidth?: number;
+  /**
+   * Set when the DOM places the art from the box TOP (a `relative` img in
+   * normal flow): its top edge sits this far below the box top, and
+   * `bottom` is ignored.
+   */
+  top?: number;
 };
 
 /**
@@ -244,6 +250,81 @@ export const BUILDING_BASE_ART: Partial<
     left: 0,
   }),
 };
+
+/**
+ * [BuildingComponents.tsx READONLY_BUILDINGS] the art a BUILT building shows
+ * while landscaping, for the buildings whose live component is swapped for a
+ * plain image (no NPCs, alerts, timers or state art). Every other building
+ * keeps its live component in landscaping. The placement ghost uses these
+ * too [Placeable.tsx].
+ */
+export const READONLY_BUILDING_ART: Partial<
+  Record<BuildingName, (ctx: BuildingArtContext) => BuildingBaseArt>
+> = {
+  "Fire Pit": (ctx) => BUILDING_BASE_ART["Fire Pit"]!(ctx),
+  Kitchen: (ctx) => BUILDING_BASE_ART.Kitchen!(ctx),
+  // `relative` img, bottom 4: its top sits 4px above the box top.
+  Workbench: (ctx) => ({ ...BUILDING_BASE_ART.Workbench!(ctx), top: -4 }),
+  Market: (ctx) => BUILDING_BASE_ART.Market!(ctx),
+  "Fish Market": (ctx) => BUILDING_BASE_ART["Fish Market"]!(ctx),
+  "Hen House": (ctx) => BUILDING_BASE_ART["Hen House"]!(ctx),
+  "Town Center": () => ({
+    texture: ITEM_DETAILS["Town Center"].image,
+    width: 62,
+    bottom: 0,
+    left: 1,
+  }),
+  "Smoothie Shack": (ctx) => BUILDING_BASE_ART["Smoothie Shack"]!(ctx),
+  Bakery: (ctx) => BUILDING_BASE_ART.Bakery!(ctx),
+  Deli: (ctx) => BUILDING_BASE_ART.Deli!(ctx),
+  // 24-wide div at left 2, img left 2 inside it.
+  "Compost Bin": () => ({
+    texture: ITEM_DETAILS["Compost Bin"].image,
+    width: 24,
+    bottom: 0,
+    left: 4,
+    containerWidth: 24,
+  }),
+  "Turbo Composter": () => ({
+    texture: ITEM_DETAILS["Turbo Composter"].image,
+    width: 27,
+    bottom: 0,
+    left: 3,
+    containerWidth: 27,
+  }),
+  // 34-wide div at left 2, img left -3 inside it.
+  "Premium Composter": () => ({
+    texture: ITEM_DETAILS["Premium Composter"].image,
+    width: 34,
+    bottom: 0,
+    left: -1,
+    containerWidth: 34,
+  }),
+  Barn: (ctx) => BUILDING_BASE_ART.Barn!(ctx),
+  Pigpen: (ctx) => BUILDING_BASE_ART.Pigpen!(ctx),
+  Cave: (ctx) => BUILDING_BASE_ART.Cave!(ctx),
+  "Crop Machine": () => ({
+    texture: ITEM_DETAILS["Crop Machine"].image,
+    width: 80,
+    bottom: 0,
+    left: 0,
+  }),
+  "Crafting Box": (ctx) => BUILDING_BASE_ART["Crafting Box"]!(ctx),
+  // The level-1 shed whatever the level.
+  "Aging Shed": () => ({
+    texture: ITEM_DETAILS["Aging Shed"].image,
+    width: 48,
+    bottom: 0,
+    left: 0,
+  }),
+};
+
+/** Landscaping art for a built building: READONLY when it has one. */
+export const landscapingBuildingArt = (
+  name: BuildingName,
+  ctx: BuildingArtContext,
+): BuildingBaseArt | undefined =>
+  (READONLY_BUILDING_ART[name] ?? BUILDING_BASE_ART[name])?.(ctx);
 
 /** [Composter.tsx:104-113] idle art centred in the 2×2 box. */
 export const composterBase = (

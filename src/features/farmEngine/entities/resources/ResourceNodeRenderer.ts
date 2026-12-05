@@ -14,6 +14,7 @@ import type { GlowTarget } from "../../core/hoverGlow";
 import type { ArtObject } from "../../core/animated";
 import { gridToWorld } from "../../core/coordinates";
 import { DEPTHS, rowDepth, type RowKind } from "../../core/depths";
+import { registerMovableArt } from "../../core/movableArt";
 import { ProgressBarSprite } from "../../components/ProgressBarSprite";
 import type { ResourceHoverKind } from "../../bridge/GameBridge";
 import { EntityRenderer } from "../EntityRenderer";
@@ -160,11 +161,18 @@ export abstract class ResourceNodeRenderer<
   }
 
   private movingUnsubscribe?: () => void;
+  private unregisterMovable?: () => void;
 
   async sync(slice: NodeSlice<N>) {
     this.movingUnsubscribe ??= this.bridge.landscapingMoving.subscribe(() =>
       this.applyMovingVisibility(),
     );
+    this.unregisterMovable ??= registerMovableArt(this.scene, (name, id) => {
+      if (name !== this.moveNameOf(id)) return undefined;
+      const objects = this.nodes.get(id);
+      if (!objects) return undefined;
+      return [objects.art, objects.strike, ...objects.extras.values()];
+    });
     const token = this.beginSync();
     this.collectAssets(slice);
     // The boost flash's icon [scheduleBoostFlash]; it was never queued, so
@@ -487,12 +495,22 @@ export abstract class ResourceNodeRenderer<
    * original while it is the selection so it doesn't sit duplicated at its
    * old position (same treatment as buildings/collectibles).
    */
+  /**
+   * The landscaping name of a node: its own tier name when it has one
+   * ("Fused Stone Rock", "Ancient Tree"), as LandscapingController sends.
+   */
+  private moveNameOf(id: string): string | undefined {
+    const node = this.prevNodes[id] as { name?: string } | undefined;
+    return node?.name ?? ResourceNodeRenderer.MOVE_NAMES[this.rendererKey];
+  }
+
   protected applyMovingVisibility() {
     const moving = this.bridge.landscapingMoving.get();
-    const moveName = ResourceNodeRenderer.MOVE_NAMES[this.rendererKey];
     for (const [id, objects] of this.nodes) {
       const hidden =
-        !!moving?.dragging && moving.name === moveName && moving.id === id;
+        !!moving?.dragging &&
+        moving.id === id &&
+        moving.name === this.moveNameOf(id);
       objects.art?.setVisible(!hidden);
       objects.strike?.setVisible(!hidden);
       objects.bar?.setVisible(!hidden);
@@ -504,6 +522,7 @@ export abstract class ResourceNodeRenderer<
 
   protected onDestroy() {
     this.movingUnsubscribe?.();
+    this.unregisterMovable?.();
     if (this.outsideClickHandler) {
       this.scene.input.off(
         Phaser.Input.Events.POINTER_DOWN,

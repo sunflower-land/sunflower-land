@@ -61,7 +61,8 @@ const GreenhouseQuickSelect: React.FC<{
         transformOrigin: "0 0",
       }}
     >
-      {/* [GreenhousePot.tsx] discs float above the pot: top-[-200%] left-1/2 */}
+      {/* [GreenhousePot.tsx] discs float above the pot: top-[-200%] of the
+          pot's box (the anchor: its art drawn 28 wide), left-1/2. */}
       <div
         className="flex absolute z-40 shadow-md"
         style={{ top: `${-heightCss * 2}px`, left: `${boxCss / 2}px` }}

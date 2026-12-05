@@ -41,6 +41,7 @@ import { collectiblesAt } from "../collectibles/CollectibleRenderer";
 import { makeClickable } from "../../core/clickable";
 import { gridRectToWorld } from "../../core/coordinates";
 import { rowDepth } from "../../core/depths";
+import { registerMovableArt } from "../../core/movableArt";
 import { EntityRenderer } from "../EntityRenderer";
 
 /**
@@ -231,6 +232,13 @@ export class PetRenderer extends EntityRenderer<Slice> {
     this.movingUnsubscribe ??= this.bridge.landscapingMoving.subscribe(() =>
       this.applyMovingVisibility(),
     );
+    this.unregisterMovable ??= registerMovableArt(this.scene, (name, id) => {
+      const entry =
+        name === "Pet"
+          ? this.entries.get(`nft#${id}`)
+          : this.entries.get(`common#${name}#${id}`);
+      return entry ? [entry.art, entry.sheet, entry.icon] : undefined;
+    });
     const token = this.beginSync();
     const now = Date.now();
     const nfts = this.placedNfts(slice);
@@ -854,6 +862,7 @@ export class PetRenderer extends EntityRenderer<Slice> {
 
   private hiddenKeys = new Set<string>();
   private movingUnsubscribe?: () => void;
+  private unregisterMovable?: () => void;
 
   private destroyEntry(entry: Entry) {
     entry.zone.destroy();
@@ -866,6 +875,7 @@ export class PetRenderer extends EntityRenderer<Slice> {
 
   protected onDestroy() {
     this.movingUnsubscribe?.();
+    this.unregisterMovable?.();
     this.entries.forEach((entry) => this.destroyEntry(entry));
     this.entries.clear();
   }

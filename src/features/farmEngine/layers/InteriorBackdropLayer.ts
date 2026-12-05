@@ -168,7 +168,16 @@ export function interiorRoomRect(
   petHouseLevel: number,
   expansion?: HomeExpansionTier,
   caveTier = 1,
-): { x: number; y: number; width: number; height: number } | undefined {
+):
+  | {
+      x: number;
+      y: number;
+      width: number;
+      height: number;
+      /** The art's own nudge, already in `x` [PetHouseInside.tsx]. */
+      offsetX?: number;
+    }
+  | undefined {
   const room = ROOMS[location]?.({
     islandType,
     island: { type: islandType } as GameState["island"],
@@ -184,6 +193,7 @@ export function interiorRoomRect(
     y: -room.height / 2 + (room.offsetY ?? 0),
     width: room.width,
     height: room.height,
+    offsetX: room.offsetX,
   };
 }
 

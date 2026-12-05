@@ -59,6 +59,9 @@ export class AscensionCrystalRenderer extends ResourceNodeRenderer<CrystalNode> 
   protected readonly tileDims = { width: 2, height: 2 };
   protected readonly hoverKind = "ascensionCrystal" as const;
 
+  /** Crystals this renderer just dispatched a mine for [onNodeRemoved]. */
+  private minedIds = new Set<string>();
+
   protected selectNodes(game: GameState) {
     return game.ascensionCrystals;
   }
@@ -105,9 +108,11 @@ export class AscensionCrystalRenderer extends ResourceNodeRenderer<CrystalNode> 
     box: NodeBox | undefined,
     deleted: boolean,
   ) {
-    // [useMinedCrystalGhosts.ts] only a mined (deleted) crystal leaves a
-    // ghost; one lifted in landscaping just goes.
-    if (!box || !deleted) return;
+    // [useMinedCrystalGhosts.ts] only a crystal this player just mined
+    // leaves a ghost; one lifted in landscaping, or dropped by a saved
+    // layout, just goes.
+    const mined = this.minedIds.delete(id);
+    if (!box || !deleted || !mined) return;
     if (!this.bridge.ui.get().showAnimations) return;
     playDropSheet(this.scene, box, DROP, box.y + 100_000, 3000 - 400);
     playYieldFloat(this.scene, {
@@ -138,6 +143,7 @@ export class AscensionCrystalRenderer extends ResourceNodeRenderer<CrystalNode> 
 
     // Before the dispatch: mining deletes the node, and with it its box.
     this.impact(id, "crystal", "break");
+    this.minedIds.add(id);
     this.bridge.dispatch("ascensionCrystal.mined", { index: id });
     playSound("mining_fall");
   }

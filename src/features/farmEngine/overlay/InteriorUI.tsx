@@ -106,7 +106,14 @@ export const InteriorUI: React.FC<{
         <div
           className="absolute pointer-events-none"
           style={{
-            left: `${rect.left}px`,
+            // [PetHouseInside.tsx] the chrome sits in the room's wrapper,
+            // which the img's half-tile nudge doesn't move.
+            left: `${
+              rect.left -
+              (location === "petHouse"
+                ? (rect.width / room.width) * (room.offsetX ?? 0)
+                : 0)
+            }px`,
             top: `${rect.top}px`,
             width: 0,
             height: 0,

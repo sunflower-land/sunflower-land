@@ -225,12 +225,17 @@ export class SaltRenderer extends EntityRenderer<Slice> {
       }
       objects.zone.setPosition(world.x, world.y);
       objects.zone.setDepth(SALT_PLACEHOLDER_DEPTH);
-      nativeScale(objects.art, 18);
-      objects.art.setPosition(world.x, world.y);
+      // [SaltNodePlaceholder.tsx] the same clamped 18px image as a node, so
+      // nothing jumps when a placeholder becomes one.
+      placeLikeClampedImg(objects.art, world.x, world.y);
       objects.art.setDepth(SALT_PLACEHOLDER_DEPTH);
       if (objects.plus) {
-        nativeScale(objects.plus, 8);
-        objects.plus.setPosition(world.x + 4, world.y + 2);
+        // 8 wide at top 2, centred by the flex row.
+        const plusShift = nativeScale(objects.plus, 8);
+        objects.plus.setPosition(
+          world.x + (WORLD_TILE - 8) / 2 + plusShift,
+          world.y + 2,
+        );
         objects.plus.setDepth(SALT_PLACEHOLDER_DEPTH + 1);
       }
     }

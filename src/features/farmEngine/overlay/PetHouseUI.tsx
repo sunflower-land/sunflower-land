@@ -95,6 +95,11 @@ export const PetHouseUI: React.FC<{ bridge: GameBridge }> = ({ bridge }) => {
   // rebuild), and a stale closure reading it then crashes the overlay tree.
   const scale =
     rect?.visible && room ? rect.width / (room.width * PIXEL_SCALE) : undefined;
+  // [PetHouseInside.tsx] the chrome is positioned against the room's
+  // wrapper, which the img's half-tile `left` nudge doesn't move; the anchor
+  // is the nudged art box, so take the nudge back out.
+  const nudge =
+    rect && room ? (rect.width / room.width) * (room.offsetX ?? 0) : 0;
 
   const disc = (right: number) => ({
     width: `${PIXEL_SCALE * 18}px`,
@@ -109,7 +114,7 @@ export const PetHouseUI: React.FC<{ bridge: GameBridge }> = ({ bridge }) => {
         <div
           className="absolute pointer-events-none"
           style={{
-            left: `${rect.left}px`,
+            left: `${rect.left - nudge}px`,
             top: `${rect.top}px`,
             width: 0,
             height: 0,

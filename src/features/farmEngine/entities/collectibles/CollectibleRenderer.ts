@@ -20,7 +20,10 @@ import {
   type GameGrid,
 } from "features/game/expansion/placeable/lib/makeGrid";
 import { getSortedCollectiblePositions } from "features/game/expansion/lib/utils";
-import { NON_COLLIDING_OBJECTS } from "features/game/expansion/placeable/lib/collisionDetection";
+import {
+  FURNITURE_OBJECTS,
+  NON_COLLIDING_OBJECTS,
+} from "features/game/expansion/placeable/lib/collisionDetection";
 import { getFenceImage } from "features/island/collectibles/components/Fence";
 import { getGoldenFenceImage } from "features/island/collectibles/components/GoldenFence";
 import { getStoneFenceImage } from "features/island/collectibles/components/StoneFence";
@@ -55,6 +58,7 @@ import {
   WORLD_TILE,
   type WorldRect,
 } from "../../core/coordinates";
+import { registerMovableArt } from "../../core/movableArt";
 import { DEPTHS, rowDepth } from "../../core/depths";
 import { DPR } from "../../core/rendering";
 import { PIXEL_SCALE } from "features/game/lib/constants";
@@ -101,6 +105,7 @@ import squirrelMonkeySheet from "assets/sfts/squirrel_monkey_sheet.png";
 import { ensureSheetAnim, type SheetSpec } from "../resources/lib";
 import { queueSpritesheet } from "../../core/assets";
 import {
+  READONLY_COLLECTIBLE_SPECS,
   STATIC_COLLECTIBLES,
   TEMPLATE_COLLECTIBLES,
   type StaticCollectibleSpec,
@@ -155,6 +160,8 @@ type Slice = {
    * empty without a sign, so only a change it shows re-syncs.
    */
   signNames: string;
+  /** [Collectible.tsx LandscapingCollectible] READONLY art while editing. */
+  landscaping: boolean;
 };
 
 const FENCES: Partial<
@@ -231,6 +238,10 @@ const WINDS_OF_CHANGE_BANNERS: Record<GameState["season"]["season"], string> = {
 type NodeObjects = {
   name: CollectibleName;
   box: WorldRect;
+  /** Position in the surface's DOM list [Home.tsx / Interior.tsx order]. */
+  order: number;
+  /** Drawn with its READONLY landscaping art [renderReadonlyNode]. */
+  readonly?: boolean;
   zone: Phaser.GameObjects.Zone;
   art?: ArtObject;
   sheet?: Phaser.GameObjects.Sprite;
@@ -256,6 +267,78 @@ type NodeObjects = {
   helpDisc?: Phaser.GameObjects.Image[];
   /** [animate-pulsate] while the visitor has Cheers to give. */
   helpDiscTween?: Phaser.Tweens.Tween;
+};
+
+/**
+ * Collectible depth bands [depthFor]. The farm's ground bands sit above the
+ * water decor (WATER_DECOR) and below every entity. The interior tiers
+ * bracket the ENTITY_BASE + row band the buds, pets and bumpkins use: rugs
+ * under them, furniture and the rest over them, as the DOM's z tiers do.
+ */
+const COLLECTIBLE_DEPTHS = {
+  FLOOR_TILE: DEPTHS.WATER_DECOR + 100,
+  RUG: DEPTHS.WATER_DECOR + 500,
+  INTERIOR_RUG: DEPTHS.ENTITY_BASE - 2_500,
+  INTERIOR_FURNITURE: DEPTHS.ENTITY_BASE + 1_500,
+  INTERIOR_OTHER: DEPTHS.ENTITY_BASE + 2_500,
+} as const;
+const EMPTY_GRID: GameGrid = getGameGrid({
+  cropPositions: [],
+  collectiblePositions: [],
+});
+
+/** Keeps a row (|world y| < ~1000) inside its band's +-100. */
+const ROW_STEP = 0.1;
+/** Keeps a DOM-order index inside its band. */
+const ORDER_STEP = 0.01;
+
+/**
+ * A collectible's paint order, the way its surface's DOM stacks it.
+ *
+ * Farm [Land.tsx islandElements sort]: non-colliding floor tiles first,
+ * then the other non-colliding items (rugs...) by row, then everything
+ * else by row. Fences and letter tiles collide, so they sit in the normal
+ * row order. All of it paints over the water decor [Land.tsx draws Water
+ * before the sorted elements].
+ *
+ * Home / interiors [Home.tsx, Interior.tsx, LevelOne.tsx MapPlacement z]:
+ * three z tiers, rugs 0, furniture 1, everything else 2, each in the
+ * surface's DOM order (Home keeps key order; the interiors sort by row).
+ * Buds, pets and placed bumpkins have no z (auto), so they paint with tier
+ * 0 and under tiers 1 and 2; their renderers use ENTITY_BASE + row, which
+ * the bands below bracket.
+ */
+export const collectibleDepth = ({
+  name,
+  box,
+  order,
+  location,
+}: {
+  name: CollectibleName;
+  box: WorldRect;
+  order: number;
+  location: FarmSurface;
+}): number => {
+  const nonColliding = NON_COLLIDING_OBJECTS.includes(name);
+  if (location === "farm") {
+    if (nonColliding && name.includes("Tile")) {
+      return COLLECTIBLE_DEPTHS.FLOOR_TILE + order * ORDER_STEP;
+    }
+    if (nonColliding) return COLLECTIBLE_DEPTHS.RUG + box.y * ROW_STEP;
+    return rowDepth(box.y, "collectibles"); // DOM sorts by placement row
+  }
+  const tier = FURNITURE_OBJECTS.includes(name)
+    ? COLLECTIBLE_DEPTHS.INTERIOR_FURNITURE
+    : nonColliding
+      ? COLLECTIBLE_DEPTHS.INTERIOR_RUG
+      : COLLECTIBLE_DEPTHS.INTERIOR_OTHER;
+  // Home keeps the collectibles' key order; the interiors sort by row
+  // (higher y first, a stable sort, so key order breaks ties).
+  const withinTier =
+    location === "home"
+      ? order * ORDER_STEP
+      : box.y * ROW_STEP + order * ORDER_STEP * ORDER_STEP;
+  return tier + withinTier;
 };
 
 /**
@@ -453,6 +536,9 @@ const sameCropPositions = (a: GameState["crops"], b: GameState["crops"]) =>
 export class CollectibleRenderer extends EntityRenderer<Slice> {
   private movingUnsubscribe?: () => void;
   private binUnsubscribe?: () => void;
+  private unregisterMovable?: () => void;
+  /** The pass in flight is drawing landscaping mode [renderNode]. */
+  private landscaping = false;
   private nodes = new Map<string, NodeObjects>();
 
   /**
@@ -511,6 +597,7 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
       signNames: collectibles["Town Sign"]?.length
         ? `${game.username ?? ""}|${state.context.nftId ?? ""}|${state.context.farmId}`
         : "",
+      landscaping: state.matches("landscaping"),
     };
   }
 
@@ -526,7 +613,8 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
     a.hasHelpedPlayerToday === b.hasHelpedPlayerToday &&
     a.visitorSocialFarming === b.visitorSocialFarming &&
     a.hasCheers === b.hasCheers &&
-    a.signNames === b.signNames;
+    a.signNames === b.signNames &&
+    a.landscaping === b.landscaping;
 
   private placements(slice: Slice) {
     const out: { name: CollectibleName; item: PlacedItem }[] = [];
@@ -552,6 +640,10 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
   }
 
   private buildGrid(slice: Slice): GameGrid {
+    // [Home.tsx / Interior.tsx / LevelOne.tsx] indoor surfaces build an EMPTY
+    // grid, so their fences and tiles never join up (and farm crops never
+    // leak into them).
+    if (this.scene.location !== "farm") return EMPTY_GRID;
     return getGameGrid({
       cropPositions: Object.values(slice.crops).filter(
         (plot) => plot.x !== undefined && plot.y !== undefined,
@@ -726,6 +818,18 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
     this.binUnsubscribe ??= this.bridge.communityBin.subscribe(() =>
       this.rerender((name) => name === "Community Bin"),
     );
+    this.unregisterMovable ??= registerMovableArt(this.scene, (name, id) => {
+      const objects = this.nodes.get(`${name}#${id}`);
+      if (!objects) return undefined;
+      return [
+        objects.shadow,
+        objects.art,
+        objects.sheet,
+        objects.expiryIcon,
+        objects.projectAlert,
+        objects.shrineAlert,
+      ];
+    });
     const token = this.beginSync();
     const grid = this.buildGrid(slice);
     const placements = this.placements(slice);
@@ -796,6 +900,14 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
       if (art) queueArt(this.scene, art.texture);
       if (art?.spec?.shadow?.art) queueImage(this.scene, art.spec.shadow.art);
     }
+    if (slice.landscaping) {
+      for (const { name } of placements) {
+        const readonlySpec = READONLY_COLLECTIBLE_SPECS[name];
+        if (readonlySpec) {
+          queueImage(this.scene, readonlySpec.art ?? ITEM_DETAILS[name].image);
+        }
+      }
+    }
     // The "!" and click helpers that beds, projects, Maneki Neko and the
     // Magic Bean draw: plain img icons in the DOM, always available.
     queueImage(this.scene, SUNNYSIDE.icons.expression_alerted);
@@ -818,7 +930,7 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
     this.placementIndex.clear();
 
     const now = Date.now();
-    for (const { name, item } of placements) {
+    for (const [order, { name, item }] of placements.entries()) {
       const key = `${name}#${item.id}`;
       this.placementIndex.set(key, { name, item });
       if (this.isTimeSensitive(name, item, now)) this.timed.add(key);
@@ -842,19 +954,30 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
             glow: () => this.glowTarget(name, item.id),
           },
         );
-        objects = { name, box, zone };
+        objects = { name, box, zone, order };
         this.nodes.set(key, objects);
         this.openConstructingIfJustPlaced(name, item, now);
       }
       objects.box = box;
+      objects.order = order;
       objects.zone.setPosition(box.x, box.y);
       objects.zone.setSize(box.width, box.height);
-      objects.zone.setDepth(rowDepth(box.y, "collectibles"));
+      objects.zone.setDepth(this.depthFor(objects));
       this.applyCursor(objects, name, item, now);
 
       this.renderNode(objects, name, item, grid, slice, now);
       this.fitZoneToArt(objects);
     }
+  }
+
+  /** [collectibleDepth] for one of this renderer's nodes. */
+  private depthFor(objects: NodeObjects): number {
+    return collectibleDepth({
+      name: objects.name,
+      box: objects.box,
+      order: objects.order,
+      location: this.scene.location,
+    });
   }
 
   /**
@@ -890,6 +1013,23 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
     now: number,
   ) {
     const { box } = objects;
+    this.landscaping = slice.landscaping;
+
+    // [Collectible.tsx LandscapingCollectible] while landscaping a few
+    // collectibles swap their live component for a plain image. Switching
+    // either way drops whatever the other mode drew, so neither inherits
+    // the other's objects (a sheet, a shadow, a "!").
+    const readonlySpec = slice.landscaping
+      ? READONLY_COLLECTIBLE_SPECS[name]
+      : undefined;
+    if (!!objects.readonly !== !!readonlySpec) {
+      this.clearNodeVisuals(objects);
+      objects.readonly = !!readonlySpec;
+    }
+    if (readonlySpec) {
+      this.renderReadonlyNode(objects, name, item, readonlySpec);
+      return;
+    }
 
     // [Collectible.tsx:122-150] whatever the art, a collectible under
     // construction draws at opacity 50 with its progress bar.
@@ -926,14 +1066,7 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
     // Animated art loads under its strip's key, not the original GIF URL.
     if (!art || !this.scene.textures.exists(artTexture(art.texture))) return;
 
-    // Depth [Land.tsx sort]: tiles lowest, then rugs/furniture, then painter's.
-    const isTileBand = art.tile || name.includes("Tile");
-    const nonColliding = NON_COLLIDING_OBJECTS.includes(name);
-    const depth = isTileBand
-      ? DEPTHS.DIRT + 100
-      : nonColliding
-        ? DEPTHS.DIRT + 200
-        : rowDepth(box.y, "collectibles"); // DOM sorts by placement row
+    const depth = this.depthFor(objects);
 
     // The click zone follows the art's band so a ground tile under an
     // entity (e.g. the plaza tile beneath a Town Sign) never steals the
@@ -1085,9 +1218,11 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
     // [Bed.tsx] pulsating unlock icon when this bed can host a new farmhand.
     if (name in BED_FARMHAND_COUNT) {
       const game = this.bridge.select((state) => state.context.state);
-      const wanted = this.canSleepHere(name as BedName, game)
-        ? SUNNYSIDE.icons.click_icon
-        : undefined;
+      // [Bed.tsx] `canSleepHere && !isLandscaping`.
+      const wanted =
+        !slice.landscaping && this.canSleepHere(name as BedName, game)
+          ? SUNNYSIDE.icons.click_icon
+          : undefined;
       if (objects.expiryIcon?.texture.key !== wanted) {
         objects.expiryIconTween?.remove();
         objects.expiryIconTween = undefined;
@@ -1095,17 +1230,26 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
         objects.expiryIcon = undefined;
       }
       const isTwoWide = name === "Double Bed" || name === "Pearl Bed";
+      // [Bed.tsx] 14 wide at left 8 (16 on two-wide beds), bottom 0 of the
+      // box; the whole box mirrors when the bed is flipped. Native pixels
+      // centred on that slot [core/pixelArt.ts], pulsing about its centre.
+      const iconLeft = isTwoWide ? 16 : 8;
+      const slotLeft = item.flipped ? box.width - iconLeft - 14 : iconLeft;
+      const placeIcon = (icon: Phaser.GameObjects.Image) =>
+        icon
+          .setPosition(
+            box.x + slotLeft + 7,
+            box.y + box.height - icon.frame.height / 2,
+          )
+          .setFlipX(!!item.flipped)
+          .setDepth(depth + 2);
       // [Bed.tsx] the icon is a child of the bed, so it follows a move.
-      objects.expiryIcon
-        ?.setPosition(box.x + (isTwoWide ? 16 : 8), box.y + box.height - 14)
-        .setDepth(depth + 2);
+      if (objects.expiryIcon) placeIcon(objects.expiryIcon);
       (objects.expiryIconTween as Pulse | undefined)?.reapply?.();
       if (wanted && !objects.expiryIcon && this.scene.textures.exists(wanted)) {
-        const icon = this.scene.add
-          .image(box.x + (isTwoWide ? 16 : 8), box.y + box.height - 14, wanted)
-          .setOrigin(0, 0)
-          .setDepth(depth + 2);
-        nativeScale(icon, 14);
+        const icon = this.scene.add.image(0, 0, wanted).setOrigin(0.5, 0.5);
+        icon.setScale(1);
+        placeIcon(icon);
         // [Collectible.tsx InProgressCollectible] the bed sits in a
         // pointer-events-none wrapper while constructing: its click opens
         // the constructing panel instead.
@@ -1297,7 +1441,9 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
     now: number,
   ) {
     const { box } = objects;
-    const constructing = (item.readyAt ?? 0) > now;
+    // Not while landscaping, which renders the placed component at full
+    // opacity [Collectible.tsx LandscapingCollectible].
+    const constructing = !this.landscaping && (item.readyAt ?? 0) > now;
     const art = objects.sheet ?? objects.art;
     if (constructing) {
       art?.setAlpha(0.5);
@@ -1343,7 +1489,7 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
   ) {
     if (!isExpiringCollectible(name)) return;
     const { box } = objects;
-    const depth = rowDepth(box.y, "collectibles");
+    const depth = this.depthFor(objects);
     const game = this.bridge.select((state) => state.context.state);
 
     // Extensions bank extra time on the placement [getCollectibleExpiry].
@@ -1474,9 +1620,13 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
         Math.max(0, 100 - (secondsToExpire / (duration / 1000)) * 100),
       );
       const barX = cfg.activeBar ? box.x + box.width / 2 - 7.5 : box.x;
+      // [Hourglass.tsx] an hourglass's bar wrapper has no height either, so
+      // its bar hangs from the box's bottom edge.
       const barY = cfg.activeBar
         ? box.y + box.height + 3
-        : box.y + box.height - 7;
+        : name.endsWith("Hourglass")
+          ? box.y + box.height
+          : box.y + box.height - 7;
       const type = hasExpired
         ? "error"
         : cfg.renewFlow === "petShrine"
@@ -1526,7 +1676,7 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
   ) {
     const { box } = objects;
     if (!this.scene.textures.exists(cfg.url)) return;
-    const depth = rowDepth(box.y, "collectibles");
+    const depth = this.depthFor(objects);
 
     if (!objects.sheet) {
       const burstKey = `${cfg.url}-burst`;
@@ -1604,7 +1754,7 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
   private renderRockGolem(objects: NodeObjects, item: PlacedItem) {
     const { box } = objects;
     if (!this.scene.textures.exists(golemSheet)) return;
-    const depth = rowDepth(box.y, "collectibles");
+    const depth = this.depthFor(objects);
     const game = this.bridge.select((state) => state.context.state);
     const someStonesMined = Object.values(game.stones).some(
       (stone) => !canMine(stone, stone.name ?? "Stone Rock", game),
@@ -1652,7 +1802,7 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
   ) {
     const { box } = objects;
     if (!this.scene.textures.exists(cfg.sheet.url)) return;
-    const depth = rowDepth(box.y, "collectibles"); // DOM sorts by placement row
+    const depth = this.depthFor(objects); // DOM sorts by placement row
 
     const shadow = cfg.shadow;
     if (shadow) {
@@ -1681,7 +1831,8 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
     // [SpriteAnimator] a sheet is a background-image div, which the DOM's
     // `.flipped img` rule never mirrors.
     sprite.setFlipX(false);
-    sprite.setAlpha((item.readyAt ?? 0) > now ? 0.5 : 1);
+    // [Collectible.tsx] landscaping skips InProgressCollectible.
+    sprite.setAlpha(!this.landscaping && (item.readyAt ?? 0) > now ? 0.5 : 1);
   }
 
   /**
@@ -2069,6 +2220,10 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
       this.bridge.farmModal.open("observatory");
       return;
     }
+
+    // [Bed.tsx] the bed art has no click of its own: only its unlock icon
+    // (wired separately) does anything.
+    if (name in BED_FARMHAND_COUNT) return;
 
     // [Fountain.tsx] the fountain splashes, then the usual popover.
     if (name === "Fountain" && !isSoundPlaying("fountain")) {
@@ -2505,6 +2660,63 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
     objects.helpDisc = undefined;
   }
 
+  /** Everything a node draws, except its click zone. */
+  private clearNodeVisuals(objects: NodeObjects) {
+    objects.signText?.destroy();
+    objects.signText = undefined;
+    objects.projectAlert?.destroy();
+    objects.projectAlert = undefined;
+    objects.helpDisc?.forEach((image) => image.destroy());
+    objects.helpDisc = undefined;
+    objects.shrineAlert?.destroy();
+    objects.shrineAlert = undefined;
+    objects.expiryIconTween?.remove();
+    objects.expiryIconTween = undefined;
+    objects.expiryIcon?.destroy();
+    objects.expiryIcon = undefined;
+    objects.art?.destroy();
+    objects.art = undefined;
+    objects.sheet?.destroy();
+    objects.sheet = undefined;
+    objects.shadow?.destroy();
+    objects.shadow = undefined;
+    objects.bar?.destroy();
+    objects.bar = undefined;
+    objects.grayscaled = false;
+  }
+
+  /**
+   * [CollectibleCollection.tsx READONLY_COLLECTIBLES] the landscaping image:
+   * native pixels centred on the DOM's width, placed by its offsets.
+   */
+  private renderReadonlyNode(
+    objects: NodeObjects,
+    name: CollectibleName,
+    item: PlacedItem,
+    spec: StaticCollectibleSpec,
+  ) {
+    const texture = spec.art ?? ITEM_DETAILS[name]?.image;
+    if (!texture || !this.scene.textures.exists(texture)) return;
+    const { box } = objects;
+    const depth = this.depthFor(objects);
+    objects.zone.setDepth(depth);
+    objects.art ??= this.scene.add.image(0, 0, texture);
+    const image = objects.art;
+    if (image.texture.key !== texture) image.setTexture(texture);
+    image.setOrigin(0, 1).setDepth(depth).setAlpha(1);
+    const shift = nativeScale(image, spec.width);
+    const x =
+      spec.right !== undefined
+        ? box.x + box.width - spec.right - spec.width
+        : box.x + (spec.left ?? 0);
+    const y =
+      spec.top !== undefined
+        ? box.y + spec.top + image.displayHeight
+        : box.y + box.height - (spec.bottom ?? 0);
+    image.setPosition(x + shift, y);
+    image.setFlipX(!!item.flipped);
+  }
+
   private destroyNode(objects: NodeObjects) {
     objects.signText?.destroy();
     objects.projectAlert?.destroy();
@@ -2545,6 +2757,7 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
 
   protected onDestroy() {
     this.movingUnsubscribe?.();
+    this.unregisterMovable?.();
     this.nodes.forEach((objects) => this.destroyNode(objects));
     this.nodes.clear();
     this.timed.clear();

@@ -24,6 +24,8 @@ export class DirtLayer extends EntityRenderer<DirtSlice> {
   readonly gatesReveal = true;
 
   private surface: Phaser.GameObjects.RenderTexture | undefined;
+  /** What the surface was stamped from. */
+  private drawn: DirtSlice | undefined;
 
   selector(state: MachineState): DirtSlice {
     return {
@@ -45,7 +47,10 @@ export class DirtLayer extends EntityRenderer<DirtSlice> {
     // background never needed this).
     const renderer = this.scene.game.renderer;
     const onRestore = () => {
-      if (this.lastSlice) void this.sync(this.lastSlice);
+      if (!this.lastSlice) return;
+      // Not "unchanged": the stamped surface itself is gone.
+      this.drawn = undefined;
+      void this.sync(this.lastSlice);
     };
     renderer.on(Phaser.Renderer.Events.RESTORE_WEBGL, onRestore);
     this.offRestore = () =>
@@ -54,6 +59,9 @@ export class DirtLayer extends EntityRenderer<DirtSlice> {
 
   async sync(slice: DirtSlice) {
     this.lastSlice = slice;
+    // The base renderer re-syncs on a Show Timers toggle; dirt has no timer,
+    // so an unchanged slice keeps its stamped surface.
+    if (this.drawn && sameDirtInputs(this.drawn, slice)) return;
     const token = this.beginSync();
 
     const tiles = getDirtTiles(slice);
@@ -64,6 +72,7 @@ export class DirtLayer extends EntityRenderer<DirtSlice> {
 
     this.surface?.destroy();
     this.surface = undefined;
+    this.drawn = slice;
     if (tiles.length === 0) return;
 
     // Only as big as the dirt actually is, rather than the whole board.
@@ -116,5 +125,6 @@ export class DirtLayer extends EntityRenderer<DirtSlice> {
     this.lastSlice = undefined;
     this.surface?.destroy();
     this.surface = undefined;
+    this.drawn = undefined;
   }
 }

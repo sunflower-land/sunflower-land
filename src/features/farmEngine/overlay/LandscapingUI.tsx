@@ -5,6 +5,8 @@ import React, { useEffect, useState, useRef } from "react";
 
 import { SUNNYSIDE } from "assets/sunnyside";
 import { ITEM_DETAILS } from "features/game/types/images";
+import { PIXEL_SCALE } from "features/game/lib/constants";
+import { getPetImage } from "features/island/pets/lib/petShared";
 import type { GameBridge } from "../bridge/GameBridge";
 import { useWorldAnchor } from "../bridge/useWorldAnchor";
 
@@ -15,73 +17,106 @@ import { useWorldAnchor } from "../bridge/useWorldAnchor";
  *
  * The selected-item controls (flip / pixel-perfect / remove discs and the
  * nudge arrows) moved to the game layer — landscaping/SelectionControls.ts.
- * They hang off the selection box and pan and zoom with it, so by the engine's
- * boundary rule they belong in Phaser, not in DOM elements chasing a
- * world-space anchor.
  */
 
-/** [MovableComponent] same-tile disambiguation picker. */
-const OverlapMenu: React.FC<{ bridge: GameBridge }> = ({ bridge }) => {
-  const [request, setRequest] = useState<OverlapMenuRequest>(
-    bridge.overlapMenu.get(),
-  );
+/** [MovableComponent] the row icon for each kind of placement. */
+const choiceImage = (choice: { id: string; name: string }) => {
+  switch (choice.name) {
+    case "Pet":
+      return getPetImage("happy", Number(choice.id));
+    case "Bud":
+      return getBudImage(Number(choice.id));
+    case "FarmHand":
+      return SUNNYSIDE.achievement.farmHand;
+    case "Bumpkin":
+      return SUNNYSIDE.npcs.bumpkin;
+    default:
+      return (
+        (ITEM_DETAILS as Partial<Record<string, { image: string }>>)[
+          choice.name
+        ]?.image ?? SUNNYSIDE.icons.expression_confused
+      );
+  }
+};
+
+/**
+ * [MovableComponent] same-tile disambiguation picker. Mounted only while a
+ * request is open, so its anchor subscription (and the per-pan reprojection
+ * that comes with it) goes away with it [P4-082].
+ */
+const OverlapMenuPanel: React.FC<{
+  bridge: GameBridge;
+  request: NonNullable<OverlapMenuRequest>;
+}> = ({ bridge, request }) => {
   const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => bridge.overlapMenu.subscribe(setRequest), [bridge]);
   useEffect(() => {
-    if (!request) return;
-    // pointerdown, not mousedown: the canvas cancels touch defaults, so a
-    // tap on the world never produces the compatibility mousedown the DOM
-    // farm's tap outside relied on.
-    const close = (event: PointerEvent) => {
+    const close = (event: MouseEvent) => {
+      // Presses on the map close it from the engine [LandscapingController
+      // onPointerDown]: a touch tap's late compat mousedown on the canvas
+      // would otherwise close the picker that very tap opened.
+      if (event.target instanceof HTMLCanvasElement) return;
       if (ref.current && !ref.current.contains(event.target as Node)) {
         bridge.overlapMenu.set(null);
       }
     };
-    document.addEventListener("pointerdown", close);
-    return () => document.removeEventListener("pointerdown", close);
-  }, [request, bridge]);
-  const rect = useWorldAnchor(request?.anchorId ?? "landscaping-overlap");
-  if (!request || !rect?.visible) return null;
+    document.addEventListener("mousedown", close);
+    return () => document.removeEventListener("mousedown", close);
+  }, [bridge]);
+  const rect = useWorldAnchor(request.anchorId);
+  if (!rect?.visible) return null;
+
+  // The DOM menu lives inside the zoomed map: CSS px per world px, and the
+  // menu's own scale against the map's base PIXEL_SCALE.
+  const perWorldPx = rect.width / Math.max(1, request.worldWidth);
+  const scale = perWorldPx / PIXEL_SCALE;
 
   return (
     <div
       ref={ref}
       className="absolute pointer-events-auto z-20"
       style={{
-        left: `${rect.left + rect.width}px`,
-        top: `${rect.top - 12 * 2.625}px`,
-        minWidth: `${60 * 2.625}px`,
+        // left: 18, top: -12 (source px) from the item's top-left.
+        left: `${rect.left + 18 * perWorldPx}px`,
+        top: `${rect.top - 12 * perWorldPx}px`,
+        minWidth: `${PIXEL_SCALE * 60}px`,
+        transform: `scale(${scale})`,
+        transformOrigin: "top left",
       }}
     >
       <InnerPanel>
-        {request.choices.map((choice) => {
-          const image =
-            choice.name === "Bud"
-              ? getBudImage(Number(choice.id))
-              : ((ITEM_DETAILS as Partial<Record<string, { image: string }>>)[
-                  choice.name
-                ]?.image ?? SUNNYSIDE.icons.expression_confused);
-          return (
-            <div
-              key={`${choice.name}-${choice.id}`}
-              className="flex items-center gap-2 p-1 cursor-pointer hover:bg-brown-200"
-              onClick={() => {
-                bridge.landscaping.send({
-                  type: "MOVE",
-                  name: choice.name as never,
-                  id: choice.id,
-                });
-                bridge.overlapMenu.set(null);
-              }}
-            >
-              <img src={image} style={{ maxWidth: 20, maxHeight: 20 }} />
-              <span className="text-xs">{choice.name}</span>
-            </div>
-          );
-        })}
+        {request.choices.map((choice) => (
+          <div
+            key={`${choice.name}-${choice.id}`}
+            className="flex items-center gap-1 px-2 py-1 hover:brightness-90 cursor-pointer"
+            // [MovableComponent] picks on mousedown, and stops it so the
+            // page's outside-press handlers never see it.
+            onMouseDown={(event) => {
+              event.stopPropagation();
+              event.preventDefault();
+              bridge.overlapMenu.set(null);
+              bridge.landscaping.send({
+                type: "MOVE",
+                name: choice.name as never,
+                id: choice.id,
+              });
+            }}
+          >
+            <img src={choiceImage(choice)} className="h-4 w-4" />
+            <span className="text-xxs">{choice.name}</span>
+          </div>
+        ))}
       </InnerPanel>
     </div>
   );
+};
+
+const OverlapMenu: React.FC<{ bridge: GameBridge }> = ({ bridge }) => {
+  const [request, setRequest] = useState<OverlapMenuRequest>(
+    bridge.overlapMenu.get(),
+  );
+  useEffect(() => bridge.overlapMenu.subscribe(setRequest), [bridge]);
+  if (!request) return null;
+  return <OverlapMenuPanel bridge={bridge} request={request} />;
 };
 
 export const LandscapingUI: React.FC<{ bridge: GameBridge }> = ({ bridge }) => (

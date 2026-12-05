@@ -9,6 +9,8 @@ import {
   meetsLevelRequirement,
 } from "features/game/lib/level";
 import { queueImage, runLoader } from "../../core/assets";
+import { floatBob } from "../../core/juice";
+import { registerMovableArt } from "../../core/movableArt";
 import { BUILDINGS_DIMENSIONS } from "features/game/types/buildings";
 import { HOME_EXTRA_OFFSETS } from "../buildings/BuildingRenderer";
 import {
@@ -42,14 +44,48 @@ import { NPCSprite } from "../npc/NPCSprite";
  * anchor).
  */
 
+/** The parts of a bumpkin or farm hand this renderer draws. */
+type Figure = {
+  equipped: GameState["bumpkin"]["equipped"];
+  coordinates?: GameState["bumpkin"]["coordinates"];
+  flipped?: boolean;
+  location?: string;
+};
+
+/**
+ * Only what is drawn: a cook, a craft or an XP gain hands out a new bumpkin
+ * and buildings object without changing any of this, and used to re-run
+ * sync (stringifying every character's parts) on each of them.
+ */
 type Slice = {
-  bumpkin: GameState["bumpkin"];
-  farmHands: GameState["farmHands"];
-  buildings: GameState["buildings"];
+  bumpkin: Figure;
+  farmHands: Record<string, Figure>;
+  /** The home building the unplaced row stands in front of. */
+  home?: {
+    name: keyof typeof HOME_EXTRA_OFFSETS;
+    id: string;
+    x: number;
+    y: number;
+  };
   islandType: IslandType;
   /** [PlayerNPC.tsx _showHelper] first Rhubarb Tart / Pumpkin Soup nudge. */
   showBumpkinHelper: boolean;
+  /** [HomeBumpkins.tsx / PlacedBumpkin.tsx] landscaping swaps the extras. */
+  landscaping: boolean;
 };
+
+const figureOf = (figure: Figure): Figure => ({
+  equipped: figure.equipped,
+  coordinates: figure.coordinates,
+  flipped: figure.flipped,
+  location: figure.location,
+});
+
+const sameFigure = (a: Figure, b: Figure) =>
+  a.equipped === b.equipped &&
+  a.coordinates === b.coordinates &&
+  a.flipped === b.flipped &&
+  a.location === b.location;
 
 /**
  * [PlacedBumpkin.tsx] the main bumpkin renders through PlayerNPC inside a
@@ -124,6 +160,10 @@ type Entry = {
   sprite: NPCSprite;
   helper?: Phaser.GameObjects.Image;
   helperTween?: Phaser.Tweens.Tween;
+  /** [HomeBumpkins.tsx] the floating click icon over a row NPC in landscaping. */
+  placeIcon?: Phaser.GameObjects.Image;
+  /** Which landscaping placement this entry belongs to [movableArt]. */
+  moveKey: string;
   /**
    * The DOM's clickable surface is the 16-wide NPC box (the sheet frame is
    * 96px wide and mostly transparent — sprite-level clicks would swallow
@@ -222,11 +262,32 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
 
   selector(state: MachineState): Slice {
     const game = state.context.state;
+    const homeName = (
+      Object.keys(HOME_EXTRA_OFFSETS) as (keyof typeof HOME_EXTRA_OFFSETS)[]
+    ).find((name) =>
+      (game.buildings[name] ?? []).some((item) => item.coordinates),
+    );
+    const homeItem = homeName
+      ? (game.buildings[homeName] ?? []).find((item) => item.coordinates)
+      : undefined;
+    const farmHands: Record<string, Figure> = {};
+    for (const [id, hand] of Object.entries(game.farmHands.bumpkins ?? {})) {
+      farmHands[id] = figureOf(hand);
+    }
     return {
-      bumpkin: game.bumpkin,
-      farmHands: game.farmHands,
-      buildings: game.buildings,
+      bumpkin: figureOf(game.bumpkin),
+      farmHands,
+      home:
+        homeName && homeItem?.coordinates
+          ? {
+              name: homeName,
+              id: homeItem.id,
+              x: homeItem.coordinates.x,
+              y: homeItem.coordinates.y,
+            }
+          : undefined,
       islandType: game.island.type,
+      landscaping: state.matches("landscaping"),
       showBumpkinHelper:
         (game.bumpkin?.experience === 0 &&
           !!game.inventory["Rhubarb Tart"]?.gte(1)) ||
@@ -241,18 +302,55 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
     };
   }
 
-  equals = (a: Slice, b: Slice) =>
-    a.bumpkin === b.bumpkin &&
-    a.farmHands === b.farmHands &&
-    a.buildings === b.buildings &&
-    a.islandType === b.islandType &&
-    a.showBumpkinHelper === b.showBumpkinHelper;
+  equals = (a: Slice, b: Slice) => {
+    if (
+      !sameFigure(a.bumpkin, b.bumpkin) ||
+      a.islandType !== b.islandType ||
+      a.showBumpkinHelper !== b.showBumpkinHelper ||
+      a.landscaping !== b.landscaping ||
+      a.home?.name !== b.home?.name ||
+      a.home?.id !== b.home?.id ||
+      a.home?.x !== b.home?.x ||
+      a.home?.y !== b.home?.y
+    ) {
+      return false;
+    }
+    const aIds = Object.keys(a.farmHands);
+    const bIds = Object.keys(b.farmHands);
+    return (
+      aIds.length === bIds.length &&
+      aIds.every(
+        (id) =>
+          !!b.farmHands[id] && sameFigure(a.farmHands[id], b.farmHands[id]),
+      )
+    );
+  };
 
   sync(slice: Slice) {
+    this.movingUnsubscribe ??= this.bridge.landscapingMoving.subscribe(() =>
+      this.applyMovingVisibility(),
+    );
+    this.unregisterMovable ??= registerMovableArt(this.scene, (name, id) => {
+      const key = `${name}#${id}`;
+      const objects: (Phaser.GameObjects.GameObject | undefined)[] = [];
+      for (const entry of this.entries.values()) {
+        if (entry.moveKey !== key) continue;
+        objects.push(
+          ...entry.sprite.displayObjects(),
+          entry.helper,
+          entry.placeIcon,
+        );
+      }
+      return objects;
+    });
     const wanted = new Map<
       string,
       {
         parts: GameState["bumpkin"]["equipped"];
+        /** [movableArt] the landscaping placement it moves with. */
+        moveKey: string;
+        /** [HomeBumpkins.tsx] the click icon over it while landscaping. */
+        placeIcon?: boolean;
         world: { x: number; y: number };
         flipped: boolean;
         helper?: boolean;
@@ -294,17 +392,20 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
       const bumpkinWorld = gridToWorld(bumpkin.coordinates);
       wanted.set("bumpkin", {
         parts: bumpkin.equipped,
+        moveKey: "Bumpkin#main",
         world: { x: bumpkinWorld.x, y: bumpkinWorld.y + BUMPKIN_Y_NUDGE },
         flipped: !!bumpkin.flipped,
-        helper: slice.showBumpkinHelper,
+        // [PlacedBumpkin.tsx] the landscaping branch draws the bare NPC.
+        helper: slice.showBumpkinHelper && !slice.landscaping,
         onClick: () => this.onBumpkinClick(),
         manuallyPlaced: true,
       });
     }
-    for (const [id, hand] of Object.entries(slice.farmHands.bumpkins ?? {})) {
+    for (const [id, hand] of Object.entries(slice.farmHands)) {
       if (!hand.coordinates || !onThisSurface(hand.location)) continue;
       wanted.set(`hand#${id}`, {
         parts: hand.equipped,
+        moveKey: `FarmHand#${id}`,
         world: gridToWorld(hand.coordinates),
         flipped: !!hand.flipped,
         onClick: () => this.bridge.farmModal.open("farmHandEquip", { id }),
@@ -316,22 +417,12 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
     // of the home building (16px slots + mr-1 gap; capacity-capped per
     // island). The DOM row is a zero-height div `bottomUp` above the box
     // bottom and the NPC boxes hang BELOW it, so that line is their TOP.
-    const homeName =
-      this.scene.location !== "farm"
-        ? undefined
-        : (
-            Object.keys(
-              HOME_EXTRA_OFFSETS,
-            ) as (keyof typeof HOME_EXTRA_OFFSETS)[]
-          ).find((name) =>
-            (slice.buildings[name] ?? []).some((item) => item.coordinates),
-          );
-    if (homeName) {
-      const item = (slice.buildings[homeName] ?? []).find(
-        (placed) => placed.coordinates,
-      )!;
+    const home = this.scene.location !== "farm" ? undefined : slice.home;
+    if (home) {
+      const homeName = home.name;
+      const homeKey = `${homeName}#${home.id}`;
       const box = gridRectToWorld(
-        item.coordinates!,
+        { x: home.x, y: home.y },
         BUILDINGS_DIMENSIONS[homeName],
       );
       const offsets = HOME_EXTRA_OFFSETS[homeName];
@@ -346,6 +437,8 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
       if (bumpkin && !bumpkin.coordinates) {
         wanted.set("home-bumpkin", {
           parts: bumpkin.equipped,
+          moveKey: homeKey,
+          placeIcon: slice.landscaping,
           world: { x: advance(), y: rowTop },
           flipped: false,
           // [HomeBumpkins.tsx] the row renders PlayerNPC, helper included.
@@ -358,12 +451,14 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
           visitClickable: true,
         });
       }
-      Object.entries(slice.farmHands.bumpkins ?? {})
+      Object.entries(slice.farmHands)
         .filter(([, hand]) => !hand.coordinates)
         .slice(0, BACKYARD_CAPACITY[slice.islandType])
         .forEach(([id, hand]) => {
           wanted.set(`home-hand#${id}`, {
             parts: hand.equipped,
+            moveKey: homeKey,
+            placeIcon: slice.landscaping,
             world: { x: advance(), y: rowTop },
             flipped: false,
             onClick: () => this.bridge.farmModal.open("farmHandEquip", { id }),
@@ -374,10 +469,7 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
 
     for (const [key, entry] of this.entries) {
       if (wanted.has(key)) continue;
-      entry.sprite.destroy();
-      entry.zone.destroy();
-      entry.helperTween?.remove();
-      entry.helper?.destroy();
+      this.destroyEntry(entry);
       this.entries.delete(key);
     }
 
@@ -386,14 +478,17 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
       const helperReady =
         !!config.helper &&
         this.scene.textures.exists(SUNNYSIDE.icons.click_icon);
-      const signature = `${JSON.stringify(config.parts)}|${world.x},${world.y}|${config.flipped}|${!!config.helper}|${helperReady}|${JSON.stringify(config.landscapingSelect)}|${!!config.manuallyPlaced}|${!!config.visitClickable}`;
+      const signature = `${JSON.stringify(config.parts)}|${world.x},${world.y}|${config.flipped}|${!!config.helper}|${helperReady}|${JSON.stringify(config.landscapingSelect)}|${!!config.manuallyPlaced}|${!!config.visitClickable}|${config.moveKey}`;
       const existing = this.entries.get(key);
       // [NPC.tsx] the DOM keeps the old outfit's <img> until the new one has
       // loaded; destroying it first left the NPC missing while the animation
       // service composed the new sheet.
       let outgoing: NPCSprite | undefined;
       if (existing) {
-        if (existing.signature === signature) continue;
+        if (existing.signature === signature) {
+          this.syncPlaceIcon(existing, world, !!config.placeIcon);
+          continue;
+        }
         if (existing.partsKey !== JSON.stringify(config.parts)) {
           outgoing = existing.sprite;
         } else {
@@ -402,6 +497,7 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
         existing.zone.destroy();
         existing.helperTween?.remove();
         existing.helper?.destroy();
+        existing.placeIcon?.destroy();
         this.entries.delete(key);
       }
       const sprite = new NPCSprite(this.scene, {
@@ -444,6 +540,7 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
         signature,
         tileY,
         partsKey: JSON.stringify(config.parts),
+        moveKey: config.moveKey,
       };
       // [PlayerNPC.tsx showHelper] pulsating click icon (18px, right -8,
       // top 20 of the NPC box).
@@ -473,8 +570,10 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
           entry.helper = helper;
         }
       }
+      this.syncPlaceIcon(entry, world, !!config.placeIcon);
       this.entries.set(key, entry);
     }
+    this.applyMovingVisibility();
 
     // Follow the bumpkin if it moved (or was lifted) mid-heart.
     queueImage(this.scene, SUNNYSIDE.icons.heart);
@@ -503,8 +602,77 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
     });
   }
 
+  /**
+   * [HomeBumpkins.tsx] while landscaping, each unplaced NPC in front of the
+   * house carries a floating click icon: 10 wide at top -6, left 4 of its
+   * 16px slot, animate-float. Clicks on it reach the slot, which starts
+   * placing that NPC [LandscapingController.onHomeRowPointerDown].
+   */
+  private syncPlaceIcon(
+    entry: Entry,
+    world: { x: number; y: number },
+    show: boolean,
+  ) {
+    if (!show) {
+      entry.placeIcon?.destroy();
+      entry.placeIcon = undefined;
+      return;
+    }
+    if (entry.placeIcon) return;
+    queueImage(this.scene, SUNNYSIDE.icons.click_icon);
+    if (!this.scene.textures.exists(SUNNYSIDE.icons.click_icon)) {
+      void runLoader(this.scene).then(() => {
+        if (this.destroyed || entry.placeIcon || !entry.zone.active) return;
+        if (!this.bridge.select((state) => state.matches("landscaping"))) {
+          return;
+        }
+        this.syncPlaceIcon(entry, world, true);
+        this.applyMovingVisibility();
+      });
+      return;
+    }
+    const icon = this.scene.add
+      .image(world.x + 4, world.y - 6, SUNNYSIDE.icons.click_icon)
+      .setOrigin(0, 0)
+      // z-10 inside the slot: over the NPC.
+      .setDepth(DEPTHS.ENTITY_BASE + world.y + 3);
+    icon.x += nativeScale(icon, 10);
+    // [animate-float] runs whatever the animations setting, like the DOM.
+    floatBob(this.scene, icon);
+    entry.placeIcon = icon;
+  }
+
+  /**
+   * [MovableComponent] while a bumpkin or farm hand (or the house the row
+   * stands in front of) is dragged, the controller moves a copy of it
+   * [movableArt] — hide the original.
+   */
+  private applyMovingVisibility() {
+    const moving = this.bridge.landscapingMoving.get();
+    const movingKey = moving?.dragging ? `${moving.name}#${moving.id}` : "";
+    for (const entry of this.entries.values()) {
+      const hidden = entry.moveKey === movingKey;
+      entry.sprite.setVisible(!hidden);
+      entry.helper?.setVisible(!hidden);
+      entry.placeIcon?.setVisible(!hidden);
+    }
+  }
+
+  private destroyEntry(entry: Entry) {
+    entry.sprite.destroy();
+    entry.zone.destroy();
+    entry.helperTween?.remove();
+    entry.helper?.destroy();
+    entry.placeIcon?.destroy();
+  }
+
+  private movingUnsubscribe?: () => void;
+  private unregisterMovable?: () => void;
+
   protected onDestroy() {
     this.lastSlice = undefined;
+    this.movingUnsubscribe?.();
+    this.unregisterMovable?.();
     this.unsubscribeEvents?.();
     this.unsubscribeEvents = undefined;
     this.heartHide?.remove();
@@ -512,12 +680,7 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
     this.heartTween?.remove();
     this.heart?.destroy();
     this.heart = undefined;
-    this.entries.forEach((entry) => {
-      entry.sprite.destroy();
-      entry.zone.destroy();
-      entry.helperTween?.remove();
-      entry.helper?.destroy();
-    });
+    this.entries.forEach((entry) => this.destroyEntry(entry));
     this.entries.clear();
   }
 }

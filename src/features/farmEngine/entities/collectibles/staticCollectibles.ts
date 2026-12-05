@@ -734,9 +734,9 @@ export const STATIC_COLLECTIBLES: Partial<
   "Big Apple": { width: 28, bottom: 2, left: 2 },
   "Big Banana": { width: 28, bottom: 2, left: 2 },
   "Big Orange": { width: 28, bottom: 2, left: 2 },
-  "Blue Edelweiss": { width: 16, bottom: 2, left: -1 },
-  "Blue Gladiolus": { width: 16, bottom: 2, left: -1.5 },
-  "Blue Lotus": { width: 16, bottom: 2, left: -1 },
+  "Blue Edelweiss": { width: 18, bottom: 2, left: -1 },
+  "Blue Gladiolus": { width: 19, bottom: 2, left: -1.5 },
+  "Blue Lotus": { width: 18, bottom: 2, left: -1 },
   "Brazilian Flag": { width: 11, left: 3 },
   "British Flag": { width: 11, left: 3 },
   Butterfly: { width: 13, bottom: 2, left: 2.5 },
@@ -779,14 +779,14 @@ export const STATIC_COLLECTIBLES: Partial<
   "Polish Flag": { width: 11, left: 3 },
   "Portuguese Flag": { width: 11, left: 3 },
   "Poseidon's Throne": { width: 49, left: -0.5 },
-  "Purple Edelweiss": { width: 16, bottom: 2, left: -1 },
-  "Purple Gladiolus": { width: 16, bottom: 2, left: -1.5 },
-  "Purple Lotus": { width: 16, bottom: 2, left: -1 },
+  "Purple Edelweiss": { width: 18, bottom: 2, left: -1 },
+  "Purple Gladiolus": { width: 19, bottom: 2, left: -1.5 },
+  "Purple Lotus": { width: 18, bottom: 2, left: -1 },
   "Rainbow Flag": { width: 11, left: 3 },
   Raveyard: { width: 24, left: -2 },
-  "Red Edelweiss": { width: 16, bottom: 2, left: -1 },
-  "Red Gladiolus": { width: 16, bottom: 2, left: -1.5 },
-  "Red Lotus": { width: 16, bottom: 2, left: -1 },
+  "Red Edelweiss": { width: 18, bottom: 2, left: -1 },
+  "Red Gladiolus": { width: 19, bottom: 2, left: -1.5 },
+  "Red Lotus": { width: 18, bottom: 2, left: -1 },
   "Romanian Flag": { width: 11, left: 3 },
   "Russian Flag": { width: 11, left: 3 },
   Sarcophagus: { width: 18 },
@@ -806,13 +806,13 @@ export const STATIC_COLLECTIBLES: Partial<
   "Ukrainian Flag": { width: 11, left: 3 },
   Wardrobe: { width: 13, bottom: 6, left: 1.5 },
   Wheelbarrow: { width: 27, left: 3 },
-  "White Edelweiss": { width: 16, bottom: 2, left: -1 },
-  "White Gladiolus": { width: 16, bottom: 2, left: -1.5 },
-  "White Lotus": { width: 16, bottom: 2, left: -1 },
+  "White Edelweiss": { width: 18, bottom: 2, left: -1 },
+  "White Gladiolus": { width: 19, bottom: 2, left: -1.5 },
+  "White Lotus": { width: 18, bottom: 2, left: -1 },
   "Woodcutter's Monument": { width: 43, left: 3 },
-  "Yellow Edelweiss": { width: 16, bottom: 2, left: -1 },
-  "Yellow Gladiolus": { width: 16, bottom: 2, left: -1.5 },
-  "Yellow Lotus": { width: 16, bottom: 2, left: -1 },
+  "Yellow Edelweiss": { width: 18, bottom: 2, left: -1 },
+  "Yellow Gladiolus": { width: 19, bottom: 2, left: -1.5 },
+  "Yellow Lotus": { width: 18, bottom: 2, left: -1 },
 };
 
 /**
@@ -863,3 +863,39 @@ export const TEMPLATE_COLLECTIBLES: CollectibleName[] = [
   "Pot of Luck",
   "Warning Sign",
 ];
+
+/**
+ * [CollectibleCollection.tsx READONLY_COLLECTIBLES] the collectibles whose
+ * landscaping art is a plain image instead of their live component: no
+ * animation, shadow, "!" or desaturation. Used while landscaping and for the
+ * placement ghost [Placeable.tsx]. Every other collectible keeps its live
+ * component in landscaping.
+ */
+export const READONLY_COLLECTIBLE_SPECS: Partial<
+  Record<CollectibleName | "Community Bin", StaticCollectibleSpec>
+> = {
+  // [CommunityBin.tsx CommunityBinPreview] the 20px bin, centred, bottom 0.
+  "Community Bin": {
+    art: SUNNYSIDE.building.basicComposter,
+    width: 20,
+    left: 6,
+    bottom: 0,
+  },
+  Observatory: { width: 31, left: 0, bottom: 0 },
+  "Maneki Neko": { width: 16, left: 0, bottom: 0 },
+  // 22-wide wrapper at right -3 / 25-wide at right -5, bottom 0.
+  "Basic Scarecrow": { width: 22, right: -3, bottom: 0 },
+  "Scary Mike": { width: 22, right: -3, bottom: 0 },
+  "Laurie the Chuckle Crow": { width: 25, right: -5, bottom: 0 },
+  "Queen Cornelia": { width: 16, left: 0, bottom: 0 },
+  // The img is not positioned, so its own `left` does nothing: it sits at
+  // the wrapper's top-left (top -5 / -4, left -3).
+  "Emerald Turtle": { width: 22, left: -3, top: -5 },
+  "Sir Goldensnout": { width: 24, left: 4, bottom: 2 },
+  "Tin Turtle": { width: 22, left: -3, top: -4 },
+  "Nyon Statue": { width: 32, left: 0, bottom: 0 },
+  "Rock Golem": { width: 34, left: -2, bottom: 0 },
+  "Wicker Man": { width: 19, left: 0, bottom: 0 },
+  // A wrapper at left 4 with no top/bottom sits at the box top.
+  "Genie Lamp": { width: 22, left: 4, top: 0 },
+};
