@@ -156,8 +156,10 @@ export class BeehiveRenderer extends ResourceNodeRenderer<HiveNode> {
     drop?.setVisible(honeyReady);
 
     // Quantity bar [Beehive.tsx: wrapper top 13.2, width 15], full hives
-    // included. It hangs over the top of the tile below, and the DOM draws it
-    // above that tile's hive (and its honey drop), so it sits a row higher.
+    // included. It hangs over the top of the tile below. Its wrapper has no
+    // z, so the solid copy stacks with the hive (after its drop and bee) and
+    // the next row's art covers it; only the faint z-30 copy rises over that
+    // row [ProgressBar.tsx Bar], so a post standing there shows through.
     // [Beehive.tsx showQuantityBar] hidden in landscaping and while the bee
     // is out flying.
     const landscaping = !!(this.scene as { landscapingActive?: boolean })
@@ -178,7 +180,7 @@ export class BeehiveRenderer extends ResourceNodeRenderer<HiveNode> {
           y: barY,
           type: "quantity",
           formatLength: "short",
-          depth: ctx.depth + 16 + 2,
+          depth: ctx.depth + 3,
         });
       sprite.setPosition(barX, barY);
       sprite.set((honeyProduced / DEFAULT_HONEY_PRODUCTION_TIME) * 100, 0);

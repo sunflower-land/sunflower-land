@@ -315,16 +315,22 @@ export const collectibleDepth = ({
   box,
   order,
   location,
+  landscaping,
 }: {
   name: CollectibleName;
   box: WorldRect;
   order: number;
   location: FarmSurface;
+  /** Edit mode: every placement is its own stacking context. */
+  landscaping: boolean;
 }): number => {
   // [TomatoBombard.tsx] its sheets carry zIndex 99999999 inside a placement
   // that sets no z, so they paint (and click) over every row and over the
   // mushrooms' z=99999, on every surface. Row breaks ties between two.
-  if (name === "Tomato Bombard") {
+  // While landscaping, react-draggable's transform on every placement
+  // [MovableComponent] scopes that z to the cannon's own placement, so it
+  // stacks in its row like any other collectible.
+  if (name === "Tomato Bombard" && !landscaping) {
     return DEPTHS.ALWAYS_ON_TOP + 1 + box.y * ROW_STEP * ORDER_STEP;
   }
   const nonColliding = NON_COLLIDING_OBJECTS.includes(name);
@@ -934,6 +940,8 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
 
     this.lastGrid = grid;
     this.lastSlice = slice;
+    // Before any depth below: collectibleDepth depends on edit mode.
+    this.landscaping = slice.landscaping;
     this.timed.clear();
     this.placementIndex.clear();
 
@@ -987,6 +995,7 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
       box: objects.box,
       order: objects.order,
       location: this.scene.location,
+      landscaping: this.landscaping,
     });
   }
 
