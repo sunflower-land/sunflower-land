@@ -1110,7 +1110,7 @@
   "description.sunflower.amulet": "10% increased Sunflower yield.",
   "description.carrot.amulet": "Carrots grow 20% faster.",
   "description.beetroot.amulet": "20% increased Beetroot yield.",
-  "description.green.amulet": "While equipped, each crop has a 10% chance to yield 10 times its base amount at harvest.",
+  "description.green.amulet": "Chance for 10x crop yield.",
   "description.warrior.shirt": "A mark of a true warrior.",
   "description.warrior.pants": "Protect your thighs.",
   "description.warrior.helmet": "Immune to arrows.",
