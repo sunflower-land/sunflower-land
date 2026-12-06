@@ -1,6 +1,7 @@
 import type { BumpkinItem } from "features/game/types/bumpkin";
 import type { InventoryItemName } from "../src/features/game/types/game";
 import type { Attribute } from "./models";
+import ENGLISH_TERMS from "lib/i18n/dictionaries/dictionary.json";
 import { getKeys } from "lib/object";
 import {
   DECORATION_TEMPLATES,
@@ -16188,7 +16189,7 @@ export const OPEN_SEA_WEARABLES: Record<BumpkinItem, Metadata> = {
     name: "Beetroot Amulet",
   },
   "Green Amulet": {
-    description: "King of the crops. Nothing can stop your farming empire now!",
+    description: ENGLISH_TERMS["description.green.amulet"],
     decimals: 0,
     attributes: [
       { trait_type: "Part", value: "Necklace" },

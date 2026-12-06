@@ -103,7 +103,10 @@ export function getTradeableDisplay({
 
     return {
       name,
-      description: details.description, // TODO support translation
+      description:
+        name === "Green Amulet"
+          ? translate("description.green.amulet")
+          : details.description,
       image: getWearableImage(name),
       buffs: getItemBuffs({ state, item: name, collection: "wearables" }),
       type,
