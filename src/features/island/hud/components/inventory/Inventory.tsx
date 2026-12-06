@@ -26,6 +26,7 @@ import {
   useMarketplaceNavigation,
 } from "features/marketplace/lib/navigation";
 import { KNOWN_IDS } from "features/game/types";
+import { useStarterItemToPlace } from "features/game/expansion/components/temperateSeason/useStarterWeatherItem";
 
 interface Props {
   state: GameState;
@@ -74,8 +75,15 @@ export const Inventory: React.FC<Props> = ({
   const { openMarketplace } = useMarketplaceNavigation();
   const [isOpen, setIsOpen] = useState(false);
   const [basketItem, setBasketItem] = useState<InventoryItemName>();
+  // The free weather item, claimed from Bailey, waiting to go on the farm.
+  // Its hand takes over from the first-place pulse.
+  const starterItemToPlace = useStarterItemToPlace();
+  const starterToPlace =
+    location === "farm" && onPlace ? starterItemToPlace : undefined;
   const showPlaceFirstHelper =
-    location !== "petHouse" && hasChestItemAndNoCollectiblesPlaced(state);
+    !starterToPlace &&
+    location !== "petHouse" &&
+    hasChestItemAndNoCollectiblesPlaced(state);
 
   useEffect(() => {
     const eventSubscription = PubSub.subscribe("OPEN_INVENTORY", () => {
@@ -145,6 +153,7 @@ export const Inventory: React.FC<Props> = ({
         {location !== "petHouse" ? (
           <BasketButton
             pulse={showPlaceFirstHelper}
+            helper={!!starterToPlace}
             onClick={() => setIsOpen(true)}
           />
         ) : (
@@ -177,7 +186,7 @@ export const Inventory: React.FC<Props> = ({
       <InventoryItemsModal
         key={
           isOpen
-            ? `open-${!!showPlaceFirstHelper}`
+            ? `open-${!!showPlaceFirstHelper}-${starterToPlace ?? ""}`
             : `closed-${inventoryRestore?.tab ?? "none"}`
         }
         show={isOpen || !!inventoryRestore}
@@ -212,7 +221,11 @@ export const Inventory: React.FC<Props> = ({
             },
           });
         }}
-        selectedChestItem={selectedChestItem ?? restoredChestItem}
+        selectedChestItem={
+          selectedChestItem ??
+          restoredChestItem ??
+          (starterToPlace ? { name: starterToPlace } : undefined)
+        }
         onSelectChestItem={setSelectedChestItem}
         onPlace={onPlace}
         onPlaceNFT={onPlaceNFT}
@@ -223,7 +236,9 @@ export const Inventory: React.FC<Props> = ({
         isFullUser={isFullUser}
         location={location}
         defaultToChest={
-          showPlaceFirstHelper || inventoryRestore?.tab === "Chest"
+          showPlaceFirstHelper ||
+          !!starterToPlace ||
+          inventoryRestore?.tab === "Chest"
         }
       />
     </>

@@ -1,6 +1,7 @@
 import type { TemperateSeasonName } from "./game";
 import type { BuildingName } from "./buildings";
 import type { FlowerName } from "./flowers";
+import type { WeatherItemName } from "./weatherItems";
 
 export type WeatherEventName =
   | "flood"
@@ -97,6 +98,17 @@ export type Weather = {
    * sets its honey bonus (see `getLureTier`). Stored.
    */
   lureFlower?: FlowerName;
+  /**
+   * The one free weather item the farm claimed, for the threat starting at
+   * `startAt`. Stored.
+   */
+  starterItem?: WeatherStarterItem;
+};
+
+export type WeatherStarterItem = {
+  item: WeatherItemName;
+  startAt: number;
+  claimedAt: number;
 };
 
 export type GreatFreezePick = { startAt: number; plotIds: string[] };
