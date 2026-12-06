@@ -861,8 +861,11 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
   }, 5000);
 
   public stopReaction() {
-    this.reaction.clear(true, true);
     this.destroyReaction.cancel();
+    // The scene may have shut down before the timeout fired
+    if (!this.scene) return;
+
+    this.reaction.clear(true, true);
   }
 
   public stopSpeaking() {
@@ -909,7 +912,10 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
       onLoad();
     } else if (url.startsWith("data:")) {
       this.scene.textures.addBase64(key, url);
-      this.scene.textures.once("addtexture", () => onLoad());
+      // Wait for this texture only: textures are shared by every scene
+      this.scene.textures.once(Phaser.Textures.Events.ADD_KEY + key, () =>
+        onLoad(),
+      );
     } else {
       this.scene.load.image(key, url);
       this.scene.load.once(`filecomplete-image-${key}`, () => onLoad());
@@ -923,6 +929,9 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
     react: ReactionName | InventoryItemName | "Social Point",
     quantity?: number,
   ) {
+    // The texture can finish loading after this Bumpkin has left the scene
+    if (!this.scene) return;
+
     this.stopSpeaking();
 
     this.reaction.clear(true, true);
