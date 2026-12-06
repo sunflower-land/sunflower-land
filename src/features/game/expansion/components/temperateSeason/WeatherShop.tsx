@@ -14,6 +14,9 @@ import { WeatherGuide } from "./WeatherGuide";
 import { SpeakingModal } from "features/game/components/SpeakingModal";
 import { useTimeBasedFeatureAccess } from "lib/utils/hooks/useTimeBasedFeatureAccess";
 import { WeatherItemShop } from "./WeatherItemShop";
+import { useStarterWeatherItem } from "./useStarterWeatherItem";
+import type { WeatherEventName } from "features/game/types/weather";
+import type { TranslationKeys } from "lib/i18n/dictionaries/types";
 import { LegacyWeatherShop } from "./LegacyWeatherShop";
 import { Label } from "components/ui/Label";
 import { SUNNYSIDE } from "assets/sunnyside";
@@ -30,6 +33,15 @@ function acknowledgeIntro() {
 }
 
 const _state = (state: MachineState) => state.context.state;
+
+/** Bailey offering the free item, by the threat it's for. */
+const STARTER_LINES: Partial<Record<WeatherEventName, TranslationKeys>> = {
+  flood: "weather.starter.shop.flood",
+  insectPlague: "weather.starter.shop.insectPlague",
+  tornado: "weather.starter.shop.tornado",
+  greatFreeze: "weather.starter.shop.greatFreeze",
+};
+
 interface Props {
   onClose: () => void;
 }
@@ -40,6 +52,9 @@ export const WeatherShop: React.FC<Props> = ({ onClose }) => {
   const [tab, setTab] = useState<Tab>("sale");
 
   const [showIntro, setShowIntro] = useState(!hasReadIntro());
+  const [showStarter, setShowStarter] = useState(true);
+  const [claimed, setClaimed] = useState(false);
+  const starter = useStarterWeatherItem();
 
   const state = useSelector(gameService, _state);
 
@@ -47,6 +62,33 @@ export const WeatherShop: React.FC<Props> = ({ onClose }) => {
   // Weather items are for the rougher weather from the Desert onward.
   const isLocked =
     hasWeather && !hasRequiredIslandExpansion(state.island.type, "desert");
+
+  if (claimed) {
+    return (
+      <SpeakingModal
+        onClose={onClose}
+        bumpkinParts={NPC_WEARABLES["bailey"]}
+        message={[{ text: t("weather.starter.goHome") }]}
+      />
+    );
+  }
+
+  const starterLine = starter && STARTER_LINES[starter.event.name];
+
+  // The free item replaces Bailey's welcome.
+  if (starterLine && showStarter) {
+    return (
+      <SpeakingModal
+        onClose={() => {
+          acknowledgeIntro();
+          setShowIntro(false);
+          setShowStarter(false);
+        }}
+        bumpkinParts={NPC_WEARABLES["bailey"]}
+        message={[{ text: t(starterLine) }]}
+      />
+    );
+  }
 
   // Below the Desert the locked Sale tab already says why, so Bailey's welcome
   // waits (unread) for the player's first visit from the Desert.
@@ -93,7 +135,11 @@ export const WeatherShop: React.FC<Props> = ({ onClose }) => {
       )}
       {tab === "sale" &&
         !isLocked &&
-        (hasWeather ? <WeatherItemShop /> : <LegacyWeatherShop />)}
+        (hasWeather ? (
+          <WeatherItemShop onClaimed={() => setClaimed(true)} />
+        ) : (
+          <LegacyWeatherShop />
+        ))}
       {tab === "guide" && (
         <InnerPanel>
           <WeatherGuide />

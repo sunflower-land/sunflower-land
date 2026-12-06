@@ -16,6 +16,7 @@ import { Context } from "features/game/GameProvider";
 
 import { PIXEL_SCALE } from "features/game/lib/constants";
 import { SUNNYSIDE } from "assets/sunnyside";
+import { useStarterItemToPlace } from "features/game/expansion/components/temperateSeason/useStarterWeatherItem";
 import coins from "assets/icons/coins.webp";
 import { getChestItems } from "features/island/hud/components/inventory/utils/inventory";
 import { ITEM_DETAILS } from "features/game/types/images";
@@ -139,6 +140,8 @@ export const PlaceableController: React.FC<Props> = ({ location }) => {
   const [pendingConfirmation, setPendingConfirmation] = useState(false);
 
   const now = useNow();
+  // The free weather item from Bailey: point at confirm until it's placed
+  const starterToPlace = useStarterItemToPlace();
 
   // Calculate blocking conditions early so they can be used in keyboard handler
   const isPetCollectible = placeable?.name
@@ -552,16 +555,32 @@ export const PlaceableController: React.FC<Props> = ({ location }) => {
             />
           </Button>
 
-          <Button
-            disabled={isPlacementBlocked}
-            onClick={handleConfirmPlacement}
-          >
-            <img
-              src={SUNNYSIDE.icons.confirm}
-              alt="confirm"
-              style={{ width: `${PIXEL_SCALE * 12}px` }}
-            />
-          </Button>
+          <div className="relative flex w-full">
+            <Button
+              disabled={isPlacementBlocked}
+              onClick={handleConfirmPlacement}
+            >
+              <img
+                src={SUNNYSIDE.icons.confirm}
+                alt="confirm"
+                style={{ width: `${PIXEL_SCALE * 12}px` }}
+              />
+            </Button>
+            {/* Once it can go down; "Drag me" covers the moving */}
+            {!isPlacementBlocked &&
+              !!starterToPlace &&
+              placeable?.name === starterToPlace && (
+                <img
+                  className="absolute pointer-events-none z-30 animate-pulsate"
+                  src={SUNNYSIDE.icons.click_icon}
+                  style={{
+                    width: `${PIXEL_SCALE * 14}px`,
+                    right: `${PIXEL_SCALE * -4}px`,
+                    bottom: `${PIXEL_SCALE * -4}px`,
+                  }}
+                />
+              )}
+          </div>
         </div>
       </OuterPanel>
 
