@@ -8,6 +8,11 @@ import type { PetNFTType } from "features/game/types/pets";
 import { interactableModalManager } from "../ui/InteractableModals";
 import { type NPCName, NPC_WEARABLES } from "lib/npcs";
 import { npcModalManager } from "../ui/NPCModals";
+import { SUNNYSIDE } from "assets/sunnyside";
+import {
+  cancelDeliveryNavigation,
+  getDeliveryNavigation,
+} from "../lib/deliveryNavigation";
 import { getKeys } from "lib/object";
 import type { BumpkinParts } from "lib/utils/tokenUriBuilder";
 import type { EventObject } from "xstate";
@@ -159,6 +164,16 @@ const getNPCCelebration = (game: GameState, npc: NPCName): NPCCelebration => ({
 
 type PendingNPCCelebration = "gift" | "delivery";
 
+const DELIVERY_ARROW_TEXTURE = "delivery_navigation_arrow";
+// Distance from the player's centre to the arrow
+const DELIVERY_ARROW_RADIUS = 18;
+// Matches the distance at which an NPC can be clicked
+const DELIVERY_ARROW_HIDE_DISTANCE = 40;
+// Screen pixels per sprite pixel
+const DELIVERY_ARROW_SCREEN_PIXELS = 3;
+// How quickly the arrow turns to face the target (higher is snappier)
+const DELIVERY_ARROW_TURN_SPEED = 10;
+
 export abstract class BaseScene extends Phaser.Scene {
   abstract sceneId: SceneId;
   eventListener?: (event: EventObject) => void;
@@ -221,6 +236,10 @@ export abstract class BaseScene extends Phaser.Scene {
   fixedTimeStep = 1000 / 60;
 
   currentTick = 0;
+
+  private deliveryArrow?: Phaser.GameObjects.Image;
+  // The arrow's current direction, eased towards the target each frame
+  private deliveryArrowAngle?: number;
 
   zoom = window.innerWidth < 500 ? 3 : 4;
 
@@ -360,6 +379,7 @@ export abstract class BaseScene extends Phaser.Scene {
   };
 
   preload() {
+    this.load.image(DELIVERY_ARROW_TEXTURE, SUNNYSIDE.icons.arrow_up);
     this.load.spritesheet("love_aura", "world/love_aura.png", {
       frameWidth: 20,
       frameHeight: 19,
@@ -455,6 +475,24 @@ export abstract class BaseScene extends Phaser.Scene {
       });
 
       this.initialiseCamera();
+
+      // Navigation only lives inside the target's scene: leaving it (to
+      // another scene or back to the farm) ends it.
+      // After physics has moved the player this frame, so the arrow
+      // doesn't trail a frame behind while walking
+      this.events.on("postupdate", this.updateDeliveryArrow, this);
+
+      const endNavigationInThisScene = () => {
+        this.events.off("postupdate", this.updateDeliveryArrow, this);
+        const navigation = getDeliveryNavigation();
+        if (navigation && this.npcs[navigation.npc]) {
+          cancelDeliveryNavigation();
+        }
+        this.deliveryArrow = undefined;
+        this.deliveryArrowAngle = undefined;
+      };
+      this.events.once("shutdown", endNavigationInThisScene);
+      this.events.once("destroy", endNavigationInThisScene);
 
       // When game state updates (e.g. after completing a delivery), refresh NPC delivery icons
       this.game.events.on("gameStateUpdated", this.refreshDeliveryIcons, this);
@@ -1946,6 +1984,90 @@ export abstract class BaseScene extends Phaser.Scene {
     this.updateUsernames();
     this.updateFactions();
     this.updatePets();
+  }
+
+  /**
+   * A small arrow circling the player that points at the NPC of the delivery
+   * they chose to travel to. Hidden when the player is next to the NPC.
+   */
+  /**
+   * Whether an on-screen movement hint (like the Plaza's "Keyboard to move"
+   * arrows) is around the player. The delivery arrow stays hidden until it
+   * goes, so the two aren't confused.
+   */
+  protected isShowingMovementHint(): boolean {
+    return false;
+  }
+
+  private updateDeliveryArrow(_time: number, delta: number) {
+    const navigation = getDeliveryNavigation();
+    const target = navigation ? this.npcs[navigation.npc] : undefined;
+
+    if (!navigation || !target || !this.currentPlayer) {
+      this.deliveryArrow?.setVisible(false);
+      return;
+    }
+
+    // The delivery was completed or skipped
+    if (this.currentTick % 30 === 0) {
+      const orders =
+        this.gameService?.getSnapshot().context.state.delivery.orders ?? [];
+      const order = orders.find((o) => o.id === navigation.orderId);
+      if (!order || order.completedAt) {
+        cancelDeliveryNavigation();
+        this.deliveryArrow?.setVisible(false);
+        return;
+      }
+    }
+
+    if (this.isShowingMovementHint()) {
+      this.deliveryArrow?.setVisible(false);
+      return;
+    }
+
+    if (!this.deliveryArrow) {
+      if (!this.textures.exists(DELIVERY_ARROW_TEXTURE)) return;
+      this.deliveryArrow = this.add
+        .image(0, 0, DELIVERY_ARROW_TEXTURE)
+        // Each sprite pixel is drawn as exactly 3 screen pixels at any zoom
+        // (4x desktop, 3x mobile), so the pixel art stays small and even
+        .setScale(DELIVERY_ARROW_SCREEN_PIXELS / this.zoom)
+        .setAlpha(0.85)
+        .setDepth(1000000000);
+    }
+
+    const dx = target.x - this.currentPlayer.x;
+    const dy = target.y - this.currentPlayer.y;
+
+    if (Math.hypot(dx, dy) < DELIVERY_ARROW_HIDE_DISTANCE) {
+      this.deliveryArrow.setVisible(false);
+      return;
+    }
+
+    // Ease towards the target's direction instead of jumping, so the arrow
+    // turns smoothly as the player walks past things
+    const targetAngle = Math.atan2(dy, dx);
+    if (this.deliveryArrowAngle === undefined) {
+      this.deliveryArrowAngle = targetAngle;
+    } else {
+      const difference = Phaser.Math.Angle.Wrap(
+        targetAngle - this.deliveryArrowAngle,
+      );
+      const ease = 1 - Math.exp(-DELIVERY_ARROW_TURN_SPEED * (delta / 1000));
+      this.deliveryArrowAngle = Phaser.Math.Angle.Wrap(
+        this.deliveryArrowAngle + difference * ease,
+      );
+    }
+    const angle = this.deliveryArrowAngle;
+
+    this.deliveryArrow
+      .setVisible(true)
+      .setPosition(
+        this.currentPlayer.x + Math.cos(angle) * DELIVERY_ARROW_RADIUS,
+        this.currentPlayer.y + Math.sin(angle) * DELIVERY_ARROW_RADIUS,
+      )
+      // The sprite points up
+      .setRotation(angle + Math.PI / 2);
   }
 
   keysToAngle(

@@ -2302,6 +2302,7 @@
   "timeMachine.forwardDay": "+1d",
   "deliver": "Deliver",
   "deliveries": "Deliveries",
+  "deliveries.cancelNavigation": "Cancel navigation",
   "deliveries.closed": "Ticket deliveries closed",
   "delivery": "Delivery",
   "details": "Details:",

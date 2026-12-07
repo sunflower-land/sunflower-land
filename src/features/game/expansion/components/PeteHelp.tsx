@@ -12,6 +12,7 @@ import { Context } from "features/game/GameProvider";
 import { useNavigate } from "react-router";
 import { useSelector } from "@xstate/react";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
+import { startDeliveryNavigation } from "features/world/lib/deliveryNavigation";
 
 const isLocked = (state: MachineState) => !hasPlazaAccess(state.context.state);
 
@@ -21,6 +22,12 @@ const isDeliveryPhase = (state: MachineState) =>
 const isTutorialIsland = (state: MachineState) =>
   state.context.state.island.type === "basic";
 
+// The first delivery is Peggy's Sunflowers (see delivery/lib/onboarding.ts)
+const _firstDelivery = (state: MachineState) =>
+  state.context.state.delivery.orders.find(
+    (order) => order.from === "peggy" && !order.completedAt,
+  );
+
 export const PeteHelp: React.FC = () => {
   const { gameService } = useContext(Context);
   const { t } = useAppTranslation();
@@ -28,6 +35,7 @@ export const PeteHelp: React.FC = () => {
   const locked = useSelector(gameService, isLocked);
   const deliveryPhase = useSelector(gameService, isDeliveryPhase);
   const tutorialIsland = useSelector(gameService, isTutorialIsland);
+  const firstDelivery = useSelector(gameService, _firstDelivery);
 
   const navigate = useNavigate();
 
@@ -66,6 +74,12 @@ export const PeteHelp: React.FC = () => {
       <Button
         disabled={locked}
         onClick={() => {
+          if (deliveryPhase && firstDelivery) {
+            startDeliveryNavigation({
+              orderId: firstDelivery.id,
+              npc: firstDelivery.from,
+            });
+          }
           navigate(`/world/plaza`);
         }}
       >

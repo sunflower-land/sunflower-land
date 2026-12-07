@@ -1264,6 +1264,10 @@ export class PlazaScene extends BaseScene {
     });
   }
 
+  protected isShowingMovementHint() {
+    return !!this.arrows?.visible;
+  }
+
   public update() {
     super.update();
     this.syncPlaceables();

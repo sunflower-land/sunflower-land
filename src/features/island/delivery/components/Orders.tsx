@@ -76,6 +76,11 @@ import { pixelVibrantBorderStyle } from "features/game/lib/style";
 import { getChapterTaskPoints } from "features/game/types/tracks";
 import { hasTimeBasedFeatureAccess } from "lib/flags";
 import { BoostsDisplay } from "components/ui/layouts/BoostsDisplay";
+import {
+  cancelDeliveryNavigation,
+  startDeliveryNavigation,
+  useDeliveryNavigation,
+} from "features/world/lib/deliveryNavigation";
 
 // Bumpkins
 export const BEACH_BUMPKINS: NPCName[] = [
@@ -138,6 +143,7 @@ export const DeliveryOrders: React.FC<Props> = ({
   const { delivery, balance: sfl, coins, npcs, bumpkin } = state;
 
   const navigate = useNavigate();
+  const deliveryNavigation = useDeliveryNavigation();
 
   const [showSkipDialog, setShowSkipDialog] = useState(false);
   const [isRevealing, setIsRevealing] = useState(false);
@@ -764,13 +770,17 @@ export const DeliveryOrders: React.FC<Props> = ({
                     </Label>
                   )}
                 </div>
-                <div>
+                <div className="flex gap-1">
                   {!previewOrder.completedAt &&
                     hasOrderRequirements({ order: previewOrder, state }) && (
                       <Button
                         className="!text-xs !mt-0 !-mb-1"
                         onClick={() => {
                           gameService.send("SAVE");
+                          startDeliveryNavigation({
+                            orderId: previewOrder.id,
+                            npc: previewOrder.from,
+                          });
                           onClose();
                           {
                             if (
@@ -811,6 +821,15 @@ export const DeliveryOrders: React.FC<Props> = ({
                           ),
                           location: getLocationName(previewOrder.from),
                         })}
+                      </Button>
+                    )}
+                  {!previewOrder.completedAt &&
+                    deliveryNavigation?.orderId === previewOrder.id && (
+                      <Button
+                        className="!text-xs !mt-0 !-mb-1"
+                        onClick={cancelDeliveryNavigation}
+                      >
+                        {t("deliveries.cancelNavigation")}
                       </Button>
                     )}
                 </div>
