@@ -3,12 +3,16 @@ import { DPR, IS_COARSE_POINTER } from "./rendering";
 import { openModals } from "components/ui/openModals";
 import { installTouchCompatMouse } from "./touchCompat";
 import {
+  BATTERY_POWER,
   installFramePacer,
+  LOW_POWER,
   MODAL_STEP_MS,
+  NORMAL_POWER,
   type ActivitySource,
   type FramePacer,
 } from "./framePacer";
 import { trimUnusedRenderTargets } from "./renderTargets";
+import { registerEngineDiagnostics } from "lib/utils/renderDiagnostics";
 
 /**
  * One Phaser.Game for the whole farm session.
@@ -44,6 +48,53 @@ import { trimUnusedRenderTargets } from "./renderTargets";
  * after leaving for a plain DOM page.
  */
 const RELEASE_GRACE_MS = 10_000;
+
+/**
+ * Power state behind the pacer's idle rates: the player's "animations off"
+ * setting is a low-power mode, and a laptop on battery idles slower. Module
+ * scope, like the engine; applied to whichever host is current.
+ */
+const power = { animationsOff: false, onBattery: false };
+let batteryWatched = false;
+
+function applyPower() {
+  host?.pacer.setPowerProfile(
+    power.animationsOff
+      ? LOW_POWER
+      : power.onBattery
+        ? BATTERY_POWER
+        : NORMAL_POWER,
+  );
+}
+
+/** [Settings > Animations] off: the world idles at low power. */
+export function setAnimationsOff(off: boolean) {
+  if (power.animationsOff === off) return;
+  power.animationsOff = off;
+  applyPower();
+}
+
+type BatteryManager = EventTarget & { charging: boolean };
+
+/** Chromium only; elsewhere the profile stays normal. */
+function watchBattery() {
+  if (batteryWatched) return;
+  batteryWatched = true;
+  const nav = navigator as Navigator & {
+    getBattery?: () => Promise<BatteryManager>;
+  };
+  nav
+    .getBattery?.()
+    .then((battery) => {
+      const update = () => {
+        power.onBattery = !battery.charging;
+        applyPower();
+      };
+      battery.addEventListener("chargingchange", update);
+      update();
+    })
+    .catch(() => undefined);
+}
 
 type Host = {
   game: Phaser.Game;
@@ -374,6 +425,26 @@ export function acquireEngine(parent: HTMLElement): {
 } {
   if (!host) {
     host = createHost(parent);
+    applyPower();
+    watchBattery();
+    const game = host.game;
+    registerEngineDiagnostics(
+      (): Record<string, string | number> =>
+        host?.game !== game
+          ? { engine: "not running" }
+          : {
+              engine: game.renderer?.type === Phaser.WEBGL ? "webgl" : "canvas",
+              canvas: `${game.canvas.width}x${game.canvas.height}`,
+              renderScale: DPR,
+              // Measured behind the settings modal, so at the modal rate.
+              framesPerSecond: host.pacer.stepsPerSecond(),
+              powerMode: power.animationsOff
+                ? "low (animations off)"
+                : power.onBattery
+                  ? "battery"
+                  : "normal",
+            },
+    );
     if (devHooksEnabled()) (window as DevHooks).__farmGame = host.game;
     return { game: host.game, warm: false };
   }

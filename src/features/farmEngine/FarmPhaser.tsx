@@ -28,6 +28,7 @@ import {
   isEngineWarm,
   nextSceneKey,
   releaseEngine,
+  setAnimationsOff,
   setEnginePaused,
   setModalCovering,
   startScene,
@@ -69,6 +70,7 @@ import { DevPanel } from "./dev/DevPanel";
 import { BarLabPanel } from "./dev/BarLabPanel";
 import { PerfPanel } from "./dev/PerfPanel";
 import { FarmLoading } from "./overlay/FarmLoading";
+import { HardwareAccelerationTip } from "./overlay/HardwareAccelerationTip";
 
 /**
  * React mount for the Phaser farm — the only place React and the engine meet.
@@ -270,6 +272,11 @@ const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
   useEffect(() => {
     setUiPrefs(uiPrefs);
   }, [uiPrefs, setUiPrefs]);
+
+  // [Settings > Animations] off doubles as the engine's low-power mode.
+  useEffect(() => {
+    setAnimationsOff(!showAnimations);
+  }, [showAnimations]);
 
   // Only whether a deal is live matters here (the ExchangeHud swap): a
   // boolean snapshot keeps clickedId/selectedId/pending writes from
@@ -558,6 +565,7 @@ const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
         )}
       {/* Boot cover — above the HUD until the engine's first loads settle */}
       <FarmLoading scene={mounted.scene} warm={mounted.warm} />
+      <HardwareAccelerationTip revealed={mounted.scene?.revealed} />
     </div>,
     document.body,
   );

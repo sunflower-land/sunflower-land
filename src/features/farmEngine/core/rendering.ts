@@ -1,3 +1,5 @@
+import { gpuInfo } from "lib/utils/renderDiagnostics";
+
 /**
  * Render scale for the canvas backing store: the canvas is sized at CSS
  * pixels * DPR and squeezed back down via `zoom: 1 / DPR`, so the world draws
@@ -41,23 +43,7 @@ const DPR_PIXEL_BUDGET = 6e6;
  * basic display driver). Probed once with a throwaway context.
  */
 function slowWebGL(): boolean {
-  try {
-    const canvas = document.createElement("canvas");
-    const fast = canvas.getContext("webgl", {
-      failIfMajorPerformanceCaveat: true,
-    });
-    if (!fast) return true;
-    const info = fast.getExtension("WEBGL_debug_renderer_info");
-    const renderer = info
-      ? String(fast.getParameter(info.UNMASKED_RENDERER_WEBGL))
-      : "";
-    fast.getExtension("WEBGL_lose_context")?.loseContext();
-    return /swiftshader|llvmpipe|softpipe|basic render|software/i.test(
-      renderer,
-    );
-  } catch {
-    return false;
-  }
+  return gpuInfo().software;
 }
 
 /**

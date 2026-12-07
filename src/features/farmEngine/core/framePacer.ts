@@ -31,6 +31,45 @@ export const MODAL_STEP_MS = 1000 / 15;
 export const ACTIVE_HOLD_MS = 500;
 
 /**
+ * Full rate is capped at 60 steps a second. On 120-240 Hz monitors every rAF
+ * redrew the whole canvas (2-4x the GPU work of a 60 Hz screen) for art that
+ * animates at 14 fps or less; a drag at 60 is as smooth as the DOM farm was.
+ */
+export const FULL_STEP_MS = 1000 / 60;
+
+/**
+ * Deep idle: after DEEP_IDLE_AFTER_MS with no input at all (hovering
+ * included) and nothing moving, step at 15 fps. Sprite sheets (14 fps or
+ * less) look the same; only cloud and water drift get steppier.
+ */
+export const DEEP_IDLE_STEP_MS = 1000 / 15;
+export const DEEP_IDLE_AFTER_MS = 5000;
+
+/**
+ * The window lost focus (another app or monitor in front): 10 fps until the
+ * player comes back. A hidden tab is paused outright [engineHost.ts].
+ */
+export const UNFOCUSED_STEP_MS = 1000 / 10;
+
+/** Idle step periods; a power profile slows them for battery or low power. */
+export type PowerProfile = { idleMs: number; deepIdleMs: number };
+
+export const NORMAL_POWER: PowerProfile = {
+  idleMs: IDLE_STEP_MS,
+  deepIdleMs: DEEP_IDLE_STEP_MS,
+};
+/** A laptop on battery. */
+export const BATTERY_POWER: PowerProfile = {
+  idleMs: 1000 / 20,
+  deepIdleMs: 1000 / 10,
+};
+/** The player turned animations off: the world rests almost still. */
+export const LOW_POWER: PowerProfile = {
+  idleMs: 1000 / 10,
+  deepIdleMs: 1000 / 5,
+};
+
+/**
  * rAF deltas jitter around the display period (16.6-16.8 ms at 60 Hz), so two
  * frames can sum to a hair under 33.3 ms. Without slack an idle step would
  * often wait a third frame.
@@ -38,14 +77,42 @@ export const ACTIVE_HOLD_MS = 500;
 const SLACK_MS = 1.5;
 
 /** DOM input that means the player is doing something. Captured on window:
- *  hovering the HUD or a modal also counts, which only errs towards full rate. */
+ *  input over the HUD or a modal also counts, which only errs towards full
+ *  rate. A pointermove only counts with a button or finger down (a drag);
+ *  plain hovering keeps the idle rate [HOVER_EVENTS]. */
 const INPUT_EVENTS = [
   "pointerdown",
-  "pointermove",
   "wheel",
   "keydown",
   "touchstart",
+  "touchmove",
 ] as const;
+
+/**
+ * Pick the step period. Pure, for the tests.
+ * - `floorMs`: the slowest floor (modal, unfocused) wins over everything.
+ * - `active`: input, a press or a moving scene: full rate (capped at 60).
+ * - otherwise idle, or deep idle once `quietMs` (time since any input,
+ *   hovering included, or motion) passes DEEP_IDLE_AFTER_MS.
+ */
+export const pickStepMs = ({
+  floorMs,
+  active,
+  quietMs,
+  profile,
+}: {
+  floorMs: number;
+  active: boolean;
+  quietMs: number;
+  profile: PowerProfile;
+}): number => {
+  const base = active
+    ? FULL_STEP_MS
+    : quietMs >= DEEP_IDLE_AFTER_MS
+      ? profile.deepIdleMs
+      : profile.idleMs;
+  return Math.max(floorMs, base);
+};
 
 /**
  * Whether a frame with `owedMs` of un-stepped time should step, given the
@@ -62,7 +129,12 @@ export const shouldStep = (owedMs: number, minStepMs: number): boolean =>
  * Pure, for the tests.
  */
 export const carryAfterStep = (schedMs: number, minStepMs: number): number =>
-  minStepMs <= 0 ? 0 : Math.min(schedMs - minStepMs, minStepMs);
+  minStepMs <= 0
+    ? 0
+    : // Never negative: a step taken inside the slack would otherwise owe
+      // the shortfall, and at a 60 Hz cap those debts add up to a dropped
+      // frame every ~20.
+      Math.max(0, Math.min(schedMs - minStepMs, minStepMs));
 
 /** True while something in a scene is moving and needs every frame. */
 export type ActivitySource = () => boolean;
@@ -77,6 +149,10 @@ export type FramePacer = {
    * lifts it), whatever the activity. The slowest floor wins.
    */
   setFloor(reason: string, stepMs: number | undefined): void;
+  /** Slow the idle rates (battery, animations off). */
+  setPowerProfile(profile: PowerProfile): void;
+  /** Steps taken in the last second, for diagnostics. */
+  stepsPerSecond(): number;
   dispose(): void;
 };
 
@@ -89,6 +165,10 @@ export function installFramePacer(game: Phaser.Game): FramePacer {
   const floors = new Map<string, number>();
   let floorMs = 0;
   let lastActivity = performance.now();
+  /** Last input of any kind, hovering included, or scene motion. */
+  let lastStir = performance.now();
+  let profile = NORMAL_POWER;
+  const stepTimes: number[] = [];
   /** Time not yet handed to Phaser: the next step's delta. */
   let owed = 0;
   /** Time towards the next scheduled step; keeps the remainder after one. */
@@ -96,6 +176,14 @@ export function installFramePacer(game: Phaser.Game): FramePacer {
 
   const noteActivity = () => {
     lastActivity = performance.now();
+    lastStir = lastActivity;
+    // Any real input means the player is here, whatever focus says (some
+    // webviews never report focus).
+    if (floors.has("unfocused")) setFloor("unfocused", undefined);
+  };
+  const onPointerMove = (event: PointerEvent) => {
+    if (event.buttons !== 0 || event.pointerType === "touch") noteActivity();
+    else lastStir = performance.now();
   };
   INPUT_EVENTS.forEach((type) =>
     window.addEventListener(type, noteActivity, {
@@ -103,6 +191,16 @@ export function installFramePacer(game: Phaser.Game): FramePacer {
       passive: true,
     }),
   );
+  window.addEventListener("pointermove", onPointerMove, {
+    capture: true,
+    passive: true,
+  });
+  // Only a real blur slows the loop, never the initial focus state: some
+  // embedded browsers report no focus while the player is looking.
+  const onBlur = () => setFloor("unfocused", UNFOCUSED_STEP_MS);
+  const onFocus = () => setFloor("unfocused", undefined);
+  window.addEventListener("blur", onBlur);
+  window.addEventListener("focus", onFocus);
 
   const isIdle = (): boolean => {
     if (performance.now() - lastActivity < ACTIVE_HOLD_MS) return false;
@@ -111,14 +209,34 @@ export function installFramePacer(game: Phaser.Game): FramePacer {
     if (pointers) {
       for (const pointer of pointers) if (pointer.isDown) return false;
     }
-    for (const source of sources) if (source()) return false;
+    for (const source of sources) {
+      if (source()) {
+        lastStir = performance.now();
+        return false;
+      }
+    }
     return true;
   };
 
   const minStepMs = () =>
-    floorMs >= IDLE_STEP_MS
-      ? floorMs
-      : Math.max(floorMs, isIdle() ? IDLE_STEP_MS : 0);
+    pickStepMs({
+      floorMs,
+      active: !isIdle(),
+      quietMs: performance.now() - lastStir,
+      profile,
+    });
+
+  function setFloor(reason: string, stepMs: number | undefined) {
+    if (stepMs === undefined) {
+      if (!floors.delete(reason)) return;
+    } else floors.set(reason, stepMs);
+    floorMs = Math.max(0, ...floors.values());
+    // Leaving a floor restores full rate on the very next frame.
+    if (stepMs === undefined) {
+      lastActivity = performance.now();
+      lastStir = lastActivity;
+    }
+  }
 
   const step = game.step.bind(game);
   const game_ = game as Phaser.Game & { pendingDestroy: boolean };
@@ -131,6 +249,9 @@ export function installFramePacer(game: Phaser.Game): FramePacer {
     const total = owed;
     owed = 0;
     sched = carryAfterStep(sched, min);
+    const now = performance.now();
+    stepTimes.push(now);
+    while (stepTimes.length && now - stepTimes[0] > 1000) stepTimes.shift();
     step(time, total);
   };
 
@@ -142,17 +263,23 @@ export function installFramePacer(game: Phaser.Game): FramePacer {
         sources.delete(source);
       };
     },
-    setFloor(reason, stepMs) {
-      if (stepMs === undefined) floors.delete(reason);
-      else floors.set(reason, stepMs);
-      floorMs = Math.max(0, ...floors.values());
-      // Leaving a floor restores full rate on the very next frame.
-      if (stepMs === undefined) noteActivity();
+    setFloor,
+    setPowerProfile(next) {
+      profile = next;
+    },
+    stepsPerSecond() {
+      const now = performance.now();
+      return stepTimes.filter((t) => now - t <= 1000).length;
     },
     dispose() {
       INPUT_EVENTS.forEach((type) =>
         window.removeEventListener(type, noteActivity, { capture: true }),
       );
+      window.removeEventListener("pointermove", onPointerMove, {
+        capture: true,
+      });
+      window.removeEventListener("blur", onBlur);
+      window.removeEventListener("focus", onFocus);
       sources.clear();
       floors.clear();
     },

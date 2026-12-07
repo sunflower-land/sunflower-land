@@ -1,4 +1,17 @@
-import { IDLE_STEP_MS, carryAfterStep, shouldStep } from "./framePacer";
+import {
+  BATTERY_POWER,
+  DEEP_IDLE_AFTER_MS,
+  DEEP_IDLE_STEP_MS,
+  FULL_STEP_MS,
+  IDLE_STEP_MS,
+  LOW_POWER,
+  MODAL_STEP_MS,
+  NORMAL_POWER,
+  UNFOCUSED_STEP_MS,
+  carryAfterStep,
+  pickStepMs,
+  shouldStep,
+} from "./framePacer";
 
 /** Steps taken over `frames` rAF frames of `periodMs`, carrying the remainder. */
 const stepsOver = (frames: number, periodMs: number, minStepMs: number) => {
@@ -45,5 +58,72 @@ describe("framePacer shouldStep", () => {
   it("carries at most one period, so a long gap can't cause a burst", () => {
     expect(carryAfterStep(500, IDLE_STEP_MS)).toBe(IDLE_STEP_MS);
     expect(carryAfterStep(40, 0)).toBe(0);
+  });
+});
+
+describe("framePacer full-rate cap", () => {
+  it("steps every frame of a 60 Hz display, jitter included", () => {
+    let sched = 0;
+    let steps = 0;
+    for (let i = 0; i < 600; i++) {
+      // 16.6 / 16.7 ms deltas, as rAF reports them on a 60 Hz screen.
+      sched += i % 2 ? 16.6 : 16.7;
+      if (shouldStep(sched, FULL_STEP_MS)) {
+        steps += 1;
+        sched = carryAfterStep(sched, FULL_STEP_MS);
+      }
+    }
+    expect(steps).toBe(600);
+  });
+
+  it("caps 120-240 Hz displays at about 60 steps a second", () => {
+    for (const hz of [120, 144, 165, 240]) {
+      const steps = stepsOver(hz * 2, 1000 / hz, FULL_STEP_MS);
+      expect(steps).toBeGreaterThanOrEqual(112);
+      expect(steps).toBeLessThanOrEqual(124);
+    }
+  });
+});
+
+describe("framePacer pickStepMs", () => {
+  const base = { floorMs: 0, quietMs: 0, profile: NORMAL_POWER };
+
+  it("runs at the 60 fps cap while active", () => {
+    expect(pickStepMs({ ...base, active: true })).toBe(FULL_STEP_MS);
+  });
+
+  it("idles at 30 fps, then 15 fps after five quiet seconds", () => {
+    expect(pickStepMs({ ...base, active: false })).toBe(IDLE_STEP_MS);
+    expect(
+      pickStepMs({ ...base, active: false, quietMs: DEEP_IDLE_AFTER_MS }),
+    ).toBe(DEEP_IDLE_STEP_MS);
+  });
+
+  it("lets a floor win over activity", () => {
+    expect(
+      pickStepMs({ ...base, active: true, floorMs: UNFOCUSED_STEP_MS }),
+    ).toBe(UNFOCUSED_STEP_MS);
+    expect(pickStepMs({ ...base, active: true, floorMs: MODAL_STEP_MS })).toBe(
+      MODAL_STEP_MS,
+    );
+  });
+
+  it("slows only the idle rates on battery and low power", () => {
+    // Battery: 20 fps idle (50 ms), 10 fps deep idle (100 ms).
+    expect(pickStepMs({ ...base, active: false, profile: BATTERY_POWER })).toBe(
+      50,
+    );
+    // Low power: 10 fps idle (100 ms), 5 fps deep idle (200 ms).
+    expect(
+      pickStepMs({
+        ...base,
+        active: false,
+        quietMs: DEEP_IDLE_AFTER_MS,
+        profile: LOW_POWER,
+      }),
+    ).toBe(200);
+    expect(pickStepMs({ ...base, active: true, profile: LOW_POWER })).toBe(
+      FULL_STEP_MS,
+    );
   });
 });
