@@ -9,6 +9,8 @@ import { Context as GameContext } from "features/game/GameProvider";
 
 import { SUNNYSIDE } from "assets/sunnyside";
 import { Label } from "components/ui/Label";
+import { ColorPanel } from "components/ui/Panel";
+import { PIXEL_SCALE } from "features/game/lib/constants";
 import { translate } from "lib/i18n/translate";
 
 import { CloseButtonPanel } from "features/game/components/CloseablePanel";
@@ -77,6 +79,9 @@ import { Discord } from "./general-settings/DiscordModal";
 
 export type { ContentComponentProps, SettingMenuId };
 
+// The new Phaser-rendered version of the game.
+const NEW_GAME_URL = "https://sunflower-land.com/v2";
+
 export const subscriptionsFetcher = ([, token, farmId]: [
   string,
   string,
@@ -93,6 +98,7 @@ const GameOptions: React.FC<ContentComponentProps> = ({ onSubMenuClick }) => {
   const [showFarm, setShowFarm] = useState(false);
 
   const copypaste = useSound("copypaste");
+  const buttonSound = useSound("button");
 
   const isPWA = useIsPWA();
   const isWeb3MobileBrowser = isMobile && !!window.ethereum;
@@ -179,6 +185,30 @@ const GameOptions: React.FC<ContentComponentProps> = ({ onSubMenuClick }) => {
           </Label>
         </div>
       </>
+      <ColorPanel
+        type="vibrant"
+        role="button"
+        className="flex items-center p-1 py-2 mb-1 cursor-pointer hover:brightness-110"
+        onClick={() => {
+          buttonSound.play();
+          window.location.href = NEW_GAME_URL;
+        }}
+      >
+        <img
+          src={SUNNYSIDE.icons.expand}
+          className="object-contain mx-2 shrink-0"
+          style={{ width: `${PIXEL_SCALE * 11}px` }}
+        />
+        <div className="min-w-0 flex-1">
+          <p className="text-sm leading-tight">{t("gameOptions.tryNewGame")}</p>
+          <p className="text-xxs">{t("gameOptions.tryNewGame.description")}</p>
+        </div>
+        <img
+          src={SUNNYSIDE.icons.arrow_right}
+          className="object-contain mx-2 shrink-0"
+          style={{ width: `${PIXEL_SCALE * 8}px` }}
+        />
+      </ColorPanel>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-1">
         {menuButtons.map((button, index) => {
           const isLast = index === menuButtons.length - 1;

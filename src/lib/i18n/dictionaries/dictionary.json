@@ -1933,6 +1933,8 @@
   "gameOptions.account": "Account",
   "gameOptions.advanced": "Advanced",
   "gameOptions.about": "About",
+  "gameOptions.tryNewGame": "Try the new Sunflower Land",
+  "gameOptions.tryNewGame.description": "Play the faster, new version of the game",
   "gameOptions.about.discord": "Join us on Discord",
   "gameOptions.about.github": "Release notes",
   "gameOptions.about.streams": "Weekly streams",
