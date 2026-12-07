@@ -1,7 +1,7 @@
 import React, { useContext, useEffect, useState } from "react";
 import { useSelector } from "@xstate/react";
 import Decimal from "decimal.js-light";
-import { toWei } from "web3-utils";
+import { parseUnits } from "viem";
 
 import { Button } from "components/ui/Button";
 import { ButtonPanel } from "components/ui/Panel";
@@ -394,7 +394,10 @@ const DepositContent: React.FC<DepositContentProps> = ({ onClose, onBack }) => {
     > = {
       itemIds: selectedItems.map((i) => KNOWN_IDS[i]),
       itemAmounts: selectedItems.map((i) =>
-        toWei(inventoryToDeposit[i]?.toString() as string, getItemUnit(i)),
+        parseUnits(
+          inventoryToDeposit[i]?.toString() as string,
+          getItemUnit(i) === "ether" ? 18 : 0,
+        ).toString(),
       ),
       wearableIds: selectedWearables.map((i) => ITEM_IDS[i]),
       wearableAmounts: selectedWearables.map(

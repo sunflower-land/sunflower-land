@@ -14,7 +14,7 @@ import {
 import { KNOWN_IDS } from "features/game/types";
 import { getItemUnit } from "features/game/lib/conversion";
 
-import { toWei } from "web3-utils";
+import { parseUnits } from "viem";
 import { wallet } from "lib/blockchain/wallet";
 
 import { getKeys } from "lib/object";
@@ -121,7 +121,10 @@ export const WithdrawItems: React.FC<Props> = ({
   const withdraw = () => {
     const ids = getKeys(selected).map((item) => KNOWN_IDS[item]);
     const amounts = getKeys(selected).map((item) =>
-      toWei(selected[item]?.toString() as string, getItemUnit(item)),
+      parseUnits(
+        selected[item]?.toString() as string,
+        getItemUnit(item) === "ether" ? 18 : 0,
+      ).toString(),
     );
 
     onWithdraw(ids, amounts);
