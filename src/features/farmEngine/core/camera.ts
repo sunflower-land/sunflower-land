@@ -81,18 +81,19 @@ const PINCH_DEAD_ZONE_CSS_PX = 16;
 const CENTER_PAN_MS = 450;
 
 /**
- * Momentum panning (the DOM farm's native touch scroll had inertia; a hard
- * stop on release feels rigid). Release velocity comes from the pointer's
- * travel over the last GLIDE_SAMPLE_WINDOW_MS, then decays exponentially —
- * DECAY is per-ms (UIScrollView's "normal" rate is 0.998/ms; slightly
- * quicker reads better at pixel-art zoom). A new touch catches the glide.
+ * Momentum panning, touch only (the DOM farm's native touch scroll had
+ * inertia; its mouse drag [react-indiana-drag-scroll] stopped dead on
+ * release). Release velocity comes from the pointer's travel over the last
+ * GLIDE_SAMPLE_WINDOW_MS, then decays exponentially — DECAY is per-ms.
+ * Players found 0.996/ms too slippery ("glides so far when I barely swipe"):
+ * 0.992 halves the glide distance. A new touch catches the glide.
  */
 const GLIDE_SAMPLE_WINDOW_MS = 120;
-const GLIDE_DECAY_PER_MS = 0.996;
+const GLIDE_DECAY_PER_MS = 0.992;
 /** Below this speed the glide rests (world px/ms). */
 const GLIDE_MIN_SPEED = 0.02;
 /** Flick speed cap in CSS px/ms, so a wild swipe can't launch the camera. */
-const GLIDE_MAX_SPEED_CSS = 4;
+const GLIDE_MAX_SPEED_CSS = 3;
 
 type PanSample = { time: number; x: number; y: number };
 
@@ -378,6 +379,8 @@ export class FarmCameraController {
       const [remaining] = this.activePointers();
       if (!remaining) this.pinchArmed = false;
       if (!wasPan || remaining) return;
+      // [react-indiana-drag-scroll] a mouse drag has no momentum.
+      if (!pointer.wasTouch) return;
       const travelled = Phaser.Math.Distance.Between(
         pointer.x,
         pointer.y,
@@ -385,7 +388,16 @@ export class FarmCameraController {
         pointer.downY,
       );
       if (travelled < GLIDE_MIN_TRAVEL_CSS_PX * DPR) return;
-      this.startGlide(samples);
+      // Samples are only recorded on moves, so a finger that stopped and
+      // held still still has its pre-pause travel buffered. Measure up to
+      // the release itself and drop anything older than the window: a
+      // stop-then-lift has no recent travel and rests, like native scroll.
+      const now = performance.now();
+      samples.push({ time: now, x: pointer.x, y: pointer.y });
+      const recent = samples.filter(
+        (sample) => now - sample.time <= GLIDE_SAMPLE_WINDOW_MS,
+      );
+      this.startGlide(recent);
     };
 
     const onWheel = (

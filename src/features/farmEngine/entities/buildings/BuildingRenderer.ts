@@ -83,7 +83,7 @@ import {
   type ArtObject,
 } from "../../core/animated";
 import { makeClickable } from "../../core/clickable";
-import { nativeScale, outlinedTexture } from "../../core/pixelArt";
+import { fitWidth, nativeScale, outlinedTexture } from "../../core/pixelArt";
 import {
   fadeOpacity,
   floatBob,
@@ -222,12 +222,16 @@ export const HOME_EXTRA_OFFSETS: Record<
   House: {
     daily: { x: -5, y: -8 },
     row: { left: 0, bottomUp: 26.5 },
-    letter: { right: 14, bottomUp: 20 },
+    // MEASURED like the Mansion's below: the derived {right:14, bottomUp:20}
+    // sat the mailbox on the house front. The img lands at (53, 41) from the
+    // house art's top-left, 16px right of and below the derived spot.
+    letter: { right: -2, bottomUp: 4 },
   },
   Manor: {
     daily: { x: -5, y: -13 },
     row: { left: 0, bottomUp: 26.5 },
-    letter: { right: 14, bottomUp: 20 },
+    // MEASURED: the img lands at (69, 48) from the manor art's top-left.
+    letter: { right: -2, bottomUp: 4 },
   },
   Mansion: {
     daily: { x: 0, y: 0 },
@@ -652,14 +656,12 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
     const base = resolveArtObject(this.scene, objects.base, art.texture);
     if (!base) return;
     objects.base = base.setOrigin(0, 1);
-    // Native pixels [core/pixelArt.ts], centred where the DOM displays the
-    // art — its width after the img max-width clamp, not the raw style width.
-    const baseShift = nativeScale(
-      objects.base,
-      displayedArtWidth(art, box.width),
-    );
+    // The width the DOM displays the art at — after the img max-width clamp,
+    // not the raw style width. Drawn at that width like the DOM, not at the
+    // asset's native size: the Barn's 72-81px art shows 64 wide in /play.
+    fitWidth(objects.base, displayedArtWidth(art, box.width));
     objects.base.setPosition(
-      box.x + art.left + baseShift,
+      box.x + art.left,
       art.top !== undefined
         ? box.y + art.top + objects.base.displayHeight
         : box.y + box.height - art.bottom,

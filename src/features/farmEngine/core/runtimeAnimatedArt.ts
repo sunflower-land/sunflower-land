@@ -73,6 +73,54 @@ const typeFor = (url: string, header: string | null, data: ArrayBuffer) => {
   return /\.gif(\?|$)/i.test(url) ? "image/gif" : "image/webp";
 };
 
+/**
+ * The first frame as the browser's own <img> decoder draws it, at the given
+ * size — the still the loader shows and the DOM farm plays.
+ */
+async function stillAlpha(
+  data: ArrayBuffer,
+  type: string,
+  width: number,
+  height: number,
+): Promise<Uint8ClampedArray | undefined> {
+  const url = URL.createObjectURL(new Blob([data], { type }));
+  try {
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    if (!ctx) return undefined;
+    ctx.drawImage(image, 0, 0, width, height);
+    return ctx.getImageData(0, 0, width, height).data;
+  } catch {
+    return undefined;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+/**
+ * Does the decoded first frame keep the art's transparency? WebKit's
+ * ImageDecoder can hand back frames that lose it — iOS players saw buds as a
+ * black square with the bud inside, or as nothing but the shadow — while
+ * its <img> draws the same file correctly. Compared pixel by pixel on
+ * opacity only (colours may differ by a rounding step), allowing a few
+ * edge pixels of slack.
+ */
+const keepsTransparency = (
+  decodedFrame: Uint8ClampedArray,
+  still: Uint8ClampedArray,
+) => {
+  let mismatched = 0;
+  for (let index = 3; index < still.length; index += 4) {
+    if ((decodedFrame[index] === 0) !== (still[index] === 0)) mismatched++;
+  }
+  return mismatched <= Math.max(4, still.length / 4 / 100);
+};
+
 const median = (values: number[]) => {
   const sorted = [...values].sort((a, b) => a - b);
   return sorted[Math.floor(sorted.length / 2)];
@@ -114,8 +162,18 @@ async function decode(url: string): Promise<RuntimeAnimatedArt | undefined> {
     const canvas = document.createElement("canvas");
     canvas.width = cols * frameWidth;
     canvas.height = rows * frameHeight;
-    const ctx = canvas.getContext("2d");
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
     if (!ctx) {
+      first.image.close();
+      return undefined;
+    }
+
+    // Only animate from frames that look like the browser's own still;
+    // otherwise the art stays that still [BudRenderer / PetRenderer].
+    ctx.drawImage(first.image, 0, 0);
+    const still = await stillAlpha(data, type, frameWidth, frameHeight);
+    const decodedFrame = ctx.getImageData(0, 0, frameWidth, frameHeight).data;
+    if (!still || !keepsTransparency(decodedFrame, still)) {
       first.image.close();
       return undefined;
     }

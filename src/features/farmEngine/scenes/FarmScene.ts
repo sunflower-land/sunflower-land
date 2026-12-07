@@ -70,10 +70,8 @@ const VEIL_RGB = [
   VEIL_COLOR & 0xff,
 ] as const;
 
-/** Dissolve from the veil into the surface once it is ready. */
+/** Cold boot: dissolve from the veil into the surface once it is ready. */
 export const REVEAL_MS = 220;
-/** Dissolve out to the veil before leaving for another surface. */
-const LEAVE_MS = 140;
 
 /**
  * The surface is revealed as soon as its GROUND is drawn (the renderers
@@ -139,6 +137,17 @@ export class FarmScene extends Phaser.Scene {
   private readonly rendererSet: Record<string, RendererFactory>;
 
   /**
+   * A hop from a surface still on screen [FarmPhaser holdScene]: this scene
+   * builds hidden (camera off, no veil) and appears in one frame once ready,
+   * calling `onHandoff` in that same frame so the old surface goes with it.
+   * Like the DOM routes, the player keeps seeing where they were until the
+   * new place is drawn: no blank frame, no dissolve.
+   */
+  private readonly handoff: boolean;
+  onHandoff: (() => void) | undefined;
+  private clearColor = INTERIOR_CLEAR_COLOR;
+
+  /**
    * Resolves when the surface is revealed: every renderer's first sync has
    * settled (or the cap ran out) and the camera has begun dissolving in.
    */
@@ -161,10 +170,12 @@ export class FarmScene extends Phaser.Scene {
       key?: string;
       location?: FarmSurface;
       renderers?: Record<string, RendererFactory>;
+      handoff?: boolean;
     } = {},
   ) {
     super({ key: options.key ?? "farm" });
     this.location = options.location ?? "farm";
+    this.handoff = !!options.handoff;
     this.rendererSet = options.renderers ?? RENDERERS;
     this.farmCamera = new FarmCameraController(this, bridge.anchors);
     this.revealed = new Promise((resolve) => (this.resolveRevealed = resolve));
@@ -189,10 +200,18 @@ export class FarmScene extends Phaser.Scene {
 
   private build() {
     performance.mark(`farm:scene-create:${this.location}`);
-    setClearColor(this, CLEAR_COLOR[this.location] ?? INTERIOR_CLEAR_COLOR);
-    // Start fully veiled: renderers fill the surface in behind it, so the
-    // player never watches the world assemble group by group.
-    this.cameras.main.fadeOut(1, ...VEIL_RGB);
+    this.clearColor = CLEAR_COLOR[this.location] ?? INTERIOR_CLEAR_COLOR;
+    if (this.handoff) {
+      // Built out of sight while the previous surface stays on screen. The
+      // clear colour is the game's, so it changes only at the handoff.
+      this.cameras.main.setVisible(false);
+    } else {
+      setClearColor(this, this.clearColor);
+      // Cold boot: start fully veiled (under the boot cover); renderers fill
+      // the surface in behind it, so the player never watches the world
+      // assemble group by group.
+      this.cameras.main.fadeOut(1, ...VEIL_RGB);
+    }
     // Deaf while veiled: a warm hop's taps must not reach a world the player
     // can't see yet [the DOM route only mounted once it rendered].
     this.input.enabled = false;
@@ -394,6 +413,20 @@ export class FarmScene extends Phaser.Scene {
     // their textures the GPU, so the dissolve starts on a settled frame.
     this.events.once(Phaser.Scenes.Events.POST_UPDATE, () => {
       if (this.tornDown || this.leaving) return;
+      if (this.handoff) {
+        // Swap in this frame: show this surface and hide the old one before
+        // the render that follows this update.
+        setClearColor(this, this.clearColor);
+        this.cameras.main.setVisible(true);
+        this.onHandoff?.();
+        this.onHandoff = undefined;
+        this.input.enabled = true;
+        this.isRevealed = true;
+        this.resolveRevealed();
+        this.resolveSettled();
+        if (!allSettled) this.fadeArrivals(everything);
+        return;
+      }
       this.cameras.main.once(
         Phaser.Cameras.Scene2D.Events.FADE_IN_COMPLETE,
         () => {
@@ -474,20 +507,21 @@ export class FarmScene extends Phaser.Scene {
   }
 
   /**
-   * Dissolve to the veil, then run `then` (a route change to another
-   * surface). Input goes deaf for the duration so a second tap can't land on
-   * a world that is on its way out.
+   * Run `then` (a route change to another surface) at once. This surface
+   * stays on screen, deaf, until the next one has drawn and takes over
+   * [FarmPhaser holdScene] — the DOM routes had no exit animation either.
    */
   leave(then: () => void) {
-    if (this.leaving || this.tornDown || !this.created) {
-      then();
-      return;
+    if (!this.leaving && !this.tornDown && this.created) {
+      this.leaving = true;
+      this.input.enabled = false;
     }
-    this.leaving = true;
-    this.input.enabled = false;
-    const camera = this.cameras.main;
-    camera.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, then);
-    camera.fadeOut(LEAVE_MS, ...VEIL_RGB);
+    then();
+  }
+
+  /** Whether the surface has been shown (its reveal or handoff has run). */
+  get shown(): boolean {
+    return this.isRevealed;
   }
 
   /**

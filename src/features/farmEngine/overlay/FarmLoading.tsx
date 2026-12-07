@@ -19,9 +19,9 @@ import type { FarmScene } from "../scenes/FarmScene";
  *   HUD but under modals — the HUD would otherwise sit over an empty world — in the
  *   veil's own tone, lifting in step with the scene's dissolve.
  * - Warm hop (farm <-> interior on a running engine): nothing at all. The
- *   textures are cached, the scene is ready within a frame or two and the
- *   camera dissolve is the whole transition. Only if a surface's first visit
- *   is slow does a small label appear, so the veil never reads as a hang.
+ *   surface being left stays on screen until the new one has drawn and
+ *   swaps in [FarmPhaser holdScene]. Only if a surface's first visit is
+ *   slow does a small label appear, so the wait never reads as a hang.
  *
  * Readiness and progress are the scene's real state, not a guess: the first
  * version polled the loader every 150ms for two idle readings behind a bar

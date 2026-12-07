@@ -1089,8 +1089,10 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
     } else if (spec) {
       const width = spec.width;
       image.setOrigin(0, 1);
-      // Native pixels; spec.width only re-centres [core/pixelArt.ts].
-      const shift = nativeScale(image, width);
+      // [React is the reference] the DOM draws the art at its display width
+      // even where the asset is wider or narrower (Nancy 28 -> 20, Wagon
+      // 39 -> 28); native pixels drew those visibly bigger than /play.
+      fitWidth(image, width);
       let x: number;
       if (spec.centeredIn !== undefined) {
         x = box.x + (spec.left ?? 0) + (spec.centeredIn - width) / 2;
@@ -1108,7 +1110,7 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
         spec.top !== undefined
           ? box.y + spec.top + image.displayHeight
           : box.y + box.height - (spec.bottom ?? 0);
-      image.setPosition(x + shift, y);
+      image.setPosition(x, y);
 
       if (spec.shadow) {
         const shadow = this.scene.add
@@ -2752,7 +2754,7 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
       spec.top !== undefined
         ? box.y + spec.top + image.displayHeight
         : box.y + box.height - (spec.bottom ?? 0);
-    image.setPosition(x + shift, y);
+    image.setPosition(x, y);
     image.setFlipX(!!item.flipped);
   }
 

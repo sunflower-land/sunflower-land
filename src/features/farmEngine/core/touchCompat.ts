@@ -1,4 +1,5 @@
 import { PAN_DEAD_ZONE_CSS_PX } from "./camera";
+import { canvasTapEvents } from "lib/utils/canvasTapEvents";
 
 /**
  * Restore the browser's compatibility mouse events for taps on the canvas.
@@ -19,9 +20,6 @@ import { PAN_DEAD_ZONE_CSS_PX } from "./camera";
  * events and the click handler both follow touchend there, closers first).
  * Dispatched on the document, they never reach Phaser's canvas listeners.
  */
-/** The compat events re-sent for canvas taps (see below). */
-const canvasTapEvents = new WeakSet<Event>();
-
 /**
  * Whether a document-level mouse event came from the canvas: a real event
  * on it, or the compat copy of a canvas tap. The copies are dispatched on

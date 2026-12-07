@@ -151,6 +151,65 @@ export const FarmPhaser = React.memo(FarmPhaserRoot);
 
 const _never = () => false;
 
+/**
+ * How long a surface that has been left stays on screen waiting for the next
+ * surface to mount and take it over. A hop mounts the next surface in the
+ * same commit; anything else (a DOM page, the world) never takes it, and it
+ * is stopped once this runs out.
+ */
+const HOLD_UNCLAIMED_MS = 1000;
+
+type HeldScene = {
+  game: Phaser.Game;
+  scene: FarmScene;
+  timer: ReturnType<typeof setTimeout> | undefined;
+};
+
+/**
+ * The surface still on screen after its mount went [FarmScene handoff]. Like
+ * the DOM routes, which kept showing the farm until the interior had
+ * rendered, the old scene keeps drawing (paused and deaf) until the new one
+ * is ready and swaps in, instead of the screen going to a veil in between.
+ */
+let held: HeldScene | undefined;
+
+const stopHeld = (entry: HeldScene) => {
+  if (entry.timer !== undefined) clearTimeout(entry.timer);
+  entry.timer = undefined;
+  if (held === entry) held = undefined;
+  // The engine may have been torn down meanwhile; the scene went with it.
+  if (!entry.game.isRunning) {
+    entry.scene.dispose();
+    return;
+  }
+  stopScene(entry.game, entry.scene);
+};
+
+/** Keep a scene on screen for the next surface to take over. */
+const holdScene = (game: Phaser.Game, scene: FarmScene) => {
+  if (held) stopHeld(held);
+  scene.leave(() => undefined);
+  const key = scene.sys.settings.key;
+  if (game.scene.isActive(key)) game.scene.pause(key);
+  const entry: HeldScene = { game, scene, timer: undefined };
+  entry.timer = setTimeout(() => stopHeld(entry), HOLD_UNCLAIMED_MS);
+  held = entry;
+};
+
+/** Take the held scene, if it belongs to `game`, for a new surface. */
+const takeHeld = (game: Phaser.Game): HeldScene | undefined => {
+  const entry = held;
+  if (!entry) return undefined;
+  held = undefined;
+  if (entry.timer !== undefined) clearTimeout(entry.timer);
+  entry.timer = undefined;
+  if (entry.game !== game) {
+    stopHeld(entry);
+    return undefined;
+  }
+  return entry;
+};
+
 const _isMachinePaused = (state: MachineState) => !!state.context.paused;
 
 const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
@@ -233,8 +292,8 @@ const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
     warm: boolean;
   }>(() => ({ scene: undefined, warm: isEngineWarm() }));
 
-  // Leaving for another surface dissolves this one out first. Every route
-  // change the engine or its overlay starts goes through bridge.navigateTo.
+  // Leaving for another surface deafens this one first. Every route change
+  // the engine or its overlay starts goes through bridge.navigateTo.
   const { pathname } = useLocation();
   useEffect(() => {
     setNavigate((path, options) => {
@@ -256,11 +315,22 @@ const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
     // One game for the whole session; each surface is a scene on it, so the
     // texture cache and GL state survive a hop [core/engineHost.ts].
     const { game, warm } = acquireEngine(container);
+    // The surface being left, still on screen: this one builds out of sight
+    // and replaces it in one frame once it has drawn.
+    const previous = takeHeld(game);
     const scene = new FarmScene(bridge, {
       key: nextSceneKey(surface),
       location: surface,
       renderers: INTERIOR_RENDERERS[surface],
+      handoff: !!previous,
     });
+    if (previous) {
+      scene.onHandoff = () => {
+        previous.scene.sys.setVisible(false);
+        // Stopped off the frame: this runs inside the new scene's update.
+        setTimeout(() => stopHeld(previous), 0);
+      };
+    }
     gameRef.current = game;
     sceneRef.current = scene;
     startScene(game, scene);
@@ -274,7 +344,17 @@ const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
       sceneRef.current = undefined;
       const hooks = window as { __farmBridge?: GameBridge };
       if (hooks.__farmBridge === bridge) delete hooks.__farmBridge;
-      stopScene(game, scene);
+      if (scene.onHandoff && previous) {
+        // Left again before it was shown: the surface still on screen is
+        // the older one, and it waits for the next mount instead.
+        scene.onHandoff = undefined;
+        stopScene(game, scene);
+        holdScene(game, previous.scene);
+      } else if (scene.shown) {
+        holdScene(game, scene);
+      } else {
+        stopScene(game, scene);
+      }
       // A modal open at unmount never reports closing.
       setModalCovering(game, false);
       releaseEngine(game);

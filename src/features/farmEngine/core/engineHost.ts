@@ -112,7 +112,7 @@ function createHost(parent: HTMLElement): Host {
     render: {
       pixelArt: false,
       antialias: true,
-      // No MSAA anywhere. The canvas is already DPR-supersampled, sprite
+      // No MSAA anywhere. The canvas is at device resolution, sprite
       // texels are NEAREST-sampled (MSAA never touches them) and Phaser's
       // own render targets are single-sampled; MSAA only softened quad
       // edges on the default framebuffer. On a 2880x1800 desktop canvas the
@@ -163,6 +163,11 @@ function createHost(parent: HTMLElement): Host {
   // pointerup and leave the camera panning. Capture the pointer on the canvas
   // for the duration of each press so the release always lands.
   game.events.once(Phaser.Core.Events.READY, () => {
+    // When the buffer is smaller than the screen (phones, low-power
+    // desktops, the pixel budget, or a browser zoom changed mid-session) the
+    // compositor upscales it; nearest keeps every texel crisp where the
+    // default bilinear blurred the whole farm [rendering.ts].
+    game.canvas.style.imageRendering = "pixelated";
     game.canvas.addEventListener("pointerdown", (event) => {
       game.canvas.setPointerCapture(event.pointerId);
     });

@@ -253,7 +253,9 @@ Strict parity means **the same PNGs**. The existing code imports them as URLs vi
 - `queueSpritesheet` drops an alias with the same URL and loads the real file. Sheets, animated art and anything over 128px are not in the atlas.
 - If a page fails to load, its art falls back to individual files. `localStorage["phaserFarm.atlas"] = "off"` disables the atlas for comparison.
 
-**Leaving** — route changes started by the engine or its overlay go through `bridge.navigateTo`, which runs `scene.leave()` (a short dissolve to the veil) before navigating. Use it rather than `useNavigate` for any surface-to-surface hop.
+**Leaving** — route changes started by the engine or its overlay go through `bridge.navigateTo`, which runs `scene.leave()` (input goes deaf, no animation) before navigating. Use it rather than `useNavigate` for any surface-to-surface hop.
+
+**Warm hops swap, they don't fade** (2026-12-08, player feedback) — like the DOM routes, the surface being left stays on screen until the next one is drawn. On unmount, `FarmPhaser` keeps a revealed scene (`holdScene`: paused, deaf, still drawn) instead of stopping it; the next mount takes it (`takeHeld`) and builds its scene with `handoff: true` (camera hidden, no veil, clear colour unchanged). At the reveal the new camera turns on and `onHandoff` hides the old scene in the same frame, then stops it. A held scene nobody takes is stopped after `HOLD_UNCLAIMED_MS`. The veil and dissolve now apply only to a cold boot (under the boot cover) or a mount with nothing held.
 
 **Boot cover** — `overlay/FarmLoading.tsx` is opaque only on a cold boot (engine just created), shows real progress (`loadProgress`), and lifts with `scene.revealed`. On a warm hop it renders nothing unless the surface is slow.
 

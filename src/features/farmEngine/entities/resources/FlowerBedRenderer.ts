@@ -12,6 +12,7 @@ const flowerArt = (...args: Parameters<typeof FLOWER_VARIANTS>): string =>
   FLOWER_VARIANTS(...args) ?? "";
 import { getCurrentBiome } from "features/island/biomes/biomes";
 import { queueImage } from "../../core/assets";
+import { fitWidth } from "../../core/pixelArt";
 import { ProgressBarSprite } from "../../components/ProgressBarSprite";
 import {
   ResourceNodeRenderer,
@@ -19,6 +20,7 @@ import {
   type NodeSlice,
   type RenderContext,
 } from "./ResourceNodeRenderer";
+import type { ArtSpec } from "./lib";
 
 /**
  * Flower beds [island/flowers/FlowerBed.tsx]. One 48px-wide image per state
@@ -56,6 +58,22 @@ export class FlowerBedRenderer extends ResourceNodeRenderer<FlowerBedNode> {
   protected clickOnArt = true;
   private timings = new Map<string, BedTiming>();
   private clocks = new Map<string, () => void>();
+
+  /**
+   * [FlowerBed.tsx] the bed art (52px) displays 48 wide, bottom-left on the
+   * box. Drawn at native size it stood 2px wider each side and ~2px taller,
+   * covering the base of a beehive in the row above, which the DOM doesn't.
+   */
+  protected setArt(objects: NodeObjects, ctx: RenderContext, spec: ArtSpec) {
+    super.setArt(objects, ctx, spec);
+    const art = objects.art;
+    if (!art || spec.width === undefined) return;
+    fitWidth(art, spec.width);
+    art.setPosition(
+      ctx.box.x + (spec.left ?? 0),
+      ctx.box.y + ctx.box.height - (spec.bottom ?? 0) - art.displayHeight,
+    );
+  }
 
   protected selectNodes(game: GameState) {
     return game.flowers.flowerBeds;
