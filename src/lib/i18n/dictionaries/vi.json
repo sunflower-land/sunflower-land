@@ -9191,5 +9191,8 @@
   "mayor.guide.followMe": "Theo tôi!",
   "mayor.guide.hereWeAre": "Đến nơi rồi!",
   "mayor.guide.backSoon": "Tôi sẽ sớm quay lại vị trí!",
-  "mayor.guide.noWay": "Hmm, hiện giờ tôi không tìm được đường đến đó."
+  "mayor.guide.noWay": "Hmm, hiện giờ tôi không tìm được đường đến đó.",
+  "community.official.waiting.title": "Đang chờ bạn đăng lại...",
+  "community.official.waiting.dontClose": "Đừng đóng cửa sổ này. Quá trình có thể mất đến 10 giây.",
+  "community.official.waiting.reposted": "Tôi đã đăng lại"
 }

@@ -9191,5 +9191,8 @@
   "mayor.guide.followMe": "Suis-moi !",
   "mayor.guide.hereWeAre": "Nous y voilà !",
   "mayor.guide.backSoon": "Je retourne bientôt à mon poste !",
-  "mayor.guide.noWay": "Hmm, je ne trouve pas de chemin pour y aller."
+  "mayor.guide.noWay": "Hmm, je ne trouve pas de chemin pour y aller.",
+  "community.official.waiting.title": "En attente de ton repost...",
+  "community.official.waiting.dontClose": "Ne ferme pas cette fenêtre. Cela peut prendre jusqu’à 10 secondes.",
+  "community.official.waiting.reposted": "J’ai reposté"
 }

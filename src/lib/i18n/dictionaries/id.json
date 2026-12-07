@@ -9191,5 +9191,8 @@
   "mayor.guide.followMe": "Ikuti aku!",
   "mayor.guide.hereWeAre": "Kita sudah sampai!",
   "mayor.guide.backSoon": "Aku akan segera kembali ke pos!",
-  "mayor.guide.noWay": "Hmm, sekarang aku tak bisa menemukan jalan ke sana."
+  "mayor.guide.noWay": "Hmm, sekarang aku tak bisa menemukan jalan ke sana.",
+  "community.official.waiting.title": "Menunggu postingan ulangmu...",
+  "community.official.waiting.dontClose": "Jangan tutup jendela ini. Prosesnya bisa memakan waktu hingga 10 detik.",
+  "community.official.waiting.reposted": "Sudah saya posting ulang"
 }

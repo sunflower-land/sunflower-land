@@ -9191,5 +9191,8 @@
   "mayor.guide.followMe": "跟我来！",
   "mayor.guide.hereWeAre": "我们到啦！",
   "mayor.guide.backSoon": "我很快就回岗位！",
-  "mayor.guide.noWay": "嗯，我现在找不到去那儿的路。"
+  "mayor.guide.noWay": "嗯，我现在找不到去那儿的路。",
+  "community.official.waiting.title": "正在等待你转发...",
+  "community.official.waiting.dontClose": "请勿关闭此窗口。最多可能需要 10 秒。",
+  "community.official.waiting.reposted": "我已转发"
 }
