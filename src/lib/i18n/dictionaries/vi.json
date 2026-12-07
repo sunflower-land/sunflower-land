@@ -9194,5 +9194,7 @@
   "mayor.guide.noWay": "Hmm, hiện giờ tôi không tìm được đường đến đó.",
   "community.official.waiting.title": "Đang chờ bạn đăng lại...",
   "community.official.waiting.dontClose": "Đừng đóng cửa sổ này. Quá trình có thể mất đến 10 giây.",
-  "community.official.waiting.reposted": "Tôi đã đăng lại"
+  "community.official.waiting.reposted": "Tôi đã đăng lại",
+  "gameOptions.tryNewGame": "Thử Sunflower Land mới",
+  "gameOptions.tryNewGame.description": "Chơi phiên bản mới nhanh hơn"
 }

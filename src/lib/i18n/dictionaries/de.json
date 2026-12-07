@@ -9194,5 +9194,7 @@
   "mayor.guide.noWay": "Hmm, ich finde gerade keinen Weg dorthin.",
   "community.official.waiting.title": "Warte auf deinen Repost ...",
   "community.official.waiting.dontClose": "Schließe dieses Fenster nicht. Es kann bis zu 10 Sekunden dauern.",
-  "community.official.waiting.reposted": "Ich habe repostet"
+  "community.official.waiting.reposted": "Ich habe repostet",
+  "gameOptions.tryNewGame": "Teste das neue Sunflower Land",
+  "gameOptions.tryNewGame.description": "Spiele die neue, schnellere Version"
 }

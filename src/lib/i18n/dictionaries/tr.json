@@ -9194,5 +9194,7 @@
   "mayor.guide.noWay": "Hmm, şu anda oraya giden bir yol bulamıyorum.",
   "community.official.waiting.title": "Yeniden göndermen bekleniyor...",
   "community.official.waiting.dontClose": "Bu pencereyi kapatma. İşlem 10 saniye sürebilir.",
-  "community.official.waiting.reposted": "Yeniden gönderdim"
+  "community.official.waiting.reposted": "Yeniden gönderdim",
+  "gameOptions.tryNewGame": "Yeni Sunflower Land'i dene",
+  "gameOptions.tryNewGame.description": "Oyunun yeni ve daha hızlı sürümünü oyna"
 }

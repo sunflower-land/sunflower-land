@@ -9194,5 +9194,7 @@
   "mayor.guide.noWay": "Mmm, ahora mismo no encuentro cómo llegar.",
   "community.official.waiting.title": "Esperando a que republices...",
   "community.official.waiting.dontClose": "No cierres esta ventana. Puede tardar hasta 10 segundos.",
-  "community.official.waiting.reposted": "Ya he republicado"
+  "community.official.waiting.reposted": "Ya he republicado",
+  "gameOptions.tryNewGame": "Prueba el nuevo Sunflower Land",
+  "gameOptions.tryNewGame.description": "Juega a la nueva versión, más rápida"
 }

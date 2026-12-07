@@ -9194,5 +9194,7 @@
   "mayor.guide.noWay": "Hmm, não consigo chegar lá agora.",
   "community.official.waiting.title": "Aguardando seu repost...",
   "community.official.waiting.dontClose": "Não feche esta janela. Pode levar até 10 segundos.",
-  "community.official.waiting.reposted": "Já repostei"
+  "community.official.waiting.reposted": "Já repostei",
+  "gameOptions.tryNewGame": "Experimente o novo Sunflower Land",
+  "gameOptions.tryNewGame.description": "Jogue a nova versão mais rápida do jogo"
 }

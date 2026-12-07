@@ -9194,5 +9194,7 @@
   "mayor.guide.noWay": "うーん、今はそこへ行く道が見つからないな。",
   "community.official.waiting.title": "リポストを待っています...",
   "community.official.waiting.dontClose": "この画面を閉じないでください。最大10秒かかる場合があります。",
-  "community.official.waiting.reposted": "リポストしました"
+  "community.official.waiting.reposted": "リポストしました",
+  "gameOptions.tryNewGame": "新しいSunflower Landを試す",
+  "gameOptions.tryNewGame.description": "より快適になった新バージョンをプレイ"
 }

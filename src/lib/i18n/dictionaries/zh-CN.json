@@ -9194,5 +9194,7 @@
   "mayor.guide.noWay": "嗯，我现在找不到去那儿的路。",
   "community.official.waiting.title": "正在等待你转发...",
   "community.official.waiting.dontClose": "请勿关闭此窗口。最多可能需要 10 秒。",
-  "community.official.waiting.reposted": "我已转发"
+  "community.official.waiting.reposted": "我已转发",
+  "gameOptions.tryNewGame": "体验全新 Sunflower Land",
+  "gameOptions.tryNewGame.description": "畅玩速度更快的全新版本"
 }
