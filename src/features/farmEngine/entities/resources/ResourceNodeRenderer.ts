@@ -71,6 +71,12 @@ export type RenderContext = {
   season: TemperateSeasonName;
 };
 
+/** A display object hidden while its node is dragged. */
+type MovablePart = {
+  visible?: boolean;
+  setVisible?: (visible: boolean) => unknown;
+};
+
 export abstract class ResourceNodeRenderer<
   N extends { x?: number; y?: number },
 > extends EntityRenderer<NodeSlice<N>> {
@@ -595,6 +601,14 @@ export abstract class ResourceNodeRenderer<
     return node?.name ?? ResourceNodeRenderer.MOVE_NAMES[this.rendererKey];
   }
 
+  /**
+   * Parts hidden because their node is being dragged, with the visibility
+   * each had before. Only these are restored when the drag ends: forcing
+   * every part visible would revive the ones a renderer hides on purpose
+   * (a harvested hive's honey drop, a shaking tree's static art).
+   */
+  private draggedParts = new Map<MovablePart, boolean>();
+
   protected applyMovingVisibility() {
     const moving = this.bridge.landscapingMoving.get();
     for (const [id, objects] of this.nodes) {
@@ -602,14 +616,28 @@ export abstract class ResourceNodeRenderer<
         !!moving?.dragging &&
         moving.id === id &&
         moving.name === this.moveNameOf(id);
-      objects.art?.setVisible(!hidden);
-      objects.strike?.setVisible(!hidden);
-      objects.bar?.setVisible(!hidden);
-      objects.extras.forEach((extra) =>
-        (extra as { setVisible?: (v: boolean) => void }).setVisible?.(!hidden),
-      );
-      this.movingObjects(id).forEach((object) => object.setVisible(!hidden));
+      const parts = [
+        objects.art,
+        objects.strike,
+        objects.bar,
+        ...objects.extras.values(),
+        ...this.movingObjects(id),
+      ] as (MovablePart | undefined)[];
+      for (const part of parts) {
+        if (!part?.setVisible) continue;
+        if (hidden) {
+          if (!this.draggedParts.has(part)) {
+            this.draggedParts.set(part, part.visible ?? true);
+          }
+          part.setVisible(false);
+        } else if (this.draggedParts.has(part)) {
+          part.setVisible(this.draggedParts.get(part) ?? true);
+          this.draggedParts.delete(part);
+        }
+      }
     }
+    // Parts of a node destroyed mid-drag are never restored: forget them.
+    if (!moving?.dragging) this.draggedParts.clear();
   }
 
   /**

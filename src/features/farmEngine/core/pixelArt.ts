@@ -181,6 +181,8 @@ export function grayscaleTexture(
     // A tainted (cross-origin) source can't be read back.
     return undefined;
   }
-  scene.textures.addCanvas(outKey, canvas);
+  // Pixel art: NEAREST like its source, or the grey copy draws smoothed
+  // (the "out of focus" expired shrines).
+  scene.textures.addCanvas(outKey, canvas)?.setFilter(NEAREST_FILTER);
   return outKey;
 }
