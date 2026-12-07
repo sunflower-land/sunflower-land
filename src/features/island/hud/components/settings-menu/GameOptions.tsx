@@ -23,6 +23,7 @@ import { BlockchainSettings } from "./blockchain-settings/BlockchainSettings";
 import { usePWAInstall } from "features/pwa/PWAInstallProvider";
 import { fixInstallPromptTextStyles } from "features/pwa/lib/fixInstallPromptStyles";
 import { useIsPWA } from "lib/utils/hooks/useIsPWA";
+import { isPwaEnabled } from "lib/phaserPreview";
 import {
   isMobile,
   isIOS,
@@ -145,7 +146,7 @@ const GameOptions: React.FC<ContentComponentProps> = ({ onSubMenuClick }) => {
       content: <span>{t("gameOptions.about")}</span>,
       onClick: () => onSubMenuClick("about"),
     },
-    ...(!isPWA
+    ...(isPwaEnabled && !isPWA
       ? [
           {
             id: "installApp",

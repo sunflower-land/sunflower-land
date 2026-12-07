@@ -10,6 +10,7 @@ import { Navigation } from "./Navigation";
 import "./lib/i18n";
 import { WalletProvider } from "features/wallet/WalletProvider";
 import { useServiceWorkerUpdate } from "lib/utils/hooks/useServiceWorkerUpdate";
+import { isPwaEnabled } from "lib/phaserPreview";
 
 // Initialise Global Settings
 initialise();
@@ -49,7 +50,7 @@ const ServiceWorker = () => {
 export const App: React.FC = () => {
   return (
     <>
-      {/Metamask/i.test(navigator.userAgent) ? (
+      {!isPwaEnabled ? null : /Metamask/i.test(navigator.userAgent) ? (
         <NoServiceWorker />
       ) : (
         <ServiceWorker />
