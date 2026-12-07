@@ -1480,6 +1480,8 @@ export abstract class BaseScene extends Phaser.Scene {
       "Club House Roof",
       "Building Layer 4",
       "Building Decorations 2",
+      // Love Island - sparkle that sits over Decorations Layer 2
+      "Animations/Animations 3",
     ];
     this.map.layers.forEach((layerData, idx) => {
       if (layerData.name === "Crows") return;
