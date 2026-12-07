@@ -2,7 +2,7 @@ import React, { useContext, useState } from "react";
 import { useActor } from "@xstate/react";
 import { useConnection } from "wagmi";
 import { ronin, saigon } from "@wagmi/core/chains";
-import { isAddress } from "web3-utils";
+import { isAddress } from "viem";
 
 import farmImg from "assets/brand/nft.png";
 
