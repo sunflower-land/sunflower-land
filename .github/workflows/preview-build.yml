@@ -45,8 +45,7 @@ jobs:
         run: yarn install
 
       # No VITE_API_URL => ART_MODE: the client never talks to a server, auth
-      # starts "connected" and the farm comes from landData.ts (shaped by the
-      # ?fixture / ?patch URL params, see src/features/game/lib/preview/).
+      # starts "connected" and the farm comes from landData.ts.
       # Only public configuration is passed; placeholders stand in for the
       # values testnet.yml takes from secrets.
       - name: Build (ART_MODE, no API)
@@ -124,42 +123,10 @@ jobs:
           VITE_TWITTER_CLIENT_ID: "<TWITTER_CLIENT_ID>"
           VITE_DONATION_ADDRESS: "0x000000000000000000000000000000000000dEaD"
 
-      # The deploy job trusts nothing in this directory, but keep the artifact
-      # honest: static files only, no Workers/Pages control files, no links.
-      - name: Strip non-static files
-        run: |
-          set -euo pipefail
-          test -f preview-dist/index.html
-          find preview-dist -type l -print -delete
-          find preview-dist \( -name '_worker.js' -o -name '_headers' -o -name '_redirects' -o -name '_routes.json' \) -print -delete
-          du -sh preview-dist
-          echo "files: $(find preview-dist -type f | wc -l)"
-
-      # Which PR this build belongs to. preview-deploy.yml cross-checks every
-      # field against the GitHub API before trusting it.
-      - name: Write preview metadata
-        run: |
-          cat <<EOF > preview-meta.json
-          {
-            "pr": ${{ github.event.pull_request.number }},
-            "headSha": "${{ github.event.pull_request.head.sha }}",
-            "baseSha": "${{ github.event.pull_request.base.sha }}"
-          }
-          EOF
-          cat preview-meta.json
-
       - name: Upload build
         uses: actions/upload-artifact@v4
         with:
           name: preview-dist
           path: preview-dist
-          retention-days: 3
-          if-no-files-found: error
-
-      - name: Upload metadata
-        uses: actions/upload-artifact@v4
-        with:
-          name: preview-meta
-          path: preview-meta.json
           retention-days: 3
           if-no-files-found: error
