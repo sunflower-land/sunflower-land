@@ -9196,5 +9196,6 @@
   "community.official.waiting.dontClose": "Đừng đóng cửa sổ này. Quá trình có thể mất đến 10 giây.",
   "community.official.waiting.reposted": "Tôi đã đăng lại",
   "gameOptions.tryNewGame": "Thử Sunflower Land mới",
-  "gameOptions.tryNewGame.description": "Chơi phiên bản mới nhanh hơn"
+  "gameOptions.tryNewGame.description": "Chơi phiên bản mới nhanh hơn",
+  "deliveries.cancelNavigation": "Hủy chỉ đường"
 }

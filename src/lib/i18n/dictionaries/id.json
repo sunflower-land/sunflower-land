@@ -9196,5 +9196,6 @@
   "community.official.waiting.dontClose": "Jangan tutup jendela ini. Prosesnya bisa memakan waktu hingga 10 detik.",
   "community.official.waiting.reposted": "Sudah saya posting ulang",
   "gameOptions.tryNewGame": "Coba Sunflower Land baru",
-  "gameOptions.tryNewGame.description": "Mainkan versi baru yang lebih cepat"
+  "gameOptions.tryNewGame.description": "Mainkan versi baru yang lebih cepat",
+  "deliveries.cancelNavigation": "Batalkan navigasi"
 }

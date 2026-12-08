@@ -9196,5 +9196,6 @@
   "community.official.waiting.dontClose": "Schließe dieses Fenster nicht. Es kann bis zu 10 Sekunden dauern.",
   "community.official.waiting.reposted": "Ich habe repostet",
   "gameOptions.tryNewGame": "Teste das neue Sunflower Land",
-  "gameOptions.tryNewGame.description": "Spiele die neue, schnellere Version"
+  "gameOptions.tryNewGame.description": "Spiele die neue, schnellere Version",
+  "deliveries.cancelNavigation": "Navigation abbrechen"
 }

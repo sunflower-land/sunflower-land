@@ -9196,5 +9196,6 @@
   "community.official.waiting.dontClose": "この画面を閉じないでください。最大10秒かかる場合があります。",
   "community.official.waiting.reposted": "リポストしました",
   "gameOptions.tryNewGame": "新しいSunflower Landを試す",
-  "gameOptions.tryNewGame.description": "より快適になった新バージョンをプレイ"
+  "gameOptions.tryNewGame.description": "より快適になった新バージョンをプレイ",
+  "deliveries.cancelNavigation": "案内を中止"
 }

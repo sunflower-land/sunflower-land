@@ -9196,5 +9196,6 @@
   "community.official.waiting.dontClose": "Не закрывай это окно. Это может занять до 10 секунд.",
   "community.official.waiting.reposted": "Я сделал репост",
   "gameOptions.tryNewGame": "Попробуйте новую Sunflower Land",
-  "gameOptions.tryNewGame.description": "Играйте в новую, более быструю версию"
+  "gameOptions.tryNewGame.description": "Играйте в новую, более быструю версию",
+  "deliveries.cancelNavigation": "Отменить маршрут"
 }
