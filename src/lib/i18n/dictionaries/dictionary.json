@@ -9184,6 +9184,7 @@
   "gifts.send.button": "Send gift",
   "gifts.send.confirm": "Send today's gift to {{name}}? You can only send one a day.",
   "gifts.send.buttonTo": "Send gift to {{name}}",
+  "gifts.send.confirm": "Would you like to send a gift to {{name}}?",
   "gifts.send.sent": "Your gift is on its way to {{name}}!",
   "gifts.send.nextIn": "Next gift in {{time}}",
   "gifts.received.label": "A gift for you",
