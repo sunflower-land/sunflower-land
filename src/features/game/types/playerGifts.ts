@@ -1,4 +1,5 @@
-import type { InventoryItemName } from "./game";
+import { hasVipAccess } from "../lib/vipAccess";
+import type { GameState, InventoryItemName } from "./game";
 
 // Signed off for the beta only - revisit before a wider release.
 /** What the recipient gets when they claim a gift. */
@@ -78,4 +79,15 @@ export function getSendGiftError({
   if (sentToday) return "GIFT_ALREADY_SENT";
 
   return undefined;
+}
+
+/** Sending gifts is a VIP perk. Anyone can be sent one, and claim it. */
+export function canSendGifts({
+  game,
+  now,
+}: {
+  game: GameState;
+  now: number;
+}): boolean {
+  return hasVipAccess({ game, now });
 }

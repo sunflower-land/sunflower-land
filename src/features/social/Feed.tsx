@@ -116,6 +116,17 @@ const _token = (state: AuthMachineState) =>
  */
 const shownGifts = new Set<string>();
 
+/**
+ * A gift waits this long after the game is first playable before it pops up,
+ * so it isn't one more popup on top of everything shown on login.
+ */
+const GIFT_POPUP_DELAY_MS = 60 * 1000;
+
+/** When the game first became playable this session. The feed remounts. */
+let playingSince: number | undefined;
+
+const _isPlaying = (state: MachineState) => state.matches("playing");
+
 /** Gifts waiting to be opened are pinned above the feed, this many at a time */
 const PINNED_GIFTS = 3;
 
@@ -180,16 +191,44 @@ export const Feed: React.FC<Props> = ({
     !gifts.gifts?.sentToday ||
     getGiftDay(gifts.gifts.sentToday.sentAt) !== getGiftDay(now);
 
-  // A gift pops up as soon as it is there, one at a time
+  const isPlaying = useSelector(gameService, _isPlaying);
+  // Ticks until the popup delay is over, then stops
+  const giftClock = useNow({
+    live: true,
+    intervalMs: 5_000,
+    autoEndAt:
+      playingSince === undefined
+        ? undefined
+        : playingSince + GIFT_POPUP_DELAY_MS,
+  });
+
   useEffect(() => {
-    if (openingGift || sendingGift || gifts.isVisiting) return;
+    if (isPlaying && playingSince === undefined) playingSince = giftClock;
+  }, [isPlaying, giftClock]);
+
+  const canPopUpGift =
+    isPlaying &&
+    playingSince !== undefined &&
+    giftClock >= playingSince + GIFT_POPUP_DELAY_MS;
+
+  // A gift pops up a while after login, only while playing, one at a time
+  useEffect(() => {
+    if (!canPopUpGift || openingGift || sendingGift || gifts.isVisiting) {
+      return;
+    }
 
     const gift = gifts.gifts?.received.find(({ id }) => !shownGifts.has(id));
     if (!gift) return;
 
     shownGifts.add(gift.id);
     setOpeningGift(gift);
-  }, [gifts.gifts?.received, gifts.isVisiting, openingGift, sendingGift]);
+  }, [
+    canPopUpGift,
+    gifts.gifts?.received,
+    gifts.isVisiting,
+    openingGift,
+    sendingGift,
+  ]);
 
   // Handle clicks outside the feed to close it
   useEffect(() => {
