@@ -1,3 +1,4 @@
+import classNames from "classnames";
 import React, { useContext, useMemo, useState } from "react";
 import { useSelector } from "@xstate/react";
 import { Box } from "components/ui/Box";
@@ -765,7 +766,16 @@ export const SeasonalSeeds: React.FC = () => {
             ]}
             bodyContent={
               <div className="w-full flex flex-col items-center">
-                <div className="w-full max-h-32 overflow-y-auto scrollable mt-1">
+                {/* Scroll cap only kicks in when the list exceeds 6 items; below that
+                    Chrome's sub-pixel rounding on text-xs lines can push the rendered
+                    height fractionally above max-h-32 (128 px) and show a ghost scrollbar
+                    even when every seed fits on screen — fix for issue #8130. */}
+                <div
+                  className={classNames("w-full mt-1", {
+                    "max-h-32 overflow-y-auto scrollable":
+                      buyAllPlan.purchases.length > 6,
+                  })}
+                >
                   {buyAllPlan.purchases.map(({ seedName, amount }) => (
                     <p key={seedName} className="text-xs w-full text-left">
                       {`${amount} x ${getTranslatedItemName(seedName)}`}
