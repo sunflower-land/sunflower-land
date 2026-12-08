@@ -1,6 +1,5 @@
 import type { GameState } from "features/game/types/game";
 import { CONFIG } from "lib/config";
-import { isPhaserPreviewBuild } from "lib/phaserPreview";
 import { TEAM_USERNAMES } from "./access";
 
 export const RONIN_AIRDROP_ENDDATE = new Date("2025-11-04T00:00:00Z");
@@ -178,18 +177,6 @@ const FEATURE_FLAGS = {
   // "Boost for Rewards": repost our latest X posts for a food box.
   X_BOOST: betaFeatureFlag,
   LEDGER: testnetLocalStorageFeatureFlag("ledger"),
-
-  /**
-   * Renders the farm with the Phaser engine (src/features/farmEngine) instead
-   * of the React DOM renderer at the /farm route. Dev toggle while the port is
-   * built out — see docs/phaser-farm-migration/. Set localStorage "phaserFarm"
-   * to any value to opt in on mainnet builds.
-   */
-  // Defaults on for the /phaser preview deploy; `localStorage.phaserFarm = "off"`
-  // still force-disables it there for side-by-side comparison.
-  PHASER_FARM: () =>
-    localStorage.getItem("phaserFarm") !== "off" &&
-    (isPhaserPreviewBuild || testnetLocalStorageFeatureFlag("phaserFarm")()),
 
   EASTER: () => false,
 

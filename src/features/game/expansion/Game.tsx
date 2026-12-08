@@ -28,6 +28,7 @@ import { Cooldown } from "../components/Cooldown";
 import { Route, Routes } from "react-router";
 import { Land } from "./Land";
 import { FarmPhaser } from "features/farmEngine/FarmPhaser";
+import { isPhaserFarm } from "lib/farmRenderer";
 import { VisitingHud } from "features/island/hud/VisitingHud";
 import { VisitLandExpansionForm } from "./components/VisitLandExpansionForm";
 
@@ -351,17 +352,10 @@ const _isVisiting = (state: MachineState) =>
   state.context.visitorId !== undefined;
 
 /**
- * What GameContent's route table reads: the Phaser flag and which buildings
- * with an interior are ready. Selected as values so a harvest or any other
- * transition that leaves them alone does not re-render every route.
+ * Which buildings with an interior are ready, for GameContent's route table.
+ * Selected as values so a harvest or any other transition that leaves them
+ * alone does not re-render every route.
  */
-const _phaserFarm = (state: MachineState) =>
-  // The player's own flag: on a visit `state` is the visited farm's.
-  hasFeatureAccess(
-    state.context.visitorState ?? state.context.state,
-    "PHASER_FARM",
-  );
-
 const isReady = (buildings?: PlacedItem[]) =>
   !!buildings && isBuildingReady(buildings);
 
@@ -391,7 +385,8 @@ const GameContent: React.FC = () => {
 
   const landToVisitNotFound = useSelector(gameService, isLandToVisitNotFound);
   const { t } = useAppTranslation();
-  const phaserFarm = useSelector(gameService, _phaserFarm);
+  // Fixed for the page load [lib/farmRenderer].
+  const phaserFarm = isPhaserFarm;
   const routeAccess = useSelector(gameService, _routeAccess, sameRouteAccess);
 
   const hasAccess = (pathName: keyof RouteAccess) => routeAccess[pathName];
@@ -467,8 +462,7 @@ const GameContent: React.FC = () => {
           <Route path="/" element={phaserFarm ? <FarmPhaser /> : <Land />}>
             <Route path="marketplace/*" element={<Marketplace />} />
           </Route>
-          {/* Legacy route; hosts the Phaser farm while it's behind its flag
-              (see docs/phaser-farm-migration/) */}
+          {/* Legacy route, kept for old links. */}
           <Route
             path="/farm"
             element={phaserFarm ? <FarmPhaser /> : <Land />}
