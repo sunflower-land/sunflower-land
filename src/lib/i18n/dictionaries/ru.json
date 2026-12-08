@@ -9144,8 +9144,6 @@
   "music.volume": "Громкость музыки",
   "sound.effects.volume": "Громкость звуковых эффектов",
   "gifts.send.title": "Отправить подарок",
-  "gifts.send.description": "Можно раз в день отправить бесплатный подарок игроку, с которым у тебя взаимная подписка.",
-  "gifts.send.pick": "Для кого подарок?",
   "gifts.send.noMutuals": "Пока у тебя нет взаимных подписок.",
   "gifts.send.button": "Отправить подарок",
   "gifts.send.buttonTo": "Отправить подарок: {{name}}",
@@ -9197,5 +9195,8 @@
   "community.official.waiting.reposted": "Я сделал репост",
   "gameOptions.tryNewGame": "Попробуйте новую Sunflower Land",
   "gameOptions.tryNewGame.description": "Играйте в новую, более быструю версию",
-  "deliveries.cancelNavigation": "Отменить маршрут"
+  "deliveries.cancelNavigation": "Отменить маршрут",
+  "gifts.send.search": "Поиск взаимных подписчиков",
+  "gifts.send.noResults": "Ничего не найдено. Подарки можно отправлять только тем, с кем у тебя взаимная подписка.",
+  "gifts.send.confirm": "Хочешь отправить подарок игроку {{name}}?"
 }

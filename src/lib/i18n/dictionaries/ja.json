@@ -9144,8 +9144,6 @@
   "music.volume": "音楽の音量",
   "sound.effects.volume": "効果音の音量",
   "gifts.send.title": "ギフトを贈る",
-  "gifts.send.description": "相互フォロー中のプレイヤーに無料ギフトを贈れます。贈れるのは1日1個です。",
-  "gifts.send.pick": "誰に贈る？",
   "gifts.send.noMutuals": "相互フォロー中のプレイヤーはまだいません。",
   "gifts.send.button": "ギフトを贈る",
   "gifts.send.buttonTo": "{{name}}にギフトを贈る",
@@ -9197,5 +9195,8 @@
   "community.official.waiting.reposted": "リポストしました",
   "gameOptions.tryNewGame": "新しいSunflower Landを試す",
   "gameOptions.tryNewGame.description": "より快適になった新バージョンをプレイ",
-  "deliveries.cancelNavigation": "案内を中止"
+  "deliveries.cancelNavigation": "案内を中止",
+  "gifts.send.search": "相互フォロー中のプレイヤーを検索",
+  "gifts.send.noResults": "見つかりません。ギフトは相互フォロー中のプレイヤーに贈れます。",
+  "gifts.send.confirm": "{{name}}にギフトを贈りますか？"
 }

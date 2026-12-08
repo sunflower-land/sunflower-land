@@ -9144,8 +9144,6 @@
   "music.volume": "Müzik ses düzeyi",
   "sound.effects.volume": "Ses efektleri düzeyi",
   "gifts.send.title": "Hediye gönder",
-  "gifts.send.description": "Seni takip eden ve senin de takip ettiğin bir oyuncuya ücretsiz hediye gönder. Her gün bir hediye gönderebilirsin.",
-  "gifts.send.pick": "Kime göndereceksin?",
   "gifts.send.noMutuals": "Takip ettiklerinden henüz hiçbiri seni takip etmiyor.",
   "gifts.send.button": "Hediye gönder",
   "gifts.send.buttonTo": "{{name}} için hediye gönder",
@@ -9197,5 +9195,8 @@
   "community.official.waiting.reposted": "Yeniden gönderdim",
   "gameOptions.tryNewGame": "Yeni Sunflower Land'i dene",
   "gameOptions.tryNewGame.description": "Oyunun yeni ve daha hızlı sürümünü oyna",
-  "deliveries.cancelNavigation": "Navigasyonu iptal et"
+  "deliveries.cancelNavigation": "Navigasyonu iptal et",
+  "gifts.send.search": "Seni takip eden oyuncuları ara",
+  "gifts.send.noResults": "Eşleşme yok. Takip ettiğin ve seni takip eden oyunculara hediye gönderebilirsin.",
+  "gifts.send.confirm": "{{name}} adlı oyuncuya hediye göndermek ister misin?"
 }

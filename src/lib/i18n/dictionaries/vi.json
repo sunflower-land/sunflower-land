@@ -9144,8 +9144,6 @@
   "music.volume": "Âm lượng nhạc",
   "sound.effects.volume": "Âm lượng hiệu ứng",
   "gifts.send.title": "Gửi quà",
-  "gifts.send.description": "Gửi quà miễn phí cho người chơi mà bạn và họ theo dõi nhau. Mỗi ngày bạn có thể gửi một món.",
-  "gifts.send.pick": "Gửi cho ai?",
   "gifts.send.noMutuals": "Chưa có ai bạn theo dõi đang theo dõi lại bạn.",
   "gifts.send.button": "Gửi quà",
   "gifts.send.buttonTo": "Gửi quà cho {{name}}",
@@ -9197,5 +9195,8 @@
   "community.official.waiting.reposted": "Tôi đã đăng lại",
   "gameOptions.tryNewGame": "Thử Sunflower Land mới",
   "gameOptions.tryNewGame.description": "Chơi phiên bản mới nhanh hơn",
-  "deliveries.cancelNavigation": "Hủy chỉ đường"
+  "deliveries.cancelNavigation": "Hủy chỉ đường",
+  "gifts.send.search": "Tìm người chơi đang theo dõi lại bạn",
+  "gifts.send.noResults": "Không có kết quả. Bạn có thể tặng quà cho người bạn theo dõi và đang theo dõi lại bạn.",
+  "gifts.send.confirm": "Bạn có muốn gửi quà cho {{name}} không?"
 }

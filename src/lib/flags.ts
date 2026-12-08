@@ -6,8 +6,8 @@ import { TEAM_USERNAMES } from "./access";
 export const RONIN_AIRDROP_ENDDATE = new Date("2025-11-04T00:00:00Z");
 
 // Ronin Waypoint (and the migration flow / transfer option for it) stops being
-// available after 16th Sept 2026
-export const WAYPOINT_WALLET_ENDDATE = new Date("2026-09-16T00:00:00Z");
+// available after Ronin's Waypoint migration window closes (7-11 Dec 2026)
+export const WAYPOINT_WALLET_ENDDATE = new Date("2026-12-12T00:00:00Z");
 
 export const isWaypointWalletDisabled = () =>
   Date.now() >= WAYPOINT_WALLET_ENDDATE.getTime();

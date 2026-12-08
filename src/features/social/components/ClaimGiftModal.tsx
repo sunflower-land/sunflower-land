@@ -1,4 +1,5 @@
 import React, { useContext, useState } from "react";
+import { useSelector } from "@xstate/react";
 import confetti from "canvas-confetti";
 import { Button } from "components/ui/Button";
 import { Label } from "components/ui/Label";
@@ -9,6 +10,7 @@ import { postEffect } from "features/game/actions/effect";
 import { CloseButtonPanel } from "features/game/components/CloseablePanel";
 import { Rewards } from "features/game/expansion/components/ClaimReward";
 import { Context } from "features/game/GameProvider";
+import type { MachineState } from "features/game/lib/gameMachine";
 import type { Gift } from "features/game/types/playerGifts";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { useOnMachineTransition } from "lib/utils/hooks/useOnMachineTransition";
@@ -27,6 +29,9 @@ type Props = {
   onClose: () => void;
 };
 
+// A claim sent while the game is busy (e.g. other login rewards) is dropped
+const _isPlaying = (state: MachineState) => state.matches("playing");
+
 type ThanksStatus = "idle" | "sending" | "sent" | "failed";
 
 /**
@@ -42,6 +47,7 @@ export const ClaimGiftModal: React.FC<Props> = ({
   const { t } = useAppTranslation();
   const { gameService, showAnimations } = useContext(Context);
   const { farmId, isVisiting, token } = useGiftAccess();
+  const isPlaying = useSelector(gameService, _isPlaying);
   const [claimed, setClaimed] = useState(false);
   const [thanks, setThanks] = useState<ThanksStatus>("idle");
 
@@ -104,7 +110,7 @@ export const ClaimGiftModal: React.FC<Props> = ({
               {isVisiting && (
                 <Label type="info">{t("gifts.received.visiting")}</Label>
               )}
-              <Button disabled={isVisiting} onClick={claim}>
+              <Button disabled={isVisiting || !isPlaying} onClick={claim}>
                 {t("gifts.received.claim")}
               </Button>
             </>
