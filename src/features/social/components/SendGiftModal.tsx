@@ -55,6 +55,8 @@ export const SendGiftModal: React.FC<Props> = ({
   const now = useNow({ live: true, intervalMs: 60_000 });
   const [picked, setPicked] = useState(initialFarmId);
   const [query, setQuery] = useState("");
+  /** Picked from search results, rather than the "send one back" player */
+  const [pickedInSearch, setPickedInSearch] = useState(false);
   /** Who a gift picked through search is about to go to, awaiting confirmation */
   const [confirming, setConfirming] = useState<number>();
 
@@ -144,7 +146,10 @@ export const SendGiftModal: React.FC<Props> = ({
                       key={farmId}
                       selected={farmId === selected}
                       className="flex items-center gap-2"
-                      onClick={() => setPicked(farmId)}
+                      onClick={() => {
+                        setPicked(farmId);
+                        setPickedInSearch(true);
+                      }}
                     >
                       {clothing ? (
                         <NPCIcon parts={clothing} />
@@ -171,8 +176,9 @@ export const SendGiftModal: React.FC<Props> = ({
           onClick={() => {
             if (selected === undefined) return;
             // "Send a gift back" already named them; a search pick is confirmed
-            if (selected === initialFarmId) onSend(selected);
-            else setConfirming(selected);
+            if (!pickedInSearch && selected === initialFarmId) {
+              onSend(selected);
+            } else setConfirming(selected);
           }}
         >
           <div className="flex items-center justify-center gap-1">
