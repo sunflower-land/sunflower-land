@@ -9198,5 +9198,5 @@
   "deliveries.cancelNavigation": "取消导航",
   "gifts.send.search": "搜索互关玩家",
   "gifts.send.noResults": "没有匹配结果。你只能给互关玩家赠送礼物。",
-  "gifts.send.confirm": "要把今天的礼物送给 {{name}} 吗？每天只能送一次。"
+  "gifts.send.confirm": "要给{{name}}赠送礼物吗？"
 }

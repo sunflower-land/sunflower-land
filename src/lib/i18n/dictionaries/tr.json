@@ -9198,5 +9198,5 @@
   "deliveries.cancelNavigation": "Navigasyonu iptal et",
   "gifts.send.search": "Seni takip eden oyuncuları ara",
   "gifts.send.noResults": "Eşleşme yok. Takip ettiğin ve seni takip eden oyunculara hediye gönderebilirsin.",
-  "gifts.send.confirm": "Bugünkü hediyeyi {{name}} adlı oyuncuya göndermek istiyor musun? Günde yalnızca bir hediye gönderebilirsin."
+  "gifts.send.confirm": "{{name}} adlı oyuncuya hediye göndermek ister misin?"
 }

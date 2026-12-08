@@ -9182,7 +9182,7 @@
   "gifts.send.noResults": "No match. You can gift players you follow who follow you back.",
   "gifts.send.noMutuals": "Nobody you follow is following you back yet.",
   "gifts.send.button": "Send gift",
-  "gifts.send.confirm": "Send today's gift to {{name}}? You can only send one a day.",
+  "gifts.send.confirm": "Would you like to send a gift to {{name}}?",
   "gifts.send.buttonTo": "Send gift to {{name}}",
   "gifts.send.sent": "Your gift is on its way to {{name}}!",
   "gifts.send.nextIn": "Next gift in {{time}}",

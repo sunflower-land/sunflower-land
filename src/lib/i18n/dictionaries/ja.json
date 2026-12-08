@@ -9198,5 +9198,5 @@
   "deliveries.cancelNavigation": "案内を中止",
   "gifts.send.search": "相互フォロー中のプレイヤーを検索",
   "gifts.send.noResults": "見つかりません。ギフトは相互フォロー中のプレイヤーに贈れます。",
-  "gifts.send.confirm": "今日のギフトを{{name}}に贈りますか？贈れるのは1日1回だけです。"
+  "gifts.send.confirm": "{{name}}にギフトを贈りますか？"
 }

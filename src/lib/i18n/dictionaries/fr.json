@@ -9198,5 +9198,5 @@
   "deliveries.cancelNavigation": "Annuler la navigation",
   "gifts.send.search": "Chercher parmi tes abonnés mutuels",
   "gifts.send.noResults": "Aucun résultat. Tu peux offrir un cadeau aux joueurs que tu suis et qui te suivent.",
-  "gifts.send.confirm": "Envoyer le cadeau du jour à {{name}} ? Tu ne peux en envoyer qu’un par jour."
+  "gifts.send.confirm": "Veux-tu envoyer un cadeau à {{name}} ?"
 }

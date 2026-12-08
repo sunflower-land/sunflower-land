@@ -9198,5 +9198,5 @@
   "deliveries.cancelNavigation": "Hủy chỉ đường",
   "gifts.send.search": "Tìm người chơi đang theo dõi lại bạn",
   "gifts.send.noResults": "Không có kết quả. Bạn có thể tặng quà cho người bạn theo dõi và đang theo dõi lại bạn.",
-  "gifts.send.confirm": "Gửi quà hôm nay cho {{name}}? Mỗi ngày bạn chỉ được gửi một món."
+  "gifts.send.confirm": "Bạn có muốn gửi quà cho {{name}} không?"
 }

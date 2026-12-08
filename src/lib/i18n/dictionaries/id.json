@@ -9198,5 +9198,5 @@
   "deliveries.cancelNavigation": "Batalkan navigasi",
   "gifts.send.search": "Cari pemain yang mengikuti balik",
   "gifts.send.noResults": "Tidak ditemukan. Kamu bisa memberi hadiah kepada pemain yang kamu ikuti dan mengikuti balik.",
-  "gifts.send.confirm": "Kirim hadiah hari ini ke {{name}}? Kamu hanya bisa mengirim satu hadiah sehari."
+  "gifts.send.confirm": "Kirim hadiah kepada {{name}}?"
 }

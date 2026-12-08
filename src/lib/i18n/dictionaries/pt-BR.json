@@ -9198,5 +9198,5 @@
   "deliveries.cancelNavigation": "Cancelar navegação",
   "gifts.send.search": "Buscar jogadores que seguem você de volta",
   "gifts.send.noResults": "Nenhum resultado. Você pode presentear jogadores que você segue e que seguem você de volta.",
-  "gifts.send.confirm": "Enviar o presente de hoje para {{name}}? Você só pode enviar um por dia."
+  "gifts.send.confirm": "Gostaria de enviar um presente para {{name}}?"
 }

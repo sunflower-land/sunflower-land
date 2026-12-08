@@ -9198,5 +9198,5 @@
   "deliveries.cancelNavigation": "Cancelar navegación",
   "gifts.send.search": "Buscar jugadores que también te siguen",
   "gifts.send.noResults": "Sin resultados. Puedes regalar a jugadores que sigues y que también te siguen.",
-  "gifts.send.confirm": "¿Enviar el regalo de hoy a {{name}}? Solo puedes enviar uno al día."
+  "gifts.send.confirm": "¿Quieres enviarle un regalo a {{name}}?"
 }
