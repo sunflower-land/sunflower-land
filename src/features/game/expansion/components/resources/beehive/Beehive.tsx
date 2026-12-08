@@ -382,9 +382,12 @@ export const HoneyLevelPanel: React.FC<{
 
   // Close the panel when its rows go (e.g. Bee Migration ends while it's
   // open), so it doesn't reopen by itself when a boost applies again.
-  useEffect(() => {
+  // Adjusted during render rather than in an effect (no extra commit).
+  const [hadSpeedRows, setHadSpeedRows] = useState(hasSpeedRows);
+  if (hadSpeedRows !== hasSpeedRows) {
+    setHadSpeedRows(hasSpeedRows);
     if (!hasSpeedRows) setShowSpeedBoosts(false);
-  }, [hasSpeedRows]);
+  }
 
   const speedText = t("beehive.fullHivePerDay", {
     speed: formatNumber(currentSpeed),
