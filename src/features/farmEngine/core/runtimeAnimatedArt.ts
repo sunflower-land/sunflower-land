@@ -1,4 +1,5 @@
 import type { AnimatedArt } from "./animatedArt";
+import { corsUrl } from "./corsUrl";
 
 /**
  * Animated art that can't be converted ahead of time: per-token CDN images
@@ -131,7 +132,7 @@ async function decode(url: string): Promise<RuntimeAnimatedArt | undefined> {
   if (!Decoder) return undefined;
 
   // Network trouble throws, so a later request tries again.
-  const response = await fetch(url, { mode: "cors" });
+  const response = await fetch(corsUrl(url), { mode: "cors" });
   if (!response.ok) throw new Error(`${response.status} ${url}`);
   const data = await response.arrayBuffer();
   const type = typeFor(url, response.headers.get("content-type"), data);

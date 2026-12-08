@@ -219,6 +219,13 @@ function createHost(parent: HTMLElement): Host {
     // compositor upscales it; nearest keeps every texel crisp where the
     // default bilinear blurred the whole farm [rendering.ts].
     game.canvas.style.imageRendering = "pixelated";
+    // Phaser leaves touch-action alone. Fingers are covered by its
+    // touchstart preventDefault, but a pen fires no touch events, so the
+    // browser took a pen drag as a native pan, cancelled the pointer and
+    // stopped the mouse events Phaser listens to: drawing tablets could
+    // neither pan nor drag in landscaping (player report). The farm handles
+    // every gesture itself.
+    game.canvas.style.touchAction = "none";
     game.canvas.addEventListener("pointerdown", (event) => {
       game.canvas.setPointerCapture(event.pointerId);
     });

@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import { CONFIG } from "lib/config";
 import { ATLAS_FRAMES, ATLAS_PAGES } from "./atlasManifest";
+import { corsUrl } from "./corsUrl";
 
 /**
  * Loading helpers for the engine. Strict-parity rule: textures come from the
@@ -191,7 +192,7 @@ function addAtlasAlias(scene: Phaser.Scene, url: string, frame: AtlasFrame) {
 /** Queue one image the normal way: its own request, its own texture. */
 function queueOwnImage(scene: Phaser.Scene, url: string) {
   trackerFor(scene).ownImages.add(url);
-  scene.load.image(url, url);
+  scene.load.image(url, corsUrl(url));
   nearestOnLoad(scene, "image", url);
 }
 
@@ -401,7 +402,7 @@ export function queueSpritesheet(
   const inFlight = !wasAtlasWaiter && trackerFor(scene).pending.has(url);
   track(scene, url);
   if (!inFlight) {
-    scene.load.spritesheet(url, url, frameConfig);
+    scene.load.spritesheet(url, corsUrl(url), frameConfig);
     nearestOnLoad(scene, "spritesheet", url);
     scene.load.once(`filecomplete-spritesheet-${url}`, () =>
       extrudeFrames(scene, url, frameConfig),
