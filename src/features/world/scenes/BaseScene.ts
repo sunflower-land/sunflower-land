@@ -171,6 +171,8 @@ const DELIVERY_ARROW_RADIUS = 18;
 const DELIVERY_ARROW_HIDE_DISTANCE = 40;
 // Screen pixels per sprite pixel
 const DELIVERY_ARROW_SCREEN_PIXELS = 3;
+// How often the arrow checks its delivery is still open
+const DELIVERY_ORDER_CHECK_MS = 500;
 // How quickly the arrow turns to face the target (higher is snappier)
 const DELIVERY_ARROW_TURN_SPEED = 10;
 
@@ -240,6 +242,8 @@ export abstract class BaseScene extends Phaser.Scene {
   private deliveryArrow?: Phaser.GameObjects.Image;
   // The arrow's current direction, eased towards the target each frame
   private deliveryArrowAngle?: number;
+  // When the arrow last checked its delivery is still open
+  private deliveryOrderCheckedAt?: number;
 
   zoom = window.innerWidth < 500 ? 3 : 4;
 
@@ -490,6 +494,7 @@ export abstract class BaseScene extends Phaser.Scene {
         }
         this.deliveryArrow = undefined;
         this.deliveryArrowAngle = undefined;
+        this.deliveryOrderCheckedAt = undefined;
       };
       this.events.once("shutdown", endNavigationInThisScene);
       this.events.once("destroy", endNavigationInThisScene);
@@ -1999,7 +2004,7 @@ export abstract class BaseScene extends Phaser.Scene {
     return false;
   }
 
-  private updateDeliveryArrow(_time: number, delta: number) {
+  private updateDeliveryArrow(time: number, delta: number) {
     const navigation = getDeliveryNavigation();
     const target = navigation ? this.npcs[navigation.npc] : undefined;
 
@@ -2008,8 +2013,13 @@ export abstract class BaseScene extends Phaser.Scene {
       return;
     }
 
-    // The delivery was completed or skipped
-    if (this.currentTick % 30 === 0) {
+    // The delivery was completed or skipped. Timed by the clock rather than
+    // currentTick, which stops while the player digs on the Beach.
+    if (
+      this.deliveryOrderCheckedAt === undefined ||
+      time - this.deliveryOrderCheckedAt >= DELIVERY_ORDER_CHECK_MS
+    ) {
+      this.deliveryOrderCheckedAt = time;
       const orders =
         this.gameService?.getSnapshot().context.state.delivery.orders ?? [];
       const order = orders.find((o) => o.id === navigation.orderId);
