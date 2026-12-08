@@ -10,7 +10,7 @@ import { getFarms } from "lib/blockchain/Farm";
 import { Button } from "components/ui/Button";
 import { OuterPanel } from "components/ui/Panel";
 import { Label } from "components/ui/Label";
-import { isAddress } from "web3-utils";
+import { isAddress } from "viem";
 import { useActor } from "@xstate/react";
 import { SUNNYSIDE } from "assets/sunnyside";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";

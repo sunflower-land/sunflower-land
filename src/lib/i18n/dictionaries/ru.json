@@ -9191,5 +9191,11 @@
   "mayor.guide.followMe": "Следуй за мной!",
   "mayor.guide.hereWeAre": "Вот мы и пришли!",
   "mayor.guide.backSoon": "Я скоро вернусь на свой пост!",
-  "mayor.guide.noWay": "Хм, сейчас я не могу найти туда дорогу."
+  "mayor.guide.noWay": "Хм, сейчас я не могу найти туда дорогу.",
+  "community.official.waiting.title": "Ждём твой репост...",
+  "community.official.waiting.dontClose": "Не закрывай это окно. Это может занять до 10 секунд.",
+  "community.official.waiting.reposted": "Я сделал репост",
+  "gameOptions.tryNewGame": "Попробуйте новую Sunflower Land",
+  "gameOptions.tryNewGame.description": "Играйте в новую, более быструю версию",
+  "deliveries.cancelNavigation": "Отменить маршрут"
 }

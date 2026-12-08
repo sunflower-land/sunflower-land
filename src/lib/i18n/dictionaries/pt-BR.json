@@ -9191,5 +9191,11 @@
   "mayor.guide.followMe": "Siga-me!",
   "mayor.guide.hereWeAre": "Chegamos!",
   "mayor.guide.backSoon": "Logo estarei de volta ao meu posto!",
-  "mayor.guide.noWay": "Hmm, não consigo chegar lá agora."
+  "mayor.guide.noWay": "Hmm, não consigo chegar lá agora.",
+  "community.official.waiting.title": "Aguardando seu repost...",
+  "community.official.waiting.dontClose": "Não feche esta janela. Pode levar até 10 segundos.",
+  "community.official.waiting.reposted": "Já repostei",
+  "gameOptions.tryNewGame": "Experimente o novo Sunflower Land",
+  "gameOptions.tryNewGame.description": "Jogue a nova versão mais rápida do jogo",
+  "deliveries.cancelNavigation": "Cancelar navegação"
 }
