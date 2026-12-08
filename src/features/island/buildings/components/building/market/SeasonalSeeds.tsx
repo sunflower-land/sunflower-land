@@ -1,4 +1,10 @@
-import React, { useContext, useMemo, useState } from "react";
+import React, {
+  useContext,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useSelector } from "@xstate/react";
 import { Box } from "components/ui/Box";
 import { Button } from "components/ui/Button";
@@ -64,7 +70,7 @@ import { isFirstSeedPurchase, showsFirstSeedHelpers } from "./lib/onboarding";
 import vipIcon from "assets/icons/vip.webp";
 
 import { Restock } from "./restock/Restock";
-import { planSeedPurchases } from "./lib/planSeedPurchases";
+import { planSeedPurchases, type SeedPurchase } from "./lib/planSeedPurchases";
 import type { BoostName, TemperateSeasonName } from "features/game/types/game";
 import { secondsToString } from "lib/utils/time";
 import { secondsTillWeekReset } from "features/game/lib/factions";
@@ -112,6 +118,55 @@ export const SEASON_ICONS: Record<TemperateSeasonName, string> = {
   summer: summerIcon,
   autumn: autumnIcon,
   winter: winterIcon,
+};
+
+const SeedPurchaseList: React.FC<{ purchases: SeedPurchase[] }> = ({
+  purchases,
+}) => {
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    const viewport = viewportRef.current;
+    const content = contentRef.current;
+    if (!viewport || !content) return;
+
+    const updateOverflow = () => {
+      const { scrollLeft, scrollTop } = viewport;
+      // Measure at full width so the scrollbar cannot cause another line wrap.
+      viewport.style.overflow = "visible";
+      // Text can extend past its line box and inflate scrollHeight.
+      const fitsVertically =
+        content.getBoundingClientRect().height <=
+        viewport.getBoundingClientRect().height;
+      if (fitsVertically && content.scrollWidth <= viewport.clientWidth) return;
+
+      viewport.style.removeProperty("overflow");
+      viewport.scrollLeft = scrollLeft;
+      viewport.scrollTop = scrollTop;
+    };
+
+    updateOverflow();
+    const observer = new ResizeObserver(updateOverflow);
+    observer.observe(viewport);
+    observer.observe(content);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <div
+      className="w-full max-h-32 overflow-y-auto scrollable mt-1"
+      ref={viewportRef}
+    >
+      <div ref={contentRef}>
+        {purchases.map(({ seedName, amount }) => (
+          <p key={seedName} className="text-xs w-full text-left">
+            {`${amount} x ${getTranslatedItemName(seedName)}`}
+          </p>
+        ))}
+      </div>
+    </div>
+  );
 };
 
 const _state = (state: MachineState) => state.context.state;
@@ -765,13 +820,7 @@ export const SeasonalSeeds: React.FC = () => {
             ]}
             bodyContent={
               <div className="w-full flex flex-col items-center">
-                <div className="w-full max-h-32 overflow-y-auto scrollable mt-1">
-                  {buyAllPlan.purchases.map(({ seedName, amount }) => (
-                    <p key={seedName} className="text-xs w-full text-left">
-                      {`${amount} x ${getTranslatedItemName(seedName)}`}
-                    </p>
-                  ))}
-                </div>
+                <SeedPurchaseList purchases={buyAllPlan.purchases} />
                 <div className="w-full flex justify-around mt-2 -mb-4">
                   <div className="w-[95%]" />
                   <VIPAccess
