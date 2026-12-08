@@ -45,7 +45,6 @@ import {
   type RendererFactory,
 } from "./entities/registry";
 import { isPlacementSurface, type FarmSurface } from "./core/surface";
-import { hasFeatureAccess } from "lib/flags";
 import { useNow } from "lib/utils/hooks/useNow";
 import { isBuildingDestroyed } from "features/island/buildings/components/building/Building";
 import type { BuildingName } from "features/game/types/buildings";
@@ -569,25 +568,4 @@ const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
     </div>,
     document.body,
   );
-};
-
-/**
- * Route fork for the /interior and /level_one floors [Navigation.tsx].
- * Unlike Game.tsx's routes these mount straight under GameWrapper, so the
- * PHASER_FARM check happens here where the machine context is available.
- */
-export const PhaserInteriorRoute: React.FC<{
-  floor: "interior" | "level_one" | "cave";
-  /** The DOM component to fall back to when the flag is off. */
-  fallback: React.ReactNode;
-}> = ({ floor, fallback }) => {
-  const { gameService } = useContext(Context);
-  // The player's own flag: on a visit `state` is the visited farm's.
-  const usePhaser = useSelector(gameService, (state: MachineState) =>
-    hasFeatureAccess(
-      state.context.visitorState ?? state.context.state,
-      "PHASER_FARM",
-    ),
-  );
-  return usePhaser ? <FarmPhaser surface={floor} /> : <>{fallback}</>;
 };

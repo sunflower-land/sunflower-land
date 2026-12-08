@@ -185,11 +185,12 @@ const FEATURE_FLAGS = {
    * built out — see docs/phaser-farm-migration/. Set localStorage "phaserFarm"
    * to any value to opt in on mainnet builds.
    */
-  // Defaults on for the /phaser preview deploy; `localStorage.phaserFarm = "off"`
-  // still force-disables it there for side-by-side comparison.
+  // Defaults on for the preview deploys only; elsewhere (testnet included)
+  // a player opts in with localStorage "phaserFarm". "off" force-disables it
+  // everywhere for side-by-side comparison.
   PHASER_FARM: () =>
     localStorage.getItem("phaserFarm") !== "off" &&
-    (isPhaserPreviewBuild || testnetLocalStorageFeatureFlag("phaserFarm")()),
+    (isPhaserPreviewBuild || localStorageFeatureFlag("phaserFarm")),
 
   EASTER: () => false,
 

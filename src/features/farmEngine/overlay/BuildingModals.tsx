@@ -76,6 +76,7 @@ import { WeatherAffectedModal } from "features/island/plots/components/AffectedM
 import { useCookingState } from "features/island/buildings/lib/useCookingState";
 import { useProcessingState } from "features/island/buildings/lib/useProcessingState";
 import { useNow } from "lib/utils/hooks/useNow";
+import { PRE_ACTION_TICK_MS } from "features/game/lib/timerDisplay";
 import { useCloseWhenRenewed } from "./useCloseWhenRenewed";
 import {
   MODAL_EXIT_MS,
@@ -137,12 +138,16 @@ const MarketSaleLabels: React.FC = () => {
     gameService,
     (s: MachineState) => s.context.state.createdAt,
   );
-  const specialEvents = useSelector(gameService, (s: MachineState) =>
-    Object.entries(s.context.state.specialEvents.current)
-      .filter(([, event]) => !!event?.isEligible)
-      .filter(([, event]) => (event?.endAt ?? Infinity) > Date.now())
-      .filter(([, event]) => (event?.startAt ?? 0) < Date.now()),
+  // Live: an event's window opens and closes while the shop is open.
+  const now = useNow({ live: true, intervalMs: PRE_ACTION_TICK_MS });
+  const currentEvents = useSelector(
+    gameService,
+    (s: MachineState) => s.context.state.specialEvents.current,
   );
+  const specialEvents = Object.entries(currentEvents)
+    .filter(([, event]) => !!event?.isEligible)
+    .filter(([, event]) => (event?.endAt ?? Infinity) > now)
+    .filter(([, event]) => (event?.startAt ?? 0) < now);
   const { totalSeconds: cropShortageSecondsLeft } = useCountdown(
     createdAt + CROP_SHORTAGE_HOURS * 60 * 60 * 1000,
   );
@@ -717,7 +722,8 @@ const CropMachineModalHost: React.FC<{
 
       // Resolved packs map 1:1 onto the stored queue, so indices line up.
       const packIndex = resolvedQueue.findIndex((pack) =>
-        isCropPackReady(pack, Date.now()),
+        // The modal's live clock [useCropMachineLiveNow].
+        isCropPackReady(pack, now),
       );
       if (packIndex < 0) break;
 

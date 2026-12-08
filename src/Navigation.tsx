@@ -33,7 +33,7 @@ import { ChapterDashboard } from "features/chapterDashboard/ChapterDashboard";
 import { EconomyHub } from "features/economyHub/EconomyHub";
 import { GameWrapper } from "features/game/expansion/Game";
 import { Interior } from "features/interior/Interior";
-import { PhaserInteriorRoute } from "features/farmEngine/FarmPhaser";
+import { PhaserInteriorRoute } from "features/farmEngine/lazyFarm";
 import { LevelOne } from "features/interior/LevelOne";
 import { Cave } from "features/cave/Cave";
 import { ModalProvider } from "features/game/components/modal/ModalProvider";
