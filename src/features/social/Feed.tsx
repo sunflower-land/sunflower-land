@@ -122,8 +122,11 @@ const shownGifts = new Set<string>();
  */
 const GIFT_POPUP_DELAY_MS = 60 * 1000;
 
-/** When the game first became playable this session. The feed remounts. */
-let playingSince: number | undefined;
+/**
+ * When the game first became playable for this farm. The feed remounts, and a
+ * different farm can log in without a page reload, so it is kept per farm.
+ */
+let playingSince: { farmId: number; at: number } | undefined;
 
 const _isPlaying = (state: MachineState) => state.matches("playing");
 
@@ -192,24 +195,26 @@ export const Feed: React.FC<Props> = ({
     getGiftDay(gifts.gifts.sentToday.sentAt) !== getGiftDay(now);
 
   const isPlaying = useSelector(gameService, _isPlaying);
+  const playingAt =
+    playingSince?.farmId === farmId ? playingSince.at : undefined;
   // Ticks until the popup delay is over, then stops
   const giftClock = useNow({
     live: true,
     intervalMs: 5_000,
     autoEndAt:
-      playingSince === undefined
-        ? undefined
-        : playingSince + GIFT_POPUP_DELAY_MS,
+      playingAt === undefined ? undefined : playingAt + GIFT_POPUP_DELAY_MS,
   });
 
   useEffect(() => {
-    if (isPlaying && playingSince === undefined) playingSince = giftClock;
-  }, [isPlaying, giftClock]);
+    if (isPlaying && playingAt === undefined) {
+      playingSince = { farmId, at: giftClock };
+    }
+  }, [isPlaying, giftClock, farmId, playingAt]);
 
   const canPopUpGift =
     isPlaying &&
-    playingSince !== undefined &&
-    giftClock >= playingSince + GIFT_POPUP_DELAY_MS;
+    playingAt !== undefined &&
+    giftClock >= playingAt + GIFT_POPUP_DELAY_MS;
 
   // A gift pops up a while after login, only while playing, one at a time
   useEffect(() => {

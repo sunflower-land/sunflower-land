@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Loading } from "features/auth/components/Loading";
 import { Button } from "components/ui/Button";
+import { ConfirmationModal } from "components/ui/ConfirmationModal";
 import { Label } from "components/ui/Label";
 import { Modal } from "components/ui/Modal";
 import { ButtonPanel } from "components/ui/Panel";
@@ -54,6 +55,8 @@ export const SendGiftModal: React.FC<Props> = ({
   const now = useNow({ live: true, intervalMs: 60_000 });
   const [picked, setPicked] = useState(initialFarmId);
   const [query, setQuery] = useState("");
+  /** Who a gift picked through search is about to go to, awaiting confirmation */
+  const [confirming, setConfirming] = useState<number>();
 
   const Content = () => {
     if (loadFailed) {
@@ -165,7 +168,12 @@ export const SendGiftModal: React.FC<Props> = ({
         {error && <Label type="danger">{t(error)}</Label>}
         <Button
           disabled={selected === undefined || pending}
-          onClick={() => selected !== undefined && onSend(selected)}
+          onClick={() => {
+            if (selected === undefined) return;
+            // "Send a gift back" already named them; a search pick is confirmed
+            if (selected === initialFarmId) onSend(selected);
+            else setConfirming(selected);
+          }}
         >
           <div className="flex items-center justify-center gap-1">
             <img src={giftIcon} className="h-5" alt="" />
@@ -181,6 +189,29 @@ export const SendGiftModal: React.FC<Props> = ({
       </>
     );
   };
+
+  if (confirming !== undefined && gifts) {
+    const profile = gifts.profiles[confirming];
+
+    return (
+      <ConfirmationModal
+        show
+        onHide={() => setConfirming(undefined)}
+        bumpkinParts={profile?.clothing}
+        messages={[
+          t("gifts.send.confirm", {
+            name: profile?.username ?? `#${confirming}`,
+          }),
+        ]}
+        confirmButtonLabel={t("gifts.send.button")}
+        onCancel={() => setConfirming(undefined)}
+        onConfirm={() => {
+          setConfirming(undefined);
+          onSend(confirming);
+        }}
+      />
+    );
+  }
 
   return (
     <Modal show onHide={onClose}>
