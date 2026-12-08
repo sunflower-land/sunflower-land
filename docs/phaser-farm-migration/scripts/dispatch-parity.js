@@ -67,7 +67,10 @@ const normalise = (event) => {
 };
 
 (async () => {
-  const browser = await chromium.launch({ channel: "chrome", args: ["--no-sandbox"] });
+  const browser = await chromium.launch({
+    channel: "chrome",
+    args: ["--no-sandbox"],
+  });
   const page = await browser.newPage({
     viewport: { width: 1280, height: 800 },
     deviceScaleFactor: 2,
@@ -77,8 +80,7 @@ const normalise = (event) => {
   });
   await page.addInitScript(() => {
     localStorage.setItem("phaserFarm", "1");
-    // The suite's expectations are authored against the hand-built fixture;
-    // with no key the app now defaults to the ispank capture.
+    // The suite's expectations are authored against the hand-built fixture.
     localStorage.setItem("phaserFarm.dev.layout", "fixture");
     ["island", "season", "expansions"].forEach((key) =>
       localStorage.removeItem(`phaserFarm.dev.${key}`),
@@ -118,7 +120,9 @@ const normalise = (event) => {
   );
   console.log("canvas input enabled:", inputEnabled);
   // Debug shot goes to the OS temp dir so it never lands in the repo.
-  await page.screenshot({ path: require("os").tmpdir() + "/dispatch-parity-precheck.png" });
+  await page.screenshot({
+    path: require("os").tmpdir() + "/dispatch-parity-precheck.png",
+  });
 
   // Install the recorder.
   await page.evaluate(() => {
@@ -127,7 +131,10 @@ const normalise = (event) => {
     window.__events = [];
     const original = service.send.bind(service);
     service.send = (...args) => {
-      const event = typeof args[0] === "string" ? { type: args[0], ...(args[1] ?? {}) } : args[0];
+      const event =
+        typeof args[0] === "string"
+          ? { type: args[0], ...(args[1] ?? {}) }
+          : args[0];
       window.__events.push(event);
       return original(...args);
     };
@@ -156,7 +163,10 @@ const normalise = (event) => {
       ([gx, gy, offX, offY]) => {
         const game = window.__farmGame;
         const camera = game.scene.scenes[0].cameras.main;
-        const DPR = Math.min(4, Math.max(2, Math.round(window.devicePixelRatio)));
+        const DPR = Math.min(
+          4,
+          Math.max(2, Math.round(window.devicePixelRatio)),
+        );
         const worldX = gx * 16 + offX;
         const worldY = -gy * 16 + offY;
         const midX = camera.scrollX + camera.width / 2;

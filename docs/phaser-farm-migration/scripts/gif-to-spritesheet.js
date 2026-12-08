@@ -21,7 +21,8 @@
  *
  * Besides GIFs this also converts ANIMATED WEBPS (sharp reads both):
  *   - every animated webp under src/assets/sfts/pets/ (common pet art), and
- *   - per-token CDN art for the buds + pet NFTs in the veteran fixture
+ *   - per-token CDN art for the buds + pet NFTs a farm export places
+ *     (TOKEN_FIXTURE=<path to an exported farm JSON>; skipped when unset)
  *     (bud images/<id>.webp, pet sleepings/<id>_animated.webp), keyed under
  *     BOTH the mainnet and testnet URL so lookups match either network.
  * These strips live in src/assets/animations/ until they migrate to the
@@ -188,16 +189,15 @@ const findAnimatedWebps = (dir) => {
 };
 
 /**
- * Per-token CDN art for the ids the veteran fixture places. Adam bakes the
- * FULL collections in the Images repo later; these cover the demo farm.
- * Each id is keyed under both network domains.
+ * Per-token CDN art for the ids a farm export places (TOKEN_FIXTURE, a local
+ * file outside the repo: exports hold account data). The FULL collections
+ * are baked in the Images repo; these cover one farm. Each id is keyed under
+ * both network domains.
  */
 const tokenSources = () => {
+  if (!process.env.TOKEN_FIXTURE) return [];
   const fixture = JSON.parse(
-    fs.readFileSync(
-      path.join(REPO, "src/features/game/lib/fixtures/veteranFarm.json"),
-      "utf8",
-    ),
+    fs.readFileSync(process.env.TOKEN_FIXTURE, "utf8"),
   );
   const sources = [];
   for (const id of Object.keys(fixture.buds ?? {})) {
@@ -350,7 +350,7 @@ function reportUncoveredArt() {
     );
   }
 
-  // Per-token CDN art (buds, pet sleepings) for the veteran fixture.
+  // Per-token CDN art (buds, pet sleepings) for TOKEN_FIXTURE.
   const tokenEntries = [];
   for (const { name, download, keys } of tokenSources()) {
     const response = await fetch(download);

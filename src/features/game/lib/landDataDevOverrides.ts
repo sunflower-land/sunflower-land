@@ -6,7 +6,6 @@ import {
   LAYOUT_EXPANSIONS,
   type LandLayout,
 } from "./landLayouts";
-import { REAL_FARM_LAYOUTS, isRealFarmLayout } from "./fixtures/realFarms";
 
 /**
  * Dev-harness overrides for the Phaser-farm parity matrix
@@ -15,8 +14,7 @@ import { REAL_FARM_LAYOUTS, isRealFarmLayout } from "./fixtures/realFarms";
  * the offline farm without touching the fixture itself.
  *
  * DEV builds only: landDataStatic.ts calls this behind `import.meta.env.DEV`,
- * so production bundles drop this module and the captured real-farm
- * fixtures with it, and no player pays for it at boot.
+ * so production bundles drop this module and no player pays for it at boot.
  */
 export function applyPhaserDevOverrides(farm: GameState): GameState {
   try {
@@ -28,10 +26,9 @@ export function applyPhaserDevOverrides(farm: GameState): GameState {
     const stress = localStorage.getItem("phaserFarm.dev.stress");
     const weather = localStorage.getItem("phaserFarm.dev.weather");
     const gifs = localStorage.getItem("phaserFarm.dev.gifs");
-    // Default to the iSPANK capture — the richest everyday testing target.
-    // "fixture" is the explicit opt-out back to the hand-authored fixture.
+    // No key, or "fixture": the hand-authored fixture as it is.
     const stored = localStorage.getItem("phaserFarm.dev.layout");
-    const layout = stored === "fixture" ? null : (stored ?? "ispank");
+    const layout = stored === "fixture" ? null : stored;
     if (
       !island &&
       !biome &&
@@ -45,10 +42,8 @@ export function applyPhaserDevOverrides(farm: GameState): GameState {
       return farm;
 
     // A layout preset repositions the fixture into non-overlapping bands and
-    // carries its own land size (see landLayouts.ts). The real-farm presets
-    // are different: they swap in whole captured accounts [fixtures/].
-    if (isRealFarmLayout(layout)) farm = REAL_FARM_LAYOUTS[layout]();
-    else if (layout) farm = applyLandLayout(farm, layout as LandLayout);
+    // carries its own land size (see landLayouts.ts).
+    if (layout) farm = applyLandLayout(farm, layout as LandLayout);
 
     // Stress egg: carpet the land with ready Sunflowers to tap like crazy
     // (pair with expansions=42; StressBumpkins adds the crowd). Capped at 99
@@ -166,7 +161,7 @@ export function applyPhaserDevOverrides(farm: GameState): GameState {
             },
           }
         : {}),
-      ...(expansions || stress || (layout && !isRealFarmLayout(layout))
+      ...(expansions || stress || layout
         ? {
             inventory: {
               ...farm.inventory,

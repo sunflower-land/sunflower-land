@@ -154,8 +154,7 @@ passed as `?fixture=new&patch=<base64url JSON>` in the real query string
   node ids on every page load, and the patch format cannot replace an object
   wholesale (objects merge; only `null` deletes). `INITIAL_FARM` has fixed
   ids (trees 1-3, stones 1-2, three buildings), so the patch deletes those
-  and owns every object. Also note the default `OFFLINE_FARM` in this build
-  is the iSPANK capture, not an empty farm.
+  and owns every object.
 - The patch was not too large for a URL in Chrome; it was too large for a
   stock static server's headers. Solved in `serve.js`, not by moving the
   state elsewhere.

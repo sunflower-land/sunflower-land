@@ -4,8 +4,8 @@ import { Label } from "components/ui/Label";
 
 /**
  * Dev-build only: engine badge + the Layout preset switcher. Each preset
- * bundles its own land size, island and content (see landLayouts.ts and
- * fixtures/veteranFarm.ts), so this is the only control — though the
+ * bundles its own land size, island and content (see landLayouts.ts), so
+ * this is the only control — though the
  * fine-grained localStorage override keys (`phaserFarm.dev.island` / biome /
  * season / expansions) still work when set directly, which the Playwright
  * parity harness relies on.
@@ -24,7 +24,7 @@ const LayoutSelect: React.FC = () => (
     <span>{"Layout"}</span>
     <select
       className="text-black text-xs"
-      value={read("phaserFarm.dev.layout") || "ispank"}
+      value={read("phaserFarm.dev.layout") || "fixture"}
       onChange={(event) => {
         const value = event.target.value;
         try {
@@ -46,9 +46,6 @@ const LayoutSelect: React.FC = () => (
       <option value="basic">{"basic • 9 land"}</option>
       <option value="everything">{"everything • 42 land"}</option>
       <option value="stress">{"stress • 42 land"}</option>
-      <option value="veteran">{"veteran • volcano 12"}</option>
-      <option value="chin">{"chin • swamp 42"}</option>
-      <option value="ispank">{"ispank • swamp 33"}</option>
     </select>
   </label>
 );
