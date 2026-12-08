@@ -9144,8 +9144,6 @@
   "music.volume": "音乐音量",
   "sound.effects.volume": "音效音量",
   "gifts.send.title": "赠送礼物",
-  "gifts.send.description": "向互相关注的玩家免费赠送礼物。每天可赠送一次。",
-  "gifts.send.pick": "要送给谁？",
   "gifts.send.noMutuals": "你关注的玩家还没有回关你。",
   "gifts.send.button": "赠送礼物",
   "gifts.send.buttonTo": "送给 {{name}}",
@@ -9197,5 +9195,8 @@
   "community.official.waiting.reposted": "我已转发",
   "gameOptions.tryNewGame": "体验全新 Sunflower Land",
   "gameOptions.tryNewGame.description": "畅玩速度更快的全新版本",
-  "deliveries.cancelNavigation": "取消导航"
+  "deliveries.cancelNavigation": "取消导航",
+  "gifts.send.search": "搜索互关玩家",
+  "gifts.send.noResults": "没有匹配结果。你只能给互关玩家赠送礼物。",
+  "gifts.send.confirm": "要把今天的礼物送给 {{name}} 吗？每天只能送一次。"
 }

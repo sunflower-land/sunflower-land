@@ -9144,8 +9144,6 @@
   "music.volume": "Volume musik",
   "sound.effects.volume": "Volume efek suara",
   "gifts.send.title": "Kirim hadiah",
-  "gifts.send.description": "Kirim hadiah gratis kepada pemain yang saling mengikuti denganmu. Kamu bisa mengirim satu setiap hari.",
-  "gifts.send.pick": "Untuk siapa?",
   "gifts.send.noMutuals": "Belum ada pemain yang kamu ikuti yang mengikuti balik.",
   "gifts.send.button": "Kirim hadiah",
   "gifts.send.buttonTo": "Kirim hadiah ke {{name}}",
@@ -9197,5 +9195,8 @@
   "community.official.waiting.reposted": "Sudah saya posting ulang",
   "gameOptions.tryNewGame": "Coba Sunflower Land baru",
   "gameOptions.tryNewGame.description": "Mainkan versi baru yang lebih cepat",
-  "deliveries.cancelNavigation": "Batalkan navigasi"
+  "deliveries.cancelNavigation": "Batalkan navigasi",
+  "gifts.send.search": "Cari pemain yang mengikuti balik",
+  "gifts.send.noResults": "Tidak ditemukan. Kamu bisa memberi hadiah kepada pemain yang kamu ikuti dan mengikuti balik.",
+  "gifts.send.confirm": "Kirim hadiah hari ini ke {{name}}? Kamu hanya bisa mengirim satu hadiah sehari."
 }

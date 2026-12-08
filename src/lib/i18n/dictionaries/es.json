@@ -9144,8 +9144,6 @@
   "music.volume": "Volumen de la música",
   "sound.effects.volume": "Volumen de los efectos de sonido",
   "gifts.send.title": "Enviar un regalo",
-  "gifts.send.description": "Envía un regalo gratis a alguien a quien sigues y que también te sigue. Puedes enviar uno al día.",
-  "gifts.send.pick": "¿Para quién es?",
   "gifts.send.noMutuals": "Aún no te sigue nadie a quien sigues.",
   "gifts.send.button": "Enviar regalo",
   "gifts.send.buttonTo": "Enviar regalo a {{name}}",
@@ -9197,5 +9195,8 @@
   "community.official.waiting.reposted": "Ya he republicado",
   "gameOptions.tryNewGame": "Prueba el nuevo Sunflower Land",
   "gameOptions.tryNewGame.description": "Juega a la nueva versión, más rápida",
-  "deliveries.cancelNavigation": "Cancelar navegación"
+  "deliveries.cancelNavigation": "Cancelar navegación",
+  "gifts.send.search": "Buscar jugadores que también te siguen",
+  "gifts.send.noResults": "Sin resultados. Puedes regalar a jugadores que sigues y que también te siguen.",
+  "gifts.send.confirm": "¿Enviar el regalo de hoy a {{name}}? Solo puedes enviar uno al día."
 }
