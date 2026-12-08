@@ -1534,10 +1534,22 @@ export class LandscapingController {
       this.blurSelection();
     };
 
+    // The HUD stops mousedown from reaching the page [HudContainer], so the
+    // tick never blurred the selection and a pending pixel nudge was lost
+    // when saving closed landscaping (player report). Any press off the
+    // canvas lands what the selection holds first, keeping it selected; a
+    // capture listener sees the press before any HUD handler runs.
+    const onDocumentPress = (event: PointerEvent) => {
+      if (!this.selection || !this.last.active) return;
+      if (isCanvasEvent(event, this.scene.game.canvas)) return;
+      this.commitPending();
+    };
+
     input.on(Phaser.Input.Events.POINTER_DOWN, onPointerDown);
     input.on(Phaser.Input.Events.POINTER_UP, onPointerUp);
     window.addEventListener("keydown", onKeyDown);
     document.addEventListener("mousedown", onDocumentMouseDown);
+    document.addEventListener("pointerdown", onDocumentPress, true);
 
     // Phaser only sees pointer events that reach the CANVAS. Window-level
     // listeners keep the drag honest wherever the pointer is — over the
@@ -1582,6 +1594,7 @@ export class LandscapingController {
       input.off(Phaser.Input.Events.POINTER_UP, onPointerUp);
       window.removeEventListener("keydown", onKeyDown);
       document.removeEventListener("mousedown", onDocumentMouseDown);
+      document.removeEventListener("pointerdown", onDocumentPress, true);
     };
   }
 
@@ -1820,7 +1833,10 @@ export class LandscapingController {
   private hitTest(worldX: number, worldY: number): Placement | undefined {
     let best: { placement: Placement; depth: number } | undefined;
     for (const placement of this.placements()) {
-      const box = gridRectToWorld(placement.coordinates, placement.dims);
+      const box = gridRectToWorld(
+        { x: placement.coordinates.x, y: placement.coordinates.y },
+        placement.dims,
+      );
       // Placed bumpkins' hats rise above their tile [PLACED_NPC_FIGURE], so
       // the hit box reaches up to cover the figure as drawn.
       const npc = placement.name === "Bumpkin" || placement.name === "FarmHand";
@@ -2299,7 +2315,13 @@ export class LandscapingController {
     if (!selection) return;
     if (!selection.snapshot) {
       const { placement } = selection;
-      const box = gridRectToWorld(placement.coordinates, placement.dims);
+      // The integer tile, like every moveTo below: the art's own saved
+      // offset then rides along in the copy. (The offset box here put the
+      // copy back on the tile at the first nudge or drag — player report.)
+      const box = gridRectToWorld(
+        { x: placement.coordinates.x, y: placement.coordinates.y },
+        placement.dims,
+      );
       selection.snapshot = new DragSnapshot(
         this.scene,
         movableArtObjects(this.scene, placement.name, placement.id),
@@ -2422,6 +2444,25 @@ export class LandscapingController {
     selection.pixelDelta = { x: 0, y: 0 };
     selection.target = { x: target.x, y: target.y };
     this.publishControls();
+  }
+
+  /**
+   * Land a queued key move and any pixel nudge now, keeping the selection
+   * (and pixel-perfect mode) as they are.
+   */
+  private commitPending() {
+    const selection = this.selection;
+    if (!selection) return;
+    this.flushPendingCommit();
+    const { pixelDelta, placement } = selection;
+    if (pixelDelta.x === 0 && pixelDelta.y === 0) return;
+    this.dispatchMove(
+      { x: placement.coordinates.x, y: placement.coordinates.y },
+      pixelDelta,
+    );
+    // The copy was cut at the old offset; the original redraws at the new.
+    this.hidePreview();
+    this.setTarget(placement.coordinates.x, placement.coordinates.y);
   }
 
   /** A queued keyboard move commits now (before a drag or a deselect). */

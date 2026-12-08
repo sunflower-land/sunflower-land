@@ -1090,7 +1090,7 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
       const width = spec.width;
       image.setOrigin(0, 1);
       // [React is the reference] the DOM draws the art at its display width
-      // even where the asset is wider or narrower (Nancy 28 -> 20, Wagon
+      // even where the asset is wider or narrower (Wagon
       // 39 -> 28); native pixels drew those visibly bigger than /play.
       fitWidth(image, width);
       let x: number;
