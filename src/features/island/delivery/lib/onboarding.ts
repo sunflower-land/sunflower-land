@@ -28,6 +28,17 @@ export const needsFirstDelivery = (game: GameState): boolean =>
   hasHarvestedTutorialSunflowers(game) &&
   (game.delivery.fulfilledCount ?? 0) === 0;
 
+/**
+ * The tutorial's first delivery (Peggy's Sunflowers), while the player still
+ * needs to make it.
+ */
+export const getFirstDeliveryOrder = (game: GameState) =>
+  needsFirstDelivery(game)
+    ? game.delivery.orders.find(
+        (order) => order.from === "peggy" && !order.completedAt,
+      )
+    : undefined;
+
 /** Whether the player has ever fulfilled a delivery, from any NPC. */
 export const hasFulfilledFirstDelivery = (game: GameState): boolean =>
   (game.delivery.fulfilledCount ?? 0) >= 1;
