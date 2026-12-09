@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Loading } from "features/auth/components/Loading";
 import { Button } from "components/ui/Button";
 import { ConfirmationModal } from "components/ui/ConfirmationModal";
@@ -19,7 +19,11 @@ import type { TranslationKeys } from "lib/i18n/dictionaries/types";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { useNow } from "lib/utils/hooks/useNow";
 import { secondsToString } from "lib/utils/time";
-import type { GiftsData } from "../actions/giftData";
+import type {
+  GiftProfile,
+  GiftSearchData,
+  GiftsData,
+} from "../actions/giftData";
 
 type Props = {
   gifts?: GiftsData;
@@ -30,8 +34,15 @@ type Props = {
   error?: TranslationKeys;
   onReload: () => void;
   onSend: (farmId: number) => void;
+  /** Search all of your mutual followers, beyond the ones `gifts` lists */
+  onSearch: (search: string) => Promise<GiftSearchData>;
   onClose: () => void;
 };
+
+const ONE_DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Wait for a pause in typing before searching the server */
+const SEARCH_DELAY_MS = 300;
 
 export const GIFT_REWARD_AIRDROP = {
   items: GIFT_REWARD.items,
@@ -49,6 +60,7 @@ export const SendGiftModal: React.FC<Props> = ({
   error,
   onReload,
   onSend,
+  onSearch,
   onClose,
 }) => {
   const { t } = useAppTranslation();
@@ -59,6 +71,42 @@ export const SendGiftModal: React.FC<Props> = ({
   const [pickedInSearch, setPickedInSearch] = useState(false);
   /** Who a gift picked through search is about to go to, awaiting confirmation */
   const [confirming, setConfirming] = useState<number>();
+  /** Server results for a search, which cover mutuals `gifts` doesn't list */
+  const [found, setFound] = useState<{ search: string; matches: number[] }>();
+  /** Mutuals and profiles the server found, kept so a pick stays sendable */
+  const [foundMutuals, setFoundMutuals] = useState<number[]>([]);
+  const [foundProfiles, setFoundProfiles] = useState<
+    Record<number, GiftProfile>
+  >({});
+
+  const search = query.trim().toLowerCase();
+
+  useEffect(() => {
+    if (!search) return;
+
+    let cancelled = false;
+    const timeout = setTimeout(() => {
+      onSearch(search)
+        .then(({ matches, profiles }) => {
+          if (cancelled) return;
+          setFound({ search, matches });
+          setFoundMutuals((prev) => [...new Set([...prev, ...matches])]);
+          setFoundProfiles((prev) => ({ ...prev, ...profiles }));
+        })
+        // The mutuals already loaded are still searched
+        .catch(() => !cancelled && setFound({ search, matches: [] }));
+    }, SEARCH_DELAY_MS);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timeout);
+    };
+    // onSearch is a new function each render; only a new search re-runs it
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search]);
+
+  const profiles = { ...foundProfiles, ...gifts?.profiles };
+  const name = (farmId: number) => profiles[farmId]?.username ?? `#${farmId}`;
 
   const Content = () => {
     if (loadFailed) {
@@ -72,15 +120,17 @@ export const SendGiftModal: React.FC<Props> = ({
 
     if (!gifts) return <Loading />;
 
-    const { mutuals, profiles } = gifts;
-    const name = (farmId: number) => profiles[farmId]?.username ?? `#${farmId}`;
+    const { mutuals } = gifts;
     // A gift sent yesterday no longer counts once the UTC day turns
     const sentToday =
       gifts.sentToday && getGiftDay(gifts.sentToday.sentAt) === getGiftDay(now)
         ? gifts.sentToday
         : undefined;
     const selected =
-      picked !== undefined && mutuals.includes(picked) ? picked : undefined;
+      picked !== undefined &&
+      (mutuals.includes(picked) || foundMutuals.includes(picked))
+        ? picked
+        : undefined;
 
     if (sentToday) {
       return (
@@ -100,14 +150,20 @@ export const SendGiftModal: React.FC<Props> = ({
       );
     }
 
-    const search = query.trim().toLowerCase();
-    // Only players who follow you back can be gifted, so search just them
+    // Only players who follow you back can be gifted, so search just them.
+    // The loaded mutuals match at once; the server adds the rest.
+    const searched = found?.search === search;
     const matches = search
-      ? mutuals.filter(
-          (farmId) =>
-            name(farmId).toLowerCase().includes(search) ||
-            String(farmId) === search.replace("#", ""),
-        )
+      ? [
+          ...new Set([
+            ...mutuals.filter(
+              (farmId) =>
+                name(farmId).toLowerCase().includes(search) ||
+                String(farmId) === search.replace("#", ""),
+            ),
+            ...(searched ? found.matches : []),
+          ]),
+        ]
       : selected !== undefined
         ? [selected]
         : [];
@@ -134,12 +190,28 @@ export const SendGiftModal: React.FC<Props> = ({
               }}
             />
             {search && matches.length === 0 && (
-              <p className="text-xs px-1 pb-1">{t("gifts.send.noResults")}</p>
+              <p className="text-xs px-1 pb-1">
+                {searched ? t("gifts.send.noResults") : t("loading")}
+              </p>
             )}
             {matches.length > 0 && (
               <div className="flex flex-col max-h-[200px] overflow-y-auto scrollable pr-0.5">
                 {matches.map((farmId) => {
                   const clothing = profiles[farmId]?.clothing;
+                  // So players can spread their gifts around
+                  const lastGiftedAt = gifts.lastGiftedAt?.[farmId];
+                  // In gift days, since a player sends one gift a UTC day
+                  const daysAgo =
+                    lastGiftedAt === undefined
+                      ? undefined
+                      : Math.max(
+                          1,
+                          Math.round(
+                            (Date.parse(getGiftDay(now)) -
+                              Date.parse(getGiftDay(lastGiftedAt))) /
+                              ONE_DAY_MS,
+                          ),
+                        );
 
                   return (
                     <ButtonPanel
@@ -160,9 +232,16 @@ export const SendGiftModal: React.FC<Props> = ({
                           alt=""
                         />
                       )}
-                      <span className="text-xs break-words min-w-0">
+                      <span className="text-xs break-words min-w-0 flex-1">
                         {name(farmId)}
                       </span>
+                      {daysAgo !== undefined && (
+                        <Label type="chill" className="shrink-0">
+                          {daysAgo === 1
+                            ? t("gifts.send.lastGifted.yesterday")
+                            : t("gifts.send.lastGifted", { count: daysAgo })}
+                        </Label>
+                      )}
                     </ButtonPanel>
                   );
                 })}
@@ -197,7 +276,7 @@ export const SendGiftModal: React.FC<Props> = ({
   };
 
   if (confirming !== undefined && gifts) {
-    const profile = gifts.profiles[confirming];
+    const profile = profiles[confirming];
 
     return (
       <ConfirmationModal

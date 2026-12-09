@@ -428,6 +428,7 @@ export const Feed: React.FC<Props> = ({
           error={gifts.error}
           onReload={gifts.refresh}
           onSend={gifts.send}
+          onSearch={gifts.search}
           onClose={() => setSendingGift(undefined)}
         />
       )}

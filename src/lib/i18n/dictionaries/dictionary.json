@@ -9195,6 +9195,8 @@
   "gifts.send.confirm": "Would you like to send a gift to {{name}}?",
   "gifts.send.sent": "Your gift is on its way to {{name}}!",
   "gifts.send.nextIn": "Next gift in {{time}}",
+  "gifts.send.lastGifted": "Gifted {{count}} days ago",
+  "gifts.send.lastGifted.yesterday": "Gifted yesterday",
   "gifts.received.label": "A gift for you",
   "gifts.received.title": "{{name}} sent you a gift!",
   "gifts.received.description": "They picked you for their gift of the day.",

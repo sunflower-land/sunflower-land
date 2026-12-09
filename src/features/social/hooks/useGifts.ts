@@ -13,7 +13,7 @@ import { canSendGifts } from "features/game/types/playerGifts";
 import { useNow } from "lib/utils/hooks/useNow";
 import { useOnMachineTransition } from "lib/utils/hooks/useOnMachineTransition";
 import { randomID } from "lib/utils/random";
-import { type GiftsData, getGifts } from "../actions/giftData";
+import { type GiftsData, getGifts, searchGifts } from "../actions/giftData";
 
 /** The logged in player's own farm, also while visiting another one. */
 const _myFarmId = (state: MachineState) =>
@@ -128,6 +128,8 @@ export function useGifts() {
     loadFailed: !!loadError && !data,
     refresh,
     send,
+    /** Search all of your mutual followers, beyond the ones `gifts` lists */
+    search: (search: string) => searchGifts(token, search),
     pending,
     error,
     clearError: () => setError(undefined),
