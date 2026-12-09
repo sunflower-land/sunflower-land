@@ -1,4 +1,4 @@
-import React, { type FC, useState } from "react";
+import React, { type FC, useCallback, useMemo, useState } from "react";
 import { createContext } from "react";
 import { Modal } from "components/ui/Modal";
 import { SpeakingModal } from "../SpeakingModal";
@@ -18,7 +18,7 @@ import { DailyRewardChest } from "features/game/expansion/components/dailyReward
 import { ChapterTracks } from "features/world/ui/tracks/ChapterTracks";
 import { MarketplaceTutorialModal } from "./MarketplaceTutorialModal";
 import { WeatherIntroduction } from "features/game/expansion/components/temperateSeason/WeatherIntroduction";
-type GlobalModal =
+export type GlobalModal =
   | "BUY_GEMS"
   | "DISCORD"
   | "BUY_BANNER"
@@ -59,14 +59,17 @@ export const ModalContext = createContext<{
 export const ModalProvider: FC<React.PropsWithChildren> = ({ children }) => {
   const [opened, setOpened] = useState<GlobalModal>();
 
-  const openModal = (type: GlobalModal) => {
+  // Stable, so opening or closing a global modal doesn't re-render every
+  // consumer of this context.
+  const openModal = useCallback((type: GlobalModal) => {
     setOpened(type);
-  };
+  }, []);
+  const value = useMemo(() => ({ openModal }), [openModal]);
 
   const handleClose = () => setOpened(undefined);
 
   return (
-    <ModalContext.Provider value={{ openModal }}>
+    <ModalContext.Provider value={value}>
       {children}
 
       <CurrenciesModal

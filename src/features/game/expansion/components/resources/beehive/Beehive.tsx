@@ -87,8 +87,6 @@ export const Beehive: React.FC<Props> = ({ id }) => {
   const [showHoneyLevelPopover, setShowHoneyLevelPopover] = useState(false);
   const [showNoFlowerGrowingPopover, setShowNoFlowerGrowingPopover] =
     useState(false);
-  const [showSpeedBoosts, setShowSpeedBoosts] = useState(false);
-  const speedRef = useRef<HTMLButtonElement>(null);
 
   const landscaping = useSelector(gameService, _landscaping);
   const hive = useSelector(gameService, getBeehiveById(id), compareHive);
@@ -113,22 +111,6 @@ export const Beehive: React.FC<Props> = ({ id }) => {
   const currentFlowerId = useSelector(beehiveService, _currentFlowerId);
   const showBeeAnimation = useSelector(beehiveService, _showBeeAnimation);
 
-  // Full-hive yield, not the bare multiplier — the label below describes a full
-  // hive, which is exactly when Ruins Flower's flat bonus applies.
-  const { yield: honeyPerFullHive } = getFullHiveHoneyYield(gameState);
-
-  // What makes up the speed shown in the modal, on the modal's live clock.
-  const speedBreakdown = showHoneyLevelModal
-    ? getHoneyRateBreakdown({ game: gameState, now, speed: currentSpeed })
-    : undefined;
-  const hasSpeedRows = !!speedBreakdown && speedBreakdown.rows.length > 0;
-
-  // Close the panel when its rows go (e.g. Bee Migration ends while it's
-  // open), so it doesn't reopen by itself when a boost applies again.
-  useEffect(() => {
-    if (!hasSpeedRows) setShowSpeedBoosts(false);
-  }, [hasSpeedRows]);
-
   const handleBeeAnimationEnd = useCallback(() => {
     beehiveService.send("BEE_ANIMATION_DONE");
     if (!honeyReady) setShowProducingBee(true);
@@ -136,7 +118,6 @@ export const Beehive: React.FC<Props> = ({ id }) => {
 
   const closeHoneyLevelModal = () => {
     setShowHoneyLevelModal(false);
-    setShowSpeedBoosts(false);
   };
 
   const handleHarvestHoney = () => {
@@ -229,22 +210,6 @@ export const Beehive: React.FC<Props> = ({ id }) => {
   const percentage = (honeyProduced / DEFAULT_HONEY_PRODUCTION_TIME) * 100;
   const showQuantityBar =
     showTimers && !landscaping && !showBeeAnimation && honeyProduced > 0;
-
-  const secondsLeftUntilFull =
-    currentSpeed === 0
-      ? undefined
-      : Math.max(
-          0,
-          (DEFAULT_HONEY_PRODUCTION_TIME - honeyProduced) / currentSpeed / 1000,
-        );
-
-  const speedText = t("beehive.fullHivePerDay", {
-    speed: formatNumber(currentSpeed),
-    hive:
-      new Decimal(currentSpeed).toNumber() > 1
-        ? t("beehive.hives.plural")
-        : t("beehive.hive.singular"),
-  });
 
   if (hive.x === undefined || hive.y === undefined) return null;
 
@@ -354,124 +319,12 @@ export const Beehive: React.FC<Props> = ({ id }) => {
       </div>
       {/* Harvest honey + honey level modal */}
       <Modal size="sm" show={showHoneyLevelModal} onHide={closeHoneyLevelModal}>
-        <Panel bumpkinParts={NPC_WEARABLES.stevie}>
-          <div className="flex relative items-center justify-center py-1 overflow-hidden">
-            <div className="flex w-full" style={{ ...progressBarBorderStyle }}>
-              {/* Progress bar (Quantity of honey) */}
-              <div
-                className="h-6 w-1/2 text-center transition-transform honey-production-gradient flex items-center justify-center"
-                style={{
-                  transform: `scaleX(${Math.min(percentage / 100, 1)})`,
-                  transformOrigin: "top left",
-                  width: "100%",
-                }}
-              />
-              {/* Honey jar and amount text */}
-              <div
-                className={classNames(
-                  "absolute top-1/2 -left-2 transition-transform w-full z-50 flex items-center",
-                )}
-                style={{
-                  transform: `translate(calc(min(${
-                    percentage > 2 ? percentage : 2
-                  }%, 93%)), -50%)`,
-                }}
-              >
-                <img
-                  src={ITEM_DETAILS.Honey.image}
-                  className="z-10"
-                  style={{
-                    width: PIXEL_SCALE * 10,
-                    height: PIXEL_SCALE * 12,
-                  }}
-                  alt="Honey Jar"
-                />
-                <p
-                  className={classNames(
-                    "text-xxs mb-1 ml-1 transition-transform duration-300",
-                    {
-                      "-translate-x-[80px]":
-                        percentage > 70 && percentage < 100,
-                      "-translate-x-16": percentage >= 100,
-                    },
-                  )}
-                >
-                  {Number(honeyAmount) < 1 ? honeyPercentageDisplay : t("full")}
-                </p>
-              </div>
-            </div>
-          </div>
-          {currentSpeed > 0 && !!secondsLeftUntilFull && (
-            <>
-              <div className="flex px-2 py-1 items-center gap-x-2 gap-y-1 flex-wrap">
-                <Label type="default" icon={honeyDrop}>
-                  {t("beehive.yield")}
-                </Label>
-                <div className="text-xs mb-0.5">
-                  {t("beehive.honeyPerFullHive", {
-                    multiplier: formatNumber(honeyPerFullHive),
-                  })}
-                </div>
-              </div>
-              <div className="flex px-2 py-1 items-center gap-x-2 gap-y-1 flex-wrap">
-                <Label type="default" icon={lightning}>
-                  {t("beehive.speed")}
-                </Label>
-                {speedBreakdown && hasSpeedRows ? (
-                  <button
-                    ref={speedRef}
-                    type="button"
-                    className="relative flex items-center text-xs mb-0.5 cursor-pointer"
-                    aria-expanded={showSpeedBoosts}
-                    onClick={() => setShowSpeedBoosts((show) => !show)}
-                  >
-                    {speedText}
-                    {speedBreakdown.boosted && (
-                      <img
-                        src={lightning}
-                        alt={t("cropMachine.boosted")}
-                        className="w-3 ml-1"
-                      />
-                    )}
-                  </button>
-                ) : (
-                  <div className="text-xs mb-0.5">{speedText}</div>
-                )}
-              </div>
-              {speedBreakdown && (
-                <BoostsDisplay
-                  boosts={speedBreakdown.rows}
-                  base={{ value: formatNumber(1) }}
-                  show={showSpeedBoosts && hasSpeedRows}
-                  state={gameState}
-                  onClick={() => setShowSpeedBoosts(false)}
-                  anchorRef={speedRef}
-                  portalAlign="left"
-                />
-              )}
-            </>
-          )}
-          {currentSpeed === 0 && (
-            <Label type="warning" className="m-1 mb-2">
-              {t("beehive.honeyProductionPaused")}
-            </Label>
-          )}
-          {!!secondsLeftUntilFull && (
-            <div className="flex px-2 py-1 items-center gap-x-2 gap-y-1 flex-wrap">
-              <Label type="default" icon={SUNNYSIDE.icons.stopwatch}>
-                {t("beehive.estimatedFull")}
-              </Label>
-              <div className="text-xs mb-0.5">
-                {secondsToString(secondsLeftUntilFull, {
-                  length: "medium",
-                })}
-              </div>
-            </div>
-          )}
-          <Button className="mt-1" onClick={handleHarvestHoney}>
-            {t("beehive.harvestHoney")}
-          </Button>
-        </Panel>
+        <HoneyLevelPanel
+          honeyProduced={honeyProduced}
+          currentSpeed={currentSpeed}
+          now={now}
+          onHarvest={handleHarvestHoney}
+        />
       </Modal>
       {/* Bee swarm modal */}
       <Modal show={showSwarmModal} onHide={() => setShowSwarmModal(false)}>
@@ -496,5 +349,185 @@ export const Beehive: React.FC<Props> = ({ id }) => {
         </Panel>
       </Modal>
     </>
+  );
+};
+
+/**
+ * Honey level + harvest panel shown when a part-full hive is clicked.
+ * Exported for the Phaser farm [farmEngine FarmModals].
+ */
+export const HoneyLevelPanel: React.FC<{
+  honeyProduced: number;
+  currentSpeed: number;
+  now: number;
+  onHarvest: () => void;
+}> = ({ honeyProduced, currentSpeed, now, onHarvest }) => {
+  const { gameService } = useContext(Context);
+  const { t } = useAppTranslation();
+  const gameState = useSelector(gameService, _state);
+  // Full-hive yield, not the bare multiplier — the label below describes a full
+  // hive, which is exactly when Ruins Flower's flat bonus applies.
+  const { yield: honeyPerFullHive } = getFullHiveHoneyYield(gameState);
+
+  // What makes up the speed shown here. The panel only mounts while its
+  // modal is open, so its popover state resets when the modal closes.
+  const [showSpeedBoosts, setShowSpeedBoosts] = useState(false);
+  const speedRef = useRef<HTMLButtonElement>(null);
+  const speedBreakdown = getHoneyRateBreakdown({
+    game: gameState,
+    now,
+    speed: currentSpeed,
+  });
+  const hasSpeedRows = speedBreakdown.rows.length > 0;
+
+  // Close the panel when its rows go (e.g. Bee Migration ends while it's
+  // open), so it doesn't reopen by itself when a boost applies again.
+  // Adjusted during render rather than in an effect (no extra commit).
+  const [hadSpeedRows, setHadSpeedRows] = useState(hasSpeedRows);
+  if (hadSpeedRows !== hasSpeedRows) {
+    setHadSpeedRows(hasSpeedRows);
+    if (!hasSpeedRows) setShowSpeedBoosts(false);
+  }
+
+  const speedText = t("beehive.fullHivePerDay", {
+    speed: formatNumber(currentSpeed),
+    hive:
+      new Decimal(currentSpeed).toNumber() > 1
+        ? t("beehive.hives.plural")
+        : t("beehive.hive.singular"),
+  });
+
+  const honeyAmount = new Decimal(honeyProduced / DEFAULT_HONEY_PRODUCTION_TIME)
+    .todp(4, Decimal.ROUND_DOWN)
+    .toNumber();
+  const honeyPercentageDisplay = `${formatNumber(honeyAmount * 100, {
+    decimalPlaces: 2,
+    showTrailingZeros: true,
+  })}%`;
+  const percentage = (honeyProduced / DEFAULT_HONEY_PRODUCTION_TIME) * 100;
+  const secondsLeftUntilFull =
+    currentSpeed === 0
+      ? undefined
+      : Math.max(
+          0,
+          (DEFAULT_HONEY_PRODUCTION_TIME - honeyProduced) / currentSpeed / 1000,
+        );
+
+  return (
+    <Panel bumpkinParts={NPC_WEARABLES.stevie}>
+      <div className="flex relative items-center justify-center py-1 overflow-hidden">
+        <div className="flex w-full" style={{ ...progressBarBorderStyle }}>
+          {/* Progress bar (Quantity of honey) */}
+          <div
+            className="h-6 w-1/2 text-center transition-transform honey-production-gradient flex items-center justify-center"
+            style={{
+              transform: `scaleX(${Math.min(percentage / 100, 1)})`,
+              transformOrigin: "top left",
+              width: "100%",
+            }}
+          />
+          {/* Honey jar and amount text */}
+          <div
+            className={classNames(
+              "absolute top-1/2 -left-2 transition-transform w-full z-50 flex items-center",
+            )}
+            style={{
+              transform: `translate(calc(min(${
+                percentage > 2 ? percentage : 2
+              }%, 93%)), -50%)`,
+            }}
+          >
+            <img
+              src={ITEM_DETAILS.Honey.image}
+              className="z-10"
+              style={{
+                width: PIXEL_SCALE * 10,
+                height: PIXEL_SCALE * 12,
+              }}
+              alt="Honey Jar"
+            />
+            <p
+              className={classNames(
+                "text-xxs mb-1 ml-1 transition-transform duration-300",
+                {
+                  "-translate-x-[80px]": percentage > 70 && percentage < 100,
+                  "-translate-x-16": percentage >= 100,
+                },
+              )}
+            >
+              {Number(honeyAmount) < 1 ? honeyPercentageDisplay : t("full")}
+            </p>
+          </div>
+        </div>
+      </div>
+      {currentSpeed > 0 && !!secondsLeftUntilFull && (
+        <>
+          <div className="flex px-2 py-1 items-center gap-x-2 gap-y-1 flex-wrap">
+            <Label type="default" icon={honeyDrop}>
+              {t("beehive.yield")}
+            </Label>
+            <div className="text-xs mb-0.5">
+              {t("beehive.honeyPerFullHive", {
+                multiplier: formatNumber(honeyPerFullHive),
+              })}
+            </div>
+          </div>
+          <div className="flex px-2 py-1 items-center gap-x-2 gap-y-1 flex-wrap">
+            <Label type="default" icon={lightning}>
+              {t("beehive.speed")}
+            </Label>
+            {hasSpeedRows ? (
+              <button
+                ref={speedRef}
+                type="button"
+                className="relative flex items-center text-xs mb-0.5 cursor-pointer"
+                aria-expanded={showSpeedBoosts}
+                onClick={() => setShowSpeedBoosts((show) => !show)}
+              >
+                {speedText}
+                {speedBreakdown.boosted && (
+                  <img
+                    src={lightning}
+                    alt={t("cropMachine.boosted")}
+                    className="w-3 ml-1"
+                  />
+                )}
+              </button>
+            ) : (
+              <div className="text-xs mb-0.5">{speedText}</div>
+            )}
+          </div>
+          <BoostsDisplay
+            boosts={speedBreakdown.rows}
+            base={{ value: formatNumber(1) }}
+            show={showSpeedBoosts && hasSpeedRows}
+            state={gameState}
+            onClick={() => setShowSpeedBoosts(false)}
+            anchorRef={speedRef}
+            portalAlign="left"
+          />
+        </>
+      )}
+      {currentSpeed === 0 && (
+        <Label type="warning" className="m-1 mb-2">
+          {t("beehive.honeyProductionPaused")}
+        </Label>
+      )}
+      {!!secondsLeftUntilFull && (
+        <div className="flex px-2 py-1 items-center gap-x-2 gap-y-1 flex-wrap">
+          <Label type="default" icon={SUNNYSIDE.icons.stopwatch}>
+            {t("beehive.estimatedFull")}
+          </Label>
+          <div className="text-xs mb-0.5">
+            {secondsToString(secondsLeftUntilFull, {
+              length: "medium",
+            })}
+          </div>
+        </div>
+      )}
+      <Button className="mt-1" onClick={onHarvest}>
+        {t("beehive.harvestHoney")}
+      </Button>
+    </Panel>
   );
 };

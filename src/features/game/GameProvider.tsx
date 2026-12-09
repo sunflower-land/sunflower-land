@@ -116,7 +116,23 @@ export const GameProvider: React.FC<React.PropsWithChildren> = ({
 
   useEffect(() => {
     initInteractionMetrics();
-  }, []);
+    // Harness hook (docs/phaser-farm-migration/scripts): always in dev, and
+    // in a production build only with localStorage["phaserFarm.hooks"] set,
+    // so the React and Phaser farms can be profiled from the same bundle.
+    let harness = import.meta.env.DEV;
+    try {
+      harness ||= !!localStorage.getItem("phaserFarm.hooks");
+    } catch {
+      // storage unavailable
+    }
+    if (!harness) return;
+    const hooks = window as { __gameService?: MachineInterpreter };
+    hooks.__gameService = gameService;
+    // A stale global would pin the old interpreter until overwritten.
+    return () => {
+      if (hooks.__gameService === gameService) delete hooks.__gameService;
+    };
+  }, [gameService]);
 
   // ART_MODE / PR previews: expose `__sflPreview.link()` on the console so a
   // tester can copy a URL that reproduces the state they clicked into.

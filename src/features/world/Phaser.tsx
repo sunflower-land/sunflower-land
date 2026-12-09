@@ -61,6 +61,7 @@ import { Discovery } from "features/social/Discovery";
 import { SPAWNS, type SpawnFromId } from "./lib/spawn";
 import { PlayerInteractionMenu } from "./ui/player/PlayerInteractionMenu";
 import { LoveButtonsHud } from "./ui/LoveButtonsHud";
+import { releaseFarmEngineNow } from "features/farmEngine/core/engineHost";
 
 const _roomState = (state: MachineState) => state.value;
 const _scene = (state: MachineState) => state.context.sceneId;
@@ -172,6 +173,8 @@ export const PhaserComponent: React.FC<Props> = ({ mmoService, route }) => {
       loader: { crossOrigin: "anonymous" },
     };
 
+    // The farm engine may still be in its release grace: free it first.
+    releaseFarmEngineNow();
     game.current = new Game({ ...config, parent: "game-content" });
 
     game.current.registry.set("mmoService", mmoService); // LEGACY
