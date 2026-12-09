@@ -1,10 +1,7 @@
 import React, { useEffect, useState } from "react";
-import { createPortal } from "react-dom";
 
-import { ITEM_DETAILS } from "features/game/types/images";
-import { Panel } from "components/ui/Panel";
-import { ResizableBar } from "components/ui/ProgressBar";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
+import { BootCover, BOOT_COVER_FADE_MS } from "./BootCover";
 import { loadProgress } from "../core/assets";
 import type { FarmScene } from "../scenes/FarmScene";
 
@@ -16,8 +13,9 @@ import type { FarmScene } from "../scenes/FarmScene";
  * canvas can't:
  *
  * - Cold boot (the engine was just created): an opaque cover above the
- *   HUD but under modals — the HUD would otherwise sit over an empty world — in the
- *   veil's own tone, lifting in step with the scene's dissolve.
+ *   HUD but under modals — the HUD would otherwise sit over an empty world —
+ *   showing the loading screen's ocean [BootCover], crossfading into the
+ *   scene as it dissolves in.
  * - Warm hop (farm <-> interior on a running engine): nothing at all. The
  *   surface being left stays on screen until the new one has drawn and
  *   swaps in [FarmPhaser holdScene]. Only if a surface's first visit is
@@ -29,18 +27,9 @@ import type { FarmScene } from "../scenes/FarmScene";
  * world that was already drawn.
  */
 
-/**
- * Cold boot: hold the panel back so a fast load only shows the tone. Longer
- * than a typical warm-cache boot (~350ms): at that length the panel faded in
- * just as the farm was ready and flashed for a couple of hundred ms.
- */
-const PANEL_DELAY_MS = 900;
 /** Warm hop: how long the veil may sit bare before the label explains it. */
 const HOP_LABEL_DELAY_MS = 600;
-const FADE_MS = 220;
 const PROGRESS_POLL_MS = 80;
-/** Above the HUD (z-10), below Modal (z-50) — see the cover's portal. */
-const COVER_Z_INDEX = 49;
 
 type Phase = "covering" | "fading" | "done";
 
@@ -72,17 +61,15 @@ export const FarmLoading: React.FC<{
 
   useEffect(() => {
     if (phase !== "fading") return;
-    const timer = setTimeout(() => setPhase("done"), FADE_MS);
+    const timer = setTimeout(() => setPhase("done"), BOOT_COVER_FADE_MS);
     return () => clearTimeout(timer);
   }, [phase]);
 
-  // The panel / label only appear if the wait is long enough to notice.
+  // Warm hop: the label only appears if the wait is long enough to notice.
+  // (The cold cover times its own panel [BootCover].)
   useEffect(() => {
-    if (phase !== "covering") return;
-    const timer = setTimeout(
-      () => setShowDetail(true),
-      warm ? HOP_LABEL_DELAY_MS : PANEL_DELAY_MS,
-    );
+    if (phase !== "covering" || !warm) return;
+    const timer = setTimeout(() => setShowDetail(true), HOP_LABEL_DELAY_MS);
     return () => clearTimeout(timer);
   }, [phase, warm]);
 
@@ -110,47 +97,5 @@ export const FarmLoading: React.FC<{
     );
   }
 
-  // Own body portal: the HUD portals to <body> with its own z-index, so the
-  // cover must too (a child z-index inside the engine wrapper loses).
-  //
-  // It sits above the HUD (HudContainer z-10) but BELOW every Modal (z-50):
-  // the React farm shows load-time popups and auto-opened modals at once
-  // [Game.tsx], so they must never sit hidden behind the cover with only
-  // their open sound to say they're there.
-  return createPortal(
-    <div
-      className="fixed inset-0 flex items-center justify-center transition-opacity ease-out"
-      style={{
-        // The veil tone the world dissolves in from [FarmScene VEIL_COLOR].
-        backgroundColor: "#0e4a6d",
-        zIndex: COVER_Z_INDEX,
-        opacity: phase === "fading" ? 0 : 1,
-        transitionDuration: `${FADE_MS}ms`,
-        pointerEvents: phase === "fading" ? "none" : "auto",
-      }}
-    >
-      <div
-        className="w-72 max-w-[80vw] transition-opacity duration-200"
-        style={{ opacity: showDetail ? 1 : 0 }}
-      >
-        <Panel>
-          <div className="flex flex-col items-center p-3 gap-3">
-            <img
-              src={ITEM_DETAILS.Sunflower.image}
-              alt=""
-              className="w-10 animate-pulsate"
-              style={{ imageRendering: "pixelated" }}
-            />
-            <span className="text-sm">{t("loading")}</span>
-            <ResizableBar
-              percentage={progress}
-              type="progress"
-              outerDimensions={{ width: 60, height: 8 }}
-            />
-          </div>
-        </Panel>
-      </div>
-    </div>,
-    document.body,
-  );
+  return <BootCover fading={phase === "fading"} progress={progress} />;
 };

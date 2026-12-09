@@ -2,6 +2,7 @@ import React, { Suspense, lazy } from "react";
 
 import { isPhaserFarm } from "lib/farmRenderer";
 import type * as FarmPhaserModule from "./FarmPhaser";
+import { BootCover } from "./overlay/BootCover";
 
 /**
  * The app's only way into the farm engine. `phaser` and the engine sit behind
@@ -15,11 +16,16 @@ const LazyFarmPhaserRoot = lazy(() =>
   preloadFarmPhaser().then((module) => ({ default: module.FarmPhaser })),
 );
 
-/** `FarmPhaser`, loaded on first use. */
+/**
+ * `FarmPhaser`, loaded on first use. Until the chunk arrives the boot cover
+ * holds the screen (FarmLoading then keeps it up until the scene is ready):
+ * with no fallback the bare page flashed white between the loading screen and
+ * the farm.
+ */
 export const FarmPhaser: React.FC<
   React.ComponentProps<typeof FarmPhaserModule.FarmPhaser>
 > = (props) => (
-  <Suspense fallback={null}>
+  <Suspense fallback={<BootCover />}>
     <LazyFarmPhaserRoot {...props} />
   </Suspense>
 );

@@ -387,10 +387,6 @@ const GameContent: React.FC = () => {
   const { t } = useAppTranslation();
   // Fixed for the page load [lib/farmRenderer].
   const phaserFarm = isPhaserFarm;
-  // Start fetching the engine chunk while the rest of the farm boots.
-  useEffect(() => {
-    if (phaserFarm) void preloadFarmPhaser();
-  }, [phaserFarm]);
   const routeAccess = useSelector(gameService, _routeAccess, sameRouteAccess);
 
   const hasAccess = (pathName: keyof RouteAccess) => routeAccess[pathName];
@@ -542,6 +538,12 @@ const GameContent: React.FC = () => {
 };
 
 export const Game: React.FC = () => {
+  // Fetch the engine chunk behind the loading screen. Started any later (once
+  // GameContent mounts) the farm route had nothing to show until it arrived.
+  useEffect(() => {
+    if (isPhaserFarm) void preloadFarmPhaser();
+  }, []);
+
   return (
     <GameWrapper>
       <GameContent />
