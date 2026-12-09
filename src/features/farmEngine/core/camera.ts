@@ -96,16 +96,38 @@ const CENTER_PAN_MS = 450;
  * Momentum panning, touch only (the DOM farm's native touch scroll had
  * inertia; its mouse drag [react-indiana-drag-scroll] stopped dead on
  * release). Release velocity comes from the pointer's travel over the last
- * GLIDE_SAMPLE_WINDOW_MS, then decays exponentially — DECAY is per-ms.
- * Players found 0.996/ms too slippery ("glides so far when I barely swipe"):
- * 0.992 halves the glide distance. A new touch catches the glide.
+ * GLIDE_SAMPLE_WINDOW_MS, then decays exponentially; a glide travels about
+ * speed x its time constant. A new touch catches the glide.
+ *
+ * Two player reports pull opposite ways: one flat friction that suited a
+ * gentle swipe ("glides so far when I barely swipe") made a hard flick crawl
+ * ("three swipes to cross the farm", "slow motion"). Native scrolling solves
+ * both by gliding superlinearly with speed, so the time constant scales with
+ * the release speed: GLIDE_TAU_MIN_MS at or below GLIDE_SLOW_SPEED_CSS, up to
+ * GLIDE_TAU_MAX_MS (iOS's 0.998/ms) at GLIDE_FAST_SPEED_CSS and above.
  */
 const GLIDE_SAMPLE_WINDOW_MS = 120;
-const GLIDE_DECAY_PER_MS = 0.992;
+const GLIDE_TAU_MIN_MS = 125;
+const GLIDE_TAU_MAX_MS = 500;
+/** Release speeds (CSS px/ms) that map to the shortest / longest glide. */
+const GLIDE_SLOW_SPEED_CSS = 0.6;
+const GLIDE_FAST_SPEED_CSS = 2.5;
 /** Below this speed the glide rests (world px/ms). */
 const GLIDE_MIN_SPEED = 0.02;
-/** Flick speed cap in CSS px/ms, so a wild swipe can't launch the camera. */
-const GLIDE_MAX_SPEED_CSS = 3;
+/**
+ * Flick speed cap in CSS px/ms, so a wild swipe can't launch the camera
+ * (Android's default max fling is 8 dp/ms; 3 capped a flick at a few hundred
+ * px of glide).
+ */
+const GLIDE_MAX_SPEED_CSS = 6;
+/**
+ * Fling boosting, as in iOS and Chrome: a quick re-flick in the same
+ * direction as the glide it caught adds that glide's speed, so repeated
+ * swipes build up speed instead of each starting from rest. Only when the
+ * touch that caught it lifted within this long and heads within ~45° of it.
+ */
+const GLIDE_BOOST_WINDOW_MS = 400;
+const GLIDE_BOOST_MIN_COS = 0.7;
 
 type PanSample = { time: number; x: number; y: number };
 
@@ -213,6 +235,10 @@ export class FarmCameraController {
   /** Momentum glide velocity, world px/ms. Zero when at rest. */
   private glideVx = 0;
   private glideVy = 0;
+  /** Per-ms decay of the glide in flight, set from its release speed. */
+  private glideDecay = 1;
+  /** The glide the press in progress caught, for fling boosting. */
+  private caughtGlide: { vx: number; vy: number; time: number } | undefined;
 
   /** Active centre-on-node ease, or undefined when at rest. */
   private panTween:
@@ -284,6 +310,9 @@ export class FarmCameraController {
       // A finger landing catches a glide, exactly like native scrolling, and
       // like native momentum the press that stops it is not a tap.
       this.pressCaughtGlide = this.glideVx !== 0 || this.glideVy !== 0;
+      this.caughtGlide = this.pressCaughtGlide
+        ? { vx: this.glideVx, vy: this.glideVy, time: performance.now() }
+        : undefined;
       this.stopGlide();
       this.stopWheelPan();
       this.panSamples = [
@@ -391,6 +420,8 @@ export class FarmCameraController {
       this.panArmed = false;
       const samples = this.panSamples;
       this.panSamples = [];
+      const caught = this.caughtGlide;
+      this.caughtGlide = undefined;
       // Only a clean single-pointer pan release flings; lifting one finger
       // of a pinch (or a tap) must not.
       const [remaining] = this.activePointers();
@@ -414,7 +445,12 @@ export class FarmCameraController {
       const recent = samples.filter(
         (sample) => now - sample.time <= GLIDE_SAMPLE_WINDOW_MS,
       );
-      this.startGlide(recent);
+      this.startGlide(
+        recent,
+        caught && now - caught.time <= GLIDE_BOOST_WINDOW_MS
+          ? caught
+          : undefined,
+      );
     };
 
     const onWheel = (
@@ -833,7 +869,10 @@ export class FarmCameraController {
   }
 
   /** Convert the release gesture's recent travel into a glide velocity. */
-  private startGlide(samples: PanSample[]) {
+  private startGlide(
+    samples: PanSample[],
+    caught?: { vx: number; vy: number },
+  ) {
     if (samples.length < 2) return;
     const first = samples[0];
     const last = samples[samples.length - 1];
@@ -846,15 +885,41 @@ export class FarmCameraController {
     let vx = -(last.x - first.x) / dt / zoom;
     let vy = -(last.y - first.y) / dt / zoom;
 
-    const speed = Math.hypot(vx, vy);
+    let speed = Math.hypot(vx, vy);
     if (speed < GLIDE_MIN_SPEED) return;
-    const maxSpeed = (GLIDE_MAX_SPEED_CSS * DPR) / zoom;
+
+    // The time constant follows the flick's own speed, before any boost:
+    // a gentle swipe after a fast glide stays a gentle swipe.
+    const cssPerWorld = zoom / DPR;
+    const t = Phaser.Math.Clamp(
+      (speed * cssPerWorld - GLIDE_SLOW_SPEED_CSS) /
+        (GLIDE_FAST_SPEED_CSS - GLIDE_SLOW_SPEED_CSS),
+      0,
+      1,
+    );
+    const tau = GLIDE_TAU_MIN_MS + (GLIDE_TAU_MAX_MS - GLIDE_TAU_MIN_MS) * t;
+
+    if (caught) {
+      const caughtSpeed = Math.hypot(caught.vx, caught.vy);
+      const cos =
+        caughtSpeed > 0
+          ? (vx * caught.vx + vy * caught.vy) / (speed * caughtSpeed)
+          : 0;
+      if (cos >= GLIDE_BOOST_MIN_COS) {
+        vx += caught.vx;
+        vy += caught.vy;
+        speed = Math.hypot(vx, vy);
+      }
+    }
+
+    const maxSpeed = GLIDE_MAX_SPEED_CSS / cssPerWorld;
     if (speed > maxSpeed) {
       vx *= maxSpeed / speed;
       vy *= maxSpeed / speed;
     }
     this.glideVx = vx;
     this.glideVy = vy;
+    this.glideDecay = Math.exp(-1 / tau);
   }
 
   /** Advance the momentum glide each frame; friction decays it to rest. */
@@ -881,7 +946,7 @@ export class FarmCameraController {
     if (clampedX !== targetX) this.glideVx = 0;
     if (clampedY !== targetY) this.glideVy = 0;
 
-    const decay = Math.pow(GLIDE_DECAY_PER_MS, delta);
+    const decay = Math.pow(this.glideDecay, delta);
     this.glideVx *= decay;
     this.glideVy *= decay;
     if (Math.hypot(this.glideVx, this.glideVy) < GLIDE_MIN_SPEED) {
