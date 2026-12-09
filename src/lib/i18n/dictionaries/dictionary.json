@@ -2061,6 +2061,7 @@
   "gameOptions.generalSettings.appearance": "Appearance",
   "gameOptions.generalSettings.behaviour": "Behaviour",
   "gameOptions.generalSettings.animations": "Animations",
+  "gameOptions.generalSettings.gpuAcceleration": "GPU acceleration",
   "gameOptions.generalSettings.quickSelect": "Quick Select",
   "gameOptions.generalSettings.timers": "Timers",
   "gameOptions.generalSettings.fullMoonSeedsInQuickSelect": "Full Moon Seeds in Quick Select",

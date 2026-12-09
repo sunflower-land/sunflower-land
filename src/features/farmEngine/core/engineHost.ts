@@ -9,6 +9,7 @@ import {
   LOW_POWER,
   MODAL_STEP_MS,
   NORMAL_POWER,
+  SOFTWARE_POWER,
   type ActivitySource,
   type FramePacer,
 } from "./framePacer";
@@ -17,6 +18,7 @@ import {
   registerEngineDiagnostics,
   trackSessionHealth,
 } from "lib/utils/renderDiagnostics";
+import { getGpuAccelerationSetting } from "features/farming/hud/lib/gpuAcceleration";
 
 /**
  * One Phaser.Game for the whole farm session.
@@ -58,16 +60,25 @@ const RELEASE_GRACE_MS = 10_000;
  * setting is a low-power mode, and a laptop on battery idles slower. Module
  * scope, like the engine; applied to whichever host is current.
  */
-const power = { animationsOff: false, onBattery: false };
+const power = {
+  animationsOff: false,
+  onBattery: false,
+  gpuOff: !getGpuAccelerationSetting(),
+};
 let batteryWatched = false;
 
 function applyPower() {
-  host?.pacer.setPowerProfile(
-    power.animationsOff
-      ? LOW_POWER
+  // GPU acceleration off: frames are drawn on the CPU. Its idle rates are
+  // already below battery's, and its cap holds under animations off too.
+  const profile = power.animationsOff
+    ? LOW_POWER
+    : power.gpuOff
+      ? SOFTWARE_POWER
       : power.onBattery
         ? BATTERY_POWER
-        : NORMAL_POWER,
+        : NORMAL_POWER;
+  host?.pacer.setPowerProfile(
+    power.gpuOff ? { ...profile, capMs: SOFTWARE_POWER.capMs } : profile,
   );
 }
 
@@ -75,6 +86,17 @@ function applyPower() {
 export function setAnimationsOff(off: boolean) {
   if (power.animationsOff === off) return;
   power.animationsOff = off;
+  applyPower();
+}
+
+/**
+ * [Settings > GPU acceleration] off: cap and slow the frame rate at once.
+ * The canvas resolution is fixed per session, so the 1x canvas follows on
+ * the next load [rendering.ts].
+ */
+export function setGpuAccelerationOff(off: boolean) {
+  if (power.gpuOff === off) return;
+  power.gpuOff = off;
   applyPower();
 }
 
@@ -453,9 +475,11 @@ export function acquireEngine(parent: HTMLElement): {
               framesPerSecond: host.pacer.stepsPerSecond(),
               powerMode: power.animationsOff
                 ? "low (animations off)"
-                : power.onBattery
-                  ? "battery"
-                  : "normal",
+                : power.gpuOff
+                  ? "gpu acceleration off"
+                  : power.onBattery
+                    ? "battery"
+                    : "normal",
             },
     );
     if (devHooksEnabled()) (window as DevHooks).__farmGame = host.game;

@@ -7,6 +7,7 @@ import {
   LOW_POWER,
   MODAL_STEP_MS,
   NORMAL_POWER,
+  SOFTWARE_POWER,
   UNFOCUSED_STEP_MS,
   carryAfterStep,
   pickStepMs,
@@ -156,5 +157,24 @@ describe("framePacer pickStepMs", () => {
     expect(pickStepMs({ ...base, active: true, profile: LOW_POWER })).toBe(
       FULL_STEP_MS,
     );
+  });
+
+  it("caps software rendering at 30 fps, moving included, and idles at 15 / 10", () => {
+    const software = { ...base, profile: SOFTWARE_POWER };
+    // 1000 / 30 = 33.3 ms while active, dragging or gliding.
+    expect(pickStepMs({ ...software, active: true })).toBeCloseTo(33.33, 1);
+    expect(pickStepMs({ ...software, active: true, moving: true })).toBeCloseTo(
+      33.33,
+      1,
+    );
+    // Idle 1000 / 15 = 66.7 ms; deep idle 1000 / 10 = 100 ms.
+    expect(pickStepMs({ ...software, active: false })).toBeCloseTo(66.67, 1);
+    expect(
+      pickStepMs({ ...software, active: false, quietMs: DEEP_IDLE_AFTER_MS }),
+    ).toBe(100);
+    // A slower floor still wins.
+    expect(
+      pickStepMs({ ...software, active: true, floorMs: UNFOCUSED_STEP_MS }),
+    ).toBe(UNFOCUSED_STEP_MS);
   });
 });

@@ -31,6 +31,10 @@ import {
   cacheShowTimersSetting,
   getShowTimersSetting,
 } from "features/farming/hud/lib/timers";
+import {
+  cacheGpuAccelerationSetting,
+  getGpuAccelerationSetting,
+} from "features/farming/hud/lib/gpuAcceleration";
 import { initInteractionMetrics } from "./lib/interactionMetrics";
 import { ART_MODE } from "features/auth/lib/authMachine";
 import { installPreviewShareHelper } from "./lib/preview/previewShare";
@@ -52,6 +56,8 @@ interface GameContext {
   toggleFullMoonSeedsInQuickSelect: () => void;
   showTimers: boolean;
   toggleTimers: () => void;
+  gpuAcceleration: boolean;
+  toggleGpuAcceleration: () => void;
   fromRoute?: string;
   setFromRoute: (route: string) => void;
 }
@@ -212,6 +218,9 @@ export const GameProvider: React.FC<React.PropsWithChildren> = ({
   const [showFullMoonSeedsInQuickSelect, setShowFullMoonSeedsInQuickSelect] =
     useState<boolean>(getShowFullMoonSeedsInQuickSelectSetting());
   const [showTimers, setShowTimers] = useState<boolean>(getShowTimersSetting());
+  const [gpuAcceleration, setGpuAcceleration] = useState<boolean>(
+    getGpuAccelerationSetting,
+  );
 
   const shortcutItem = useCallback((item: InventoryItemName) => {
     const originalShortcuts = getShortcuts();
@@ -271,6 +280,13 @@ export const GameProvider: React.FC<React.PropsWithChildren> = ({
     cacheShowTimersSetting(newValue);
   };
 
+  const toggleGpuAcceleration = () => {
+    const newValue = !gpuAcceleration;
+
+    setGpuAcceleration(newValue);
+    cacheGpuAccelerationSetting(newValue);
+  };
+
   const selectedItem = shortcuts.length > 0 ? shortcuts[0] : undefined;
 
   return (
@@ -289,6 +305,8 @@ export const GameProvider: React.FC<React.PropsWithChildren> = ({
         toggleFullMoonSeedsInQuickSelect,
         showTimers,
         toggleTimers,
+        gpuAcceleration,
+        toggleGpuAcceleration,
         fromRoute,
         setFromRoute,
       }}

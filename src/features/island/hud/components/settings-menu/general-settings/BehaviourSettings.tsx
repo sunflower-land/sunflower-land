@@ -14,6 +14,8 @@ export const BehaviourSettings: React.FC = () => {
     toggleFullMoonSeedsInQuickSelect,
     showTimers,
     toggleTimers,
+    gpuAcceleration,
+    toggleGpuAcceleration,
   } = useContext(Context);
 
   return (
@@ -22,6 +24,11 @@ export const BehaviourSettings: React.FC = () => {
         checked={showAnimations}
         onChange={toggleAnimations}
         label={t("gameOptions.generalSettings.animations")}
+      />
+      <Switch
+        checked={gpuAcceleration}
+        onChange={toggleGpuAcceleration}
+        label={t("gameOptions.generalSettings.gpuAcceleration")}
       />
       <Switch
         checked={enableQuickSelect}
