@@ -2,6 +2,7 @@ import React, { useContext, useState } from "react";
 import { useSelector } from "@xstate/react";
 
 import Switch from "components/ui/Switch";
+import { Label } from "components/ui/Label";
 import { Context as GameContext } from "features/game/GameProvider";
 import type { MachineState } from "features/game/lib/gameMachine";
 import { flushPendingActions } from "features/game/actions/layoutEffects";
@@ -33,12 +34,13 @@ export const FarmRendererSwitch: React.FC = () => {
     setFailed(false);
     try {
       await flushPendingActions(gameService);
+      // Inside the try: blocked or full storage fails like a failed save.
+      storeFarmRenderer(!isPhaserFarm);
     } catch {
       setSwitching(false);
       setFailed(true);
       return;
     }
-    storeFarmRenderer(!isPhaserFarm);
     window.location.reload();
   };
 
@@ -50,7 +52,7 @@ export const FarmRendererSwitch: React.FC = () => {
         label={t("gameOptions.newVersion")}
         disabled={switching || hasDraft}
       />
-      {failed && <p className="text-xxs">{t("error.wentWrong")}</p>}
+      {failed && <Label type="danger">{t("error.wentWrong")}</Label>}
     </div>
   );
 };

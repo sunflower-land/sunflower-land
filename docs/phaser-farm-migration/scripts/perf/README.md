@@ -49,8 +49,8 @@ VITE_API_URL= NODE_OPTIONS=--max-old-space-size=12288 \
 - `--sourcemap` is a CLI flag, not a config edit; the rig needs the `.map`
   files to name allocation call sites. Nothing committed changes.
 - `--outDir` puts the build outside the repo. About 2.5 minutes.
-- The `.env` in use sets the testnet network, which is what turns the
-  `PHASER_FARM` flag on; the rig also sets `localStorage.phaserFarm`.
+- The Phaser farm is the default renderer (`src/lib/farmRenderer.ts`);
+  `localStorage.phaserFarm = "off"` picks the React farm.
 
 ## Serve
 
