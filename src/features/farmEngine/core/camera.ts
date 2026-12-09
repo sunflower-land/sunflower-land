@@ -59,8 +59,12 @@ const ZOOM_EASE_MS = 55;
  * Wider on touch: a thumb tapping quickly through a field of crops rolls a
  * good 6-8px between landing and lifting, and at 6px those taps were being
  * read as small drags.
+ *
+ * Mouse: 10px, the classic farm's react-indiana-drag-scroll
+ * `activationDistance`. At 6px a quick click that slid a little became a
+ * drag and the click was lost (player report).
  */
-export const PAN_DEAD_ZONE_CSS_PX = IS_COARSE_POINTER ? 12 : 6;
+export const PAN_DEAD_ZONE_CSS_PX = IS_COARSE_POINTER ? 12 : 10;
 
 /**
  * A release only flings the camera after a real drag of at least this many

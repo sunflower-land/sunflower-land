@@ -254,12 +254,14 @@ export class InteriorBackdropLayer extends EntityRenderer<Slice> {
     a.expansion === b.expansion &&
     a.caveTier === b.caveTier;
 
-  /** [Interior.tsx / Cave.tsx] these sit in a dark void, not on the island. */
+  /**
+   * [Cave.tsx] the cave sits in a dark void, not on the island. The house
+   * floors (interior, level_one) were dark in the classic farm too
+   * [Interior.tsx], but here they get the island backdrop like the barn and
+   * the other rooms.
+   */
   private get darkVoid() {
-    const { location } = this.scene;
-    return (
-      location === "interior" || location === "level_one" || location === "cave"
-    );
+    return this.scene.location === "cave";
   }
 
   async sync(slice: Slice) {

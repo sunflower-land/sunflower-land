@@ -45,6 +45,13 @@ import { registerMovableArt } from "../../core/movableArt";
 import { EntityRenderer } from "../EntityRenderer";
 
 /**
+ * [PetSprite.tsx z-10] the hunger bubble paints above every collectible, so
+ * it sits in the band over the entities (as animal request bubbles do,
+ * AnimalHouseRenderer) instead of at the pet's own row.
+ */
+const HUNGER_BUBBLE_LIFT = 2_000;
+
+/**
  * Pets [island/pets/*]: NFT pets from state.pets.nfts (placement + data in
  * one), and common pets whose PLACEMENT is a collectible entry but whose
  * behaviour data lives in state.pets.common. CollectibleRenderer skips pet
@@ -387,7 +394,7 @@ export class PetRenderer extends EntityRenderer<Slice> {
       hungry: !asleep && isPetHungry(pet, now),
       centreX: spriteX + NFT_FRAME / 2,
       top: spriteY - NFT_FRAME,
-      depth: depth + 2,
+      depth: depth + HUNGER_BUBBLE_LIFT,
       // [PetSprite.tsx] the bubble sits in the scaleX(-1) wrapper.
       mirrored: !!pet.flipped,
     });
@@ -517,7 +524,7 @@ export class PetRenderer extends EntityRenderer<Slice> {
       hungry: !!pet && !asleep && isPetHungry(pet, now),
       centreX: artX + (style?.width ?? 16) / 2,
       top: artY,
-      depth: depth + 2,
+      depth: depth + HUNGER_BUBBLE_LIFT,
       iconMirrored: !!placement.flipped,
     });
     // [VisitingPet.tsx] the disc wrapper follows the absolute sprite in flow
