@@ -9200,5 +9200,11 @@
   "gameOptions.about.copyDiagnostics": "診断情報をコピー",
   "gameOptions.newVersion": "ゲームの新バージョン",
   "hardwareAcceleration.off.title": "ハードウェアアクセラレーションがオフです",
-  "hardwareAcceleration.off.description": "グラフィックカードを使わずにゲームを描画しているため、動作が遅くなり、プロセッサーの使用量が増えています。ブラウザ設定でハードウェアアクセラレーション（グラフィックアクセラレーションとも呼ばれます）をオンにして、ブラウザを再起動してください。"
+  "hardwareAcceleration.off.description": "グラフィックカードを使わずにゲームを描画しているため、動作が遅くなり、プロセッサーの使用量が増えています。ブラウザ設定でハードウェアアクセラレーション（グラフィックアクセラレーションとも呼ばれます）をオンにして、ブラウザを再起動してください。",
+  "farmRenderer.feedback.title": "旧バージョンに戻しますか？",
+  "farmRenderer.feedback.intro": "本当に戻しますか？ぜひご意見をお聞かせください。新バージョンは重すぎましたか？バグはありましたか？",
+  "farmRenderer.feedback.discord": "すぐに修正できるよう、Discordでお知らせください。",
+  "farmRenderer.feedback.diagnostics": "診断情報をコピーして、Discordのメッセージに貼り付けてください。パフォーマンス問題の特定に役立ちます。",
+  "farmRenderer.feedback.switchBack": "旧バージョンに戻す",
+  "farmRenderer.feedback.keep": "新バージョンを使う"
 }

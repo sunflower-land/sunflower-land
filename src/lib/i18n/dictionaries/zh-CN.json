@@ -9200,5 +9200,11 @@
   "gameOptions.about.copyDiagnostics": "复制诊断信息",
   "gameOptions.newVersion": "新版游戏",
   "hardwareAcceleration.off.title": "硬件加速未开启",
-  "hardwareAcceleration.off.description": "浏览器未使用显卡渲染游戏，因此运行速度较慢，并会占用更多处理器资源。请在浏览器设置中开启硬件加速（有时称为图形加速），然后重启浏览器。"
+  "hardwareAcceleration.off.description": "浏览器未使用显卡渲染游戏，因此运行速度较慢，并会占用更多处理器资源。请在浏览器设置中开启硬件加速（有时称为图形加速），然后重启浏览器。",
+  "farmRenderer.feedback.title": "切回旧版本？",
+  "farmRenderer.feedback.intro": "确定吗？我们很想听听你的反馈。新版本是不是太卡了？有没有遇到错误？",
+  "farmRenderer.feedback.discord": "请在 Discord 上告诉我们，以便我们尽快修复。",
+  "farmRenderer.feedback.diagnostics": "请复制诊断信息并粘贴到 Discord 消息中，帮助团队排查性能问题。",
+  "farmRenderer.feedback.switchBack": "切回旧版",
+  "farmRenderer.feedback.keep": "保留新版"
 }

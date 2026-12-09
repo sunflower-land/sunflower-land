@@ -9200,5 +9200,11 @@
   "gameOptions.about.copyDiagnostics": "Copier les diagnostics",
   "gameOptions.newVersion": "Nouvelle version du jeu",
   "hardwareAcceleration.off.title": "L’accélération matérielle est désactivée",
-  "hardwareAcceleration.off.description": "Ton navigateur affiche le jeu sans utiliser ta carte graphique. Le jeu est donc plus lent et sollicite davantage ton processeur. Active l’accélération matérielle (parfois appelée accélération graphique) dans les paramètres de ton navigateur, puis redémarre-le."
+  "hardwareAcceleration.off.description": "Ton navigateur affiche le jeu sans utiliser ta carte graphique. Le jeu est donc plus lent et sollicite davantage ton processeur. Active l’accélération matérielle (parfois appelée accélération graphique) dans les paramètres de ton navigateur, puis redémarre-le.",
+  "farmRenderer.feedback.title": "Revenir à l’ancienne version ?",
+  "farmRenderer.feedback.intro": "Vous êtes sûr ? Votre avis nous intéresse. La nouvelle version était trop lente ? Vous avez trouvé des bugs ?",
+  "farmRenderer.feedback.discord": "Dites-le-nous sur Discord pour qu’on puisse vite les corriger.",
+  "farmRenderer.feedback.diagnostics": "Copiez vos données de diagnostic et collez-les dans votre message Discord. Elles aideront l’équipe à identifier les problèmes de performances.",
+  "farmRenderer.feedback.switchBack": "Revenir à l’ancienne",
+  "farmRenderer.feedback.keep": "Garder la nouvelle version"
 }

@@ -9200,5 +9200,11 @@
   "gameOptions.about.copyDiagnostics": "Diagnosedaten kopieren",
   "gameOptions.newVersion": "Neue Spielversion",
   "hardwareAcceleration.off.title": "Hardwarebeschleunigung ist deaktiviert",
-  "hardwareAcceleration.off.description": "Dein Browser stellt das Spiel ohne Grafikkarte dar. Dadurch läuft es langsamer und beansprucht deinen Prozessor stärker. Aktiviere in deinen Browsereinstellungen die Hardwarebeschleunigung (manchmal Grafikbeschleunigung genannt) und starte deinen Browser neu."
+  "hardwareAcceleration.off.description": "Dein Browser stellt das Spiel ohne Grafikkarte dar. Dadurch läuft es langsamer und beansprucht deinen Prozessor stärker. Aktiviere in deinen Browsereinstellungen die Hardwarebeschleunigung (manchmal Grafikbeschleunigung genannt) und starte deinen Browser neu.",
+  "farmRenderer.feedback.title": "Zur alten Version zurückkehren?",
+  "farmRenderer.feedback.intro": "Bist du sicher? Wir freuen uns über dein Feedback. War die neue Version zu langsam? Hast du Fehler gefunden?",
+  "farmRenderer.feedback.discord": "Sag uns auf Discord Bescheid, damit wir sie sofort beheben können.",
+  "farmRenderer.feedback.diagnostics": "Kopiere deine Diagnosedaten und füge sie in deine Discord-Nachricht ein. Sie helfen dem Team, Leistungsprobleme aufzuspüren.",
+  "farmRenderer.feedback.switchBack": "Zurückwechseln",
+  "farmRenderer.feedback.keep": "Neue Version behalten"
 }

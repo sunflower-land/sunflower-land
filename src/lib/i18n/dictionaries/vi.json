@@ -9200,5 +9200,11 @@
   "gameOptions.about.copyDiagnostics": "Sao chép thông tin chẩn đoán",
   "gameOptions.newVersion": "Phiên bản trò chơi mới",
   "hardwareAcceleration.off.title": "Tăng tốc phần cứng đang tắt",
-  "hardwareAcceleration.off.description": "Trình duyệt đang hiển thị trò chơi mà không dùng card đồ họa, khiến trò chơi chạy chậm hơn và dùng nhiều bộ xử lý hơn. Hãy bật tăng tốc phần cứng (đôi khi gọi là tăng tốc đồ họa) trong cài đặt trình duyệt, rồi khởi động lại trình duyệt."
+  "hardwareAcceleration.off.description": "Trình duyệt đang hiển thị trò chơi mà không dùng card đồ họa, khiến trò chơi chạy chậm hơn và dùng nhiều bộ xử lý hơn. Hãy bật tăng tốc phần cứng (đôi khi gọi là tăng tốc đồ họa) trong cài đặt trình duyệt, rồi khởi động lại trình duyệt.",
+  "farmRenderer.feedback.title": "Quay lại phiên bản cũ?",
+  "farmRenderer.feedback.intro": "Bạn chắc chứ? Chúng tôi rất mong nhận được góp ý của bạn. Phiên bản mới quá chậm? Bạn có gặp lỗi nào không?",
+  "farmRenderer.feedback.discord": "Hãy báo cho chúng tôi trên Discord để chúng tôi sửa ngay.",
+  "farmRenderer.feedback.diagnostics": "Sao chép dữ liệu chẩn đoán và dán vào tin nhắn Discord. Dữ liệu này giúp đội ngũ tìm ra các vấn đề về hiệu suất.",
+  "farmRenderer.feedback.switchBack": "Quay lại",
+  "farmRenderer.feedback.keep": "Giữ phiên bản mới"
 }

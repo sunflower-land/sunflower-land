@@ -9200,5 +9200,11 @@
   "gameOptions.about.copyDiagnostics": "Tanılama bilgilerini kopyala",
   "gameOptions.newVersion": "Oyunun yeni sürümü",
   "hardwareAcceleration.off.title": "Donanım hızlandırma kapalı",
-  "hardwareAcceleration.off.description": "Tarayıcın oyunu ekran kartını kullanmadan çizdiği için oyun daha yavaş çalışır ve işlemcini daha fazla kullanır. Tarayıcı ayarlarından donanım hızlandırmayı (bazen grafik hızlandırma olarak geçer) aç, ardından tarayıcını yeniden başlat."
+  "hardwareAcceleration.off.description": "Tarayıcın oyunu ekran kartını kullanmadan çizdiği için oyun daha yavaş çalışır ve işlemcini daha fazla kullanır. Tarayıcı ayarlarından donanım hızlandırmayı (bazen grafik hızlandırma olarak geçer) aç, ardından tarayıcını yeniden başlat.",
+  "farmRenderer.feedback.title": "Eski sürüme dönülsün mü?",
+  "farmRenderer.feedback.intro": "Emin misin? Görüşlerini duymak isteriz. Yeni sürüm çok mu yavaştı? Bir hatayla karşılaştın mı?",
+  "farmRenderer.feedback.discord": "Hemen düzeltebilmemiz için Discord'da bize bildir.",
+  "farmRenderer.feedback.diagnostics": "Tanılama bilgilerini kopyalayıp Discord mesajına yapıştır. Bu bilgiler, ekibin performans sorunlarını bulmasına yardımcı olur.",
+  "farmRenderer.feedback.switchBack": "Eski sürüme dön",
+  "farmRenderer.feedback.keep": "Yeni sürümü kullan"
 }

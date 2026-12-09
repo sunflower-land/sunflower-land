@@ -9200,5 +9200,11 @@
   "gameOptions.about.copyDiagnostics": "Copiar diagnóstico",
   "gameOptions.newVersion": "Nueva versión del juego",
   "hardwareAcceleration.off.title": "La aceleración por hardware está desactivada",
-  "hardwareAcceleration.off.description": "Tu navegador está mostrando el juego sin usar la tarjeta gráfica, por lo que funciona más lento y usa más el procesador. Activa la aceleración por hardware (a veces llamada aceleración gráfica) en los ajustes del navegador y reinícialo."
+  "hardwareAcceleration.off.description": "Tu navegador está mostrando el juego sin usar la tarjeta gráfica, por lo que funciona más lento y usa más el procesador. Activa la aceleración por hardware (a veces llamada aceleración gráfica) en los ajustes del navegador y reinícialo.",
+  "farmRenderer.feedback.title": "¿Volver a la versión anterior?",
+  "farmRenderer.feedback.intro": "¿Seguro? Nos encantaría conocer tu opinión. ¿La nueva versión iba muy lenta? ¿Encontraste algún error?",
+  "farmRenderer.feedback.discord": "Cuéntanoslo en Discord para que podamos solucionarlo cuanto antes.",
+  "farmRenderer.feedback.diagnostics": "Copia tus datos de diagnóstico y pégalos en tu mensaje de Discord. Ayudarán al equipo a detectar problemas de rendimiento.",
+  "farmRenderer.feedback.switchBack": "Volver",
+  "farmRenderer.feedback.keep": "Mantener la nueva versión"
 }

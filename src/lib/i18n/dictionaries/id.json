@@ -9200,5 +9200,11 @@
   "gameOptions.about.copyDiagnostics": "Salin diagnostik",
   "gameOptions.newVersion": "Versi baru game",
   "hardwareAcceleration.off.title": "Akselerasi hardware nonaktif",
-  "hardwareAcceleration.off.description": "Browser kamu menjalankan game tanpa kartu grafis, sehingga game lebih lambat dan lebih banyak menggunakan prosesor. Aktifkan akselerasi hardware (terkadang disebut akselerasi grafis) di pengaturan browser, lalu mulai ulang browser."
+  "hardwareAcceleration.off.description": "Browser kamu menjalankan game tanpa kartu grafis, sehingga game lebih lambat dan lebih banyak menggunakan prosesor. Aktifkan akselerasi hardware (terkadang disebut akselerasi grafis) di pengaturan browser, lalu mulai ulang browser.",
+  "farmRenderer.feedback.title": "Kembali ke versi lama?",
+  "farmRenderer.feedback.intro": "Yakin? Kami ingin mendengar masukanmu. Apakah versi baru terlalu lambat? Apakah kamu menemukan bug?",
+  "farmRenderer.feedback.discord": "Beri tahu kami di Discord agar kami bisa segera memperbaikinya.",
+  "farmRenderer.feedback.diagnostics": "Salin data diagnostikmu dan tempelkan di pesan Discord. Data ini membantu tim melacak masalah performa.",
+  "farmRenderer.feedback.switchBack": "Kembali",
+  "farmRenderer.feedback.keep": "Tetap pakai versi baru"
 }
