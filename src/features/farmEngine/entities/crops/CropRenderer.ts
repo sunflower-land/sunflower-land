@@ -198,7 +198,6 @@ type Sweep = {
   last: { x: number; y: number };
   /** The plot last passed over with nothing to do, not re-checked per move. */
   missed?: string;
-  startedAt: number;
   icon?: Phaser.GameObjects.Image;
 };
 
@@ -1138,7 +1137,6 @@ export class CropRenderer extends EntityRenderer<Slice> {
       seed: mode === "plant" ? seed : undefined,
       pointer,
       last: { x: point.x, y: point.y },
-      startedAt: performance.now(),
     };
     this.sweep = sweep;
     this.scene.farmCamera.pressClaimed = true;
@@ -1182,19 +1180,7 @@ export class CropRenderer extends EntityRenderer<Slice> {
     const lift = pointer.wasTouch
       ? SWEEP_ICON_LIFT.touch
       : SWEEP_ICON_LIFT.mouse;
-    // Pops up into the hand in whole pixels [core/juice.ts: no scaling].
-    const age = performance.now() - sweep.startedAt;
-    const pop = !this.bridge.ui.get().showAnimations
-      ? 0
-      : age < 60
-        ? 4
-        : age < 120
-          ? -2
-          : 0;
-    sweep.icon.setPosition(
-      Math.round(point.x),
-      Math.round(point.y - lift + pop),
-    );
+    sweep.icon.setPosition(Math.round(point.x), Math.round(point.y - lift));
   }
 
   /** Per frame: the icon follows the hand, and a lost release ends it. */
