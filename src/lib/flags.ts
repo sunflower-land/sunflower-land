@@ -173,6 +173,9 @@ const FEATURE_FLAGS = {
   GIFTS: betaFeatureFlag,
   // "Boost for Rewards": repost our latest X posts for a food box.
   X_BOOST: betaFeatureFlag,
+  // Year in Review 2026 popup + mailbox widget. Team usernames on mainnet,
+  // everyone on testnet, until the stats are final and the release date is set.
+  YEAR_IN_REVIEW: usernameFeatureFlag,
   LEDGER: testnetLocalStorageFeatureFlag("ledger"),
 
   EASTER: () => false,
