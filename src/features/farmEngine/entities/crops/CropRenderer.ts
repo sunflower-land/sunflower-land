@@ -67,7 +67,6 @@ import {
   type LandBiomeName,
 } from "features/island/biomes/biomes";
 import { gameAnalytics } from "lib/gameAnalytics";
-import { hasFeatureAccess } from "lib/flags";
 import { queueImage, queueSpritesheet, runLoader } from "../../core/assets";
 import { nativeScale, fitWidth } from "../../core/pixelArt";
 import { makeClickable, type Affordance } from "../../core/clickable";
@@ -1102,7 +1101,6 @@ export class CropRenderer extends EntityRenderer<Slice> {
     this.endSweep();
     if (pointer.button !== 0) return;
     if (this.scene.landscapingActive || this.scene.visitingActive) return;
-    if (!hasFeatureAccess(this.gameState(), "PLOT_SWEEP")) return;
     const downTime = pointer.downTime;
     // Wall time: the scene clock is capped per frame and pauses with the tab.
     const timer = window.setTimeout(() => {
