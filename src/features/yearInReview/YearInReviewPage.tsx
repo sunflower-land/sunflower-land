@@ -45,11 +45,25 @@ const BACKGROUNDS: Record<StatName, string> = {
   auctionsWon: "bg-brown-400",
 };
 
-/** One cell of the background pattern, holding a heart or a sunflower */
-const PATTERN_CELL = PIXEL_SCALE * 24;
+/** One cell of the background pattern, holding a heart and a sunflower */
+const PATTERN_CELL = PIXEL_SCALE * 40;
 
 /** Enough cells to cover a large desktop screen */
-const PATTERN_COUNT = 300;
+const PATTERN_COUNT = 250;
+
+const PatternIcon: React.FC<{ src: string }> = ({ src }) => (
+  <div className="flex items-center justify-center">
+    <img
+      src={src}
+      className="object-contain"
+      style={{
+        imageRendering: "pixelated",
+        width: `${PIXEL_SCALE * 9}px`,
+        height: `${PIXEL_SCALE * 9}px`,
+      }}
+    />
+  </div>
+);
 
 /**
  * Dark silhouettes of hearts and sunflowers repeating behind every page, so
@@ -69,25 +83,13 @@ const BackgroundPattern: React.FC = () => (
       }}
     >
       {new Array(PATTERN_COUNT).fill(null).map((_, index) => (
-        <div
-          key={index}
-          className="flex items-center justify-center"
-          // Every other cell drops half a cell, for a zig-zag
-          style={{
-            transform: `translateY(${index % 2 ? PATTERN_CELL / 2 : 0}px)`,
-          }}
-        >
-          <img
-            src={
-              index % 2 ? ITEM_DETAILS.Sunflower.image : SUNNYSIDE.icons.heart
-            }
-            className="object-contain"
-            style={{
-              imageRendering: "pixelated",
-              width: `${PIXEL_SCALE * 10}px`,
-              height: `${PIXEL_SCALE * 10}px`,
-            }}
-          />
+        // A heart top-left and a sunflower bottom-right, so the pattern
+        // staggers the same way whatever the number of columns
+        <div key={index} className="grid grid-cols-2 grid-rows-2">
+          <PatternIcon src={SUNNYSIDE.icons.heart} />
+          <div />
+          <div />
+          <PatternIcon src={ITEM_DETAILS.Sunflower.image} />
         </div>
       ))}
     </div>
