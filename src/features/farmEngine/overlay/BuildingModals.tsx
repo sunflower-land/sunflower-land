@@ -131,19 +131,17 @@ const COOKING_MODALS: Record<CookingBuilding, React.FC<CookingModalProps>> = {
  * [Market.tsx] crop-shortage 2x-sale countdown + special-event boost labels
  * pinned to the shop modal's top-right.
  */
+const _createdAt = (s: MachineState) => s.context.state.createdAt;
+const _currentEvents = (s: MachineState) =>
+  s.context.state.specialEvents.current;
+
 const MarketSaleLabels: React.FC = () => {
   const { gameService } = useContext(Context);
   const { t } = useAppTranslation();
-  const createdAt = useSelector(
-    gameService,
-    (s: MachineState) => s.context.state.createdAt,
-  );
+  const createdAt = useSelector(gameService, _createdAt);
   // Live: an event's window opens and closes while the shop is open.
   const now = useNow({ live: true, intervalMs: PRE_ACTION_TICK_MS });
-  const currentEvents = useSelector(
-    gameService,
-    (s: MachineState) => s.context.state.specialEvents.current,
-  );
+  const currentEvents = useSelector(gameService, _currentEvents);
   const specialEvents = Object.entries(currentEvents)
     .filter(([, event]) => !!event?.isEligible)
     .filter(([, event]) => (event?.endAt ?? Infinity) > now)

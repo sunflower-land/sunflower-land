@@ -1,3 +1,4 @@
+import type { GameState } from "features/game/types/game";
 import { TemporaryCollectibleModal } from "features/game/components/TemporaryCollectibleModal";
 import {
   getCollectibleExpiry,
@@ -342,19 +343,27 @@ const RenewPetShrineHost: React.FC<{
  * [SaltNodePlaceholder.tsx] the upgrade panel lives in the placeholder for
  * the next salt node, which unmounts once the upgrade lands; close then.
  */
+const _saltFarmLevel = (state: MachineState) =>
+  state.context.state.saltFarm?.level;
+
 const UpgradeSaltFarmHost: React.FC<{ onClose: () => void }> = ({
   onClose,
 }) => {
   const { gameService } = useContext(Context);
-  const level = useSelector(
-    gameService,
-    (state: MachineState) => state.context.state.saltFarm?.level,
-  );
+  const level = useSelector(gameService, _saltFarmLevel);
   const [openedAt] = useState(level);
   useEffect(() => {
     if (level !== openedAt) onClose();
   }, [level, openedAt, onClose]);
   return <UpgradeSaltFarmModalPanel onClose={onClose} />;
+};
+
+const _unlockingFarmhand = (s: MachineState) => s.matches("unlockingFarmhand");
+const _unlockingFarmhandSuccess = (s: MachineState) =>
+  s.matches("unlockingFarmhandSuccess");
+const _latestFarmhand = (s: MachineState) => {
+  const farmHands = Object.values(s.context.state.farmHands.bumpkins);
+  return farmHands[farmHands.length - 1]?.equipped;
 };
 
 /** [Bed.tsx] the unlock-farmhand modal against the UNCHANGED machine. */
@@ -365,16 +374,12 @@ const BedFarmhandHost: React.FC<{
 }> = ({ show, name, onClose }) => {
   const { gameService } = useContext(Context);
   const { t } = useAppTranslation();
-  const unlockingFarmhand = useSelector(gameService, (s: MachineState) =>
-    s.matches("unlockingFarmhand"),
+  const unlockingFarmhand = useSelector(gameService, _unlockingFarmhand);
+  const unlockingFarmhandSuccess = useSelector(
+    gameService,
+    _unlockingFarmhandSuccess,
   );
-  const unlockingFarmhandSuccess = useSelector(gameService, (s: MachineState) =>
-    s.matches("unlockingFarmhandSuccess"),
-  );
-  const latestFarmhand = useSelector(gameService, (s: MachineState) => {
-    const farmHands = Object.values(s.context.state.farmHands.bumpkins);
-    return farmHands[farmHands.length - 1]?.equipped;
-  });
+  const latestFarmhand = useSelector(gameService, _latestFarmhand);
   const isFarmhandUnlocking = unlockingFarmhand || unlockingFarmhandSuccess;
 
   return (
@@ -407,6 +412,12 @@ const BedFarmhandHost: React.FC<{
   );
 };
 
+// One shared empty value: a fresh {} per call re-rendered the host on every
+// machine transition while maps was unset.
+const NO_MAPS: NonNullable<GameState["fishing"]["wharf"]["maps"]> = {};
+const _wharfMaps = (state: MachineState) =>
+  state.context.state.fishing.wharf.maps ?? NO_MAPS;
+
 /** [FishermanNPC.tsx] the map-piece puzzle gate before reeling in. */
 const FishingChallengeHost: React.FC<{
   show: boolean;
@@ -416,10 +427,7 @@ const FishingChallengeHost: React.FC<{
   onClose: () => void;
 }> = ({ show, bridge, onDone, onMissed, onClose }) => {
   const { gameService } = useContext(Context);
-  const maps = useSelector(
-    gameService,
-    (state: MachineState) => state.context.state.fishing.wharf.maps ?? {},
-  );
+  const maps = useSelector(gameService, _wharfMaps);
   // [FishermanNPC.tsx reelIn] note the hard catches before the puzzle runs.
   useState(() =>
     rememberDifficultCatch(
@@ -456,23 +464,22 @@ const FishingChallengeHost: React.FC<{
  * Memoised: it takes no props, and the shell above re-renders on every modal
  * open/close.
  */
+const _rawToken = (state: AuthMachineState) =>
+  state.context.user.rawToken ?? "";
+const _loggedInFarmId = (state: MachineState) =>
+  state.context.visitorId ?? state.context.farmId;
+const _hasAirdropAccess = (state: MachineState) =>
+  hasFeatureAccess(
+    state.context.visitorState ?? state.context.state,
+    "AIRDROP_PLAYER",
+  );
+
 const PlayerModalHost: React.FC = React.memo(function PlayerModalHost() {
   const { gameService } = useContext(Context);
   const { authService } = useContext(AuthContext);
-  const token = useSelector(
-    authService,
-    (state: AuthMachineState) => state.context.user.rawToken ?? "",
-  );
-  const loggedInFarmId = useSelector(
-    gameService,
-    (state: MachineState) => state.context.visitorId ?? state.context.farmId,
-  );
-  const hasAirdropAccess = useSelector(gameService, (state: MachineState) =>
-    hasFeatureAccess(
-      state.context.visitorState ?? state.context.state,
-      "AIRDROP_PLAYER",
-    ),
-  );
+  const token = useSelector(authService, _rawToken);
+  const loggedInFarmId = useSelector(gameService, _loggedInFarmId);
+  const hasAirdropAccess = useSelector(gameService, _hasAirdropAccess);
   return (
     <>
       <PlayerModal

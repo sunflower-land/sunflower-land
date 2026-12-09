@@ -212,6 +212,7 @@ const takeHeld = (game: Phaser.Game): HeldScene | undefined => {
 };
 
 const _isMachinePaused = (state: MachineState) => !!state.context.paused;
+const _isLandscaping = (state: MachineState) => state.matches("landscaping");
 
 const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
   const {
@@ -223,9 +224,7 @@ const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
     enableQuickSelect,
   } = useContext(Context);
   const { openModal } = useContext(ModalContext);
-  const isLandscaping = useSelector(gameService, (state: MachineState) =>
-    state.matches("landscaping"),
-  );
+  const isLandscaping = useSelector(gameService, _isLandscaping);
   const isMachinePaused = useSelector(gameService, _isMachinePaused);
   const { isVisiting } = useVisiting();
   // [Interior.tsx / LevelOne.tsx] an unavailable floor is only its empty

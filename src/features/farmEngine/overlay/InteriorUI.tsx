@@ -37,6 +37,9 @@ function acknowledgeHomeIntro() {
 const _island = (state: MachineState) => state.context.state.island;
 const _landscaping = (state: MachineState) => state.matches("landscaping");
 
+const _interiorExpansion = (state: MachineState) =>
+  state.context.state.interior.expansion;
+
 export const InteriorUI: React.FC<{
   bridge: GameBridge;
   location: FarmSurface;
@@ -57,10 +60,7 @@ export const InteriorUI: React.FC<{
     if (location === "henHouse") return game.henHouse.level;
     return game.petHouse?.level ?? 1;
   });
-  const expansion = useSelector(
-    gameService,
-    (state: MachineState) => state.context.state.interior.expansion,
-  );
+  const expansion = useSelector(gameService, _interiorExpansion);
   const room = interiorRoomRect(location, island.type, roomLevel, expansion);
   React.useEffect(() => {
     if (!room) return;

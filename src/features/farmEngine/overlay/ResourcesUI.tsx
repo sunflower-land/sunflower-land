@@ -672,6 +672,8 @@ const ResourcePopover: React.FC<{
   return null;
 };
 
+const _season = (state: MachineState) => state.context.state.season.season;
+
 /** [FruitPatch.tsx] the quick-select disc row over an empty patch. */
 const FruitQuickSelect: React.FC<{
   bridge: GameBridge;
@@ -679,10 +681,7 @@ const FruitQuickSelect: React.FC<{
   patchId: string;
 }> = ({ bridge, anchorId, patchId }) => {
   const { gameService, showFullMoonSeedsInQuickSelect } = useContext(Context);
-  const season = useSelector(
-    gameService,
-    (state: MachineState) => state.context.state.season.season,
-  );
+  const season = useSelector(gameService, _season);
   const { t } = useAppTranslation();
 
   return (

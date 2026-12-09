@@ -11,6 +11,8 @@ import { useAppTranslation } from "lib/i18n/useAppTranslations";
 
 export type WeatherPlotEvent = "tornado" | "tsunami" | "greatFreeze";
 
+const _calendar = (state: MachineState) => state.context.state.calendar;
+
 /** [TornadoPlot.tsx / TsunamiPlot.tsx / GreatFreezePlot.tsx] */
 export const WeatherPlotModal: React.FC<{
   show: boolean;
@@ -19,10 +21,7 @@ export const WeatherPlotModal: React.FC<{
 }> = ({ show, event, onClose }) => {
   const { t } = useAppTranslation();
   const { gameService } = useContext(Context);
-  const calendar = useSelector(
-    gameService,
-    (state: MachineState) => state.context.state.calendar,
-  );
+  const calendar = useSelector(gameService, _calendar);
 
   const config = {
     tornado: {
