@@ -89,6 +89,7 @@ import {
   floatBob,
   pulsate,
   readyShake,
+  type OverlayMotion,
   type Pulse,
 } from "../../core/juice";
 import { gridRectToWorld, type WorldRect } from "../../core/coordinates";
@@ -271,7 +272,7 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
    * timer (not the 1s tick), fading with transition-opacity.
    */
   private heart?: Phaser.GameObjects.Image;
-  private heartFloat?: Phaser.Time.TimerEvent;
+  private heartFloat?: OverlayMotion;
   private heartHide?: Phaser.Time.TimerEvent;
   /** Where the home building wants the heart, set by refreshHomeExtras. */
   private heartAnchor?: { x: number; y: number; depth: number };

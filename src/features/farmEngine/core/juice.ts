@@ -6,7 +6,8 @@ import type Phaser from "phaser";
  * together within ~100ms of the tap (a flash, a few chips, the sound).
  *
  * House rules these follow (see the art notes in ARCHITECTURE.md):
- * - Whole source pixels only. No scale tweens: scaling NEAREST art at our
+ * - Whole source pixels only for world art (overlay icons and bubbles that
+ *   float above it, readyShake and floatBob, move smoothly). No scale tweens: scaling NEAREST art at our
  *   fractional zoom shimmers, and a scale-up hover was tried and rejected.
  *   The exception is the DOM's own CSS scale animations (animate-pulsate,
  *   bulgeRepeat), ported as-is so the canvas farm matches the DOM one, and
@@ -279,11 +280,60 @@ export function settle(scene: Phaser.Scene, target: Movable) {
 type Positioned = Phaser.GameObjects.GameObject &
   Phaser.GameObjects.Components.Transform;
 
+export type OverlayMotion = {
+  /** Stop early and put the target back at its rest position. */
+  remove(): void;
+};
+
+/**
+ * Drives an overlay's offset along one axis every frame, from `offsetAt`
+ * (elapsed ms -> offset in source px). Overlay icons and bubbles sit on top
+ * of the world rather than in it, so unlike the art they move by fractional
+ * pixels: whole-pixel steps made the `!` alerts jitter. The offset is
+ * relative to wherever the target rests: if something else moves it (a
+ * re-layout, a landscaping move), the motion carries on from there. Stops
+ * when the target is destroyed; `remove` stops it early.
+ */
+function overlayMotion(
+  scene: Phaser.Scene,
+  target: Positioned,
+  axis: "x" | "y",
+  offsetAt: (elapsedMs: number) => number,
+): OverlayMotion {
+  let base = target[axis];
+  let applied = 0;
+  const start = scene.time.now;
+  const tick = () => {
+    if (!target.active) return;
+    if (target[axis] !== base + applied) {
+      base = target[axis];
+      applied = 0;
+    }
+    const offset = offsetAt(scene.time.now - start);
+    if (offset === applied) return;
+    target[axis] = base + offset;
+    applied = offset;
+  };
+  scene.events.on("update", tick);
+  const remove = () => {
+    scene.events.off("update", tick);
+    if (target.active && applied !== 0) {
+      target[axis] -= applied;
+      applied = 0;
+    }
+  };
+  target.once("destroy", () => scene.events.off("update", tick));
+  return { remove };
+}
+
+/** The CSS `ease` curve's feel between keyframes. */
+const easeInOut = (t: number) => (1 - Math.cos(Math.PI * t)) / 2;
+
 /**
  * The DOM's `.ready` attention shake [styles.css ready-shake]: once a period,
  * three 1px side-to-side jolts over the first 14% of it, then still. The CSS
- * moves by PIXEL_SCALE CSS px, which is one source pixel, so this is the same
- * motion in whole pixels. Stops itself when the target is destroyed.
+ * moves by PIXEL_SCALE CSS px (one source pixel) and eases between its
+ * keyframes, so this does too, at sub-pixel precision.
  */
 export function readyShake(
   scene: Phaser.Scene,
@@ -295,40 +345,32 @@ export function readyShake(
    */
   isOn: () => boolean = () => true,
 ) {
-  const stepMs = periodMs * 0.02;
-  const offsets = [1, -1, 1, -1, 1, -1, 0];
-  // Relative to wherever the target rests: if something else moves it (a
-  // re-layout, a landscaping move), the shake carries on from there.
-  let base = target.x;
-  let applied = 0;
-  const shake = () => {
-    if (!isOn()) return;
-    offsets.forEach((offset, index) =>
-      scene.time.delayedCall((index + 1) * stepMs, () => {
-        if (!target.active) return;
-        if (target.x !== base + applied) {
-          base = target.x;
-          applied = 0;
-        }
-        target.x = base + offset;
-        applied = offset;
-      }),
-    );
-  };
-  shake();
-  const loop = scene.time.addEvent({
-    delay: periodMs,
-    loop: true,
-    callback: shake,
+  // Keyframes every 2% of the period, from rest, ending back at rest at 14%.
+  const keyframes = [0, 1, -1, 1, -1, 1, -1, 0];
+  const segmentMs = periodMs * 0.02;
+  const shakeMs = segmentMs * (keyframes.length - 1);
+  let period = -1;
+  let shaking = false;
+  overlayMotion(scene, target, "x", (elapsed) => {
+    const current = Math.floor(elapsed / periodMs);
+    if (current !== period) {
+      period = current;
+      shaking = isOn();
+    }
+    const within = elapsed - current * periodMs;
+    if (!shaking || within >= shakeMs) return 0;
+    const segment = Math.floor(within / segmentMs);
+    const from = keyframes[segment];
+    const to = keyframes[segment + 1];
+    return from + (to - from) * easeInOut((within % segmentMs) / segmentMs);
   });
-  target.once("destroy", () => loop.remove());
 }
 
 /**
- * The DOM's `animate-float` [styles.css floating]: a slow bob down and back.
- * CSS eases through 6 CSS px (~2 source px); here the offset steps through
- * whole pixels on the same curve. If something else moves the target, the
- * bob carries on from its new position. Stops when the target is destroyed.
+ * The DOM's `animate-float` [styles.css floating]: a slow bob down and back
+ * through 6 CSS px (~2 source px), eased and at sub-pixel precision like the
+ * CSS. If something else moves the target, the bob carries on from its new
+ * position. Stops when the target is destroyed.
  */
 export function floatBob(
   scene: Phaser.Scene,
@@ -344,29 +386,11 @@ export function floatBob(
     isOn?: () => boolean;
   } = {},
 ) {
-  let base = target.y;
-  let applied = 0;
-  const start = scene.time.now;
-  const loop = scene.time.addEvent({
-    delay: 50,
-    loop: true,
-    callback: () => {
-      if (!target.active) return;
-      if (target.y !== base + applied) {
-        base = target.y;
-        applied = 0;
-      }
-      const t = ((scene.time.now - start) % periodMs) / periodMs;
-      const offset = isOn()
-        ? Math.round((amplitude * (1 - Math.cos(2 * Math.PI * t))) / 2)
-        : 0;
-      if (offset === applied) return;
-      target.y = base + offset;
-      applied = offset;
-    },
-  });
-  target.once("destroy", () => loop.remove());
-  return loop;
+  return overlayMotion(scene, target, "y", (elapsed) =>
+    isOn()
+      ? (amplitude * (1 - Math.cos((2 * Math.PI * elapsed) / periodMs))) / 2
+      : 0,
+  );
 }
 
 /**
