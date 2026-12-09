@@ -62,13 +62,15 @@ export class LavaPitRenderer extends ResourceNodeRenderer<LavaPitNode> {
     const running = secondsToReady > 0;
     const ready = !!node?.readyAt && secondsToReady <= 0 && !node?.collectedAt;
 
-    // [LavaPit.tsx] width 36, but the img's max-width clamps it to the 32px
-    // box; the native art is centred on what the DOM shows.
+    // [LavaPit.tsx] width 36, but the img's max-width clamps the 36x35 art to
+    // the 32px box, drawn from its top-left. At native size it spilled past
+    // its 2x2 tiles, so it is drawn at the DOM's size.
     this.setArt(objects, ctx, {
       texture: running ? lavaPitAnimation : ITEM_DETAILS["Lava Pit"].image,
       width: 32,
       top: 0,
       left: 0,
+      fit: true,
     });
 
     // Kept while ready (recreating it each sync restarted its shake).

@@ -243,6 +243,8 @@ type NodeObjects = {
   order: number;
   /** Drawn with its READONLY landscaping art [renderReadonlyNode]. */
   readonly?: boolean;
+  /** Art-only right now: no hand cursor [applyCursor]. */
+  inert?: boolean;
   zone: Phaser.GameObjects.Zone;
   art?: ArtObject;
   sheet?: Phaser.GameObjects.Sprite;
@@ -928,6 +930,8 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
             onHoverChange: (hovered) =>
               this.onCollectibleHover(name, item.id, hovered),
             glow: () => this.glowTarget(name, item.id),
+            affordance: () =>
+              this.nodes.get(key)?.inert ? "default" : "pointer",
           },
         );
         objects = { name, box, zone, order };
@@ -2368,10 +2372,9 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
     item: PlacedItem,
     now: number,
   ) {
-    if (!objects.zone.input) return;
-    objects.zone.input.cursor = this.isInert(name, item, now)
-      ? false
-      : "pointer";
+    // makeClickable owns `input.cursor` and ignores writes to it, so the
+    // cursor comes from this flag through the zone's `affordance`.
+    objects.inert = this.isInert(name, item, now);
   }
 
   /** No click or cursor: plain-art components, once built. */
