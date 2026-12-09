@@ -26,6 +26,7 @@ import { CommunityFeed } from "./components/CommunityFeed";
 import { AddPostForm } from "./components/AddPostForm";
 import { PostOnXPanel } from "./components/PostOnXPanel";
 import { RoadmapWidget } from "./components/RoadmapWidget";
+import { YearInReviewWidget } from "features/yearInReview/components/YearInReviewWidget";
 import { useAuth } from "features/auth/lib/Provider";
 import { useBoostClaim } from "./lib/useBoostClaim";
 import {
@@ -174,6 +175,7 @@ export const LetterBoxModals: React.FC<{
             />
           )}
         </CloseButtonPanel>
+        {tab === "news" && <YearInReviewWidget />}
         {tab === "news" && <RoadmapWidget />}
         {tab === "community" && <PostOnXPanel onClose={close} />}
       </Modal>
