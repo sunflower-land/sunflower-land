@@ -99,6 +99,37 @@ describe("framePacer pickStepMs", () => {
     ).toBe(DEEP_IDLE_STEP_MS);
   });
 
+  it("steps on every display frame while the camera moves", () => {
+    // A drag, wheel scroll or glide runs at the display's own rate (90/120
+    // Hz phones), like the DOM farm's native scroll did.
+    expect(pickStepMs({ ...base, active: true, moving: true })).toBe(0);
+    expect(pickStepMs({ ...base, active: false, moving: true })).toBe(0);
+    // A modal or blur floor still wins.
+    expect(
+      pickStepMs({
+        ...base,
+        active: true,
+        moving: true,
+        floorMs: MODAL_STEP_MS,
+      }),
+    ).toBe(MODAL_STEP_MS);
+  });
+
+  it("gives an even cadence on a 90 Hz screen while moving", () => {
+    // Under the 60 cap a 90 Hz screen stepped 22.2, 11.1, 22.2, 11.1 ms:
+    // the farm judders while scrolling. Uncapped, every frame is 11.1 ms.
+    let sched = 0;
+    let steps = 0;
+    for (let i = 0; i < 90; i++) {
+      sched += 1000 / 90;
+      if (shouldStep(sched, 0)) {
+        steps += 1;
+        sched = carryAfterStep(sched, 0);
+      }
+    }
+    expect(steps).toBe(90);
+  });
+
   it("lets a floor win over activity", () => {
     expect(
       pickStepMs({ ...base, active: true, floorMs: UNFOCUSED_STEP_MS }),

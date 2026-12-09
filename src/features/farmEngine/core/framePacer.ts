@@ -33,9 +33,19 @@ export const ACTIVE_HOLD_MS = 500;
 /**
  * Full rate is capped at 60 steps a second. On 120-240 Hz monitors every rAF
  * redrew the whole canvas (2-4x the GPU work of a 60 Hz screen) for art that
- * animates at 14 fps or less; a drag at 60 is as smooth as the DOM farm was.
+ * animates at 14 fps or less.
+ *
+ * The cap is lifted while the camera moves (`moving`): the DOM farm scrolled
+ * on the compositor at the display's own rate, and a 60 cap on a 90 Hz phone
+ * steps 22, 11, 22, 11 ms — the view judders through every drag and glide.
  */
 export const FULL_STEP_MS = 1000 / 60;
+
+/**
+ * A wheel event within this long counts as the camera moving: trackpad
+ * scrolls and their momentum arrive as a stream of wheel events.
+ */
+const WHEEL_MOVING_MS = 150;
 
 /**
  * Deep idle: after DEEP_IDLE_AFTER_MS with no input at all (hovering
@@ -91,6 +101,8 @@ const INPUT_EVENTS = [
 /**
  * Pick the step period. Pure, for the tests.
  * - `floorMs`: the slowest floor (modal, unfocused) wins over everything.
+ * - `moving`: the camera is being dragged, scrolled or is gliding: every
+ *   display frame, uncapped.
  * - `active`: input, a press or a moving scene: full rate (capped at 60).
  * - otherwise idle, or deep idle once `quietMs` (time since any input,
  *   hovering included, or motion) passes DEEP_IDLE_AFTER_MS.
@@ -98,14 +110,17 @@ const INPUT_EVENTS = [
 export const pickStepMs = ({
   floorMs,
   active,
+  moving = false,
   quietMs,
   profile,
 }: {
   floorMs: number;
   active: boolean;
+  moving?: boolean;
   quietMs: number;
   profile: PowerProfile;
 }): number => {
+  if (moving) return floorMs;
   const base = active
     ? FULL_STEP_MS
     : quietMs >= DEEP_IDLE_AFTER_MS
@@ -139,11 +154,16 @@ export const carryAfterStep = (schedMs: number, minStepMs: number): number =>
 /** True while something in a scene is moving and needs every frame. */
 export type ActivitySource = () => boolean;
 
+/** True while a scene's camera is moving (glide, eased pan or zoom). */
+export type MotionSource = () => boolean;
+
 export type FramePacer = {
   /** Hold full rate for ACTIVE_HOLD_MS from now (a state change, a tap). */
   noteActivity(): void;
   /** Register a source polled each frame; returns its removal. */
   addActivitySource(source: ActivitySource): () => void;
+  /** Register a camera-motion source polled each frame; returns its removal. */
+  addMotionSource(source: MotionSource): () => void;
   /**
    * Hold the step period at no less than `stepMs` for `reason` (undefined
    * lifts it), whatever the activity. The slowest floor wins.
@@ -162,6 +182,8 @@ export type FramePacer = {
  */
 export function installFramePacer(game: Phaser.Game): FramePacer {
   const sources = new Set<ActivitySource>();
+  const motionSources = new Set<MotionSource>();
+  let lastWheel = -Infinity;
   const floors = new Map<string, number>();
   let floorMs = 0;
   let lastActivity = performance.now();
@@ -181,6 +203,10 @@ export function installFramePacer(game: Phaser.Game): FramePacer {
     // webviews never report focus).
     if (floors.has("unfocused")) setFloor("unfocused", undefined);
   };
+  const onWheel = () => {
+    lastWheel = performance.now();
+  };
+  window.addEventListener("wheel", onWheel, { capture: true, passive: true });
   const onPointerMove = (event: PointerEvent) => {
     if (event.buttons !== 0 || event.pointerType === "touch") noteActivity();
     else lastStir = performance.now();
@@ -218,10 +244,22 @@ export function installFramePacer(game: Phaser.Game): FramePacer {
     return true;
   };
 
+  /** A drag, a wheel scroll or a glide/eased camera move is under way. */
+  const isMoving = (): boolean => {
+    if (performance.now() - lastWheel < WHEEL_MOVING_MS) return true;
+    const pointers = game.input?.pointers;
+    if (pointers) {
+      for (const pointer of pointers) if (pointer.isDown) return true;
+    }
+    for (const source of motionSources) if (source()) return true;
+    return false;
+  };
+
   const minStepMs = () =>
     pickStepMs({
       floorMs,
       active: !isIdle(),
+      moving: isMoving(),
       quietMs: performance.now() - lastStir,
       profile,
     });
@@ -263,6 +301,12 @@ export function installFramePacer(game: Phaser.Game): FramePacer {
         sources.delete(source);
       };
     },
+    addMotionSource(source) {
+      motionSources.add(source);
+      return () => {
+        motionSources.delete(source);
+      };
+    },
     setFloor,
     setPowerProfile(next) {
       profile = next;
@@ -278,9 +322,11 @@ export function installFramePacer(game: Phaser.Game): FramePacer {
       window.removeEventListener("pointermove", onPointerMove, {
         capture: true,
       });
+      window.removeEventListener("wheel", onWheel, { capture: true });
       window.removeEventListener("blur", onBlur);
       window.removeEventListener("focus", onFocus);
       sources.clear();
+      motionSources.clear();
       floors.clear();
     },
   };

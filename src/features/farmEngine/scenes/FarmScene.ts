@@ -537,6 +537,12 @@ export class FarmScene extends Phaser.Scene {
     return performance.now() - this.lastChangeAt < ACTIVE_HOLD_MS;
   }
 
+  /** A glide, eased pan or eased zoom: the pacer steps every display frame. */
+  isCameraMoving(): boolean {
+    if (!this.created || this.tornDown) return false;
+    return this.farmCamera.isMoving();
+  }
+
   update(time: number, delta: number) {
     this.clock.tick(delta);
     this.renderers.forEach((renderer, slot) => {
