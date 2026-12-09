@@ -47,6 +47,7 @@ import { playSound } from "../../core/sounds";
 import { playYieldFloat } from "../../components/YieldFloat";
 import type { FarmScene } from "../../scenes/FarmScene";
 import {
+  RESTAMP_HOLD_MS,
   ResourceNodeRenderer,
   type NodeObjects,
   type NodeSlice,
@@ -83,8 +84,8 @@ export type MineralConfig = {
   nextArtChangeAt?: (node: MineralNode, game: GameState) => number;
   /**
    * [Gold.tsx / Crimstone.tsx isRecentlyMined] a minedAt change holds the
-   * depleted view for 1.9s, then flashes lightning when ready. Stone, iron
-   * and sunstone have neither.
+   * depleted view for RESTAMP_HOLD_MS, then flashes lightning when ready.
+   * Stone, iron and sunstone have neither.
    */
   restampHold?: boolean;
   /**
@@ -153,15 +154,15 @@ export class MineralRenderer extends ResourceNodeRenderer<MineralNode> {
     ctx: RenderContext,
   ) {
     // [Gold.tsx / Crimstone.tsx] a minedAt change holds the depleted view
-    // for 1.9s, then flashes lightning once recovered. Skipped when the rock
-    // stays depleted past the hold anyway (an ordinary mine).
+    // for RESTAMP_HOLD_MS, then flashes lightning once recovered. Skipped
+    // when the rock stays depleted past the hold anyway (an ordinary mine).
     const prevNode = this.prevNodes[id];
     if (
       this.config.restampHold &&
       prevNode &&
       prevNode.stone.minedAt !== node.stone.minedAt &&
       getMineReadyAt(node, this.config.rockName(node), this.game()) <=
-        Date.now() + 1900
+        Date.now() + RESTAMP_HOLD_MS
     ) {
       this.holdThenFlash(id, () => {
         const fresh = this.config.selectNodes(this.game())[id];

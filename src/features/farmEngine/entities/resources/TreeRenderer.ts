@@ -32,6 +32,7 @@ import { DEPTHS } from "../../core/depths";
 import { playSound } from "../../core/sounds";
 import { playYieldFloat } from "../../components/YieldFloat";
 import {
+  RESTAMP_HOLD_MS,
   ResourceNodeRenderer,
   type NodeObjects,
   type NodeSlice,
@@ -257,14 +258,14 @@ export class TreeRenderer extends ResourceNodeRenderer<TreeNode> {
     ctx: RenderContext,
   ) {
     // [Tree.tsx isRecentlyChopped] any choppedAt change holds the stump for
-    // 1.9s, then flashes lightning if the tree is ready. Only a change that
-    // leaves the tree (about to be) recovered can show either, so skip the
-    // wake-up otherwise (an ordinary chop).
+    // RESTAMP_HOLD_MS, then flashes lightning if the tree is ready. Only a
+    // change that leaves the tree (about to be) recovered can show either, so
+    // skip the wake-up otherwise (an ordinary chop).
     const prev = this.prevNodes[id];
     if (
       prev &&
       prev.wood.choppedAt !== node.wood.choppedAt &&
-      this.readyAt(node, this.game()) <= Date.now() + 1900
+      this.readyAt(node, this.game()) <= Date.now() + RESTAMP_HOLD_MS
     ) {
       this.holdThenFlash(id, () => {
         const fresh = this.game().trees[id];

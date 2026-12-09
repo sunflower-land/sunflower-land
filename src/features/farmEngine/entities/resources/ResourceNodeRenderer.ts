@@ -34,6 +34,14 @@ import { burst, hitFlash, type ChipMaterial } from "../../core/juice";
 import { isCanvasEvent } from "../../core/touchCompat";
 
 /**
+ * How long a re-stamped node (an instant respawn such as Tree Turnaround)
+ * keeps its depleted view before the recovered art returns. The DOM held it
+ * for 1.9s; players found that long enough to walk away from a tree that
+ * then respawned, so it is just a brief beat here.
+ */
+export const RESTAMP_HOLD_MS = 100;
+
+/**
  * Base for every resource node (trees, rocks, oil...): reconciles a
  * Record<id, node> slice into a zone (input), a main art image, optional
  * strike overlay and health bar, and a per-node anchor for the React overlay
@@ -418,8 +426,8 @@ export abstract class ResourceNodeRenderer<
 
   /**
    * [Tree.tsx isRecentlyChopped / Gold.tsx + Crimstone.tsx isRecentlyMined]
-   * true for 1.9s after the node's timestamp changed: the depleted view
-   * shows and strikes are ignored.
+   * true for RESTAMP_HOLD_MS after the node's timestamp changed: the
+   * depleted view shows and strikes are ignored.
    */
   protected isRecentlyRestamped(id: string) {
     return this.recentHolds.has(id);
@@ -428,13 +436,13 @@ export abstract class ResourceNodeRenderer<
   /**
    * [Tree.tsx / Gold.tsx / Crimstone.tsx] a node's recovery timestamp
    * changed (a chop, or a boost re-stamping it): hold the depleted view for
-   * 1.9s (each change restarts it), then show the recovered node and, if it
-   * is ready, flash the lightning icon. The DOM's Transition is not gated on
-   * the animations setting.
+   * RESTAMP_HOLD_MS (each change restarts it), then show the recovered node
+   * and, if it is ready, flash the lightning icon. The DOM's Transition is
+   * not gated on the animations setting.
    */
   protected holdThenFlash(id: string, isReady: () => boolean) {
     this.recentHolds.get(id)?.remove();
-    const timer = this.scene.time.delayedCall(1900, () => {
+    const timer = this.scene.time.delayedCall(RESTAMP_HOLD_MS, () => {
       this.recentHolds.delete(id);
       if (!this.nodes.has(id)) return;
       this.rerender(id);
