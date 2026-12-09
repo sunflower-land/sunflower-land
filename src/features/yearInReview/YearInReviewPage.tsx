@@ -20,17 +20,14 @@ import {
 import { SharePage } from "./components/SharePage";
 import {
   formatStat,
+  getPlayedStats,
   loadYearInReview,
-  STATS,
   type StatConfig,
   type StatName,
 } from "./lib/stats";
 import { useYearInReviewAccess } from "./lib/useYearInReviewAccess";
 import { closeYearInReview, useYearInReviewOpen } from "./lib/yearInReviewOpen";
 import "./yearInReview.css";
-
-// Intro, one page per stat, then the share page
-const SLIDE_COUNT = STATS.length + 2;
 
 /**
  * Each stat's full-screen colour, from the existing palette. Kept in this
@@ -75,7 +72,8 @@ const BackgroundPattern: React.FC = () => (
     <div
       className="absolute inset-0 grid pointer-events-none"
       style={{
-        gridTemplateColumns: `repeat(auto-fill, ${PATTERN_CELL}px)`,
+        // Columns stretch to share out the leftover width, so no gap on the right
+        gridTemplateColumns: `repeat(auto-fill, minmax(${PATTERN_CELL}px, 1fr))`,
         gridAutoRows: `${PATTERN_CELL}px`,
         // Turns the sprites into flat black silhouettes
         filter: "brightness(0)",
@@ -154,21 +152,19 @@ const StatSlide: React.FC<{ config: StatConfig; value: number }> = ({
 
   return (
     <>
-      {/* Nothing to celebrate for a stat the player didn't touch */}
-      {value > 0 &&
-        new Array(RAIN_COUNT).fill(null).map((_, index) => (
-          <img
-            key={index}
-            src={config.icon}
-            className="yir-fall object-contain"
-            style={{
-              left: `${(index * 37) % 95}%`,
-              height: `${PIXEL_SCALE * (10 + (index % 3) * 4)}px`,
-              animationDelay: `${0.8 + index * 0.09}s`,
-              animationDuration: `${1.6 + (index % 4) * 0.35}s`,
-            }}
-          />
-        ))}
+      {new Array(RAIN_COUNT).fill(null).map((_, index) => (
+        <img
+          key={index}
+          src={config.icon}
+          className="yir-fall object-contain"
+          style={{
+            left: `${(index * 37) % 95}%`,
+            height: `${PIXEL_SCALE * (10 + (index % 3) * 4)}px`,
+            animationDelay: `${0.8 + index * 0.09}s`,
+            animationDuration: `${1.6 + (index % 4) * 0.35}s`,
+          }}
+        />
+      ))}
       <div
         className="absolute inset-0 flex flex-col items-center justify-center text-center gap-3 p-4 yir-shake"
         style={{ animationDelay: "0.85s" }}
@@ -234,8 +230,12 @@ const YearInReviewPage: React.FC = () => {
 
   const leave = closeYearInReview;
 
-  const isShare = slide === SLIDE_COUNT - 1;
-  const stat = slide > 0 && !isShare ? STATS[slide - 1] : undefined;
+  // Zero stats get no page of their own: nothing to celebrate there
+  const playedStats = stats ? getPlayedStats(stats) : [];
+  // Intro, one page per played stat, then the share page
+  const slideCount = playedStats.length + 2;
+  const isShare = slide === slideCount - 1;
+  const stat = slide > 0 && !isShare ? playedStats[slide - 1] : undefined;
 
   // Tap to move on; the left edge goes back a page
   const onTap = (event: React.MouseEvent<HTMLDivElement>) => {
@@ -297,7 +297,7 @@ const YearInReviewPage: React.FC = () => {
           </div>
 
           <div className="absolute top-2 left-2 right-12 flex gap-1 pointer-events-none">
-            {new Array(SLIDE_COUNT).fill(null).map((_, index) => (
+            {new Array(slideCount).fill(null).map((_, index) => (
               <div
                 key={index}
                 className={classNames(

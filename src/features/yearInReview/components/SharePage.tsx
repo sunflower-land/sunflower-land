@@ -12,11 +12,12 @@ import {
   YEAR_IN_REVIEW_YEAR,
   type YearInReviewStats,
 } from "../actions/getYearInReview";
-import { formatStat, STATS } from "../lib/stats";
+import { formatStat, getPlayedStats } from "../lib/stats";
 
 /**
- * The last page of the Year in Review: every stat in one list, with buttons
- * to copy the post, share it on X, or head back to the farm.
+ * The last page of the Year in Review: every stat the player did something
+ * in, in one list, with buttons to copy the post, share it on X, or head back
+ * to the farm.
  */
 export const SharePage: React.FC<{
   stats: YearInReviewStats;
@@ -45,11 +46,12 @@ export const SharePage: React.FC<{
     return () => clearTimeout(timeout);
   }, [copied]);
 
+  const playedStats = getPlayedStats(stats);
+
   const post = [
     t("yearInReview.tweet.title", { year: YEAR_IN_REVIEW_YEAR }),
     "",
-    // Leave out the stats the player didn't touch this year
-    ...STATS.filter((config) => stats[config.name] > 0).map((config) =>
+    ...playedStats.map((config) =>
       t(config.tweet, { amount: formatStat(config, stats[config.name]) }),
     ),
     "",
@@ -74,7 +76,7 @@ export const SharePage: React.FC<{
     <Panel>
       <div className="p-1">
         <p className="text-sm mb-2">{t("yearInReview.summary.title")}</p>
-        {STATS.map((config, index) => (
+        {playedStats.map((config, index) => (
           <div
             key={config.name}
             className="flex items-center gap-2 py-1 yir-rise"
