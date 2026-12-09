@@ -1091,7 +1091,7 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
         (pot) => pot.plant && isGreenhouseReady(now, pot, game),
       );
       // [Greenhouse.tsx] a full-width flex row at top 14, centred both ways,
-      // of w-8 slots (32 CSS px). Native art, centred in its slot.
+      // of w-8 slots (32 CSS px), each icon scaled to the slot's width.
       this.addIconRow(
         objects,
         "ready",
@@ -1514,10 +1514,14 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
       const lineLeft = box.x + (box.width - line.length * slot) / 2;
       line.forEach((icon, column) => {
         const index = start + column;
+        // [w-8] every icon is drawn 32 CSS px wide, whatever its native size:
+        // at native size a 16px crop sat beside a 12px one (player report).
+        const height = (display * icon.height) / icon.width;
         this.addExtra(objects, `${keyPrefix}-${index}`, icon.url, {
-          x: lineLeft + column * slot + slot / 2 - icon.width / 2,
-          y: lineTop + lineHeight / 2 - icon.height / 2,
-          width: icon.width,
+          x: lineLeft + column * slot + options.margin,
+          y: lineTop + lineHeight / 2 - height / 2,
+          width: display,
+          fit: true,
           depth: options.depth + index * 0.01,
           outline: HIGHLIGHT_HEAVY,
         });
@@ -1903,6 +1907,11 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
       flip?: boolean;
       /** White img-highlight rim, in source px [core/pixelArt.outlinedTexture]. */
       outline?: number;
+      /**
+       * Scale the art to exactly `width` (an <img> with a fixed CSS width,
+       * like the `w-8` ready icons) instead of drawing it at native size.
+       */
+      fit?: boolean;
       /** The extra's own opacity, before the pass's [pass.alpha]. */
       alpha?: number;
       /**
@@ -1933,20 +1942,26 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
     // flip otherwise.
     image.setFlipX(!!options.flip);
     image.setAlpha((options.alpha ?? 1) * this.pass.alpha);
-    // Native pixels, re-centred on the spot the DOM's width put it.
+    // Native pixels, re-centred on the spot the DOM's width put it — or, for
+    // `fit`, scaled to exactly that width.
     const shift = nativeScale(image, options.width);
-    let x = options.x + shift;
+    const native = image.frame?.width ?? image.width;
+    const fit = options.fit && native ? options.width / native : 1;
+    if (fit !== 1) image.setScale(fit);
+    let x = options.x + (fit !== 1 ? 0 : shift);
     let y = options.y;
     // Swap in the baked outlined texture, padded by the rim on every side, so
-    // the art itself keeps the footprint computed above.
+    // the art itself keeps the footprint computed above. A fitted icon bakes
+    // its rim at the inverse scale so it stays the same on screen.
     const outlined =
       options.outline && !("anims" in image)
-        ? outlinedTexture(this.scene, texture, options.outline)
+        ? outlinedTexture(this.scene, texture, options.outline / fit)
         : undefined;
     if (outlined) {
-      image.setTexture(outlined.key).setScale(outlined.scale);
-      x -= outlined.pad;
-      y += options.bottomAnchored ? outlined.pad : -outlined.pad;
+      image.setTexture(outlined.key).setScale(outlined.scale * fit);
+      const pad = outlined.pad * fit;
+      x -= pad;
+      y += options.bottomAnchored ? pad : -pad;
     }
     // Only move it when its rest spot changed: rewriting the same spot every
     // pass snapped a bobbing or shaking icon back mid-motion.

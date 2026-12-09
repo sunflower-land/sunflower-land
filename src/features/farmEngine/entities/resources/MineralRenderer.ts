@@ -355,16 +355,26 @@ export class MineralRenderer extends ResourceNodeRenderer<MineralNode> {
 /* Family configs                                                      */
 /* ------------------------------------------------------------------ */
 
+/**
+ * The forged rocks' art is 18px wide, more than their 16px tile; the DOM drew
+ * it at 15, and at native size neighbouring rocks ran into each other
+ * (player report), so they `fit`.
+ */
 const BASE_ROCK_ART: Record<string, Omit<ArtSpec, "texture">> = {
   "Stone Rock": { width: 14, top: 3, left: 1 },
-  "Fused Stone Rock": { width: 15, top: 1, left: 0.238 },
-  "Reinforced Stone Rock": { width: 15, top: -0.523, left: 0.62 },
+  "Fused Stone Rock": { width: 15, top: 1, left: 0.238, fit: true },
+  "Reinforced Stone Rock": {
+    width: 15,
+    top: -0.523,
+    left: 0.62,
+    fit: true,
+  },
   "Iron Rock": { width: 14, top: 3, left: 1 },
-  "Refined Iron Rock": { width: 15, top: 3, left: 1 },
-  "Tempered Iron Rock": { width: 15, top: 1, left: 1 },
+  "Refined Iron Rock": { width: 15, top: 3, left: 1, fit: true },
+  "Tempered Iron Rock": { width: 15, top: 1, left: 1, fit: true },
   "Gold Rock": { width: 14, top: 3, left: 1 },
-  "Pure Gold Rock": { width: 15, top: 3, left: 1 },
-  "Prime Gold Rock": { width: 15, top: 1, left: 1 },
+  "Pure Gold Rock": { width: 15, top: 3, left: 1, fit: true },
+  "Prime Gold Rock": { width: 15, top: 1, left: 1, fit: true },
 };
 
 const rockItemArt = (name: string): ArtSpec => ({

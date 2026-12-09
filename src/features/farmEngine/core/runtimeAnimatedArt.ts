@@ -1,5 +1,6 @@
 import type { AnimatedArt } from "./animatedArt";
 import { corsUrl } from "./corsUrl";
+import { decodeGif, type DecodedGif } from "./gifDecoder";
 
 /**
  * Animated art that can't be converted ahead of time: per-token CDN images
@@ -9,8 +10,9 @@ import { corsUrl } from "./corsUrl";
  * with WebCodecs' ImageDecoder, and lays its composited frames out as a
  * sheet with their own delays.
  *
- * Where ImageDecoder is missing (older Safari) the art stays the still first
- * frame the loader already shows.
+ * GIFs decode in script instead [gifDecoder.ts]: WebKit's ImageDecoder
+ * loses their transparency. For other types, where ImageDecoder is missing
+ * (older Safari) the art stays the still first frame the loader shows.
  */
 
 /** Mobile GPUs top out at a 4096px texture [core/animated.ts]. */
@@ -127,15 +129,63 @@ const median = (values: number[]) => {
   return sorted[Math.floor(sorted.length / 2)];
 };
 
+/** Lay decoded frames out as a sheet, like the ImageDecoder path below. */
+function sheetFromGif(
+  url: string,
+  gif: DecodedGif,
+): RuntimeAnimatedArt | undefined {
+  const { width: frameWidth, height: frameHeight, frames } = gif;
+  if (frames.length < 2) return undefined;
+  const cols = Math.max(
+    1,
+    Math.min(frames.length, Math.floor(MAX_SHEET_DIM / frameWidth)),
+  );
+  const rows = Math.ceil(frames.length / cols);
+  if (frameWidth > MAX_SHEET_DIM || rows * frameHeight > MAX_SHEET_DIM) {
+    return undefined;
+  }
+  const canvas = document.createElement("canvas");
+  canvas.width = cols * frameWidth;
+  canvas.height = rows * frameHeight;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return undefined;
+  frames.forEach((frame, index) => {
+    ctx.putImageData(
+      new ImageData(frame.rgba, frameWidth, frameHeight),
+      (index % cols) * frameWidth,
+      Math.floor(index / cols) * frameHeight,
+    );
+  });
+  const delays = frames.map((frame) => frame.delayMs);
+  const nominal = median(delays) || 100;
+  const uniform = delays.every((delay) => delay === delays[0]);
+  return {
+    sheet: `runtime-anim:${url}`,
+    frameWidth,
+    frameHeight,
+    frames: frames.length,
+    fps: 1000 / nominal,
+    delays: uniform ? delays.map(() => nominal) : delays,
+    canvas,
+  };
+}
+
 async function decode(url: string): Promise<RuntimeAnimatedArt | undefined> {
   const Decoder = decoderClass();
-  if (!Decoder) return undefined;
 
   // Network trouble throws, so a later request tries again.
   const response = await fetch(corsUrl(url), { mode: "cors" });
   if (!response.ok) throw new Error(`${response.status} ${url}`);
   const data = await response.arrayBuffer();
   const type = typeFor(url, response.headers.get("content-type"), data);
+
+  // GIFs (every bud) decode in script on every browser [gifDecoder.ts].
+  if (type === "image/gif") {
+    const gif = decodeGif(data);
+    return gif ? sheetFromGif(url, gif) : undefined;
+  }
+
+  if (!Decoder) return undefined;
   if (!(await Decoder.isTypeSupported(type))) return undefined;
 
   const decoder = new Decoder({ data, type });
