@@ -9193,10 +9193,12 @@
   "community.official.waiting.title": "Ждём твой репост...",
   "community.official.waiting.dontClose": "Не закрывай это окно. Это может занять до 10 секунд.",
   "community.official.waiting.reposted": "Я сделал репост",
-  "gameOptions.tryNewGame": "Попробуйте новую Sunflower Land",
-  "gameOptions.tryNewGame.description": "Играйте в новую, более быструю версию",
   "deliveries.cancelNavigation": "Отменить маршрут",
   "gifts.send.search": "Поиск взаимных подписчиков",
   "gifts.send.noResults": "Ничего не найдено. Подарки можно отправлять только тем, с кем у тебя взаимная подписка.",
-  "gifts.send.confirm": "Хочешь отправить подарок игроку {{name}}?"
+  "gifts.send.confirm": "Хочешь отправить подарок игроку {{name}}?",
+  "gameOptions.about.copyDiagnostics": "Копировать диагностику",
+  "gameOptions.newVersion": "Новая версия игры",
+  "hardwareAcceleration.off.title": "Аппаратное ускорение отключено",
+  "hardwareAcceleration.off.description": "Браузер запускает игру без видеокарты, поэтому она работает медленнее и сильнее нагружает процессор. Включи аппаратное ускорение (иногда оно называется графическим ускорением) в настройках браузера, а затем перезапусти браузер."
 }

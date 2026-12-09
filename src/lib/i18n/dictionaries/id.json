@@ -9193,10 +9193,12 @@
   "community.official.waiting.title": "Menunggu postingan ulangmu...",
   "community.official.waiting.dontClose": "Jangan tutup jendela ini. Prosesnya bisa memakan waktu hingga 10 detik.",
   "community.official.waiting.reposted": "Sudah saya posting ulang",
-  "gameOptions.tryNewGame": "Coba Sunflower Land baru",
-  "gameOptions.tryNewGame.description": "Mainkan versi baru yang lebih cepat",
   "deliveries.cancelNavigation": "Batalkan navigasi",
   "gifts.send.search": "Cari pemain yang mengikuti balik",
   "gifts.send.noResults": "Tidak ditemukan. Kamu bisa memberi hadiah kepada pemain yang kamu ikuti dan mengikuti balik.",
-  "gifts.send.confirm": "Kirim hadiah kepada {{name}}?"
+  "gifts.send.confirm": "Kirim hadiah kepada {{name}}?",
+  "gameOptions.about.copyDiagnostics": "Salin diagnostik",
+  "gameOptions.newVersion": "Versi baru game",
+  "hardwareAcceleration.off.title": "Akselerasi hardware nonaktif",
+  "hardwareAcceleration.off.description": "Browser kamu menjalankan game tanpa kartu grafis, sehingga game lebih lambat dan lebih banyak menggunakan prosesor. Aktifkan akselerasi hardware (terkadang disebut akselerasi grafis) di pengaturan browser, lalu mulai ulang browser."
 }

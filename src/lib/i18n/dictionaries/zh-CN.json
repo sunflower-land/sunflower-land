@@ -9193,10 +9193,12 @@
   "community.official.waiting.title": "正在等待你转发...",
   "community.official.waiting.dontClose": "请勿关闭此窗口。最多可能需要 10 秒。",
   "community.official.waiting.reposted": "我已转发",
-  "gameOptions.tryNewGame": "体验全新 Sunflower Land",
-  "gameOptions.tryNewGame.description": "畅玩速度更快的全新版本",
   "deliveries.cancelNavigation": "取消导航",
   "gifts.send.search": "搜索互关玩家",
   "gifts.send.noResults": "没有匹配结果。你只能给互关玩家赠送礼物。",
-  "gifts.send.confirm": "要给{{name}}赠送礼物吗？"
+  "gifts.send.confirm": "要给{{name}}赠送礼物吗？",
+  "gameOptions.about.copyDiagnostics": "复制诊断信息",
+  "gameOptions.newVersion": "新版游戏",
+  "hardwareAcceleration.off.title": "硬件加速未开启",
+  "hardwareAcceleration.off.description": "浏览器未使用显卡渲染游戏，因此运行速度较慢，并会占用更多处理器资源。请在浏览器设置中开启硬件加速（有时称为图形加速），然后重启浏览器。"
 }

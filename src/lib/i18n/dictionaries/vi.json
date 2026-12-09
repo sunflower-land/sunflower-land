@@ -9193,10 +9193,12 @@
   "community.official.waiting.title": "Đang chờ bạn đăng lại...",
   "community.official.waiting.dontClose": "Đừng đóng cửa sổ này. Quá trình có thể mất đến 10 giây.",
   "community.official.waiting.reposted": "Tôi đã đăng lại",
-  "gameOptions.tryNewGame": "Thử Sunflower Land mới",
-  "gameOptions.tryNewGame.description": "Chơi phiên bản mới nhanh hơn",
   "deliveries.cancelNavigation": "Hủy chỉ đường",
   "gifts.send.search": "Tìm người chơi đang theo dõi lại bạn",
   "gifts.send.noResults": "Không có kết quả. Bạn có thể tặng quà cho người bạn theo dõi và đang theo dõi lại bạn.",
-  "gifts.send.confirm": "Bạn có muốn gửi quà cho {{name}} không?"
+  "gifts.send.confirm": "Bạn có muốn gửi quà cho {{name}} không?",
+  "gameOptions.about.copyDiagnostics": "Sao chép thông tin chẩn đoán",
+  "gameOptions.newVersion": "Phiên bản trò chơi mới",
+  "hardwareAcceleration.off.title": "Tăng tốc phần cứng đang tắt",
+  "hardwareAcceleration.off.description": "Trình duyệt đang hiển thị trò chơi mà không dùng card đồ họa, khiến trò chơi chạy chậm hơn và dùng nhiều bộ xử lý hơn. Hãy bật tăng tốc phần cứng (đôi khi gọi là tăng tốc đồ họa) trong cài đặt trình duyệt, rồi khởi động lại trình duyệt."
 }

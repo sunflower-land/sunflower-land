@@ -9193,10 +9193,12 @@
   "community.official.waiting.title": "Esperando a que republices...",
   "community.official.waiting.dontClose": "No cierres esta ventana. Puede tardar hasta 10 segundos.",
   "community.official.waiting.reposted": "Ya he republicado",
-  "gameOptions.tryNewGame": "Prueba el nuevo Sunflower Land",
-  "gameOptions.tryNewGame.description": "Juega a la nueva versión, más rápida",
   "deliveries.cancelNavigation": "Cancelar navegación",
   "gifts.send.search": "Buscar jugadores que también te siguen",
   "gifts.send.noResults": "Sin resultados. Puedes regalar a jugadores que sigues y que también te siguen.",
-  "gifts.send.confirm": "¿Quieres enviarle un regalo a {{name}}?"
+  "gifts.send.confirm": "¿Quieres enviarle un regalo a {{name}}?",
+  "gameOptions.about.copyDiagnostics": "Copiar diagnóstico",
+  "gameOptions.newVersion": "Nueva versión del juego",
+  "hardwareAcceleration.off.title": "La aceleración por hardware está desactivada",
+  "hardwareAcceleration.off.description": "Tu navegador está mostrando el juego sin usar la tarjeta gráfica, por lo que funciona más lento y usa más el procesador. Activa la aceleración por hardware (a veces llamada aceleración gráfica) en los ajustes del navegador y reinícialo."
 }

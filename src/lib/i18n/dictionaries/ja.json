@@ -9193,10 +9193,12 @@
   "community.official.waiting.title": "リポストを待っています...",
   "community.official.waiting.dontClose": "この画面を閉じないでください。最大10秒かかる場合があります。",
   "community.official.waiting.reposted": "リポストしました",
-  "gameOptions.tryNewGame": "新しいSunflower Landを試す",
-  "gameOptions.tryNewGame.description": "より快適になった新バージョンをプレイ",
   "deliveries.cancelNavigation": "案内を中止",
   "gifts.send.search": "相互フォロー中のプレイヤーを検索",
   "gifts.send.noResults": "見つかりません。ギフトは相互フォロー中のプレイヤーに贈れます。",
-  "gifts.send.confirm": "{{name}}にギフトを贈りますか？"
+  "gifts.send.confirm": "{{name}}にギフトを贈りますか？",
+  "gameOptions.about.copyDiagnostics": "診断情報をコピー",
+  "gameOptions.newVersion": "ゲームの新バージョン",
+  "hardwareAcceleration.off.title": "ハードウェアアクセラレーションがオフです",
+  "hardwareAcceleration.off.description": "グラフィックカードを使わずにゲームを描画しているため、動作が遅くなり、プロセッサーの使用量が増えています。ブラウザ設定でハードウェアアクセラレーション（グラフィックアクセラレーションとも呼ばれます）をオンにして、ブラウザを再起動してください。"
 }

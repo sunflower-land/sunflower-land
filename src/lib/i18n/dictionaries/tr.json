@@ -9193,10 +9193,12 @@
   "community.official.waiting.title": "Yeniden göndermen bekleniyor...",
   "community.official.waiting.dontClose": "Bu pencereyi kapatma. İşlem 10 saniye sürebilir.",
   "community.official.waiting.reposted": "Yeniden gönderdim",
-  "gameOptions.tryNewGame": "Yeni Sunflower Land'i dene",
-  "gameOptions.tryNewGame.description": "Oyunun yeni ve daha hızlı sürümünü oyna",
   "deliveries.cancelNavigation": "Navigasyonu iptal et",
   "gifts.send.search": "Seni takip eden oyuncuları ara",
   "gifts.send.noResults": "Eşleşme yok. Takip ettiğin ve seni takip eden oyunculara hediye gönderebilirsin.",
-  "gifts.send.confirm": "{{name}} adlı oyuncuya hediye göndermek ister misin?"
+  "gifts.send.confirm": "{{name}} adlı oyuncuya hediye göndermek ister misin?",
+  "gameOptions.about.copyDiagnostics": "Tanılama bilgilerini kopyala",
+  "gameOptions.newVersion": "Oyunun yeni sürümü",
+  "hardwareAcceleration.off.title": "Donanım hızlandırma kapalı",
+  "hardwareAcceleration.off.description": "Tarayıcın oyunu ekran kartını kullanmadan çizdiği için oyun daha yavaş çalışır ve işlemcini daha fazla kullanır. Tarayıcı ayarlarından donanım hızlandırmayı (bazen grafik hızlandırma olarak geçer) aç, ardından tarayıcını yeniden başlat."
 }
