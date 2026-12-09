@@ -479,12 +479,14 @@ export abstract class ResourceNodeRenderer<
   /**
    * Feedback for a tool landing on a node: the art flashes and a few chips
    * of the node's material fly off. "break" is the final blow — more chips,
-   * thrown wider. Cosmetic only; honours the animations preference.
+   * thrown wider. "harvest" is a tap's chips without the flash: picking
+   * fruit is not a tool landing, and players found the flash on every
+   * harvest dizzying. Cosmetic only; honours the animations preference.
    */
   protected impact(
     id: string,
     material: ChipMaterial,
-    strength: "tap" | "break" = "tap",
+    strength: "tap" | "break" | "harvest" = "tap",
   ) {
     if (!this.bridge.ui.get().showAnimations) return;
     const box = this.boxOf(id);

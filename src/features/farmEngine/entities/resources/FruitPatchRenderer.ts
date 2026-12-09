@@ -522,7 +522,7 @@ export class FruitPatchRenderer extends ResourceNodeRenderer<FruitNode> {
         .toNumber();
       playSound("harvest");
       if (amount <= 0) return;
-      this.impact(id, "leaf");
+      this.impact(id, "leaf", "harvest");
       // [ReplenishingTree.tsx] the shake plays on the post-harvest art, so
       // it starts once the harvest's re-render has swapped it in.
       this.pendingShake.add(id);
