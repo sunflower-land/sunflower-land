@@ -87,6 +87,9 @@ import {
   interiorRoomRect,
 } from "../layers/InteriorBackdropLayer";
 import { isCanvasEvent } from "../core/touchCompat";
+import { hasFeatureAccess } from "lib/flags";
+import { SWEEP_HOLD_MS } from "../entities/crops/CropRenderer";
+import { HoldToMove, type HoldTarget } from "./HoldToMove";
 
 /**
  * Landscaping (edit) mode [Land.tsx landscaping branches + Placeable.tsx +
@@ -356,6 +359,11 @@ export class LandscapingController {
         colliding: boolean;
         /** Pending keyboard move commit [MovableComponent onStop debounce]. */
         commitTimer?: Phaser.Time.TimerEvent;
+        /**
+         * Picked up by a hold outside landscaping [HoldToMove]: one drag, no
+         * control row, no landscaping machine events, gone on release.
+         */
+        solo?: boolean;
       }
     | undefined;
 
@@ -401,6 +409,7 @@ export class LandscapingController {
   };
 
   private detachInput: (() => void) | undefined;
+  private holdToMove: HoldToMove | undefined;
 
   constructor(
     private readonly scene: FarmScene,
@@ -439,7 +448,46 @@ export class LandscapingController {
     this.watchChild();
     this.watchAoeAnchors();
     this.attachInput();
+    this.holdToMove = new HoldToMove(this.scene, {
+      targetAt: (pointer) => this.holdTargetAt(pointer),
+    });
     this.refresh();
+  }
+
+  /**
+   * The item a press outside landscaping may pick up [HoldToMove]: on the
+   * player's own farm or home, with nothing else in charge of the press.
+   */
+  private holdTargetAt(pointer: Phaser.Input.Pointer): HoldTarget | undefined {
+    if (this.last.active || this.selection || this.ghost) return undefined;
+    if (this.scene.visitingActive) return undefined;
+    if (!isPlacementSurface(this.scene.location)) return undefined;
+    if (!hasFeatureAccess(this.game(), "HOLD_TO_MOVE")) return undefined;
+    const placement = this.hitTest(pointer.worldX, pointer.worldY);
+    if (!placement) return undefined;
+    const box = gridRectToWorld(placement.coordinates, placement.dims);
+    return {
+      bounds: {
+        ...box,
+        x: box.x + (placement.coordinates.oX ?? 0),
+        y: box.y - (placement.coordinates.oY ?? 0),
+      },
+      // A plot held to sweep-harvest or sweep-plant is the sweep's press.
+      showAfterMs:
+        placement.name === "Crop Plot" ? SWEEP_HOLD_MS + 50 : undefined,
+      lift: (held) => this.liftSolo(placement, held),
+    };
+  }
+
+  /** The hold filled: pick the item up and let the press drag it. */
+  private liftSolo(placement: Placement, pointer: Phaser.Input.Pointer) {
+    if (this.last.active || this.selection || !pointer.isDown) return;
+    this.select(placement, { solo: true });
+    // The release is the drop, not a tap on the item [core/clickable.ts].
+    this.scene.farmCamera.pressClaimed = true;
+    this.bridge.hover.set(null);
+    this.armSelectionDrag(pointer);
+    this.showPreview();
   }
 
   /** Follow the current landscaping child machine (a new one per entry). */
@@ -2095,7 +2143,7 @@ export class LandscapingController {
     ]?.find((item) => item.id === placement.id);
   }
 
-  private select(placement: Placement) {
+  private select(placement: Placement, { solo = false } = {}) {
     this.clearSelection();
     // The item's box carries its saved pixel offset; the tint stays on the
     // integer collision tile [MovableComponent translates it back].
@@ -2124,8 +2172,9 @@ export class LandscapingController {
       dragStart: { worldX: 0, worldY: 0 },
       target: { x: placement.coordinates.x, y: placement.coordinates.y },
       colliding: false,
+      solo,
     };
-    this.bridge.anchors.setAnchor(SELECTION_ANCHOR, box);
+    if (!solo) this.bridge.anchors.setAnchor(SELECTION_ANCHOR, box);
     this.bridge.landscapingMoving.set({
       id: placement.id,
       name: placement.name,
@@ -2161,7 +2210,7 @@ export class LandscapingController {
    * the only place that decides which of them apply.
    */
   private syncSelectionControls() {
-    if (!this.selection) {
+    if (!this.selection || this.selection.solo) {
       this.selectionControls?.hide();
       return;
     }
@@ -2263,7 +2312,9 @@ export class LandscapingController {
     );
     const { x: dx, y: dy } = this.selection.pixelDelta;
     this.selection.snapshot?.moveTo(box.x + dx, box.y - dy);
-    this.bridge.anchors.setAnchor(SELECTION_ANCHOR, box);
+    if (!this.selection.solo) {
+      this.bridge.anchors.setAnchor(SELECTION_ANCHOR, box);
+    }
     this.publishControls();
     this.syncSelectionControls();
     this.syncAoeOverlays();
@@ -2374,6 +2425,12 @@ export class LandscapingController {
     this.scene.farmCamera.panSuspended = false;
     this.selection.dragging = false;
     this.selection.dragPointer = undefined;
+    if (this.selection.solo) {
+      // Moved, or snapped back if it collides: either way the item is down.
+      this.commitMove({ thud: true });
+      this.clearSelection();
+      return;
+    }
     const moved = this.commitMove({ thud: true });
     // A successful drag-move is DONE — deselect so the item just sits
     // placed. (A plain click still selects for flip/remove/nudge.)
@@ -2580,7 +2637,7 @@ export class LandscapingController {
 
   /** Hand the controls a live view of the pixel-perfect state. */
   private publishControls() {
-    if (!this.selection) {
+    if (!this.selection || this.selection.solo) {
       this.bridge.landscapingControls.set(null);
       return;
     }
@@ -2630,6 +2687,7 @@ export class LandscapingController {
       this.scene.farmCamera.panSuspended = false;
       this.scene.input.setDefaultCursor("default");
     }
+    if (selection.solo) this.scene.farmCamera.pressClaimed = false;
     selection.tint.destroy();
     selection.snapshot?.destroy();
     this.selection = undefined;
@@ -2739,6 +2797,8 @@ export class LandscapingController {
     this.releaseGridConverter();
     this.detachInput?.();
     this.detachInput = undefined;
+    this.holdToMove?.destroy();
+    this.holdToMove = undefined;
     this.subscriptions.forEach((unsubscribe) => unsubscribe());
     this.subscriptions = [];
     this.child?.unsubscribe();
