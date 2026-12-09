@@ -175,7 +175,7 @@ export const LetterBoxModals: React.FC<{
             />
           )}
         </CloseButtonPanel>
-        {tab === "news" && <YearInReviewWidget />}
+        {tab === "news" && <YearInReviewWidget onOpen={close} />}
         {tab === "news" && <RoadmapWidget />}
         {tab === "community" && <PostOnXPanel onClose={close} />}
       </Modal>

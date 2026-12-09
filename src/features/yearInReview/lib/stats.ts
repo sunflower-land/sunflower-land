@@ -88,6 +88,10 @@ export const STATS: StatConfig[] = [
 export const formatStat = (config: StatConfig, value: number) =>
   formatNumber(value, { decimalPlaces: config.decimalPlaces });
 
+/** Only the stats the player actually did something in this year */
+export const getPlayedStats = (stats: YearInReviewStats) =>
+  STATS.filter((config) => stats[config.name] > 0);
+
 // Stats are generated once for the year, so one request per session is enough
 let statsRequest: Promise<YearInReviewStats> | undefined;
 
