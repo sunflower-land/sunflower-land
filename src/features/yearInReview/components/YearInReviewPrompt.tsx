@@ -1,5 +1,4 @@
 import React, { useContext } from "react";
-import { useNavigate } from "react-router";
 import { useSelector } from "@xstate/react";
 
 import { Modal } from "components/ui/Modal";
@@ -17,6 +16,7 @@ import {
   useYearInReviewSeen,
 } from "../lib/yearInReviewSeen";
 import { useYearInReviewAccess } from "../lib/useYearInReviewAccess";
+import { openYearInReview } from "../lib/yearInReviewOpen";
 
 // Only once the load-time popups (mail, daily reward, ...) have all finished
 const _isPlaying = (state: MachineState) => state.matches("playing");
@@ -32,8 +32,6 @@ export const YearInReviewPrompt: React.FC = () => {
   const isPlaying = useSelector(gameService, _isPlaying);
   const hasAccess = useYearInReviewAccess();
   const hasSeen = useYearInReviewSeen();
-
-  const navigate = useNavigate();
 
   if (!hasAccess) return null;
 
@@ -63,7 +61,7 @@ export const YearInReviewPrompt: React.FC = () => {
           <Button
             onClick={() => {
               markYearInReviewSeen();
-              navigate("/year-in-review");
+              openYearInReview();
             }}
           >
             {t("yearInReview.prompt.show")}

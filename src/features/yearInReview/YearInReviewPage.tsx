@@ -1,5 +1,5 @@
 import React, { useContext, useEffect, useState } from "react";
-import { Navigate, useNavigate } from "react-router";
+import { createPortal } from "react-dom";
 import classNames from "classnames";
 
 import { Button } from "components/ui/Button";
@@ -11,6 +11,7 @@ import { Context } from "features/game/GameProvider";
 import { PIXEL_SCALE } from "features/game/lib/constants";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { SUNNYSIDE } from "assets/sunnyside";
+import { ITEM_DETAILS } from "features/game/types/images";
 
 import {
   YEAR_IN_REVIEW_YEAR,
@@ -25,6 +26,7 @@ import {
   type StatName,
 } from "./lib/stats";
 import { useYearInReviewAccess } from "./lib/useYearInReviewAccess";
+import { closeYearInReview, useYearInReviewOpen } from "./lib/yearInReviewOpen";
 import "./yearInReview.css";
 
 // Intro, one page per stat, then the share page
@@ -42,6 +44,55 @@ const BACKGROUNDS: Record<StatName, string> = {
   marketplaceVolume: "bg-red-background",
   auctionsWon: "bg-brown-400",
 };
+
+/** One cell of the background pattern, holding a heart or a sunflower */
+const PATTERN_CELL = PIXEL_SCALE * 24;
+
+/** Enough cells to cover a large desktop screen */
+const PATTERN_COUNT = 300;
+
+/**
+ * Dark silhouettes of hearts and sunflowers repeating behind every page, so
+ * the flat colour isn't so bright and plain.
+ */
+const BackgroundPattern: React.FC = () => (
+  <>
+    <div className="absolute inset-0 bg-black bg-opacity-25 pointer-events-none" />
+    <div
+      className="absolute inset-0 grid pointer-events-none"
+      style={{
+        gridTemplateColumns: `repeat(auto-fill, ${PATTERN_CELL}px)`,
+        gridAutoRows: `${PATTERN_CELL}px`,
+        // Turns the sprites into flat black silhouettes
+        filter: "brightness(0)",
+        opacity: 0.12,
+      }}
+    >
+      {new Array(PATTERN_COUNT).fill(null).map((_, index) => (
+        <div
+          key={index}
+          className="flex items-center justify-center"
+          // Every other cell drops half a cell, for a zig-zag
+          style={{
+            transform: `translateY(${index % 2 ? PATTERN_CELL / 2 : 0}px)`,
+          }}
+        >
+          <img
+            src={
+              index % 2 ? ITEM_DETAILS.Sunflower.image : SUNNYSIDE.icons.heart
+            }
+            className="object-contain"
+            style={{
+              imageRendering: "pixelated",
+              width: `${PIXEL_SCALE * 10}px`,
+              height: `${PIXEL_SCALE * 10}px`,
+            }}
+          />
+        </div>
+      ))}
+    </div>
+  </>
+);
 
 /** How many copies of the stat's icon fall down its page */
 const RAIN_COUNT = 16;
@@ -143,23 +194,31 @@ const StatSlide: React.FC<{ config: StatConfig; value: number }> = ({
 
 /**
  * The full-screen Year in Review: an intro, one page per stat, then a share
- * page. Opened from the load prompt and the mailbox widget.
+ * page. Opened from the load prompt and the mailbox widget, on top of the
+ * game so the farm stays mounted underneath.
  */
-export const YearInReviewPage: React.FC = () => {
+export const YearInReview: React.FC = () => {
+  const isOpen = useYearInReviewOpen();
+  const hasAccess = useYearInReviewAccess();
+
+  if (!isOpen || !hasAccess) return null;
+
+  // Portalled out of the game tree, whose scaled containers would otherwise
+  // trap this "fixed" page inside the farm board
+  return createPortal(<YearInReviewPage />, document.body);
+};
+
+const YearInReviewPage: React.FC = () => {
   const { t } = useAppTranslation();
-  const navigate = useNavigate();
   const { showAnimations } = useContext(Context);
   const { authState } = useAuth();
   const token = authState.context.user.rawToken as string;
-  const hasAccess = useYearInReviewAccess();
 
   const [stats, setStats] = useState<YearInReviewStats>();
   const [hasError, setHasError] = useState(false);
   const [slide, setSlide] = useState(0);
 
   useEffect(() => {
-    if (!hasAccess) return;
-
     let active = true;
 
     loadYearInReview(token)
@@ -169,11 +228,9 @@ export const YearInReviewPage: React.FC = () => {
     return () => {
       active = false;
     };
-  }, [token, hasAccess]);
+  }, [token]);
 
-  const leave = () => navigate("/");
-
-  if (!hasAccess) return <Navigate to="/" replace />;
+  const leave = closeYearInReview;
 
   const isShare = slide === SLIDE_COUNT - 1;
   const stat = slide > 0 && !isShare ? STATS[slide - 1] : undefined;
@@ -200,6 +257,8 @@ export const YearInReviewPage: React.FC = () => {
       )}
       onClick={onTap}
     >
+      <BackgroundPattern />
+
       {hasError && (
         <div className="absolute inset-0 flex items-center justify-center p-3">
           <div className="w-full max-w-md text-black">

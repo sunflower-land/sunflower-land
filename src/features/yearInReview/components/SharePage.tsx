@@ -53,7 +53,7 @@ export const SharePage: React.FC<{
       t(config.tweet, { amount: formatStat(config, stats[config.name]) }),
     ),
     "",
-    t("yearInReview.tweet.footer"),
+    t("yearInReview.tweet.signoff"),
   ].join("\n");
 
   const copy = async () => {

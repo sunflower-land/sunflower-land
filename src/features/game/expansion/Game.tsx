@@ -42,6 +42,7 @@ import { Promo } from "./components/Promo";
 import { Traded } from "../components/Traded";
 import { Sniped } from "../components/Sniped";
 import { YearInReviewPrompt } from "features/yearInReview/components/YearInReviewPrompt";
+import { YearInReview } from "features/yearInReview/YearInReviewPage";
 import { NewMail } from "./components/NewMail";
 import { Blacklisted } from "../components/Blacklisted";
 import { AirdropPopup } from "./components/Airdrop";
@@ -865,6 +866,7 @@ export const GameWrapper: React.FC<React.PropsWithChildren> = ({
         <Introduction />
         <NewMail />
         <YearInReviewPrompt />
+        <YearInReview />
 
         <RewardBox />
         <RevealPet />
