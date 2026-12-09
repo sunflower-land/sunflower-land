@@ -102,6 +102,10 @@ export const RETREAT_BUMPKINS: NPCName[] = [
   "gordo",
 ];
 
+// The guiding arrow only helps players learn where NPCs are, so travelling
+// to a delivery only turns it on for their first few deliveries
+const DELIVERY_ARROW_MAX_FULFILLED = 3;
+
 interface Props {
   selectedId?: string;
   onSelect: (id?: string) => void;
@@ -777,10 +781,15 @@ export const DeliveryOrders: React.FC<Props> = ({
                         className="!text-xs !mt-0 !-mb-1"
                         onClick={() => {
                           gameService.send("SAVE");
-                          startDeliveryNavigation({
-                            orderId: previewOrder.id,
-                            npc: previewOrder.from,
-                          });
+                          if (
+                            (state.delivery.fulfilledCount ?? 0) <
+                            DELIVERY_ARROW_MAX_FULFILLED
+                          ) {
+                            startDeliveryNavigation({
+                              orderId: previewOrder.id,
+                              npc: previewOrder.from,
+                            });
+                          }
                           onClose();
                           {
                             if (
