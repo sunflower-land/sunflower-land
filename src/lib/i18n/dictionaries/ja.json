@@ -9238,9 +9238,9 @@
   "yearInReview.tweet.marketplaceSales": "🛒 マーケットで{{amount}}件販売",
   "yearInReview.tweet.marketplaceVolume": "🌸 {{amount}} FLOWERを取引",
   "yearInReview.tweet.auctions": "🏆 オークションで{{amount}}件落札",
-  "yearInReview.tweet.footer": "みんなはどんな1年だった？ 👇 #SunflowerLand",
   "yearInReview.share.button": "Xでシェア",
   "yearInReview.share.copy": "投稿をコピー",
   "yearInReview.tap": "タップして続ける",
-  "yearInReview.done": "完了"
+  "yearInReview.done": "完了",
+  "yearInReview.tweet.signoff": "みんなはどんな1年だった？ 👇 @0xSunflowerLand #SunflowerLand #SFL2026"
 }

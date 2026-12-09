@@ -9238,9 +9238,9 @@
   "yearInReview.tweet.marketplaceSales": "🛒 Продаж на рынке: {{amount}}",
   "yearInReview.tweet.marketplaceVolume": "🌸 FLOWER в сделках: {{amount}}",
   "yearInReview.tweet.auctions": "🏆 Побед на аукционах: {{amount}}",
-  "yearInReview.tweet.footer": "А каким был твой год? 👇 #SunflowerLand",
   "yearInReview.share.button": "Поделиться в X",
   "yearInReview.share.copy": "Скопировать пост",
   "yearInReview.tap": "Нажми, чтобы продолжить",
-  "yearInReview.done": "Готово"
+  "yearInReview.done": "Готово",
+  "yearInReview.tweet.signoff": "А каким был твой год? 👇 @0xSunflowerLand #SunflowerLand #SFL2026"
 }

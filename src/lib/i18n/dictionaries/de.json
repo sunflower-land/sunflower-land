@@ -9238,9 +9238,9 @@
   "yearInReview.tweet.marketplaceSales": "🛒 {{amount}} Marktplatzverkäufe",
   "yearInReview.tweet.marketplaceVolume": "🌸 {{amount}} FLOWER gehandelt",
   "yearInReview.tweet.auctions": "🏆 {{amount}} Auktionen gewonnen",
-  "yearInReview.tweet.footer": "Wie sah dein Jahr aus? 👇 #SunflowerLand",
   "yearInReview.share.button": "Auf X teilen",
   "yearInReview.share.copy": "Beitrag kopieren",
   "yearInReview.tap": "Tippen zum Fortfahren",
-  "yearInReview.done": "Fertig"
+  "yearInReview.done": "Fertig",
+  "yearInReview.tweet.signoff": "Wie sah dein Jahr aus? 👇 @0xSunflowerLand #SunflowerLand #SFL2026"
 }

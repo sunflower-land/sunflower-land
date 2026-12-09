@@ -9238,9 +9238,9 @@
   "yearInReview.tweet.marketplaceSales": "🛒 {{amount}} pazar yeri satışı",
   "yearInReview.tweet.marketplaceVolume": "🌸 {{amount}} FLOWER alınıp satıldı",
   "yearInReview.tweet.auctions": "🏆 {{amount}} müzayede kazanıldı",
-  "yearInReview.tweet.footer": "Senin yılın nasıl geçti? 👇 #SunflowerLand",
   "yearInReview.share.button": "X'te paylaş",
   "yearInReview.share.copy": "Gönderiyi kopyala",
   "yearInReview.tap": "Devam etmek için dokun",
-  "yearInReview.done": "Bitti"
+  "yearInReview.done": "Bitti",
+  "yearInReview.tweet.signoff": "Senin yılın nasıl geçti? 👇 @0xSunflowerLand #SunflowerLand #SFL2026"
 }

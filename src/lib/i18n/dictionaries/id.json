@@ -9238,9 +9238,9 @@
   "yearInReview.tweet.marketplaceSales": "🛒 {{amount}} penjualan di pasar",
   "yearInReview.tweet.marketplaceVolume": "🌸 {{amount}} FLOWER diperdagangkan",
   "yearInReview.tweet.auctions": "🏆 {{amount}} lelang dimenangkan",
-  "yearInReview.tweet.footer": "Seperti apa tahunmu? 👇 #SunflowerLand",
   "yearInReview.share.button": "Bagikan di X",
   "yearInReview.share.copy": "Salin postingan",
   "yearInReview.tap": "Ketuk untuk lanjut",
-  "yearInReview.done": "Selesai"
+  "yearInReview.done": "Selesai",
+  "yearInReview.tweet.signoff": "Seperti apa kisahmu tahun ini? 👇 @0xSunflowerLand #SunflowerLand #SFL2026"
 }

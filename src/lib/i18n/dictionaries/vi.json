@@ -9238,9 +9238,9 @@
   "yearInReview.tweet.marketplaceSales": "🛒 {{amount}} lượt bán trên chợ",
   "yearInReview.tweet.marketplaceVolume": "🌸 Đã giao dịch {{amount}} FLOWER",
   "yearInReview.tweet.auctions": "🏆 Đã thắng {{amount}} phiên đấu giá",
-  "yearInReview.tweet.footer": "Năm của bạn thế nào? 👇 #SunflowerLand",
   "yearInReview.share.button": "Chia sẻ lên X",
   "yearInReview.share.copy": "Sao chép bài đăng",
   "yearInReview.tap": "Chạm để tiếp tục",
-  "yearInReview.done": "Xong"
+  "yearInReview.done": "Xong",
+  "yearInReview.tweet.signoff": "Năm của bạn thế nào? 👇 @0xSunflowerLand #SunflowerLand #SFL2026"
 }
