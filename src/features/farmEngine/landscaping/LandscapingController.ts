@@ -6,7 +6,11 @@ import { isMobile } from "mobile-device-detect";
 import type { MachineState } from "features/game/lib/gameMachine";
 import type { Coordinates } from "features/game/expansion/components/MapPlacement";
 import { detectCollision } from "features/game/expansion/placeable/lib/collisionDetection";
-import { setClientToGridOverride } from "features/game/expansion/lib/gridPointer";
+import {
+  getClientToGridOverride,
+  setClientToGridOverride,
+  type ClientToGrid,
+} from "features/game/expansion/lib/gridPointer";
 import { removePlaceable } from "features/island/collectibles/lib/placing";
 import {
   getMoveAction,
@@ -306,6 +310,8 @@ export class LandscapingController {
    * surface, not the ghost: it carries over to the next item.
    */
   private ghostPixelPerfect = false;
+  /** The quick-panel grid converter this controller installed, if any. */
+  private gridConverter?: ClientToGrid;
   /** [Placeable.tsx hintResetToken] the origin whose "Drag me" was dismissed. */
   private hintDismissedFor: string | undefined;
 
@@ -502,7 +508,7 @@ export class LandscapingController {
       if (snapshot.active) {
         this.showChrome();
         // Camera-based grid conversion for the React quick panel.
-        setClientToGridOverride((clientX, clientY) => {
+        this.gridConverter = (clientX, clientY) => {
           const world = this.worldFromClient(clientX, clientY);
           // [LandscapingQuickPanel.tsx] round the offset from the land
           // centre: the nearest grid intersection becomes the item's
@@ -511,9 +517,10 @@ export class LandscapingController {
             gridX: Math.round(world.worldX / WORLD_TILE),
             gridY: Math.round(-world.worldY / WORLD_TILE),
           };
-        });
+        };
+        setClientToGridOverride(this.gridConverter);
       } else {
-        setClientToGridOverride(undefined);
+        this.releaseGridConverter();
         this.hideChrome();
       }
     }
@@ -2713,8 +2720,23 @@ export class LandscapingController {
     });
   }
 
+  /**
+   * Clear the quick panel's grid converter, but only this controller's: on a
+   * floor hop the new floor installs its own before the held old floor is
+   * disposed, and the old one must not take it away.
+   */
+  private releaseGridConverter() {
+    if (
+      this.gridConverter &&
+      getClientToGridOverride() === this.gridConverter
+    ) {
+      setClientToGridOverride(undefined);
+    }
+    this.gridConverter = undefined;
+  }
+
   destroy() {
-    setClientToGridOverride(undefined);
+    this.releaseGridConverter();
     this.detachInput?.();
     this.detachInput = undefined;
     this.subscriptions.forEach((unsubscribe) => unsubscribe());
