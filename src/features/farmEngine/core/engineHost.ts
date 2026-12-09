@@ -2,6 +2,7 @@ import Phaser from "phaser";
 import { DPR, IS_COARSE_POINTER } from "./rendering";
 import { openModals } from "components/ui/openModals";
 import { installTouchCompatMouse } from "./touchCompat";
+import { installPenInput } from "./penInput";
 import {
   BATTERY_POWER,
   installFramePacer,
@@ -223,15 +224,16 @@ function createHost(parent: HTMLElement): Host {
     // default bilinear blurred the whole farm [rendering.ts].
     game.canvas.style.imageRendering = "pixelated";
     // Phaser leaves touch-action alone. Fingers are covered by its
-    // touchstart preventDefault, but a pen fires no touch events, so the
-    // browser took a pen drag as a native pan, cancelled the pointer and
-    // stopped the mouse events Phaser listens to: drawing tablets could
-    // neither pan nor drag in landscaping (player report). The farm handles
-    // every gesture itself.
+    // touchstart preventDefault, but a pen may fire no touch events, so the
+    // browser took a pen drag as a native pan and cancelled the pointer.
+    // The farm handles every gesture itself.
     game.canvas.style.touchAction = "none";
     game.canvas.addEventListener("pointerdown", (event) => {
       game.canvas.setPointerCapture(event.pointerId);
     });
+    // Phaser hears pens only as mice or fingers, and a pen display sends
+    // neither during a drag: feed it the pen's pointer events (penInput.ts).
+    installPenInput(game.canvas);
     keepCustomCursor(game);
     installTouchCompatMouse(game.canvas);
     trimUnusedRenderTargets(game);
