@@ -29,6 +29,8 @@ import type { GameBridge, FarmModalRequest } from "../bridge/GameBridge";
 
 const _revealing = (state: MachineState) => state.matches("revealing");
 const _revealed = (state: MachineState) => state.matches("revealed");
+const _genieLamps = (state: MachineState) =>
+  state.context.state.collectibles["Genie Lamp"];
 const _genieRevealed = (state: MachineState) => state.matches("genieRevealed");
 const _beanRevealed = (state: MachineState) => state.matches("beanRevealed");
 
@@ -43,10 +45,7 @@ const GenieLampHost: React.FC<{ id: string; onClose: () => void }> = ({
   const genieRevealed = useSelector(gameService, _genieRevealed);
   const [isRevealing, setIsRevealing] = useState(false);
 
-  const lamps = useSelector(
-    gameService,
-    (state: MachineState) => state.context.state.collectibles["Genie Lamp"],
-  );
+  const lamps = useSelector(gameService, _genieLamps);
   const lamp = lamps?.find((placed) => placed.id === id);
   const rubbedCount = lamp?.rubbedCount ?? 0;
   const wishesRemaining = 3 - rubbedCount;

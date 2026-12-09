@@ -27,6 +27,13 @@ export const FarmPhaser: React.FC<
   </Suspense>
 );
 
+// The player's own flag: on a visit `state` is the visited farm's.
+const _usePhaser = (state: MachineState) =>
+  hasFeatureAccess(
+    state.context.visitorState ?? state.context.state,
+    "PHASER_FARM",
+  );
+
 /**
  * Route fork for the /interior and /level_one floors [Navigation.tsx].
  * Unlike Game.tsx's routes these mount straight under GameWrapper, so the
@@ -38,12 +45,6 @@ export const PhaserInteriorRoute: React.FC<{
   fallback: React.ReactNode;
 }> = ({ floor, fallback }) => {
   const { gameService } = useContext(Context);
-  // The player's own flag: on a visit `state` is the visited farm's.
-  const usePhaser = useSelector(gameService, (state: MachineState) =>
-    hasFeatureAccess(
-      state.context.visitorState ?? state.context.state,
-      "PHASER_FARM",
-    ),
-  );
+  const usePhaser = useSelector(gameService, _usePhaser);
   return usePhaser ? <FarmPhaser surface={floor} /> : <>{fallback}</>;
 };

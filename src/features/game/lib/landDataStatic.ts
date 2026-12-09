@@ -59,6 +59,24 @@ const makeAnimals = (
     };
   }, {});
 
+// A whole Animal (INITIAL_FARM's barn is empty, so there is nothing to spread).
+const fixtureAnimal = (
+  id: string,
+  type: AnimalType,
+  overrides: Partial<Animal>,
+): Animal => ({
+  id,
+  type,
+  state: "idle",
+  createdAt: 0,
+  experience: 0,
+  asleepAt: 0,
+  awakeAt: 0,
+  lovedAt: 0,
+  item: "Petting Hand",
+  ...overrides,
+});
+
 const BASE_OFFLINE_FARM: GameState = {
   ...INITIAL_FARM,
   // Red Pansy already-discovered so clicking the ready flower bed harvests
@@ -146,38 +164,26 @@ const BASE_OFFLINE_FARM: GameState = {
     ...INITIAL_FARM.barn,
     level: 3,
     animals: {
-      ...INITIAL_FARM.barn.animals,
       ...makeAnimals("Cow", [0, 1, 2, 3, 5, 8, 10, 12, 15]),
       ...makeAnimals("Sheep", [0, 1, 3, 5, 8, 10, 15]),
-      "0": { ...INITIAL_FARM.barn.animals["0"], state: "sick" },
-      "1": {
-        ...INITIAL_FARM.barn.animals["1"],
+      "0": fixtureAnimal("0", "Cow", { state: "sick", experience: 0 }),
+      "1": fixtureAnimal("1", "Cow", {
         state: "ready",
         // Past the Cow level-1 threshold (180) so displayLevel stays >= 0.
         experience: 200,
-      },
-      "3": {
-        ...INITIAL_FARM.barn.animals["1"],
-        id: "3",
-        type: "Sheep",
-        state: "idle",
+      }),
+      "3": fixtureAnimal("3", "Sheep", {
         // A third of the sleep has passed -> the love window is open.
         asleepAt: Date.now() - 4 * 60 * 60 * 1000,
         awakeAt: Date.now() + 8 * 60 * 60 * 1000,
-        lovedAt: 0,
-        item: "Petting Hand",
         experience: 40,
-      },
-      "4": {
-        ...INITIAL_FARM.barn.animals["1"],
-        id: "4",
-        type: "Sheep",
-        state: "idle",
+      }),
+      "4": fixtureAnimal("4", "Sheep", {
         asleepAt: Date.now() - 10 * 60 * 1000,
         awakeAt: Date.now() + 8 * 60 * 60 * 1000,
         lovedAt: Date.now() - 10 * 60 * 1000,
         experience: 240,
-      },
+      }),
     },
   },
   henHouse: {
