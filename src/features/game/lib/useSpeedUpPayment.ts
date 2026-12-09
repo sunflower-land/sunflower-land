@@ -10,6 +10,8 @@ import {
   useRealTimeInstantGems,
 } from "./getInstantGems";
 
+const PAYMENT_METHOD_STORAGE_KEY = "sunflower_speed_up_payment_method";
+
 export type UseSpeedUpPayment = ReturnType<typeof useSpeedUpPayment>;
 
 /**
@@ -65,10 +67,10 @@ export function getSpeedUpPaymentOptions({
  * Drives the gems/coins choice for a speed-up: live costs, what the player can
  * actually pay with, and the selection the confirmation will be charged for.
  *
- * The selection is held in state rather than derived, so it cannot change while
- * the player is looking at it. Screens that hide the payment selector behind a
- * button should call `resetPaymentMethod` when opening it, so the choice starts
- * from the default that applies at that moment rather than at mount.
+ * The selection is held in state so changes to the default as the price ticks
+ * down do not change an open confirmation. Screens that hide the selector
+ * behind a button call `resetPaymentMethod` to read the latest preference when
+ * opening it.
  */
 export function useSpeedUpPayment({
   readyAt,
@@ -92,16 +94,35 @@ export function useSpeedUpPayment({
     defaultPaymentMethod,
   } = getSpeedUpPaymentOptions({ game, gemCost, now });
 
-  // Held in state, not derived: the gem cost ticks down as `readyAt`
-  // approaches, so a live default could flip a player from coins to gems
-  // between reading the confirmation modal and confirming it.
-  const [paymentMethod, setPaymentMethod] =
-    useState<SpeedUpPaymentMethod>(defaultPaymentMethod);
+  const getInitialPaymentMethod = (): SpeedUpPaymentMethod => {
+    try {
+      const savedMethod = localStorage.getItem(PAYMENT_METHOD_STORAGE_KEY);
+      if (
+        (savedMethod === "coins" && coinsAvailable) ||
+        (savedMethod === "gems" && hasEnoughGems)
+      ) {
+        return savedMethod;
+      }
+    } catch {
+      // Storage can be unavailable in some browsers.
+    }
 
-  // Re-latches the default for callers whose payment selector opens later than
-  // this hook mounts — by then a declining gem cost may have made gems
-  // affordable, and the mount-time default is stale.
-  const resetPaymentMethod = () => setPaymentMethod(defaultPaymentMethod);
+    return defaultPaymentMethod;
+  };
+
+  const [paymentMethod, setSelectedMethod] = useState(getInitialPaymentMethod);
+
+  const setPaymentMethod = (method: SpeedUpPaymentMethod) => {
+    setSelectedMethod(method);
+    try {
+      localStorage.setItem(PAYMENT_METHOD_STORAGE_KEY, method);
+    } catch {
+      // The current selection still works without storage.
+    }
+  };
+
+  // Opening the selector can use a fallback without overwriting the preference.
+  const resetPaymentMethod = () => setSelectedMethod(getInitialPaymentMethod());
 
   // Transparently fall back to gems whenever coins aren't actually usable —
   // missing trophy, cap would be exceeded, or insufficient coin balance.
