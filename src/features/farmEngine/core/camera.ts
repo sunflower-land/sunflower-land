@@ -203,6 +203,12 @@ export class FarmCameraController {
   panSuspended = false;
 
   /**
+   * Set while a hold-and-drag world gesture (the crop sweep) owns the press
+   * in progress: the drag doesn't pan, and its release is not a tap.
+   */
+  pressClaimed = false;
+
+  /**
    * Fired when the user moves the viewport themselves — a drag crossing the
    * pan dead zone, a wheel scroll, or any zoom. The scene uses it to dismiss
    * transient UI (the SFT popover) that shouldn't ride along with a pan.
@@ -360,7 +366,7 @@ export class FarmCameraController {
         return;
       }
 
-      if (!pointer.isDown || this.panSuspended) return;
+      if (!pointer.isDown || this.panSuspended || this.pressClaimed) return;
       // [react-indiana-drag-scroll buttons={[0]}] only the primary button
       // (and touch) drags the farm.
       if (pointer.button !== 0) return;
@@ -838,7 +844,12 @@ export class FarmCameraController {
    * still a pan, not a tap [drag-scroll suppresses the click once moved].
    */
   get isPanning() {
-    return this.panArmed || this.pressCaughtGlide || this.pressMultiTouch;
+    return (
+      this.panArmed ||
+      this.pressCaughtGlide ||
+      this.pressMultiTouch ||
+      this.pressClaimed
+    );
   }
 
   /** A second pointer joined the press in progress (pinch / two-finger). */

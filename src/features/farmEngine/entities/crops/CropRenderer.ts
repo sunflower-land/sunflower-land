@@ -38,7 +38,11 @@ import {
   SEASONAL_SEEDS,
   type SeedName,
 } from "features/game/types/seeds";
-import { CHAPTER_CROP_WEEK_SEED } from "features/game/types/chapterCropWeek";
+import {
+  CHAPTER_CROP_WEEK_SEED,
+  hasChapterCropWeekAccess,
+} from "features/game/types/chapterCropWeek";
+import { ITEM_DETAILS } from "features/game/types/images";
 import {
   CROP_LIFECYCLE,
   HARVEST_PROC_ANIMATION,
@@ -63,9 +67,12 @@ import {
   type LandBiomeName,
 } from "features/island/biomes/biomes";
 import { gameAnalytics } from "lib/gameAnalytics";
+import { hasFeatureAccess } from "lib/flags";
 import { queueImage, queueSpritesheet, runLoader } from "../../core/assets";
 import { nativeScale, fitWidth } from "../../core/pixelArt";
 import { makeClickable, type Affordance } from "../../core/clickable";
+import { PAN_DEAD_ZONE_CSS_PX } from "../../core/camera";
+import { DPR } from "../../core/rendering";
 import { readNodeTimer } from "../../core/clock";
 import { gridToWorld, WORLD_TILE } from "../../core/coordinates";
 import { registerMovableArt } from "../../core/movableArt";
@@ -178,6 +185,30 @@ const same = <T>(a: T, b: T) => a === b || isEqual(a, b);
 const sameFarm = (a: FarmInputs, b: FarmInputs) =>
   (Object.keys(a) as (keyof FarmInputs)[]).every((key) => same(a[key], b[key]));
 
+/**
+ * The sweep: hold a ready or empty plot, then drag across the field to
+ * harvest or plant every plot the pointer passes over.
+ */
+type Sweep = {
+  mode: "harvest" | "plant";
+  /** The seed held when a plant sweep began. */
+  seed?: SeedName;
+  pointer: Phaser.Input.Pointer;
+  /** The last world point handled, so a fast drag skips no plot between. */
+  last: { x: number; y: number };
+  /** The plot last passed over with nothing to do, not re-checked per move. */
+  missed?: string;
+  startedAt: number;
+  icon?: Phaser.GameObjects.Image;
+};
+
+/** How long a press rests on a plot before it becomes a sweep. */
+const SWEEP_HOLD_MS = 400;
+/** World px between the points tested along a fast drag. */
+const SWEEP_SAMPLE_PX = 4;
+/** The held icon rides above the pointer, clear of a fingertip. */
+const SWEEP_ICON_LIFT = { touch: 18, mouse: 8 };
+
 const ART_TOP_OFFSET = -12; // fertile soil/crop art rides above the tile
 const DRY_TOP_OFFSET = 2; // non-fertile soil sits low in it
 
@@ -222,6 +253,12 @@ export class CropRenderer extends EntityRenderer<Slice> {
   private cancelWellUpgrade: (() => void) | undefined;
   /** The plot ids of the last sync, joined. */
   private drawnPlotIds = "";
+  /** A press resting on a plot, waiting out SWEEP_HOLD_MS. */
+  private sweepHold:
+    | { timer: number; pointer: Phaser.Input.Pointer; downTime: number }
+    | undefined;
+  private sweep: Sweep | undefined;
+  private detachSweepInput?: () => void;
 
   // showTimers changes re-shape the bars: EntityRenderer.mount re-syncs on
   // them, and showTimers is a farm input, so every plot is redrawn. (A second
@@ -281,6 +318,7 @@ export class CropRenderer extends EntityRenderer<Slice> {
           ]
         : undefined;
     });
+    this.detachSweepInput ??= this.attachSweepInput();
     const token = this.beginSync();
     const biome = getCurrentBiome(slice.island);
 
@@ -309,6 +347,7 @@ export class CropRenderer extends EntityRenderer<Slice> {
     queueImage(this.scene, SOIL_IMAGES[biome].dry);
     queueImage(this.scene, SUNNYSIDE.ui.emptyBar);
     [
+      SUNNYSIDE.icons.basket,
       SUNNYSIDE.icons.lightning,
       SUNNYSIDE.icons.stopwatch,
       powerup,
@@ -455,6 +494,9 @@ export class CropRenderer extends EntityRenderer<Slice> {
         glow: () => this.plots.get(id)?.art,
         affordance: () => this.plotAffordance(id),
       });
+      zone.on("pointerdown", (pointer: Phaser.Input.Pointer) =>
+        this.holdForSweep(id, pointer),
+      );
       objects = { art, zone, cornerIcons: [], arrowEligible: false };
       this.plots.set(id, objects);
     }
@@ -805,6 +847,7 @@ export class CropRenderer extends EntityRenderer<Slice> {
       this.tutorialDirty = false;
       this.syncTutorialIcons();
     }
+    this.tickSweep();
     if (!this.secondElapsed(delta)) return;
     this.tickNow = Date.now();
     for (const objects of this.plots.values()) {
@@ -915,14 +958,7 @@ export class CropRenderer extends EntityRenderer<Slice> {
 
     // Chest reward on a ready crop.
     if (crop && readyToHarvest) {
-      const counter = game.farmActivity[`${crop.name} Harvested`] ?? 0;
-      const expectedReward =
-        crop.reward ??
-        getReward({
-          crop: crop.name,
-          skills: game.bumpkin?.skills ?? {},
-          prngArgs: { farmId: machine.context.farmId, counter },
-        }).reward;
+      const expectedReward = this.expectedReward(machine, crop);
 
       if (expectedReward) {
         const seasoned = isSeasonedPlayer({
@@ -931,15 +967,7 @@ export class CropRenderer extends EntityRenderer<Slice> {
           now,
         });
         if (!seasoned) {
-          this.bridge.chestReward.set({
-            anchorId: cropAnchorId(id),
-            reward: expectedReward,
-            collectedItem: crop.name,
-            onResult: (success) => {
-              this.bridge.chestReward.set(null);
-              if (success) this.harvestCrop(id);
-            },
-          });
+          this.openChest(id);
           return;
         }
         this.harvestCrop(id);
@@ -969,35 +997,327 @@ export class CropRenderer extends EntityRenderer<Slice> {
         this.bridge.farmModal.open("seasonalSeed");
       }
 
-      const newState = this.bridge.dispatch("seed.planted", {
-        index: id,
-        item: seed,
-        cropId: uuidv4().slice(0, 8),
-      });
-      playSound("plant");
-
-      const planted =
-        newState.context.state.farmActivity?.["Sunflower Planted"] ?? 0;
-      if (planted === 1) {
-        gameAnalytics.trackMilestone({
-          event: "Tutorial:SunflowerPlanted:Completed",
-        });
-      }
-      // [Plot.tsx] with the first field replanted, the blacksmith offers a
-      // scarecrow. Keyed on the exact planting so it only ever fires once.
-      if (
-        newState.context.state.island.type === "basic" &&
-        getTotalCropsPlanted(newState.context.state) === TUTORIAL_PLOT_COUNT &&
-        !newState.context.state.inventory["Basic Scarecrow"]
-      ) {
-        this.bridge.openModal("BLACKSMITH");
-      }
+      this.plantSeed(id, seed);
       return;
     }
 
     if (readyToHarvest) {
       this.harvestCrop(id);
     }
+  }
+
+  /** The chest a ready crop holds, if any [Plot.tsx onClick]. */
+  private expectedReward(
+    machine: MachineState,
+    crop: NonNullable<GameState["crops"][string]["crop"]>,
+  ) {
+    const game = machine.context.state;
+    const counter = game.farmActivity[`${crop.name} Harvested`] ?? 0;
+    return (
+      crop.reward ??
+      getReward({
+        crop: crop.name,
+        skills: game.bumpkin?.skills ?? {},
+        prngArgs: { farmId: machine.context.farmId, counter },
+      }).reward
+    );
+  }
+
+  /** The chest prompt a ready crop's reward opens [Plot.tsx onClick]. */
+  private openChest(id: string) {
+    const machine = this.bridge.select((state) => state);
+    const crop = machine.context.state.crops[id]?.crop;
+    const reward = crop && this.expectedReward(machine, crop);
+    if (!crop || !reward) return;
+    this.bridge.chestReward.set({
+      anchorId: cropAnchorId(id),
+      reward,
+      collectedItem: crop.name,
+      onResult: (success) => {
+        this.bridge.chestReward.set(null);
+        if (success) this.harvestCrop(id);
+      },
+    });
+  }
+
+  /** The planting half of Plot.tsx's onClick. */
+  private plantSeed(id: string, seed: SeedName | undefined) {
+    const newState = this.bridge.dispatch("seed.planted", {
+      index: id,
+      item: seed,
+      cropId: uuidv4().slice(0, 8),
+    });
+    playSound("plant");
+
+    const planted =
+      newState.context.state.farmActivity?.["Sunflower Planted"] ?? 0;
+    if (planted === 1) {
+      gameAnalytics.trackMilestone({
+        event: "Tutorial:SunflowerPlanted:Completed",
+      });
+    }
+    // [Plot.tsx] with the first field replanted, the blacksmith offers a
+    // scarecrow. Keyed on the exact planting so it only ever fires once.
+    if (
+      newState.context.state.island.type === "basic" &&
+      getTotalCropsPlanted(newState.context.state) === TUTORIAL_PLOT_COUNT &&
+      !newState.context.state.inventory["Basic Scarecrow"]
+    ) {
+      this.bridge.openModal("BLACKSMITH");
+    }
+  }
+
+  // --- Sweep: hold a plot, then drag to harvest or plant in bulk ---
+
+  private attachSweepInput() {
+    const input = this.scene.input;
+    // Scene-level events follow the objects' own, so the pointerdown that
+    // starts a hold reaches here too: only ANOTHER pointer (a pinch) ends it.
+    const onDown = (pointer: Phaser.Input.Pointer) => {
+      const held = this.sweep?.pointer ?? this.sweepHold?.pointer;
+      if (held && held !== pointer) this.endSweep();
+    };
+    const onMove = (pointer: Phaser.Input.Pointer) => {
+      if (this.sweep?.pointer === pointer) this.sweepTo(pointer);
+    };
+    // After the plots' own pointerup: the release of a sweep is not a tap
+    // [core/clickable.ts reads farmCamera.isPanning], and only then ends it.
+    const onUp = (pointer: Phaser.Input.Pointer) => {
+      const held = this.sweep?.pointer ?? this.sweepHold?.pointer;
+      if (held === pointer) this.endSweep();
+    };
+    input.on(Phaser.Input.Events.POINTER_DOWN, onDown);
+    input.on(Phaser.Input.Events.POINTER_MOVE, onMove);
+    input.on(Phaser.Input.Events.POINTER_UP, onUp);
+    input.on(Phaser.Input.Events.POINTER_UP_OUTSIDE, onUp);
+    return () => {
+      input.off(Phaser.Input.Events.POINTER_DOWN, onDown);
+      input.off(Phaser.Input.Events.POINTER_MOVE, onMove);
+      input.off(Phaser.Input.Events.POINTER_UP, onUp);
+      input.off(Phaser.Input.Events.POINTER_UP_OUTSIDE, onUp);
+    };
+  }
+
+  /** A press landed on a plot: if it rests there, it becomes a sweep. */
+  private holdForSweep(id: string, pointer: Phaser.Input.Pointer) {
+    this.endSweep();
+    if (pointer.button !== 0) return;
+    if (this.scene.landscapingActive || this.scene.visitingActive) return;
+    if (!hasFeatureAccess(this.gameState(), "PLOT_SWEEP")) return;
+    const downTime = pointer.downTime;
+    // Wall time: the scene clock is capped per frame and pauses with the tab.
+    const timer = window.setTimeout(() => {
+      this.sweepHold = undefined;
+      if (this.destroyed) return;
+      if (!pointer.isDown || pointer.downTime !== downTime) return;
+      // A press that moved is a pan (or about to be one), not a hold.
+      if (this.scene.farmCamera.isPanning) return;
+      if (pointer.getDistance() > PAN_DEAD_ZONE_CSS_PX * DPR) return;
+      if (!this.scene.input.enabled) return;
+      if (this.scene.landscapingActive || this.scene.visitingActive) return;
+      this.startSweep(id, pointer);
+    }, SWEEP_HOLD_MS);
+    this.sweepHold = { timer, pointer, downTime };
+  }
+
+  private startSweep(id: string, pointer: Phaser.Input.Pointer) {
+    const seed = this.bridge.ui.get().selectedItem as SeedName | undefined;
+    // A crop whose chest is opened by hand is a tap, not the start of a sweep.
+    const mode =
+      this.canSweepHarvest(id) === true
+        ? "harvest"
+        : this.canSweepPlant(id, seed)
+          ? "plant"
+          : undefined;
+    // Nothing a sweep could do here: the release stays an ordinary tap.
+    if (!mode) return;
+
+    const point = this.scene.cameras.main.getWorldPoint(pointer.x, pointer.y);
+    const sweep: Sweep = {
+      mode,
+      seed: mode === "plant" ? seed : undefined,
+      pointer,
+      last: { x: point.x, y: point.y },
+      startedAt: performance.now(),
+    };
+    this.sweep = sweep;
+    this.scene.farmCamera.pressClaimed = true;
+    this.bridge.hover.set(null);
+    void this.showSweepIcon(sweep);
+    this.sweepPlot(id);
+  }
+
+  private endSweep() {
+    if (this.sweepHold) {
+      window.clearTimeout(this.sweepHold.timer);
+      this.sweepHold = undefined;
+    }
+    if (!this.sweep) return;
+    this.sweep.icon?.destroy();
+    this.sweep = undefined;
+    this.scene.farmCamera.pressClaimed = false;
+  }
+
+  /** The held item: what the sweep plants, or the basket it harvests into. */
+  private async showSweepIcon(sweep: Sweep) {
+    const texture =
+      sweep.mode === "plant" && sweep.seed
+        ? ITEM_DETAILS[sweep.seed].image
+        : SUNNYSIDE.icons.basket;
+    queueImage(this.scene, texture);
+    await runLoader(this.scene);
+    if (this.destroyed || this.sweep !== sweep) return;
+    if (!this.scene.textures.exists(texture)) return;
+    sweep.icon = this.scene.add
+      .image(0, 0, texture)
+      .setOrigin(0.5, 1)
+      .setDepth(DEPTHS.ALWAYS_ON_TOP + 1);
+    this.placeSweepIcon(sweep);
+  }
+
+  private placeSweepIcon(sweep: Sweep) {
+    if (!sweep.icon) return;
+    const { pointer } = sweep;
+    const point = this.scene.cameras.main.getWorldPoint(pointer.x, pointer.y);
+    const lift = pointer.wasTouch
+      ? SWEEP_ICON_LIFT.touch
+      : SWEEP_ICON_LIFT.mouse;
+    // Pops up into the hand in whole pixels [core/juice.ts: no scaling].
+    const age = performance.now() - sweep.startedAt;
+    const pop = !this.bridge.ui.get().showAnimations
+      ? 0
+      : age < 60
+        ? 4
+        : age < 120
+          ? -2
+          : 0;
+    sweep.icon.setPosition(
+      Math.round(point.x),
+      Math.round(point.y - lift + pop),
+    );
+  }
+
+  /** Per frame: the icon follows the hand, and a lost release ends it. */
+  private tickSweep() {
+    const sweep = this.sweep;
+    if (!sweep) return;
+    // A modal opening mid-press disables input and swallows the release.
+    if (
+      !sweep.pointer.isDown ||
+      !this.scene.input.enabled ||
+      this.scene.landscapingActive ||
+      this.scene.visitingActive
+    ) {
+      this.endSweep();
+      return;
+    }
+    this.placeSweepIcon(sweep);
+  }
+
+  private sweepTo(pointer: Phaser.Input.Pointer) {
+    const sweep = this.sweep;
+    if (!sweep) return;
+    const point = this.scene.cameras.main.getWorldPoint(pointer.x, pointer.y);
+    const from = sweep.last;
+    const dx = point.x - from.x;
+    const dy = point.y - from.y;
+    const steps = Math.max(1, Math.ceil(Math.hypot(dx, dy) / SWEEP_SAMPLE_PX));
+    for (let step = 1; step <= steps && this.sweep === sweep; step += 1) {
+      const id = this.plotAt(
+        from.x + (dx * step) / steps,
+        from.y + (dy * step) / steps,
+      );
+      if (id && id !== sweep.missed) this.sweepPlot(id);
+    }
+    sweep.last = { x: point.x, y: point.y };
+    this.placeSweepIcon(sweep);
+  }
+
+  private plotAt(x: number, y: number) {
+    for (const [id, { zone }] of this.plots) {
+      if (
+        x >= zone.x &&
+        x < zone.x + WORLD_TILE &&
+        y >= zone.y &&
+        y < zone.y + WORLD_TILE
+      ) {
+        return id;
+      }
+    }
+    return undefined;
+  }
+
+  /** Harvest or plant one plot the sweep passed over, if it can. */
+  private sweepPlot(id: string) {
+    const sweep = this.sweep;
+    if (!sweep) return;
+    const can =
+      sweep.mode === "harvest"
+        ? this.canSweepHarvest(id)
+        : this.canSweepPlant(id, sweep.seed);
+    if (can === "chest") {
+      // The sweep stops at a chest, which opens as it does on a tap.
+      this.endSweep();
+      this.openChest(id);
+      return;
+    }
+    if (!can) {
+      sweep.missed = id;
+      return;
+    }
+    sweep.missed = undefined;
+    try {
+      if (sweep.mode === "harvest") this.harvestCrop(id);
+      else this.plantSeed(id, sweep.seed);
+    } catch (error) {
+      // A reducer that rejects the action throws out of bridge.dispatch.
+      // eslint-disable-next-line no-console
+      console.error("[farmEngine] sweep action failed", error);
+      this.endSweep();
+    }
+  }
+
+  /**
+   * A plot a sweep may harvest: a ready crop the harvest handler accepts.
+   * "chest" when its reward has to be opened by hand first.
+   */
+  private canSweepHarvest(id: string): boolean | "chest" {
+    const machine = this.bridge.select((state) => state);
+    const game = machine.context.state;
+    const plot = game.crops[id];
+    const crop = plot?.crop;
+    if (!crop || !this.plots.get(id)?.drawnFrom?.fertile) return false;
+    const now = Date.now();
+    if (!isReadyToHarvest(now, crop, CROPS[crop.name], game, plot.fertiliser)) {
+      return false;
+    }
+    if (getAffectedWeather({ id, game, createdAt: now })) return false;
+    return !this.expectedReward(machine, crop) ||
+      isSeasonedPlayer({ game, verified: machine.context.verified, now })
+      ? true
+      : "chest";
+  }
+
+  /**
+   * A plot a sweep may plant `seed` in: everything the plant handler checks,
+   * so a sweep never dispatches a planting it would reject.
+   */
+  private canSweepPlant(id: string, seed: SeedName | undefined) {
+    const game = this.gameState();
+    const plot = game.crops[id];
+    if (!plot || plot.crop || !this.plots.get(id)?.drawnFrom?.fertile) {
+      return false;
+    }
+    if (!seed || !isCropSeed(seed)) return false;
+    if (!game.inventory[seed]?.gte(1)) return false;
+    const now = Date.now();
+    const inSeason =
+      seed === CHAPTER_CROP_WEEK_SEED
+        ? hasChapterCropWeekAccess(game, now)
+        : SEASONAL_SEEDS[game.season.season].includes(seed);
+    if (!inSeason) return false;
+    const weather = getAffectedWeather({ id, game, createdAt: now });
+    return !weather || weather === "insectPlague";
   }
 
   /** Port of Plot.tsx's harvestCrop. */
@@ -1115,6 +1435,9 @@ export class CropRenderer extends EntityRenderer<Slice> {
     this.movingUnsubscribe?.();
     this.movingUnsubscribe = undefined;
     this.unregisterMovable?.();
+    this.endSweep();
+    this.detachSweepInput?.();
+    this.detachSweepInput = undefined;
     this.drawnFarm = undefined;
     for (const [id, objects] of this.plots) {
       objects.unregisterClock?.();
