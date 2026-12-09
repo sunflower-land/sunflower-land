@@ -27,7 +27,14 @@ export const SharePage: React.FC<{
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
-    if (showAnimations) confetti({ particleCount: 200, spread: 120 });
+    if (!showAnimations) return;
+
+    // The CSS reduced-motion rule can't reach the confetti canvas
+    confetti({
+      particleCount: 200,
+      spread: 120,
+      disableForReducedMotion: true,
+    });
   }, [showAnimations]);
 
   useEffect(() => {
