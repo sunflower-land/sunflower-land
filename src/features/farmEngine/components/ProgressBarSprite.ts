@@ -2,6 +2,9 @@ import type Phaser from "phaser";
 import { SUNNYSIDE } from "assets/sunnyside";
 import { PIXEL_SCALE } from "features/game/lib/constants";
 import { secondsToString, type TimeFormatLength } from "lib/utils/time";
+import { isAsciiText } from "lib/utils/textSupport";
+import i18n from "lib/i18n";
+import { uiFontFamily, uiFontPx } from "../core/uiFont";
 import { DEPTHS } from "../core/depths";
 import { DPR } from "../core/rendering";
 import { outlinedDisplayStyle } from "./outlinedText";
@@ -220,8 +223,14 @@ export class ProgressBarSprite {
       return;
     }
     this.drawnText = text;
+    const face = this.labelFace(text);
     for (const part of [label, outline]) {
       if (!part) continue;
+      if (face) {
+        part.setFontFamily(face.family);
+        part.setFontSize(face.size);
+        part.setFontStyle(face.weight);
+      }
       part.setText(text);
       // A face that finished loading after the text was drawn needs a redraw.
       part.updateText();
@@ -238,6 +247,41 @@ export class ProgressBarSprite {
       if (needed > this.width) this.width = roundOdd(needed);
     }
     this.layout();
+  }
+
+  /**
+   * [ProgressBar.tsx] the React timer's face depends on the label: a
+   * non-ASCII time (Chinese "1小时") uses the locale body face at
+   * `--text-xxs-size`, zh-CN uses Ark at 14px, and everyone else the 22px
+   * `font-pixel`. Without this, CJK glyphs fall back to a system face at the
+   * pixel font's 22px and tower over the bar. Only the React font follows
+   * this; the lab's other faces keep their own sizing.
+   */
+  private labelFace(
+    text: string,
+  ): { family: string; size: string; weight: string } | undefined {
+    const font = displayFont();
+    if (!font.dropShadow) return undefined;
+    const multiplier = this.style.textScale * currentSize().scale;
+    if (!isAsciiText(text.replace(/\u00a0/g, " "))) {
+      return {
+        family: uiFontFamily(),
+        size: `${uiFontPx("xxs") * multiplier}px`,
+        weight: i18n.language === "zh-CN" ? "900" : "normal",
+      };
+    }
+    if (i18n.language === "zh-CN") {
+      return {
+        family: `"Ark", sans-serif`,
+        size: `${14 * multiplier}px`,
+        weight: "900",
+      };
+    }
+    return {
+      family: `"${font.family}", monospace`,
+      size: `${fontBasePx(font) * multiplier}px`,
+      weight: "normal",
+    };
   }
 
   private restyle() {
