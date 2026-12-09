@@ -12,7 +12,10 @@ import {
   type FramePacer,
 } from "./framePacer";
 import { trimUnusedRenderTargets } from "./renderTargets";
-import { registerEngineDiagnostics } from "lib/utils/renderDiagnostics";
+import {
+  registerEngineDiagnostics,
+  trackSessionHealth,
+} from "lib/utils/renderDiagnostics";
 
 /**
  * One Phaser.Game for the whole farm session.
@@ -434,6 +437,7 @@ export function acquireEngine(parent: HTMLElement): {
     host = createHost(parent);
     applyPower();
     watchBattery();
+    trackSessionHealth();
     const game = host.game;
     registerEngineDiagnostics(
       (): Record<string, string | number> =>
