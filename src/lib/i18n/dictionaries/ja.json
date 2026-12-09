@@ -9228,7 +9228,6 @@
   "yearInReview.auctions": "オークション落札数",
   "yearInReview.auctions.description": "入札して落札したオークションの数です。",
   "yearInReview.summary.title": "1年をひと目で振り返ろう",
-  "yearInReview.progress": "{{current}} / {{total}}",
   "yearInReview.error": "1年の振り返りを読み込めませんでした。後でもう一度お試しください。",
   "yearInReview.widget.title": "あなたの{{year}}年の振り返り",
   "yearInReview.widget.button": "記録を見る",
@@ -9240,6 +9239,8 @@
   "yearInReview.tweet.marketplaceVolume": "🌸 {{amount}} FLOWERを取引",
   "yearInReview.tweet.auctions": "🏆 オークションで{{amount}}件落札",
   "yearInReview.tweet.footer": "みんなはどんな1年だった？ 👇 #SunflowerLand",
-  "yearInReview.share.preview": "投稿内容",
-  "yearInReview.share.button": "Xでシェア"
+  "yearInReview.share.button": "Xでシェア",
+  "yearInReview.share.copy": "投稿をコピー",
+  "yearInReview.tap": "タップして続ける",
+  "yearInReview.done": "完了"
 }

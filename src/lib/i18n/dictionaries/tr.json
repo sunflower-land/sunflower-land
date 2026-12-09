@@ -9228,7 +9228,6 @@
   "yearInReview.auctions": "Kazanılan müzayedeler",
   "yearInReview.auctions.description": "Teklif verip kazandığın müzayedeler.",
   "yearInReview.summary.title": "Yılına kısa bir bakış",
-  "yearInReview.progress": "{{current}} / {{total}}",
   "yearInReview.error": "Yıl özetin yüklenemedi. Lütfen daha sonra tekrar dene.",
   "yearInReview.widget.title": "{{year}} yılı özetin",
   "yearInReview.widget.button": "İstatistiklerini gör",
@@ -9240,6 +9239,8 @@
   "yearInReview.tweet.marketplaceVolume": "🌸 {{amount}} FLOWER alınıp satıldı",
   "yearInReview.tweet.auctions": "🏆 {{amount}} müzayede kazanıldı",
   "yearInReview.tweet.footer": "Senin yılın nasıl geçti? 👇 #SunflowerLand",
-  "yearInReview.share.preview": "Gönderin",
-  "yearInReview.share.button": "X'te paylaş"
+  "yearInReview.share.button": "X'te paylaş",
+  "yearInReview.share.copy": "Gönderiyi kopyala",
+  "yearInReview.tap": "Devam etmek için dokun",
+  "yearInReview.done": "Bitti"
 }

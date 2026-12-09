@@ -9228,7 +9228,6 @@
   "yearInReview.auctions": "Lelang dimenangkan",
   "yearInReview.auctions.description": "Lelang yang kamu tawar dan menangkan.",
   "yearInReview.summary.title": "Sekilas tentang tahunmu",
-  "yearInReview.progress": "{{current}} / {{total}}",
   "yearInReview.error": "Kilas Balik Tahunmu tidak dapat dimuat. Coba lagi nanti.",
   "yearInReview.widget.title": "Kilas Balikmu di {{year}}",
   "yearInReview.widget.button": "Lihat statistikmu",
@@ -9240,6 +9239,8 @@
   "yearInReview.tweet.marketplaceVolume": "🌸 {{amount}} FLOWER diperdagangkan",
   "yearInReview.tweet.auctions": "🏆 {{amount}} lelang dimenangkan",
   "yearInReview.tweet.footer": "Seperti apa tahunmu? 👇 #SunflowerLand",
-  "yearInReview.share.preview": "Postinganmu",
-  "yearInReview.share.button": "Bagikan di X"
+  "yearInReview.share.button": "Bagikan di X",
+  "yearInReview.share.copy": "Salin postingan",
+  "yearInReview.tap": "Ketuk untuk lanjut",
+  "yearInReview.done": "Selesai"
 }

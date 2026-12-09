@@ -9228,7 +9228,6 @@
   "yearInReview.auctions": "Leilões vencidos",
   "yearInReview.auctions.description": "Leilões em que você deu lances e venceu.",
   "yearInReview.summary.title": "Seu ano em resumo",
-  "yearInReview.progress": "{{current}} / {{total}}",
   "yearInReview.error": "Não foi possível carregar sua retrospectiva. Tente novamente mais tarde.",
   "yearInReview.widget.title": "Sua retrospectiva de {{year}}",
   "yearInReview.widget.button": "Ver suas estatísticas",
@@ -9240,6 +9239,8 @@
   "yearInReview.tweet.marketplaceVolume": "🌸 {{amount}} FLOWER negociados",
   "yearInReview.tweet.auctions": "🏆 {{amount}} leilões vencidos",
   "yearInReview.tweet.footer": "Como foi o seu ano? 👇 #SunflowerLand",
-  "yearInReview.share.preview": "Sua publicação",
-  "yearInReview.share.button": "Compartilhar no X"
+  "yearInReview.share.button": "Compartilhar no X",
+  "yearInReview.share.copy": "Copiar publicação",
+  "yearInReview.tap": "Toque para continuar",
+  "yearInReview.done": "Concluir"
 }

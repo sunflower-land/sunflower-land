@@ -9228,7 +9228,6 @@
   "yearInReview.auctions": "Aste vinte",
   "yearInReview.auctions.description": "Aste a cui hai partecipato e che hai vinto.",
   "yearInReview.summary.title": "Il tuo anno in breve",
-  "yearInReview.progress": "{{current}} / {{total}}",
   "yearInReview.error": "Impossibile caricare il riepilogo del tuo anno. Riprova più tardi.",
   "yearInReview.widget.title": "Il tuo riepilogo del {{year}}",
   "yearInReview.widget.button": "Vedi le statistiche",
@@ -9240,6 +9239,8 @@
   "yearInReview.tweet.marketplaceVolume": "🌸 {{amount}} FLOWER scambiati",
   "yearInReview.tweet.auctions": "🏆 {{amount}} aste vinte",
   "yearInReview.tweet.footer": "Com'è stato il tuo anno? 👇 #SunflowerLand",
-  "yearInReview.share.preview": "Il tuo post",
-  "yearInReview.share.button": "Condividi su X"
+  "yearInReview.share.button": "Condividi su X",
+  "yearInReview.share.copy": "Copia post",
+  "yearInReview.tap": "Tocca per continuare",
+  "yearInReview.done": "Fatto"
 }

@@ -9228,7 +9228,6 @@
   "yearInReview.auctions": "Đấu giá đã thắng",
   "yearInReview.auctions.description": "Các phiên đấu giá bạn đã đặt giá và giành chiến thắng.",
   "yearInReview.summary.title": "Tổng quan năm của bạn",
-  "yearInReview.progress": "{{current}} / {{total}}",
   "yearInReview.error": "Không thể tải tổng kết năm của bạn. Vui lòng thử lại sau.",
   "yearInReview.widget.title": "Tổng kết năm {{year}} của bạn",
   "yearInReview.widget.button": "Xem thống kê",
@@ -9240,6 +9239,8 @@
   "yearInReview.tweet.marketplaceVolume": "🌸 Đã giao dịch {{amount}} FLOWER",
   "yearInReview.tweet.auctions": "🏆 Đã thắng {{amount}} phiên đấu giá",
   "yearInReview.tweet.footer": "Năm của bạn thế nào? 👇 #SunflowerLand",
-  "yearInReview.share.preview": "Bài đăng của bạn",
-  "yearInReview.share.button": "Chia sẻ lên X"
+  "yearInReview.share.button": "Chia sẻ lên X",
+  "yearInReview.share.copy": "Sao chép bài đăng",
+  "yearInReview.tap": "Chạm để tiếp tục",
+  "yearInReview.done": "Xong"
 }

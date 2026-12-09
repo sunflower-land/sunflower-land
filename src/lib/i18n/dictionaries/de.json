@@ -9228,7 +9228,6 @@
   "yearInReview.auctions": "Gewonnene Auktionen",
   "yearInReview.auctions.description": "Auktionen, bei denen du mitgeboten und gewonnen hast.",
   "yearInReview.summary.title": "Dein Jahr auf einen Blick",
-  "yearInReview.progress": "{{current}} / {{total}}",
   "yearInReview.error": "Dein Jahresrückblick konnte nicht geladen werden. Bitte versuche es später erneut.",
   "yearInReview.widget.title": "Dein Jahresrückblick {{year}}",
   "yearInReview.widget.button": "Statistiken ansehen",
@@ -9240,6 +9239,8 @@
   "yearInReview.tweet.marketplaceVolume": "🌸 {{amount}} FLOWER gehandelt",
   "yearInReview.tweet.auctions": "🏆 {{amount}} Auktionen gewonnen",
   "yearInReview.tweet.footer": "Wie sah dein Jahr aus? 👇 #SunflowerLand",
-  "yearInReview.share.preview": "Dein Beitrag",
-  "yearInReview.share.button": "Auf X teilen"
+  "yearInReview.share.button": "Auf X teilen",
+  "yearInReview.share.copy": "Beitrag kopieren",
+  "yearInReview.tap": "Tippen zum Fortfahren",
+  "yearInReview.done": "Fertig"
 }

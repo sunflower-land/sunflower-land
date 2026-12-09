@@ -9228,7 +9228,6 @@
   "yearInReview.auctions": "Победы на аукционах",
   "yearInReview.auctions.description": "Аукционы, на которых ты сделал ставку и победил.",
   "yearInReview.summary.title": "Твой год в цифрах",
-  "yearInReview.progress": "{{current}} / {{total}}",
   "yearInReview.error": "Не удалось загрузить итоги года. Повтори попытку позже.",
   "yearInReview.widget.title": "Твои итоги {{year}} года",
   "yearInReview.widget.button": "Посмотреть статистику",
@@ -9240,6 +9239,8 @@
   "yearInReview.tweet.marketplaceVolume": "🌸 FLOWER в сделках: {{amount}}",
   "yearInReview.tweet.auctions": "🏆 Побед на аукционах: {{amount}}",
   "yearInReview.tweet.footer": "А каким был твой год? 👇 #SunflowerLand",
-  "yearInReview.share.preview": "Твой пост",
-  "yearInReview.share.button": "Поделиться в X"
+  "yearInReview.share.button": "Поделиться в X",
+  "yearInReview.share.copy": "Скопировать пост",
+  "yearInReview.tap": "Нажми, чтобы продолжить",
+  "yearInReview.done": "Готово"
 }

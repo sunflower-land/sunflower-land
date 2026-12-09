@@ -9228,7 +9228,6 @@
   "yearInReview.auctions": "拍卖获胜",
   "yearInReview.auctions.description": "你出价并获胜的拍卖。",
   "yearInReview.summary.title": "年度数据一览",
-  "yearInReview.progress": "{{current}} / {{total}}",
   "yearInReview.error": "无法加载你的年度回顾，请稍后再试。",
   "yearInReview.widget.title": "你的 {{year}} 年度回顾",
   "yearInReview.widget.button": "查看数据",
@@ -9240,6 +9239,8 @@
   "yearInReview.tweet.marketplaceVolume": "🌸 交易了 {{amount}} FLOWER",
   "yearInReview.tweet.auctions": "🏆 赢得 {{amount}} 场拍卖",
   "yearInReview.tweet.footer": "你的这一年过得怎么样？👇 #SunflowerLand",
-  "yearInReview.share.preview": "你的帖子",
-  "yearInReview.share.button": "分享到 X"
+  "yearInReview.share.button": "分享到 X",
+  "yearInReview.share.copy": "复制帖子",
+  "yearInReview.tap": "点击继续",
+  "yearInReview.done": "完成"
 }
