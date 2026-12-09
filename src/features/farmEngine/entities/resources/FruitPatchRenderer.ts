@@ -32,8 +32,6 @@ import { getCurrentBiome } from "features/island/biomes/biomes";
 import { queueImage } from "../../core/assets";
 import { fitWidth, nativeScale } from "../../core/pixelArt";
 import { playSound } from "../../core/sounds";
-import { burst } from "../../core/juice";
-import { DEPTHS } from "../../core/depths";
 import { playYieldFloat } from "../../components/YieldFloat";
 import { ProgressBarSprite } from "../../components/ProgressBarSprite";
 import {
@@ -470,7 +468,6 @@ export class FruitPatchRenderer extends ResourceNodeRenderer<FruitNode> {
       if (!selected || !(selected in PATCH_FRUIT_SEEDS)) return;
       this.bridge.dispatch("fruit.planted", { index: id, seed: selected });
       playSound("plant");
-      this.plantPuff(id);
       return;
     }
 
@@ -553,28 +550,6 @@ export class FruitPatchRenderer extends ResourceNodeRenderer<FruitNode> {
         fertiliser: selected,
       });
     }
-  }
-
-  /**
-   * A few soil chips as the seed goes in, like a crop plot's planting puff
-   * [CropRenderer puff]. Not `impact`: its hit flash would paint the
-   * seedling just swapped in solid white, and the DOM's planting shows no
-   * flash [FruitPatch.tsx].
-   */
-  private plantPuff(id: string) {
-    if (!this.bridge.ui.get().showAnimations) return;
-    const box = this.boxOf(id);
-    if (!box) return;
-    burst(this.scene, {
-      x: box.x + box.width / 2,
-      y: box.y + box.height / 2,
-      material: "soil",
-      depth: DEPTHS.ENTITY_BASE + box.y + box.height + 4,
-      count: 5,
-      spread: 8,
-      lift: 8,
-      durationMs: 340,
-    });
   }
 
   /** Patches whose harvest shake waits for the post-harvest render. */

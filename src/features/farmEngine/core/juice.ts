@@ -271,11 +271,6 @@ function stepOffsets(
   });
 }
 
-/** A quick hop: up 2px, 1px, back. For art that was just acted on. */
-export function hop(scene: Phaser.Scene, target: Movable) {
-  stepOffsets(scene, target, [-2, -1, 0], 45);
-}
-
 /** Drop into place from just above: for art that has just appeared. */
 export function settle(scene: Phaser.Scene, target: Movable) {
   stepOffsets(scene, target, [-3, -1, 1, 0], 40);

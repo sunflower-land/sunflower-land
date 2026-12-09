@@ -72,7 +72,7 @@ import { registerMovableArt } from "../../core/movableArt";
 import { DEPTHS } from "../../core/depths";
 import { playSound } from "../../core/sounds";
 import { playYieldFloat } from "../../components/YieldFloat";
-import { burst, hop, pulsate, type ChipMaterial } from "../../core/juice";
+import { pulsate } from "../../core/juice";
 import { ProgressBarSprite } from "../../components/ProgressBarSprite";
 import { EntityRenderer } from "../EntityRenderer";
 import { callAtWallTime } from "../../core/wallClock";
@@ -571,16 +571,7 @@ export class CropRenderer extends EntityRenderer<Slice> {
       () => {
         // A crop turning ready can move the tutorial harvest arrow; the pass
         // runs once on the next update however many plots ripen together.
-        const before = objects.art.texture.key;
         if (applyStage() >= 100) this.tutorialDirty = true;
-        // A little hop as the crop steps up a growth stage: the field
-        // visibly comes on while the player is looking at it.
-        if (
-          objects.art.texture.key !== before &&
-          this.bridge.ui.get().showAnimations
-        ) {
-          hop(this.scene, objects.art);
-        }
       },
     );
 
@@ -984,7 +975,6 @@ export class CropRenderer extends EntityRenderer<Slice> {
         cropId: uuidv4().slice(0, 8),
       });
       playSound("plant");
-      this.puff(id, "soil");
 
       const planted =
         newState.context.state.farmActivity?.["Sunflower Planted"] ?? 0;
@@ -1010,24 +1000,6 @@ export class CropRenderer extends EntityRenderer<Slice> {
     }
   }
 
-  /** A few chips off the plot: soil when planting, leaves when harvesting. */
-  private puff(id: string, material: ChipMaterial) {
-    if (!this.bridge.ui.get().showAnimations) return;
-    const plot = this.gameState().crops[id];
-    if (!plot) return;
-    const world = plotWorld(plot);
-    burst(this.scene, {
-      x: world.x + WORLD_TILE / 2,
-      y: world.y + WORLD_TILE / 2 - 2,
-      material,
-      depth: DEPTHS.ENTITY_BASE + world.rowY + WORLD_TILE + 4,
-      count: 5,
-      spread: 7,
-      lift: 7,
-      durationMs: 320,
-    });
-  }
-
   /** Port of Plot.tsx's harvestCrop. */
   private harvestCrop(id: string) {
     const machine = this.bridge.select((state) => state);
@@ -1039,7 +1011,6 @@ export class CropRenderer extends EntityRenderer<Slice> {
     const counter = game.farmActivity[`${crop.name} Harvested`] ?? 0;
     const newState = this.bridge.dispatch("crop.harvested", { index: id });
     playSound("harvest");
-    this.puff(id, "leaf");
 
     const amount =
       crop.amount ??
