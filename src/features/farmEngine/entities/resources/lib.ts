@@ -21,6 +21,11 @@ export type ArtSpec = {
   left?: number;
   bottom?: number;
   right?: number;
+  /**
+   * Draw at `width` instead of native size: for art bigger than the tile it
+   * stands on, which the DOM scaled down (the 18px forged rocks at 15).
+   */
+  fit?: boolean;
   /** Centre in the box (Oil Reserve's flex centring). */
   centered?: boolean;
   alpha?: number;
@@ -105,6 +110,19 @@ export function applyArt(
   const nativeW = art.frame?.width ?? art.width;
   const nativeH = art.frame?.height ?? art.height;
   art.setScale(1);
+
+  // Art the DOM deliberately scaled down to fit its tile: draw it at the
+  // DOM's size, or it spills into its neighbours.
+  if (spec.fit && spec.width !== undefined) {
+    const scale = spec.width / nativeW;
+    const height = spec.height ?? nativeH * scale;
+    art.setScale(spec.width / nativeW, height / nativeH);
+    const { x, y } = resolvePosition(box, spec, spec.width, height);
+    art.setPosition(x, y);
+    art.setDepth(depth);
+    art.setAlpha(spec.alpha ?? 1);
+    return art;
+  }
 
   const intendedW = spec.width ?? nativeW;
   // Height follows the width's aspect unless the spec pins it, matching the

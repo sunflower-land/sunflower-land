@@ -490,8 +490,9 @@ export class FruitPatchRenderer extends ResourceNodeRenderer<FruitNode> {
       });
       playSound("tree_fall");
       this.impact(id, "wood", "break");
-      // [FruitPatch.tsx] the yield number shows with animations off too.
-      {
+      // [FruitPatch.tsx] the wood float; hidden with animations off, like
+      // the crop, tree and rock floats.
+      if (this.bridge.ui.get().showAnimations) {
         const { woodReward } = getWoodReward({ state: game });
         const box = this.boxOf(id) ?? this.boxFor(node);
         if (woodReward) {
@@ -526,9 +527,9 @@ export class FruitPatchRenderer extends ResourceNodeRenderer<FruitNode> {
       // [ReplenishingTree.tsx] the shake plays on the post-harvest art, so
       // it starts once the harvest's re-render has swapped it in.
       this.pendingShake.add(id);
-      // [ResourceDropAnimator.tsx] fades out after 2s; the yield number
-      // shows with animations off too.
-      {
+      // [ResourceDropAnimator.tsx] fades out after 2s. Hidden with animations
+      // off, like the crop, tree and rock floats (player report).
+      if (this.bridge.ui.get().showAnimations) {
         const box = this.boxOf(id) ?? this.boxFor(node);
         playYieldFloat(this.scene, {
           x: box.x + 4,
