@@ -16,7 +16,6 @@ import { hasFeatureAccess } from "lib/flags";
 
 import { twitterOAuth } from "features/auth/actions/oauth";
 import { getOfficialTweets } from "features/game/actions/getOfficialTweets";
-import { hasVipAccess } from "features/game/lib/vipAccess";
 import { ITEM_DETAILS } from "features/game/types/images";
 import type { OfficialTweet } from "features/game/types/social";
 import type { MachineState } from "features/game/lib/gameMachine";
@@ -56,8 +55,7 @@ export const OfficialPosts: React.FC<Props> = ({ boostClaim }) => {
   const { gameService } = useContext(Context);
   const { authState } = useAuth();
   const { t } = useAppTranslation();
-  // Live, so the advertised reward switches when VIP expires.
-  const now = useNow({ live: true, intervalMs: 10 * 1000 });
+  const now = useNow();
 
   const token = authState.context.user.rawToken as string;
   const state = useSelector(gameService, _state);
@@ -78,14 +76,9 @@ export const OfficialPosts: React.FC<Props> = ({ boostClaim }) => {
   const enabled = hasFeatureAccess(state, "X_BOOST");
   const isLinked = !!state.twitter?.isAuthorised;
   const boosted = state.twitter?.boostedTweetIds ?? [];
-  const isVip = hasVipAccess({ game: state, now });
-  const rewardImage =
-    ITEM_DETAILS[isVip ? "Silver Food Box" : "Bronze Food Box"].image;
-  const rewardLabel = t(
-    isVip
-      ? "community.official.reward.silver"
-      : "community.official.reward.bronze",
-  );
+  // Everyone gets a Bronze Food Box, VIP or not (matches the API).
+  const rewardImage = ITEM_DETAILS["Bronze Food Box"].image;
+  const rewardLabel = t("community.official.reward.bronze");
 
   useEffect(() => {
     if (!enabled || !token) return;
