@@ -113,6 +113,67 @@ describe("applyArrangement", () => {
     expect(state).toEqual(before);
   });
 
+  describe("duplicate ids already on the farm", () => {
+    // Some farms carry the same placed instance twice (same name and id).
+    // Saving must still work, and the commit drops the extra copy.
+    const withDuplicateTile = (): GameState =>
+      withInventory(
+        {
+          ...baseFarm,
+          collectibles: {
+            "Black Tile": [
+              { id: "dup", coordinates: { x: 0, y: 0 } },
+              { id: "dup", coordinates: { x: 0, y: 0 } },
+              { id: "other", coordinates: { x: 1, y: 0 } },
+            ],
+          },
+          buildings: {
+            "Fire Pit": [
+              {
+                id: "fp",
+                coordinates: { x: -3, y: 3 },
+                createdAt: 1,
+                readyAt: 1,
+              },
+              {
+                id: "fp",
+                coordinates: { x: -3, y: 3 },
+                createdAt: 1,
+                readyAt: 1,
+              },
+            ],
+          },
+        },
+        { "Black Tile": 3, "Fire Pit": 1 },
+      );
+
+    it("snapshots each placed id once", () => {
+      const arrangement = snapshotSurface(withDuplicateTile(), "farm");
+
+      expect(arrangement.collectibles["Black Tile"]).toEqual([
+        { id: "dup", coordinates: { x: 0, y: 0 } },
+        { id: "other", coordinates: { x: 1, y: 0 } },
+      ]);
+      expect(arrangement.buildings!["Fire Pit"]).toEqual([
+        { id: "fp", coordinates: { x: -3, y: 3 } },
+      ]);
+    });
+
+    it("saves and drops the duplicate copy", () => {
+      const state = withDuplicateTile();
+      const arrangement = snapshotSurface(state, "farm");
+      arrangement.collectibles["Black Tile"]![1].coordinates = { x: 2, y: 0 };
+
+      const result = apply(state, arrangement);
+
+      expect(result.collectibles["Black Tile"]).toEqual([
+        { id: "dup", coordinates: { x: 0, y: 0 } },
+        { id: "other", coordinates: { x: 2, y: 0 } },
+      ]);
+      expect(result.buildings["Fire Pit"]).toHaveLength(1);
+    });
+  });
+
   it("throws for a surface that is not unlocked", () => {
     const noUpstairs: GameState = {
       ...baseFarm,
