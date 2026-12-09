@@ -1,6 +1,11 @@
 import Decimal from "decimal.js-light";
 import { CONFIG } from "lib/config";
-import type { GameState } from "../types/game";
+import type { Animal, AnimalBuilding, GameState } from "../types/game";
+import {
+  ANIMAL_LEVELS,
+  type AnimalLevel,
+  type AnimalType,
+} from "../types/animals";
 
 import { INITIAL_FARM } from "./constants";
 import { applyPhaserDevOverrides } from "./landDataDevOverrides";
@@ -29,6 +34,30 @@ try {
 } catch {
   // storage unavailable — popups will just show
 }
+
+// Builds one animal per requested level (experience set to that level's
+// threshold) so bounty min-level checks can be tested across the whole range.
+const makeAnimals = (
+  type: AnimalType,
+  levels: AnimalLevel[],
+): AnimalBuilding["animals"] =>
+  levels.reduce<Record<string, Animal>>((animals, level, index) => {
+    const id = `${type}-${index}`;
+    return {
+      ...animals,
+      [id]: {
+        id,
+        type,
+        state: "idle",
+        createdAt: 0,
+        experience: ANIMAL_LEVELS[type][level],
+        asleepAt: 0,
+        awakeAt: 0,
+        lovedAt: 0,
+        item: "Petting Hand",
+      },
+    };
+  }, {});
 
 const BASE_OFFLINE_FARM: GameState = {
   ...INITIAL_FARM,
@@ -110,10 +139,16 @@ const BASE_OFFLINE_FARM: GameState = {
   // (default animals all have awakeAt 0 = hungry). The rest exercise the
   // barn interaction states: ready (claim), sleeping, needsLove (love
   // window open = a third into the sleep).
+  // Level 3 = capacity 20. Besides the interaction states above, animals
+  // spread across the level range so every bounty tier below has at least
+  // one eligible animal.
   barn: {
     ...INITIAL_FARM.barn,
+    level: 3,
     animals: {
       ...INITIAL_FARM.barn.animals,
+      ...makeAnimals("Cow", [0, 1, 2, 3, 5, 8, 10, 12, 15]),
+      ...makeAnimals("Sheep", [0, 1, 3, 5, 8, 10, 15]),
       "0": { ...INITIAL_FARM.barn.animals["0"], state: "sick" },
       "1": {
         ...INITIAL_FARM.barn.animals["1"],
@@ -144,6 +179,40 @@ const BASE_OFFLINE_FARM: GameState = {
         experience: 240,
       },
     },
+  },
+  henHouse: {
+    level: 3,
+    animals: makeAnimals("Chicken", [0, 1, 2, 3, 3, 5, 5, 8, 10, 12, 15]),
+  },
+  coins: 10000,
+  // A spread of animal bounties per type: coin deals, chapter-ticket deals
+  // (Shiny Feather = Ascension Age) and gem deals, at varied min levels.
+  bounties: {
+    completed: [],
+    requests: [
+      { id: "animal-1", name: "Chicken", level: 1, coins: 250 },
+      { id: "animal-2", name: "Chicken", level: 3, coins: 480 },
+      {
+        id: "animal-3",
+        name: "Chicken",
+        level: 5,
+        items: { "Shiny Feather": 2 },
+      },
+      { id: "animal-4", name: "Chicken", level: 10, items: { Gem: 20 } },
+      { id: "animal-5", name: "Cow", level: 1, coins: 400 },
+      { id: "animal-6", name: "Cow", level: 5, coins: 900 },
+      { id: "animal-7", name: "Cow", level: 8, items: { "Shiny Feather": 3 } },
+      { id: "animal-8", name: "Cow", level: 12, items: { Gem: 30 } },
+      { id: "animal-9", name: "Sheep", level: 1, coins: 450 },
+      {
+        id: "animal-10",
+        name: "Sheep",
+        level: 3,
+        items: { "Shiny Feather": 2 },
+      },
+      { id: "animal-11", name: "Sheep", level: 8, coins: 1200 },
+      { id: "animal-12", name: "Sheep", level: 15, items: { Gem: 50 } },
+    ],
   },
   farmHands: {
     bumpkins: {
@@ -198,12 +267,15 @@ const BASE_OFFLINE_FARM: GameState = {
     ...INITIAL_FARM.inventory,
     // A spread of foods across every Feed tab category, with a mix of
     // quantities: >10 (bulk modal + "Eat 10"), 2-10, and exactly 1.
-    // Animal feeding (barn/hen house interaction)
-    "Kernel Blend": new Decimal(50),
-    Hay: new Decimal(20),
-    NutriBarley: new Decimal(10),
-    "Mixed Grain": new Decimal(10),
-    "Barn Delight": new Decimal(5),
+    // Animal buildings + feed (matches the placed buildings)
+    Barn: new Decimal(1),
+    "Hen House": new Decimal(1),
+    "Kernel Blend": new Decimal(100),
+    Hay: new Decimal(100),
+    NutriBarley: new Decimal(100),
+    "Mixed Grain": new Decimal(100),
+    Omnifeed: new Decimal(50),
+    "Barn Delight": new Decimal(20),
     "Grape Seed": new Decimal(10),
     "Rice Seed": new Decimal(5),
     "Greenhouse Glow": new Decimal(5),
