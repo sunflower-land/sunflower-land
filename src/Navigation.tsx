@@ -27,6 +27,7 @@ import { LedgerDashboardProfile } from "features/ledgerDashboard/LedgerDashboard
 import { hasFeatureAccess } from "lib/flags";
 import { GameProvider } from "features/game/GameProvider";
 import { FlowerDashboard } from "features/flowerDashboard/FlowerDashboard";
+import { YearInReviewPage } from "features/yearInReview/YearInReviewPage";
 import { EconomyDashboard } from "features/economyDashboard/EconomyDashboard";
 import { RetentionDashboard } from "features/retentionDashboard/RetentionDashboard";
 import { ChapterDashboard } from "features/chapterDashboard/ChapterDashboard";
@@ -229,6 +230,14 @@ export const Navigation: React.FC = () => {
                                   element={
                                     <GameWrapper>
                                       <ChapterDashboard />
+                                    </GameWrapper>
+                                  }
+                                />
+                                <Route
+                                  path="/year-in-review"
+                                  element={
+                                    <GameWrapper>
+                                      <YearInReviewPage />
                                     </GameWrapper>
                                   }
                                 />

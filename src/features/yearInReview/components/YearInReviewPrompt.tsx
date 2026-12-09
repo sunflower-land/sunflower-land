@@ -1,4 +1,5 @@
-import React, { useContext, useState } from "react";
+import React, { useContext } from "react";
+import { useNavigate } from "react-router";
 import { useSelector } from "@xstate/react";
 
 import { Modal } from "components/ui/Modal";
@@ -16,7 +17,6 @@ import {
   useYearInReviewSeen,
 } from "../lib/yearInReviewSeen";
 import { useYearInReviewAccess } from "../lib/useYearInReviewAccess";
-import { YearInReviewModal } from "./YearInReviewModal";
 
 // Only once the load-time popups (mail, daily reward, ...) have all finished
 const _isPlaying = (state: MachineState) => state.matches("playing");
@@ -33,47 +33,43 @@ export const YearInReviewPrompt: React.FC = () => {
   const hasAccess = useYearInReviewAccess();
   const hasSeen = useYearInReviewSeen();
 
-  const [showStats, setShowStats] = useState(false);
+  const navigate = useNavigate();
 
   if (!hasAccess) return null;
 
   const showPrompt = isPlaying && !hasSeen;
 
   return (
-    <>
-      <Modal show={showPrompt} onHide={markYearInReviewSeen}>
-        <CloseButtonPanel
-          title={t("yearInReview.title", { year: YEAR_IN_REVIEW_YEAR })}
-          onClose={markYearInReviewSeen}
-        >
-          <div className="flex flex-col items-center text-center p-2 gap-3">
-            <img
-              src={SUNNYSIDE.icons.heart}
-              style={{ width: `${PIXEL_SCALE * 13}px` }}
-            />
-            <p className="text-xs">
-              {t("yearInReview.prompt.description", {
-                year: YEAR_IN_REVIEW_YEAR,
-              })}
-            </p>
-          </div>
-          <div className="flex gap-1">
-            <Button variant="secondary" onClick={markYearInReviewSeen}>
-              {t("yearInReview.prompt.notNow")}
-            </Button>
-            <Button
-              onClick={() => {
-                markYearInReviewSeen();
-                setShowStats(true);
-              }}
-            >
-              {t("yearInReview.prompt.show")}
-            </Button>
-          </div>
-        </CloseButtonPanel>
-      </Modal>
-
-      <YearInReviewModal show={showStats} onClose={() => setShowStats(false)} />
-    </>
+    <Modal show={showPrompt} onHide={markYearInReviewSeen}>
+      <CloseButtonPanel
+        title={t("yearInReview.title", { year: YEAR_IN_REVIEW_YEAR })}
+        onClose={markYearInReviewSeen}
+      >
+        <div className="flex flex-col items-center text-center p-2 gap-3">
+          <img
+            src={SUNNYSIDE.icons.heart}
+            style={{ width: `${PIXEL_SCALE * 13}px` }}
+          />
+          <p className="text-xs">
+            {t("yearInReview.prompt.description", {
+              year: YEAR_IN_REVIEW_YEAR,
+            })}
+          </p>
+        </div>
+        <div className="flex gap-1">
+          <Button variant="secondary" onClick={markYearInReviewSeen}>
+            {t("yearInReview.prompt.notNow")}
+          </Button>
+          <Button
+            onClick={() => {
+              markYearInReviewSeen();
+              navigate("/year-in-review");
+            }}
+          >
+            {t("yearInReview.prompt.show")}
+          </Button>
+        </div>
+      </CloseButtonPanel>
+    </Modal>
   );
 };
