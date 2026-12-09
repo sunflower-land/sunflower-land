@@ -45,7 +45,6 @@ import {
   type RendererFactory,
 } from "./entities/registry";
 import { isPlacementSurface, type FarmSurface } from "./core/surface";
-import { isPhaserFarm } from "lib/farmRenderer";
 import { useNow } from "lib/utils/hooks/useNow";
 import { isBuildingDestroyed } from "features/island/buildings/components/building/Building";
 import type { BuildingName } from "features/game/types/buildings";
@@ -570,15 +569,3 @@ const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
     document.body,
   );
 };
-
-/**
- * Route fork for the /interior, /level_one and /cave floors [Navigation.tsx]:
- * the Phaser surface, or the DOM component when the player picked the React
- * farm [lib/farmRenderer].
- */
-export const PhaserInteriorRoute: React.FC<{
-  floor: "interior" | "level_one" | "cave";
-  /** The DOM component for the React farm. */
-  fallback: React.ReactNode;
-}> = ({ floor, fallback }) =>
-  isPhaserFarm ? <FarmPhaser surface={floor} /> : <>{fallback}</>;

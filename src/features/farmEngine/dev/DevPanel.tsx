@@ -8,7 +8,8 @@ import { Label } from "components/ui/Label";
  * this is the only control — though the
  * fine-grained localStorage override keys (`phaserFarm.dev.island` / biome /
  * season / expansions) still work when set directly, which the Playwright
- * parity harness relies on.
+ * parity harness relies on. The presets shape STATIC_OFFLINE_FARM, so they
+ * apply only with that farm picked in lib/landData.ts.
  */
 
 const read = (key: string) => {

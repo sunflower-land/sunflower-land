@@ -63,10 +63,12 @@ export const DiscordNewsPreloader: React.FC = () => {
   return null;
 };
 
-/** News-alert state shared by the mailbox art and the modal tabs. */
+/**
+ * News-alert state shared by the mailbox art and the modal tabs. Read-only:
+ * the fetch happens once per farm, in LetterBox or DiscordNewsPreloader.
+ */
 export const useDiscordNewsAlert = () => {
   const { gameService } = useContext(Context);
-  useDiscordNewsPreload();
 
   const isVisiting = useSelector(gameService, _isVisiting);
 
@@ -193,6 +195,7 @@ export const LetterBoxModals: React.FC<{
 export const LetterBox: React.FC = () => {
   const { showAnimations } = useContext(Context);
   const [isOpen, setIsOpen] = useState(false);
+  useDiscordNewsPreload();
   const shouldShowNewsAlert = useDiscordNewsAlert();
 
   return (

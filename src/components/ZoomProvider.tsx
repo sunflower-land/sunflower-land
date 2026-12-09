@@ -50,7 +50,11 @@ export const ZoomProvider: React.FC<React.PropsWithChildren> = ({
     return () => setPinchSuspensions((count) => count - 1);
   }, []);
 
-  window.addEventListener("resize", () => scale.start(1));
+  useEffect(() => {
+    const onResize = () => scale.start(1);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, [scale]);
 
   useEffect(() => {
     const handler = (e: Event) => e.preventDefault();

@@ -27,7 +27,7 @@ import { Captcha } from "../components/captcha/Captcha";
 import { Cooldown } from "../components/Cooldown";
 import { Route, Routes } from "react-router";
 import { Land } from "./Land";
-import { FarmPhaser } from "features/farmEngine/FarmPhaser";
+import { FarmPhaser, preloadFarmPhaser } from "features/farmEngine/lazyFarm";
 import { isPhaserFarm } from "lib/farmRenderer";
 import { VisitingHud } from "features/island/hud/VisitingHud";
 import { VisitLandExpansionForm } from "./components/VisitLandExpansionForm";
@@ -387,6 +387,10 @@ const GameContent: React.FC = () => {
   const { t } = useAppTranslation();
   // Fixed for the page load [lib/farmRenderer].
   const phaserFarm = isPhaserFarm;
+  // Start fetching the engine chunk while the rest of the farm boots.
+  useEffect(() => {
+    if (phaserFarm) void preloadFarmPhaser();
+  }, [phaserFarm]);
   const routeAccess = useSelector(gameService, _routeAccess, sameRouteAccess);
 
   const hasAccess = (pathName: keyof RouteAccess) => routeAccess[pathName];
