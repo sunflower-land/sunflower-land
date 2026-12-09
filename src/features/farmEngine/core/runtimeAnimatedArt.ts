@@ -178,6 +178,10 @@ async function decode(url: string): Promise<RuntimeAnimatedArt | undefined> {
       first.image.close();
       return undefined;
     }
+    // The loop below draws frame 0 into this cell again. Drawing it over the
+    // check's copy would double every semi-transparent pixel (the baked
+    // shadow), so frame 0's shadow came out darker and flashed each loop.
+    ctx.clearRect(0, 0, frameWidth, frameHeight);
 
     const delays: number[] = [];
     for (let index = 0; index < frames; index++) {
