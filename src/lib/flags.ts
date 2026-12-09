@@ -176,6 +176,8 @@ const FEATURE_FLAGS = {
   GIFTS: betaFeatureFlag,
   // "Boost for Rewards": repost our latest X posts for a food box.
   X_BOOST: betaFeatureFlag,
+  // Hold a crop plot, then drag across the field to plant or harvest in bulk.
+  PLOT_SWEEP: betaFeatureFlag,
   // Year in Review 2026 popup, mailbox widget and full-screen page. Beta Pass
   // holders on mainnet, everyone on testnet, until the release date is set.
   YEAR_IN_REVIEW: betaFeatureFlag,
