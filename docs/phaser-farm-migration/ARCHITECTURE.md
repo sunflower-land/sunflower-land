@@ -348,7 +348,7 @@ docs/phaser-farm-migration/scripts/
   gen-static-table.js     regenerate staticCollectibles.ts from the DOM source
   parity-matrix.js        screenshot + FPS matrix (add "react" arg for the DOM
                           farm side-by-sides; localStorage phaserFarm="off"
-                          force-disables the flag even on dev builds)
+                          picks the React farm [lib/farmRenderer])
   dispatch-parity.js      scripted interactions → recorded gameService events
                           vs expected payloads (window.__gameService dev hook)
 ```

@@ -1,9 +1,6 @@
-import React, { Suspense, lazy, useContext } from "react";
-import { useSelector } from "@xstate/react";
+import React, { Suspense, lazy } from "react";
 
-import { Context } from "features/game/GameProvider";
-import type { MachineState } from "features/game/lib/gameMachine";
-import { hasFeatureAccess } from "lib/flags";
+import { isPhaserFarm } from "lib/farmRenderer";
 import type * as FarmPhaserModule from "./FarmPhaser";
 
 /**
@@ -27,24 +24,14 @@ export const FarmPhaser: React.FC<
   </Suspense>
 );
 
-// The player's own flag: on a visit `state` is the visited farm's.
-const _usePhaser = (state: MachineState) =>
-  hasFeatureAccess(
-    state.context.visitorState ?? state.context.state,
-    "PHASER_FARM",
-  );
-
 /**
- * Route fork for the /interior and /level_one floors [Navigation.tsx].
- * Unlike Game.tsx's routes these mount straight under GameWrapper, so the
- * PHASER_FARM check happens here where the machine context is available.
+ * Route fork for the /interior, /level_one and /cave floors [Navigation.tsx]:
+ * the Phaser surface, or the DOM component when the player picked the React
+ * farm [lib/farmRenderer].
  */
 export const PhaserInteriorRoute: React.FC<{
   floor: "interior" | "level_one" | "cave";
-  /** The DOM component to fall back to when the flag is off. */
+  /** The DOM component for the React farm. */
   fallback: React.ReactNode;
-}> = ({ floor, fallback }) => {
-  const { gameService } = useContext(Context);
-  const usePhaser = useSelector(gameService, _usePhaser);
-  return usePhaser ? <FarmPhaser surface={floor} /> : <>{fallback}</>;
-};
+}> = ({ floor, fallback }) =>
+  isPhaserFarm ? <FarmPhaser surface={floor} /> : <>{fallback}</>;

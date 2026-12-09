@@ -11,7 +11,7 @@
  * `phaserFarm.dev.*` localStorage keys (read by applyPhaserDevOverrides in
  * landDataStatic.ts), screenshots each combination, and samples FPS via the
  * dev-only window.__farmGame handle. Compare shots against the React farm by
- * re-running with `phaserFarm` unset.
+ * re-running with the "react" arg (sets `phaserFarm = "off"`).
  */
 const path = require("path");
 
