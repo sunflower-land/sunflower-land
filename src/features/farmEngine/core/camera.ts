@@ -77,6 +77,18 @@ const GLIDE_MIN_TRAVEL_CSS_PX = 40;
  */
 const PINCH_DEAD_ZONE_CSS_PX = 16;
 
+/**
+ * A mouse wheel moves in notches (about 100 CSS px each in Chrome). The DOM
+ * farm's scroll container animated each notch; applied at once, the farm
+ * jumped. A wheel step this big or bigger eases in over WHEEL_EASE_MS
+ * (63% of the way per this many ms); trackpad scrolls arrive as a stream of
+ * small steps and still pan 1:1 with no lag.
+ */
+const WHEEL_NOTCH_MIN_CSS_PX = 40;
+const WHEEL_EASE_MS = 45;
+/** WheelEvent.DOM_DELTA_LINE (Firefox mouse wheels): CSS px per line. */
+const WHEEL_LINE_CSS_PX = 33;
+
 /** Duration of the ease when the camera centres on a clicked node. */
 const CENTER_PAN_MS = 450;
 
@@ -194,6 +206,10 @@ export class FarmCameraController {
   /** Recent pointer positions (buffer px) for release-velocity sampling. */
   private panSamples: PanSample[] = [];
 
+  /** Wheel-notch pan still to apply, world px [WHEEL_EASE_MS]. */
+  private wheelPanX = 0;
+  private wheelPanY = 0;
+
   /** Momentum glide velocity, world px/ms. Zero when at rest. */
   private glideVx = 0;
   private glideVy = 0;
@@ -269,6 +285,7 @@ export class FarmCameraController {
       // like native momentum the press that stops it is not a tap.
       this.pressCaughtGlide = this.glideVx !== 0 || this.glideVy !== 0;
       this.stopGlide();
+      this.stopWheelPan();
       this.panSamples = [
         { time: performance.now(), x: pointer.x, y: pointer.y },
       ];
@@ -408,7 +425,14 @@ export class FarmCameraController {
     ) => {
       const native = pointer.event as WheelEvent | undefined;
       if (native?.ctrlKey) native.preventDefault?.();
-      this.applyWheel(deltaX, deltaY, !!native?.ctrlKey, pointer.x, pointer.y);
+      this.applyWheel(
+        deltaX,
+        deltaY,
+        !!native?.ctrlKey,
+        pointer.x,
+        pointer.y,
+        native?.deltaMode ?? 0,
+      );
     };
 
     input.on(Phaser.Input.Events.POINTER_DOWN, onPointerDown);
@@ -428,6 +452,7 @@ export class FarmCameraController {
 
     const onUpdate = (_time: number, delta: number) => {
       this.tickZoom(delta);
+      this.tickWheelPan(delta);
       this.tickGlide(delta);
       if (this.anchorsDirty) {
         this.anchorsDirty = false;
@@ -479,12 +504,23 @@ export class FarmCameraController {
    * wheel. `x`/`y` are the cursor in buffer px.
    */
   private applyWheel(
-    deltaX: number,
-    deltaY: number,
+    rawDeltaX: number,
+    rawDeltaY: number,
     ctrlKey: boolean,
     x: number,
     y: number,
+    deltaMode: number,
   ) {
+    // Phaser passes the raw deltas: lines (Firefox) and pages need converting
+    // to CSS px, or a Firefox wheel notch moved the farm 3 px.
+    const unit =
+      deltaMode === 1
+        ? WHEEL_LINE_CSS_PX
+        : deltaMode === 2
+          ? this.scene.cameras.main.height / DPR
+          : 1;
+    const deltaX = rawDeltaX * unit;
+    const deltaY = rawDeltaY * unit;
     if (ctrlKey) {
       // Ease toward the target and keep the point under the cursor fixed:
       // a mouse wheel arrives in coarse notches, and one notch applied
@@ -505,8 +541,49 @@ export class FarmCameraController {
     this.onUserGesture?.();
     const camera = this.scene.cameras.main;
     // Wheel deltas are CSS px; camera maths are buffer px (CSS * DPR).
-    camera.scrollX += (deltaX * DPR) / camera.zoom;
-    camera.scrollY += (deltaY * DPR) / camera.zoom;
+    const worldX = (deltaX * DPR) / camera.zoom;
+    const worldY = (deltaY * DPR) / camera.zoom;
+    const notch =
+      Math.abs(deltaX) >= WHEEL_NOTCH_MIN_CSS_PX ||
+      Math.abs(deltaY) >= WHEEL_NOTCH_MIN_CSS_PX;
+    if (notch || this.wheelPanX !== 0 || this.wheelPanY !== 0) {
+      // Queue behind any notch still easing, so steps never reorder.
+      this.wheelPanX += worldX;
+      this.wheelPanY += worldY;
+      return;
+    }
+    camera.scrollX += worldX;
+    camera.scrollY += worldY;
+    this.anchorsDirty = true;
+  }
+
+  private stopWheelPan() {
+    this.wheelPanX = 0;
+    this.wheelPanY = 0;
+  }
+
+  /** Ease queued wheel-notch travel in (frame-rate independent). */
+  private tickWheelPan(delta: number) {
+    if (this.wheelPanX === 0 && this.wheelPanY === 0) return;
+    if (this.panSuspended) {
+      this.stopWheelPan();
+      return;
+    }
+    const camera = this.scene.cameras.main;
+    const share = 1 - Math.exp(-delta / WHEEL_EASE_MS);
+    // Finish once less than a device pixel is left.
+    const done = Math.hypot(this.wheelPanX, this.wheelPanY) * camera.zoom < 1;
+    const stepX = done ? this.wheelPanX : this.wheelPanX * share;
+    const stepY = done ? this.wheelPanY : this.wheelPanY * share;
+    const targetX = camera.scrollX + stepX;
+    const targetY = camera.scrollY + stepY;
+    camera.scrollX = camera.clampX(targetX);
+    camera.scrollY = camera.clampY(targetY);
+    this.wheelPanX -= stepX;
+    this.wheelPanY -= stepY;
+    // Hitting the board edge drops the rest of that axis.
+    if (done || camera.scrollX !== targetX) this.wheelPanX = 0;
+    if (done || camera.scrollY !== targetY) this.wheelPanY = 0;
     this.anchorsDirty = true;
   }
 
@@ -523,6 +600,7 @@ export class FarmCameraController {
       event.ctrlKey,
       cssX * DPR,
       cssY * DPR,
+      event.deltaMode,
     );
   }
 
@@ -530,6 +608,7 @@ export class FarmCameraController {
   domPan(dxCss: number, dyCss: number) {
     if (this.panSuspended) return;
     this.stopGlide();
+    this.stopWheelPan();
     this.onUserGesture?.();
     const camera = this.scene.cameras.main;
     camera.scrollX -= (dxCss * DPR) / camera.zoom;
@@ -643,6 +722,7 @@ export class FarmCameraController {
     const camera = this.scene.cameras?.main;
     if (!camera) return; // scene already shut down
     this.stopGlide();
+    this.stopWheelPan();
     camera.centerOn(0, 0);
   }
 
@@ -704,7 +784,9 @@ export class FarmCameraController {
       this.glideVx !== 0 ||
       this.glideVy !== 0 ||
       this.panTween !== undefined ||
-      this.zoomTarget !== undefined
+      this.zoomTarget !== undefined ||
+      this.wheelPanX !== 0 ||
+      this.wheelPanY !== 0
     );
   }
 
@@ -737,6 +819,7 @@ export class FarmCameraController {
   panToWorldRect(world: WorldRect) {
     const camera = this.scene.cameras.main;
     this.stopGlide();
+    this.stopWheelPan();
     this.panTween = {
       fromX: camera.scrollX,
       fromY: camera.scrollY,

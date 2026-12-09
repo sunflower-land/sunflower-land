@@ -106,7 +106,7 @@ type Host = {
   stopResizeWatch: () => void;
   pacer: FramePacer;
   stopModalWatch: () => void;
-  /** Each running scene's activity-source removal, by scene key. */
+  /** Each running scene's activity- and motion-source removal, by scene key. */
   sceneActivity: Map<string, () => void>;
   /** Why the game is paused; it runs only while this is empty. */
   pauseReasons: Set<PauseReason>;
@@ -523,7 +523,10 @@ export const nextSceneKey = (surface: string) => `${surface}#${++sceneSerial}`;
 type PendingScene = { key: string };
 
 /** A scene that can tell the frame pacer it needs full rate. */
-type PacedScene = Phaser.Scene & { isBusy?: ActivitySource };
+type PacedScene = Phaser.Scene & {
+  isBusy?: ActivitySource;
+  isCameraMoving?: () => boolean;
+};
 
 /**
  * Hold the loop at full rate for a moment: a game-state change about to be
@@ -548,11 +551,18 @@ export function startScene(game: Phaser.Game, scene: PacedScene) {
   if (host?.game === game) {
     host.scenesStarted += 1;
     const isBusy = scene.isBusy;
-    if (isBusy) {
-      host.sceneActivity.set(
-        key,
-        host.pacer.addActivitySource(() => isBusy.call(scene)),
-      );
+    const isCameraMoving = scene.isCameraMoving;
+    const removeActivity = isBusy
+      ? host.pacer.addActivitySource(() => isBusy.call(scene))
+      : undefined;
+    const removeMotion = isCameraMoving
+      ? host.pacer.addMotionSource(() => isCameraMoving.call(scene))
+      : undefined;
+    if (removeActivity || removeMotion) {
+      host.sceneActivity.set(key, () => {
+        removeActivity?.();
+        removeMotion?.();
+      });
     }
     host.pacer.noteActivity();
   }
