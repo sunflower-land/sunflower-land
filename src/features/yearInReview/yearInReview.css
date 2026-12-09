@@ -1,0 +1,104 @@
+/* Motion for the full-screen Year in Review. */
+
+@keyframes yir-slam {
+  0% {
+    transform: scale(4);
+    opacity: 0;
+  }
+  55% {
+    transform: scale(0.9);
+    opacity: 1;
+  }
+  70% {
+    transform: scale(1.08) rotate(-2deg);
+  }
+  85% {
+    transform: scale(0.98) rotate(1deg);
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes yir-shake {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  20% {
+    transform: translate(-6px, 3px);
+  }
+  40% {
+    transform: translate(5px, -4px);
+  }
+  60% {
+    transform: translate(-4px, -2px);
+  }
+  80% {
+    transform: translate(3px, 3px);
+  }
+}
+
+@keyframes yir-rise {
+  0% {
+    transform: translateY(16px);
+    opacity: 0;
+  }
+  100% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes yir-fall {
+  0% {
+    transform: translateY(-20vh) rotate(0deg);
+  }
+  100% {
+    transform: translateY(120vh) rotate(360deg);
+  }
+}
+
+.yir-slam {
+  animation: yir-slam 0.5s ease-out both;
+}
+
+.yir-shake {
+  animation: yir-shake 0.35s linear both;
+}
+
+.yir-rise {
+  animation: yir-rise 0.35s ease-out both;
+}
+
+.yir-fall {
+  position: absolute;
+  top: 0;
+  animation: yir-fall linear both;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .yir-slam,
+  .yir-shake,
+  .yir-rise {
+    animation-duration: 0.01s;
+  }
+
+  .yir-fall {
+    display: none;
+  }
+}
+
+/* The player's "show animations" setting is off */
+.yir-still .yir-slam,
+.yir-still .yir-shake,
+.yir-still .yir-rise {
+  animation: none;
+}
+
+.yir-still .yir-fall {
+  display: none;
+}
