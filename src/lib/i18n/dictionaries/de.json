@@ -9168,7 +9168,6 @@
   "community.official.boosting": "Dein Repost wird geprüft...",
   "community.official.waiting": "Reposte den Beitrag auf X und komm dann zurück, um deine Belohnung abzuholen.",
   "community.official.reward.bronze": "Bronze-Futterkiste",
-  "community.official.reward.silver": "Silber-Futterkiste",
   "community.official.error.load": "Unsere neuesten Beiträge konnten nicht geladen werden. Bitte versuche es später erneut.",
   "community.official.success": "Danke fürs Boosten! Deine Belohnung ist in deinem Inventar.",
   "community.official.error.notFound": "Wir konnten deinen Repost noch nicht finden. Es kann ein paar Sekunden dauern – versuche es erneut.",
@@ -9206,5 +9205,7 @@
   "farmRenderer.feedback.discord": "Sag uns auf Discord Bescheid, damit wir sie sofort beheben können.",
   "farmRenderer.feedback.diagnostics": "Kopiere deine Diagnosedaten und füge sie in deine Discord-Nachricht ein. Sie helfen dem Team, Leistungsprobleme aufzuspüren.",
   "farmRenderer.feedback.switchBack": "Zurückwechseln",
-  "farmRenderer.feedback.keep": "Neue Version behalten"
+  "farmRenderer.feedback.keep": "Neue Version behalten",
+  "gifts.send.lastGifted": "Vor {{count}} Tagen beschenkt",
+  "gifts.send.lastGifted.yesterday": "Gestern beschenkt"
 }

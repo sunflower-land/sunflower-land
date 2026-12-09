@@ -9168,7 +9168,6 @@
   "community.official.boosting": "Verificando seu repost...",
   "community.official.waiting": "Reposte a publicação no X e volte aqui para resgatar sua recompensa.",
   "community.official.reward.bronze": "Caixa de comida de bronze",
-  "community.official.reward.silver": "Caixa de comida de prata",
   "community.official.error.load": "Não foi possível carregar nossas publicações mais recentes. Tente novamente mais tarde.",
   "community.official.success": "Valeu por impulsionar! Sua recompensa está no inventário.",
   "community.official.error.notFound": "Ainda não encontramos seu repost. Pode levar alguns segundos para aparecer. Tente novamente.",
@@ -9206,5 +9205,7 @@
   "farmRenderer.feedback.discord": "Avise a gente no Discord para corrigirmos o quanto antes.",
   "farmRenderer.feedback.diagnostics": "Copie seus dados de diagnóstico e cole-os na mensagem do Discord. Eles ajudam a equipe a identificar problemas de desempenho.",
   "farmRenderer.feedback.switchBack": "Voltar",
-  "farmRenderer.feedback.keep": "Manter nova versão"
+  "farmRenderer.feedback.keep": "Manter nova versão",
+  "gifts.send.lastGifted": "Presenteado há {{count}} dias",
+  "gifts.send.lastGifted.yesterday": "Presenteado ontem"
 }

@@ -9168,7 +9168,6 @@
   "community.official.boosting": "Yeniden gönderin kontrol ediliyor...",
   "community.official.waiting": "Gönderiyi X'te yeniden gönder, sonra ödülünü almak için buraya dön.",
   "community.official.reward.bronze": "Bronz yem kutusu",
-  "community.official.reward.silver": "Gümüş yem kutusu",
   "community.official.error.load": "Son gönderilerimiz yüklenemedi. Lütfen daha sonra tekrar dene.",
   "community.official.success": "Desteğin için teşekkürler! Ödülün envanterinde.",
   "community.official.error.notFound": "Yeniden gönderini henüz bulamadık. Görünmesi birkaç saniye sürebilir, tekrar dene.",
@@ -9206,5 +9205,7 @@
   "farmRenderer.feedback.discord": "Hemen düzeltebilmemiz için Discord'da bize bildir.",
   "farmRenderer.feedback.diagnostics": "Tanılama bilgilerini kopyalayıp Discord mesajına yapıştır. Bu bilgiler, ekibin performans sorunlarını bulmasına yardımcı olur.",
   "farmRenderer.feedback.switchBack": "Eski sürüme dön",
-  "farmRenderer.feedback.keep": "Yeni sürümü kullan"
+  "farmRenderer.feedback.keep": "Yeni sürümü kullan",
+  "gifts.send.lastGifted": "{{count}} gün önce hediye gönderildi",
+  "gifts.send.lastGifted.yesterday": "Dün hediye gönderildi"
 }

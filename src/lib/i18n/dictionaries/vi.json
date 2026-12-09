@@ -9168,7 +9168,6 @@
   "community.official.boosting": "Đang kiểm tra bài đăng lại...",
   "community.official.waiting": "Đăng lại bài viết trên X, rồi quay lại đây để nhận thưởng.",
   "community.official.reward.bronze": "Hộp thức ăn đồng",
-  "community.official.reward.silver": "Hộp thức ăn bạc",
   "community.official.error.load": "Không thể tải bài đăng mới nhất. Vui lòng thử lại sau.",
   "community.official.success": "Cảm ơn bạn đã quảng bá! Phần thưởng đã vào kho đồ.",
   "community.official.error.notFound": "Chúng tôi chưa tìm thấy bài đăng lại của bạn. Có thể mất vài giây để hiển thị - hãy thử lại.",
@@ -9206,5 +9205,7 @@
   "farmRenderer.feedback.discord": "Hãy báo cho chúng tôi trên Discord để chúng tôi sửa ngay.",
   "farmRenderer.feedback.diagnostics": "Sao chép dữ liệu chẩn đoán và dán vào tin nhắn Discord. Dữ liệu này giúp đội ngũ tìm ra các vấn đề về hiệu suất.",
   "farmRenderer.feedback.switchBack": "Quay lại",
-  "farmRenderer.feedback.keep": "Giữ phiên bản mới"
+  "farmRenderer.feedback.keep": "Giữ phiên bản mới",
+  "gifts.send.lastGifted": "Đã tặng {{count}} ngày trước",
+  "gifts.send.lastGifted.yesterday": "Đã tặng hôm qua"
 }

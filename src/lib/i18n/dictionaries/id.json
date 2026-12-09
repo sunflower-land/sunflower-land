@@ -9168,7 +9168,6 @@
   "community.official.boosting": "Memeriksa postingan ulangmu...",
   "community.official.waiting": "Posting ulang di X, lalu kembali ke sini untuk mengklaim hadiahmu.",
   "community.official.reward.bronze": "Kotak Makanan Perunggu",
-  "community.official.reward.silver": "Kotak Makanan Perak",
   "community.official.error.load": "Postingan terbaru kami gagal dimuat. Coba lagi nanti.",
   "community.official.success": "Terima kasih sudah boost! Hadiahmu ada di inventaris.",
   "community.official.error.notFound": "Postingan ulangmu belum ditemukan. Mungkin perlu beberapa detik untuk muncul - coba lagi.",
@@ -9206,5 +9205,7 @@
   "farmRenderer.feedback.discord": "Beri tahu kami di Discord agar kami bisa segera memperbaikinya.",
   "farmRenderer.feedback.diagnostics": "Salin data diagnostikmu dan tempelkan di pesan Discord. Data ini membantu tim melacak masalah performa.",
   "farmRenderer.feedback.switchBack": "Kembali",
-  "farmRenderer.feedback.keep": "Tetap pakai versi baru"
+  "farmRenderer.feedback.keep": "Tetap pakai versi baru",
+  "gifts.send.lastGifted": "Diberi hadiah {{count}} hari lalu",
+  "gifts.send.lastGifted.yesterday": "Diberi hadiah kemarin"
 }

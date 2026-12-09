@@ -9168,7 +9168,6 @@
   "community.official.boosting": "Comprobando tu republicación...",
   "community.official.waiting": "Republica la publicación en X y vuelve aquí para reclamar tu recompensa.",
   "community.official.reward.bronze": "Caja de comida de bronce",
-  "community.official.reward.silver": "Caja de comida de plata",
   "community.official.error.load": "No se pudieron cargar nuestras últimas publicaciones. Inténtalo más tarde.",
   "community.official.success": "¡Gracias por impulsar la publicación! Tu recompensa está en el inventario.",
   "community.official.error.notFound": "Aún no encontramos tu republicación. Puede tardar unos segundos en aparecer. Inténtalo de nuevo.",
@@ -9206,5 +9205,7 @@
   "farmRenderer.feedback.discord": "Cuéntanoslo en Discord para que podamos solucionarlo cuanto antes.",
   "farmRenderer.feedback.diagnostics": "Copia tus datos de diagnóstico y pégalos en tu mensaje de Discord. Ayudarán al equipo a detectar problemas de rendimiento.",
   "farmRenderer.feedback.switchBack": "Volver",
-  "farmRenderer.feedback.keep": "Mantener la nueva versión"
+  "farmRenderer.feedback.keep": "Mantener la nueva versión",
+  "gifts.send.lastGifted": "Regalo enviado hace {{count}} días",
+  "gifts.send.lastGifted.yesterday": "Regalo enviado ayer"
 }

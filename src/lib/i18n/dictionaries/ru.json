@@ -9168,7 +9168,6 @@
   "community.official.boosting": "Проверяем твой репост...",
   "community.official.waiting": "Сделай репост публикации в X, а затем вернись сюда за наградой.",
   "community.official.reward.bronze": "Бронзовый ящик с едой",
-  "community.official.reward.silver": "Серебряный ящик с едой",
   "community.official.error.load": "Не удалось загрузить наши новые публикации. Попробуй позже.",
   "community.official.success": "Спасибо за репост! Награда уже в твоём инвентаре.",
   "community.official.error.notFound": "Мы пока не нашли твой репост. Он может появиться через несколько секунд — попробуй ещё раз.",
@@ -9206,5 +9205,7 @@
   "farmRenderer.feedback.discord": "Сообщите нам в Discord, чтобы мы могли быстро всё исправить.",
   "farmRenderer.feedback.diagnostics": "Скопируйте данные диагностики и вставьте их в сообщение в Discord. Они помогут команде найти причины проблем с производительностью.",
   "farmRenderer.feedback.switchBack": "Вернуться",
-  "farmRenderer.feedback.keep": "Оставить новую версию"
+  "farmRenderer.feedback.keep": "Оставить новую версию",
+  "gifts.send.lastGifted": "Подарок отправлен {{count}} дн. назад",
+  "gifts.send.lastGifted.yesterday": "Подарок отправлен вчера"
 }

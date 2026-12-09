@@ -9168,7 +9168,6 @@
   "community.official.boosting": "正在检查您的转发...",
   "community.official.waiting": "在 X 上转发帖子，然后回到这里领取奖励。",
   "community.official.reward.bronze": "青铜饲料箱",
-  "community.official.reward.silver": "白银饲料箱",
   "community.official.error.load": "无法加载最新帖子，请稍后再试。",
   "community.official.success": "感谢助力！奖励已放入您的物品栏。",
   "community.official.error.notFound": "暂未找到您的转发。可能需要几秒钟才会显示，请重试。",
@@ -9206,5 +9205,7 @@
   "farmRenderer.feedback.discord": "请在 Discord 上告诉我们，以便我们尽快修复。",
   "farmRenderer.feedback.diagnostics": "请复制诊断信息并粘贴到 Discord 消息中，帮助团队排查性能问题。",
   "farmRenderer.feedback.switchBack": "切回旧版",
-  "farmRenderer.feedback.keep": "保留新版"
+  "farmRenderer.feedback.keep": "保留新版",
+  "gifts.send.lastGifted": "{{count}}天前赠送过",
+  "gifts.send.lastGifted.yesterday": "昨天赠送过"
 }

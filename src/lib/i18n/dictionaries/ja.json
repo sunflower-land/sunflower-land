@@ -9168,7 +9168,6 @@
   "community.official.boosting": "リポストを確認中...",
   "community.official.waiting": "Xで投稿をリポストしてから、ここに戻って報酬を受け取ろう。",
   "community.official.reward.bronze": "ブロンズフードボックス",
-  "community.official.reward.silver": "シルバーフードボックス",
   "community.official.error.load": "最新投稿を読み込めませんでした。後でもう一度お試しください。",
   "community.official.success": "ブーストありがとう！報酬はインベントリに追加されました。",
   "community.official.error.notFound": "リポストがまだ見つかりません。反映に数秒かかることがあります。もう一度お試しください。",
@@ -9206,5 +9205,7 @@
   "farmRenderer.feedback.discord": "すぐに修正できるよう、Discordでお知らせください。",
   "farmRenderer.feedback.diagnostics": "診断情報をコピーして、Discordのメッセージに貼り付けてください。パフォーマンス問題の特定に役立ちます。",
   "farmRenderer.feedback.switchBack": "旧バージョンに戻す",
-  "farmRenderer.feedback.keep": "新バージョンを使う"
+  "farmRenderer.feedback.keep": "新バージョンを使う",
+  "gifts.send.lastGifted": "{{count}}日前にギフト済み",
+  "gifts.send.lastGifted.yesterday": "昨日ギフト済み"
 }
