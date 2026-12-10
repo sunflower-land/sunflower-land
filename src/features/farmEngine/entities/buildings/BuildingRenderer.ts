@@ -2126,8 +2126,9 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
   private openSftPopover(name: BuildingName, id: string) {
     const objects = this.nodes.get(`${name}#${id}`);
     if (!objects) return;
+    // [Toolshed.tsx / Warehouse.tsx] the popover opens where the building
+    // is; the camera stays put, as for every other building.
     this.bridge.anchors.setAnchor("sft-popover", objects.box);
-    this.scene.farmCamera.panToWorldRect(objects.box);
     // Deferred past this click's event burst: the popover's outside-click
     // closer is a document pointerdown listener.
     setTimeout(

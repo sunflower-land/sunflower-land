@@ -99,15 +99,40 @@ export class OceanLayer extends EntityRenderer<OceanSlice> {
         .get(tileKey)
         .setFilter(Phaser.Textures.FilterMode.NEAREST);
     }
-    const tiled = this.scene.textures.get(tileKey);
     const frameName = `${bounds.width}x${bounds.height}`;
-    if (!tiled.has(frameName)) {
-      tiled.add(frameName, 0, 0, 0, bounds.width, bounds.height);
+    let imageKey = tileKey;
+    let surfaceFrame: string | undefined = frameName;
+    if (this.scene.game.renderer.type === Phaser.WEBGL) {
+      // An oversized frame on the 64px (power-of-two) tile: WebGL repeats it.
+      const tiled = this.scene.textures.get(tileKey);
+      if (!tiled.has(frameName)) {
+        tiled.add(frameName, 0, 0, 0, bounds.width, bounds.height);
+      }
+    } else {
+      // Canvas 2D clips a frame to its source instead of repeating it [GPU
+      // acceleration off]: pre-tile the whole gameboard once.
+      imageKey = `${tileKey}:${frameName}`;
+      surfaceFrame = undefined;
+      if (!this.scene.textures.exists(imageKey)) {
+        const tile = this.scene.textures.get(tileKey).getSourceImage();
+        const canvas = document.createElement("canvas");
+        canvas.width = bounds.width;
+        canvas.height = bounds.height;
+        const ctx = canvas.getContext("2d");
+        const pattern = ctx?.createPattern(tile as CanvasImageSource, "repeat");
+        if (!ctx || !pattern) return;
+        ctx.fillStyle = pattern;
+        ctx.fillRect(0, 0, bounds.width, bounds.height);
+        this.scene.textures.addCanvas(imageKey, canvas);
+        this.scene.textures
+          .get(imageKey)
+          .setFilter(Phaser.Textures.FilterMode.NEAREST);
+      }
     }
 
     this.surface?.destroy();
     this.surface = this.scene.add
-      .image(bounds.x, bounds.y, tileKey, frameName)
+      .image(bounds.x, bounds.y, imageKey, surfaceFrame)
       .setOrigin(0, 0)
       .setDepth(DEPTHS.OCEAN);
     this.stampedKey = key;

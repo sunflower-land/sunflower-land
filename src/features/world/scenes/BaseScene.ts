@@ -175,6 +175,8 @@ const DELIVERY_ARROW_SCREEN_PIXELS = 3;
 const DELIVERY_ORDER_CHECK_MS = 500;
 // How quickly the arrow turns to face the target (higher is snappier)
 const DELIVERY_ARROW_TURN_SPEED = 10;
+/** Joystick centre above the screen's bottom edge, in world px (was 35). */
+const JOYSTICK_BOTTOM_OFFSET = 60;
 
 export abstract class BaseScene extends Phaser.Scene {
   abstract sceneId: SceneId;
@@ -1671,7 +1673,9 @@ export abstract class BaseScene extends Phaser.Scene {
     const { centerX, centerY, height } = this.cameras.main;
     this.joystick = new VirtualJoystick(this, {
       x: centerX,
-      y: centerY - 35 + height / this.zoom / 2,
+      // Clear of the HUD's bottom-left widgets (the Town Hall countdown),
+      // which reach the middle of a phone screen and sit above the canvas.
+      y: centerY - JOYSTICK_BOTTOM_OFFSET + height / this.zoom / 2,
       radius: 15,
       base: this.add.circle(0, 0, 15, 0x000000, 0.2).setDepth(1000000000),
       thumb: this.add.circle(0, 0, 7, 0xffffff, 0.2).setDepth(1000000000),

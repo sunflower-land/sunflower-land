@@ -123,10 +123,20 @@ export const compactDraftActions = (
   const isMove = type.endsWith(".moved");
   if (!isMove) return [...draftActions, next];
 
-  const id = (next as { id?: string }).id;
-  const last = draftActions[draftActions.length - 1];
-  const lastId = (last as { id?: string } | undefined)?.id;
-  if (last && last.type === next.type && lastId === id) {
+  // The same placement: ids are only unique per item name (collectibles,
+  // buildings) or per NFT kind (a Bud and a Pet can share "7").
+  type Target = { id?: string; name?: string; nft?: string };
+  const target = next as Target;
+  const last = draftActions[draftActions.length - 1] as
+    | (PastAction & Target)
+    | undefined;
+  if (
+    last &&
+    last.type === next.type &&
+    last.id === target.id &&
+    last.name === target.name &&
+    last.nft === target.nft
+  ) {
     return [...draftActions.slice(0, -1), next];
   }
   return [...draftActions, next];

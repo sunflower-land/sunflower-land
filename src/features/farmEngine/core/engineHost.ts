@@ -179,7 +179,12 @@ function createHost(parent: HTMLElement): Host {
   // to true whenever scale.zoom !== 1 and force-disables antialiasing.
   // NEAREST is opted into per texture in core/assets.ts.
   const game = new Phaser.Game({
-    type: Phaser.AUTO,
+    // [Settings > GPU acceleration] off (the default on software-rendered
+    // WebGL): Canvas 2D. Emulated WebGL rasterises every frame on the CPU at
+    // several times Canvas's cost. Canvas has no shader pipelines, so the
+    // hover glow, colour filters and hit flash drop out there [hoverGlow.ts,
+    // colorFilter.ts]. Read once per session, like the canvas resolution.
+    type: getGpuAccelerationSetting() ? Phaser.AUTO : Phaser.CANVAS,
     parent,
     // No preFX: its render-target pool is sized by the canvas short side
     // (75 targets on a phone, 171 on a desktop) and nothing needs it — the

@@ -509,6 +509,18 @@ export class PetRenderer extends EntityRenderer<Slice> {
       entry.art.setFlipX(!!placement.flipped);
       entry.art.setPosition(artX, artY);
       entry.art.setDepth(depth);
+      // [LandPet.tsx] the img overflows its 16px wrapper and still takes the
+      // click, so the zone covers the drawn art as well as the box. Bulls
+      // and horses stand well above their 1x1 tile.
+      const left = Math.min(box.x, artX);
+      const top = Math.min(box.y, artY);
+      const right = Math.max(box.x + box.width, artX + entry.art.displayWidth);
+      const bottom = Math.max(
+        box.y + box.height,
+        artY + entry.art.displayHeight,
+      );
+      entry.zone.setPosition(left, top);
+      entry.zone.setSize(right - left, bottom - top);
     }
 
     this.refreshIcon(entry, {

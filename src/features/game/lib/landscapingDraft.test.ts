@@ -157,6 +157,25 @@ describe("landscapingDraft", () => {
       expect(compactDraftActions([a1], b1)).toEqual([a1, b1]);
     });
 
+    it("keeps moves of a Bud and a Pet that share an id", () => {
+      const bud = {
+        type: "nft.moved" as const,
+        id: "7",
+        nft: "Bud" as const,
+        coordinates: { x: 1, y: 1 },
+        location: "farm" as const,
+        createdAt: at,
+      };
+      const pet = { ...bud, nft: "Pet" as const, coordinates: { x: 4, y: 4 } };
+      expect(compactDraftActions([bud], pet)).toEqual([bud, pet]);
+    });
+
+    it("keeps moves of different collectibles that share an id", () => {
+      const bear = { ...move("a", 1, 1), createdAt: at };
+      const other = { ...bear, name: "Chicken Coop" as const };
+      expect(compactDraftActions([bear], other)).toEqual([bear, other]);
+    });
+
     it("never collapses across other event types", () => {
       const flip = {
         type: "collectible.flipped" as const,

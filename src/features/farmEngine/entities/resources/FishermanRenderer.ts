@@ -153,6 +153,9 @@ export class FishermanRenderer extends EntityRenderer<Slice> {
   /** Frenzy / full moon / marvel icons, hidden while a catch waits. */
   private eventIcons: Phaser.GameObjects.GameObject[] = [];
   private hit = { x: 0, y: 0 };
+  /** The treasure-map sparkle [syncGlint]. */
+  private glint: Phaser.GameObjects.GameObject | undefined;
+  private glintDepth = 0;
   private lastSlice: Slice | undefined;
   private fishState: FishingState = "idle";
   /** The layout the current objects were built for [layoutKey]. */
@@ -248,6 +251,7 @@ export class FishermanRenderer extends EntityRenderer<Slice> {
     const key = layoutKey(slice);
     if (key === this.builtKey && this.objects.length > 0) {
       this.applyFishState(slice.wharf);
+      this.syncGlint(slice.wharf);
       return;
     }
     [
@@ -398,17 +402,29 @@ export class FishermanRenderer extends EntityRenderer<Slice> {
       this.objects.push(fishIcon, lock);
     }
 
-    // [FishermanNPC.tsx:418-430] the sparkle while a treasure map waits:
-    // width 20 at left 26, top 16 of the hitbox, above the fisherman.
-    if (slice.wharf.maps) {
-      const glint = resolveArtObject(this.scene, undefined, sparkle);
-      if (glint) {
-        glint.setOrigin(0, 0).setPosition(hitX + 26, hitY + 16);
-        glint.setDepth(depth + 3);
-        glint.setScale(20 / glint.width);
-        this.objects.push(glint);
-      }
+    this.glintDepth = depth + 3;
+    this.syncGlint(slice.wharf);
+  }
+
+  /**
+   * [FishermanNPC.tsx:418-430] the sparkle while a treasure map waits:
+   * width 20 at left 26, top 16 of the hitbox, above the fisherman. Synced
+   * on every wharf change, not only on a rebuild: a cast that finds a map
+   * piece arrives as a wharf update.
+   */
+  private syncGlint(wharf: Wharf) {
+    if (!wharf.maps) {
+      this.glint?.destroy();
+      this.glint = undefined;
+      return;
     }
+    if (this.glint) return;
+    const glint = resolveArtObject(this.scene, undefined, sparkle);
+    if (!glint) return;
+    glint.setOrigin(0, 0).setPosition(this.hit.x + 26, this.hit.y + 16);
+    glint.setDepth(this.glintDepth);
+    glint.setScale(20 / glint.width);
+    this.glint = glint;
   }
 
   /** Frame-range state machine [FishermanNPC.tsx FISHING_FRAMES]. */
@@ -584,6 +600,8 @@ export class FishermanRenderer extends EntityRenderer<Slice> {
     this.reelLabel = undefined;
     this.reelAlert = undefined;
     this.eventIcons = [];
+    this.glint?.destroy();
+    this.glint = undefined;
     this.objects.forEach((object) => object.destroy());
     this.objects = [];
   }
