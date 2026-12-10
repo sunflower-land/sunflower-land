@@ -1,4 +1,4 @@
-import { gpuInfo } from "lib/utils/renderDiagnostics";
+import { getGpuAccelerationSetting } from "features/farming/hud/lib/gpuAcceleration";
 
 /**
  * Render scale for the canvas backing store: the canvas is sized at CSS
@@ -38,23 +38,15 @@ export const IS_COARSE_POINTER =
 const DPR_PIXEL_BUDGET = 6e6;
 
 /**
- * Whether WebGL here is software-rendered or flagged slow by the browser
- * (old integrated GPUs on blocklisted drivers fall back to SwiftShader or a
- * basic display driver). Probed once with a throwaway context.
- */
-function slowWebGL(): boolean {
-  return gpuInfo().software;
-}
-
-/**
- * Low-power desktops (2-core/4-thread CPUs with 4 GB or less, or software
- * WebGL) draw at 1x CSS pixels on a low-density screen, whatever its DPR.
+ * Low-power desktops (2-core/4-thread CPUs with 4 GB or less, or [Settings >
+ * GPU acceleration] off, which defaults to off on software WebGL) draw at 1x
+ * CSS pixels on a low-density screen, whatever its DPR.
  */
 const lowPower = (): boolean => {
   const nav = navigator as Navigator & { deviceMemory?: number };
   const weakMachine =
     (navigator.hardwareConcurrency ?? 8) <= 4 && (nav.deviceMemory ?? 8) <= 4;
-  return weakMachine || slowWebGL();
+  return weakMachine || !getGpuAccelerationSetting();
 };
 
 /** The screen's own DPR. */

@@ -61,8 +61,16 @@ export const DEEP_IDLE_AFTER_MS = 5000;
  */
 export const UNFOCUSED_STEP_MS = 1000 / 10;
 
-/** Idle step periods; a power profile slows them for battery or low power. */
-export type PowerProfile = { idleMs: number; deepIdleMs: number };
+/**
+ * Idle step periods; a power profile slows them for battery or low power.
+ * `capMs`, when set, is the shortest step in every state, camera motion
+ * included.
+ */
+export type PowerProfile = {
+  idleMs: number;
+  deepIdleMs: number;
+  capMs?: number;
+};
 
 export const NORMAL_POWER: PowerProfile = {
   idleMs: IDLE_STEP_MS,
@@ -72,6 +80,16 @@ export const NORMAL_POWER: PowerProfile = {
 export const BATTERY_POWER: PowerProfile = {
   idleMs: 1000 / 20,
   deepIdleMs: 1000 / 10,
+};
+/**
+ * WebGL is software-rendered (hardware acceleration off or a blocklisted
+ * driver): every frame is rasterised on the CPU, so each step costs a share
+ * of a core. 30 fps at most, 15 idle, 10 deep idle.
+ */
+export const SOFTWARE_POWER: PowerProfile = {
+  idleMs: 1000 / 15,
+  deepIdleMs: 1000 / 10,
+  capMs: 1000 / 30,
 };
 /** The player turned animations off: the world rests almost still. */
 export const LOW_POWER: PowerProfile = {
@@ -120,13 +138,14 @@ export const pickStepMs = ({
   quietMs: number;
   profile: PowerProfile;
 }): number => {
-  if (moving) return floorMs;
+  const floor = Math.max(floorMs, profile.capMs ?? 0);
+  if (moving) return floor;
   const base = active
     ? FULL_STEP_MS
     : quietMs >= DEEP_IDLE_AFTER_MS
       ? profile.deepIdleMs
       : profile.idleMs;
-  return Math.max(floorMs, base);
+  return Math.max(floor, base);
 };
 
 /**

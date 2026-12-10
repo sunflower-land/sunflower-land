@@ -30,6 +30,7 @@ import {
   releaseEngine,
   setAnimationsOff,
   setEnginePaused,
+  setGpuAccelerationOff,
   setModalCovering,
   startScene,
   stopScene,
@@ -222,6 +223,7 @@ const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
     showTimers,
     showAnimations,
     enableQuickSelect,
+    gpuAcceleration,
   } = useContext(Context);
   const { openModal } = useContext(ModalContext);
   const isLandscaping = useSelector(gameService, _isLandscaping);
@@ -275,6 +277,11 @@ const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
   useEffect(() => {
     setAnimationsOff(!showAnimations);
   }, [showAnimations]);
+
+  // [Settings > GPU acceleration] off: the CPU-rendering frame rates.
+  useEffect(() => {
+    setGpuAccelerationOff(!gpuAcceleration);
+  }, [gpuAcceleration]);
 
   // Only whether a deal is live matters here (the ExchangeHud swap): a
   // boolean snapshot keeps clickedId/selectedId/pending writes from
