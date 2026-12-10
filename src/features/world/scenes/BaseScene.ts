@@ -1525,11 +1525,19 @@ export abstract class BaseScene extends Phaser.Scene {
       "Club House Roof",
       "Building Layer 4",
       "Building Decorations 2",
+      // Love Island - sparkle that sits over Decorations Layer 2
+      "Animations/Animations 3",
     ];
     this.map.layers.forEach((layerData, idx) => {
       if (layerData.name === "Crows") return;
 
-      const layer = this.map.createLayer(layerData.name, [tileset], 0, 0);
+      // Placed at the layer's Tiled offset (0, 0 unless one is set)
+      const layer = this.map.createLayer(
+        layerData.name,
+        [tileset],
+        layerData.x,
+        layerData.y,
+      );
       if (TOP_LAYERS.includes(layerData.name)) {
         layer?.setDepth(1000000);
       }
@@ -1537,11 +1545,76 @@ export abstract class BaseScene extends Phaser.Scene {
       this.layers[layerData.name] = layer as Phaser.Tilemaps.TilemapLayer;
     });
 
+    this.initialiseAnimatedTiles(tileset);
+
     this.physics.world.setBounds(
       0,
       0,
       this.map.width * SQUARE_WIDTH,
       this.map.height * SQUARE_WIDTH,
+    );
+  }
+
+  /**
+   * Plays tile animations made in Tiled's tile animation editor. Phaser
+   * parses them into `tileset.tileData` but never runs them, so every placed
+   * tile that has one gets its index swapped through the frames here.
+   */
+  private initialiseAnimatedTiles(tileset: Phaser.Tilemaps.Tileset) {
+    const tileData = tileset.tileData as Record<
+      string,
+      { animation?: { tileid: number; duration: number }[] } | undefined
+    >;
+
+    const animations = Object.entries(tileData ?? {}).flatMap(([id, data]) => {
+      const frames = (data?.animation ?? [])
+        .filter((frame) => frame.duration > 0)
+        .map((frame) => ({
+          index: tileset.firstgid + frame.tileid,
+          duration: frame.duration,
+        }));
+      if (!frames.length) return [];
+
+      return [
+        {
+          index: tileset.firstgid + Number(id),
+          frames,
+          total: frames.reduce((sum, frame) => sum + frame.duration, 0),
+          tiles: [] as Phaser.Tilemaps.Tile[],
+          current: -1,
+        },
+      ];
+    });
+    if (!animations.length) return;
+
+    const byIndex = new Map(
+      animations.map((animation) => [animation.index, animation]),
+    );
+    Object.values(this.layers).forEach((layer) =>
+      layer?.forEachTile((tile) => byIndex.get(tile.index)?.tiles.push(tile)),
+    );
+
+    const placed = animations.filter((animation) => animation.tiles.length);
+    if (!placed.length) return;
+
+    const onUpdate = (time: number) => {
+      placed.forEach((animation) => {
+        let elapsed = time % animation.total;
+        const frame =
+          animation.frames.find((candidate) => {
+            elapsed -= candidate.duration;
+            return elapsed < 0;
+          }) ?? animation.frames[0];
+
+        if (frame.index === animation.current) return;
+        animation.current = frame.index;
+        animation.tiles.forEach((tile) => (tile.index = frame.index));
+      });
+    };
+
+    this.events.on(Phaser.Scenes.Events.UPDATE, onUpdate);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () =>
+      this.events.off(Phaser.Scenes.Events.UPDATE, onUpdate),
     );
   }
 

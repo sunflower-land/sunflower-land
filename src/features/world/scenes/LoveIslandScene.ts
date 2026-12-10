@@ -1,5 +1,6 @@
 import loveIslandJSON from "assets/map/love_island_map.json";
 import loveIslandTileset from "assets/map/love_island_tileset.json";
+import floatingMapTileset from "assets/map/floating-map.json";
 import loveCharmSmall from "assets/icons/love_charm_small.webp";
 import krakenHead from "assets/sfts/kraken_head.webp";
 import krakenTentacle from "assets/sfts/kraken_tentacle.webp";
@@ -654,7 +655,13 @@ export class LoveIslandScene extends BaseScene {
       map: {
         json: loveIslandJSON,
         imageKey: "floating-tileset",
-        defaultTilesetConfig: loveIslandTileset,
+        // Tile animations live in the Tiled tileset - carry them over
+        defaultTilesetConfig: [
+          {
+            ...loveIslandTileset[0],
+            tiles: (floatingMapTileset as { tiles?: unknown[] }).tiles ?? [],
+          },
+        ],
       },
     });
   }
