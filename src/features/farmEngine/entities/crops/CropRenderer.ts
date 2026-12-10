@@ -36,6 +36,7 @@ import { CROP_COMPOST } from "features/game/types/composters";
 import {
   isCropSeed,
   SEASONAL_SEEDS,
+  SEEDS,
   type SeedName,
 } from "features/game/types/seeds";
 import {
@@ -1154,11 +1155,17 @@ export class CropRenderer extends EntityRenderer<Slice> {
     this.scene.farmCamera.pressClaimed = false;
   }
 
-  /** The held item: what the sweep plants, or the basket it harvests into. */
+  /**
+   * The held item: the crop the sweep plants (a cabbage, not its seed
+   * packet), or the basket it harvests into.
+   */
   private async showSweepIcon(sweep: Sweep) {
+    const plantedItem = sweep.seed
+      ? (SEEDS[sweep.seed].yield ?? sweep.seed)
+      : undefined;
     const texture =
-      sweep.mode === "plant" && sweep.seed
-        ? ITEM_DETAILS[sweep.seed].image
+      sweep.mode === "plant" && plantedItem
+        ? ITEM_DETAILS[plantedItem].image
         : SUNNYSIDE.icons.basket;
     queueImage(this.scene, texture);
     await runLoader(this.scene);
