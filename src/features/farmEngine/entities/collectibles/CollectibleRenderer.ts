@@ -174,6 +174,19 @@ const FENCES: Partial<
   "Golden Stone Fence": getGoldenStoneFenceImage,
 };
 
+/**
+ * A fence or floor tile's placed art with nothing next to it to join, for
+ * previews (the paint brush) that must match the real piece's size.
+ */
+export const standaloneTileArt = (name: string): string | undefined => {
+  const fence = FENCES[name as CollectibleName];
+  if (fence) {
+    return fence({ 0: { 0: name as CollectibleName } }, 0, 0);
+  }
+  if (TILE_NAMES.has(name)) return getTileImage(name as TileName, {}, 0, 0);
+  return undefined;
+};
+
 /** [PlaceableFlower.tsx getFlowerPixelWidth] */
 const flowerPixelWidth = (name: string): number => {
   if (name.includes("Carnation")) return 7;
