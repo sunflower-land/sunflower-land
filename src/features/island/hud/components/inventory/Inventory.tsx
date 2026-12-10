@@ -103,8 +103,6 @@ export const Inventory: React.FC<Props> = ({
 
   const closeInventory = () => {
     setIsOpen(false);
-    // While the free item waits, reopening lands on it, whatever was picked
-    if (starterToPlace) setSelectedChestItem(undefined);
 
     if (inventoryRestore) {
       navigate(`${routerLocation.pathname}${routerLocation.search}`, {
@@ -121,6 +119,13 @@ export const Inventory: React.FC<Props> = ({
     inventoryRestore?.tab === "Chest" && inventoryRestore.selectedItem
       ? { name: inventoryRestore.selectedItem as CollectibleName }
       : undefined;
+
+  const openInventory = () => {
+    // While the free item waits, opening lands on it, whatever was picked
+    // before. Stored, so it stays put if the threat ends while it's open.
+    if (starterToPlace) setSelectedChestItem({ name: starterToPlace });
+    setIsOpen(true);
+  };
 
   const handleBasketItemClick = (item: InventoryItemName) => {
     setBasketItem(item);
@@ -156,7 +161,7 @@ export const Inventory: React.FC<Props> = ({
             pulse={showPlaceFirstHelper}
             // The chest has its own hand while it is open
             helper={!!starterToPlace && !isOpen && !inventoryRestore}
-            onClick={() => setIsOpen(true)}
+            onClick={openInventory}
           />
         ) : (
           <ChestButton onClick={() => setIsOpen(true)} />
@@ -224,11 +229,7 @@ export const Inventory: React.FC<Props> = ({
             },
           });
         }}
-        selectedChestItem={
-          selectedChestItem ??
-          restoredChestItem ??
-          (starterToPlace ? { name: starterToPlace } : undefined)
-        }
+        selectedChestItem={selectedChestItem ?? restoredChestItem}
         onSelectChestItem={setSelectedChestItem}
         onPlace={onPlace}
         onPlaceNFT={onPlaceNFT}
