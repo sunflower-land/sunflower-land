@@ -494,9 +494,9 @@ export const fontBasePx = (font: BarFont) =>
     : (font.basePx ?? measured.get(font.id) ?? 13);
 
 /**
- * Whether the lab panel should show: dev builds only. (A `?barlab` opt-in
- * used to set a permanent localStorage flag on production too.)
+ * Whether a saved lab choice applies. Off everywhere since the dev lab panel
+ * was removed: with no panel to reset it, a stale choice would stick.
  */
 export function barLabEnabled(): boolean {
-  return !!import.meta.env.DEV;
+  return false;
 }
