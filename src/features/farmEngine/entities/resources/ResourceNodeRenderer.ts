@@ -96,6 +96,12 @@ export abstract class ResourceNodeRenderer<
   protected abstract readonly tileDims: { width: number; height: number };
   /** Hover kind for the React overlay (null = no hover popovers). */
   protected abstract readonly hoverKind: ResourceHoverKind | null;
+  /**
+   * A click that depletes the node is followed by a hover on the next mouse
+   * move [Tree.tsx -> DepletedTree.tsx]: on for nodes the DOM swapped to a
+   * Depleted* component, off where a click plants (fruit patch, flower bed).
+   */
+  protected readonly rehoverAfterAct: boolean = false;
 
   protected abstract selectNodes(game: GameState): Record<string, N>;
   /** Queue every texture/sheet the slice needs (before the loader runs). */
@@ -326,8 +332,7 @@ export abstract class ResourceNodeRenderer<
       visitClickable: this.visitClickable,
       landscapingClickable: this.landscapingClickable,
       affordance: () => this.affordance(id),
-      // A felled tree or mined rock shows its timer on the next mouse move.
-      rehoverAfterAct: true,
+      rehoverAfterAct: this.rehoverAfterAct,
     });
     objects = { zone, extras: new Map(), touch: 0 };
     this.nodes.set(id, objects);

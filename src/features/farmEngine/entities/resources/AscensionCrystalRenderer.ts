@@ -51,6 +51,7 @@ export class AscensionCrystalRenderer extends ResourceNodeRenderer<CrystalNode> 
   protected readonly rendererKey = "ascensionCrystal";
   protected readonly tileDims = { width: 2, height: 2 };
   protected readonly hoverKind = "ascensionCrystal" as const;
+  protected readonly rehoverAfterAct = true;
 
   /** Crystals this renderer just dispatched a mine for [onNodeRemoved]. */
   private minedIds = new Set<string>();

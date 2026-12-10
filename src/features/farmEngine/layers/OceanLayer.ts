@@ -41,10 +41,20 @@ const getOceanTexture = ({ season, islandType }: OceanSlice): string => {
 const surfaceKey = (slice: OceanSlice) =>
   `${getOceanTexture(slice)}|${slice.expansionCount}`;
 
+/**
+ * Board-sized Canvas ocean textures and how many live surfaces draw each
+ * (GPU acceleration off). A size is dropped once nothing draws it, so
+ * visiting farms of several sizes doesn't keep a canvas per size. Counted
+ * across scenes: a held surface and its replacement can share one.
+ */
+const boardTextureUsers = new Map<string, number>();
+
 export class OceanLayer extends EntityRenderer<OceanSlice> {
   readonly gatesReveal = true;
 
   private surface: Phaser.GameObjects.Image | undefined;
+  /** The board texture this layer holds a count on [boardTextureUsers]. */
+  private boardTexture: string | undefined;
 
   selector(state: MachineState): OceanSlice {
     return {
@@ -136,11 +146,35 @@ export class OceanLayer extends EntityRenderer<OceanSlice> {
       .setOrigin(0, 0)
       .setDepth(DEPTHS.OCEAN);
     this.stampedKey = key;
+    // Take the new board's count before dropping the old one, so a key that
+    // didn't change is never released in between.
+    const board = surfaceFrame === undefined ? imageKey : undefined;
+    if (board) {
+      boardTextureUsers.set(board, (boardTextureUsers.get(board) ?? 0) + 1);
+    }
+    this.releaseBoardTexture();
+    this.boardTexture = board;
+  }
+
+  private releaseBoardTexture() {
+    const board = this.boardTexture;
+    this.boardTexture = undefined;
+    if (!board) return;
+    const users = (boardTextureUsers.get(board) ?? 1) - 1;
+    if (users > 0) {
+      boardTextureUsers.set(board, users);
+      return;
+    }
+    boardTextureUsers.delete(board);
+    // The texture manager is gone when the whole engine is torn down.
+    const textures = this.scene.sys?.textures;
+    if (textures?.exists(board)) textures.remove(board);
   }
 
   protected onDestroy() {
     this.surface?.destroy();
     this.surface = undefined;
     this.stampedKey = undefined;
+    this.releaseBoardTexture();
   }
 }

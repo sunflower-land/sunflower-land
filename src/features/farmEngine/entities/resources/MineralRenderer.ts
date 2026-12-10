@@ -118,6 +118,7 @@ export class MineralRenderer extends ResourceNodeRenderer<MineralNode> {
   protected readonly rendererKey: string;
   protected readonly tileDims: { width: number; height: number };
   protected readonly hoverKind: ResourceHoverKind;
+  protected readonly rehoverAfterAct = true;
 
   constructor(
     scene: FarmScene,

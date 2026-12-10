@@ -1,5 +1,5 @@
 import Phaser from "phaser";
-import { DPR, IS_COARSE_POINTER } from "./rendering";
+import { DPR, GPU_ACCELERATION, IS_COARSE_POINTER } from "./rendering";
 import { openModals } from "components/ui/openModals";
 import { installTouchCompatMouse } from "./touchCompat";
 import { installPenInput } from "./penInput";
@@ -183,8 +183,8 @@ function createHost(parent: HTMLElement): Host {
     // WebGL): Canvas 2D. Emulated WebGL rasterises every frame on the CPU at
     // several times Canvas's cost. Canvas has no shader pipelines, so the
     // hover glow, colour filters and hit flash drop out there [hoverGlow.ts,
-    // colorFilter.ts]. Read once per session, like the canvas resolution.
-    type: getGpuAccelerationSetting() ? Phaser.AUTO : Phaser.CANVAS,
+    // colorFilter.ts]. The same snapshot as the canvas resolution [DPR].
+    type: GPU_ACCELERATION ? Phaser.AUTO : Phaser.CANVAS,
     parent,
     // No preFX: its render-target pool is sized by the canvas short side
     // (75 targets on a phone, 171 on a desktop) and nothing needs it — the

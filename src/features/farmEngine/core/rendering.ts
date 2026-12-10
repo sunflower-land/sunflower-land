@@ -46,8 +46,15 @@ const lowPower = (): boolean => {
   const nav = navigator as Navigator & { deviceMemory?: number };
   const weakMachine =
     (navigator.hardwareConcurrency ?? 8) <= 4 && (nav.deviceMemory ?? 8) <= 4;
-  return weakMachine || !getGpuAccelerationSetting();
+  return weakMachine || !GPU_ACCELERATION;
 };
+
+/**
+ * [Settings > GPU acceleration] as the engine was created with: read once
+ * when this module loads, so the renderer type [engineHost.ts] and the
+ * canvas resolution [DPR] always agree. Toggling it applies on the next load.
+ */
+export const GPU_ACCELERATION = getGpuAccelerationSetting();
 
 /** The screen's own DPR. */
 const DEVICE_DPR = window.devicePixelRatio || 1;
@@ -60,7 +67,7 @@ const DEVICE_DPR = window.devicePixelRatio || 1;
 const preferredDpr = (): number => {
   // [Settings > GPU acceleration] off: every frame is drawn on the CPU, so
   // draw 1:1 CSS px on any screen. A 2x screen would cost 4x the pixels.
-  if (!getGpuAccelerationSetting()) return 1;
+  if (!GPU_ACCELERATION) return 1;
   // On a low-density screen a low-power machine draws 1:1 CSS px, as before.
   if (DEVICE_DPR < 1.5 && !IS_COARSE_POINTER && lowPower()) {
     return Math.min(DEVICE_DPR, 1);

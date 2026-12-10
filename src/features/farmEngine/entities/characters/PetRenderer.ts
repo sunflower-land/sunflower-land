@@ -116,6 +116,9 @@ type Entry = {
   hunger?: RequestBubbleSprite;
   discs?: Phaser.GameObjects.Image[];
   zone: Phaser.GameObjects.Zone;
+  /** Zone-space rects that take the click (common pets: tile + art). */
+  hitRects?: { x: number; y: number; w: number; h: number }[];
+  hitShaped?: boolean;
   /**
    * What the icon, bubble and discs were drawn for. The ten-second pass
    * re-runs every refresh; one whose key is unchanged keeps its objects
@@ -521,6 +524,34 @@ export class PetRenderer extends EntityRenderer<Slice> {
       );
       entry.zone.setPosition(left, top);
       entry.zone.setSize(right - left, bottom - top);
+      // Only the tile and the art take the click, not the empty corners of
+      // their bounding box: a tree beside a sleeping Oxen keeps its taps.
+      entry.hitRects = [
+        { x: box.x - left, y: box.y - top, w: box.width, h: box.height },
+        {
+          x: artX - left,
+          y: artY - top,
+          w: entry.art.displayWidth,
+          h: entry.art.displayHeight,
+        },
+      ];
+      if (entry.zone.input && !entry.hitShaped) {
+        entry.hitShaped = true;
+        // Phaser passes local (zone-space) coordinates.
+        entry.zone.input.hitAreaCallback = (
+          _area: unknown,
+          x: number,
+          y: number,
+        ) => {
+          return (entry.hitRects ?? []).some(
+            (rect) =>
+              x >= rect.x &&
+              x < rect.x + rect.w &&
+              y >= rect.y &&
+              y < rect.y + rect.h,
+          );
+        };
+      }
     }
 
     this.refreshIcon(entry, {

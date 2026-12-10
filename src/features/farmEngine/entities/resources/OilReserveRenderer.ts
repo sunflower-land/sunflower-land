@@ -41,6 +41,7 @@ export class OilReserveRenderer extends ResourceNodeRenderer<OilNode> {
   protected readonly rendererKey = "oil";
   protected readonly tileDims = { width: 2, height: 2 };
   protected readonly hoverKind = "oil" as const;
+  protected readonly rehoverAfterAct = true;
   protected clickOnlyArt = true;
 
   private recoveryTimers = new Map<string, () => void>();

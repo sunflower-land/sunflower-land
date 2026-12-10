@@ -81,6 +81,7 @@ export class TreeRenderer extends ResourceNodeRenderer<TreeNode> {
   protected readonly rendererKey = "tree";
   protected readonly tileDims = { width: 2, height: 2 };
   protected readonly hoverKind = "tree" as const;
+  protected readonly rehoverAfterAct = true;
 
   private recoveryTimers = new Map<string, () => void>();
   /** Farm-wide helper inputs, resolved once per game state, not per tree. */
