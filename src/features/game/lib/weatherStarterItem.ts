@@ -99,9 +99,9 @@ export function getStarterItemToPlace({
 
   const event = events.find(({ startAt }) => startAt === claimed.startAt);
   if (!event) return undefined;
-  if (!getUnprotectedThreat({ game, name: event.name, events, now })) {
-    return undefined;
-  }
+  // A later threat of the same kind isn't the one it was claimed for
+  const threat = getUnprotectedThreat({ game, name: event.name, events, now });
+  if (threat?.startAt !== claimed.startAt) return undefined;
 
   if (getChestItemCount(game, claimed.item).lt(1)) return undefined;
 

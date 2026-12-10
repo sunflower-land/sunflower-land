@@ -80,10 +80,9 @@ export const Inventory: React.FC<Props> = ({
   const starterItemToPlace = useStarterItemToPlace();
   const starterToPlace =
     location === "farm" && onPlace ? starterItemToPlace : undefined;
-  const showPlaceFirstHelper =
-    !starterToPlace &&
-    location !== "petHouse" &&
-    hasChestItemAndNoCollectiblesPlaced(state);
+  const needsFirstPlace =
+    location !== "petHouse" && hasChestItemAndNoCollectiblesPlaced(state);
+  const showPlaceFirstHelper = !starterToPlace && needsFirstPlace;
 
   useEffect(() => {
     const eventSubscription = PubSub.subscribe("OPEN_INVENTORY", () => {
@@ -186,7 +185,8 @@ export const Inventory: React.FC<Props> = ({
       <InventoryItemsModal
         key={
           isOpen
-            ? `open-${!!showPlaceFirstHelper}-${starterToPlace ?? ""}`
+            ? // Not keyed on the free item's hand, which can go while it's open
+              `open-${needsFirstPlace}`
             : `closed-${inventoryRestore?.tab ?? "none"}`
         }
         show={isOpen || !!inventoryRestore}
@@ -237,7 +237,7 @@ export const Inventory: React.FC<Props> = ({
         location={location}
         defaultToChest={
           showPlaceFirstHelper ||
-          !!starterToPlace ||
+          (!!starterToPlace && inventoryRestore?.tab !== "Basket") ||
           inventoryRestore?.tab === "Chest"
         }
       />
