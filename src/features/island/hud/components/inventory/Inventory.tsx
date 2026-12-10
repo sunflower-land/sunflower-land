@@ -152,7 +152,8 @@ export const Inventory: React.FC<Props> = ({
         {location !== "petHouse" ? (
           <BasketButton
             pulse={showPlaceFirstHelper}
-            helper={!!starterToPlace}
+            // The chest has its own hand while it is open
+            helper={!!starterToPlace && !isOpen && !inventoryRestore}
             onClick={() => setIsOpen(true)}
           />
         ) : (
