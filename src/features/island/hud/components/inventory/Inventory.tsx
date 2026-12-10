@@ -103,6 +103,8 @@ export const Inventory: React.FC<Props> = ({
 
   const closeInventory = () => {
     setIsOpen(false);
+    // While the free item waits, reopening lands on it, whatever was picked
+    if (starterToPlace) setSelectedChestItem(undefined);
 
     if (inventoryRestore) {
       navigate(`${routerLocation.pathname}${routerLocation.search}`, {
