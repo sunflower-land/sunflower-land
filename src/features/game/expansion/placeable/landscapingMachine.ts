@@ -102,6 +102,13 @@ type PlaceEvent = {
   nextOrigin?: Coordinates;
   nextWillCollide?: boolean;
   location: PlaceableLocation;
+  /** A paint brush keeps its item even from a single-drop select. */
+  paint?: boolean;
+  /**
+   * A shop brush painting with a piece already in the chest (one it just
+   * erased): place that piece instead of buying another.
+   */
+  fromChest?: boolean;
 };
 
 type RemoveEvent = {
@@ -186,6 +193,36 @@ export type MachineInterpreter = Interpreter<
   BlockchainEvent,
   BlockchainState
 >;
+
+/** The game event that removes a placed item. */
+const sendRemoval = sendParent<Context, BlockchainEvent>((_context, e) => {
+  const event = e as RemoveEvent;
+  const isResource = event.name in RESOURCE_MOVE_EVENTS;
+  const isNFT = event.name === "Bud" || event.name === "Pet";
+  const isFarmHand = event.name === "FarmHand";
+  const isBumpkin = event.name === "Bumpkin";
+  const hasLocation = !(event.name in RESOURCES_REMOVE_ACTIONS);
+
+  let nameField = {};
+  if (isNFT) nameField = { nft: event.name };
+  else if (!isResource && !isFarmHand && !isBumpkin)
+    nameField = { name: event.name };
+
+  return {
+    type: event.event,
+    ...nameField,
+    ...(!isBumpkin ? { id: event.id } : {}),
+    ...(hasLocation ? { location: event.location } : {}),
+  };
+});
+
+/** After a drop with more to place: the next piece starts where told. */
+const keepPlacing = assign<Context, BlockchainEvent>({
+  collisionDetected: (_, e) => !!(e as PlaceEvent).nextWillCollide,
+  origin: (_, e) => (e as PlaceEvent).nextOrigin ?? { x: 0, y: 0 },
+  coordinates: (_, e) => (e as PlaceEvent).nextOrigin ?? { x: 0, y: 0 },
+  quickPlaced: (context) => !!context.quickPlace,
+});
 
 export const landscapingMachine = createMachine<
   Context,
@@ -342,28 +379,7 @@ export const landscapingMachine = createMachine<
             },
             REMOVE: {
               target: "idle",
-              actions: [
-                sendParent((_context, event: RemoveEvent) => {
-                  const isResource = event.name in RESOURCE_MOVE_EVENTS;
-                  const isNFT = event.name === "Bud" || event.name === "Pet";
-                  const isFarmHand = event.name === "FarmHand";
-                  const isBumpkin = event.name === "Bumpkin";
-                  const hasLocation = !(event.name in RESOURCES_REMOVE_ACTIONS);
-
-                  let nameField = {};
-                  if (isNFT) nameField = { nft: event.name };
-                  else if (!isResource && !isFarmHand && !isBumpkin)
-                    nameField = { name: event.name };
-
-                  return {
-                    type: event.event,
-                    ...nameField,
-                    ...(!isBumpkin ? { id: event.id } : {}),
-                    ...(hasLocation ? { location: event.location } : {}),
-                  };
-                }),
-                assign({ moving: (_) => undefined }),
-              ],
+              actions: [sendRemoval, assign({ moving: (_) => undefined })],
             },
           },
         },
@@ -392,12 +408,26 @@ export const landscapingMachine = createMachine<
             DRAG: {
               target: "dragging",
             },
+            // A paint brush's erase stroke [paintPlacement]: the brush stays.
+            REMOVE: {
+              actions: [sendRemoval],
+            },
             PLACE: [
+              {
+                target: "placing",
+                cond: (_, e) => !!e.paint && !!e.fromChest && !!e.nextOrigin,
+                actions: [
+                  sendParent((context, e) =>
+                    draftPlacementEvent(context, e.location),
+                  ),
+                  keepPlacing,
+                ],
+              },
               {
                 target: "placing",
                 // They have more to place
                 cond: (context, e) => {
-                  return !!context.multiple && !!e.nextOrigin;
+                  return (!!context.multiple || !!e.paint) && !!e.nextOrigin;
                 },
                 actions: [
                   sendParent((context, e) =>
@@ -413,13 +443,7 @@ export const landscapingMachine = createMachine<
                       ),
                     },
                   ]),
-                  assign({
-                    collisionDetected: (_, event) => !!event.nextWillCollide,
-                    origin: (_, event) => event.nextOrigin ?? { x: 0, y: 0 },
-                    coordinates: (_, event) =>
-                      event.nextOrigin ?? { x: 0, y: 0 },
-                    quickPlaced: (context) => !!context.quickPlace,
-                  }),
+                  keepPlacing,
                 ],
               },
               {

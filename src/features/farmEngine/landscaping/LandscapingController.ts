@@ -1,4 +1,4 @@
-import { burst } from "../core/juice";
+import { burst, settle } from "../core/juice";
 import { SUNNYSIDE } from "assets/sunnyside";
 import { getAOEExtent } from "features/game/expansion/placeable/lib/collisionDetection";
 import Phaser from "phaser";
@@ -6,6 +6,12 @@ import { isMobile } from "mobile-device-detect";
 import type { MachineState } from "features/game/lib/gameMachine";
 import type { Coordinates } from "features/game/expansion/components/MapPlacement";
 import { detectCollision } from "features/game/expansion/placeable/lib/collisionDetection";
+import {
+  isPaintable,
+  paintCellsBetween,
+  paintMaterial,
+  paintSource,
+} from "features/game/expansion/placeable/lib/paintPlacement";
 import {
   getClientToGridOverride,
   setClientToGridOverride,
@@ -333,10 +339,31 @@ export class LandscapingController {
         grab?: { x: number; y: number };
         /** Last cell a pointer drag sent, so repeat moves skip the UPDATE. */
         dragKey?: string;
+        /** The paint hint goes after the first stroke [paintPlacement]. */
+        paintHintDismissed?: boolean;
+        /** The brush is over a piece it would erase: a cross marks it. */
+        eraseMark?: Phaser.GameObjects.Image;
       }
     | undefined;
   /** Bumped per createGhost; a load that finishes after a newer one bails. */
   private ghostToken = 0;
+
+  /**
+   * A brush stroke with a paintable item [paintPlacement]: a tap or drag
+   * anywhere on the board paints every free cell it crosses, or, when it
+   * starts on a cell that already holds the item, erases instead. Nothing
+   * happens until the pointer leaves its first cell or lifts, so a second
+   * finger arriving first turns the press into a pinch with nothing painted
+   * (and one arriving later stops the stroke where it is).
+   */
+  private stroke:
+    | {
+        pointer: Phaser.Input.Pointer;
+        start: Coordinates;
+        mode?: "paint" | "erase";
+        last?: Coordinates;
+      }
+    | undefined;
 
   private selection:
     | {
@@ -422,6 +449,7 @@ export class LandscapingController {
     );
     SelectionControls.queueAssets(this.scene);
     queueImage(this.scene, SUNNYSIDE.icons.lightning);
+    queueImage(this.scene, SUNNYSIDE.icons.cancel);
     AOE_ITEMS.forEach((name) =>
       queueImage(this.scene, ITEM_DETAILS[name].image),
     );
@@ -1410,11 +1438,22 @@ export class LandscapingController {
     const worldX = coordinates.x * WORLD_TILE;
     const worldY = -coordinates.y * WORLD_TILE;
 
+    // A brush over a piece it would erase shows that piece with a cross on
+    // it, instead of the art it would paint. No wash: red means "can't
+    // place here", which erasing is not.
+    // Not mid paint stroke, where it would flash on every piece just laid.
+    const erasing =
+      this.isPaintGhost() &&
+      this.stroke?.mode !== "paint" &&
+      !!this.paintedAt({ x: coordinates.x, y: coordinates.y });
     this.ghost.tint.setPosition(worldX, worldY);
     this.ghost.tint.setFillStyle(
       collisionDetected ? GHOST_BAD : GHOST_OK,
       GHOST_ALPHA,
     );
+    this.ghost.tint.setVisible(!erasing);
+    this.ghost.art?.setVisible(!erasing);
+    this.syncEraseMark(erasing, worldX, worldY);
     this.bridge.anchors.setAnchor(GHOST_ANCHOR, {
       x: worldX,
       y: worldY,
@@ -1436,6 +1475,34 @@ export class LandscapingController {
     }
     this.ghost.npc?.setPosition(worldX, worldY + (this.ghost.npcNudgeY ?? 0));
     if (isAoeItem(this.ghost.name)) this.syncAoeOverlays();
+  }
+
+  /** The erase cross, centred on the brush's cell while it would erase. */
+  private syncEraseMark(erasing: boolean, worldX: number, worldY: number) {
+    const ghost = this.ghost;
+    if (!ghost) return;
+    if (!erasing) {
+      ghost.eraseMark?.setVisible(false);
+      return;
+    }
+    if (!ghost.eraseMark) {
+      if (!this.scene.textures.exists(SUNNYSIDE.icons.cancel)) return;
+      ghost.eraseMark = this.scene.add
+        .image(0, 0, SUNNYSIDE.icons.cancel)
+        .setOrigin(0.5, 0.5)
+        .setDepth(GHOST_ART_DEPTH + 1)
+        .setVisible(false);
+    }
+    const mark = ghost.eraseMark;
+    const x = Math.round(worldX + WORLD_TILE / 2);
+    const y = Math.round(worldY + WORLD_TILE / 2);
+    const cell = `${x}|${y}`;
+    // Refreshes re-position the ghost on the same cell: leave the mark (and
+    // any drop still running) alone unless it actually moved.
+    if (mark.visible && mark.getData("cell") === cell) return;
+    mark.setData("cell", cell).setVisible(true).setPosition(x, y);
+    // Drops onto each new piece, so a stroke reads as crossing them off.
+    if (this.bridge.ui.get().showAnimations) settle(this.scene, mark);
   }
 
   /**
@@ -1500,6 +1567,12 @@ export class LandscapingController {
       // [react-draggable] a drag follows one touch: a second finger neither
       // moves the item nor starts anything [P2-143]. It does make any tap
       // in progress a pinch.
+      // A second finger makes the press a pinch: the stroke stops where it
+      // is, keeping what it already changed.
+      if (this.stroke && this.stroke.pointer !== pointer) {
+        this.endStroke({ apply: false });
+        return;
+      }
       const dragging = this.dragPointer;
       if (dragging && dragging !== pointer) return;
       if (this.pendingTap && this.pendingTap.pointer !== pointer) {
@@ -1513,6 +1586,10 @@ export class LandscapingController {
       if (this.armHomeRow(pointer)) return;
       if (!this.ghost) {
         this.onEditPointerDown(pointer);
+        return;
+      }
+      if (this.isPaintGhost()) {
+        this.startStroke(pointer);
         return;
       }
       const dims = placeableDimensions(this.ghost.name);
@@ -1545,6 +1622,10 @@ export class LandscapingController {
       }
       this.releaseHomeRow(pointer);
       this.releaseTap(pointer);
+      // A cancelled touch (the browser took the gesture) is not a tap.
+      if (this.stroke?.pointer === pointer) {
+        this.endStroke({ apply: !pointer.wasCanceled });
+      }
       this.endDrag(pointer);
     };
 
@@ -1610,6 +1691,10 @@ export class LandscapingController {
     // pointer (the first finger) drives a drag [P2-143].
     const onWindowMove = (event: PointerEvent) => {
       if (!event.isPrimary) return;
+      if (this.stroke || this.isPaintGhost()) {
+        this.onBrushMove(event);
+        return;
+      }
       if (!this.selection?.dragging && !this.ghost?.dragging) return;
       const world = this.worldFromClient(event.clientX, event.clientY);
       if (this.selection?.dragging) {
@@ -1634,16 +1719,25 @@ export class LandscapingController {
     };
     const onWindowUp = (event: PointerEvent) => {
       if (!event.isPrimary) return;
+      if (this.stroke) {
+        this.endStroke({ apply: true });
+        return;
+      }
       if (!this.selection?.dragging && !this.ghost?.dragging) return;
       this.endDrag(this.dragPointer);
     };
+    const onWindowCancel = (event: PointerEvent) => {
+      if (event.isPrimary && this.stroke) this.endStroke({ apply: false });
+    };
     window.addEventListener("pointermove", onWindowMove);
     window.addEventListener("pointerup", onWindowUp);
+    window.addEventListener("pointercancel", onWindowCancel);
 
     this.detachInput = () => {
       input.off(Phaser.Input.Events.POINTER_DOWN, onPointerDown);
       window.removeEventListener("pointermove", onWindowMove);
       window.removeEventListener("pointerup", onWindowUp);
+      window.removeEventListener("pointercancel", onWindowCancel);
       input.off(Phaser.Input.Events.POINTER_UP, onPointerUp);
       window.removeEventListener("keydown", onKeyDown);
       document.removeEventListener("mousedown", onDocumentMouseDown);
@@ -1738,6 +1832,161 @@ export class LandscapingController {
       return;
     this.sendUpdate(x, y);
     this.ghost.dragKey = key;
+  }
+
+  /**
+   * Paths, fences and coloured tiles are a brush on the farm: tap or drag
+   * over cells to paint them, or over ones already painted to erase.
+   */
+  private isPaintGhost() {
+    return (
+      !!this.ghost && isPaintable(this.ghost.name) && this.location === "farm"
+    );
+  }
+
+  /** The grid cell under a world point (y is flipped: a box top is -y*16). */
+  private cellAt(worldX: number, worldY: number): Coordinates {
+    return {
+      x: Math.floor(worldX / WORLD_TILE),
+      y: -Math.floor(worldY / WORLD_TILE),
+    };
+  }
+
+  private startStroke(pointer: Phaser.Input.Pointer) {
+    const start = this.cellAt(pointer.worldX, pointer.worldY);
+    this.stroke = { pointer, start };
+    this.scene.farmCamera.panSuspended = true;
+    this.sendUpdate(start.x, start.y);
+  }
+
+  /** The brush follows the pointer; a held stroke paints as it goes. */
+  private onBrushMove(event: PointerEvent) {
+    if (!this.stroke && !isCanvasEvent(event, this.scene.game.canvas)) return;
+    const world = this.worldFromClient(event.clientX, event.clientY);
+    const cell = this.cellAt(world.worldX, world.worldY);
+    const stroke = this.stroke;
+    if (!stroke) {
+      // Hovering (a mouse): the ghost shows where a click would paint.
+      const { x, y } = this.last.coordinates;
+      if (event.pointerType === "mouse" && (x !== cell.x || y !== cell.y)) {
+        this.sendUpdate(cell.x, cell.y);
+      }
+      return;
+    }
+    if (!stroke.mode) {
+      if (cell.x === stroke.start.x && cell.y === stroke.start.y) return;
+      this.beginStroke(stroke);
+    }
+    const from = stroke.last ?? stroke.start;
+    for (const next of paintCellsBetween(from, cell)) this.brush(next);
+    stroke.last = cell;
+  }
+
+  /** The stroke's first cell decides whether it paints or erases. */
+  private beginStroke(stroke: NonNullable<typeof this.stroke>) {
+    stroke.mode = this.paintedAt(stroke.start) ? "erase" : "paint";
+    stroke.last = stroke.start;
+    if (this.ghost && !this.ghost.paintHintDismissed) {
+      this.ghost.paintHintDismissed = true;
+      this.publishGhostChrome();
+    }
+    this.brush(stroke.start);
+  }
+
+  private endStroke({ apply }: { apply: boolean }) {
+    const stroke = this.stroke;
+    if (!stroke) return;
+    // A tap paints (or erases) the one cell it landed on.
+    if (apply && !stroke.mode) this.beginStroke(stroke);
+    this.stroke = undefined;
+    this.scene.farmCamera.panSuspended = false;
+    // A tap now would erase what the stroke just laid: show the cross.
+    this.positionGhost(this.last);
+  }
+
+  /** This item, already placed on `cell`. */
+  private paintedAt(cell: Coordinates): Placement | undefined {
+    const name = this.ghost?.name;
+    return this.placements().find(
+      (placement) =>
+        placement.name === name &&
+        placement.coordinates.x === cell.x &&
+        placement.coordinates.y === cell.y,
+    );
+  }
+
+  /** Paint or erase one cell, as the current stroke says. */
+  private brush(cell: Coordinates) {
+    const stroke = this.stroke;
+    const child = this.bridge.landscaping.get();
+    const machine = child?.getSnapshot();
+    if (!stroke?.mode || !child || !machine?.matches({ editing: "placing" })) {
+      return;
+    }
+    const { placeable, requirements, maximum } = machine.context;
+    if (!placeable) return;
+    this.sendUpdate(cell.x, cell.y);
+
+    if (stroke.mode === "erase") {
+      const placed = this.paintedAt(cell);
+      if (!placed) return;
+      const action = getRemoveAction(
+        placed.name,
+        Date.now(),
+        this.collectibleOf(placed),
+        this.location,
+      );
+      if (!action) return;
+      child.send({
+        type: "REMOVE",
+        event: action,
+        id: placed.id,
+        name: placed.name,
+        location: this.location,
+      });
+      this.brushBurst(cell, placed.name, 10);
+      // The cell is free again: the brush shows it can paint there.
+      this.sendUpdate(cell.x, cell.y);
+      return;
+    }
+
+    if (this.last.collisionDetected) return;
+    const source = paintSource({
+      state: this.game(),
+      placeable,
+      requirements,
+      maximum,
+    });
+    if (!source) return;
+    // Always keep the brush: running out just stops painting, so erasing
+    // can hand pieces back to paint with. The player leaves with the bar.
+    child.send({
+      type: "PLACE",
+      location: this.location,
+      nextOrigin: cell,
+      nextWillCollide: true,
+      paint: true,
+      fromChest: source === "chest",
+    });
+    this.last = { ...this.last, coordinates: cell, collisionDetected: true };
+    this.positionGhost(this.last);
+    this.brushBurst(cell, placeable.name, 6);
+  }
+
+  /** Chips in the item's own colours, thrown from the cell it changed. */
+  private brushBurst(cell: Coordinates, name: string, count: number) {
+    if (!this.bridge.ui.get().showAnimations) return;
+    const box = gridRectToWorld(cell, { width: 1, height: 1 });
+    burst(this.scene, {
+      x: box.x + box.width / 2,
+      y: box.y + box.height - 2,
+      material: paintMaterial(name),
+      depth: GHOST_ART_DEPTH + 1,
+      count,
+      spread: 7,
+      lift: count > 6 ? 10 : 6,
+      durationMs: 320,
+    });
   }
 
   // ----- existing-item select/move/remove [MovableComponent] ---------------
@@ -2700,6 +2949,7 @@ export class LandscapingController {
   private destroyGhost() {
     // A newer createGhost (or none) owns the art from here.
     this.ghostToken++;
+    if (this.stroke) this.endStroke({ apply: false });
     if (!this.ghost) return;
     if (this.ghost.dragging) {
       this.scene.farmCamera.panSuspended = false;
@@ -2708,6 +2958,7 @@ export class LandscapingController {
     }
     this.ghost.tint.destroy();
     this.ghost.art?.destroy();
+    this.ghost.eraseMark?.destroy();
     this.ghost.npc?.destroy();
     this.ghost = undefined;
     const overlay = this.aoeOverlays.get("ghost");
@@ -2760,17 +3011,24 @@ export class LandscapingController {
       this.bridge.ghostChrome.set(null);
       return;
     }
-    const hint = this.hintDismissedFor !== this.originKey();
+    const paint = this.isPaintGhost();
+    // Every painted cell moves the machine's origin, so a painting ghost
+    // keeps its own hint flag instead of the per-origin one.
+    const hint = paint
+      ? !this.ghost.paintHintDismissed
+      : this.hintDismissedFor !== this.originKey();
     const width = placeableDimensions(this.ghost.name).width * WORLD_TILE;
     const current = this.bridge.ghostChrome.get();
     if (
       current?.hint === hint &&
+      current.paint === paint &&
       current.pixelPerfect === this.ghostPixelPerfect &&
       current.width === width
     )
       return;
     this.bridge.ghostChrome.set({
       hint,
+      paint,
       pixelPerfect: this.ghostPixelPerfect,
       width,
     });
