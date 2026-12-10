@@ -48,7 +48,11 @@ import {
   type UpgradableBuildingType,
 } from "features/game/events/landExpansion/upgradeBuilding";
 import { getCurrentBiome } from "features/island/biomes/biomes";
-import { EXPIRY_COOLDOWNS } from "features/game/lib/collectibleBuilt";
+import {
+  canPlaceAnother,
+  canPlaceOne,
+  isPaintable,
+} from "features/game/expansion/placeable/lib/paintPlacement";
 import type { Coordinates } from "features/game/expansion/components/MapPlacement";
 import { COMPETITION_POINTS } from "features/game/types/competitions";
 import { useNow } from "lib/utils/hooks/useNow";
@@ -233,7 +237,15 @@ export const PlaceableController: React.FC<Props> = ({ location }) => {
     placeable?.name === "Fox Shrine" &&
     now < COMPETITION_POINTS.BUILDING_FRIENDSHIPS.endAt;
 
+  // A paint brush keeps its item after the last one is down (erasing hands
+  // pieces back), so the bar must not place from an empty chest.
+  const isBrushEmpty =
+    !!placeable &&
+    isPaintable(placeable.name) &&
+    !canPlaceOne({ state, placeable, requirements, maximum });
+
   const isPlacementBlocked =
+    isBrushEmpty ||
     collisionDetected ||
     isWrongLocation ||
     isFoxShrineDisabled ||
@@ -265,54 +277,12 @@ export const PlaceableController: React.FC<Props> = ({ location }) => {
     // Read before the placement lands: afterwards the scarecrow is on the farm.
     const isFirstScarecrow = isPlacingFirstScarecrow(state, placeable.name);
 
-    const items = getChestItems(state);
-
-    const available =
-      placeable?.name === "Bud" ||
-      placeable?.name === "Pet" ||
-      placeable?.name === "FarmHand" ||
-      placeable?.name === "Bumpkin"
-        ? new Decimal(1)
-        : (items[placeable.name] ?? new Decimal(0));
-
-    let hasRequirements = false;
-    if (requirements) {
-      const hasCoins = state.coins > requirements.coins * 2;
-      const hasIngredients = getKeys(requirements.ingredients).every((name) =>
-        state.inventory[name]?.gte(requirements.ingredients[name]?.mul(2) ?? 0),
-      );
-
-      hasRequirements = hasCoins && hasIngredients;
-    }
-
-    let placeMore = false;
-
-    // Placing from chest
-    if (!requirements) {
-      placeMore = available.gt(1);
-    } else {
-      placeMore = hasRequirements;
-    }
-
-    // Prevents accidental multiple placements
-    if (placeable?.name && placeable.name in EXPIRY_COOLDOWNS) {
-      placeMore = false;
-    }
-
-    if (
-      placeable?.name === "Bud" ||
-      placeable?.name === "Pet" ||
-      placeable?.name === "FarmHand" ||
-      placeable?.name === "Bumpkin"
-    ) {
-      placeMore = false;
-    } else {
-      const previous = state.inventory[placeable.name] ?? new Decimal(0);
-
-      if (maximum && previous.gte(maximum - 1)) {
-        placeMore = false;
-      }
-    }
+    const placeMore = canPlaceAnother({
+      state,
+      placeable,
+      requirements,
+      maximum,
+    });
 
     if (placeMore) {
       const nextPosition = calculateNextPlacement({

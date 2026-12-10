@@ -436,6 +436,8 @@ export interface GameBridge {
    */
   ghostChrome: ValueStore<{
     hint: boolean;
+    /** A paint-brush item: the hint reads "Tap tiles to paint or erase". */
+    paint: boolean;
     pixelPerfect: boolean;
     /** The ghost's footprint width in world (source) px. */
     width: number;
@@ -584,6 +586,7 @@ export function createGameBridge({
     communityBin: createValueStore<CommunityBinView>(null),
     ghostChrome: createValueStore<{
       hint: boolean;
+      paint: boolean;
       pixelPerfect: boolean;
       width: number;
     } | null>(null),

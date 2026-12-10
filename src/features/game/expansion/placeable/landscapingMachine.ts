@@ -102,6 +102,8 @@ type PlaceEvent = {
   nextOrigin?: Coordinates;
   nextWillCollide?: boolean;
   location: PlaceableLocation;
+  /** A paint brush keeps its item even from a single-drop select. */
+  paint?: boolean;
 };
 
 type RemoveEvent = {
@@ -186,6 +188,28 @@ export type MachineInterpreter = Interpreter<
   BlockchainEvent,
   BlockchainState
 >;
+
+/** The game event that removes a placed item. */
+const sendRemoval = sendParent<Context, BlockchainEvent>((_context, e) => {
+  const event = e as RemoveEvent;
+  const isResource = event.name in RESOURCE_MOVE_EVENTS;
+  const isNFT = event.name === "Bud" || event.name === "Pet";
+  const isFarmHand = event.name === "FarmHand";
+  const isBumpkin = event.name === "Bumpkin";
+  const hasLocation = !(event.name in RESOURCES_REMOVE_ACTIONS);
+
+  let nameField = {};
+  if (isNFT) nameField = { nft: event.name };
+  else if (!isResource && !isFarmHand && !isBumpkin)
+    nameField = { name: event.name };
+
+  return {
+    type: event.event,
+    ...nameField,
+    ...(!isBumpkin ? { id: event.id } : {}),
+    ...(hasLocation ? { location: event.location } : {}),
+  };
+});
 
 export const landscapingMachine = createMachine<
   Context,
@@ -342,28 +366,7 @@ export const landscapingMachine = createMachine<
             },
             REMOVE: {
               target: "idle",
-              actions: [
-                sendParent((_context, event: RemoveEvent) => {
-                  const isResource = event.name in RESOURCE_MOVE_EVENTS;
-                  const isNFT = event.name === "Bud" || event.name === "Pet";
-                  const isFarmHand = event.name === "FarmHand";
-                  const isBumpkin = event.name === "Bumpkin";
-                  const hasLocation = !(event.name in RESOURCES_REMOVE_ACTIONS);
-
-                  let nameField = {};
-                  if (isNFT) nameField = { nft: event.name };
-                  else if (!isResource && !isFarmHand && !isBumpkin)
-                    nameField = { name: event.name };
-
-                  return {
-                    type: event.event,
-                    ...nameField,
-                    ...(!isBumpkin ? { id: event.id } : {}),
-                    ...(hasLocation ? { location: event.location } : {}),
-                  };
-                }),
-                assign({ moving: (_) => undefined }),
-              ],
+              actions: [sendRemoval, assign({ moving: (_) => undefined })],
             },
           },
         },
@@ -392,12 +395,16 @@ export const landscapingMachine = createMachine<
             DRAG: {
               target: "dragging",
             },
+            // A paint brush's erase stroke [paintPlacement]: the brush stays.
+            REMOVE: {
+              actions: [sendRemoval],
+            },
             PLACE: [
               {
                 target: "placing",
                 // They have more to place
                 cond: (context, e) => {
-                  return !!context.multiple && !!e.nextOrigin;
+                  return (!!context.multiple || !!e.paint) && !!e.nextOrigin;
                 },
                 actions: [
                   sendParent((context, e) =>

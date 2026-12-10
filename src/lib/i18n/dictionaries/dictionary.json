@@ -2724,6 +2724,7 @@
   "islandupgrade.requiredIsland": "Unlocks at {{islandType}}",
   "landscape.expansion.one": "Howdy Bumpkin, would you like to expand your land? You can discover new resources, crops, and rewards.",
   "landscape.dragMe": "Drag me",
+  "landscape.tapToPaint": "Tap tiles to paint or erase",
   "landscape.confirmation.gnomes.one": "Place the three gnomes in this order (from left to right): Cobale, Gnome, Clementine.",
   "landscape.confirmation.gnomes.two": "The crop plot should be placed directly below of the Gnome.",
   "landscape.petNFT.notHatched": "Pet NFT has not hatched yet",
