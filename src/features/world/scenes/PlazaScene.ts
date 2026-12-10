@@ -31,6 +31,11 @@ import { getDailyBudBoxType } from "features/game/lib/budBox";
 import { hasChapterCropWeekAccess } from "features/game/types/chapterCropWeek";
 import { getKeys } from "lib/object";
 import { npcModalManager } from "../ui/NPCModals";
+import { getFirstDeliveryOrder } from "features/island/delivery/lib/onboarding";
+import {
+  getDeliveryNavigation,
+  startDeliveryNavigation,
+} from "../lib/deliveryNavigation";
 import { getPlazaNPCLabel, mayorGuideManager } from "../ui/npcs/mayorGuide";
 import {
   MAYOR_POST,
@@ -554,6 +559,16 @@ export class PlazaScene extends BaseScene {
           : bumpkin,
       ),
     );
+
+    // New players are guided to their first delivery however they got here,
+    // unless they already picked a delivery to travel to
+    const firstDelivery = getFirstDeliveryOrder(this.gameState);
+    if (firstDelivery && !getDeliveryNavigation()) {
+      startDeliveryNavigation({
+        orderId: firstDelivery.id,
+        npc: firstDelivery.from,
+      });
+    }
 
     const stopGuiding = mayorGuideManager.listen(
       getKeys(this.npcs)
@@ -1303,6 +1318,10 @@ export class PlazaScene extends BaseScene {
         dogContainer.setDepth(dogContainer.y);
       }
     });
+  }
+
+  protected isShowingMovementHint() {
+    return !!this.arrows?.visible;
   }
 
   public update() {

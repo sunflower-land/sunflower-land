@@ -1,5 +1,7 @@
+import { TEST_FARM } from "features/game/lib/constants";
 import {
   GIFT_REWARD,
+  canSendGifts,
   getGiftDay,
   getMutualFollowers,
   getNextGiftAt,
@@ -84,5 +86,43 @@ describe("getSendGiftError", () => {
     expect(getSendGiftError({ ...send, sentToday: true })).toEqual(
       "GIFT_ALREADY_SENT",
     );
+  });
+});
+
+describe("canSendGifts", () => {
+  const DAY = 24 * 60 * 60 * 1000;
+
+  it("is for VIP players", () => {
+    expect(
+      canSendGifts({
+        game: { ...TEST_FARM, vip: { bundles: [], expiresAt: now + DAY } },
+        now,
+      }),
+    ).toBe(true);
+  });
+
+  it("counts the VIP trial", () => {
+    expect(
+      canSendGifts({
+        game: {
+          ...TEST_FARM,
+          vip: { bundles: [], expiresAt: 0, trialStartedAt: now - DAY },
+        },
+        now,
+      }),
+    ).toBe(true);
+  });
+
+  it("is not for players without VIP", () => {
+    expect(canSendGifts({ game: TEST_FARM, now })).toBe(false);
+  });
+
+  it("is not for players whose VIP has run out", () => {
+    expect(
+      canSendGifts({
+        game: { ...TEST_FARM, vip: { bundles: [], expiresAt: now - 1 } },
+        now,
+      }),
+    ).toBe(false);
   });
 });

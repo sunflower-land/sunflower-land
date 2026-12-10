@@ -1,5 +1,5 @@
 import React, { useContext, useState, useSyncExternalStore } from "react";
-import { useNavigate } from "react-router";
+import { useSurfaceNavigate } from "lib/utils/hooks/useSurfaceNavigate";
 import { useSelector } from "@xstate/react";
 import { PIXEL_SCALE } from "features/game/lib/constants";
 import { Modal } from "components/ui/Modal";
@@ -42,7 +42,7 @@ const _nudge = (state: MachineState): TutorialNudge | undefined =>
 
 export const Travel: React.FC<Props> = ({ location }) => {
   const [showModal, setShowModal] = useState(false);
-  const navigate = useNavigate();
+  const navigate = useSurfaceNavigate();
 
   const { gameService } = useContext(Context);
   const nudge = useSelector(gameService, _nudge);

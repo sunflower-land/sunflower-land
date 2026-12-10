@@ -5,8 +5,8 @@ import { TEAM_USERNAMES } from "./access";
 export const RONIN_AIRDROP_ENDDATE = new Date("2025-11-04T00:00:00Z");
 
 // Ronin Waypoint (and the migration flow / transfer option for it) stops being
-// available after 16th Sept 2026
-export const WAYPOINT_WALLET_ENDDATE = new Date("2026-09-16T00:00:00Z");
+// available after Ronin's Waypoint migration window closes (7-11 Dec 2026)
+export const WAYPOINT_WALLET_ENDDATE = new Date("2026-12-12T00:00:00Z");
 
 export const isWaypointWalletDisabled = () =>
   Date.now() >= WAYPOINT_WALLET_ENDDATE.getTime();
@@ -33,6 +33,9 @@ const localStorageFeatureFlag = (key: string) =>
   !!localStorage.getItem(key) === true;
 
 const testnetLocalStorageFeatureFlag = (key: string) => () => {
+  // `localStorage[key] = "off"` force-disables even on testnet/dev — the
+  // parity harness uses this to capture the legacy surface side-by-side.
+  if (localStorage.getItem(key) === "off") return false;
   return testnetFeatureFlag() || localStorageFeatureFlag(key);
 };
 
@@ -173,6 +176,9 @@ const FEATURE_FLAGS = {
   GIFTS: betaFeatureFlag,
   // "Boost for Rewards": repost our latest X posts for a food box.
   X_BOOST: betaFeatureFlag,
+  // Hold a placed item on the farm to pick it up and move it, without
+  // entering landscaping mode.
+  HOLD_TO_MOVE: betaFeatureFlag,
   LEDGER: testnetLocalStorageFeatureFlag("ledger"),
 
   EASTER: () => false,

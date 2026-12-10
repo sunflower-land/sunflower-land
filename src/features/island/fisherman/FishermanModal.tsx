@@ -46,6 +46,7 @@ interface Props {
     chum?: InventoryItemName,
     multiplier?: number,
     guaranteedCatch?: FishName,
+    reelPacksToBuy?: number,
   ) => void;
   onClose: () => void;
   npc?: NPCName;

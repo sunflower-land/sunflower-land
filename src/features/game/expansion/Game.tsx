@@ -1,6 +1,6 @@
 import React, { useContext, useEffect } from "react";
 import { Modal } from "components/ui/Modal";
-import { useActor, useSelector } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 
 import { useInterval } from "lib/utils/hooks/useInterval";
 import * as AuthProvider from "features/auth/lib/Provider";
@@ -27,6 +27,8 @@ import { Captcha } from "../components/captcha/Captcha";
 import { Cooldown } from "../components/Cooldown";
 import { Route, Routes } from "react-router";
 import { Land } from "./Land";
+import { FarmPhaser, preloadFarmPhaser } from "features/farmEngine/lazyFarm";
+import { isPhaserFarm } from "lib/farmRenderer";
 import { VisitingHud } from "features/island/hud/VisitingHud";
 import { VisitLandExpansionForm } from "./components/VisitLandExpansionForm";
 
@@ -39,6 +41,8 @@ import { RefundAuction } from "../components/auctionResults/RefundAuction";
 import { Promo } from "./components/Promo";
 import { Traded } from "../components/Traded";
 import { Sniped } from "../components/Sniped";
+import { YearInReviewPrompt } from "features/yearInReview/components/YearInReviewPrompt";
+import { YearInReview } from "features/yearInReview/YearInReviewPage";
 import { NewMail } from "./components/NewMail";
 import { Blacklisted } from "../components/Blacklisted";
 import { AirdropPopup } from "./components/Airdrop";
@@ -75,7 +79,7 @@ import {
   STATE_MACHINE_VISIT_EFFECTS,
 } from "../actions/effect";
 import type { TranslationKeys } from "lib/i18n/dictionaries/types";
-import type { GameState } from "../types/game";
+import type { PlacedItem } from "../types/game";
 import { Ocean } from "features/world/ui/Ocean";
 import { OffersAcceptedPopup } from "./components/OffersAcceptedPopup";
 import { Marketplace } from "features/marketplace/Marketplace";
@@ -349,6 +353,33 @@ const isRoninMigration = (state: MachineState) =>
 const _isVisiting = (state: MachineState) =>
   state.context.visitorId !== undefined;
 
+/**
+ * Which buildings with an interior are ready, for GameContent's route table.
+ * Selected as values so a harvest or any other transition that leaves them
+ * alone does not re-render every route.
+ */
+const isReady = (buildings?: PlacedItem[]) =>
+  !!buildings && isBuildingReady(buildings);
+
+const _routeAccess = (state: MachineState) => {
+  const { buildings } = state.context.state;
+  return {
+    GreenHouse: isReady(buildings.Greenhouse),
+    Barn: isReady(buildings.Barn),
+    Pigpen: isReady(buildings.Pigpen),
+    HenHouse: isReady(buildings["Hen House"]),
+    PetHouse: isReady(buildings["Pet House"]),
+  };
+};
+type RouteAccess = ReturnType<typeof _routeAccess>;
+
+const sameRouteAccess = (a: RouteAccess, b: RouteAccess) =>
+  a.GreenHouse === b.GreenHouse &&
+  a.Barn === b.Barn &&
+  a.Pigpen === b.Pigpen &&
+  a.HenHouse === b.HenHouse &&
+  a.PetHouse === b.PetHouse;
+
 const GameContent: React.FC = () => {
   const { gameService } = useContext(Context);
 
@@ -356,28 +387,11 @@ const GameContent: React.FC = () => {
 
   const landToVisitNotFound = useSelector(gameService, isLandToVisitNotFound);
   const { t } = useAppTranslation();
-  const [gameState] = useActor(gameService);
+  // Fixed for the page load [lib/farmRenderer].
+  const phaserFarm = isPhaserFarm;
+  const routeAccess = useSelector(gameService, _routeAccess, sameRouteAccess);
 
-  const PATH_ACCESS: Partial<Record<string, (game: GameState) => boolean>> = {
-    GreenHouse: (game) =>
-      !!game.buildings.Greenhouse && isBuildingReady(game.buildings.Greenhouse),
-    Barn: (game) =>
-      !!game.buildings.Barn && isBuildingReady(game.buildings.Barn),
-    Pigpen: (game) =>
-      !!game.buildings.Pigpen && isBuildingReady(game.buildings.Pigpen),
-    HenHouse: (game) =>
-      !!game.buildings["Hen House"] &&
-      isBuildingReady(game.buildings["Hen House"]),
-    PetHouse: (game) =>
-      !!game.buildings["Pet House"] &&
-      isBuildingReady(game.buildings["Pet House"]),
-  };
-
-  const hasAccess = (pathName: string) => {
-    return (
-      PATH_ACCESS[pathName] && PATH_ACCESS[pathName](gameState.context.state)
-    );
-  };
+  const hasAccess = (pathName: keyof RouteAccess) => routeAccess[pathName];
 
   if (landToVisitNotFound) {
     return (
@@ -417,10 +431,25 @@ const GameContent: React.FC = () => {
       <>
         <div className="absolute z-10 w-full h-full">
           <Routes>
-            <Route path="/:id" element={<Land />} />
-            <Route path="/:id/home" element={<Home />} />
+            <Route
+              path="/:id"
+              element={phaserFarm ? <FarmPhaser key="visit" /> : <Land />}
+            />
+            <Route
+              path="/:id/home"
+              element={phaserFarm ? <FarmPhaser surface="home" /> : <Home />}
+            />
             {hasAccess("PetHouse") && (
-              <Route path="/:id/pet-house" element={<PetHouseInside />} />
+              <Route
+                path="/:id/pet-house"
+                element={
+                  phaserFarm ? (
+                    <FarmPhaser surface="petHouse" />
+                  ) : (
+                    <PetHouseInside />
+                  )
+                }
+              />
             )}
           </Routes>
         </div>
@@ -432,24 +461,69 @@ const GameContent: React.FC = () => {
     <>
       <div className="absolute w-full h-full z-10">
         <Routes>
-          <Route path="/" element={<Land />}>
+          <Route path="/" element={phaserFarm ? <FarmPhaser /> : <Land />}>
             <Route path="marketplace/*" element={<Marketplace />} />
           </Route>
-          {/* Legacy route */}
-          <Route path="/farm" element={<Land />} />
-          <Route path="/home" element={<Home />} />
+          {/* Legacy route, kept for old links. */}
+          <Route
+            path="/farm"
+            element={phaserFarm ? <FarmPhaser /> : <Land />}
+          />
+          <Route
+            path="/home"
+            element={phaserFarm ? <FarmPhaser surface="home" /> : <Home />}
+          />
           {hasAccess("GreenHouse") && (
-            <Route path="/greenhouse" element={<GreenhouseInside />} />
+            <Route
+              path="/greenhouse"
+              element={
+                phaserFarm ? (
+                  <FarmPhaser surface="greenhouse" />
+                ) : (
+                  <GreenhouseInside />
+                )
+              }
+            />
           )}
-          {hasAccess("Barn") && <Route path="/barn" element={<BarnInside />} />}
+          {hasAccess("Barn") && (
+            <Route
+              path="/barn"
+              element={
+                phaserFarm ? <FarmPhaser surface="barn" /> : <BarnInside />
+              }
+            />
+          )}
           {hasAccess("Pigpen") && (
-            <Route path="/pigpen" element={<PigpenInside />} />
+            <Route
+              path="/pigpen"
+              element={
+                phaserFarm ? <FarmPhaser surface="pigpen" /> : <PigpenInside />
+              }
+            />
           )}
           {hasAccess("HenHouse") && (
-            <Route path="/hen-house" element={<HenHouseInside />} />
+            <Route
+              path="/hen-house"
+              element={
+                phaserFarm ? (
+                  <FarmPhaser surface="henHouse" />
+                ) : (
+                  <HenHouseInside />
+                )
+              }
+            />
           )}
           {hasAccess("PetHouse") && (
-            <Route path="/pet-house" element={<PetHouseInside />} />
+            <Route
+              path="/pet-house"
+              element={
+                phaserFarm ? (
+                  <FarmPhaser surface="petHouse" />
+                ) : (
+                  <PetHouseInside />
+                )
+              }
+            />
           )}
           <Route
             path="*"
@@ -466,6 +540,12 @@ const GameContent: React.FC = () => {
 };
 
 export const Game: React.FC = () => {
+  // Fetch the engine chunk behind the loading screen. Started any later (once
+  // GameContent mounts) the farm route had nothing to show until it arrived.
+  useEffect(() => {
+    if (isPhaserFarm) void preloadFarmPhaser();
+  }, []);
+
   return (
     <GameWrapper>
       <GameContent />
@@ -785,6 +865,8 @@ export const GameWrapper: React.FC<React.PropsWithChildren> = ({
         )}
         <Introduction />
         <NewMail />
+        <YearInReviewPrompt />
+        <YearInReview />
 
         <RewardBox />
         <RevealPet />

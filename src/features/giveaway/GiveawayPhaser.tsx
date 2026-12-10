@@ -19,6 +19,7 @@ import {
   DEFAULT_MINIGAME,
   GIVEAWAY_MINIGAMES,
 } from "./lib/minigames";
+import { releaseFarmEngineNow } from "features/farmEngine/core/engineHost";
 
 export const GiveawayPhaser: React.FC<{
   minigame?: MinigameType;
@@ -87,6 +88,8 @@ export const GiveawayPhaser: React.FC<{
       loader: { crossOrigin: "anonymous" },
     };
 
+    // The farm engine may still be in its release grace: free it first.
+    releaseFarmEngineNow();
     game.current = new Game({
       ...config,
       parent: parentRef.current ?? undefined,

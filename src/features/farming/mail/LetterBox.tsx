@@ -16,6 +16,7 @@ import classNames from "classnames";
 import { CloseButtonPanel } from "features/game/components/CloseablePanel";
 import { InnerPanel, OuterPanel } from "components/ui/Panel";
 import { Context } from "features/game/GameProvider";
+import type { MachineState } from "features/game/lib/gameMachine";
 import { useSelector } from "@xstate/react";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import giftIcon from "assets/icons/gift.png";
@@ -25,6 +26,7 @@ import { CommunityFeed } from "./components/CommunityFeed";
 import { AddPostForm } from "./components/AddPostForm";
 import { PostOnXPanel } from "./components/PostOnXPanel";
 import { RoadmapWidget } from "./components/RoadmapWidget";
+import { YearInReviewWidget } from "features/yearInReview/components/YearInReviewWidget";
 import { useAuth } from "features/auth/lib/Provider";
 import { useBoostClaim } from "./lib/useBoostClaim";
 import {
@@ -34,24 +36,42 @@ import {
   preloadDiscordNews,
 } from "./actions/discordNews";
 
-export const LetterBox: React.FC = () => {
-  const { gameService, showAnimations } = useContext(Context);
+const _isVisiting = (state: MachineState) => state.matches("visiting");
+
+/**
+ * Fetches the Discord news cache on farm load (own farm only), so the mailbox
+ * unread alert shows without opening the letterbox first.
+ */
+export const useDiscordNewsPreload = () => {
+  const { gameService } = useContext(Context);
   const { authState } = useAuth();
-  const boostClaim = useBoostClaim();
-  const [tab, setTab] = useState<"news" | "dailyGift" | "community">("news");
-  const [isOpen, setIsOpen] = useState(false);
-  const [showAddPost, setShowAddPost] = useState(false);
-  // Bumped after a post is showcased to remount the feed so the new post loads.
-  const [feedKey, setFeedKey] = useState(0);
+  const isVisiting = useSelector(gameService, _isVisiting);
 
-  const isVisiting = useSelector(gameService, (state) =>
-    state.matches("visiting"),
-  );
+  useEffect(() => {
+    if (isVisiting) return;
 
-  const { t } = useAppTranslation();
-  const close = () => {
-    setIsOpen(false);
-  };
+    const token = authState.context.user.rawToken as string | undefined;
+    if (!token) return;
+
+    // Cache + timestamps are written to localStorage; UI reacts via useSyncExternalStore.
+    preloadDiscordNews({ token });
+  }, [authState.context.user.rawToken, isVisiting]);
+};
+
+/** Renders nothing; preloads the Discord news for hosts without the mailbox art. */
+export const DiscordNewsPreloader: React.FC = () => {
+  useDiscordNewsPreload();
+  return null;
+};
+
+/**
+ * News-alert state shared by the mailbox art and the modal tabs. Read-only:
+ * the fetch happens once per farm, in LetterBox or DiscordNewsPreloader.
+ */
+export const useDiscordNewsAlert = () => {
+  const { gameService } = useContext(Context);
+
+  const isVisiting = useSelector(gameService, _isVisiting);
 
   const discordNewsSubscribe = (onStoreChange: () => void) => {
     if (typeof window === "undefined") return () => {};
@@ -83,59 +103,33 @@ export const LetterBox: React.FC = () => {
     () => null,
   );
 
-  useEffect(() => {
-    if (isVisiting) return;
-
-    const token = authState.context.user.rawToken as string | undefined;
-    if (!token) return;
-
-    // Cache + timestamps are written to localStorage; UI reacts via useSyncExternalStore.
-    preloadDiscordNews({ token });
-  }, [authState.context.user.rawToken, isVisiting]);
-
   const hasUnreadDiscordUpdate = !!(
     discordNewsLatestAt &&
     (!discordNewsReadAt || discordNewsLatestAt > discordNewsReadAt)
   );
 
-  const shouldShowNewsAlert = hasUnreadDiscordUpdate && !isVisiting;
+  return hasUnreadDiscordUpdate && !isVisiting;
+};
+
+/**
+ * The mailbox modal stack (news / daily gift / community), extracted so the
+ * Phaser farm can host it without the DOM art wrapper.
+ */
+export const LetterBoxModals: React.FC<{
+  isOpen: boolean;
+  onClose: () => void;
+}> = ({ isOpen, onClose }) => {
+  const boostClaim = useBoostClaim();
+  const [tab, setTab] = useState<"news" | "dailyGift" | "community">("news");
+  const [showAddPost, setShowAddPost] = useState(false);
+  // Bumped after a post is showcased to remount the feed so the new post loads.
+  const [feedKey, setFeedKey] = useState(0);
+  const { t } = useAppTranslation();
+  const shouldShowNewsAlert = useDiscordNewsAlert();
+  const close = onClose;
 
   return (
     <>
-      <div
-        className="absolute cursor-pointer hover:img-highlight group"
-        id="letterbox"
-        onClick={() => setIsOpen(true)}
-        style={{
-          width: `${PIXEL_SCALE * 16}px`,
-          height: `${PIXEL_SCALE * 16}px`,
-        }}
-      >
-        {shouldShowNewsAlert && (
-          <img
-            src={newsIcon}
-            className={
-              "absolute z-20 cursor-pointer group-hover:img-highlight" +
-              (showAnimations ? " animate-pulsate" : "")
-            }
-            style={{
-              width: `${PIXEL_SCALE * 13}px`,
-              top: `${PIXEL_SCALE * -13}px`,
-              left: `${PIXEL_SCALE * 1.8}px`,
-            }}
-          />
-        )}
-
-        <img
-          src={mailboxImg}
-          className={classNames("absolute pointer-events-none")}
-          style={{
-            width: `${PIXEL_SCALE * 8}px`,
-            top: `${PIXEL_SCALE * 0}px`,
-            left: `${PIXEL_SCALE * 4}px`,
-          }}
-        />
-      </div>
       <Modal show={isOpen} onHide={close} size="lg">
         <CloseButtonPanel
           onClose={close}
@@ -181,6 +175,7 @@ export const LetterBox: React.FC = () => {
             />
           )}
         </CloseButtonPanel>
+        {tab === "news" && <YearInReviewWidget onOpen={close} />}
         {tab === "news" && <RoadmapWidget />}
         {tab === "community" && <PostOnXPanel onClose={close} />}
       </Modal>
@@ -195,6 +190,53 @@ export const LetterBox: React.FC = () => {
           setFeedKey((key) => key + 1);
         }}
       />
+    </>
+  );
+};
+
+export const LetterBox: React.FC = () => {
+  const { showAnimations } = useContext(Context);
+  const [isOpen, setIsOpen] = useState(false);
+  useDiscordNewsPreload();
+  const shouldShowNewsAlert = useDiscordNewsAlert();
+
+  return (
+    <>
+      <div
+        className="absolute cursor-pointer hover:img-highlight group"
+        id="letterbox"
+        onClick={() => setIsOpen(true)}
+        style={{
+          width: `${PIXEL_SCALE * 16}px`,
+          height: `${PIXEL_SCALE * 16}px`,
+        }}
+      >
+        {shouldShowNewsAlert && (
+          <img
+            src={newsIcon}
+            className={
+              "absolute z-20 cursor-pointer group-hover:img-highlight" +
+              (showAnimations ? " animate-pulsate" : "")
+            }
+            style={{
+              width: `${PIXEL_SCALE * 13}px`,
+              top: `${PIXEL_SCALE * -13}px`,
+              left: `${PIXEL_SCALE * 1.8}px`,
+            }}
+          />
+        )}
+
+        <img
+          src={mailboxImg}
+          className={classNames("absolute pointer-events-none")}
+          style={{
+            width: `${PIXEL_SCALE * 8}px`,
+            top: `${PIXEL_SCALE * 0}px`,
+            left: `${PIXEL_SCALE * 4}px`,
+          }}
+        />
+      </div>
+      <LetterBoxModals isOpen={isOpen} onClose={() => setIsOpen(false)} />
     </>
   );
 };

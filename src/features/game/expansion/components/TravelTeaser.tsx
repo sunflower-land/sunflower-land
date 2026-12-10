@@ -38,6 +38,9 @@ import {
 const expansions = (state: MachineState) =>
   state.context.state.inventory["Basic Land"]?.toNumber() ?? 0;
 
+/** Pete's current teaser hint (null = nothing to say). Shared with the Phaser farm's BoatsLayer. */
+export const getPeteHint = (state: MachineState) => hint(state);
+
 const hint = (state: MachineState) => {
   const game = state.context.state;
   const activity = game.farmActivity;

@@ -10,7 +10,7 @@ import Decimal from "decimal.js-light";
 import { wallet } from "lib/blockchain/wallet";
 import { getInventoryBalances } from "lib/blockchain/Inventory";
 import { balancesToInventory } from "lib/utils/visitUtils";
-import { toWei } from "web3-utils";
+import { parseUnits } from "viem";
 
 import chest from "assets/icons/chest.png";
 import petNFTEgg from "assets/icons/pet_nft_egg.png";
@@ -240,7 +240,10 @@ const DepositOptions: React.FC<Props> = ({
   const handleDeposit = async () => {
     const itemIds = selectedItems.map((item) => KNOWN_IDS[item]);
     const itemAmounts = selectedItems.map((item) =>
-      toWei(inventoryToDeposit[item]?.toString() as string, getItemUnit(item)),
+      parseUnits(
+        inventoryToDeposit[item]?.toString() as string,
+        getItemUnit(item) === "ether" ? 18 : 0,
+      ).toString(),
     );
 
     const wearableIds = selectedWearables.map((item) => ITEM_IDS[item]);

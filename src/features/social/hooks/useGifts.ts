@@ -9,15 +9,18 @@ import type { MachineState } from "features/game/lib/gameMachine";
 import { CONFIG } from "lib/config";
 import { hasFeatureAccess } from "lib/flags";
 import type { TranslationKeys } from "lib/i18n/dictionaries/types";
+import { canSendGifts } from "features/game/types/playerGifts";
+import { useNow } from "lib/utils/hooks/useNow";
 import { useOnMachineTransition } from "lib/utils/hooks/useOnMachineTransition";
 import { randomID } from "lib/utils/random";
-import { type GiftsData, getGifts } from "../actions/giftData";
+import { type GiftsData, getGifts, searchGifts } from "../actions/giftData";
 
 /** The logged in player's own farm, also while visiting another one. */
 const _myFarmId = (state: MachineState) =>
   state.context.visitorId ?? state.context.farmId;
-const _hasAccess = (state: MachineState) =>
-  hasFeatureAccess(state.context.visitorState ?? state.context.state, "GIFTS");
+/** Your own farm, also while visiting another one */
+const _myGame = (state: MachineState) =>
+  state.context.visitorState ?? state.context.state;
 const _isVisiting = (state: MachineState) => !!state.context.visitorId;
 const _token = (state: AuthMachineState) =>
   state.context.user.rawToken as string;
@@ -32,10 +35,13 @@ const ERROR_MESSAGES: Record<string, TranslationKeys> = {
 export function useGiftAccess() {
   const { gameService } = useContext(Context);
   const { authService } = useContext(AuthProvider.Context);
+  const game = useSelector(gameService, _myGame);
+  // Live, so the gift button goes when VIP runs out mid-session
+  const now = useNow({ live: true, intervalMs: 60_000 });
 
   return {
-    /** Whether you can send gifts. Anyone can be sent one, and claim it. */
-    hasAccess: useSelector(gameService, _hasAccess),
+    /** Whether you can send gifts (a VIP perk). Anyone can be sent one, and claim it. */
+    hasAccess: hasFeatureAccess(game, "GIFTS") && canSendGifts({ game, now }),
     farmId: useSelector(gameService, _myFarmId),
     /** A gift is claimed into your own farm, so not while visiting */
     isVisiting: useSelector(gameService, _isVisiting),
@@ -122,6 +128,8 @@ export function useGifts() {
     loadFailed: !!loadError && !data,
     refresh,
     send,
+    /** Search all of your mutual followers, beyond the ones `gifts` lists */
+    search: (search: string) => searchGifts(token, search),
     pending,
     error,
     clearError: () => setError(undefined),
