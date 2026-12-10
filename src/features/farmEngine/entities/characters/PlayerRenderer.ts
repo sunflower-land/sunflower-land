@@ -4,6 +4,7 @@ import type { GameState, IslandType } from "features/game/types/game";
 import { SUNNYSIDE } from "assets/sunnyside";
 import { PIXEL_SCALE } from "features/game/lib/constants";
 import { playerModalManager } from "features/social/lib/playerModalManager";
+import { openModals } from "components/ui/openModals";
 import {
   getAscensionLevel,
   meetsLevelRequirement,
@@ -156,8 +157,20 @@ export type HomeRowSelect =
   | { name: "FarmHand"; id: string };
 export const HOME_ROW_SELECT_KEY = "landscapingSelect";
 
+/**
+ * How long the farm stays clear of modals before the bumpkin and farm hands
+ * wave the player in.
+ */
+const GREETING_DELAY_MS = 1500;
+
+/** The player is on their farm with no machine-level modal up. */
+const _isPlaying = (state: MachineState) =>
+  state.matches("playing") || state.matches("autosaving");
+
 type Entry = {
   sprite: NPCSprite;
+  /** Settles once the sprite's sheets have loaded and it is on screen. */
+  ready: Promise<void>;
   helper?: Phaser.GameObjects.Image;
   helperTween?: Phaser.Tweens.Tween;
   /** [HomeBumpkins.tsx] the floating click icon over a row NPC in landscaping. */
@@ -192,6 +205,8 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
   private unsubscribeEvents: (() => void) | undefined;
 
   mount() {
+    // Before the first sync, so the sprites it builds warm their wave sheet.
+    this.armGreeting();
     super.mount();
     this.unsubscribeEvents = this.bridge.onGameEvent((event) => {
       if (event.type !== "recipes.collected") return;
@@ -203,6 +218,59 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
       this.syncHeart();
     });
   }
+
+  /**
+   * Arriving on your own farm (first load, or back from anywhere else): once
+   * the surface has dissolved in and every modal that greets the player has
+   * been closed, the farm stays quiet for GREETING_DELAY_MS and then the
+   * bumpkin and farm hands all wave. A modal opening during the wait starts
+   * it over. Once per arrival: each one mounts a new scene.
+   */
+  private armGreeting() {
+    if (this.scene.location !== "farm") return;
+    if (this.bridge.select((state) => state.context.visitorId !== undefined)) {
+      return;
+    }
+    let settled = false;
+    let timer: Phaser.Time.TimerEvent | undefined;
+    const stop = () => {
+      timer?.remove();
+      timer = undefined;
+      unsubscribes.forEach((unsubscribe) => unsubscribe());
+      this.stopGreeting = undefined;
+    };
+    const check = () => {
+      if (!settled || !this.stopGreeting) return;
+      const clear =
+        this.bridge.select(_isPlaying) &&
+        openModals.get() === 0 &&
+        !this.bridge.modalOpen.get();
+      if (!clear) {
+        timer?.remove();
+        timer = undefined;
+        return;
+      }
+      timer ??= this.scene.time.delayedCall(GREETING_DELAY_MS, () => {
+        stop();
+        this.entries.forEach((entry) => {
+          void entry.ready.then(() => entry.sprite.wave());
+        });
+      });
+    };
+    const unsubscribes = [
+      this.bridge.subscribe(_isPlaying, check),
+      this.bridge.modalOpen.subscribe(check),
+      openModals.subscribe(check),
+    ];
+    this.stopGreeting = stop;
+    void this.scene.settled.then(() => {
+      settled = true;
+      check();
+    });
+  }
+
+  /** Defined while the arrival wave is still to come. */
+  private stopGreeting: (() => void) | undefined;
 
   /**
    * Draw, move or drop the collect heart: width 10, top -8, left 3 of the
@@ -509,7 +577,12 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
         manuallyPlaced: config.manuallyPlaced,
         auraTops: key === "bumpkin" ? PLACED_BUMPKIN_AURA_TOPS : undefined,
       });
-      void sprite.create().finally(() => outgoing?.destroy());
+      const ready = sprite
+        .create()
+        .finally(() => outgoing?.destroy())
+        // Fetched ahead so everyone starts waving on the same frame.
+        .then(() => (this.stopGreeting ? sprite.preloadWave() : undefined))
+        .catch(() => undefined);
       // The DOM's clickable box (see NPC_FIGURE), from the tile's top.
       const tileY = key === "bumpkin" ? world.y - BUMPKIN_Y_NUDGE : world.y;
       const figure =
@@ -536,6 +609,7 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
       }
       const entry: Entry = {
         sprite,
+        ready,
         zone,
         signature,
         tileY,
@@ -679,6 +753,7 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
     this.unregisterMovable?.();
     this.unsubscribeEvents?.();
     this.unsubscribeEvents = undefined;
+    this.stopGreeting?.();
     this.heartHide?.remove();
     this.heartHide = undefined;
     this.heartTween?.remove();

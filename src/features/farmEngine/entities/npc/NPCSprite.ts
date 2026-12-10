@@ -29,6 +29,8 @@ const IDLE_FRAMES = { start: 0, end: 8 };
 const IDLE_FRAME_RATE = 1000 / 70;
 /** Other service animations (walking, axe...) keep their original pace. */
 const ACTION_FRAME_RATE = 10;
+/** The wave half of the service's wave_jump sheet. */
+const WAVE_FRAMES = { start: 0, end: 13 };
 
 /** [NPC.tsx] aura sheets: 20x19 frames, 8 steps at 14fps. */
 const AURA_FRAME = { frameWidth: 20, frameHeight: 19 };
@@ -341,6 +343,50 @@ export class NPCSprite {
       });
     }
     this.sprite.play(key, true);
+  }
+
+  /** The plaza's micro-interaction sheet [BumpkinContainer]: wave, then jump. */
+  private waveUrl() {
+    return getAnimationUrl(this.options.parts, ["wave", "jump"]);
+  }
+
+  /** Warm the wave sheet so a later wave() starts on the frame it is asked. */
+  async preloadWave() {
+    const url = this.waveUrl();
+    if (this.scene.textures.exists(url)) return;
+    queueSpritesheet(this.scene, url, {
+      frameWidth: FRAME_WIDTH,
+      frameHeight: FRAME_HEIGHT,
+    });
+    await runLoader(this.scene);
+  }
+
+  /**
+   * Wave once, then go back to idling — the plaza's wave [BumpkinContainer
+   * createWaveAnimation: frames 0-13 at 10fps]. Does nothing when the sheet
+   * never arrives.
+   */
+  async wave() {
+    const url = this.waveUrl();
+    await this.preloadWave();
+    const sprite = this.sprite;
+    if (this.destroyed || !sprite) return;
+    if (!this.scene.textures.exists(url)) return;
+    const key = `${url}-wave`;
+    if (!this.scene.anims.exists(key)) {
+      this.scene.anims.create({
+        key,
+        frames: this.scene.anims.generateFrameNumbers(url, WAVE_FRAMES),
+        frameRate: ACTION_FRAME_RATE,
+        repeat: 0,
+      });
+    }
+    const idleKey = `${getAnimationUrl(this.options.parts, ["idle"])}-idle`;
+    sprite.play(key, true);
+    sprite.once(`animationcomplete-${key}`, () => {
+      if (this.destroyed || !sprite.active) return;
+      sprite.play(idleKey, true);
+    });
   }
 
   /** Current box origin, so callers can walk from where it actually is. */
