@@ -66,9 +66,6 @@ import {
 } from "./overlay/InteriorFloorUI";
 import { PetHouseUI } from "./overlay/PetHouseUI";
 import { SftPopoverUI } from "./overlay/SftPopoverUI";
-import { DevPanel } from "./dev/DevPanel";
-import { BarLabPanel } from "./dev/BarLabPanel";
-import { PerfPanel } from "./dev/PerfPanel";
 import { FarmLoading } from "./overlay/FarmLoading";
 import { HardwareAccelerationTip } from "./overlay/HardwareAccelerationTip";
 
@@ -292,8 +289,6 @@ const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
   );
 
   const gameRef = useRef<Phaser.Game | undefined>(undefined);
-  // Stable, so the dev PerfPanel's observers aren't rebuilt every render.
-  const getGame = useCallback(() => gameRef.current, []);
   const sceneRef = useRef<FarmScene | undefined>(undefined);
   // The running scene, and whether the engine was already warm when this
   // surface mounted — the boot cover behaves differently for a hop. A hop
@@ -490,12 +485,9 @@ const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
         {surface === "farm" && <BuildingLockedHoverUI bridge={bridge} />}
         <LandscapingUI bridge={bridge} />
         <SftPopoverUI bridge={bridge} />
-        {import.meta.env.DEV && <DevPanel />}
-        {import.meta.env.DEV && <BarLabPanel />}
-        {import.meta.env.DEV && <PerfPanel getGame={getGame} />}
       </FarmOverlay>
     ),
-    [bridge, surface, getGame, getCamera],
+    [bridge, surface, getCamera],
   );
   const modals = useMemo(
     () => (
