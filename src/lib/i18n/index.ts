@@ -108,6 +108,8 @@ const prefetchBrowserLanguage = (current: LanguageCode) => {
  */
 export let i18nReady: Promise<void> = Promise.resolve();
 
+const BOOT_LANGUAGE_TIMEOUT_MS = 20_000;
+
 /**
  * The language to boot in. Portals are told theirs by the game that opens
  * them (`?language=`), so it has to be known before their modules load.
@@ -158,9 +160,21 @@ if (process.env.NODE_ENV !== "metadata") {
     },
   );
 
-  i18nReady = loadLanguage(lng).then((loaded) => {
-    if (!loaded) setDocumentLanguage("en");
-  });
+  // A stalled request would otherwise hold the game on a blank page. Boot in
+  // English instead; the saved choice is retried on the next boot.
+  const timeout = new Promise<boolean>((resolve) =>
+    setTimeout(() => resolve(false), BOOT_LANGUAGE_TIMEOUT_MS),
+  );
+
+  i18nReady = Promise.race([loadLanguage(lng), timeout]).then(
+    async (loaded) => {
+      if (loaded) return;
+      // Switch i18next too, so code that reads i18n.language (prepositions,
+      // date formats) matches the English text.
+      setDocumentLanguage("en");
+      await i18n.changeLanguage("en");
+    },
+  );
   prefetchBrowserLanguage(lng);
 }
 
