@@ -33,6 +33,7 @@ import {
   type DeliveryNpcName,
   acknowledgeOrders,
   generateDeliveryMessage,
+  hasOrderRequirements,
   isCoinNPC,
   isSFLNPC,
   isTicketNPC,
@@ -111,29 +112,6 @@ interface Props {
   onSelect: (id?: string) => void;
   onClose: () => void;
   state: GameState;
-}
-
-export function hasOrderRequirements({
-  order,
-  state,
-}: {
-  state: GameState;
-  order?: Order;
-}) {
-  if (!order) return false;
-
-  const { balance, coins } = state;
-
-  return getKeys(order.items).every((name) => {
-    if (name === "coins") return coins >= (order.items[name] ?? 0);
-    if (name === "sfl") return balance.gte(order.items[name] ?? 0);
-
-    const amount = order.items[name] || new Decimal(0);
-
-    const { count } = getCountAndType(state, name);
-
-    return count.gte(amount);
-  });
 }
 
 export const DeliveryOrders: React.FC<Props> = ({

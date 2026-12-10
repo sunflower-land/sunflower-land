@@ -14,7 +14,7 @@ import { Panel } from "components/ui/Panel";
 import debounce from "lodash.debounce";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { capitalize } from "lib/utils/capitalize";
-import { hasOrderRequirements } from "features/island/delivery/components/Orders";
+import { hasOrderRequirements } from "features/island/delivery/lib/delivery";
 
 import { NPCIcon } from "features/island/bumpkin/components/NPC";
 import { Label } from "components/ui/Label";

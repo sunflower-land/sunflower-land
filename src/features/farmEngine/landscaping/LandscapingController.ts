@@ -22,7 +22,7 @@ import {
   getMoveAction,
   getRemoveAction,
   RESOURCE_MOVE_EVENTS,
-} from "features/island/collectibles/MovableComponent";
+} from "features/island/collectibles/lib/moveActions";
 import type { GameState } from "features/game/types/game";
 import type { LandscapingPlaceable } from "features/game/expansion/placeable/landscapingMachine";
 import {
