@@ -1,4 +1,4 @@
-import React, { useContext, useState } from "react";
+import React, { useContext, useState, useSyncExternalStore } from "react";
 import { useSurfaceNavigate } from "lib/utils/hooks/useSurfaceNavigate";
 import { useSelector } from "@xstate/react";
 import { PIXEL_SCALE } from "features/game/lib/constants";
@@ -10,7 +10,15 @@ import type { PlaceableLocation } from "features/game/types/collectibles";
 import farmIcon from "assets/icons/farm.webp";
 import { Context } from "features/game/GameProvider";
 import type { MachineState } from "features/game/lib/gameMachine";
-import { getTutorialNudge } from "features/island/lib/tutorialNudge";
+import {
+  getTutorialNudge,
+  type TutorialNudge,
+} from "features/island/lib/tutorialNudge";
+import { useStarterWeatherItem } from "features/game/expansion/components/temperateSeason/useStarterWeatherItem";
+import {
+  getHasReadTemperateSeasonTutorial,
+  subscribeTemperateSeasonTutorial,
+} from "features/game/lib/temperateSeason";
 
 interface Props {
   location?: PlaceableLocation;
@@ -29,15 +37,26 @@ interface Props {
  * this HUD button as its only way out.
  */
 // One nudge at a time across the whole farm - see getTutorialNudge
-const _needsFirstDelivery = (state: MachineState) =>
-  getTutorialNudge(state.context.state) === "travel-first-delivery";
+const _nudge = (state: MachineState): TutorialNudge | undefined =>
+  getTutorialNudge(state.context.state);
 
 export const Travel: React.FC<Props> = ({ location }) => {
   const [showModal, setShowModal] = useState(false);
   const navigate = useSurfaceNavigate();
 
   const { gameService } = useContext(Context);
-  const showDeliveryHelper = useSelector(gameService, _needsFirstDelivery);
+  const nudge = useSelector(gameService, _nudge);
+  // The free weather item waits at Bailey's in the Plaza. It waits for any
+  // other tutorial pointer, the calendar's included, and points only from
+  // the farm.
+  const starter = useStarterWeatherItem();
+  const hasReadSeasonTutorial = useSyncExternalStore(
+    subscribeTemperateSeasonTutorial,
+    getHasReadTemperateSeasonTutorial,
+  );
+  const showHelper =
+    nudge === "travel-first-delivery" ||
+    (!nudge && !!starter && hasReadSeasonTutorial && location === "farm");
 
   const onClose = () => {
     setShowModal(false);
@@ -88,9 +107,10 @@ export const Travel: React.FC<Props> = ({ location }) => {
           }}
           className="absolute group-active:translate-y-[2px]"
         />
-        {/* Tutorial: the first delivery is made at the Plaza. Hangs off the
-            bottom-right so it never overlaps the Marketplace button above. */}
-        {showDeliveryHelper && (
+        {/* Tutorial: the first delivery and the free weather item are both at
+            the Plaza. Hangs off the bottom-right so it never overlaps the
+            Marketplace button above. */}
+        {showHelper && (
           <img
             className="absolute z-30 animate-pulsate pointer-events-none"
             src={SUNNYSIDE.icons.click_icon}

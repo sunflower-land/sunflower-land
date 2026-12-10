@@ -17,8 +17,14 @@ import {
   WEATHER_ITEM_RECIPES,
   type WeatherItemName,
 } from "features/game/types/weatherItems";
+import { PIXEL_SCALE } from "features/game/lib/constants";
+import { SUNNYSIDE } from "assets/sunnyside";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { getKeys } from "lib/object";
+import {
+  useIsStarterPointerTurn,
+  useStarterWeatherItem,
+} from "./useStarterWeatherItem";
 import {
   canAffordItem,
   useWeatherItemPick,
@@ -34,13 +40,25 @@ const _game = (state: MachineState) => state.context.state;
 const owned = (game: GameState, item: InventoryItemName) =>
   game.inventory[item] ?? new Decimal(0);
 
-export const WeatherItemShop: React.FC = () => {
+interface Props {
+  /** After the free item is claimed. */
+  onClaimed?: () => void;
+}
+
+export const WeatherItemShop: React.FC<Props> = ({ onClaimed }) => {
   const { gameService } = useContext(Context);
   const { t } = useAppTranslation();
   const game = useSelector(gameService, _game);
+  // Ticks every second so Claim goes as soon as the threat ends
+  const starter = useStarterWeatherItem(1000);
+  const isStarterPointerTurn = useIsStarterPointerTurn();
 
-  const [selected, setSelected] = useState<WeatherItemName>("Sandbag");
+  // Opens on the free item, while there is one.
+  const [selected, setSelected] = useState<WeatherItemName>(
+    () => starter?.item ?? "Sandbag",
+  );
   const pick = useWeatherItemPick(game, selected);
+  const isFree = starter?.item === selected;
 
   const hasItem = owned(game, selected).gte(1);
   // A Lure's labels show what the picked flower gives.
@@ -52,6 +70,18 @@ export const WeatherItemShop: React.FC = () => {
       item: selected,
       ingredient: pick.ingredient,
     });
+  };
+
+  const claim = () => {
+    if (!starter) return;
+
+    const { context } = gameService.send("weatherItem.claimed", {
+      startAt: starter.event.startAt,
+    });
+    // Only once it's in the chest: a captcha check can hold the claim back.
+    if (context.state.weather?.starterItem?.startAt === starter.event.startAt) {
+      onClaimed?.();
+    }
   };
 
   return (
@@ -84,21 +114,26 @@ export const WeatherItemShop: React.FC = () => {
         onClick: () => setSelected(item),
         // No ✓: players read it as "owned". Owned items show their count.
         status:
-          owned(game, item).gte(1) || canAffordItem(game, item)
+          owned(game, item).gte(1) ||
+          canAffordItem(game, item) ||
+          starter?.item === item
             ? undefined
             : "missing",
       }))}
       panels={[
-        !!WEATHER_ITEM_RECIPES[selected].choice && {
-          id: "choice",
-          content: (
-            <WeatherItemChoice game={game} item={selected} pick={pick} />
-          ),
-        },
+        !isFree &&
+          !!WEATHER_ITEM_RECIPES[selected].choice && {
+            id: "choice",
+            content: (
+              <WeatherItemChoice game={game} item={selected} pick={pick} />
+            ),
+          },
         {
           id: "requirements",
           title: t("requirements"),
-          content: (
+          content: isFree ? (
+            <Label type="success">{t("free")}</Label>
+          ) : (
             <WeatherItemRequirements
               game={game}
               ingredients={pick.ingredients}
@@ -107,9 +142,26 @@ export const WeatherItemShop: React.FC = () => {
         },
       ]}
       action={
-        <Button disabled={!canCraft} onClick={craft}>
-          {hasItem ? t("weatherShop.owned") : t("craft")}
-        </Button>
+        isFree ? (
+          <div className="relative">
+            <Button onClick={claim}>{t("claim")}</Button>
+            {isStarterPointerTurn && (
+              <img
+                className="absolute pointer-events-none z-30 animate-pulsate"
+                src={SUNNYSIDE.icons.click_icon}
+                style={{
+                  width: `${PIXEL_SCALE * 18}px`,
+                  right: `${PIXEL_SCALE * -4}px`,
+                  top: `${PIXEL_SCALE * 2}px`,
+                }}
+              />
+            )}
+          </div>
+        ) : (
+          <Button disabled={!canCraft} onClick={craft}>
+            {hasItem ? t("weatherShop.owned") : t("craft")}
+          </Button>
+        )
       }
     />
   );

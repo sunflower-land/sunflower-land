@@ -50,6 +50,8 @@ import {
   type PlazaPoint,
   type PlazaRect,
 } from "../lib/plazaGuide";
+import { getWeatherEvents } from "features/game/lib/weatherItemCover";
+import { getStarterWeatherItem } from "features/game/lib/weatherStarterItem";
 
 const CHAPTER_BANNERS: Record<ChapterName, string | undefined> = {
   "Solar Flare": undefined,
@@ -408,6 +410,17 @@ export class PlazaScene extends BaseScene {
     });
   }
 
+  private refreshWeatherStarterAlert = () => {
+    const game = this.gameState;
+    const waiting = !!getStarterWeatherItem({
+      game,
+      events: getWeatherEvents(game),
+      now: Date.now(),
+    });
+
+    this.npcs.bailey?.setAlertVisible(waiting);
+  };
+
   async create() {
     super.create();
 
@@ -563,13 +576,41 @@ export class PlazaScene extends BaseScene {
         .sort((a, b) => getPlazaNPCLabel(a).localeCompare(getPlazaNPCLabel(b))),
       (npc) => this.startMayorTour(npc),
     );
-    this.events.once("shutdown", () => {
+    const stopMayorTours = () => {
       stopGuiding();
       this.mayorTourTimer?.remove();
       this.mayorTourTimer = undefined;
       this.mayorTour = undefined;
       this.tourObstacles = [];
+    };
+    // Leaving the World destroys the game without a "shutdown" event, and the
+    // Mayor's offer to guide must not outlive the scene
+    this.events.once("shutdown", stopMayorTours);
+    this.events.once("destroy", stopMayorTours);
+
+    // A "!" over Bailey while the player's free weather item waits there.
+    // Rechecked on every save and every minute, as threats start and end.
+    this.refreshWeatherStarterAlert();
+    this.game.events.on(
+      "gameStateUpdated",
+      this.refreshWeatherStarterAlert,
+      this,
+    );
+    const weatherStarterTimer = this.time.addEvent({
+      delay: 60 * 1000,
+      loop: true,
+      callback: this.refreshWeatherStarterAlert,
     });
+    const stopWeatherStarterAlert = () => {
+      this.game.events.off(
+        "gameStateUpdated",
+        this.refreshWeatherStarterAlert,
+        this,
+      );
+      weatherStarterTimer.remove();
+    };
+    this.events.once("shutdown", stopWeatherStarterAlert);
+    this.events.once("destroy", stopWeatherStarterAlert);
 
     if (!this.joystick && !localStorage.getItem("mmo_introduction.read")) {
       this.arrows = this.add

@@ -1,7 +1,13 @@
 import { Context } from "features/game/GameProvider";
 import { CONFIG } from "lib/config";
 import { ModalProvider } from "features/game/components/modal/ModalProvider";
-import React, { createContext, useContext, useEffect } from "react";
+import React, {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { PhaserComponent } from "./Phaser";
 import { useActor, useInterpret, useSelector } from "@xstate/react";
 import type { MachineState } from "features/game/lib/gameMachine";
@@ -22,6 +28,9 @@ import { Ocean } from "./ui/Ocean";
 import { PickServer } from "./ui/PickServer";
 import { PIXEL_SCALE } from "features/game/lib/constants";
 import { WorldIntroduction } from "./ui/WorldIntroduction";
+import { FindBailey } from "./ui/FindBailey";
+import { mayorGuideManager } from "./ui/npcs/mayorGuide";
+import { useStarterWeatherItem } from "features/game/expansion/components/temperateSeason/useStarterWeatherItem";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { GameWrapper } from "features/game/expansion/Game";
 
@@ -94,6 +103,9 @@ export const World: React.FC<Props> = ({ isCommunity = false }) => {
 };
 
 const _isLoading = (state: MachineState) => state.matches("loading");
+// Free of the game's own popups; a save in the background doesn't count
+const _isPlaying = (state: MachineState) =>
+  state.matches("playing") || state.matches("autosaving");
 
 // MMO Machine
 const _isConnected = (state: MMOMachineState) => state.matches("connected");
@@ -200,6 +212,19 @@ export const MMO: React.FC<MMOProps> = ({ isCommunity }) => {
   const isIntroducing = useSelector(mmoService, _isIntroducing);
   const isTraveling = isInitialising || isConnected || isKicked;
 
+  // Arriving while the free weather item waits at Bailey's, the Mayor offers
+  // to walk the player there. A threat that starts during the visit has its
+  // own popup.
+  const starter = useStarterWeatherItem();
+  const [showFindBailey, setShowFindBailey] = useState(() => !!starter);
+  // His offer waits until the plaza has loaded and he can set off, and for
+  // any popup the game is showing, such as the threat's own
+  const isPlaying = useSelector(gameService, _isPlaying);
+  const canGuideToBailey = useSyncExternalStore(
+    mayorGuideManager.subscribe,
+    () => mayorGuideManager.npcs.includes("bailey"),
+  );
+
   if (isTraveling) {
     return <TravelScreen mmoService={mmoService} />;
   }
@@ -232,6 +257,20 @@ export const MMO: React.FC<MMOProps> = ({ isCommunity }) => {
         inventory={gameState.context.state.inventory}
         route={name as SceneId}
       />
+
+      <Modal
+        show={
+          showFindBailey &&
+          !!starter &&
+          isPlaying &&
+          name === "plaza" &&
+          !isIntroducing &&
+          canGuideToBailey
+        }
+        onHide={() => setShowFindBailey(false)}
+      >
+        <FindBailey onClose={() => setShowFindBailey(false)} />
+      </Modal>
 
       <Modal show={isIntroducing}>
         <WorldIntroduction

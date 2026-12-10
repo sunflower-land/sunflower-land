@@ -9,7 +9,14 @@ import { Button } from "components/ui/Button";
 import { Label } from "components/ui/Label";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { useNow } from "lib/utils/hooks/useNow";
-import { getActiveWeather } from "features/game/types/weather";
+import {
+  getActiveWeather,
+  type WeatherEventName,
+} from "features/game/types/weather";
+import { SpeakingModal } from "features/game/components/SpeakingModal";
+import { NPC_WEARABLES } from "lib/npcs";
+import type { TranslationKeys } from "lib/i18n/dictionaries/types";
+import { useStarterWeatherItem } from "./useStarterWeatherItem";
 import {
   BoostLabels,
   EventTimeLabel,
@@ -19,6 +26,14 @@ import {
 } from "./WeatherForecast";
 
 const _weather = (state: MachineState) => state.context.state.weather;
+
+/** Bailey sending the player for their free item, by the threat it's for. */
+const STARTER_LINES: Partial<Record<WeatherEventName, TranslationKeys>> = {
+  flood: "weather.starter.popup.flood",
+  insectPlague: "weather.starter.popup.insectPlague",
+  tornado: "weather.starter.popup.tornado",
+  greatFreeze: "weather.starter.popup.greatFreeze",
+};
 
 /**
  * Shown once per weather event, when it has started: what it does, how long
@@ -49,6 +64,14 @@ export const WeatherEventPopup: React.FC = () => {
   const running = getActiveWeather({ weather, now });
   const event = running ?? opened;
 
+  // While the farm's free item is waiting for this threat, Bailey comes first.
+  // Only one threat runs at a time, so its name is enough to match.
+  const starter = useStarterWeatherItem();
+  const [showStarter, setShowStarter] = useState(
+    () => !!starter && starter.event.name === opened?.name,
+  );
+  const starterLine = starter && STARTER_LINES[starter.event.name];
+
   const close = () => {
     // Names the event shown, so a popup closed right as it ends still records
     // that event and never the one starting next.
@@ -60,6 +83,18 @@ export const WeatherEventPopup: React.FC = () => {
     }
     gameService.send({ type: "ACKNOWLEDGE" });
   };
+
+  if (showStarter && starterLine) {
+    return (
+      <Modal show>
+        <SpeakingModal
+          bumpkinParts={NPC_WEARABLES.bailey}
+          message={[{ text: t(starterLine) }]}
+          onClose={() => setShowStarter(false)}
+        />
+      </Modal>
+    );
+  }
 
   return (
     <Modal show>

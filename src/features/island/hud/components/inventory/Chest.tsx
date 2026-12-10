@@ -33,6 +33,7 @@ import classNames from "classnames";
 import type { BuildingName } from "features/game/types/buildings";
 import { SUNNYSIDE } from "assets/sunnyside";
 import { Label } from "components/ui/Label";
+import { useStarterItemToPlace } from "features/game/expansion/components/temperateSeason/useStarterWeatherItem";
 import { isCollectible } from "features/game/events/landExpansion/garbageSold";
 import {
   getCollectiblesAcrossLocations,
@@ -128,6 +129,7 @@ const PanelContent: React.FC<PanelContentProps> = ({
 }) => {
   const { t } = useAppTranslation();
   const now = useNow();
+  const starterToPlace = useStarterItemToPlace();
 
   // Bumpkin is not placeable from the chest
   if (!selectedChestItem || selectedChestItem.name === "Bumpkin") return null;
@@ -238,12 +240,26 @@ const PanelContent: React.FC<PanelContentProps> = ({
                 {t("alreadyPlaced.temporaryCollectible")}
               </Label>
             )}
-            <Button
-              onClick={handlePlace}
-              disabled={isSaving || isAlreadyPlaced}
-            >
-              {isSaving ? t("saving") : t("place.map")}
-            </Button>
+            <div className="relative">
+              <Button
+                onClick={handlePlace}
+                disabled={isSaving || isAlreadyPlaced}
+              >
+                {isSaving ? t("saving") : t("place.map")}
+              </Button>
+              {/* The free weather item from Bailey goes on the farm next */}
+              {starterToPlace === selectedChestItem.name && (
+                <img
+                  className="absolute pointer-events-none z-30 animate-pulsate"
+                  src={SUNNYSIDE.icons.click_icon}
+                  style={{
+                    width: `${PIXEL_SCALE * 14}px`,
+                    right: `${PIXEL_SCALE * -4}px`,
+                    top: `${PIXEL_SCALE * 9}px`,
+                  }}
+                />
+              )}
+            </div>
           </div>
         )
       }
