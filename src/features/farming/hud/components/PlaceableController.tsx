@@ -50,8 +50,8 @@ import {
 import { getCurrentBiome } from "features/island/biomes/biomes";
 import {
   canPlaceAnother,
-  canPlaceOne,
   isPaintable,
+  paintSource,
 } from "features/game/expansion/placeable/lib/paintPlacement";
 import type { Coordinates } from "features/game/expansion/components/MapPlacement";
 import { COMPETITION_POINTS } from "features/game/types/competitions";
@@ -242,7 +242,7 @@ export const PlaceableController: React.FC<Props> = ({ location }) => {
   const isBrushEmpty =
     !!placeable &&
     isPaintable(placeable.name) &&
-    !canPlaceOne({ state, placeable, requirements, maximum });
+    !paintSource({ state, placeable, requirements, maximum });
 
   const isPlacementBlocked =
     isBrushEmpty ||

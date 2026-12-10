@@ -3,10 +3,10 @@ import { TEST_FARM } from "features/game/lib/constants";
 import type { GameState } from "features/game/types/game";
 import {
   canPlaceAnother,
-  canPlaceOne,
   isPaintable,
   paintCellsBetween,
   paintMaterial,
+  paintSource,
 } from "./paintPlacement";
 
 describe("isPaintable", () => {
@@ -143,80 +143,97 @@ describe("canPlaceAnother", () => {
   });
 });
 
-describe("canPlaceOne", () => {
+describe("paintSource", () => {
   const farm = (overrides: Partial<GameState>): GameState => ({
     ...TEST_FARM,
     ...overrides,
   });
   const fenceCost = { coins: 40, ingredients: { Wood: new Decimal(5) } };
+  const placedFence = {
+    Fence: [{ id: "1", coordinates: { x: 0, y: 0 }, createdAt: 0, readyAt: 0 }],
+  };
 
   it("paints the last one left in the chest", () => {
     const state = farm({ inventory: { Fence: new Decimal(1) } });
 
-    expect(canPlaceOne({ state, placeable: { name: "Fence" } })).toBe(true);
+    expect(paintSource({ state, placeable: { name: "Fence" } })).toBe("chest");
   });
 
-  it("stops when the chest is empty", () => {
+  it("has nothing to paint when the chest is empty", () => {
     const state = farm({
       inventory: { Fence: new Decimal(1) },
-      collectibles: {
-        Fence: [
-          {
-            id: "1",
-            coordinates: { x: 0, y: 0 },
-            createdAt: 0,
-            readyAt: 0,
-          },
-        ],
-      },
+      collectibles: placedFence,
     });
 
-    expect(canPlaceOne({ state, placeable: { name: "Fence" } })).toBe(false);
+    expect(paintSource({ state, placeable: { name: "Fence" } })).toBe(
+      undefined,
+    );
+  });
+
+  it("uses a piece in the chest before buying another", () => {
+    // An erased piece goes back to the chest: repainting must not charge.
+    const state = farm({ coins: 0, inventory: { Fence: new Decimal(1) } });
+
+    expect(
+      paintSource({
+        state,
+        placeable: { name: "Fence" },
+        requirements: fenceCost,
+      }),
+    ).toBe("chest");
   });
 
   it("buys while the player can pay for exactly one more", () => {
     const state = farm({ coins: 40, inventory: { Wood: new Decimal(5) } });
 
     expect(
-      canPlaceOne({
+      paintSource({
         state,
         placeable: { name: "Fence" },
         requirements: fenceCost,
       }),
-    ).toBe(true);
+    ).toBe("buy");
   });
 
   it("stops buying when short on coins or ingredients", () => {
     expect(
-      canPlaceOne({
+      paintSource({
         state: farm({ coins: 39, inventory: { Wood: new Decimal(5) } }),
         placeable: { name: "Fence" },
         requirements: fenceCost,
       }),
-    ).toBe(false);
+    ).toBe(undefined);
     expect(
-      canPlaceOne({
+      paintSource({
         state: farm({ coins: 40, inventory: { Wood: new Decimal(4) } }),
         placeable: { name: "Fence" },
         requirements: fenceCost,
       }),
-    ).toBe(false);
+    ).toBe(undefined);
   });
 
-  it("stops at the maximum", () => {
+  it("stops buying at the maximum", () => {
     const state = farm({
       coins: 10000,
       inventory: { Fence: new Decimal(5), Wood: new Decimal(100) },
+      collectibles: {
+        Fence: [1, 2, 3, 4, 5].map((id) => ({
+          id: String(id),
+          coordinates: { x: id, y: 0 },
+          createdAt: 0,
+          readyAt: 0,
+        })),
+      },
     });
 
     expect(
-      canPlaceOne({
+      paintSource({
         state,
         placeable: { name: "Fence" },
         requirements: fenceCost,
         maximum: 5,
       }),
-    ).toBe(false);
+    ).toBe(undefined);
   });
 });
 

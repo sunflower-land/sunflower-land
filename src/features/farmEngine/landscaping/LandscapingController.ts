@@ -7,10 +7,10 @@ import type { MachineState } from "features/game/lib/gameMachine";
 import type { Coordinates } from "features/game/expansion/components/MapPlacement";
 import { detectCollision } from "features/game/expansion/placeable/lib/collisionDetection";
 import {
-  canPlaceOne,
   isPaintable,
   paintCellsBetween,
   paintMaterial,
+  paintSource,
 } from "features/game/expansion/placeable/lib/paintPlacement";
 import {
   getClientToGridOverride,
@@ -118,8 +118,6 @@ const CHROME_FADE_EASE = "Sine.easeInOut";
 const GHOST_OK = 0x63c74d;
 const GHOST_BAD = 0xe43b44;
 const GHOST_ALPHA = 0.8;
-/** The wash over a piece the paint brush would erase. */
-const GHOST_ERASE_ALPHA = 0.35;
 /** [MovableComponent] bg-green-300 bg-opacity-50 / bg-red-500 bg-opacity-75. */
 const SELECT_OK = 0x86efac;
 const SELECT_OK_ALPHA = 0.5;
@@ -1439,8 +1437,9 @@ export class LandscapingController {
     const worldX = coordinates.x * WORLD_TILE;
     const worldY = -coordinates.y * WORLD_TILE;
 
-    // A brush over a piece it would erase shows that piece through a faint
-    // red wash with a cross on it, instead of the art it would paint.
+    // A brush over a piece it would erase shows that piece with a cross on
+    // it, instead of the art it would paint. No wash: red means "can't
+    // place here", which erasing is not.
     // Not mid paint stroke, where it would flash on every piece just laid.
     const erasing =
       this.isPaintGhost() &&
@@ -1449,8 +1448,9 @@ export class LandscapingController {
     this.ghost.tint.setPosition(worldX, worldY);
     this.ghost.tint.setFillStyle(
       collisionDetected ? GHOST_BAD : GHOST_OK,
-      erasing ? GHOST_ERASE_ALPHA : GHOST_ALPHA,
+      GHOST_ALPHA,
     );
+    this.ghost.tint.setVisible(!erasing);
     this.ghost.art?.setVisible(!erasing);
     this.syncEraseMark(erasing, worldX, worldY);
     this.bridge.anchors.setAnchor(GHOST_ANCHOR, {
@@ -1940,8 +1940,13 @@ export class LandscapingController {
     }
 
     if (this.last.collisionDetected) return;
-    const state = this.game();
-    if (!canPlaceOne({ state, placeable, requirements, maximum })) return;
+    const source = paintSource({
+      state: this.game(),
+      placeable,
+      requirements,
+      maximum,
+    });
+    if (!source) return;
     // Always keep the brush: running out just stops painting, so erasing
     // can hand pieces back to paint with. The player leaves with the bar.
     child.send({
@@ -1950,6 +1955,7 @@ export class LandscapingController {
       nextOrigin: cell,
       nextWillCollide: true,
       paint: true,
+      fromChest: source === "chest",
     });
     this.last = { ...this.last, coordinates: cell, collisionDetected: true };
     this.positionGhost(this.last);

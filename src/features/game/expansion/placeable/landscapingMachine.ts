@@ -104,6 +104,11 @@ type PlaceEvent = {
   location: PlaceableLocation;
   /** A paint brush keeps its item even from a single-drop select. */
   paint?: boolean;
+  /**
+   * A shop brush painting with a piece already in the chest (one it just
+   * erased): place that piece instead of buying another.
+   */
+  fromChest?: boolean;
 };
 
 type RemoveEvent = {
@@ -209,6 +214,14 @@ const sendRemoval = sendParent<Context, BlockchainEvent>((_context, e) => {
     ...(!isBumpkin ? { id: event.id } : {}),
     ...(hasLocation ? { location: event.location } : {}),
   };
+});
+
+/** After a drop with more to place: the next piece starts where told. */
+const keepPlacing = assign<Context, BlockchainEvent>({
+  collisionDetected: (_, e) => !!(e as PlaceEvent).nextWillCollide,
+  origin: (_, e) => (e as PlaceEvent).nextOrigin ?? { x: 0, y: 0 },
+  coordinates: (_, e) => (e as PlaceEvent).nextOrigin ?? { x: 0, y: 0 },
+  quickPlaced: (context) => !!context.quickPlace,
 });
 
 export const landscapingMachine = createMachine<
@@ -402,6 +415,16 @@ export const landscapingMachine = createMachine<
             PLACE: [
               {
                 target: "placing",
+                cond: (_, e) => !!e.paint && !!e.fromChest && !!e.nextOrigin,
+                actions: [
+                  sendParent((context, e) =>
+                    draftPlacementEvent(context, e.location),
+                  ),
+                  keepPlacing,
+                ],
+              },
+              {
+                target: "placing",
                 // They have more to place
                 cond: (context, e) => {
                   return (!!context.multiple || !!e.paint) && !!e.nextOrigin;
@@ -420,13 +443,7 @@ export const landscapingMachine = createMachine<
                       ),
                     },
                   ]),
-                  assign({
-                    collisionDetected: (_, event) => !!event.nextWillCollide,
-                    origin: (_, event) => event.nextOrigin ?? { x: 0, y: 0 },
-                    coordinates: (_, event) =>
-                      event.nextOrigin ?? { x: 0, y: 0 },
-                    quickPlaced: (context) => !!context.quickPlace,
-                  }),
+                  keepPlacing,
                 ],
               },
               {

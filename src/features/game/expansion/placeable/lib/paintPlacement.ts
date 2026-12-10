@@ -109,11 +109,11 @@ export const canPlaceAnother = ({
 };
 
 /**
- * Can one more be placed right now? From the chest that needs one left;
- * when buying, enough to pay for it. A selection with no cost is placed
- * from the chest.
+ * Where the next brush piece comes from: the chest when it holds one (an
+ * erased piece goes back there, so repainting never charges again), else a
+ * purchase the player can pay for, else nothing.
  */
-export const canPlaceOne = ({
+export const paintSource = ({
   state,
   placeable,
   requirements,
@@ -123,25 +123,26 @@ export const canPlaceOne = ({
   placeable: LandscapingPlaceableType;
   requirements?: { coins: number; ingredients: Inventory };
   maximum?: number;
-}): boolean => {
-  if (OWNED_INSTANCES.includes(placeable.name)) return false;
+}): "chest" | "buy" | undefined => {
+  if (OWNED_INSTANCES.includes(placeable.name)) return undefined;
   const name = placeable.name as InventoryItemName;
 
-  const previous = state.inventory[name] ?? new Decimal(0);
-  if (maximum && previous.gte(maximum)) return false;
+  if ((getChestItems(state)[name] ?? new Decimal(0)).gte(1)) return "chest";
 
   const isPurchase =
     !!requirements &&
     (requirements.coins > 0 || getKeys(requirements.ingredients).length > 0);
-  if (!isPurchase) {
-    return (getChestItems(state)[name] ?? new Decimal(0)).gte(1);
-  }
-  return (
+  if (!isPurchase) return undefined;
+
+  const owned = state.inventory[name] ?? new Decimal(0);
+  if (maximum && owned.gte(maximum)) return undefined;
+
+  const canPay =
     state.coins >= requirements.coins &&
     getKeys(requirements.ingredients).every((item) =>
       state.inventory[item]?.gte(requirements.ingredients[item] ?? 0),
-    )
-  );
+    );
+  return canPay ? "buy" : undefined;
 };
 
 const TILE_MATERIALS: Record<string, ChipMaterial> = {
