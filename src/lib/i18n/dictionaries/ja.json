@@ -9244,5 +9244,6 @@
   "yearInReview.done": "完了",
   "yearInReview.tweet.signoff": "みんなはどんな1年だった？ 👇 @0xSunflowerLand #SunflowerLand #SFL2026",
   "landscaping.holdToMove": "長押しで移動",
-  "gameOptions.generalSettings.gpuAcceleration": "GPUアクセラレーション"
+  "gameOptions.generalSettings.gpuAcceleration": "GPUアクセラレーション",
+  "landscape.tapToPaint": "タイルをタップして塗る／消す"
 }

@@ -9244,5 +9244,6 @@
   "yearInReview.done": "Concluir",
   "yearInReview.tweet.signoff": "Como foi o seu ano? 👇 @0xSunflowerLand #SunflowerLand #SFL2026",
   "landscaping.holdToMove": "Segure para mover",
-  "gameOptions.generalSettings.gpuAcceleration": "Aceleração de GPU"
+  "gameOptions.generalSettings.gpuAcceleration": "Aceleração de GPU",
+  "landscape.tapToPaint": "Toque nos blocos para pintar ou apagar"
 }

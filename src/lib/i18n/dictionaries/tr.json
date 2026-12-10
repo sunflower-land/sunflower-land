@@ -9244,5 +9244,6 @@
   "yearInReview.done": "Bitti",
   "yearInReview.tweet.signoff": "Senin yılın nasıl geçti? 👇 @0xSunflowerLand #SunflowerLand #SFL2026",
   "landscaping.holdToMove": "Taşımak için basılı tut",
-  "gameOptions.generalSettings.gpuAcceleration": "GPU hızlandırma"
+  "gameOptions.generalSettings.gpuAcceleration": "GPU hızlandırma",
+  "landscape.tapToPaint": "Boyamak veya silmek için karelere dokun"
 }

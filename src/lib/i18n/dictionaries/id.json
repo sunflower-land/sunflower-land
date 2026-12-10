@@ -9244,5 +9244,6 @@
   "yearInReview.done": "Selesai",
   "yearInReview.tweet.signoff": "Seperti apa kisahmu tahun ini? 👇 @0xSunflowerLand #SunflowerLand #SFL2026",
   "landscaping.holdToMove": "Tahan untuk memindahkan",
-  "gameOptions.generalSettings.gpuAcceleration": "Akselerasi GPU"
+  "gameOptions.generalSettings.gpuAcceleration": "Akselerasi GPU",
+  "landscape.tapToPaint": "Ketuk petak untuk mengecat atau menghapus"
 }
