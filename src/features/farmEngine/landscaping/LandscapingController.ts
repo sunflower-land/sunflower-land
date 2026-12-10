@@ -1751,7 +1751,16 @@ export class LandscapingController {
       this.endDrag(this.dragPointer);
     };
     const onWindowCancel = (event: PointerEvent) => {
-      if (event.isPrimary && this.stroke) this.endStroke({ apply: false });
+      if (!event.isPrimary) return;
+      if (this.stroke) {
+        this.endStroke({ apply: false });
+        return;
+      }
+      // The browser took the touch (an app switch, a system gesture): end
+      // the drag where it is, or the original stays hidden behind its copy.
+      if (this.selection?.dragging || this.ghost?.dragging) {
+        this.endDrag(this.dragPointer);
+      }
     };
     window.addEventListener("pointermove", onWindowMove);
     window.addEventListener("pointerup", onWindowUp);
@@ -2529,6 +2538,9 @@ export class LandscapingController {
     return {
       onFlip: () => {
         if (!this.selection) return;
+        // Land a pending nudge first: it shows the original again, so the
+        // next copy isn't cut from a hidden (empty) original.
+        this.commitPending();
         // The drag copy carries the old mirror; the next drag retakes it.
         this.selection.snapshot?.destroy();
         this.selection.snapshot = undefined;
@@ -2907,6 +2919,8 @@ export class LandscapingController {
   private togglePixelPerfect() {
     if (!this.selection) return;
     if (!isPixelPerfectAllowedFor(this.selection.placement.name)) return;
+    // Leaving pixel-perfect lands the nudges made in it.
+    if (this.selection.pixelPerfect) this.commitPending();
     this.selection.pixelPerfect = !this.selection.pixelPerfect;
     this.publishControls();
     this.syncSelectionControls();

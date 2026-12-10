@@ -326,6 +326,8 @@ export abstract class ResourceNodeRenderer<
       visitClickable: this.visitClickable,
       landscapingClickable: this.landscapingClickable,
       affordance: () => this.affordance(id),
+      // A felled tree or mined rock shows its timer on the next mouse move.
+      rehoverAfterAct: true,
     });
     objects = { zone, extras: new Map(), touch: 0 };
     this.nodes.set(id, objects);

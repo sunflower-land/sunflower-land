@@ -58,6 +58,9 @@ const DEVICE_DPR = window.devicePixelRatio || 1;
  * extra pixels would only be thrown away by a blurring downscale.
  */
 const preferredDpr = (): number => {
+  // [Settings > GPU acceleration] off: every frame is drawn on the CPU, so
+  // draw 1:1 CSS px on any screen. A 2x screen would cost 4x the pixels.
+  if (!getGpuAccelerationSetting()) return 1;
   // On a low-density screen a low-power machine draws 1:1 CSS px, as before.
   if (DEVICE_DPR < 1.5 && !IS_COARSE_POINTER && lowPower()) {
     return Math.min(DEVICE_DPR, 1);

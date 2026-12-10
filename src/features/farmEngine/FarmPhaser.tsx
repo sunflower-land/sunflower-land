@@ -2,6 +2,7 @@ import React, {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -315,7 +316,11 @@ const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
   // The HUD's room hops [useSurfaceNavigate] take the same way out.
   useEffect(() => registerSurfaceNavigate(bridge.navigateTo), [bridge]);
 
-  useEffect(() => {
+  // A layout effect: the route change already removed the old surface's
+  // container (and the canvas in it), and a passive effect after a
+  // transition render runs after paint, so one frame showed no farm at all
+  // on a hop into the house, cave or greenhouse.
+  useLayoutEffect(() => {
     const container = containerRef.current;
     if (!container) return;
 
@@ -393,6 +398,8 @@ const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
     // A modal opening mid-press swallows the pointerup, leaving isDown stuck
     // true — the camera would then pan forever after the modal closes.
     game.input.pointers.forEach((pointer) => pointer.reset());
+    // The same goes for the camera's own record of that press.
+    sceneRef.current?.farmCamera?.resetPress();
   }, []);
 
   const onModalOpenChange = useCallback(

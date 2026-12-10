@@ -55,6 +55,13 @@ type ClickableOptions = {
    */
   landscapingClickable?: boolean;
   /**
+   * A click that acted may be followed by a hover on the next mouse move.
+   * Resource nodes swap to a different component when depleted [Tree.tsx ->
+   * DepletedTree.tsx], whose mouseenter fires on that move and shows the
+   * respawn timer.
+   */
+  rehoverAfterAct?: boolean;
+  /**
    * What hovering offers right now [the DOM's cursor-pointer +
    * hover:img-highlight, cursor-not-allowed while a "no tool" warning shows,
    * or neither on a no-op state such as a growing crop]. Only "pointer"
@@ -171,6 +178,7 @@ export function makeClickable(
     ownPressArt,
     affordance,
     landscapingClickable,
+    rehoverAfterAct,
   }: ClickableOptions = {},
 ) {
   const flags = scene as ClickableScene;
@@ -317,7 +325,7 @@ export function makeClickable(
       before !== undefined && flags.bridge?.select(_farmState) !== before;
     if (acted && hovering) {
       endHover();
-      hoverSuppressed = !pointer.wasTouch;
+      hoverSuppressed = !pointer.wasTouch && !rehoverAfterAct;
     }
   });
 

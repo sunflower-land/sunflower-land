@@ -856,6 +856,18 @@ export class FarmCameraController {
     );
   }
 
+  /**
+   * Forget the press in progress. Its release may never arrive (a modal or
+   * a route took the input mid-press), and a flag left set reads as a pan
+   * forever: every tap is rejected while scrolling still works.
+   */
+  resetPress() {
+    this.panArmed = false;
+    this.pressCaughtGlide = false;
+    this.pressMultiTouch = false;
+    this.pressClaimed = false;
+  }
+
   /** A second pointer joined the press in progress (pinch / two-finger). */
   private pressMultiTouch = false;
 
