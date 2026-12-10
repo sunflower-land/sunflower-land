@@ -37,7 +37,6 @@ import {
 import { RESOURCE_DIMENSIONS } from "features/game/types/resources";
 import { ITEM_DETAILS } from "features/game/types/images";
 import { getCurrentBiome } from "features/island/biomes/biomes";
-import { DIRT_PATH_VARIANTS } from "features/island/lib/alternateArt";
 import { getBudImage } from "lib/buds/types";
 import { getPetImage } from "features/island/pets/lib/petShared";
 import { PIXEL_SCALE } from "features/game/lib/constants";
@@ -50,7 +49,9 @@ import { getLandImage } from "features/game/expansion/components/LandBase";
 import {
   collectibleDepth,
   collectiblesAt,
+  standaloneTileArt,
 } from "../entities/collectibles/CollectibleRenderer";
+import { getDirtImage } from "features/game/expansion/components/DirtRenderer";
 import { PLACED_NPC_FIGURE } from "../entities/characters/PlayerRenderer";
 import { SelectionControls } from "./SelectionControls";
 import type { PlaceableLocation } from "features/game/types/collectibles";
@@ -343,6 +344,12 @@ export class LandscapingController {
         paintHintDismissed?: boolean;
         /** The brush is over a piece it would erase: a cross marks it. */
         eraseMark?: Phaser.GameObjects.Image;
+        /**
+         * The cell the brush just painted or erased. The brush shows nothing
+         * there (no cross, no preview) until it moves to another cell, so
+         * the result reads as done rather than as the next action.
+         */
+        settledCell?: string;
       }
     | undefined;
   /** Bumped per createGhost; a load that finishes after a newer one bails. */
@@ -1256,13 +1263,25 @@ export class LandscapingController {
         fit: true,
       };
     }
-    if (name === "Dirt Path") {
-      // [Placeable.tsx] the biome's path, 22 wide from the box top-left.
+    // Brush pieces preview as the piece itself, one tile from the box top
+    // like the renderers draw them [DirtLayer, CollectibleRenderer tile
+    // art], not the larger shop icon or the 22px path sprite.
+    const pieceArt =
+      name === "Dirt Path"
+        ? getDirtImage(
+            { 0: { 0: "Dirt Path" } },
+            0,
+            0,
+            getCurrentBiome(game.island),
+          )
+        : standaloneTileArt(name);
+    if (pieceArt) {
       return {
-        texture: DIRT_PATH_VARIANTS[getCurrentBiome(game.island)],
-        width: 22,
+        texture: pieceArt,
+        width: WORLD_TILE,
         left: 0,
         top: 0,
+        fit: true,
       };
     }
 
@@ -1446,14 +1465,19 @@ export class LandscapingController {
       this.isPaintGhost() &&
       this.stroke?.mode !== "paint" &&
       !!this.paintedAt({ x: coordinates.x, y: coordinates.y });
+    // On the cell it just changed the brush steps aside: the placed piece
+    // (or the bare ground) shows as it is, with no cross or preview on it.
+    const cell = `${coordinates.x},${coordinates.y}`;
+    if (this.ghost.settledCell !== cell) this.ghost.settledCell = undefined;
+    const settled = this.ghost.settledCell === cell;
     this.ghost.tint.setPosition(worldX, worldY);
     this.ghost.tint.setFillStyle(
       collisionDetected ? GHOST_BAD : GHOST_OK,
       GHOST_ALPHA,
     );
-    this.ghost.tint.setVisible(!erasing);
-    this.ghost.art?.setVisible(!erasing);
-    this.syncEraseMark(erasing, worldX, worldY);
+    this.ghost.tint.setVisible(!erasing && !settled);
+    this.ghost.art?.setVisible(!erasing && !settled);
+    this.syncEraseMark(erasing && !settled, worldX, worldY);
     this.bridge.anchors.setAnchor(GHOST_ANCHOR, {
       x: worldX,
       y: worldY,
@@ -1900,7 +1924,7 @@ export class LandscapingController {
     if (apply && !stroke.mode) this.beginStroke(stroke);
     this.stroke = undefined;
     this.scene.farmCamera.panSuspended = false;
-    // A tap now would erase what the stroke just laid: show the cross.
+    // The last cell stays settled: no cross until the brush moves away.
     this.positionGhost(this.last);
   }
 
@@ -1945,7 +1969,7 @@ export class LandscapingController {
         location: this.location,
       });
       this.brushBurst(cell, placed.name, 10);
-      // The cell is free again: the brush shows it can paint there.
+      this.settle(cell);
       this.sendUpdate(cell.x, cell.y);
       return;
     }
@@ -1969,8 +1993,14 @@ export class LandscapingController {
       fromChest: source === "chest",
     });
     this.last = { ...this.last, coordinates: cell, collisionDetected: true };
+    this.settle(cell);
     this.positionGhost(this.last);
     this.brushBurst(cell, placeable.name, 6);
+  }
+
+  /** The brush steps aside on a cell it just changed [settledCell]. */
+  private settle(cell: Coordinates) {
+    if (this.ghost) this.ghost.settledCell = `${cell.x},${cell.y}`;
   }
 
   /** Chips in the item's own colours, thrown from the cell it changed. */
