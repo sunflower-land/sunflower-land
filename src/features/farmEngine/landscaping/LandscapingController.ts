@@ -353,7 +353,8 @@ export class LandscapingController {
    * anywhere on the board paints every free cell it crosses, or, when it
    * starts on a cell that already holds the item, erases instead. Nothing
    * happens until the pointer leaves its first cell or lifts, so a second
-   * finger arriving first turns the press into a pinch with nothing painted.
+   * finger arriving first turns the press into a pinch with nothing painted
+   * (and one arriving later stops the stroke where it is).
    */
   private stroke:
     | {
@@ -1566,8 +1567,10 @@ export class LandscapingController {
       // [react-draggable] a drag follows one touch: a second finger neither
       // moves the item nor starts anything [P2-143]. It does make any tap
       // in progress a pinch.
+      // A second finger makes the press a pinch: the stroke stops where it
+      // is, keeping what it already changed.
       if (this.stroke && this.stroke.pointer !== pointer) {
-        if (!this.stroke.mode) this.endStroke({ apply: false });
+        this.endStroke({ apply: false });
         return;
       }
       const dragging = this.dragPointer;
@@ -1619,7 +1622,10 @@ export class LandscapingController {
       }
       this.releaseHomeRow(pointer);
       this.releaseTap(pointer);
-      if (this.stroke?.pointer === pointer) this.endStroke({ apply: true });
+      // A cancelled touch (the browser took the gesture) is not a tap.
+      if (this.stroke?.pointer === pointer) {
+        this.endStroke({ apply: !pointer.wasCanceled });
+      }
       this.endDrag(pointer);
     };
 
@@ -1720,13 +1726,18 @@ export class LandscapingController {
       if (!this.selection?.dragging && !this.ghost?.dragging) return;
       this.endDrag(this.dragPointer);
     };
+    const onWindowCancel = (event: PointerEvent) => {
+      if (event.isPrimary && this.stroke) this.endStroke({ apply: false });
+    };
     window.addEventListener("pointermove", onWindowMove);
     window.addEventListener("pointerup", onWindowUp);
+    window.addEventListener("pointercancel", onWindowCancel);
 
     this.detachInput = () => {
       input.off(Phaser.Input.Events.POINTER_DOWN, onPointerDown);
       window.removeEventListener("pointermove", onWindowMove);
       window.removeEventListener("pointerup", onWindowUp);
+      window.removeEventListener("pointercancel", onWindowCancel);
       input.off(Phaser.Input.Events.POINTER_UP, onPointerUp);
       window.removeEventListener("keydown", onKeyDown);
       document.removeEventListener("mousedown", onDocumentMouseDown);
