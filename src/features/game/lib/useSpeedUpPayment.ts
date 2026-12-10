@@ -113,6 +113,8 @@ export function useSpeedUpPayment({
   const [paymentMethod, setSelectedMethod] = useState(getInitialPaymentMethod);
 
   const setPaymentMethod = (method: SpeedUpPaymentMethod) => {
+    if (method === "coins" && !coinsAvailable) return;
+
     setSelectedMethod(method);
     try {
       localStorage.setItem(PAYMENT_METHOD_STORAGE_KEY, method);
