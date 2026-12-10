@@ -9243,5 +9243,6 @@
   "yearInReview.tap": "点击继续",
   "yearInReview.done": "完成",
   "yearInReview.tweet.signoff": "你的这一年过得怎么样？👇 @0xSunflowerLand #SunflowerLand #SFL2026",
-  "landscaping.holdToMove": "长按移动"
+  "landscaping.holdToMove": "长按移动",
+  "gameOptions.generalSettings.gpuAcceleration": "GPU 加速"
 }

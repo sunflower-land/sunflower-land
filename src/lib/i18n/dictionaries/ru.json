@@ -9243,5 +9243,6 @@
   "yearInReview.tap": "Нажми, чтобы продолжить",
   "yearInReview.done": "Готово",
   "yearInReview.tweet.signoff": "А каким был твой год? 👇 @0xSunflowerLand #SunflowerLand #SFL2026",
-  "landscaping.holdToMove": "Удерживай, чтобы переместить"
+  "landscaping.holdToMove": "Удерживай, чтобы переместить",
+  "gameOptions.generalSettings.gpuAcceleration": "Аппаратное ускорение"
 }

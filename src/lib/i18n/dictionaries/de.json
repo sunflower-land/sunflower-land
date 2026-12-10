@@ -9243,5 +9243,6 @@
   "yearInReview.tap": "Tippen zum Fortfahren",
   "yearInReview.done": "Fertig",
   "yearInReview.tweet.signoff": "Wie sah dein Jahr aus? 👇 @0xSunflowerLand #SunflowerLand #SFL2026",
-  "landscaping.holdToMove": "Zum Verschieben halten"
+  "landscaping.holdToMove": "Zum Verschieben halten",
+  "gameOptions.generalSettings.gpuAcceleration": "GPU-Beschleunigung"
 }

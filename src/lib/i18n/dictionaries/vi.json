@@ -9243,5 +9243,6 @@
   "yearInReview.tap": "Chạm để tiếp tục",
   "yearInReview.done": "Xong",
   "yearInReview.tweet.signoff": "Năm của bạn thế nào? 👇 @0xSunflowerLand #SunflowerLand #SFL2026",
-  "landscaping.holdToMove": "Nhấn giữ để di chuyển"
+  "landscaping.holdToMove": "Nhấn giữ để di chuyển",
+  "gameOptions.generalSettings.gpuAcceleration": "Tăng tốc GPU"
 }
