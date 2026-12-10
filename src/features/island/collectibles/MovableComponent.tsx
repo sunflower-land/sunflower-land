@@ -32,12 +32,12 @@ import {
   BUILDINGS_DIMENSIONS,
   type Dimensions,
 } from "features/game/types/buildings";
-import type { GameEventName, PlacementEvent } from "features/game/events";
-import { RESOURCES, type ResourceName } from "features/game/types/resources";
+import { RESOURCES } from "features/game/types/resources";
 import type { GameState, PlacedItem } from "features/game/types/game";
 import { removePlaceable } from "./lib/placing";
 import {
   RESOURCE_MOVE_EVENTS,
+  getMoveAction,
   getRemoveAction,
   getSelectedCollectible,
   isCollectible,
@@ -60,41 +60,6 @@ import { getPetImage } from "../pets/lib/petShared";
 import { useNow } from "lib/utils/hooks/useNow";
 import { isPetCollectible } from "features/game/events/landExpansion/placeCollectible";
 import { getBudImage } from "lib/buds/types";
-
-function getMoveAction(
-  name: LandscapingPlaceable,
-  location?: PlaceableLocation,
-): GameEventName<PlacementEvent> {
-  if (name in BUILDINGS_DIMENSIONS) {
-    return "building.moved";
-  }
-
-  if (name in RESOURCES) {
-    const event = RESOURCE_MOVE_EVENTS[name as ResourceName];
-    if (!event) {
-      throw new Error("No matching move event");
-    }
-    return event;
-  }
-
-  if (name in COLLECTIBLES_DIMENSIONS) {
-    return "collectible.moved";
-  }
-
-  if (name === "Bud" || name === "Pet") {
-    return "nft.moved";
-  }
-
-  if (name === "FarmHand") {
-    return "farmHand.moved";
-  }
-
-  if (name === "Bumpkin") {
-    return "bumpkin.moved";
-  }
-
-  throw new Error("No matching move event");
-}
 
 function getOverlappingCollectibles({
   state,

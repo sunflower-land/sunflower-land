@@ -660,6 +660,16 @@ describe("craftTool", () => {
     });
 
     describe("on mainnet", () => {
+      // Weather is on for everyone from Mon 7 Dec 2026, so it's off here only
+      // before then.
+      const BEFORE_GO_LIVE = Date.UTC(2026, 11, 6, 12);
+      beforeEach(() => {
+        jest.useFakeTimers({ now: BEFORE_GO_LIVE });
+      });
+      afterEach(() => {
+        jest.useRealTimers();
+      });
+
       const originalNetwork = CONFIG.NETWORK;
 
       beforeAll(() => {

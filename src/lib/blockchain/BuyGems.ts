@@ -1,5 +1,5 @@
 import { CONFIG } from "lib/config";
-import { fromWei } from "web3-utils";
+import { formatEther } from "viem";
 import ABI from "./abis/BuyGems";
 import { onboardingAnalytics } from "lib/onboardingAnalytics";
 import { waitForTransactionReceipt, writeContract } from "@wagmi/core";
@@ -46,7 +46,7 @@ export async function buyGemsMATIC({
     currency: "MATIC",
     // Unique ID to prevent duplicate events
     transaction_id: `${Date.now()}-${farmId}`,
-    value: Number(fromWei(fee.toString())),
+    value: Number(formatEther(BigInt(fee.toString()))),
     items: [
       {
         item_id: "Gem",

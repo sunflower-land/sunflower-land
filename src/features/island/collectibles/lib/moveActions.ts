@@ -2,7 +2,7 @@ import type { CollectibleName } from "features/game/types/craftables";
 import { COLLECTIBLES_DIMENSIONS } from "features/game/types/craftables";
 import { BUILDINGS_DIMENSIONS } from "features/game/types/buildings";
 import type { GameEventName, PlacementEvent } from "features/game/events";
-import type { ResourceName } from "features/game/types/resources";
+import { RESOURCES, type ResourceName } from "features/game/types/resources";
 import type { PlacedItem } from "features/game/types/game";
 import type { PlaceableLocation } from "features/game/types/collectibles";
 import type { NFTName } from "features/game/events/landExpansion/placeNFT";
@@ -43,6 +43,41 @@ export const RESOURCE_MOVE_EVENTS: Record<
   "Prime Gold Rock": "gold.moved",
   "Ascension Crystal": "ascensionCrystal.moved",
 };
+
+export function getMoveAction(
+  name: LandscapingPlaceable,
+  location?: PlaceableLocation,
+): GameEventName<PlacementEvent> {
+  if (name in BUILDINGS_DIMENSIONS) {
+    return "building.moved";
+  }
+
+  if (name in RESOURCES) {
+    const event = RESOURCE_MOVE_EVENTS[name as ResourceName];
+    if (!event) {
+      throw new Error("No matching move event");
+    }
+    return event;
+  }
+
+  if (name in COLLECTIBLES_DIMENSIONS) {
+    return "collectible.moved";
+  }
+
+  if (name === "Bud" || name === "Pet") {
+    return "nft.moved";
+  }
+
+  if (name === "FarmHand") {
+    return "farmHand.moved";
+  }
+
+  if (name === "Bumpkin") {
+    return "bumpkin.moved";
+  }
+
+  throw new Error("No matching move event");
+}
 
 export const RESOURCES_REMOVE_ACTIONS: Record<
   Exclude<ResourceName, "Boulder">,

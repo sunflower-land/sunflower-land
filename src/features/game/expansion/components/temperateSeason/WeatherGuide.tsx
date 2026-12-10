@@ -1,6 +1,5 @@
 import { NoticeboardItems } from "features/world/ui/kingdom/KingdomNoticeboard";
-import React, { useContext } from "react";
-import { useSelector } from "@xstate/react";
+import React from "react";
 
 import lightingIcon from "assets/icons/lightning.png";
 import page from "public/world/page.png";
@@ -19,9 +18,7 @@ import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { SEASON_ICONS } from "features/island/buildings/components/building/market/SeasonalSeeds";
 import { Label } from "components/ui/Label";
 import type { BuffLabel } from "features/game/types";
-import { Context } from "features/game/GameProvider";
-import type { MachineState } from "features/game/lib/gameMachine";
-import { hasFeatureAccess } from "lib/flags";
+import { useTimeBasedFeatureAccess } from "lib/utils/hooks/useTimeBasedFeatureAccess";
 import {
   WEATHER_EVENTS,
   type WeatherEventName,
@@ -145,13 +142,9 @@ export const CALEDNAR_EVENT_INFORMATION: Partial<
   },
 };
 
-const _weatherOn = (state: MachineState) =>
-  hasFeatureAccess(state.context.state, "WEATHER");
-
 export const WeatherGuide: React.FC = () => {
   const { t } = useAppTranslation();
-  const { gameService } = useContext(Context);
-  const weatherOn = useSelector(gameService, _weatherOn);
+  const weatherOn = useTimeBasedFeatureAccess("WEATHER");
 
   return (
     <div className="max-h-[300px] overflow-y-auto scrollable pr-0.5">
@@ -253,9 +246,11 @@ const isWindfall = (name: WeatherEventName): name is WindfallName =>
   name in WINDFALL_BONUS;
 
 /** The weather events, with the item that covers each and what it does. */
-export const WeatherEvents: React.FC<{ names: WeatherEventName[] }> = ({
-  names,
-}) => {
+export const WeatherEvents: React.FC<{
+  names: WeatherEventName[];
+  /** False hides the item rows, for a farm that can't get the items yet. */
+  showItems?: boolean;
+}> = ({ names, showItems = true }) => {
   const { t } = useAppTranslation();
 
   return (
@@ -293,7 +288,7 @@ export const WeatherEvents: React.FC<{ names: WeatherEventName[] }> = ({
                 </p>
               </div>
             )}
-            {item && (
+            {item && showItems && (
               <div className="flex items-center gap-1 mt-1">
                 <img
                   src={ITEM_DETAILS[item].image}

@@ -1,4 +1,4 @@
-import React, { type FC, useState } from "react";
+import React, { type FC, useCallback, useMemo, useState } from "react";
 import { createContext } from "react";
 import { Modal } from "components/ui/Modal";
 import { SpeakingModal } from "../SpeakingModal";
@@ -17,7 +17,8 @@ import { DiscordBonus } from "features/game/expansion/components/DiscordBoat";
 import { DailyRewardChest } from "features/game/expansion/components/dailyReward/DailyReward";
 import { ChapterTracks } from "features/world/ui/tracks/ChapterTracks";
 import { MarketplaceTutorialModal } from "./MarketplaceTutorialModal";
-type GlobalModal =
+import { WeatherIntroduction } from "features/game/expansion/components/temperateSeason/WeatherIntroduction";
+export type GlobalModal =
   | "BUY_GEMS"
   | "DISCORD"
   | "BUY_BANNER"
@@ -47,7 +48,8 @@ type GlobalModal =
   | "REFERRAL"
   | "DEPOSIT"
   | "DAILY_REWARD"
-  | "MARKETPLACE_TUTORIAL";
+  | "MARKETPLACE_TUTORIAL"
+  | "WEATHER_INTRO";
 
 export const ModalContext = createContext<{
   openModal: (type: GlobalModal) => void;
@@ -57,14 +59,17 @@ export const ModalContext = createContext<{
 export const ModalProvider: FC<React.PropsWithChildren> = ({ children }) => {
   const [opened, setOpened] = useState<GlobalModal>();
 
-  const openModal = (type: GlobalModal) => {
+  // Stable, so opening or closing a global modal doesn't re-render every
+  // consumer of this context.
+  const openModal = useCallback((type: GlobalModal) => {
     setOpened(type);
-  };
+  }, []);
+  const value = useMemo(() => ({ openModal }), [openModal]);
 
   const handleClose = () => setOpened(undefined);
 
   return (
-    <ModalContext.Provider value={{ openModal }}>
+    <ModalContext.Provider value={value}>
       {children}
 
       <CurrenciesModal
@@ -344,6 +349,10 @@ export const ModalProvider: FC<React.PropsWithChildren> = ({ children }) => {
 
       <Modal show={opened === "MARKETPLACE_TUTORIAL"}>
         <MarketplaceTutorialModal onClose={handleClose} />
+      </Modal>
+
+      <Modal show={opened === "WEATHER_INTRO"} onHide={handleClose}>
+        <WeatherIntroduction onClose={handleClose} />
       </Modal>
 
       <DailyRewardChest show={opened === "DAILY_REWARD"} onHide={handleClose} />

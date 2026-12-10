@@ -4,7 +4,7 @@ import { SUNNYSIDE } from "assets/sunnyside";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 
 import { Context } from "features/auth/lib/Provider";
-import { isAddress } from "ethers/lib/utils";
+import { isAddress } from "viem";
 import { useActor } from "@xstate/react";
 import { ClaimAccount } from "./NoAccount";
 import { Label } from "components/ui/Label";

@@ -70,6 +70,8 @@ export const Settings: React.FC<Props> = ({ isFarming }) => {
       <audio
         ref={musicPlayer}
         onEnded={handleNextSong}
+        // Needed to play the music through Web Audio (the volume slider)
+        crossOrigin="anonymous"
         src={song.path}
         className="hidden"
         autoPlay

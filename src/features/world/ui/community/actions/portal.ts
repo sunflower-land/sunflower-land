@@ -3,6 +3,7 @@ import type { Token } from "features/auth/actions/login";
 import { CONFIG } from "lib/config";
 import { fetchWithRetry } from "lib/fetchWithRetry";
 import { ERRORS } from "lib/errors";
+import { storagePathname } from "lib/phaserPreview";
 import { apiError, createApiError } from "lib/apiError";
 
 type Request = {
@@ -82,7 +83,7 @@ const isMaintenanceResponse = async (response: Response): Promise<boolean> => {
 };
 
 const host = window.location.host.replace(/^www\./, "");
-const LOCAL_STORAGE_KEY = `sb_wiz.zpc.minigame.${host}-${window.location.pathname}`;
+const LOCAL_STORAGE_KEY = `sb_wiz.zpc.minigame.${host}-${storagePathname}`;
 
 type MinigameSessions = Partial<Record<string, string>>;
 

@@ -1,5 +1,5 @@
 import Decimal from "decimal.js-light";
-import { fromWei } from "web3-utils";
+import { formatUnits } from "viem";
 
 import type { Inventory, InventoryItemName } from "features/game/types/game";
 import { KNOWN_IDS } from "features/game/types";
@@ -15,7 +15,9 @@ export function balancesToInventory(balances: Array<any>) {
   const reduced = balances.reduce(
     (items: Inventory, balance: string, index: number) => {
       const unit = getItemUnit(names[index]);
-      const value = new Decimal(fromWei(balance, unit));
+      const value = new Decimal(
+        formatUnits(BigInt(balance), unit === "ether" ? 18 : 0),
+      );
 
       if (value.equals(0)) {
         return items;

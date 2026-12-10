@@ -9,6 +9,7 @@ import React, {
 import PWAInstall from "@khmyznikov/pwa-install/dist/pwa-install.react.js";
 import type { PWAInstallElement } from "@khmyznikov/pwa-install";
 import { onboardingAnalytics } from "lib/onboardingAnalytics";
+import { isPwaEnabled } from "lib/phaserPreview";
 
 type PWAInstallContextType = React.MutableRefObject<PWAInstallElement | null>;
 
@@ -67,16 +68,18 @@ export const PWAInstallProvider: React.FC<PWAInstallProviderProps> = ({
 
   return (
     <PWAInstallContext.Provider value={pwaInstallRef}>
-      <PWAInstall
-        id="pwa-install"
-        ref={pwaInstallRef}
-        manual-apple="true"
-        manual-chrome="true"
-        manifest-url="/pwa/manifest.webmanifest"
-        name="Sunflower Land"
-        description="🧑‍🌾 Install our app for a more seamless farming experience. Enjoy full-screen action, easy access, and exclusive features."
-        icon="pwa/icons/pwa-64x64.png"
-      />
+      {isPwaEnabled && (
+        <PWAInstall
+          id="pwa-install"
+          ref={pwaInstallRef}
+          manual-apple="true"
+          manual-chrome="true"
+          manifest-url="/pwa/manifest.webmanifest"
+          name="Sunflower Land"
+          description="🧑‍🌾 Install our app for a more seamless farming experience. Enjoy full-screen action, easy access, and exclusive features."
+          icon="pwa/icons/pwa-64x64.png"
+        />
+      )}
       {children}
     </PWAInstallContext.Provider>
   );

@@ -1,4 +1,4 @@
-import { hasFeatureAccess } from "lib/flags";
+import { hasTimeBasedFeatureAccess } from "lib/flags";
 import type { GameState } from "../types/game";
 import { getActiveCalendarEvent } from "../types/calendar";
 import type {
@@ -30,7 +30,7 @@ export function isWeatherOverlayActive({
   overlays: WeatherOverlays;
   now: number;
 }): boolean {
-  if (!hasFeatureAccess(game, "WEATHER")) {
+  if (!hasTimeBasedFeatureAccess({ featureName: "WEATHER", game, now })) {
     return getActiveCalendarEvent({ calendar: game.calendar }) === name;
   }
 

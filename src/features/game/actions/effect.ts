@@ -30,6 +30,7 @@ type EffectName =
   | "twitter.unlinked"
   | "twitter.followed"
   | "twitter.posted"
+  | "twitter.boosted"
   | "twitter.showcased"
   | "showcase.removed"
   | "gems.bought"
@@ -59,6 +60,8 @@ type EffectName =
   | "buddy.removed"
   | "communityBin.dropped"
   | "communityBin.claimed"
+  | "playerGift.sent"
+  | "playerGift.claimed"
   | "farm.followed"
   | "farm.unfollowed"
   | "message.sent"
@@ -115,6 +118,8 @@ export type StateMachineEffectName = Exclude<
   | "buddy.accepted"
   | "buddy.declined"
   | "buddy.removed"
+  // Posted directly: sending a gift changes neither farm (see useGifts.ts)
+  | "playerGift.sent"
   | "message.sent"
   | "liquidity.registered"
   // Fired inline from the captcha modal - no machine state
@@ -150,6 +155,7 @@ export type StateMachineStateName =
   | "unlinkingSocial"
   | "followingTwitter"
   | "postingTwitter"
+  | "boostingTwitter"
   | "showcasingTwitter"
   | "removingShowcase"
   | "buyingGems"
@@ -167,6 +173,7 @@ export type StateMachineStateName =
   | "cheeringFarm"
   | "followingFarm"
   | "claimingCommunityBin"
+  | "claimingGift"
   | "completingProject"
   | "unlockingFarmhand"
   | "helpingFarm"
@@ -227,6 +234,7 @@ export const STATE_MACHINE_EFFECTS: Record<
   "twitter.unlinked": "unlinkingSocial",
   "twitter.followed": "followingTwitter",
   "twitter.posted": "postingTwitter",
+  "twitter.boosted": "boostingTwitter",
   "twitter.showcased": "showcasingTwitter",
   "showcase.removed": "removingShowcase",
   "gems.bought": "buyingGems",
@@ -245,6 +253,7 @@ export const STATE_MACHINE_EFFECTS: Record<
   "farm.cheered": "cheeringFarm",
   "farm.followed": "followingFarm",
   "communityBin.claimed": "claimingCommunityBin",
+  "playerGift.claimed": "claimingGift",
   "project.completed": "completingProject",
   "farmHand.unlocked": "unlockingFarmhand",
   "farm.helped": "helpingFarm",

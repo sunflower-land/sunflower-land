@@ -77,6 +77,11 @@ import { pixelVibrantBorderStyle } from "features/game/lib/style";
 import { getChapterTaskPoints } from "features/game/types/tracks";
 import { hasTimeBasedFeatureAccess } from "lib/flags";
 import { BoostsDisplay } from "components/ui/layouts/BoostsDisplay";
+import {
+  cancelDeliveryNavigation,
+  startDeliveryNavigation,
+  useDeliveryNavigation,
+} from "features/world/lib/deliveryNavigation";
 
 // Bumpkins
 export const BEACH_BUMPKINS: NPCName[] = [
@@ -98,6 +103,10 @@ export const RETREAT_BUMPKINS: NPCName[] = [
   "gordo",
 ];
 
+// The guiding arrow only helps players learn where NPCs are, so travelling
+// to a delivery only turns it on for their first few deliveries
+const DELIVERY_ARROW_MAX_FULFILLED = 3;
+
 interface Props {
   selectedId?: string;
   onSelect: (id?: string) => void;
@@ -116,6 +125,7 @@ export const DeliveryOrders: React.FC<Props> = ({
   const { delivery, balance: sfl, coins, npcs, bumpkin } = state;
 
   const navigate = useNavigate();
+  const deliveryNavigation = useDeliveryNavigation();
 
   const [showSkipDialog, setShowSkipDialog] = useState(false);
   const [isRevealing, setIsRevealing] = useState(false);
@@ -742,13 +752,22 @@ export const DeliveryOrders: React.FC<Props> = ({
                     </Label>
                   )}
                 </div>
-                <div>
+                <div className="flex gap-1">
                   {!previewOrder.completedAt &&
                     hasOrderRequirements({ order: previewOrder, state }) && (
                       <Button
                         className="!text-xs !mt-0 !-mb-1"
                         onClick={() => {
                           gameService.send("SAVE");
+                          if (
+                            (state.delivery.fulfilledCount ?? 0) <
+                            DELIVERY_ARROW_MAX_FULFILLED
+                          ) {
+                            startDeliveryNavigation({
+                              orderId: previewOrder.id,
+                              npc: previewOrder.from,
+                            });
+                          }
                           onClose();
                           {
                             if (
@@ -789,6 +808,15 @@ export const DeliveryOrders: React.FC<Props> = ({
                           ),
                           location: getLocationName(previewOrder.from),
                         })}
+                      </Button>
+                    )}
+                  {!previewOrder.completedAt &&
+                    deliveryNavigation?.orderId === previewOrder.id && (
+                      <Button
+                        className="!text-xs !mt-0 !-mb-1"
+                        onClick={cancelDeliveryNavigation}
+                      >
+                        {t("deliveries.cancelNavigation")}
                       </Button>
                     )}
                 </div>

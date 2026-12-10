@@ -12,9 +12,13 @@ import { useSelector } from "@xstate/react";
 import { NPC_WEARABLES } from "lib/npcs";
 import { WeatherGuide } from "./WeatherGuide";
 import { SpeakingModal } from "features/game/components/SpeakingModal";
-import { hasFeatureAccess } from "lib/flags";
+import { useTimeBasedFeatureAccess } from "lib/utils/hooks/useTimeBasedFeatureAccess";
 import { WeatherItemShop } from "./WeatherItemShop";
 import { LegacyWeatherShop } from "./LegacyWeatherShop";
+import { Label } from "components/ui/Label";
+import { SUNNYSIDE } from "assets/sunnyside";
+import { getIslandName } from "features/game/types/game";
+import { hasRequiredIslandExpansion } from "features/game/lib/hasRequiredIslandExpansion";
 
 function hasReadIntro() {
   const intro = localStorage.getItem("temperateSeasonIntro");
@@ -39,7 +43,14 @@ export const WeatherShop: React.FC<Props> = ({ onClose }) => {
 
   const state = useSelector(gameService, _state);
 
-  if (showIntro) {
+  const hasWeather = useTimeBasedFeatureAccess("WEATHER");
+  // Weather items are for the rougher weather from the Desert onward.
+  const isLocked =
+    hasWeather && !hasRequiredIslandExpansion(state.island.type, "desert");
+
+  // Below the Desert the locked Sale tab already says why, so Bailey's welcome
+  // waits (unread) for the player's first visit from the Desert.
+  if (showIntro && !isLocked) {
     return (
       <SpeakingModal
         onClose={() => {
@@ -70,12 +81,19 @@ export const WeatherShop: React.FC<Props> = ({ onClose }) => {
       container={OuterPanel}
       bumpkinParts={NPC_WEARABLES["bailey"]}
     >
+      {tab === "sale" && isLocked && (
+        <InnerPanel className="flex flex-col items-center p-2">
+          <Label type="formula" icon={SUNNYSIDE.icons.lock} className="mb-2">
+            {t("islandupgrade.requiredIsland", {
+              islandType: getIslandName("desert"),
+            })}
+          </Label>
+          <p className="text-sm text-center">{t("weatherShop.desertOnly")}</p>
+        </InnerPanel>
+      )}
       {tab === "sale" &&
-        (hasFeatureAccess(state, "WEATHER") ? (
-          <WeatherItemShop />
-        ) : (
-          <LegacyWeatherShop />
-        ))}
+        !isLocked &&
+        (hasWeather ? <WeatherItemShop /> : <LegacyWeatherShop />)}
       {tab === "guide" && (
         <InnerPanel>
           <WeatherGuide />

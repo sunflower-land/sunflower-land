@@ -2,7 +2,8 @@ import Decimal from "decimal.js-light";
 import { produce } from "immer";
 import { getObjectEntries } from "lib/object";
 import type { GameState, InventoryItemName } from "features/game/types/game";
-import { hasFeatureAccess } from "lib/flags";
+import { hasTimeBasedFeatureAccess } from "lib/flags";
+import { hasRequiredIslandExpansion } from "features/game/lib/hasRequiredIslandExpansion";
 import { trackFarmActivity } from "features/game/types/farmActivity";
 import { getChestItemCount } from "features/island/hud/components/inventory/utils/inventory";
 import {
@@ -26,10 +27,24 @@ type Options = {
   createdAt?: number;
 };
 
-export function craftWeatherItem({ state, action }: Options): GameState {
+export function craftWeatherItem({
+  state,
+  action,
+  createdAt = Date.now(),
+}: Options): GameState {
   return produce(state, (game) => {
-    if (!hasFeatureAccess(game, "WEATHER")) {
+    if (
+      !hasTimeBasedFeatureAccess({
+        featureName: "WEATHER",
+        game,
+        now: createdAt,
+      })
+    ) {
       throw new Error("Weather items are not available");
+    }
+
+    if (!hasRequiredIslandExpansion(game.island.type, "desert")) {
+      throw new Error("Weather items unlock at Desert");
     }
 
     if (!isWeatherItemName(action.item)) {

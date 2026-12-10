@@ -13,6 +13,7 @@ import {
   setLastTemperateSeasonStartedAt,
 } from "features/game/lib/temperateSeason";
 import { SeasonsIntroduction } from "./SeasonsIntroduction";
+import { WeatherIntroduction } from "./WeatherIntroduction";
 import { useTranslation } from "react-i18next";
 import { ModalOverlay } from "components/ui/ModalOverlay";
 import { SEASON_DETAILS } from "features/game/types/calendar";
@@ -28,15 +29,13 @@ import {
   useForecastState,
 } from "./WeatherForecast";
 import { PRE_ACTION_TICK_MS } from "features/game/lib/timerDisplay";
-import { hasFeatureAccess } from "lib/flags";
+import { useTimeBasedFeatureAccess } from "lib/utils/hooks/useTimeBasedFeatureAccess";
 import { useNow } from "lib/utils/hooks/useNow";
 import { populateSeason } from "features/game/lib/season";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 const _calendar = (state: MachineState) => state.context.state.calendar;
-const _weatherOn = (state: MachineState) =>
-  hasFeatureAccess(state.context.state, "WEATHER");
 
 /** This week from the weather forecast: each day's event and overlays. */
 const ForecastWeek = () => {
@@ -178,7 +177,7 @@ const SeasonChangedContent = () => {
   const { t } = useTranslation();
 
   const season = useSelector(gameService, _season);
-  const weatherOn = useSelector(gameService, _weatherOn);
+  const weatherOn = useTimeBasedFeatureAccess("WEATHER");
 
   const seasonDetails = SEASON_DETAILS[season.season];
 
@@ -193,7 +192,15 @@ const SeasonChangedContent = () => {
   };
 
   if (!hasReadTutorial) {
-    return <SeasonsIntroduction onClose={acknowledgeTutorial} />;
+    // The week's forecast follows in the panel below, not in the intro.
+    return weatherOn ? (
+      <WeatherIntroduction
+        onClose={acknowledgeTutorial}
+        onAcknowledge={acknowledgeTutorial}
+      />
+    ) : (
+      <SeasonsIntroduction onClose={acknowledgeTutorial} />
+    );
   }
 
   return (

@@ -25,60 +25,104 @@ const friday = {
 };
 
 describe("getNextStreamTime", () => {
-  it("keeps the Sydney wall-clock time when the next stream is across the DST boundary", () => {
-    // 16:30 AEST on Wed 30 Sep 2026: today's stream has ended, Sydney enters
-    // daylight saving on 4 Oct, so the next stream (14 Oct) is 15:30 AEDT.
-    const now = Date.parse("2026-09-30T06:30:00Z");
+  describe("Wednesday Discord stream (04:30 UTC, every second week)", () => {
+    it("starts at 04:30 UTC outside Sydney daylight saving", () => {
+      // Wed 30 Sep 2026 is an on week and Sydney is still on AEST. The stream
+      // is pinned to UTC, so it runs 04:30–05:30 UTC (not 05:30 UTC).
+      const now = Date.parse("2026-09-30T05:00:00Z");
 
-    const { startTime, isOngoing } = getNextStreamTime(wednesday.schedule, {
-      ...wednesday.options,
-      now,
+      const { startTime, isOngoing } = getNextStreamTime(wednesday.schedule, {
+        ...wednesday.options,
+        now,
+      });
+
+      expect(isOngoing).toBe(true);
+      expect(new Date(startTime).toISOString()).toBe(
+        "2026-09-30T04:30:00.000Z",
+      );
     });
 
-    expect(isOngoing).toBe(false);
-    expect(new Date(startTime).toISOString()).toBe("2026-10-14T04:30:00.000Z");
+    it("finds the next stream once today's has ended", () => {
+      // Wed 30 Sep 2026, 06:30 UTC: today's stream is over, 7 Oct is an off
+      // week, so the next one is 14 Oct.
+      const now = Date.parse("2026-09-30T06:30:00Z");
+
+      const { startTime, isOngoing } = getNextStreamTime(wednesday.schedule, {
+        ...wednesday.options,
+        now,
+      });
+
+      expect(isOngoing).toBe(false);
+      expect(new Date(startTime).toISOString()).toBe(
+        "2026-10-14T04:30:00.000Z",
+      );
+    });
+
+    it("skips off weeks", () => {
+      // Mon 5 Oct 2026: Wed 7 Oct is an off week, so the next is 14 Oct
+      const now = Date.parse("2026-10-05T00:00:00Z");
+
+      const { startTime, isOngoing } = getNextStreamTime(wednesday.schedule, {
+        ...wednesday.options,
+        now,
+      });
+
+      expect(isOngoing).toBe(false);
+      expect(new Date(startTime).toISOString()).toBe(
+        "2026-10-14T04:30:00.000Z",
+      );
+    });
   });
 
-  it("reports the stream as ongoing during the hour after it starts", () => {
-    // 15:45 AEST on Wed 30 Sep 2026 (an on-week)
-    const now = Date.parse("2026-09-30T05:45:00Z");
+  describe("Friday Twitch stream (01:00 UTC, every second week from 18 Dec 2026)", () => {
+    it("first runs on Fri 18 Dec 2026", () => {
+      // Fri 4 Dec 2026, 02:30 UTC: the old 00:00 UTC stream has ended,
+      // 11 Dec is an off week, so the first 01:00 UTC stream is 18 Dec.
+      const now = Date.parse("2026-12-04T02:30:00Z");
 
-    const { startTime, isOngoing } = getNextStreamTime(wednesday.schedule, {
-      ...wednesday.options,
-      now,
+      const { startTime, isOngoing } = getNextStreamTime(friday.schedule, {
+        ...friday.options,
+        now,
+      });
+
+      expect(isOngoing).toBe(false);
+      expect(new Date(startTime).toISOString()).toBe(
+        "2026-12-18T01:00:00.000Z",
+      );
     });
 
-    expect(isOngoing).toBe(true);
-    expect(new Date(startTime).toISOString()).toBe("2026-09-30T05:30:00.000Z");
-  });
+    it("reports the stream as ongoing during the hour after it starts", () => {
+      const now = Date.parse("2026-12-18T01:30:00Z");
 
-  it("skips off weeks of a bi-weekly stream", () => {
-    // Mon 5 Oct 2026 (AEDT): Wed 7 Oct is an off week, so the next is 14 Oct
-    const now = Date.parse("2026-10-05T00:00:00Z");
+      const { startTime, isOngoing } = getNextStreamTime(friday.schedule, {
+        ...friday.options,
+        now,
+      });
 
-    const { startTime, isOngoing } = getNextStreamTime(wednesday.schedule, {
-      ...wednesday.options,
-      now,
+      expect(isOngoing).toBe(true);
+      expect(new Date(startTime).toISOString()).toBe(
+        "2026-12-18T01:00:00.000Z",
+      );
     });
 
-    expect(isOngoing).toBe(false);
-    expect(new Date(startTime).toISOString()).toBe("2026-10-14T04:30:00.000Z");
-  });
+    it("stays at 01:00 UTC after Sydney leaves daylight saving", () => {
+      // Sydney goes back to AEST on 4 Apr 2027. On weeks run every 14 days
+      // from 18 Dec 2026: … 26 Mar, 9 Apr 2027.
+      const now = Date.parse("2027-04-05T00:00:00Z");
 
-  it("schedules the Friday stream at 11:00 Sydney", () => {
-    // Mon 5 Oct 2026 (AEDT): Fri 9 Oct is an on week, 11:00 AEDT = 00:00 UTC
-    const now = Date.parse("2026-10-05T00:00:00Z");
+      const { startTime } = getNextStreamTime(friday.schedule, {
+        ...friday.options,
+        now,
+      });
 
-    const { startTime } = getNextStreamTime(friday.schedule, {
-      ...friday.options,
-      now,
+      expect(new Date(startTime).toISOString()).toBe(
+        "2027-04-09T01:00:00.000Z",
+      );
     });
-
-    expect(new Date(startTime).toISOString()).toBe("2026-10-09T00:00:00.000Z");
   });
 
   it("skips NO_STREAM_DATES", () => {
-    // Mon 22 Dec 2025 (AEDT): Fri 26 Dec is Boxing Day, so skip to 2 Jan
+    // Mon 22 Dec 2025: Fri 26 Dec is Boxing Day, so skip to 2 Jan (11:00 UTC)
     const now = Date.parse("2025-12-22T00:00:00Z");
 
     const { startTime } = getNextStreamTime(
@@ -86,6 +130,6 @@ describe("getNextStreamTime", () => {
       { now },
     );
 
-    expect(new Date(startTime).toISOString()).toBe("2026-01-02T00:00:00.000Z");
+    expect(new Date(startTime).toISOString()).toBe("2026-01-02T11:00:00.000Z");
   });
 });

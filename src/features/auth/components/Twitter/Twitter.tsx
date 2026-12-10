@@ -5,7 +5,6 @@ import { useGame } from "features/game/GameProvider";
 import { Button } from "components/ui/Button";
 import { useActor } from "@xstate/react";
 import * as AuthProvider from "features/auth/lib/Provider";
-import { CONFIG } from "lib/config";
 import { ButtonPanel, OuterPanel } from "components/ui/Panel";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { secondsToString } from "lib/utils/time";
@@ -25,7 +24,7 @@ import { TextInput } from "components/ui/TextInput";
 import { useNow } from "lib/utils/hooks/useNow";
 import { useVipAccess } from "lib/utils/hooks/useVipAccess";
 import { SocialUnlinkGate } from "../SocialUnlink";
-import { rememberSocialLinkAttempt } from "../../lib/socialLink";
+import { twitterOAuth } from "features/auth/actions/oauth";
 import type { ContentComponentProps } from "features/island/hud/components/settings-menu/types";
 
 const TWITTER_POST_DESCRIPTIONS: Record<TwitterPostName, TranslationKeys> = {
@@ -162,16 +161,7 @@ const TwitterPost: React.FC<{ name: TwitterPostName; onClose: () => void }> = ({
           {t("twitter.share.earn")}
         </Label>
         <Button
-          onClick={() => {
-            const redirectUrl = `${CONFIG.API_URL}/oauth/twitter`;
-            const nonce = gameState.context.oauthNonce;
-
-            const url = `https://x.com/i/oauth2/authorize?response_type=code&client_id=${CONFIG.TWITTER_CLIENT_ID}&redirect_uri=${redirectUrl}&scope=tweet.read%20users.read%20follows.read%20offline.access&state=${nonce}&code_challenge=challenge&code_challenge_method=plain`;
-
-            // The API's error redirect does not say which provider failed
-            rememberSocialLinkAttempt("twitter");
-            window.location.href = url;
-          }}
+          onClick={() => twitterOAuth({ nonce: gameState.context.oauthNonce })}
         >
           {t("twitter.connect")}
         </Button>

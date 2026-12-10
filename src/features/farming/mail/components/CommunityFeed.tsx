@@ -6,6 +6,8 @@ import { Button } from "components/ui/Button";
 import { Label } from "components/ui/Label";
 import { Loading } from "features/auth/components";
 import { NewsContent } from "./NewsContent";
+import { OfficialPosts } from "./OfficialPosts";
+import type { BoostClaim } from "../lib/useBoostClaim";
 
 import { Context } from "features/game/GameProvider";
 import { useAuth } from "features/auth/lib/Provider";
@@ -67,9 +69,14 @@ const BumpkinAvatar: React.FC<{ parts: Equipped; size: number }> = ({
 interface Props {
   onAddPost: () => void;
   onRemoved: () => void;
+  boostClaim: BoostClaim;
 }
 
-export const CommunityFeed: React.FC<Props> = ({ onAddPost, onRemoved }) => {
+export const CommunityFeed: React.FC<Props> = ({
+  onAddPost,
+  onRemoved,
+  boostClaim,
+}) => {
   const { gameService } = useContext(Context);
   const { authState } = useAuth();
   const { t } = useAppTranslation();
@@ -251,6 +258,7 @@ export const CommunityFeed: React.FC<Props> = ({ onAddPost, onRemoved }) => {
 
   return (
     <InnerPanel>
+      <OfficialPosts boostClaim={boostClaim} />
       <div className="flex items-center justify-between p-1">
         <Label type="default">{t("community.feed.heading")}</Label>
         {isAdmin && (

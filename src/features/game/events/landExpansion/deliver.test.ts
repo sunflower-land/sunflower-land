@@ -44,6 +44,7 @@ const {
 
 const FIRST_DAY_OF_SEASON = new Date("2024-11-01T16:00:00Z").getTime();
 const MID_SEASON = new Date("2023-08-15T15:00:00Z").getTime();
+const BEFORE_WEATHER = new Date("2026-12-06T12:00:00Z").getTime();
 
 describe("deliver", () => {
   let previousNetwork: (typeof CONFIG)["NETWORK"];
@@ -2180,6 +2181,9 @@ describe("deliver", () => {
   });
 
   it("gives 100% more Coins profit on completed deliveries if double delivery is active", () => {
+    // The calendar's Double Delivery: before Weather is on for everyone (Mon
+    // 7 Dec 2026), which takes it from the forecast instead.
+    jest.useFakeTimers({ now: BEFORE_WEATHER });
     const state = deliverOrder({
       state: {
         ...TEST_FARM,
@@ -2228,6 +2232,9 @@ describe("deliver", () => {
   });
 
   it("gives 100% more SFL profit on completed deliveries if double delivery is active", () => {
+    // The calendar's Double Delivery: before Weather is on for everyone (Mon
+    // 7 Dec 2026), which takes it from the forecast instead.
+    jest.useFakeTimers({ now: BEFORE_WEATHER });
     const state = deliverOrder({
       state: {
         ...TEST_FARM,
@@ -2280,6 +2287,9 @@ describe("deliver", () => {
   });
 
   it("gives 100% more seasonal ticket on completed deliveries if double delivery is active", () => {
+    // The calendar's Double Delivery: before Weather is on for everyone (Mon
+    // 7 Dec 2026), which takes it from the forecast instead.
+    jest.useFakeTimers({ now: BEFORE_WEATHER });
     const now = new Date().getTime();
     if (getBumpkinHoliday({ now }).holiday) {
       return;

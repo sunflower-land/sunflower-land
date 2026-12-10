@@ -33,6 +33,7 @@ import { ChapterDashboard } from "features/chapterDashboard/ChapterDashboard";
 import { EconomyHub } from "features/economyHub/EconomyHub";
 import { GameWrapper } from "features/game/expansion/Game";
 import { Interior } from "features/interior/Interior";
+import { PhaserInteriorRoute } from "features/farmEngine/lazyFarm";
 import { LevelOne } from "features/interior/LevelOne";
 import { Cave } from "features/cave/Cave";
 import { ModalProvider } from "features/game/components/modal/ModalProvider";
@@ -275,7 +276,10 @@ export const Navigation: React.FC = () => {
                                   path="/interior"
                                   element={
                                     <GameWrapper>
-                                      <Interior />
+                                      <PhaserInteriorRoute
+                                        floor="interior"
+                                        fallback={<Interior />}
+                                      />
                                     </GameWrapper>
                                   }
                                 />
@@ -283,7 +287,10 @@ export const Navigation: React.FC = () => {
                                   path="/level_one"
                                   element={
                                     <GameWrapper>
-                                      <LevelOne />
+                                      <PhaserInteriorRoute
+                                        floor="level_one"
+                                        fallback={<LevelOne />}
+                                      />
                                     </GameWrapper>
                                   }
                                 />
@@ -291,7 +298,10 @@ export const Navigation: React.FC = () => {
                                   path="/cave"
                                   element={
                                     <GameWrapper>
-                                      <Cave />
+                                      <PhaserInteriorRoute
+                                        floor="cave"
+                                        fallback={<Cave />}
+                                      />
                                     </GameWrapper>
                                   }
                                 />
@@ -315,7 +325,10 @@ export const Navigation: React.FC = () => {
                                   path="/visit/:id/interior"
                                   element={
                                     <GameWrapper>
-                                      <Interior />
+                                      <PhaserInteriorRoute
+                                        floor="interior"
+                                        fallback={<Interior />}
+                                      />
                                     </GameWrapper>
                                   }
                                 />
@@ -323,7 +336,10 @@ export const Navigation: React.FC = () => {
                                   path="/visit/:id/level_one"
                                   element={
                                     <GameWrapper>
-                                      <LevelOne />
+                                      <PhaserInteriorRoute
+                                        floor="level_one"
+                                        fallback={<LevelOne />}
+                                      />
                                     </GameWrapper>
                                   }
                                 />

@@ -5,8 +5,8 @@ import { TEAM_USERNAMES } from "./access";
 export const RONIN_AIRDROP_ENDDATE = new Date("2025-11-04T00:00:00Z");
 
 // Ronin Waypoint (and the migration flow / transfer option for it) stops being
-// available after 16th Sept 2026
-export const WAYPOINT_WALLET_ENDDATE = new Date("2026-09-16T00:00:00Z");
+// available after Ronin's Waypoint migration window closes (7-11 Dec 2026)
+export const WAYPOINT_WALLET_ENDDATE = new Date("2026-12-12T00:00:00Z");
 
 export const isWaypointWalletDisabled = () =>
   Date.now() >= WAYPOINT_WALLET_ENDDATE.getTime();
@@ -33,6 +33,9 @@ const localStorageFeatureFlag = (key: string) =>
   !!localStorage.getItem(key) === true;
 
 const testnetLocalStorageFeatureFlag = (key: string) => () => {
+  // `localStorage[key] = "off"` force-disables even on testnet/dev — the
+  // parity harness uses this to capture the legacy surface side-by-side.
+  if (localStorage.getItem(key) === "off") return false;
   return testnetFeatureFlag() || localStorageFeatureFlag(key);
 };
 
@@ -95,6 +98,9 @@ export const TIME_BASED_FEATURE_FLAG_WINDOWS = {
     start: new Date("2026-11-09T00:00:00Z"),
     end: new Date("2027-02-01T00:00:00Z"),
   },
+  // Chapter 16 weather (events, Weather Shop, forecast). Beta Pass holders
+  // and testnet before the start; everyone from Mon 7th Dec 2026.
+  WEATHER: { start: new Date("2026-12-07T00:00:00Z"), end: null },
 } satisfies Record<string, TimeBasedFeatureWindow>;
 
 /** All time-based flags receive the full window; start-only helpers ignore `end`. */
@@ -113,6 +119,7 @@ export const TIME_BASED_FEATURE_FLAGS: Record<
   HALLOWEEN_2026_EVENT_FLAG: betaTimePeriodFeatureFlag,
   ASCENSION_AGE_VIP_EXPANSION: timePeriodFeatureFlag,
   CAVE_DWELLERS_VIP_BEETLE: timePeriodFeatureFlag,
+  WEATHER: betaTimePeriodFeatureFlag,
 };
 
 /**
@@ -165,8 +172,14 @@ const FEATURE_FLAGS = {
   // Buddy slots and the Community Bin. Team usernames on mainnet,
   // everyone on testnet.
   BUDDIES: usernameFeatureFlag,
+  // Sending a free gift to a mutual follower. Anyone can claim one.
+  GIFTS: betaFeatureFlag,
+  // "Boost for Rewards": repost our latest X posts for a food box.
+  X_BOOST: betaFeatureFlag,
+  // Hold a placed item on the farm to pick it up and move it, without
+  // entering landscaping mode.
+  HOLD_TO_MOVE: betaFeatureFlag,
   LEDGER: testnetLocalStorageFeatureFlag("ledger"),
-  WEATHER: betaFeatureFlag,
 
   EASTER: () => false,
 

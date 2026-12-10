@@ -1,6 +1,6 @@
 import { produce } from "immer";
 import type { GameState } from "features/game/types/game";
-import { hasFeatureAccess } from "lib/flags";
+import { hasTimeBasedFeatureAccess } from "lib/flags";
 import { getWeatherEvents } from "features/game/lib/weatherItemCover";
 
 export type AcknowledgeWeatherEventAction = {
@@ -26,7 +26,13 @@ export function acknowledgeWeatherEvent({
   createdAt = Date.now(),
 }: Options): GameState {
   return produce(state, (game) => {
-    if (!hasFeatureAccess(game, "WEATHER")) {
+    if (
+      !hasTimeBasedFeatureAccess({
+        featureName: "WEATHER",
+        game,
+        now: createdAt,
+      })
+    ) {
       throw new Error("Weather is not available");
     }
 

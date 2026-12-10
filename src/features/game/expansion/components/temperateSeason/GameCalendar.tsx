@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-non-null-assertion */
-import React, { useContext, useState } from "react";
+import React, { useContext, useState, useSyncExternalStore } from "react";
 import { Context } from "../../../GameProvider";
 import type { MachineState } from "../../../lib/gameMachine";
 import { useSelector } from "@xstate/react";
@@ -20,16 +20,18 @@ import { SeasonDayDetails } from "./SeasonDayDetails";
 import {
   getHasReadTemperateSeasonTutorial,
   setHasReadTemperateSeasonTutorial,
+  subscribeTemperateSeasonTutorial,
 } from "features/game/lib/temperateSeason";
 import { SeasonsIntroduction } from "./SeasonsIntroduction";
 import { RoundButton } from "components/ui/RoundButton";
 import { isMobile } from "mobile-device-detect";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
-import { hasFeatureAccess } from "lib/flags";
+import { useTimeBasedFeatureAccess } from "lib/utils/hooks/useTimeBasedFeatureAccess";
 import { useNow } from "lib/utils/hooks/useNow";
 import { PRE_ACTION_TICK_MS } from "features/game/lib/timerDisplay";
 import { getActiveWeather } from "features/game/types/weather";
 import { WeatherForecast, WEATHER_EVENT_ICONS } from "./WeatherForecast";
+import { WeatherIntroduction } from "./WeatherIntroduction";
 
 export type LocalCalendarDetails = {
   dateNumber: number;
@@ -47,9 +49,6 @@ const _season = (state: MachineState) => {
 const _calendar = (state: MachineState) => {
   return state.context.state.calendar;
 };
-
-const _weatherOn = (state: MachineState) =>
-  hasFeatureAccess(state.context.state, "WEATHER");
 
 const _weather = (state: MachineState) => state.context.state.weather;
 
@@ -192,7 +191,7 @@ export const GameCalendar: React.FC = () => {
 
   const season = useSelector(gameService, _season);
   const calendar = useSelector(gameService, _calendar);
-  const weatherOn = useSelector(gameService, _weatherOn);
+  const weatherOn = useTimeBasedFeatureAccess("WEATHER");
   const weather = useSelector(gameService, _weather);
   const weatherNow = useNow({
     live: weatherOn,
@@ -204,8 +203,11 @@ export const GameCalendar: React.FC = () => {
   const badge = activeWeather && WEATHER_EVENT_ICONS[activeWeather.name];
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
   const [selectedDate, setSelectedDate] = useState<LocalCalendarDetails>();
-  const [hasReadTutorial, setHasReadTutorial] = useState(
-    getHasReadTemperateSeasonTutorial(),
+  // Synced with storage so an intro shown elsewhere (after the spring
+  // upgrade) clears the pulsing hand too.
+  const hasReadTutorial = useSyncExternalStore(
+    subscribeTemperateSeasonTutorial,
+    getHasReadTemperateSeasonTutorial,
   );
 
   const { t } = useAppTranslation();
@@ -236,35 +238,34 @@ export const GameCalendar: React.FC = () => {
     return lowerCaseTime.replace(/\s/g, "");
   };
 
-  const acknowledgeTutorial = () => {
-    setHasReadTemperateSeasonTutorial();
-    setHasReadTutorial(true);
-  };
-
-  if (!hasReadTutorial) {
+  if (weatherOn) {
     return (
       <>
         <Modal show={isCalendarOpen} onHide={() => setIsCalendarOpen(false)}>
-          <SeasonsIntroduction onClose={acknowledgeTutorial} />
+          {hasReadTutorial ? (
+            <WeatherForecast now={weatherNow} />
+          ) : (
+            <WeatherIntroduction onClose={() => setIsCalendarOpen(false)} />
+          )}
         </Modal>
         <GameCalendarButton
           onClick={() => setIsCalendarOpen(!isCalendarOpen)}
-          showTutorial={true}
+          showTutorial={!hasReadTutorial}
           badge={badge}
         />
       </>
     );
   }
 
-  if (weatherOn) {
+  if (!hasReadTutorial) {
     return (
       <>
         <Modal show={isCalendarOpen} onHide={() => setIsCalendarOpen(false)}>
-          <WeatherForecast now={weatherNow} />
+          <SeasonsIntroduction onClose={setHasReadTemperateSeasonTutorial} />
         </Modal>
         <GameCalendarButton
           onClick={() => setIsCalendarOpen(!isCalendarOpen)}
-          showTutorial={false}
+          showTutorial={true}
           badge={badge}
         />
       </>

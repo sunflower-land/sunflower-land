@@ -6,6 +6,7 @@ import { craftWeatherItem } from "./craftWeatherItem";
 
 const GAME: GameState = {
   ...INITIAL_FARM,
+  island: { type: "desert" },
   inventory: {
     Sand: new Decimal(12),
     Leather: new Decimal(3),
@@ -231,7 +232,38 @@ describe("craftWeatherItem", () => {
     ).toThrow("Insufficient ingredient: Red Pansy");
   });
 
+  it.each(["basic", "spring"] as const)(
+    "can't be crafted on the %s island",
+    (type) => {
+      expect(() =>
+        craftWeatherItem({
+          state: { ...GAME, island: { type } },
+          action: { type: "weatherItem.crafted", item: "Sandbag" },
+        }),
+      ).toThrow("Weather items unlock at Desert");
+    },
+  );
+
+  it("can be crafted past the Desert", () => {
+    const state = craftWeatherItem({
+      state: { ...GAME, island: { type: "volcano" } },
+      action: { type: "weatherItem.crafted", item: "Sandbag" },
+    });
+
+    expect(state.inventory.Sandbag).toEqual(new Decimal(1));
+  });
+
   describe("on mainnet", () => {
+    // Weather is on for everyone from Mon 7 Dec 2026, so it's off here only
+    // before then.
+    const BEFORE_GO_LIVE = Date.UTC(2026, 11, 6, 12);
+    beforeEach(() => {
+      jest.useFakeTimers({ now: BEFORE_GO_LIVE });
+    });
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
     const originalNetwork = CONFIG.NETWORK;
 
     beforeAll(() => {
