@@ -201,7 +201,7 @@ type Sweep = {
 };
 
 /** How long a press rests on a plot before it becomes a sweep. */
-export const SWEEP_HOLD_MS = 400;
+const SWEEP_HOLD_MS = 400;
 /** World px between the points tested along a fast drag. */
 const SWEEP_SAMPLE_PX = 4;
 /** The held icon rides above the pointer, clear of a fingertip. */
