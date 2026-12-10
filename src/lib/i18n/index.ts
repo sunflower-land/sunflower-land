@@ -1,4 +1,5 @@
 import i18n from "i18next";
+import { CONFIG } from "lib/config";
 import { initReactI18next } from "react-i18next";
 import {
   isLanguageCode,
@@ -7,40 +8,62 @@ import {
   type LanguageCode,
 } from "lib/i18n/dictionaries/language";
 
-const loading: Partial<Record<LanguageCode, Promise<void>>> = {};
+const loading: Partial<Record<LanguageCode, Promise<boolean>>> = {};
+
+/** Storage can throw (quota, privacy modes); never let that stop the game. */
+const saveLanguage = (lng: LanguageCode) => {
+  try {
+    localStorage.setItem("language", lng);
+  } catch {
+    // The choice just isn't remembered.
+  }
+};
 
 /**
  * Fetches a locale's chunk and adds it to i18next. English is bundled, so it
- * resolves straight away. A failed load is forgotten so it can be retried, and
- * never rejects: the game falls back to English rather than not booting.
+ * resolves straight away. Never rejects: resolves false when the load failed
+ * (the failure is forgotten so a later call retries), and the game carries on
+ * in English rather than not booting.
  */
-export const loadLanguage = (lng: LanguageCode): Promise<void> => {
+export const loadLanguage = (lng: LanguageCode): Promise<boolean> => {
   if (lng === "en" || i18n.hasResourceBundle(lng, "translation")) {
-    return Promise.resolve();
+    return Promise.resolve(true);
   }
 
   loading[lng] ??= LANGUAGE_LOADERS[lng]()
     .then((module) => {
       i18n.addResourceBundle(lng, "translation", module.default, true, true);
+      return true;
     })
     .catch((error) => {
       delete loading[lng];
       // eslint-disable-next-line no-console
       console.error(`Failed to load "${lng}" translations`, error);
+      return false;
     });
 
   return loading[lng];
 };
 
+// LanguageCode values are valid BCP-47 tags ("pt-BR", "zh-CN", …). Without
+// this the document permanently claims to be English while rendering one of
+// the other languages, which is what makes the browser offer to translate
+// the page — and browser translation moves the DOM nodes React tracks.
+// Also lets screen readers pronounce the UI correctly.
+const setDocumentLanguage = (lng: LanguageCode) =>
+  document.documentElement.setAttribute("lang", lng);
+
 /**
- * Loads the locale, then switches to it and remembers it. Callers that reload
- * the page afterwards get the chunk from the HTTP cache on the next boot.
+ * Remembers the choice, loads the locale, then switches to it. If the load
+ * fails the game stays as it is; the saved choice is retried on the next boot.
+ * Callers that reload afterwards get the chunk from the HTTP cache.
  */
 export const changeLanguage = async (lng: LanguageCode) => {
-  localStorage.setItem("language", lng);
-  await loadLanguage(lng);
+  saveLanguage(lng);
+  if (!(await loadLanguage(lng))) return;
+
   await i18n.changeLanguage(lng);
-  document.documentElement.setAttribute("lang", lng);
+  setDocumentLanguage(lng);
 };
 
 /**
@@ -85,21 +108,37 @@ const prefetchBrowserLanguage = (current: LanguageCode) => {
  */
 export let i18nReady: Promise<void> = Promise.resolve();
 
-if (process.env.NODE_ENV !== "metadata") {
-  const stored = localStorage.getItem("language");
-  let lng: LanguageCode = "en";
-  if (isLanguageCode(stored)) {
-    lng = stored;
-  } else {
-    localStorage.setItem("language", lng);
+/**
+ * The language to boot in. Portals are told theirs by the game that opens
+ * them (`?language=`), so it has to be known before their modules load.
+ */
+const getInitialLanguage = (): LanguageCode => {
+  if (CONFIG.PORTAL_APP) {
+    const requested = new URLSearchParams(window.location.search).get(
+      "language",
+    );
+    if (isLanguageCode(requested)) {
+      saveLanguage(requested);
+      return requested;
+    }
   }
 
-  // LanguageCode values are valid BCP-47 tags ("pt-BR", "zh-CN", …). Without
-  // this the document permanently claims to be English while rendering one of
-  // the other languages, which is what makes the browser offer to translate
-  // the page — and browser translation moves the DOM nodes React tracks.
-  // Also lets screen readers pronounce the UI correctly.
-  document.documentElement.setAttribute("lang", lng);
+  let stored: string | null = null;
+  try {
+    stored = localStorage.getItem("language");
+  } catch {
+    // Unreadable storage: boot in English.
+  }
+  if (isLanguageCode(stored)) return stored;
+
+  // Replace an unsupported value (e.g. a removed language).
+  if (stored !== null) saveLanguage("en");
+  return "en";
+};
+
+if (process.env.NODE_ENV !== "metadata") {
+  const lng = getInitialLanguage();
+  setDocumentLanguage(lng);
 
   i18n.use(initReactI18next).init(
     {
@@ -119,7 +158,9 @@ if (process.env.NODE_ENV !== "metadata") {
     },
   );
 
-  i18nReady = loadLanguage(lng);
+  i18nReady = loadLanguage(lng).then((loaded) => {
+    if (!loaded) setDocumentLanguage("en");
+  });
   prefetchBrowserLanguage(lng);
 }
 
