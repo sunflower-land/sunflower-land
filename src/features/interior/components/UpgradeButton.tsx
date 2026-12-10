@@ -18,7 +18,7 @@ import {
   nextHomeExpansionTier,
 } from "features/game/expansion/placeable/lib/interiorLayouts";
 import { Label } from "components/ui/Label";
-import { HOME_EXPANSION_UPGRADE_REQUIREMENTS } from "../lib/upgradeRequirements";
+import { HOME_EXPANSION_UPGRADE_REQUIREMENTS } from "features/game/lib/upgradeRequirements";
 import { getKeys } from "lib/object";
 import upgradeImage from "assets/icons/upgrade_disc.png";
 import { PIXEL_SCALE } from "features/game/lib/constants";

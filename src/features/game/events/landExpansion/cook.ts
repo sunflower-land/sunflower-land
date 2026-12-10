@@ -4,16 +4,20 @@ import { v4 as uuidv4 } from "uuid";
 import {
   type CookableName,
   COOKABLES,
+  COOKABLE_CAKES,
   isInstantFishRecipe,
 } from "features/game/types/consumables";
 import type {
+  BoostName,
   BuildingProduct,
   GameState,
   Inventory,
   InventoryItemName,
   Skills,
 } from "features/game/types/game";
-import { getCookingTime } from "features/game/expansion/lib/boosts";
+import { isWearableActive } from "features/game/lib/wearables";
+import { isCollectibleBuilt } from "features/game/lib/collectibleBuilt";
+import { FACTION_ITEMS } from "features/game/lib/factions";
 import {
   computeReadyAt,
   getCookingBoostWindows,
@@ -94,6 +98,88 @@ export function getRecipeOilBoost(item: CookableName, game: GameState): number {
 
   return BUILDING_OIL_BOOSTS(game.bumpkin.skills)[buildingName];
 }
+
+export const getCookingTime = ({
+  seconds,
+  item,
+  game,
+}: {
+  seconds: number;
+  item: CookableName;
+  game: GameState;
+}): {
+  reducedSecs: number;
+  boostsUsed: { name: BoostName; value: string }[];
+} => {
+  const { bumpkin } = game;
+  const buildingName = COOKABLES[item].building;
+
+  // The temporary cook-time boosts (the two totems, Gourmet Hourglass, Legendary
+  // Shrine, Boar Shrine) are windowed speeds applied live by
+  // `getCookingQueueReadyAts`, so they must NOT be baked in here — what this
+  // returns becomes the recipe's `baseDurationMs` (permanent boosts only). They
+  // are likewise excluded from `boostsUsed`, matching every other slice.
+
+  let reducedSecs = new Decimal(seconds);
+  const boostsUsed: { name: BoostName; value: string }[] = [];
+
+  // Luna's Hat - 50% reduction
+  if (isWearableActive({ name: "Luna's Hat", game })) {
+    reducedSecs = reducedSecs.mul(0.5);
+    boostsUsed.push({ name: "Luna's Hat", value: "x0.5" });
+  }
+
+  if (isWearableActive({ name: "Master Chef's Cleaver", game })) {
+    reducedSecs = reducedSecs.mul(0.85);
+    boostsUsed.push({ name: "Master Chef's Cleaver", value: "x0.85" });
+  }
+
+  //Faction Medallion -25% reduction
+  const factionName = game.faction?.name;
+  if (
+    factionName &&
+    isWearableActive({
+      game,
+      name: FACTION_ITEMS[factionName].necklace,
+    })
+  ) {
+    reducedSecs = reducedSecs.mul(0.75);
+    boostsUsed.push({
+      name: FACTION_ITEMS[factionName].necklace,
+      value: "x0.75",
+    });
+  }
+
+  if (isCollectibleBuilt({ name: "Desert Gnome", game })) {
+    reducedSecs = reducedSecs.mul(0.9);
+    boostsUsed.push({ name: "Desert Gnome", value: "x0.9" });
+  }
+
+  const cookSkills = bumpkin?.skills ?? {};
+
+  // -10%/-20%/-30% on Fire Pit + Kitchen with Fast Feasts skill (scales w/ rank)
+  const fastFeastsLevel = getSkillLevel(cookSkills, "Fast Feasts");
+  if (
+    (buildingName === "Fire Pit" || buildingName === "Kitchen") &&
+    fastFeastsLevel
+  ) {
+    const multiplier =
+      1 - SKILL_RANKS["Fast Feasts"].ranks[fastFeastsLevel - 1];
+    reducedSecs = reducedSecs.mul(multiplier);
+    boostsUsed.push({ name: "Fast Feasts", value: `x${multiplier}` });
+  }
+
+  // -10%/-20%/-30% on Cakes with Frosted Cakes skill (scales with rank)
+  const frostedCakesLevel = getSkillLevel(cookSkills, "Frosted Cakes");
+  if (item in COOKABLE_CAKES && frostedCakesLevel) {
+    const multiplier =
+      1 - SKILL_RANKS["Frosted Cakes"].ranks[frostedCakesLevel - 1];
+    reducedSecs = reducedSecs.mul(multiplier);
+    boostsUsed.push({ name: "Frosted Cakes", value: `x${multiplier}` });
+  }
+
+  return { reducedSecs: reducedSecs.toNumber(), boostsUsed };
+};
 
 /**
  * When a recipe started at `createdAt` will be ready.

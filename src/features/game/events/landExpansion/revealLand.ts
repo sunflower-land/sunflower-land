@@ -14,7 +14,7 @@ import type { Airdrop, GameState } from "features/game/types/game";
 
 import { getKeys } from "lib/object";
 import { pickEmptyPosition } from "features/game/expansion/placeable/lib/collisionDetection";
-import { reAnchorToIsland } from "features/game/expansion/lib/island";
+import { reAnchorToIsland } from "features/game/lib/island";
 import type { CropName } from "features/game/types/crops";
 import { produce } from "immer";
 import {

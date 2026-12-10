@@ -1,5 +1,9 @@
-import { EXPANSION_ORIGINS, LAND_SIZE, getLandLeftEdge } from "./constants";
-import { isOverlapping } from "../placeable/lib/collisionDetection";
+import {
+  EXPANSION_ORIGINS,
+  LAND_SIZE,
+  getLandLeftEdge,
+} from "features/game/expansion/lib/constants";
+import { isOverlapping } from "features/game/expansion/placeable/lib/collisionDetection";
 
 /**
  * Front-end mirror of the island anchoring on the server. Both sides MUST agree

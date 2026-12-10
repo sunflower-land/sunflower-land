@@ -34,7 +34,7 @@ import {
   CONSUMABLES,
   FISH,
 } from "features/game/types/consumables";
-import { getFoodExpBoost } from "features/game/expansion/lib/boosts";
+import { getFoodExpBoost } from "features/game/events/landExpansion/feedBumpkin";
 import { BoostsDisplay } from "components/ui/layouts/BoostsDisplay";
 import classNames from "classnames";
 import levelup from "assets/icons/level_up.png";

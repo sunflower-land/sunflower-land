@@ -8,7 +8,7 @@ import { SharkBumpkin } from "./water/SharkBumpkin";
 
 import { SUNNYSIDE } from "assets/sunnyside";
 import { LAND_WIDTH } from "../Land";
-import { getIslandAnchorX } from "../lib/island";
+import { getIslandAnchorX } from "features/game/lib/island";
 import { TravelTeaser } from "./TravelTeaser";
 import { DiscordBoat } from "./DiscordBoat";
 import { IslandUpgrader } from "./IslandUpgrader";
