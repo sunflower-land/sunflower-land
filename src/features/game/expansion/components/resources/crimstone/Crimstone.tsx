@@ -22,7 +22,7 @@ import { Transition } from "@headlessui/react";
 import lightning from "assets/icons/lightning.png";
 import {
   getMineBoostWindows,
-  type BoostWindow,
+  areBoostWindowsEqual,
 } from "features/game/lib/boostWindows";
 import { useNodeTimer } from "features/game/lib/useNodeTimer";
 import { useNow } from "lib/utils/hooks/useNow";
@@ -30,20 +30,6 @@ import { PRE_ACTION_TICK_MS } from "features/game/lib/timerDisplay";
 
 const HITS = 3;
 const tool = "Gold Pickaxe";
-
-// Field comparator for the mine boost windows so the selector skips re-renders
-// without allocating JSON strings per rock on every service update.
-const areBoostWindowsEqual = (a: BoostWindow[], b: BoostWindow[]) =>
-  a.length === b.length &&
-  a.every((window, index) => {
-    const other = b[index];
-    return (
-      other !== undefined &&
-      window.from === other.from &&
-      window.to === other.to &&
-      window.speed === other.speed
-    );
-  });
 
 const HasTool = (
   inventory: Partial<Record<InventoryItemName, Decimal>>,
