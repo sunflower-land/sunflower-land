@@ -16,8 +16,7 @@ import { authorisePortal } from "../lib/portalUtil";
 import type { PortalMachineState } from "./lib/portalMachine";
 import { Loading } from "features/auth/components";
 import { CONFIG } from "lib/config";
-import { getFont, getLanguage } from "../actions/loadPortal";
-import i18n from "lib/i18n";
+import { getFont } from "../actions/loadPortal";
 import { changeFont } from "lib/utils/fonts";
 
 const _gameState = (state: PortalMachineState) => state.context.state;
@@ -33,14 +32,8 @@ export const PortalExample: React.FC = () => {
   const gameState = useSelector(portalService, _gameState);
 
   useEffect(() => {
-    // load language from query params
-    const parentLanguage = getLanguage();
-    const appLanguage = localStorage.getItem("language") || "en";
-
-    if (appLanguage !== parentLanguage) {
-      localStorage.setItem("language", parentLanguage);
-      i18n.changeLanguage(parentLanguage);
-    }
+    // The ?language= param is applied at boot (lib/i18n), before the portal's
+    // modules load.
 
     // load font from query params
     const font = getFont();

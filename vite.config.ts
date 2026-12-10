@@ -39,7 +39,17 @@ export default defineConfig(() => {
           plugins: ["babel-plugin-react-compiler"],
         },
       }),
-      preload(),
+      preload({
+        // Locales are loaded on demand (lib/i18n): preloading them would make
+        // every player download all of them again.
+        shouldPreload: (chunk) =>
+          !(
+            chunk.type === "chunk" &&
+            /\/i18n\/dictionaries\/[^/]+\.json$/.test(
+              chunk.facadeModuleId ?? "",
+            )
+          ),
+      }),
       tsconfigPaths(),
       minifyHtml(),
       injectHtml({
