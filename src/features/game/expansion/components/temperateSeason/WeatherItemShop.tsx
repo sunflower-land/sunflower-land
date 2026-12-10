@@ -21,7 +21,10 @@ import { PIXEL_SCALE } from "features/game/lib/constants";
 import { SUNNYSIDE } from "assets/sunnyside";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { getKeys } from "lib/object";
-import { useStarterWeatherItem } from "./useStarterWeatherItem";
+import {
+  useIsStarterPointerTurn,
+  useStarterWeatherItem,
+} from "./useStarterWeatherItem";
 import {
   canAffordItem,
   useWeatherItemPick,
@@ -48,6 +51,7 @@ export const WeatherItemShop: React.FC<Props> = ({ onClaimed }) => {
   const game = useSelector(gameService, _game);
   // Ticks every second so Claim goes as soon as the threat ends
   const starter = useStarterWeatherItem(1000);
+  const isStarterPointerTurn = useIsStarterPointerTurn();
 
   // Opens on the free item, while there is one.
   const [selected, setSelected] = useState<WeatherItemName>(
@@ -71,8 +75,13 @@ export const WeatherItemShop: React.FC<Props> = ({ onClaimed }) => {
   const claim = () => {
     if (!starter) return;
 
-    gameService.send("weatherItem.claimed", { startAt: starter.event.startAt });
-    onClaimed?.();
+    const { context } = gameService.send("weatherItem.claimed", {
+      startAt: starter.event.startAt,
+    });
+    // Only once it's in the chest: a captcha check can hold the claim back.
+    if (context.state.weather?.starterItem?.startAt === starter.event.startAt) {
+      onClaimed?.();
+    }
   };
 
   return (
@@ -136,15 +145,17 @@ export const WeatherItemShop: React.FC<Props> = ({ onClaimed }) => {
         isFree ? (
           <div className="relative">
             <Button onClick={claim}>{t("claim")}</Button>
-            <img
-              className="absolute pointer-events-none z-30 animate-pulsate"
-              src={SUNNYSIDE.icons.click_icon}
-              style={{
-                width: `${PIXEL_SCALE * 18}px`,
-                right: `${PIXEL_SCALE * -4}px`,
-                top: `${PIXEL_SCALE * 2}px`,
-              }}
-            />
+            {isStarterPointerTurn && (
+              <img
+                className="absolute pointer-events-none z-30 animate-pulsate"
+                src={SUNNYSIDE.icons.click_icon}
+                style={{
+                  width: `${PIXEL_SCALE * 18}px`,
+                  right: `${PIXEL_SCALE * -4}px`,
+                  top: `${PIXEL_SCALE * 2}px`,
+                }}
+              />
+            )}
           </div>
         ) : (
           <Button disabled={!canCraft} onClick={craft}>

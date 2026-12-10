@@ -17,9 +17,11 @@ import { isMobile } from "mobile-device-detect";
 import { useSelector } from "@xstate/react";
 import { hasPlazaAccess } from "features/island/delivery/lib/onboarding";
 import { isAsciiText } from "lib/utils/textSupport";
-import { getTutorialNudge } from "features/island/lib/tutorialNudge";
 import { PIXEL_SCALE } from "features/game/lib/constants";
-import { useStarterWeatherItem } from "features/game/expansion/components/temperateSeason/useStarterWeatherItem";
+import {
+  useIsStarterPointerTurn,
+  useStarterWeatherItem,
+} from "features/game/expansion/components/temperateSeason/useStarterWeatherItem";
 
 const showDebugBorders = false;
 
@@ -56,12 +58,13 @@ export const WorldMap: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   // The plaza opens early for tutorial players with Sunflowers to deliver
   const plazaAccess = hasPlazaAccess(state);
   // The free weather item waits at Bailey's in the Plaza, after any other
-  // tutorial pointer. Only from the farm: in the world the player is on their
-  // way already.
+  // tutorial pointer, the calendar's included. Only from the farm: in the
+  // world the player is on their way already.
   const starter = useStarterWeatherItem();
+  const isStarterPointerTurn = useIsStarterPointerTurn();
   const inWorld = useLocation().pathname.startsWith("/world");
   const showPlazaHelper =
-    plazaAccess && !!starter && !inWorld && !getTutorialNudge(state);
+    plazaAccess && !!starter && !inWorld && isStarterPointerTurn;
   const hasFaction = state.faction;
   const canTeleportToFactionHouse = hasLevel(7) && hasFaction;
 

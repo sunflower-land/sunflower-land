@@ -40,23 +40,33 @@ export const useStarterWeatherItem = (intervalMs = PRE_ACTION_TICK_MS) => {
 };
 
 /**
- * The claimed free item while the player should still place it (see
- * getStarterItemToPlace), for the hands that point the way. Nothing while
- * visiting another farm, or while another tutorial pointer is showing, the
- * calendar's included.
+ * Whether the free item's hands may show: not while visiting another farm,
+ * nor while another tutorial pointer is showing, the calendar's included.
  */
-export const useStarterItemToPlace = () => {
+export const useIsStarterPointerTurn = () => {
   const { gameService } = useContext(Context);
-  const game = useSelector(gameService, _game);
   const visiting = useSelector(gameService, _visiting);
   const hasNudge = useSelector(gameService, _hasNudge);
   const hasReadSeasonTutorial = useSyncExternalStore(
     subscribeTemperateSeasonTutorial,
     getHasReadTemperateSeasonTutorial,
   );
+
+  return !visiting && !hasNudge && hasReadSeasonTutorial;
+};
+
+/**
+ * The claimed free item while the player should still place it (see
+ * getStarterItemToPlace), for the hands that point the way. Nothing while
+ * another pointer has the turn (useIsStarterPointerTurn).
+ */
+export const useStarterItemToPlace = () => {
+  const { gameService } = useContext(Context);
+  const game = useSelector(gameService, _game);
+  const isPointerTurn = useIsStarterPointerTurn();
   const now = useNow({ live: true, intervalMs: PRE_ACTION_TICK_MS });
 
-  if (visiting || hasNudge || !hasReadSeasonTutorial) return undefined;
+  if (!isPointerTurn) return undefined;
 
   return getStarterItemToPlace({ game, events: getWeatherEvents(game), now });
 };
