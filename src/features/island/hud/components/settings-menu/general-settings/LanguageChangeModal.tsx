@@ -3,7 +3,7 @@ import { Button } from "components/ui/Button";
 import { Modal } from "components/ui/Modal";
 import { CloseButtonPanel } from "features/game/components/CloseablePanel";
 import { Panel } from "components/ui/Panel";
-import i18n from "lib/i18n";
+import { changeLanguage, loadLanguage } from "lib/i18n";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import {
   type LanguageCode,
@@ -21,10 +21,10 @@ export const LanguageSwitcher: React.FC = () => {
   const [isConfirmModalOpen, setConfirmModal] = useState(false);
   const [showContributeLanguage, setShowContributeLanguage] = useState(false);
 
-  const handleChangeLanguage = (languageCode: LanguageCode) => {
-    localStorage.setItem("language", languageCode);
-    i18n.changeLanguage(languageCode);
+  const handleChangeLanguage = async (languageCode: LanguageCode) => {
     setLanguage(languageCode);
+    // Waits for the locale chunk so the reload boots from the HTTP cache.
+    await changeLanguage(languageCode);
     location.reload();
   };
 
@@ -61,6 +61,8 @@ export const LanguageSwitcher: React.FC = () => {
             <Button
               key={languageCode}
               onClick={() => {
+                // Start downloading while the player confirms.
+                void loadLanguage(languageCode);
                 setSelected(languageCode);
                 setConfirmModal(true);
               }}

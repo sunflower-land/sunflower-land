@@ -17,7 +17,8 @@ import type { PortalMachineState } from "./lib/portalMachine";
 import { Loading } from "features/auth/components";
 import { CONFIG } from "lib/config";
 import { getFont, getLanguage } from "../actions/loadPortal";
-import i18n from "lib/i18n";
+import { changeLanguage } from "lib/i18n";
+import { isLanguageCode } from "lib/i18n/dictionaries/language";
 import { changeFont } from "lib/utils/fonts";
 
 const _gameState = (state: PortalMachineState) => state.context.state;
@@ -37,9 +38,8 @@ export const PortalExample: React.FC = () => {
     const parentLanguage = getLanguage();
     const appLanguage = localStorage.getItem("language") || "en";
 
-    if (appLanguage !== parentLanguage) {
-      localStorage.setItem("language", parentLanguage);
-      i18n.changeLanguage(parentLanguage);
+    if (appLanguage !== parentLanguage && isLanguageCode(parentLanguage)) {
+      void changeLanguage(parentLanguage);
     }
 
     // load font from query params
