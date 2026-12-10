@@ -8877,6 +8877,7 @@
   "savedLayouts.savedOnLargerFarm": "Saved on a larger farm — some items may not fit",
   "savedLayouts.cap": "All {{max}} slots are full. Overwrite or delete a layout to save another.",
   "savedLayouts.actionFailed": "Something went wrong. Please try again.",
+  "landscaping.holdToMove": "Hold to move",
   "landscaping.save": "Save changes",
   "landscaping.saveFailed": "Could not save your farm. Please try again.",
   "landscaping.saving": "Saving your farm",

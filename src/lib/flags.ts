@@ -176,6 +176,9 @@ const FEATURE_FLAGS = {
   GIFTS: betaFeatureFlag,
   // "Boost for Rewards": repost our latest X posts for a food box.
   X_BOOST: betaFeatureFlag,
+  // Hold a placed item on the farm to pick it up and move it, without
+  // entering landscaping mode.
+  HOLD_TO_MOVE: betaFeatureFlag,
   LEDGER: testnetLocalStorageFeatureFlag("ledger"),
 
   EASTER: () => false,
