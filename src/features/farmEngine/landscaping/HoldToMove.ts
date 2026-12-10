@@ -29,11 +29,6 @@ export const HOLD_FILL_MS = 500;
 export type HoldTarget = {
   /** The item's box in world px, so the spinner stands clear below it. */
   bounds: WorldRect;
-  /**
-   * Show the spinner later than usual, so another hold gesture on the same
-   * item (the crop sweep) can claim the press first.
-   */
-  showAfterMs?: number;
   /** Pick the item up; the pointer is still down. */
   lift(pointer: Phaser.Input.Pointer): void;
 };
@@ -119,10 +114,9 @@ export class HoldToMove {
     }
 
     const elapsed = performance.now() - hold.startedAt;
-    const showAt = hold.target.showAfterMs ?? HOLD_SHOW_MS;
-    if (elapsed < showAt) return;
+    if (elapsed < HOLD_SHOW_MS) return;
 
-    const fraction = Math.min(1, (elapsed - showAt) / HOLD_FILL_MS);
+    const fraction = Math.min(1, (elapsed - HOLD_SHOW_MS) / HOLD_FILL_MS);
     hold.spot ??= this.spinnerSpot(hold);
     this.drawSpinner(hold.spot, fraction);
     if (fraction < 1) return;

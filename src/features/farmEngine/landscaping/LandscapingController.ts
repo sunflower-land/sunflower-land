@@ -88,7 +88,6 @@ import {
 } from "../layers/InteriorBackdropLayer";
 import { isCanvasEvent } from "../core/touchCompat";
 import { hasFeatureAccess } from "lib/flags";
-import { SWEEP_HOLD_MS } from "../entities/crops/CropRenderer";
 import { HoldToMove, type HoldTarget } from "./HoldToMove";
 
 /**
@@ -464,7 +463,9 @@ export class LandscapingController {
     if (!isPlacementSurface(this.scene.location)) return undefined;
     if (!hasFeatureAccess(this.game(), "HOLD_TO_MOVE")) return undefined;
     const placement = this.hitTest(pointer.worldX, pointer.worldY);
-    if (!placement) return undefined;
+    // Crop plots are moved in landscaping: a hold on a plot is the plot
+    // sweep's (drag to harvest or plant in bulk).
+    if (!placement || placement.name === "Crop Plot") return undefined;
     const box = gridRectToWorld(placement.coordinates, placement.dims);
     return {
       bounds: {
@@ -472,9 +473,6 @@ export class LandscapingController {
         x: box.x + (placement.coordinates.oX ?? 0),
         y: box.y - (placement.coordinates.oY ?? 0),
       },
-      // A plot held to sweep-harvest or sweep-plant is the sweep's press.
-      showAfterMs:
-        placement.name === "Crop Plot" ? SWEEP_HOLD_MS + 50 : undefined,
       lift: (held) => this.liftSolo(placement, held),
     };
   }
