@@ -112,7 +112,6 @@ export class AscensionCrystalRenderer extends ResourceNodeRenderer<CrystalNode> 
       icon: ITEM_DETAILS["Ascension Shard"].image,
       iconWidth: 10,
       depth: box.y + 100_000,
-      durationMs: 1700,
       align: "center",
       raw: true,
     });

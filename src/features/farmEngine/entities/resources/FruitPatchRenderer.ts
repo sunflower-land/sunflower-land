@@ -504,7 +504,6 @@ export class FruitPatchRenderer extends ResourceNodeRenderer<FruitNode> {
             iconWidth: 11,
             depth: box.y + 100_000,
             // [ResourceDropAnimator.tsx] fades out after 2s.
-            durationMs: 2000,
           });
         }
       }
@@ -538,7 +537,6 @@ export class FruitPatchRenderer extends ResourceNodeRenderer<FruitNode> {
           icon: ITEM_DETAILS[name as InventoryItemName].image,
           iconWidth: 10,
           depth: box.y + 100_000,
-          durationMs: 2000,
         });
       }
       return;

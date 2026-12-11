@@ -330,7 +330,6 @@ export class MineralRenderer extends ResourceNodeRenderer<MineralNode> {
           icon: fx.icon,
           iconWidth: fx.iconWidth,
           depth: box.y + 100_000,
-          durationMs: 3000,
           align: "center",
           raw: true,
         });
