@@ -503,7 +503,6 @@ export class FruitPatchRenderer extends ResourceNodeRenderer<FruitNode> {
             icon: SUNNYSIDE.resource.wood,
             iconWidth: 11,
             depth: box.y + 100_000,
-            // [ResourceDropAnimator.tsx] fades out after 2s.
           });
         }
       }
@@ -526,8 +525,8 @@ export class FruitPatchRenderer extends ResourceNodeRenderer<FruitNode> {
       // [ReplenishingTree.tsx] the shake plays on the post-harvest art, so
       // it starts once the harvest's re-render has swapped it in.
       this.pendingShake.add(id);
-      // [ResourceDropAnimator.tsx] fades out after 2s. Hidden with animations
-      // off, like the crop, tree and rock floats (player report).
+      // Hidden with animations off, like the crop, tree and rock floats
+      // (player report).
       if (this.bridge.ui.get().showAnimations) {
         const box = this.boxOf(id) ?? this.boxFor(node);
         playYieldFloat(this.scene, {
