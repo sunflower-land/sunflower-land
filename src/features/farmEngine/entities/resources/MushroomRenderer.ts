@@ -149,7 +149,6 @@ export class MushroomRenderer extends ResourceNodeRenderer<MushroomNode> {
       // The float band every other yield uses — clears the mushroom's own
       // always-on-top band AND the cloud/vignette layers above it.
       depth: world.y + 100_000,
-      durationMs: 2000,
     });
   }
 

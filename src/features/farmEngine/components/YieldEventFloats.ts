@@ -33,6 +33,8 @@ type TrackedEvent = { type: string } & Record<string, unknown>;
 
 /** Stacked floats on one claim sit this far apart vertically (src px). */
 const STACK_PX = 12;
+/** ...and pop one after another, this far apart. */
+const STAGGER_MS = 90;
 
 /** A float whose claim happened under a modal, waiting for it to close. */
 type FloatOptions = Parameters<typeof playYieldFloat>[1];
@@ -103,7 +105,7 @@ export class YieldEventFloats {
       icon: this.iconFor(name),
       iconWidth: 8,
       depth: at.y + 100_000 + index,
-      durationMs: 2000,
+      delayMs: index * STAGGER_MS,
     };
   }
 

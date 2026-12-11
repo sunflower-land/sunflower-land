@@ -188,7 +188,6 @@ export class OilReserveRenderer extends ResourceNodeRenderer<OilNode> {
         icon: oilIcon,
         iconWidth: 7,
         depth: box.y + 100_000,
-        durationMs: 2000,
         // [DepletedOilReserve.tsx] `+${oilAmount}` as JS prints it.
         raw: true,
       });

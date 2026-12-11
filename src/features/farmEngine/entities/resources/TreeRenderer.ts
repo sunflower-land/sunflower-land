@@ -489,7 +489,6 @@ export class TreeRenderer extends ResourceNodeRenderer<TreeNode> {
           icon: SUNNYSIDE.resource.wood,
           iconWidth: 11,
           depth: box.y + 100_000,
-          durationMs: 3000,
           align: "center",
           raw: true,
         });

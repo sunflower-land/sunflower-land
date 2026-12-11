@@ -58,9 +58,9 @@ export function yieldText(
 
 /**
  * Transient in-scene "+N" feedback (the DOM Depleting-component and Plot
- * yield floats), in the React farm's yield text [styles.css .yield-text],
- * popping past full size, settling, then drifting up and fading. Optional
- * leading icon; self-destroys.
+ * yield floats), in the React farm's yield text [styles.css .yield-text]:
+ * a quick "bing" - springs out and up past full size, holds a beat, then
+ * shrinks away. Optional leading icon; self-destroys.
  */
 export function playYieldFloat(
   scene: Phaser.Scene,
@@ -75,7 +75,8 @@ export function playYieldFloat(
     /** Icon width in source px. */
     iconWidth?: number;
     depth: number;
-    durationMs?: number;
+    /** Wait before popping, so several floats on one claim go bing-bing-bing. */
+    delayMs?: number;
     /**
      * "center": `x` is the centre of icon + number, like the DOM's
      * `flex justify-center` strips; default "left" starts them at `x`.
@@ -98,7 +99,7 @@ export function playYieldFloat(
     icon,
     iconWidth = 10,
     depth,
-    durationMs = 2000,
+    delayMs = 0,
     align = "left",
     raw = false,
   } = options;
@@ -154,42 +155,37 @@ export function playYieldFloat(
 
   const container = scene.add.container(x, y, children).setDepth(depth);
   container.setAlpha(0);
-  container.setScale(0.6);
+  container.setScale(0.2);
 
-  // [project-ii DamageNumber] pop past full, settle, drift up, fade the tail.
-  const POP_MS = 120;
-  const SETTLE_MS = 100;
-  const RISE_PX = 10;
-  const fadeMs = Math.round(durationMs * 0.35);
-  const driftMs = Math.max(1, durationMs - POP_MS - SETTLE_MS);
+  // Spring out and up, settle, hold a beat, then shrink away.
+  const POP_MS = 180;
+  const SETTLE_MS = 90;
+  const HOLD_MS = 260;
+  const EXIT_MS = 160;
+  const POP_RISE_PX = 10;
+  const EXIT_RISE_PX = 4;
 
-  scene.tweens.add({
+  scene.tweens.chain({
     targets: container,
-    scale: 1.3,
-    alpha: 1,
-    duration: POP_MS,
-    ease: "Quad.easeOut",
-    onComplete: () => {
-      if (!container.active) return;
-      scene.tweens.add({
-        targets: container,
-        scale: 1,
-        duration: SETTLE_MS,
-        ease: "Quad.easeOut",
-      });
-      scene.tweens.add({
-        targets: container,
-        y: y - RISE_PX,
-        duration: driftMs,
-        ease: "Sine.easeOut",
-      });
-      scene.tweens.add({
-        targets: container,
+    delay: delayMs,
+    tweens: [
+      {
+        scale: 1.25,
+        alpha: 1,
+        y: y - POP_RISE_PX,
+        duration: POP_MS,
+        ease: "Back.easeOut",
+      },
+      { scale: 1, duration: SETTLE_MS, ease: "Quad.easeOut" },
+      {
+        scale: 0,
         alpha: 0,
-        delay: Math.max(0, driftMs - fadeMs),
-        duration: fadeMs,
-        onComplete: () => container.destroy(),
-      });
-    },
+        y: y - POP_RISE_PX - EXIT_RISE_PX,
+        delay: HOLD_MS,
+        duration: EXIT_MS,
+        ease: "Back.easeIn",
+      },
+    ],
+    onComplete: () => container.destroy(),
   });
 }

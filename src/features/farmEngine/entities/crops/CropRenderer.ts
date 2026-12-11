@@ -1368,7 +1368,6 @@ export class CropRenderer extends EntityRenderer<Slice> {
         amount,
         color: getYieldColour(amount),
         depth: world.y + 100_000,
-        durationMs: 2000,
       });
     }
   }
