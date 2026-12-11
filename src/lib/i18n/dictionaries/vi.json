@@ -632,7 +632,6 @@
   "bumpkinItemBuff.sunflower.amulet.boost": "x1.1 hoa hướng dương",
   "bumpkinItemBuff.carrot.amulet.boost": "x0.8 thời gian sinh trưởng cà rốt",
   "bumpkinItemBuff.beetroot.amulet.boost": "x1.2 củ dền",
-  "bumpkinItemBuff.green.amulet.boost": "Tỉ lệ x10 cây trồng",
   "bumpkinItemBuff.Luna.s.hat.boost": "x0.5 thời gian nấu",
   "bumpkinItemBuff.infernal.pitchfork.boost": "+3 cây trồng",
   "bumpkinItemBuff.cattlegrim.boost": "+0.25 sản phẩm vật nuôi",
@@ -9245,5 +9244,6 @@
   "yearInReview.tweet.signoff": "Năm của bạn thế nào? 👇 @0xSunflowerLand #SunflowerLand #SFL2026",
   "landscaping.holdToMove": "Nhấn giữ để di chuyển",
   "gameOptions.generalSettings.gpuAcceleration": "Tăng tốc GPU",
-  "landscape.tapToPaint": "Chạm vào ô để tô hoặc xóa"
+  "landscape.tapToPaint": "Chạm vào ô để tô hoặc xóa",
+  "bumpkinItemBuff.green.amulet.boost": "Tỉ lệ 10% nhận 10x sản lượng cây trồng"
 }

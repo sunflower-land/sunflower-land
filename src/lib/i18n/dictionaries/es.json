@@ -255,7 +255,6 @@
   "bumpkinItemBuff.angel.wings.boost": "30% de prob. de cultivos instantáneos",
   "bumpkinItemBuff.devil.wings.boost": "30% de prob. de cultivos instantáneos",
   "bumpkinItemBuff.eggplant.onesie.boost": "+0.1 berenjenas",
-  "bumpkinItemBuff.green.amulet.boost": "Prob. de cultivos x10",
   "bumpkinItemBuff.infernal.pitchfork.boost": "+3 cultivos",
   "bumpkinItemBuff.cattlegrim.boost": "+0.25 productos animales",
   "bumpkinItemBuff.corn.onesie.boost": "+0.1 maíz",
@@ -9245,5 +9244,6 @@
   "yearInReview.tweet.signoff": "¿Cómo fue tu año? 👇 @0xSunflowerLand #SunflowerLand #SFL2026",
   "landscaping.holdToMove": "Mantén pulsado para mover",
   "gameOptions.generalSettings.gpuAcceleration": "Aceleración por GPU",
-  "landscape.tapToPaint": "Toca las casillas para pintar o borrar"
+  "landscape.tapToPaint": "Toca las casillas para pintar o borrar",
+  "bumpkinItemBuff.green.amulet.boost": "10% de prob. de obtener 10x cultivos"
 }

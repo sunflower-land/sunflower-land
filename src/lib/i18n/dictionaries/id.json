@@ -255,7 +255,6 @@
   "bumpkinItemBuff.angel.wings.boost": "Peluang 30% tanaman instan",
   "bumpkinItemBuff.devil.wings.boost": "Peluang 30% tanaman instan",
   "bumpkinItemBuff.eggplant.onesie.boost": "+0.1 terong",
-  "bumpkinItemBuff.green.amulet.boost": "Peluang 10x tanaman",
   "bumpkinItemBuff.infernal.pitchfork.boost": "+3 tanaman",
   "bumpkinItemBuff.cattlegrim.boost": "+0.25 produk hewan",
   "bumpkinItemBuff.corn.onesie.boost": "+0.1 jagung",
@@ -9245,5 +9244,6 @@
   "yearInReview.tweet.signoff": "Seperti apa kisahmu tahun ini? 👇 @0xSunflowerLand #SunflowerLand #SFL2026",
   "landscaping.holdToMove": "Tahan untuk memindahkan",
   "gameOptions.generalSettings.gpuAcceleration": "Akselerasi GPU",
-  "landscape.tapToPaint": "Ketuk petak untuk mengecat atau menghapus"
+  "landscape.tapToPaint": "Ketuk petak untuk mengecat atau menghapus",
+  "bumpkinItemBuff.green.amulet.boost": "Peluang 10% hasil tanaman 10x"
 }

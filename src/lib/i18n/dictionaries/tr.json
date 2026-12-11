@@ -209,7 +209,6 @@
   "bumpkinItemBuff.angel.wings.boost": "%30 anında ekin şansı",
   "bumpkinItemBuff.devil.wings.boost": "%30 anında ekin şansı",
   "bumpkinItemBuff.eggplant.onesie.boost": "+0.1 Patlıcan",
-  "bumpkinItemBuff.green.amulet.boost": "10x ekin şansı",
   "bumpkinItemBuff.infernal.pitchfork.boost": "+3 Ekin",
   "bumpkinItemBuff.cattlegrim.boost": "+0.25 Hayvan ürünü",
   "bumpkinItemBuff.corn.onesie.boost": "+0.1 Mısır",
@@ -9245,5 +9244,6 @@
   "yearInReview.tweet.signoff": "Senin yılın nasıl geçti? 👇 @0xSunflowerLand #SunflowerLand #SFL2026",
   "landscaping.holdToMove": "Taşımak için basılı tut",
   "gameOptions.generalSettings.gpuAcceleration": "GPU hızlandırma",
-  "landscape.tapToPaint": "Boyamak veya silmek için karelere dokun"
+  "landscape.tapToPaint": "Boyamak veya silmek için karelere dokun",
+  "bumpkinItemBuff.green.amulet.boost": "%10 ihtimalle 10x ekin verimi"
 }

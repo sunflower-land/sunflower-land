@@ -381,7 +381,6 @@
   "bumpkinItemBuff.eggplant.onesie.boost": "+0.1 баклажан",
   "bumpkinItemBuff.mushroom.hat.boost": "+0.1 дикий гриб",
   "bumpkinItemBuff.sunflower.shield.boost": "Бесплатные семена подсолнуха",
-  "bumpkinItemBuff.green.amulet.boost": "Шанс получить 10х урожая",
   "bumpkinItemBuff.infernal.pitchfork.boost": "+3 урожая",
   "bumpkinItemBuff.cattlegrim.boost": "+0.25 продукции от животных",
   "bumpkinItemBuff.corn.onesie.boost": "+0.1 кукуруза",
@@ -9245,5 +9244,6 @@
   "yearInReview.tweet.signoff": "А каким был твой год? 👇 @0xSunflowerLand #SunflowerLand #SFL2026",
   "landscaping.holdToMove": "Удерживай, чтобы переместить",
   "gameOptions.generalSettings.gpuAcceleration": "Аппаратное ускорение",
-  "landscape.tapToPaint": "Нажимай на клетки, чтобы закрасить или стереть"
+  "landscape.tapToPaint": "Нажимай на клетки, чтобы закрасить или стереть",
+  "bumpkinItemBuff.green.amulet.boost": "10% шанс получить 10x урожай"
 }
