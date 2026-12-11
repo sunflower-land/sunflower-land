@@ -57,7 +57,7 @@ import { isSaveInFlight } from "features/game/actions/layoutEffects";
 import { SavedLayoutsModal } from "./components/SavedLayoutsModal";
 import { useNow } from "lib/utils/hooks/useNow";
 import { PET_SHRINES } from "features/game/types/pets";
-import { isPetCollectible } from "features/game/events/landExpansion/placeCollectible";
+import { getPetHouseCollectibleGroup } from "features/game/lib/petHouseCollectibles";
 import { getKeys } from "lib/object";
 import { Label } from "components/ui/Label";
 import { Panel } from "components/ui/Panel";
@@ -442,8 +442,8 @@ const LandscapingHudComponent: React.FC<{ location: PlaceableLocation }> = ({
     const collectibles =
       location === "home"
         ? state.context.state.home.collectibles[name]
-        : location === "petHouse" && isPetCollectible(name)
-          ? state.context.state.petHouse.pets[name]
+        : location === "petHouse"
+          ? getPetHouseCollectibleGroup(state.context.state.petHouse, name)
           : location === "interior"
             ? state.context.state.interior.ground.collectibles[name]
             : location === "level_one"
