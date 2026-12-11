@@ -639,7 +639,7 @@
   "bumpkinItemBuff.sunflower.amulet.boost": "x1.1 Sunflower",
   "bumpkinItemBuff.carrot.amulet.boost": "x0.8 Carrot Plot Growth time",
   "bumpkinItemBuff.beetroot.amulet.boost": "x1.2 Beetroot",
-  "bumpkinItemBuff.green.amulet.boost": "Chance 10x Crops",
+  "bumpkinItemBuff.green.amulet.boost": "10% Chance for 10x Crops Yield",
   "bumpkinItemBuff.Luna.s.hat.boost": "x0.5 Cooking Time",
   "bumpkinItemBuff.infernal.pitchfork.boost": "+3 Crops",
   "bumpkinItemBuff.cattlegrim.boost": "+0.25 Animal Produce",
