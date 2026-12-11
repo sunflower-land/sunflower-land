@@ -486,11 +486,14 @@ const WaterWellModalHost: React.FC<{
   const isUpgrading = (upgradeReadyAt ?? 0) > now;
   const currentLevel = isUpgrading ? level - 1 : level;
 
-  const handleSpeedUp = (gems: number) => {
-    gameService.send("upgrade.spedUp", { name: "Water Well" });
+  const handleSpeedUp = (
+    cost: number,
+    paymentMethod: "gems" | "coins" = "gems",
+  ) => {
+    gameService.send("upgrade.spedUp", { name: "Water Well", paymentMethod });
     gameAnalytics.trackSink({
-      currency: "Gem",
-      amount: gems,
+      currency: paymentMethod === "coins" ? "Coins" : "Gem",
+      amount: cost,
       item: "Instant Build",
       type: "Fee",
     });
