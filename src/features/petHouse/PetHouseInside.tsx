@@ -20,6 +20,10 @@ import { useVisiting } from "lib/utils/visitUtils";
 import { Placeable } from "features/game/expansion/placeable/Placeable";
 import { MapPlacement } from "features/game/expansion/components/MapPlacement";
 import { Collectible } from "features/island/collectibles/Collectible";
+import {
+  getPetHouseCollectibles,
+  isPetHouseRug,
+} from "features/game/lib/petHouseCollectibles";
 import { COLLECTIBLES_DIMENSIONS } from "features/game/types/craftables";
 import { getKeys } from "lib/object";
 import { getGameGrid } from "features/game/expansion/placeable/lib/makeGrid";
@@ -149,48 +153,46 @@ export const PetHouseInside: React.FC = () => {
     y: 56,
   };
 
-  // Build map placements for pets
+  const collectibles = getPetHouseCollectibles(petHouse);
   const mapPlacements: Array<JSX.Element> = [];
 
   mapPlacements.push(
-    ...getKeys(pets)
-      .filter((name) => pets[name])
-      .flatMap((name) => {
-        const items = pets[name]!;
-        return items
-          .filter((pet) => pet.coordinates)
-          .map((pet, index) => {
-            const { readyAt, createdAt, coordinates, id } = pet;
-            const { x, y, oX, oY } = coordinates!;
-            const dimensions = COLLECTIBLES_DIMENSIONS[name];
+    ...getKeys(collectibles).flatMap((name) => {
+      const items = collectibles[name] ?? [];
+      return items
+        .filter((pet) => pet.coordinates)
+        .map((pet, index) => {
+          const { readyAt, createdAt, coordinates, id } = pet;
+          const { x, y, oX, oY } = coordinates!;
+          const dimensions = COLLECTIBLES_DIMENSIONS[name];
 
-            return (
-              <MapPlacement
-                key={`pet-${name}-${id}`}
-                x={x}
-                y={y}
-                oX={oX}
-                oY={oY}
-                height={dimensions?.height ?? 1}
-                width={dimensions?.width ?? 1}
-                z={1}
-              >
-                <Collectible
-                  index={index}
-                  location="petHouse"
-                  name={name}
-                  id={id}
-                  readyAt={readyAt ?? 0}
-                  createdAt={createdAt ?? 0}
-                  x={coordinates!.x}
-                  y={coordinates!.y}
-                  grid={gameGrid}
-                  flipped={pet.flipped}
-                />
-              </MapPlacement>
-            );
-          });
-      }),
+          return (
+            <MapPlacement
+              key={`petHouse-${name}-${id}`}
+              x={x}
+              y={y}
+              oX={oX}
+              oY={oY}
+              height={dimensions?.height ?? 1}
+              width={dimensions?.width ?? 1}
+              z={isPetHouseRug(name) ? 0 : 1}
+            >
+              <Collectible
+                index={index}
+                location="petHouse"
+                name={name}
+                id={id}
+                readyAt={readyAt ?? 0}
+                createdAt={createdAt ?? 0}
+                x={coordinates!.x}
+                y={coordinates!.y}
+                grid={gameGrid}
+                flipped={pet.flipped}
+              />
+            </MapPlacement>
+          );
+        });
+    }),
   );
 
   // Build map placements for pet NFTs
@@ -285,7 +287,7 @@ export const PetHouseInside: React.FC = () => {
               }}
             />
 
-            {/* Render placed pets */}
+            {/* Render rugs and pets */}
             {mapPlacements.sort((a, b) => b.props.y - a.props.y)}
           </div>
           {!landscaping && !isVisiting && (

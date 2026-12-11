@@ -58,7 +58,10 @@ import type { MachineState as GameMachineState } from "features/game/lib/gameMac
 import { getObjectEntries } from "lib/object";
 import { getPetImage } from "../pets/lib/petShared";
 import { useNow } from "lib/utils/hooks/useNow";
-import { isPetCollectible } from "features/game/events/landExpansion/placeCollectible";
+import {
+  getPetHouseCollectibleGroup,
+  getPetHouseCollectibles,
+} from "features/game/lib/petHouseCollectibles";
 import { getBudImage } from "lib/buds/types";
 
 export const RESOURCE_MOVE_EVENTS: Record<
@@ -168,7 +171,7 @@ function getOverlappingCollectibles({
     location === "home"
       ? state.home.collectibles
       : location === "petHouse"
-        ? state.petHouse.pets
+        ? getPetHouseCollectibles(state.petHouse)
         : location === "interior"
           ? state.interior.ground.collectibles
           : location === "level_one"
@@ -366,8 +369,8 @@ export const getSelectedCollectible =
     return (
       location === "home"
         ? state.context.state.home.collectibles[name]
-        : location === "petHouse" && isPetCollectible(name)
-          ? state.context.state.petHouse.pets[name]
+        : location === "petHouse"
+          ? getPetHouseCollectibleGroup(state.context.state.petHouse, name)
           : location === "interior"
             ? state.context.state.interior.ground.collectibles[name]
             : location === "level_one"
@@ -588,10 +591,8 @@ export const MoveableComponent: React.FC<
       const collectibles =
         location === "home"
           ? ctx.home.collectibles[cName]
-          : location === "petHouse" && isPetCollectible(cName)
-            ? (ctx.petHouse.pets as Record<string, PlacedItem[] | undefined>)[
-                cName
-              ]
+          : location === "petHouse"
+            ? getPetHouseCollectibleGroup(ctx.petHouse, cName)
             : location === "interior"
               ? ctx.interior.ground.collectibles[cName]
               : location === "level_one"
@@ -728,8 +729,8 @@ export const MoveableComponent: React.FC<
     const collectibles =
       location === "home"
         ? state.context.state.home.collectibles[name]
-        : location === "petHouse" && isPetCollectible(name)
-          ? state.context.state.petHouse.pets[name]
+        : location === "petHouse"
+          ? getPetHouseCollectibleGroup(state.context.state.petHouse, name)
           : location === "interior"
             ? state.context.state.interior.ground.collectibles[name]
             : location === "level_one"

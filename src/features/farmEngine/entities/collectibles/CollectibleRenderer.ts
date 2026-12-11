@@ -8,6 +8,10 @@ import { getCropsToHarvest } from "features/game/events/landExpansion/bulkHarves
 import Phaser from "phaser";
 import shadowArt from "assets/npcs/shadow.png";
 import { SUNNYSIDE } from "assets/sunnyside";
+import {
+  getPetHouseCollectibles,
+  isPetHouseRug,
+} from "features/game/lib/petHouseCollectibles";
 import type { MachineState } from "features/game/lib/gameMachine";
 import type { GameState, PlacedItem } from "features/game/types/game";
 import type { CollectibleName } from "features/game/types/craftables";
@@ -349,7 +353,9 @@ export const collectibleDepth = ({
   if (name === "Tomato Bombard" && !landscaping) {
     return DEPTHS.ALWAYS_ON_TOP + 1 + box.y * ROW_STEP * ORDER_STEP;
   }
-  const nonColliding = NON_COLLIDING_OBJECTS.includes(name);
+  const nonColliding =
+    NON_COLLIDING_OBJECTS.includes(name) ||
+    (location === "petHouse" && isPetHouseRug(name));
   if (location === "farm") {
     if (nonColliding && name.includes("Tile")) {
       return COLLECTIBLE_DEPTHS.FLOOR_TILE + order * ORDER_STEP;
@@ -480,6 +486,11 @@ const SIGN_FONT_CSS_PX = 22;
 const box16 = (name: CollectibleName) =>
   COLLECTIBLES_DIMENSIONS[name].width * WORLD_TILE;
 
+const petHouseCollectibles = new WeakMap<
+  GameState["petHouse"],
+  GameState["collectibles"]
+>();
+
 /** The collectibles map for a placement surface [Home.tsx / Interior.tsx]. */
 export const collectiblesAt = (
   game: GameState,
@@ -492,9 +503,15 @@ export const collectiblesAt = (
       return game.interior.ground.collectibles;
     case "level_one":
       return game.interior.level_one?.collectibles ?? EMPTY_RECORD;
-    case "petHouse":
-      // [PetHouseInside.tsx] pets are the pet house's "collectibles".
-      return (game.petHouse?.pets ?? EMPTY_RECORD) as GameState["collectibles"];
+    case "petHouse": {
+      if (!game.petHouse) return EMPTY_RECORD;
+      let collectibles = petHouseCollectibles.get(game.petHouse);
+      if (!collectibles) {
+        collectibles = getPetHouseCollectibles(game.petHouse);
+        petHouseCollectibles.set(game.petHouse, collectibles);
+      }
+      return collectibles;
+    }
     default:
       return game.collectibles;
   }

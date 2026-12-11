@@ -18,6 +18,7 @@ import { removeNFT } from "./removeNFT";
 import { removeAscensionCrystal } from "./removeAscensionCrystal";
 import { getObjectEntries } from "lib/object";
 import type { PlaceableLocation } from "features/game/types/collectibles";
+import { getPetHouseCollectibles } from "features/game/lib/petHouseCollectibles";
 import type { GameState } from "features/game/types/game";
 
 export type RemoveAllAction = {
@@ -46,7 +47,7 @@ export function removeAll({
       action.location === "home"
         ? stateCopy.home.collectibles
         : action.location === "petHouse"
-          ? stateCopy.petHouse.pets
+          ? getPetHouseCollectibles(stateCopy.petHouse)
           : action.location === "interior"
             ? stateCopy.interior.ground.collectibles
             : action.location === "level_one"

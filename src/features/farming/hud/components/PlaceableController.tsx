@@ -1,3 +1,4 @@
+import { canPlaceCollectibleInPetHouse } from "features/game/lib/petHouseCollectibles";
 import React, {
   useCallback,
   useContext,
@@ -230,7 +231,9 @@ export const PlaceableController: React.FC<Props> = ({ location }) => {
               placeable.name as (typeof HOME_LANDSCAPING_DECORATIONS)[number],
             )) ||
           placeable.name === "Magic Bean")) ||
-      (location === "petHouse" && !isPetCollectible && !isPetNFT)
+      (location === "petHouse" &&
+        !isPetNFT &&
+        !canPlaceCollectibleInPetHouse(placeable.name))
     : false;
 
   const isFoxShrineDisabled =

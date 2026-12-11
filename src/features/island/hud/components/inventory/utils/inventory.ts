@@ -27,7 +27,8 @@ import type {
   CollectionName,
   MarketplaceTradeableName,
 } from "features/game/types/marketplace";
-import type { PetName, PetNFTs } from "features/game/types/pets";
+import { getPetHouseCollectibleGroup } from "features/game/lib/petHouseCollectibles";
+import type { PetNFTs } from "features/game/types/pets";
 import {
   RESOURCE_STATE_ACCESSORS,
   RESOURCE_DIMENSIONS,
@@ -221,8 +222,10 @@ export const getChestItemCount = (
       (state.interior?.level_one?.collectibles[name as CollectibleName]?.filter(
         isPlaced,
       ).length ?? 0) +
-      (state.petHouse?.pets[name as PetName]?.filter((pet) => pet.coordinates)
-        .length ?? 0);
+      (getPetHouseCollectibleGroup(
+        state.petHouse,
+        name as CollectibleName,
+      )?.filter(isPlaced).length ?? 0);
 
     const available = new Decimal(inventoryCount.minus(placed));
     return available.greaterThanOrEqualTo(0) ? available : new Decimal(0);

@@ -55,11 +55,7 @@ import {
 } from "features/game/events/landExpansion/upgradeBuilding";
 import type { LandBiomeName } from "features/island/biomes/biomes";
 import { getCurrentBiome } from "features/island/biomes/biomes";
-import {
-  isPetNFTRevealed,
-  PET_TYPES,
-  type PetNFTs,
-} from "features/game/types/pets";
+import { isPetNFTRevealed, type PetNFTs } from "features/game/types/pets";
 import type {
   LandscapingPlaceable,
   LandscapingPlaceableType,
@@ -68,6 +64,7 @@ import { PetNFTDetails } from "components/ui/layouts/PetNFTDetails";
 import { getPetImage } from "features/island/pets/lib/petShared";
 import type { NFTName } from "features/game/events/landExpansion/placeNFT";
 import { useNow } from "lib/utils/hooks/useNow";
+import { canPlaceCollectibleInPetHouse } from "features/game/lib/petHouseCollectibles";
 import type { PlaceableLocation } from "features/game/types/collectibles";
 import { NPCPlaceable } from "features/island/bumpkin/components/NPC";
 import { FarmHandDetails } from "components/ui/layouts/FarmHandDetails";
@@ -287,7 +284,6 @@ export const Chest: React.FC<Props> = ({
     setActiveCategories((prev) =>
       prev.includes(id) ? prev.filter((c) => c !== id) : [...prev, id],
     );
-  // For petHouse, only show buds and petNFTs (no regular buds for petHouse)
   const buds = location === "petHouse" ? {} : getChestBuds(state);
   const petsNFTs = getChestPets(state.pets?.nfts ?? {});
   const farmHands =
@@ -296,10 +292,11 @@ export const Chest: React.FC<Props> = ({
   const chestMap = getChestItems(state);
   const { t } = useAppTranslation();
 
-  // For petHouse, only show pet collectibles
   const collectibles = getKeys(chestMap)
     .filter((item) => chestMap[item]?.gt(0))
-    .filter((item) => (location === "petHouse" ? item in PET_TYPES : true))
+    .filter(
+      (item) => location !== "petHouse" || canPlaceCollectibleInPetHouse(item),
+    )
     .sort((a, b) => a.localeCompare(b))
     .reduce(
       (acc, item) => {
