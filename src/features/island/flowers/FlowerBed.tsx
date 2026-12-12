@@ -43,6 +43,7 @@ import {
   getFlowerBoostWindows,
 } from "features/game/lib/boostWindows";
 import { useNodeTimer } from "features/game/lib/useNodeTimer";
+import { requestFlowerHarvest } from "features/game/actions/requestFlowerHarvest";
 
 interface Props {
   id: string;
@@ -218,7 +219,6 @@ const Flower: React.FC<{ flower: PlantedFlower; id: string }> = ({
   const stage = getGrowthStage(growPercentage, !!flower.dirty);
 
   const hasHarvestedBefore = !!farmActivity[`${flower.name} Harvested`];
-  const reward = flower.reward;
 
   const handlePlotClick = () => {
     if (isGrowing) {
@@ -226,14 +226,8 @@ const Flower: React.FC<{ flower: PlantedFlower; id: string }> = ({
       return;
     }
 
-    if (!hasHarvestedBefore || !!reward) {
+    void requestFlowerHarvest(gameService, id, () => {
       setShowCongratulationsModal(true);
-      return;
-    }
-
-    gameService.send({
-      type: "flower.harvested",
-      id,
     });
   };
 

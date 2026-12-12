@@ -9,6 +9,7 @@ import type {
 } from "features/game/types/game";
 import type { GlobalModal } from "features/game/components/modal/ModalProvider";
 import type { CaveTutorialSeen } from "features/cave/lib/onboarding";
+import { requestFlowerHarvest } from "features/game/actions/requestFlowerHarvest";
 import {
   subscribeSelector,
   type EqualityFn,
@@ -363,6 +364,7 @@ function createValueStore<T>(initial: T): ValueStore<T> {
  */
 export interface GameBridge {
   dispatch: MachineInterpreter["send"];
+  requestFlowerHarvest(id: string): void;
   select<S>(selector: StateSelector<S>): S;
   subscribe<S>(
     selector: StateSelector<S>,
@@ -509,6 +511,12 @@ export function createGameBridge({
   const bridge: GameBridge = {
     dispatch: ((...args: Parameters<MachineInterpreter["send"]>) =>
       gameService.send(...args)) as MachineInterpreter["send"],
+
+    requestFlowerHarvest: (id) => {
+      void requestFlowerHarvest(gameService, id, () =>
+        bridge.farmModal.open("flowerCongratulations", id),
+      );
+    },
 
     select: (selector) => selector(gameService.getSnapshot()),
 
