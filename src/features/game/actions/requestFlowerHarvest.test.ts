@@ -1,3 +1,4 @@
+import { openModals } from "components/ui/openModals";
 import Decimal from "decimal.js-light";
 import type Phaser from "phaser";
 import { createGameBridge } from "features/farmEngine/bridge/GameBridge";
@@ -9,16 +10,15 @@ import { skillUse } from "features/game/events/landExpansion/skillUsed";
 import { INITIAL_FARM } from "features/game/lib/constants";
 import type {
   MachineInterpreter,
+  MachineState,
   PastAction,
 } from "features/game/lib/gameMachine";
 import { getToastChanges } from "features/game/toast/toastChanges";
 import type { GameState } from "features/game/types/game";
 import { produce } from "immer";
-import { flushPendingActions } from "./layoutEffects";
 import { requestFlowerHarvest } from "./requestFlowerHarvest";
 
 jest.mock("features/auth/lib/authMachine", () => ({ ART_MODE: false }));
-jest.mock("./layoutEffects", () => ({ flushPendingActions: jest.fn() }));
 jest.mock("features/farmEngine/components/YieldFloat", () => ({
   playYieldFloat: jest.fn(),
 }));
@@ -94,12 +94,30 @@ function prepareFarm(
     game = harvestFlower({ state: game, action });
     eventListeners.forEach((listener) => listener(action));
   });
+  let phase = "playing";
+  let saveQueued = false;
+  const getSnapshot = () =>
+    ({
+      context: { state: game, actions, saveQueued },
+      matches: (key: string) => key === phase,
+    }) as MachineState;
+  const listeners = new Set<{ next: (state: MachineState) => void }>();
+  const emit = () =>
+    listeners.forEach((listener) => listener.next(getSnapshot()));
+  const save = jest.fn(() => {
+    if (phase === "autosaving") saveQueued = true;
+    phase = "autosaving";
+    emit();
+  });
   const service = {
-    getSnapshot: () => ({
-      context: { state: game, actions },
-      matches: (key: string) => key === "playing",
-    }),
-    send: sent,
+    getSnapshot,
+    subscribe: (listener: { next: (state: MachineState) => void }) => {
+      listeners.add(listener);
+      listener.next(getSnapshot());
+      return { unsubscribe: () => listeners.delete(listener) };
+    },
+    send: (action: "SAVE" | { type: "flower.harvested"; id: string }) =>
+      action === "SAVE" ? save() : sent(action),
     onEvent: (listener: (event: { type: string; id: string }) => void) =>
       eventListeners.add(listener),
     off: (listener: (event: { type: string; id: string }) => void) =>
@@ -110,18 +128,33 @@ function prepareFarm(
     ids,
     service,
     sent,
+    save,
     read: () => game,
-    confirmPlanting: () => {
+    remainingActions: () => actions,
+    failSave: () => {
+      phase = "error";
+      emit();
+    },
+    confirmPlanting: (confirmed = ids) => {
       game = produce(game, (draft) => {
-        ids.forEach((id) => {
+        confirmed.forEach((id) => {
           const flower = draft.flowers.flowerBeds[id].flower;
           if (flower) flower.amount = 3;
         });
       });
-      actions = [];
+      actions = actions.filter(
+        (action) =>
+          action.type !== "flower.planted" || !confirmed.includes(action.id),
+      );
+      phase = saveQueued ? "autosaving" : "playing";
+      saveQueued = false;
+      emit();
     },
   };
 }
+
+// Let save listeners and the queued confirmation callbacks settle.
+const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
 describe.each(["Phaser", "classic"] as const)(
   "%s flower harvest",
@@ -136,14 +169,8 @@ describe.each(["Phaser", "classic"] as const)(
           renderer === "Phaser"
             ? new YieldEventFloats({} as Phaser.Scene, bridge)
             : undefined;
-        let finishSave = () => {};
-        const save = new Promise<void>((resolve) => {
-          finishSave = resolve;
-        });
-        jest.mocked(flushPendingActions).mockReturnValue(save);
-
         const showCongratulations = jest.fn();
-        const showTimeout = jest.fn();
+        const lifetime = new AbortController();
         const click = (id: string) =>
           renderer === "Phaser"
             ? bridge.requestFlowerHarvest(id)
@@ -151,22 +178,20 @@ describe.each(["Phaser", "classic"] as const)(
                 farm.service,
                 id,
                 showCongratulations,
-                showTimeout,
+                lifetime.signal,
               );
         const harvests = farm.ids.map(click);
         click(farm.ids[0]);
 
         expect(farm.sent).not.toHaveBeenCalled();
-        expect(flushPendingActions).toHaveBeenCalledTimes(1);
 
         farm.confirmPlanting();
-        finishSave();
         await Promise.all(harvests);
+        await settle();
 
         // The first bed's extra request while saving must collect it only once.
         expect(farm.sent).toHaveBeenCalledTimes(farm.ids.length);
         expect(showCongratulations).not.toHaveBeenCalled();
-        expect(showTimeout).not.toHaveBeenCalled();
         const after = farm.read();
         expect(after.inventory[flowerName]?.toNumber()).toBe(
           farm.ids.length * 3,
@@ -198,125 +223,137 @@ describe.each(["Phaser", "classic"] as const)(
 it("collects a previously saved flower immediately", async () => {
   const farm = prepareFarm("Obsidian");
   farm.confirmPlanting();
-  const showCongratulations = jest.fn();
-
   await requestFlowerHarvest(
     farm.service,
-    farm.ids[0],
-    showCongratulations,
+    "1",
     jest.fn(),
+    new AbortController().signal,
   );
 
-  expect(flushPendingActions).not.toHaveBeenCalled();
+  expect(farm.save).not.toHaveBeenCalled();
   expect(farm.read().inventory[flowerName]?.toNumber()).toBe(3);
 });
 
-it("queues only the beds awaiting congratulations after a shared save", async () => {
-  const farm = prepareFarm("Petal Blessed", ["1", "2"]);
-  const { bridge } = createGameBridge({ gameService: farm.service });
-  const open = jest.fn();
-  bridge.farmModal.subscribe(open);
-  let finishSave = () => {};
-  jest.mocked(flushPendingActions).mockReturnValue(
-    new Promise<void>((resolve) => {
-      finishSave = resolve;
-    }),
-  );
-
-  bridge.requestFlowerHarvest("1");
-  bridge.requestFlowerHarvest("2");
-  bridge.requestFlowerHarvest("3");
-  farm.confirmPlanting();
-  finishSave();
-  await Promise.resolve();
-
-  expect(open.mock.calls).toEqual([
-    [{ name: "flowerCongratulations", data: "1" }],
-  ]);
-  expect(farm.sent.mock.calls).toEqual([
-    [{ type: "flower.harvested", id: "3" }],
-  ]);
-
-  bridge.requestFlowerHarvest("2");
-  bridge.confirmFlowerHarvest("1");
-  expect(open.mock.calls[1]).toEqual([
-    { name: "flowerCongratulations", data: "2" },
-  ]);
-  bridge.confirmFlowerHarvest("1");
-  bridge.confirmFlowerHarvest("2");
-
-  expect(open).toHaveBeenCalledTimes(2);
-  expect(farm.sent.mock.calls.map(([action]) => action.id)).toEqual([
-    "3",
-    "1",
-    "2",
-  ]);
-  bridge.dispose();
-});
-
-it("harvests a queued bed directly if its species has since been discovered", () => {
-  const farm = prepareFarm("Petal Blessed", [], false);
-  farm.confirmPlanting();
-  const { bridge } = createGameBridge({ gameService: farm.service });
-  const open = jest.fn();
-  bridge.farmModal.subscribe(open);
-
-  bridge.requestFlowerHarvest("1");
-  bridge.requestFlowerHarvest("2");
-  bridge.confirmFlowerHarvest("1");
-
-  expect(open.mock.calls).toEqual([
-    [{ name: "flowerCongratulations", data: "1" }],
-  ]);
-  expect(farm.sent.mock.calls.map(([action]) => action.id)).toEqual(["1", "2"]);
-  bridge.dispose();
-});
-
-it.each([
-  ["SAVE_TIMED_OUT", true],
-  ["SAVE_FAILED", false],
-])(
-  "routes %s through the Phaser error feedback when needed",
-  async (error, opensModal) => {
-    const farm = prepareFarm("Obsidian");
-    const { bridge, setOpenModal } = createGameBridge({
-      gameService: farm.service,
-    });
-    const openModal = jest.fn();
-    setOpenModal(openModal);
-    jest.mocked(flushPendingActions).mockRejectedValueOnce(new Error(error));
-
-    bridge.requestFlowerHarvest("1");
-    await Promise.resolve();
-
-    expect(openModal.mock.calls).toEqual(
-      opensModal ? [["FARM_SAVE_TIMEOUT"]] : [],
-    );
-    expect(farm.sent).not.toHaveBeenCalled();
-    bridge.dispose();
-  },
-);
-
-it("reports a shared save timeout once and can harvest on a later tap", async () => {
+it("harvests after the selected planting is saved while other actions are still pending", async () => {
   const farm = prepareFarm("Petal Blessed");
-  const showCongratulations = jest.fn();
-  const showTimeout = jest.fn();
-  const request = (id: string) =>
-    requestFlowerHarvest(farm.service, id, showCongratulations, showTimeout);
-  jest
-    .mocked(flushPendingActions)
-    .mockRejectedValueOnce(new Error("SAVE_TIMED_OUT"));
+  farm.save();
+  const harvest = requestFlowerHarvest(
+    farm.service,
+    "1",
+    jest.fn(),
+    new AbortController().signal,
+  );
+  expect(farm.service.getSnapshot().context.saveQueued).toBe(true);
 
-  await Promise.all([request("1"), request("2")]);
+  farm.confirmPlanting(["2"]);
+  await settle();
+  expect(farm.sent).not.toHaveBeenCalled();
+  expect(farm.service.getSnapshot().matches("autosaving")).toBe(true);
 
-  expect(showTimeout).toHaveBeenCalledTimes(1);
+  farm.confirmPlanting(["1"]);
+  await harvest;
+  expect(farm.sent).toHaveBeenCalledWith({ type: "flower.harvested", id: "1" });
+  expect(farm.remainingActions()).toHaveLength(3);
+  expect(farm.save).toHaveBeenCalledTimes(2);
+});
+
+it("drops the pending harvest on a save error so another tap can retry", async () => {
+  const farm = prepareFarm("Obsidian");
+  const lifetime = new AbortController();
+  const harvest = requestFlowerHarvest(
+    farm.service,
+    "1",
+    jest.fn(),
+    lifetime.signal,
+  );
+  farm.failSave();
+  await harvest;
   expect(farm.sent).not.toHaveBeenCalled();
 
-  jest
-    .mocked(flushPendingActions)
-    .mockImplementationOnce(async () => farm.confirmPlanting());
-  await request("1");
-
-  expect(flushPendingActions).toHaveBeenCalledTimes(2);
-  expect(farm.sent).toHaveBeenCalledWith({ type: "flower.harvested", id: "1" });
+  farm.confirmPlanting();
+  await requestFlowerHarvest(farm.service, "1", jest.fn(), lifetime.signal);
+  expect(farm.sent).toHaveBeenCalledTimes(1);
 });
+
+describe.each(["Phaser", "classic"] as const)(
+  "%s flower confirmation",
+  (renderer) => {
+    it("does not replace an open modal and confirms one bed at a time", async () => {
+      const farm = prepareFarm("Petal Blessed", ["1", "2"]);
+      const { bridge } = createGameBridge({ gameService: farm.service });
+      const lifetime = new AbortController();
+      const open = jest.fn();
+      let count = 1;
+      let updateCount = (_count: number) => {};
+      const readCount = jest
+        .spyOn(openModals, "get")
+        .mockImplementation(() => count);
+      const subscribe = jest
+        .spyOn(openModals, "subscribe")
+        .mockImplementation((listener) => {
+          updateCount = listener;
+          return () => {
+            updateCount = () => {};
+          };
+        });
+      const closeOtherModal = () => {
+        count = 0;
+        updateCount(count);
+      };
+      const classicConfirm = new Map<string, () => void>();
+      bridge.farmModal.subscribe(({ data }) => open(data));
+      const click = (id: string) => {
+        if (renderer === "Phaser") {
+          bridge.requestFlowerHarvest(id);
+        } else {
+          void requestFlowerHarvest(
+            farm.service,
+            id,
+            (confirm) => {
+              classicConfirm.set(id, confirm);
+              open(id);
+            },
+            lifetime.signal,
+          );
+        }
+      };
+      const confirm = (id: string) =>
+        renderer === "Phaser"
+          ? bridge.confirmFlowerHarvest(id)
+          : classicConfirm.get(id)?.();
+
+      try {
+        click("1");
+        click("2");
+        click("3");
+        farm.confirmPlanting();
+        await settle();
+        expect(open).not.toHaveBeenCalled();
+        expect(farm.sent.mock.calls.map(([action]) => action.id)).toEqual([
+          "3",
+        ]);
+
+        closeOtherModal();
+        await settle();
+        expect(open.mock.calls).toEqual([["1"]]);
+
+        click("2");
+        confirm("1");
+        await settle();
+        expect(open.mock.calls).toEqual([["1"], ["2"]]);
+        confirm("2");
+        await settle();
+        expect(farm.sent.mock.calls.map(([action]) => action.id)).toEqual([
+          "3",
+          "1",
+          "2",
+        ]);
+      } finally {
+        lifetime.abort();
+        bridge.dispose();
+        readCount.mockRestore();
+        subscribe.mockRestore();
+      }
+    });
+  },
+);

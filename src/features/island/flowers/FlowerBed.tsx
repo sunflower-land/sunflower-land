@@ -44,7 +44,6 @@ import {
 } from "features/game/lib/boostWindows";
 import { useNodeTimer } from "features/game/lib/useNodeTimer";
 import { requestFlowerHarvest } from "features/game/actions/requestFlowerHarvest";
-import { ModalContext } from "features/game/components/modal/ModalProvider";
 
 interface Props {
   id: string;
@@ -146,11 +145,15 @@ const Flower: React.FC<{ flower: PlantedFlower; id: string }> = ({
   id,
 }) => {
   const { gameService, showTimers } = useContext(Context);
-  const { openModal } = useContext(ModalContext);
   const { t } = useAppTranslation();
 
-  const [showCongratulationsModal, setShowCongratulationsModal] =
-    useState(false);
+  const [confirmHarvest, setConfirmHarvest] = useState<() => void>();
+  const harvestLifetime = useRef<AbortController>(undefined);
+  useEffect(() => {
+    const controller = new AbortController();
+    harvestLifetime.current = controller;
+    return () => controller.abort();
+  }, []);
   const [showPopover, setShowPopover] = useState(false);
   const [showInstaGrowModal, setShowInstaGrowModal] = useState(false);
 
@@ -228,21 +231,19 @@ const Flower: React.FC<{ flower: PlantedFlower; id: string }> = ({
       return;
     }
 
+    const lifetime = harvestLifetime.current;
+    if (!lifetime) return;
     void requestFlowerHarvest(
       gameService,
       id,
-      () => setShowCongratulationsModal(true),
-      () => openModal("FARM_SAVE_TIMEOUT"),
+      (confirm) => setConfirmHarvest(() => confirm),
+      lifetime.signal,
     );
   };
 
   const handleCongratulationsClose = () => {
-    setShowCongratulationsModal(false);
-
-    gameService.send({
-      type: "flower.harvested",
-      id,
-    });
+    setConfirmHarvest(undefined);
+    confirmHarvest?.();
   };
 
   const closeInstaGrowModal = () => setShowInstaGrowModal(false);
@@ -306,7 +307,7 @@ const Flower: React.FC<{ flower: PlantedFlower; id: string }> = ({
         )}
       </div>
 
-      <Modal show={showCongratulationsModal}>
+      <Modal show={!!confirmHarvest}>
         <FlowerCongratulationsPanel
           flower={flower}
           onClose={handleCongratulationsClose}

@@ -1,72 +1,139 @@
+import { openModals } from "components/ui/openModals";
 import { ART_MODE } from "features/auth/lib/authMachine";
 import { isFlowerReadyToHarvest } from "features/game/lib/flowerBedReadiness";
-import type { MachineInterpreter } from "features/game/lib/gameMachine";
-import { flushPendingActions } from "./layoutEffects";
-
-const pendingHarvests = new WeakMap<
+import type {
   MachineInterpreter,
-  { ids: Set<string>; save: Promise<void> }
->();
+  MachineState,
+  PastAction,
+} from "features/game/lib/gameMachine";
+import { serializeByKey } from "lib/utils/serializeByKey";
+
+const pendingHarvests = new WeakMap<MachineInterpreter, Set<string>>();
+const confirmInOrder = serializeByKey<MachineInterpreter>();
+
+const canHarvest = (state: MachineState) =>
+  state.matches("playing") || state.matches("autosaving");
+
+async function waitForSavedPlanting(
+  gameService: MachineInterpreter,
+  planting: PastAction,
+  signal: AbortSignal,
+) {
+  let subscription: ReturnType<MachineInterpreter["subscribe"]> | undefined;
+  let cancel: () => void;
+  return new Promise<boolean>((resolve) => {
+    cancel = () => resolve(false);
+    signal.addEventListener("abort", cancel);
+    subscription = gameService.subscribe({
+      next: (state) => {
+        if (!canHarvest(state)) cancel();
+        else if (!state.context.actions.includes(planting)) resolve(true);
+      },
+      complete: cancel,
+    });
+
+    // SAVE also schedules a follow-up when a different save is already running.
+    if (!gameService.getSnapshot().context.saveQueued) gameService.send("SAVE");
+  }).finally(() => {
+    subscription?.unsubscribe();
+    signal.removeEventListener("abort", cancel);
+  });
+}
+
+async function waitForClosedModals(signal: AbortSignal) {
+  while (openModals.get() > 0 && !signal.aborted) {
+    await new Promise<void>((resolve) => {
+      const finish = () => {
+        unsubscribe();
+        signal.removeEventListener("abort", finish);
+        resolve();
+      };
+      const unsubscribe = openModals.subscribe((count) => {
+        if (count === 0) finish();
+      });
+      signal.addEventListener("abort", finish);
+    });
+  }
+}
 
 export async function requestFlowerHarvest(
   gameService: MachineInterpreter,
   id: string,
-  showCongratulations: () => void,
-  reportSaveTimeout: () => void,
+  showCongratulations: (confirm: () => void) => void,
+  signal: AbortSignal,
 ) {
-  let pending = pendingHarvests.get(gameService);
-  if (pending?.ids.has(id)) return;
+  const initial = gameService.getSnapshot();
+  if (signal.aborted || !canHarvest(initial)) return;
 
-  const { actions } = gameService.getSnapshot().context;
-  // A newly planted bed can be ready before autosave has confirmed its yield.
-  // Wait before collecting so the inventory change reflects the full harvest.
-  if (
-    !ART_MODE &&
-    actions.some(
-      (action) => action.type === "flower.planted" && action.id === id,
-    )
-  ) {
-    if (!pending) {
-      pending = { ids: new Set(), save: flushPendingActions(gameService) };
-      pendingHarvests.set(gameService, pending);
-    }
-    pending.ids.add(id);
-    try {
-      await pending.save;
-    } catch (error) {
-      // The machine already shows save failures. Report a shared wait timeout once.
-      if (
-        pending.ids.size === 1 &&
-        error instanceof Error &&
-        error.message === "SAVE_TIMED_OUT"
-      ) {
-        reportSaveTimeout();
-      }
+  const pending = pendingHarvests.get(gameService) ?? new Set<string>();
+  if (pending.has(id)) return;
+  pending.add(id);
+  pendingHarvests.set(gameService, pending);
+
+  const readyFlower = () => {
+    const snapshot = gameService.getSnapshot();
+    if (signal.aborted || !canHarvest(snapshot)) return;
+    const game = snapshot.context.state;
+    const bed = game.flowers.flowerBeds[id];
+    if (
+      !bed?.flower ||
+      bed.x === undefined ||
+      bed.y === undefined ||
+      !isFlowerReadyToHarvest(Date.now(), bed.flower, game)
+    ) {
       return;
-    } finally {
-      pending.ids.delete(id);
-      if (pending.ids.size === 0) pendingHarvests.delete(gameService);
     }
+    return {
+      needsConfirmation:
+        !game.farmActivity[`${bed.flower.name} Harvested`] ||
+        !!bed.flower.reward,
+    };
+  };
+  const harvest = () => gameService.send({ type: "flower.harvested", id });
+
+  try {
+    const planting = initial.context.actions.find(
+      (action) => action.type === "flower.planted" && action.id === id,
+    );
+    // Only the save that carries this bed's planting is needed for its yield.
+    if (
+      !ART_MODE &&
+      planting &&
+      !(await waitForSavedPlanting(gameService, planting, signal))
+    ) {
+      return;
+    }
+
+    const flower = readyFlower();
+    if (!flower) return;
+    if (!flower.needsConfirmation) {
+      harvest();
+      return;
+    }
+
+    await confirmInOrder(gameService, async () => {
+      await waitForClosedModals(signal);
+      const current = readyFlower();
+      if (!current) return;
+      if (!current.needsConfirmation) {
+        harvest();
+        return;
+      }
+
+      await new Promise<void>((resolve) => {
+        const finish = () => {
+          signal.removeEventListener("abort", finish);
+          resolve();
+        };
+        signal.addEventListener("abort", finish);
+        showCongratulations(() => {
+          if (readyFlower()) harvest();
+          finish();
+        });
+      });
+    });
+  } finally {
+    pending.delete(id);
+    if (pending.size === 0) pendingHarvests.delete(gameService);
   }
-
-  const snapshot = gameService.getSnapshot();
-  if (!snapshot.matches("playing") && !snapshot.matches("autosaving")) return;
-
-  const game = snapshot.context.state;
-  const bed = game.flowers.flowerBeds[id];
-  if (
-    !bed?.flower ||
-    bed.x === undefined ||
-    bed.y === undefined ||
-    !isFlowerReadyToHarvest(Date.now(), bed.flower, game)
-  ) {
-    return;
-  }
-
-  if (!game.farmActivity[`${bed.flower.name} Harvested`] || bed.flower.reward) {
-    showCongratulations();
-    return;
-  }
-
-  gameService.send({ type: "flower.harvested", id });
 }
