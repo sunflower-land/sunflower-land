@@ -365,6 +365,7 @@ function createValueStore<T>(initial: T): ValueStore<T> {
 export interface GameBridge {
   dispatch: MachineInterpreter["send"];
   requestFlowerHarvest(id: string): void;
+  confirmFlowerHarvest(id: string): void;
   select<S>(selector: StateSelector<S>): S;
   subscribe<S>(
     selector: StateSelector<S>,
@@ -507,15 +508,58 @@ export function createGameBridge({
   const farmModalCloseListeners = new Set<
     (modal: FarmModalName, matches?: (data: unknown) => boolean) => void
   >();
+  const flowerCongratulations = new Set<string>();
+  let disposed = false;
+
+  const reportFlowerSaveTimeout = () => {
+    if (!disposed) bridge.openModal("FARM_SAVE_TIMEOUT");
+  };
+
+  const showNextFlowerCongratulations = async () => {
+    for (const id of flowerCongratulations) {
+      let opened = false;
+      // A previous harvest may have already discovered this flower species.
+      await requestFlowerHarvest(
+        gameService,
+        id,
+        () => {
+          if (disposed) return;
+          opened = true;
+          bridge.farmModal.open("flowerCongratulations", id);
+        },
+        reportFlowerSaveTimeout,
+      );
+      if (opened) return;
+      flowerCongratulations.delete(id);
+    }
+  };
 
   const bridge: GameBridge = {
     dispatch: ((...args: Parameters<MachineInterpreter["send"]>) =>
       gameService.send(...args)) as MachineInterpreter["send"],
 
     requestFlowerHarvest: (id) => {
-      void requestFlowerHarvest(gameService, id, () =>
-        bridge.farmModal.open("flowerCongratulations", id),
+      if (disposed || flowerCongratulations.has(id)) return;
+      void requestFlowerHarvest(
+        gameService,
+        id,
+        () => {
+          if (disposed) return;
+          flowerCongratulations.add(id);
+          if (flowerCongratulations.size === 1) {
+            bridge.farmModal.open("flowerCongratulations", id);
+          }
+        },
+        reportFlowerSaveTimeout,
       );
+    },
+
+    confirmFlowerHarvest: (id) => {
+      if (flowerCongratulations.values().next().value !== id) return;
+      gameService.send({ type: "flower.harvested", id });
+      bridge.farmModal.close("flowerCongratulations", (data) => data === id);
+      flowerCongratulations.delete(id);
+      void showNextFlowerCongratulations();
     },
 
     select: (selector) => selector(gameService.getSnapshot()),
@@ -622,6 +666,8 @@ export function createGameBridge({
     navigateTo: (path, options) => navigateImpl(path, options),
 
     dispose: () => {
+      disposed = true;
+      flowerCongratulations.clear();
       subscriptions.forEach((unsubscribe) => unsubscribe());
       subscriptions.clear();
       prefsListeners.clear();

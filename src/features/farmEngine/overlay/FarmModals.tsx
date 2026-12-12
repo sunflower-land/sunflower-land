@@ -1530,7 +1530,11 @@ const FarmModalsBody: React.FC<{
       <Modal show={open?.name === "flowerCongratulations"}>
         {open?.name === "flowerCongratulations" &&
           typeof open.data === "string" && (
-            <FlowerCongratulations id={open.data} onClose={close} />
+            <FlowerCongratulations
+              key={open.data}
+              id={open.data}
+              onConfirm={bridge.confirmFlowerHarvest}
+            />
           )}
       </Modal>
 

@@ -33,13 +33,17 @@ jest.mock(
 
 const flowerName = "Yellow Carnation";
 
-function prepareFarm(acceleration: "Obsidian" | "Petal Blessed") {
+function prepareFarm(
+  acceleration: "Obsidian" | "Petal Blessed",
+  rewardedBeds: string[] = [],
+  previouslyHarvested = true,
+) {
   const now = Date.now() - 1000;
   const ids = acceleration === "Obsidian" ? ["1"] : ["1", "2", "3", "4", "5"];
   let game: GameState = {
     ...INITIAL_FARM,
     bumpkin: { ...INITIAL_FARM.bumpkin, skills: { "Petal Blessed": 1 } },
-    farmActivity: { [`${flowerName} Harvested`]: 1 },
+    farmActivity: previouslyHarvested ? { [`${flowerName} Harvested`]: 1 } : {},
     inventory: { Obsidian: new Decimal(5) },
     flowers: {
       discovered: {},
@@ -50,7 +54,13 @@ function prepareFarm(acceleration: "Obsidian" | "Petal Blessed") {
             x: Number(id) * 3,
             y: 0,
             createdAt: 0,
-            flower: { name: flowerName, plantedAt: now - 1000 },
+            flower: {
+              name: flowerName,
+              plantedAt: now - 1000,
+              reward: rewardedBeds.includes(id)
+                ? { items: [{ name: "Wood", amount: 1 }] }
+                : undefined,
+            },
           },
         ]),
       ),
@@ -133,10 +143,16 @@ describe.each(["Phaser", "classic"] as const)(
         jest.mocked(flushPendingActions).mockReturnValue(save);
 
         const showCongratulations = jest.fn();
+        const showTimeout = jest.fn();
         const click = (id: string) =>
           renderer === "Phaser"
             ? bridge.requestFlowerHarvest(id)
-            : requestFlowerHarvest(farm.service, id, showCongratulations);
+            : requestFlowerHarvest(
+                farm.service,
+                id,
+                showCongratulations,
+                showTimeout,
+              );
         const harvests = farm.ids.map(click);
         click(farm.ids[0]);
 
@@ -150,6 +166,7 @@ describe.each(["Phaser", "classic"] as const)(
         // The first bed's extra request while saving must collect it only once.
         expect(farm.sent).toHaveBeenCalledTimes(farm.ids.length);
         expect(showCongratulations).not.toHaveBeenCalled();
+        expect(showTimeout).not.toHaveBeenCalled();
         const after = farm.read();
         expect(after.inventory[flowerName]?.toNumber()).toBe(
           farm.ids.length * 3,
@@ -183,8 +200,123 @@ it("collects a previously saved flower immediately", async () => {
   farm.confirmPlanting();
   const showCongratulations = jest.fn();
 
-  await requestFlowerHarvest(farm.service, farm.ids[0], showCongratulations);
+  await requestFlowerHarvest(
+    farm.service,
+    farm.ids[0],
+    showCongratulations,
+    jest.fn(),
+  );
 
   expect(flushPendingActions).not.toHaveBeenCalled();
   expect(farm.read().inventory[flowerName]?.toNumber()).toBe(3);
+});
+
+it("queues only the beds awaiting congratulations after a shared save", async () => {
+  const farm = prepareFarm("Petal Blessed", ["1", "2"]);
+  const { bridge } = createGameBridge({ gameService: farm.service });
+  const open = jest.fn();
+  bridge.farmModal.subscribe(open);
+  let finishSave = () => {};
+  jest.mocked(flushPendingActions).mockReturnValue(
+    new Promise<void>((resolve) => {
+      finishSave = resolve;
+    }),
+  );
+
+  bridge.requestFlowerHarvest("1");
+  bridge.requestFlowerHarvest("2");
+  bridge.requestFlowerHarvest("3");
+  farm.confirmPlanting();
+  finishSave();
+  await Promise.resolve();
+
+  expect(open.mock.calls).toEqual([
+    [{ name: "flowerCongratulations", data: "1" }],
+  ]);
+  expect(farm.sent.mock.calls).toEqual([
+    [{ type: "flower.harvested", id: "3" }],
+  ]);
+
+  bridge.requestFlowerHarvest("2");
+  bridge.confirmFlowerHarvest("1");
+  expect(open.mock.calls[1]).toEqual([
+    { name: "flowerCongratulations", data: "2" },
+  ]);
+  bridge.confirmFlowerHarvest("1");
+  bridge.confirmFlowerHarvest("2");
+
+  expect(open).toHaveBeenCalledTimes(2);
+  expect(farm.sent.mock.calls.map(([action]) => action.id)).toEqual([
+    "3",
+    "1",
+    "2",
+  ]);
+  bridge.dispose();
+});
+
+it("harvests a queued bed directly if its species has since been discovered", () => {
+  const farm = prepareFarm("Petal Blessed", [], false);
+  farm.confirmPlanting();
+  const { bridge } = createGameBridge({ gameService: farm.service });
+  const open = jest.fn();
+  bridge.farmModal.subscribe(open);
+
+  bridge.requestFlowerHarvest("1");
+  bridge.requestFlowerHarvest("2");
+  bridge.confirmFlowerHarvest("1");
+
+  expect(open.mock.calls).toEqual([
+    [{ name: "flowerCongratulations", data: "1" }],
+  ]);
+  expect(farm.sent.mock.calls.map(([action]) => action.id)).toEqual(["1", "2"]);
+  bridge.dispose();
+});
+
+it.each([
+  ["SAVE_TIMED_OUT", true],
+  ["SAVE_FAILED", false],
+])(
+  "routes %s through the Phaser error feedback when needed",
+  async (error, opensModal) => {
+    const farm = prepareFarm("Obsidian");
+    const { bridge, setOpenModal } = createGameBridge({
+      gameService: farm.service,
+    });
+    const openModal = jest.fn();
+    setOpenModal(openModal);
+    jest.mocked(flushPendingActions).mockRejectedValueOnce(new Error(error));
+
+    bridge.requestFlowerHarvest("1");
+    await Promise.resolve();
+
+    expect(openModal.mock.calls).toEqual(
+      opensModal ? [["FARM_SAVE_TIMEOUT"]] : [],
+    );
+    expect(farm.sent).not.toHaveBeenCalled();
+    bridge.dispose();
+  },
+);
+
+it("reports a shared save timeout once and can harvest on a later tap", async () => {
+  const farm = prepareFarm("Petal Blessed");
+  const showCongratulations = jest.fn();
+  const showTimeout = jest.fn();
+  const request = (id: string) =>
+    requestFlowerHarvest(farm.service, id, showCongratulations, showTimeout);
+  jest
+    .mocked(flushPendingActions)
+    .mockRejectedValueOnce(new Error("SAVE_TIMED_OUT"));
+
+  await Promise.all([request("1"), request("2")]);
+
+  expect(showTimeout).toHaveBeenCalledTimes(1);
+  expect(farm.sent).not.toHaveBeenCalled();
+
+  jest
+    .mocked(flushPendingActions)
+    .mockImplementationOnce(async () => farm.confirmPlanting());
+  await request("1");
+
+  expect(flushPendingActions).toHaveBeenCalledTimes(2);
+  expect(farm.sent).toHaveBeenCalledWith({ type: "flower.harvested", id: "1" });
 });

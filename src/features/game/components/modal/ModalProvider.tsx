@@ -18,6 +18,7 @@ import { DailyRewardChest } from "features/game/expansion/components/dailyReward
 import { ChapterTracks } from "features/world/ui/tracks/ChapterTracks";
 import { MarketplaceTutorialModal } from "./MarketplaceTutorialModal";
 import { WeatherIntroduction } from "features/game/expansion/components/temperateSeason/WeatherIntroduction";
+import { Label } from "components/ui/Label";
 export type GlobalModal =
   | "BUY_GEMS"
   | "DISCORD"
@@ -49,7 +50,8 @@ export type GlobalModal =
   | "DEPOSIT"
   | "DAILY_REWARD"
   | "MARKETPLACE_TUTORIAL"
-  | "WEATHER_INTRO";
+  | "WEATHER_INTRO"
+  | "FARM_SAVE_TIMEOUT";
 
 export const ModalContext = createContext<{
   openModal: (type: GlobalModal) => void;
@@ -71,6 +73,17 @@ export const ModalProvider: FC<React.PropsWithChildren> = ({ children }) => {
   return (
     <ModalContext.Provider value={value}>
       {children}
+
+      <Modal show={opened === "FARM_SAVE_TIMEOUT"} onHide={handleClose}>
+        <CloseButtonPanel
+          title={translate("transaction.timedOut")}
+          onClose={handleClose}
+        >
+          <div className="p-1">
+            <Label type="danger">{translate("landscaping.saveFailed")}</Label>
+          </div>
+        </CloseButtonPanel>
+      </Modal>
 
       <CurrenciesModal
         show={opened === "BUY_GEMS"}

@@ -68,8 +68,8 @@ export const FlowerInstaGrow: React.FC<{ id: string; onClose: () => void }> = ({
 /** [FlowerBed.tsx] the shared discovery pages; OK harvests. */
 export const FlowerCongratulations: React.FC<{
   id: string;
-  onClose: () => void;
-}> = ({ id, onClose }) => {
+  onConfirm: (id: string) => void;
+}> = ({ id, onConfirm }) => {
   const { gameService } = useContext(Context);
   const state = useSelector(gameService, _state);
 
@@ -77,13 +77,7 @@ export const FlowerCongratulations: React.FC<{
   if (!flower) return null;
 
   return (
-    <FlowerCongratulationsPanel
-      flower={flower}
-      onClose={() => {
-        onClose();
-        gameService.send({ type: "flower.harvested", id });
-      }}
-    />
+    <FlowerCongratulationsPanel flower={flower} onClose={() => onConfirm(id)} />
   );
 };
 

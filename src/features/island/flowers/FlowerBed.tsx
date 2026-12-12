@@ -44,6 +44,7 @@ import {
 } from "features/game/lib/boostWindows";
 import { useNodeTimer } from "features/game/lib/useNodeTimer";
 import { requestFlowerHarvest } from "features/game/actions/requestFlowerHarvest";
+import { ModalContext } from "features/game/components/modal/ModalProvider";
 
 interface Props {
   id: string;
@@ -145,6 +146,7 @@ const Flower: React.FC<{ flower: PlantedFlower; id: string }> = ({
   id,
 }) => {
   const { gameService, showTimers } = useContext(Context);
+  const { openModal } = useContext(ModalContext);
   const { t } = useAppTranslation();
 
   const [showCongratulationsModal, setShowCongratulationsModal] =
@@ -226,9 +228,12 @@ const Flower: React.FC<{ flower: PlantedFlower; id: string }> = ({
       return;
     }
 
-    void requestFlowerHarvest(gameService, id, () => {
-      setShowCongratulationsModal(true);
-    });
+    void requestFlowerHarvest(
+      gameService,
+      id,
+      () => setShowCongratulationsModal(true),
+      () => openModal("FARM_SAVE_TIMEOUT"),
+    );
   };
 
   const handleCongratulationsClose = () => {

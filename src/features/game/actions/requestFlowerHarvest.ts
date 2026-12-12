@@ -12,6 +12,7 @@ export async function requestFlowerHarvest(
   gameService: MachineInterpreter,
   id: string,
   showCongratulations: () => void,
+  reportSaveTimeout: () => void,
 ) {
   let pending = pendingHarvests.get(gameService);
   if (pending?.ids.has(id)) return;
@@ -32,8 +33,15 @@ export async function requestFlowerHarvest(
     pending.ids.add(id);
     try {
       await pending.save;
-    } catch {
-      // The save flow handles errors. A later tap can retry the harvest.
+    } catch (error) {
+      // The machine already shows save failures. Report a shared wait timeout once.
+      if (
+        pending.ids.size === 1 &&
+        error instanceof Error &&
+        error.message === "SAVE_TIMED_OUT"
+      ) {
+        reportSaveTimeout();
+      }
       return;
     } finally {
       pending.ids.delete(id);
