@@ -89,10 +89,13 @@ export const DEV_PlayerSearch: React.FC<ContentComponentProps> = () => {
         </div>
         {farm.depositAddresses.map(({ chainId, address }) => (
           <div key={chainId} className="flex items-center">
-            <p className="mr-2">{`Deposit (${
-              networkOptions.find((network) => network.chainId === chainId)
-                ?.value ?? chainId
-            }):`}</p>
+            <p className="mr-2">
+              {t("playerSearch.depositAddress", {
+                network:
+                  networkOptions.find((network) => network.chainId === chainId)
+                    ?.value ?? chainId,
+              })}
+            </p>
             {address && <CopyAddress address={address} />}
           </div>
         ))}
