@@ -9245,5 +9245,6 @@
   "landscaping.holdToMove": "Taşımak için basılı tut",
   "gameOptions.generalSettings.gpuAcceleration": "GPU hızlandırma",
   "landscape.tapToPaint": "Boyamak veya silmek için karelere dokun",
-  "bumpkinItemBuff.green.amulet.boost": "%10 ihtimalle 10x ekin verimi"
+  "bumpkinItemBuff.green.amulet.boost": "%10 ihtimalle 10x ekin verimi",
+  "playerSearch.depositAddress": "Yatırma adresi ({{network}}):"
 }

@@ -9245,5 +9245,6 @@
   "landscaping.holdToMove": "Tieni premuto per spostare",
   "gameOptions.generalSettings.gpuAcceleration": "Accelerazione GPU",
   "landscape.tapToPaint": "Tocca le caselle per dipingere o cancellare",
-  "bumpkinItemBuff.green.amulet.boost": "10% di probabilità di resa colture x10"
+  "bumpkinItemBuff.green.amulet.boost": "10% di probabilità di resa colture x10",
+  "playerSearch.depositAddress": "Deposito ({{network}}):"
 }

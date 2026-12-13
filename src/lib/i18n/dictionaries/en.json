@@ -1351,6 +1351,7 @@
   "deposit.flower.depositFromDifferentWallet": "Deposit from a different wallet",
   "deposit.balanceLoadingError": "Error loading balance. Try again later.",
   "deposit.errorLoadingBalances": "There was an error loading your balances.",
+  "playerSearch.depositAddress": "Deposit ({{network}}):",
   "deposit.farmWillReceive": "Your farm will receive",
   "deposit.depositDidNotArrive": "Deposit didn't arrive?",
   "deposit.sendToFarm": "Send to farm",

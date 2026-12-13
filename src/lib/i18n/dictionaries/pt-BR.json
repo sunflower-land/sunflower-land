@@ -9245,5 +9245,6 @@
   "landscaping.holdToMove": "Segure para mover",
   "gameOptions.generalSettings.gpuAcceleration": "Aceleração de GPU",
   "landscape.tapToPaint": "Toque nos blocos para pintar ou apagar",
-  "bumpkinItemBuff.green.amulet.boost": "10% de chance de rendimento 10x nos cultivos"
+  "bumpkinItemBuff.green.amulet.boost": "10% de chance de rendimento 10x nos cultivos",
+  "playerSearch.depositAddress": "Depósito ({{network}}):"
 }

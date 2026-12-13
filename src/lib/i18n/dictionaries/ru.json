@@ -9245,5 +9245,6 @@
   "landscaping.holdToMove": "Удерживай, чтобы переместить",
   "gameOptions.generalSettings.gpuAcceleration": "Аппаратное ускорение",
   "landscape.tapToPaint": "Нажимай на клетки, чтобы закрасить или стереть",
-  "bumpkinItemBuff.green.amulet.boost": "10% шанс получить 10x урожай"
+  "bumpkinItemBuff.green.amulet.boost": "10% шанс получить 10x урожай",
+  "playerSearch.depositAddress": "Адрес депозита ({{network}}):"
 }

@@ -9245,5 +9245,6 @@
   "landscaping.holdToMove": "長押しで移動",
   "gameOptions.generalSettings.gpuAcceleration": "GPUアクセラレーション",
   "landscape.tapToPaint": "タイルをタップして塗る／消す",
-  "bumpkinItemBuff.green.amulet.boost": "10%の確率で作物の収穫量が10倍"
+  "bumpkinItemBuff.green.amulet.boost": "10%の確率で作物の収穫量が10倍",
+  "playerSearch.depositAddress": "入金先（{{network}}）:"
 }

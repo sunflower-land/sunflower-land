@@ -9245,5 +9245,6 @@
   "landscaping.holdToMove": "Zum Verschieben halten",
   "gameOptions.generalSettings.gpuAcceleration": "GPU-Beschleunigung",
   "landscape.tapToPaint": "Tippe zum Malen oder Löschen auf Felder",
-  "bumpkinItemBuff.green.amulet.boost": "10 % Chance auf 10x Pflanzenertrag"
+  "bumpkinItemBuff.green.amulet.boost": "10 % Chance auf 10x Pflanzenertrag",
+  "playerSearch.depositAddress": "Einzahlungsadresse ({{network}}):"
 }

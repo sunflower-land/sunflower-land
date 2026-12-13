@@ -9245,5 +9245,6 @@
   "landscaping.holdToMove": "Tahan untuk memindahkan",
   "gameOptions.generalSettings.gpuAcceleration": "Akselerasi GPU",
   "landscape.tapToPaint": "Ketuk petak untuk mengecat atau menghapus",
-  "bumpkinItemBuff.green.amulet.boost": "Peluang 10% hasil tanaman 10x"
+  "bumpkinItemBuff.green.amulet.boost": "Peluang 10% hasil tanaman 10x",
+  "playerSearch.depositAddress": "Deposit ({{network}}):"
 }

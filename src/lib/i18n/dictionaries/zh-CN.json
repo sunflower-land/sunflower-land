@@ -9245,5 +9245,6 @@
   "landscaping.holdToMove": "长按移动",
   "gameOptions.generalSettings.gpuAcceleration": "GPU 加速",
   "landscape.tapToPaint": "点击地块来涂画或擦除",
-  "bumpkinItemBuff.green.amulet.boost": "10% 几率获得10倍庄稼产量"
+  "bumpkinItemBuff.green.amulet.boost": "10% 几率获得10倍庄稼产量",
+  "playerSearch.depositAddress": "充值地址（{{network}}）："
 }
