@@ -54,13 +54,18 @@ export const Travel: React.FC<Props> = ({ location }) => {
     subscribeTemperateSeasonTutorial,
     getHasReadTemperateSeasonTutorial,
   );
-  const showHelper =
-    nudge === "travel-first-delivery" ||
-    (!nudge && !!starter && hasReadSeasonTutorial && location === "farm");
-
   const onClose = () => {
     setShowModal(false);
   };
+
+  // With the map open, its Plaza hand takes over
+  const showHelper =
+    nudge === "travel-first-delivery" ||
+    (!nudge &&
+      !!starter &&
+      hasReadSeasonTutorial &&
+      location === "farm" &&
+      !showModal);
 
   const isInsideFarm = !!location && location !== "farm";
 
