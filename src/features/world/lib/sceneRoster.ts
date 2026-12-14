@@ -66,6 +66,12 @@ export type SceneRosterOptions<T> = {
   nested?: (item: T) => unknown;
   /** Where positions come from instead of the items' x/y, when on. */
   external?: () => ExternalPositions | undefined;
+  /**
+   * Called for every other item in this scene when it joins and on each
+   * change, whether or not external positions are on (the movement channel
+   * learns players' pids this way).
+   */
+  track?: (key: string, item: T) => void;
 };
 
 export type RosterDrain<T> = {
@@ -216,6 +222,8 @@ export class SceneRoster<T> {
 
     const inScene = item.sceneId === this.options.sceneId;
     const entry = this.entries.get(key);
+
+    if (inScene) this.options.track?.(key, watch.item);
 
     const external = this.options.external?.();
 

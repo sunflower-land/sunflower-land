@@ -106,17 +106,29 @@ export class MovementChannel {
   }
 
   /**
-   * A player's latest position from the frames. `player` is their room
-   * state (its `pid` is how the frames name them); asking about a player
-   * also means their later moves reach the listeners.
+   * Link a player's session to the pid the frames name them by, so their
+   * moves reach the listeners. Done for everyone in the scene, also before
+   * the channel is active: players already there when the first frame
+   * arrives would otherwise never move.
    */
-  positionOf(sessionId: string, player: { pid?: number }) {
+  register(sessionId: string, player: { pid?: number }) {
     const pid = player.pid;
     if (!pid) return undefined;
     if (this.pidOf.get(sessionId) !== pid) {
       this.pidOf.set(sessionId, pid);
       this.sessionOf.set(pid, sessionId);
     }
+    return pid;
+  }
+
+  /**
+   * A player's latest position from the frames. `player` is their room
+   * state (its `pid` is how the frames name them); asking about a player
+   * also means their later moves reach the listeners.
+   */
+  positionOf(sessionId: string, player: { pid?: number }) {
+    const pid = this.register(sessionId, player);
+    if (!pid) return undefined;
     const tracked = this.byPid.get(pid);
     return tracked ? { ...tracked.position } : undefined;
   }

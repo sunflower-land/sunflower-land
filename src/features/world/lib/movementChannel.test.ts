@@ -96,6 +96,20 @@ describe("MovementChannel", () => {
     expect(moves).toHaveLength(1);
   });
 
+  it("delivers the first frames to players registered before it was active", () => {
+    const channel = new MovementChannel();
+    const moves: unknown[] = [];
+    channel.subscribe({ player: (key, x, y) => moves.push([key, x, y]) });
+
+    channel.register("a", { pid: 7 });
+    expect(channel.active).toBe(false);
+
+    channel.receive(frame([7, 12, 20]));
+    expect(channel.active).toBe(true);
+    expect(moves).toEqual([["a", 12, 20]]);
+    expect(channel.petPositionOf("a")).toBeDefined();
+  });
+
   it("derives a pet from every move of its owner", () => {
     const channel = new MovementChannel();
     channel.positionOf("a", { pid: 7 });

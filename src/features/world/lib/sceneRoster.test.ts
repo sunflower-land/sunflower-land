@@ -343,6 +343,30 @@ describe("SceneRoster with external positions", () => {
     expect(roster.entries.has("nobody")).toBe(false);
   });
 
+  it("tells track about every player in the scene, even while external positions are off", () => {
+    const now = { t: 0 };
+    const players = new Collection<Item>();
+    const tracked: string[] = [];
+    const roster = new SceneRoster<Item>({
+      collection: players,
+      sceneId: "plaza",
+      localKey: "me",
+      now: () => now.t,
+      external: () => undefined,
+      track: (key) => tracked.push(key),
+    });
+    const a = new Item(1, 2, "plaza");
+    players.set("a", a);
+    players.set("b", new Item(3, 4, "beach"));
+    players.set("me", new Item(5, 6, "plaza"));
+    a.set({ x: 2 });
+
+    // On joining the scene and on each later change; never other scenes or
+    // the local player
+    expect(tracked).toEqual(["a", "a"]);
+    expect(roster.entries.has("a")).toBe(true);
+  });
+
   it("goes back to the state's x/y when external positions are off", () => {
     const { players, roster, now, external } = setupExternal();
     const a = new Item(1, 2, "plaza");

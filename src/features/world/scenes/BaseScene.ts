@@ -2936,6 +2936,11 @@ export abstract class BaseScene extends Phaser.Scene {
       external: channel
         ? () => (channel.active ? channel : undefined)
         : undefined,
+      // Learn pids before the channel goes live, so players already here
+      // move once frames start
+      track: channel
+        ? (sessionId, player) => channel.register(sessionId, player)
+        : undefined,
     });
     this.stopMovement = channel?.subscribe({
       player: (sessionId, x, y) => this.roster?.move(sessionId, x, y),
