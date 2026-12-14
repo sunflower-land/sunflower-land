@@ -47,10 +47,7 @@ import { NewMail } from "./components/NewMail";
 import { Blacklisted } from "../components/Blacklisted";
 import { AirdropPopup } from "./components/Airdrop";
 import { MarketplaceSalesPopup } from "./components/MarketplaceSalesPopup";
-import { isBuildingReady, PIXEL_SCALE, TEST_FARM } from "../lib/constants";
-import classNames from "classnames";
-import { Label } from "components/ui/Label";
-import { CONFIG } from "lib/config";
+import { isBuildingReady } from "../lib/constants";
 import { Home } from "features/home/Home";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { Listed } from "../components/Listed";
@@ -58,7 +55,6 @@ import { ListingDeleted } from "../components/listingDeleted";
 import type { AuthMachineState } from "features/auth/lib/authMachine";
 import { usePWAInstall } from "features/pwa/PWAInstallProvider";
 import { fixInstallPromptTextStyles } from "features/pwa/lib/fixInstallPromptStyles";
-import { hasFeatureAccess } from "lib/flags";
 import { SUNNYSIDE } from "assets/sunnyside";
 import { PriceChange } from "../components/PriceChange";
 import { VIPOffer } from "../components/modal/components/VIPItems";
@@ -100,6 +96,8 @@ import { ReferralsAnnouncement } from "./components/ReferralsAnnouncement";
 import { TermsAndConditions } from "./components/TermsAndConditions";
 import { RewardBox } from "features/rewardBoxes/RewardBox";
 import { SystemMessageWidget } from "features/announcements/SystemMessageWidget";
+import { LoadingLogo } from "../components/LoadingLogo";
+import { keepLogoOnBootCover } from "features/farmEngine/overlay/BootCover";
 import { TradesCleared } from "./components/TradesCleared";
 import { RevealPet } from "features/island/pets/RevealPet";
 import { OnChainRaffleRewardModal } from "./components/OnChainRaffleRewardModal";
@@ -681,7 +679,17 @@ export const GameWrapper: React.FC<React.PropsWithChildren> = ({
     }
   }, [playing, pwaInstallRef, showPWAInstallPrompt]);
 
-  if (loadingSession || loadingLandToVisit || portalling) {
+  const showLoadingScreen = loadingSession || loadingLandToVisit || portalling;
+
+  // The farm's boot cover takes over from this screen: have it keep the logo
+  // and panel up, so they fade out with the ocean rather than vanish first.
+  useEffect(() => {
+    if (!showLoadingScreen) return;
+    keepLogoOnBootCover(true);
+    return () => keepLogoOnBootCover(false);
+  }, [showLoadingScreen]);
+
+  if (showLoadingScreen) {
     return (
       <>
         {/* First child here and in the main render, so React keeps the same
@@ -689,52 +697,7 @@ export const GameWrapper: React.FC<React.PropsWithChildren> = ({
         <SessionWatcher />
         <Ocean>
           <Modal show backdrop={false}>
-            <div
-              className={classNames(
-                "relative flex items-center justify-center mb-4 w-full -mt-12 max-w-xl transition-opacity duration-500 opacity-100",
-              )}
-            >
-              <div className="w-[90%] relative">
-                <img
-                  src={SUNNYSIDE.fx.sparkle}
-                  className="absolute animate-pulse"
-                  style={{
-                    width: `${PIXEL_SCALE * 8}px`,
-                    top: `${PIXEL_SCALE * 0}px`,
-                    right: `${PIXEL_SCALE * 0}px`,
-                  }}
-                />
-                <>
-                  {hasFeatureAccess(TEST_FARM, "EASTER") ? (
-                    <img
-                      id="logo"
-                      src={SUNNYSIDE.brand.easterlogo}
-                      className="w-full"
-                    />
-                  ) : (
-                    <img
-                      id="logo"
-                      src={SUNNYSIDE.brand.logo}
-                      className="w-full"
-                    />
-                  )}
-                  <div className="flex justify-center">
-                    <Label type="default" className="font-secondary">
-                      {CONFIG.RELEASE_VERSION?.split("-")[0]}
-                    </Label>
-                    {hasFeatureAccess(TEST_FARM, "EASTER") && (
-                      <Label
-                        secondaryIcon={SUNNYSIDE.icons.stopwatch}
-                        type="vibrant"
-                        className="ml-2"
-                      >
-                        {t("event.Easter")}
-                      </Label>
-                    )}
-                  </div>
-                </>
-              </div>
-            </div>
+            <LoadingLogo />
             <Panel>
               <Loading />
             </Panel>
