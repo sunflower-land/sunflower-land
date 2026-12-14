@@ -9,6 +9,7 @@ import {
   type WorldRect,
 } from "./coordinates";
 import { DPR, IS_COARSE_POINTER } from "./rendering";
+import { keepTrueScroll } from "./trueScroll";
 
 /**
  * Viewport parity with the DOM farm:
@@ -669,41 +670,11 @@ export class FarmCameraController {
 
   /** Re-clamp the viewport when land expands (bounds grow with the board). */
   /**
-   * Stop the renderer quantising the camera's position.
-   *
-   * With `roundPixels` on, Phaser's Camera.preRender FLOORS scrollX/Y to
-   * whole world units every frame and writes the result back to the camera.
-   * A world unit here is a source pixel — 5.25 device px at DPR 2 — so:
-   *  - the view could only move in 2.6 CSS-px jumps; and
-   *  - any movement of less than one source pixel per frame was either
-   *    thrown away (toward +scroll: floor lands back where it started) or
-   *    rounded up to a whole one (toward -scroll).
-   * Measured: a slow drag left did not move the farm at all, the same drag
-   * right moved it 2.6x too far, and every glide or eased pan stalled or
-   * lurched as it slowed. This was the "doesn't feel smooth".
-   *
-   * Instead the camera keeps its true, fractional position, and only the
-   * frame being drawn is snapped — to the DEVICE pixel grid, with
-   * round-to-nearest. Art stays as crisp as before (its texels already
-   * straddle device pixels at this fractional zoom) and motion resolves
-   * 5x finer with no directional bias.
+   * Keep the camera's true, fractional position and snap only the drawn
+   * frame to the device pixel grid [trueScroll.ts].
    */
   private keepTrueScroll() {
-    const camera = this.scene.cameras.main;
-    camera.roundPixels = false;
-    const preRender = camera.preRender.bind(camera);
-    camera.preRender = () => {
-      const trueX = camera.scrollX;
-      const trueY = camera.scrollY;
-      const zoom = camera.zoom;
-      camera.scrollX = Math.round(trueX * zoom) / zoom;
-      camera.scrollY = Math.round(trueY * zoom) / zoom;
-      preRender();
-      // preRender wrote the (bounds-clamped) snapped value back; restore the
-      // true position, clamped the same way.
-      camera.scrollX = camera.useBounds ? camera.clampX(trueX) : trueX;
-      camera.scrollY = camera.useBounds ? camera.clampY(trueY) : trueY;
-    };
+    keepTrueScroll(this.scene.cameras.main);
   }
 
   setExpansionCount(expansionCount: number) {
