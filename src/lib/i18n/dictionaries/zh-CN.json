@@ -9258,5 +9258,6 @@
   "weather.starter.shop.insectPlague": "第一个免费送你：这是抵御虫害的驱虫熏烟器。",
   "weather.starter.shop.tornado": "第一个免费送你：这是抵御龙卷风的挡风梁。",
   "weather.starter.shop.greatFreeze": "第一个免费送你：这是抵御霜冻的解冻石。",
-  "weather.starter.goHome": "现在把它带回农场，放在任意位置吧。"
+  "weather.starter.goHome": "现在把它带回农场，放在任意位置吧。",
+  "weather.boost.fishAverage": "每次平均多钓 +{{amount}} 条鱼"
 }

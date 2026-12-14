@@ -9258,5 +9258,6 @@
   "weather.starter.shop.insectPlague": "Yang pertama gratis: ini Pengasap hama untuk menghadapi Wabah serangga.",
   "weather.starter.shop.tornado": "Yang pertama gratis: ini Balok untuk menghadapi Tornado.",
   "weather.starter.shop.greatFreeze": "Yang pertama gratis: ini Batu pencair untuk menghadapi Pembekuan besar.",
-  "weather.starter.goHome": "Sekarang bawa pulang dan letakkan di mana saja di pertanianmu."
+  "weather.starter.goHome": "Sekarang bawa pulang dan letakkan di mana saja di pertanianmu.",
+  "weather.boost.fishAverage": "+{{amount}} ikan per tangkapan (rata-rata)"
 }

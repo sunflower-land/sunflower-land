@@ -6307,6 +6307,7 @@
   "weather.boost.cropGrowthSpeed": "{{speed}}x Crop Growth Speed",
   "weather.boost.honeyRate": "+{{amount}} Honey Production Speed",
   "weather.boost.fishChance": "{{chance}}% chance of +1 Fish",
+  "weather.boost.fishAverage": "+{{amount}} Fish per catch (avg)",
   "weather.item.protects": "Protects against {{event}}",
   "weather.item.cropYield": "+{{amount}} Crop Yield during {{event}}",
   "weather.item.cropGrowthSpeed": "{{speed}}x Crop Growth Speed during {{event}}",

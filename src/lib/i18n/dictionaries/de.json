@@ -9258,5 +9258,6 @@
   "weather.starter.shop.insectPlague": "Der erste geht auf mich: Hier ist ein Schädlingsräucherer gegen die Insektenplage.",
   "weather.starter.shop.tornado": "Der erste geht auf mich: Hier ist ein Balken gegen den Tornado.",
   "weather.starter.shop.greatFreeze": "Der erste geht auf mich: Hier ist ein Taustein gegen den Großen Frost.",
-  "weather.starter.goHome": "Nimm ihn jetzt mit nach Hause und platziere ihn irgendwo auf deinem Hof."
+  "weather.starter.goHome": "Nimm ihn jetzt mit nach Hause und platziere ihn irgendwo auf deinem Hof.",
+  "weather.boost.fishAverage": "+{{amount}} Fisch pro Fang (Ø)"
 }

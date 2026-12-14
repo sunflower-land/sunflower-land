@@ -9258,5 +9258,6 @@
   "weather.starter.shop.insectPlague": "Món đầu tiên miễn phí nhé: đây là Máy xông khói diệt sâu để chống Dịch côn trùng.",
   "weather.starter.shop.tornado": "Món đầu tiên miễn phí nhé: đây là Thanh xà để chống Lốc xoáy.",
   "weather.starter.shop.greatFreeze": "Món đầu tiên miễn phí nhé: đây là Đá tan băng để chống Băng giá.",
-  "weather.starter.goHome": "Giờ hãy mang nó về và đặt ở bất cứ đâu trong nông trại của bạn."
+  "weather.starter.goHome": "Giờ hãy mang nó về và đặt ở bất cứ đâu trong nông trại của bạn.",
+  "weather.boost.fishAverage": "+{{amount}} cá mỗi lần câu (trung bình)"
 }

@@ -9258,5 +9258,6 @@
   "weather.starter.shop.insectPlague": "Первый за мой счёт: держи дымарь от нашествия саранчи.",
   "weather.starter.shop.tornado": "Первый за мой счёт: держи балку от торнадо.",
   "weather.starter.shop.greatFreeze": "Первый за мой счёт: держи камень оттепели от Великих морозов.",
-  "weather.starter.goHome": "А теперь отнеси это домой и поставь в любом месте на ферме."
+  "weather.starter.goHome": "А теперь отнеси это домой и поставь в любом месте на ферме.",
+  "weather.boost.fishAverage": "+{{amount}} рыбы за улов (в среднем)"
 }

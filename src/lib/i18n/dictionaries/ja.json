@@ -9258,5 +9258,6 @@
   "weather.starter.shop.insectPlague": "最初の1個はサービス！虫害用の害虫燻煙器だよ。",
   "weather.starter.shop.tornado": "最初の1個はサービス！竜巻用の防風材だよ。",
   "weather.starter.shop.greatFreeze": "最初の1個はサービス！大寒波用の解凍石だよ。",
-  "weather.starter.goHome": "農場に持ち帰って、好きな場所に置いてね。"
+  "weather.starter.goHome": "農場に持ち帰って、好きな場所に置いてね。",
+  "weather.boost.fishAverage": "1回あたり平均+{{amount}}匹"
 }

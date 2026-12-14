@@ -9258,5 +9258,6 @@
   "weather.starter.shop.insectPlague": "Le premier est offert : voici un enfumoir anti-nuisibles contre l'invasion d'insectes.",
   "weather.starter.shop.tornado": "Le premier est offert : voici une poutre contre la tornade.",
   "weather.starter.shop.greatFreeze": "La première est offerte : voici une pierre de dégel contre le grand gel.",
-  "weather.starter.goHome": "Maintenant, rapporte-le chez toi et place-le où tu veux dans ta ferme."
+  "weather.starter.goHome": "Maintenant, rapporte-le chez toi et place-le où tu veux dans ta ferme.",
+  "weather.boost.fishAverage": "+{{amount}} poisson par prise (moy.)"
 }
