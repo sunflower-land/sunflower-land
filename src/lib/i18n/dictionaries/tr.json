@@ -9246,5 +9246,17 @@
   "gameOptions.generalSettings.gpuAcceleration": "GPU hızlandırma",
   "landscape.tapToPaint": "Boyamak veya silmek için karelere dokun",
   "bumpkinItemBuff.green.amulet.boost": "%10 ihtimalle 10x ekin verimi",
-  "playerSearch.depositAddress": "Yatırma adresi ({{network}}):"
+  "playerSearch.depositAddress": "Yatırma adresi ({{network}}):",
+  "weather.starter.popup.flood": "Çiftliğini Sel bastı! Meydan'daki Hava Durumu Mağazama gel, sana bir Kum Torbası vereyim.",
+  "weather.starter.popup.insectPlague": "Çiftliğini Haşere İstilası sardı! Meydan'daki Hava Durumu Mağazama gel, sana bir Haşere Tütsüleyicisi vereyim.",
+  "weather.starter.popup.tornado": "Çiftliğini Tornado vurdu! Meydan'daki Hava Durumu Mağazama gel, sana bir Kiriş vereyim.",
+  "weather.starter.popup.greatFreeze": "Çiftliğini Büyük Don vurdu! Meydan'daki Hava Durumu Mağazama gel, sana bir Buz Çözücü Taş vereyim.",
+  "weather.starter.findBailey": "Bailey'yi bul",
+  "weather.starter.mayorToBailey": "Bailey seni Hava Durumu Mağazasında bekliyor. Beni takip et, seni oraya götüreyim!",
+  "weather.starter.leadTheWay": "Yol göster",
+  "weather.starter.shop.flood": "İlki benden: Sel için bir Kum Torbası.",
+  "weather.starter.shop.insectPlague": "İlki benden: Haşere İstilası için bir Haşere Tütsüleyicisi.",
+  "weather.starter.shop.tornado": "İlki benden: Tornado için bir Kiriş.",
+  "weather.starter.shop.greatFreeze": "İlki benden: Büyük Don için bir Buz Çözücü Taş.",
+  "weather.starter.goHome": "Şimdi onu eve götürüp çiftliğinde istediğin yere yerleştir."
 }

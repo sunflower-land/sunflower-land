@@ -9246,5 +9246,17 @@
   "gameOptions.generalSettings.gpuAcceleration": "GPU-Beschleunigung",
   "landscape.tapToPaint": "Tippe zum Malen oder Löschen auf Felder",
   "bumpkinItemBuff.green.amulet.boost": "10 % Chance auf 10x Pflanzenertrag",
-  "playerSearch.depositAddress": "Einzahlungsadresse ({{network}}):"
+  "playerSearch.depositAddress": "Einzahlungsadresse ({{network}}):",
+  "weather.starter.popup.flood": "Eine Flut hat deinen Hof erreicht! Komm zu meinem Wetterladen auf der Plaza, dann gebe ich dir einen Sandsack.",
+  "weather.starter.popup.insectPlague": "Eine Insektenplage hat deinen Hof erreicht! Komm zu meinem Wetterladen auf der Plaza, dann gebe ich dir einen Schädlingsräucherer.",
+  "weather.starter.popup.tornado": "Ein Tornado hat deinen Hof erreicht! Komm zu meinem Wetterladen auf der Plaza, dann gebe ich dir einen Balken.",
+  "weather.starter.popup.greatFreeze": "Der Große Frost hat deinen Hof erreicht! Komm zu meinem Wetterladen auf der Plaza, dann gebe ich dir einen Taustein.",
+  "weather.starter.findBailey": "Finde Bailey",
+  "weather.starter.mayorToBailey": "Bailey wartet beim Wetterladen auf dich. Folge mir, ich bringe dich hin!",
+  "weather.starter.leadTheWay": "Geh voran",
+  "weather.starter.shop.flood": "Der erste geht auf mich: Hier ist ein Sandsack gegen die Flut.",
+  "weather.starter.shop.insectPlague": "Der erste geht auf mich: Hier ist ein Schädlingsräucherer gegen die Insektenplage.",
+  "weather.starter.shop.tornado": "Der erste geht auf mich: Hier ist ein Balken gegen den Tornado.",
+  "weather.starter.shop.greatFreeze": "Der erste geht auf mich: Hier ist ein Taustein gegen den Großen Frost.",
+  "weather.starter.goHome": "Nimm ihn jetzt mit nach Hause und platziere ihn irgendwo auf deinem Hof."
 }

@@ -9246,5 +9246,17 @@
   "gameOptions.generalSettings.gpuAcceleration": "Accelerazione GPU",
   "landscape.tapToPaint": "Tocca le caselle per dipingere o cancellare",
   "bumpkinItemBuff.green.amulet.boost": "10% di probabilità di resa colture x10",
-  "playerSearch.depositAddress": "Deposito ({{network}}):"
+  "playerSearch.depositAddress": "Deposito ({{network}}):",
+  "weather.starter.popup.flood": "Un'alluvione ha raggiunto la tua fattoria! Vieni al mio Negozio del meteo in Piazza e ti darò un sacco di sabbia.",
+  "weather.starter.popup.insectPlague": "Una piaga di insetti ha raggiunto la tua fattoria! Vieni al mio Negozio del meteo in Piazza e ti darò un fumigatore antiparassitario.",
+  "weather.starter.popup.tornado": "Un tornado ha raggiunto la tua fattoria! Vieni al mio Negozio del meteo in Piazza e ti darò una trave.",
+  "weather.starter.popup.greatFreeze": "Il grande gelo ha raggiunto la tua fattoria! Vieni al mio Negozio del meteo in Piazza e ti darò una pietra del disgelo.",
+  "weather.starter.findBailey": "Trova Bailey",
+  "weather.starter.mayorToBailey": "Bailey ti aspetta al Negozio del meteo. Seguimi, ti porto io!",
+  "weather.starter.leadTheWay": "Fammi strada",
+  "weather.starter.shop.flood": "La prima protezione te la offro io: ecco un sacco di sabbia per l'alluvione.",
+  "weather.starter.shop.insectPlague": "La prima protezione te la offro io: ecco un fumigatore antiparassitario per la piaga di insetti.",
+  "weather.starter.shop.tornado": "La prima protezione te la offro io: ecco una trave per il tornado.",
+  "weather.starter.shop.greatFreeze": "La prima protezione te la offro io: ecco una pietra del disgelo per il grande gelo.",
+  "weather.starter.goHome": "Ora porta questa protezione a casa e mettila dove vuoi nella tua fattoria."
 }

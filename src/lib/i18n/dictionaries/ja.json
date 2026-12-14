@@ -9246,5 +9246,17 @@
   "gameOptions.generalSettings.gpuAcceleration": "GPUアクセラレーション",
   "landscape.tapToPaint": "タイルをタップして塗る／消す",
   "bumpkinItemBuff.green.amulet.boost": "10%の確率で作物の収穫量が10倍",
-  "playerSearch.depositAddress": "入金先（{{network}}）:"
+  "playerSearch.depositAddress": "入金先（{{network}}）:",
+  "weather.starter.popup.flood": "農場に洪水が押し寄せてきたよ！広場の天気ショップに来て。土のうをあげるよ。",
+  "weather.starter.popup.insectPlague": "農場で虫害が発生したよ！広場の天気ショップに来て。害虫燻煙器をあげるよ。",
+  "weather.starter.popup.tornado": "農場に竜巻が迫っているよ！広場の天気ショップに来て。防風材をあげるよ。",
+  "weather.starter.popup.greatFreeze": "農場に大寒波が来たよ！広場の天気ショップに来て。解凍石をあげるよ。",
+  "weather.starter.findBailey": "ベイリーを探す",
+  "weather.starter.mayorToBailey": "ベイリーが天気ショップで待っているよ。ついてきて、案内するよ！",
+  "weather.starter.leadTheWay": "案内して",
+  "weather.starter.shop.flood": "最初の1個はサービス！洪水用の土のうだよ。",
+  "weather.starter.shop.insectPlague": "最初の1個はサービス！虫害用の害虫燻煙器だよ。",
+  "weather.starter.shop.tornado": "最初の1個はサービス！竜巻用の防風材だよ。",
+  "weather.starter.shop.greatFreeze": "最初の1個はサービス！大寒波用の解凍石だよ。",
+  "weather.starter.goHome": "農場に持ち帰って、好きな場所に置いてね。"
 }

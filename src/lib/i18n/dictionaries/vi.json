@@ -9246,5 +9246,17 @@
   "gameOptions.generalSettings.gpuAcceleration": "Tăng tốc GPU",
   "landscape.tapToPaint": "Chạm vào ô để tô hoặc xóa",
   "bumpkinItemBuff.green.amulet.boost": "Tỉ lệ 10% nhận 10x sản lượng cây trồng",
-  "playerSearch.depositAddress": "Địa chỉ nạp ({{network}}):"
+  "playerSearch.depositAddress": "Địa chỉ nạp ({{network}}):",
+  "weather.starter.popup.flood": "Lũ lụt đã ập đến nông trại của bạn! Hãy đến Cửa hàng thời tiết của tôi ở Quảng trường, tôi sẽ tặng bạn một Bao cát.",
+  "weather.starter.popup.insectPlague": "Dịch côn trùng đã ập đến nông trại của bạn! Hãy đến Cửa hàng thời tiết của tôi ở Quảng trường, tôi sẽ tặng bạn một Máy xông khói diệt sâu.",
+  "weather.starter.popup.tornado": "Lốc xoáy đã ập đến nông trại của bạn! Hãy đến Cửa hàng thời tiết của tôi ở Quảng trường, tôi sẽ tặng bạn một Thanh xà.",
+  "weather.starter.popup.greatFreeze": "Băng giá đã ập đến nông trại của bạn! Hãy đến Cửa hàng thời tiết của tôi ở Quảng trường, tôi sẽ tặng bạn một Đá tan băng.",
+  "weather.starter.findBailey": "Tìm Bailey",
+  "weather.starter.mayorToBailey": "Bailey đang đợi bạn ở Cửa hàng thời tiết. Đi theo tôi, tôi sẽ dẫn bạn đến đó!",
+  "weather.starter.leadTheWay": "Dẫn đường đi",
+  "weather.starter.shop.flood": "Món đầu tiên miễn phí nhé: đây là Bao cát để chống Lũ lụt.",
+  "weather.starter.shop.insectPlague": "Món đầu tiên miễn phí nhé: đây là Máy xông khói diệt sâu để chống Dịch côn trùng.",
+  "weather.starter.shop.tornado": "Món đầu tiên miễn phí nhé: đây là Thanh xà để chống Lốc xoáy.",
+  "weather.starter.shop.greatFreeze": "Món đầu tiên miễn phí nhé: đây là Đá tan băng để chống Băng giá.",
+  "weather.starter.goHome": "Giờ hãy mang nó về và đặt ở bất cứ đâu trong nông trại của bạn."
 }

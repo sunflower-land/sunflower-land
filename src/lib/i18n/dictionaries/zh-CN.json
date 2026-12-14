@@ -9246,5 +9246,17 @@
   "gameOptions.generalSettings.gpuAcceleration": "GPU 加速",
   "landscape.tapToPaint": "点击地块来涂画或擦除",
   "bumpkinItemBuff.green.amulet.boost": "10% 几率获得10倍庄稼产量",
-  "playerSearch.depositAddress": "充值地址（{{network}}）："
+  "playerSearch.depositAddress": "充值地址（{{network}}）：",
+  "weather.starter.popup.flood": "洪水袭击了你的农场！来广场上的天气商店找我，我会送你一个沙袋。",
+  "weather.starter.popup.insectPlague": "虫害侵袭了你的农场！来广场上的天气商店找我，我会送你一个驱虫熏烟器。",
+  "weather.starter.popup.tornado": "龙卷风袭击了你的农场！来广场上的天气商店找我，我会送你一根挡风梁。",
+  "weather.starter.popup.greatFreeze": "霜冻侵袭了你的农场！来广场上的天气商店找我，我会送你一块解冻石。",
+  "weather.starter.findBailey": "寻找贝利",
+  "weather.starter.mayorToBailey": "贝利正在天气商店等你。跟我来，我带你过去！",
+  "weather.starter.leadTheWay": "带路吧",
+  "weather.starter.shop.flood": "第一个免费送你：这是抵御洪水的沙袋。",
+  "weather.starter.shop.insectPlague": "第一个免费送你：这是抵御虫害的驱虫熏烟器。",
+  "weather.starter.shop.tornado": "第一个免费送你：这是抵御龙卷风的挡风梁。",
+  "weather.starter.shop.greatFreeze": "第一个免费送你：这是抵御霜冻的解冻石。",
+  "weather.starter.goHome": "现在把它带回农场，放在任意位置吧。"
 }
