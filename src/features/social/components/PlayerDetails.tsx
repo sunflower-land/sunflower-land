@@ -59,7 +59,10 @@ import { HelpInfoPopover } from "./HelpInfoPopover";
 import { CopySvg } from "components/ui/CopyField";
 import { getAscensionDisplayText } from "features/game/lib/level";
 import giftIcon from "assets/icons/gift.png";
-import { getGiftDay } from "features/game/types/playerGifts";
+import { getGiftDay, getNextGiftAt } from "features/game/types/playerGifts";
+import { secondsToString } from "lib/utils/time";
+import { ModalContext } from "features/game/components/modal/ModalProvider";
+import { VIPAccess } from "features/game/components/VipAccess";
 import { useNow } from "lib/utils/hooks/useNow";
 import type { TranslationKeys } from "lib/i18n/dictionaries/types";
 import { useGifts } from "../hooks/useGifts";
@@ -137,6 +140,9 @@ export const PlayerDetails: React.FC<Props> = ({
   const [showCheerModal, setShowCheerModal] = useState(false);
   const [showPopover, setShowPopover] = useState(false);
   const [showGiftModal, setShowGiftModal] = useState(false);
+  /** A player without VIP tried to send a gift */
+  const [giftVipRequired, setGiftVipRequired] = useState(false);
+  const { openModal } = useContext(ModalContext);
 
   const gifts = useGifts();
   const now = useNow({ live: true, intervalMs: 60_000 });
@@ -214,6 +220,11 @@ export const PlayerDetails: React.FC<Props> = ({
   };
 
   const sendGift = async () => {
+    if (!gifts.canSend) {
+      setGiftVipRequired(true);
+      return;
+    }
+
     const sent = await gifts.send(player.id);
     if (sent) setShowGiftModal(false);
   };
@@ -221,9 +232,12 @@ export const PlayerDetails: React.FC<Props> = ({
   // Only mutual followers can be sent a gift
   const giftError: TranslationKeys | undefined = !isFollowMutual
     ? "gifts.error.notMutual"
-    : hasSentGiftToday
-      ? "gifts.error.alreadySent"
-      : gifts.error;
+    : gifts.error;
+  const sentGiftTo = gifts.gifts?.sentToday?.to;
+  const closeGiftModal = () => {
+    setShowGiftModal(false);
+    setGiftVipRequired(false);
+  };
 
   const startDate = new Date(player?.farmCreatedAt ?? 0).toLocaleString(
     "en-US",
@@ -306,35 +320,69 @@ export const PlayerDetails: React.FC<Props> = ({
               </div>
             </Panel>
           </ModalOverlay>
-          <ModalOverlay
-            show={showGiftModal}
-            onBackdropClick={() => setShowGiftModal(false)}
-          >
+          <ModalOverlay show={showGiftModal} onBackdropClick={closeGiftModal}>
             <Panel>
               <Label type="default" icon={giftIcon} className="ml-1">
                 {t("gifts.send.title")}
               </Label>
-              <div className="p-2 text-xs flex flex-col gap-2">
-                <div className="flex items-center">
-                  <NPCIcon parts={player?.clothing as BumpkinParts} />
-                  <p className="text-sm ml-1">{displayName}</p>
-                </div>
-                <span>{t("gifts.send.confirm", { name: displayName })}</span>
-                {giftError && <Label type="danger">{t(giftError)}</Label>}
-              </div>
-              <div className="flex space-x-1">
-                <Button onClick={() => setShowGiftModal(false)}>
-                  {t("cancel")}
-                </Button>
-                <Button
-                  onClick={sendGift}
-                  disabled={
-                    gifts.pending || !isFollowMutual || hasSentGiftToday
-                  }
-                >
-                  {gifts.pending ? t("sending") : t("gifts.send.button")}
-                </Button>
-              </div>
+              {/* One gift a day: who today's went to, and when the next one is */}
+              {hasSentGiftToday && sentGiftTo !== undefined ? (
+                <>
+                  <div className="p-2 flex flex-col gap-1.5">
+                    <Label type="success" icon={SUNNYSIDE.icons.confirm}>
+                      {t("gifts.send.sent", {
+                        name:
+                          gifts.gifts?.profiles[sentGiftTo]?.username ??
+                          (sentGiftTo === player.id
+                            ? displayName
+                            : `#${sentGiftTo}`),
+                      })}
+                    </Label>
+                    <Label type="info" icon={SUNNYSIDE.icons.stopwatch}>
+                      {t("gifts.send.nextIn", {
+                        time: secondsToString(
+                          (getNextGiftAt(now) - now) / 1000,
+                          { length: "medium" },
+                        ),
+                      })}
+                    </Label>
+                  </div>
+                  <Button onClick={closeGiftModal}>{t("close")}</Button>
+                </>
+              ) : (
+                <>
+                  <div className="p-2 text-xs flex flex-col gap-2">
+                    <div className="flex items-center">
+                      <NPCIcon parts={player?.clothing as BumpkinParts} />
+                      <p className="text-sm ml-1">{displayName}</p>
+                    </div>
+                    <span>
+                      {t("gifts.send.confirm", { name: displayName })}
+                    </span>
+                    {giftError && <Label type="danger">{t(giftError)}</Label>}
+                    {giftVipRequired && (
+                      <VIPAccess
+                        isVIP={false}
+                        onUpgrade={() => {
+                          closeGiftModal();
+                          openModal("BUY_BANNER");
+                        }}
+                      />
+                    )}
+                  </div>
+                  <div className="flex space-x-1">
+                    <Button onClick={closeGiftModal}>{t("cancel")}</Button>
+                    <Button
+                      onClick={sendGift}
+                      disabled={
+                        gifts.pending || !isFollowMutual || giftVipRequired
+                      }
+                    >
+                      {gifts.pending ? t("sending") : t("gifts.send.button")}
+                    </Button>
+                  </div>
+                </>
+              )}
             </Panel>
           </ModalOverlay>
           <div className="flex justify-between">
@@ -374,24 +422,22 @@ export const PlayerDetails: React.FC<Props> = ({
             </div>
             {!isSelf && (
               <div className="flex gap-1 mr-1 -mb-2 mt-1">
-                {gifts.hasAccess && (
-                  <Button
-                    className="flex w-fit h-9 justify-between items-center gap-1"
-                    onClick={() => {
-                      gifts.clearError();
-                      setShowGiftModal(true);
-                    }}
-                    disabled={hasSentGiftToday}
-                  >
-                    <div className="flex items-center px-1">
-                      <img
-                        src={giftIcon}
-                        className="flex justify-center items-center w-4 h-4 object-contain"
-                        alt={t("gifts.send.title")}
-                      />
-                    </div>
-                  </Button>
-                )}
+                {/* Still pressable once today's is sent: the modal says to whom */}
+                <Button
+                  className="flex w-fit h-9 justify-between items-center gap-1"
+                  onClick={() => {
+                    gifts.clearError();
+                    setShowGiftModal(true);
+                  }}
+                >
+                  <div className="flex items-center px-1">
+                    <img
+                      src={giftIcon}
+                      className={`flex justify-center items-center w-4 h-4 object-contain ${hasSentGiftToday ? "opacity-50" : ""}`}
+                      alt={t("gifts.send.title")}
+                    />
+                  </div>
+                </Button>
                 <Button
                   className="flex w-fit h-9 justify-between items-center gap-1"
                   onClick={() => setShowCheerModal(true)}

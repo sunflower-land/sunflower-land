@@ -172,8 +172,6 @@ const FEATURE_FLAGS = {
   // Buddy slots and the Community Bin. Team usernames on mainnet,
   // everyone on testnet.
   BUDDIES: usernameFeatureFlag,
-  // Sending a free gift to a mutual follower. Anyone can claim one.
-  GIFTS: betaFeatureFlag,
   // "Boost for Rewards": repost our latest X posts for a food box.
   X_BOOST: betaFeatureFlag,
   // Hold a placed item on the farm to pick it up and move it, without

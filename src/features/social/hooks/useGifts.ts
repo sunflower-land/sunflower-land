@@ -7,7 +7,6 @@ import { postEffect } from "features/game/actions/effect";
 import { Context } from "features/game/GameProvider";
 import type { MachineState } from "features/game/lib/gameMachine";
 import { CONFIG } from "lib/config";
-import { hasFeatureAccess } from "lib/flags";
 import type { TranslationKeys } from "lib/i18n/dictionaries/types";
 import { canSendGifts } from "features/game/types/playerGifts";
 import { useNow } from "lib/utils/hooks/useNow";
@@ -40,8 +39,11 @@ export function useGiftAccess() {
   const now = useNow({ live: true, intervalMs: 60_000 });
 
   return {
-    /** Whether you can send gifts (a VIP perk). Anyone can be sent one, and claim it. */
-    hasAccess: hasFeatureAccess(game, "GIFTS") && canSendGifts({ game, now }),
+    /**
+     * Whether you can send gifts (a VIP perk). Everyone sees the gift UI and
+     * is told VIP is required; anyone can be sent one, and claim it.
+     */
+    canSend: canSendGifts({ game, now }),
     farmId: useSelector(gameService, _myFarmId),
     /** A gift is claimed into your own farm, so not while visiting */
     isVisiting: useSelector(gameService, _isVisiting),
@@ -58,7 +60,7 @@ export function useGiftAccess() {
  */
 export function useGifts() {
   const { gameService } = useContext(Context);
-  const { hasAccess, farmId, isVisiting, token } = useGiftAccess();
+  const { canSend, farmId, isVisiting, token } = useGiftAccess();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<TranslationKeys>();
 
@@ -121,7 +123,7 @@ export function useGifts() {
   };
 
   return {
-    hasAccess,
+    canSend,
     isVisiting,
     gifts: data,
     /** The gifts could not be loaded; `refresh` tries again */

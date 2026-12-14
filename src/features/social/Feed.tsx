@@ -423,6 +423,7 @@ export const Feed: React.FC<Props> = ({
         <SendGiftModal
           gifts={gifts.gifts}
           loadFailed={gifts.loadFailed}
+          canSend={gifts.canSend}
           initialFarmId={sendingGift.to}
           pending={gifts.pending}
           error={gifts.error}
@@ -437,9 +438,7 @@ export const Feed: React.FC<Props> = ({
           gift={openingGift}
           profile={gifts.gifts?.profiles[openingGift.from]}
           canGiftBack={
-            gifts.hasAccess &&
-            hasGiftToSend &&
-            !!gifts.gifts?.mutuals.includes(openingGift.from)
+            hasGiftToSend && !!gifts.gifts?.mutuals.includes(openingGift.from)
           }
           onGiftBack={() => {
             gifts.clearError();
@@ -479,23 +478,21 @@ export const Feed: React.FC<Props> = ({
                 </button>
               )}
             </div>
-            {gifts.hasAccess && (
-              <img
-                src={giftIcon}
-                className={classNames("cursor-pointer shrink-0", {
-                  "opacity-50": !hasGiftToSend,
-                })}
-                alt={t("gifts.send.title")}
-                title={t("gifts.send.title")}
-                style={{ height: `${PIXEL_SCALE * 9}px` }}
-                onClick={() => {
-                  gifts.clearError();
-                  // Picks up anyone followed since the gifts were loaded
-                  gifts.refresh();
-                  setSendingGift({});
-                }}
-              />
-            )}
+            <img
+              src={giftIcon}
+              className={classNames("cursor-pointer shrink-0", {
+                "opacity-50": !hasGiftToSend,
+              })}
+              alt={t("gifts.send.title")}
+              title={t("gifts.send.title")}
+              style={{ height: `${PIXEL_SCALE * 9}px` }}
+              onClick={() => {
+                gifts.clearError();
+                // Picks up anyone followed since the gifts were loaded
+                gifts.refresh();
+                setSendingGift({});
+              }}
+            />
             <img
               src={SUNNYSIDE.icons.close}
               className="cursor-pointer"

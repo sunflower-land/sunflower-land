@@ -35,6 +35,7 @@ import { ImportHomeWidget } from "features/interior/components/ImportHomeWidget"
 import { StreamCountdown } from "./components/streamCountdown/StreamCountdown";
 import { HudBumpkin } from "./components/bumpkinProfile/HudBumpkin";
 import { WorldFeedButton } from "features/social/components/WorldFeedButton";
+import { GiftWaitingButton } from "features/social/components/GiftWaitingButton";
 import classNames from "classnames";
 import { isMobile } from "mobile-device-detect";
 import { Feed } from "features/social/Feed";
@@ -112,6 +113,7 @@ const HudComponent: React.FC<{
           },
         )}
       >
+        <GiftWaitingButton setShowFeed={setShowFeed} />
         <WorldFeedButton showFeed={showFeed} setShowFeed={setShowFeed} />
         {hasPowerSkills && <PowerSkillsButton />}
         <MarketplaceButton />
