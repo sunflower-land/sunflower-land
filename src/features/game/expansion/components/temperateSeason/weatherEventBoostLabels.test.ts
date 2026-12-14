@@ -269,3 +269,111 @@ describe("getWeatherEventGain", () => {
     expect(gain("flood", NONE, "item")).toBeUndefined();
   });
 });
+
+describe("getWeatherEventBoosts for Fish Frenzy", () => {
+  // A Fish Frenzy at the end of the same spring week.
+  const FRENZY: ScheduledWeatherEvent = {
+    name: "fishFrenzy",
+    startAt: Date.UTC(2026, 11, 19),
+    endAt: Date.UTC(2026, 11, 20),
+  };
+  const FRENZY_EVENTS = [RAINS, FRENZY];
+
+  const frenzyFarm = ({
+    rank,
+    collectibles = {},
+  }: {
+    rank?: number;
+    collectibles?: GameState["collectibles"];
+  } = {}): GameState => {
+    const game = farm(collectibles);
+    return {
+      ...game,
+      bumpkin: {
+        ...game.bumpkin,
+        skills: rank ? { "Frenzied Fish": rank } : {},
+      },
+      weather: { forecast: FRENZY_EVENTS, overlays: [] },
+    };
+  };
+
+  const frenzy = (game: GameState) =>
+    getWeatherEventBoosts({
+      game,
+      event: FRENZY,
+      events: FRENZY_EVENTS,
+      now: FRENZY.startAt + HOUR,
+    });
+
+  const guardianOut = { "Spring Guardian": placed("g") };
+
+  it("shows just the frenzy's chance, with no panel, on a plain farm", () => {
+    const { labels } = frenzy(frenzyFarm());
+
+    expect(labels).toEqual([
+      expect.objectContaining({
+        shortDescription: "40% chance of +1 Fish",
+        labelType: "success",
+      }),
+    ]);
+    expect(labels[0].breakdown).toBeUndefined();
+  });
+
+  it("breaks the doubled chance down into its base and the Guardian", () => {
+    expect(frenzy(frenzyFarm({ collectibles: guardianOut }))).toEqual({
+      labels: [
+        expect.objectContaining({
+          shortDescription: "80% chance of +1 Fish",
+          breakdown: {
+            base: expect.objectContaining({ value: "40%" }),
+            rows: [{ name: "Spring Guardian", value: "+40%" }],
+          },
+        }),
+      ],
+      guardian: "Spring Guardian",
+    });
+  });
+
+  // Average extra fish: the frenzy's 40% chance (0.4) plus the skill's weather
+  // ranks: I 60% chance (0.6), II +1 (1), III +1 and 20% chance (1.2).
+  it.each([
+    { rank: 1, total: "+1 Fish per catch (avg)", skill: "+0.6" },
+    { rank: 2, total: "+1.4 Fish per catch (avg)", skill: "+1" },
+    { rank: 3, total: "+1.6 Fish per catch (avg)", skill: "+1.2" },
+  ])("adds Frenzied Fish $rank to one label", ({ rank, total, skill }) => {
+    expect(frenzy(frenzyFarm({ rank })).labels).toEqual([
+      expect.objectContaining({
+        shortDescription: total,
+        breakdown: {
+          base: expect.objectContaining({ value: "+0.4" }),
+          rows: [{ name: "Frenzied Fish", value: skill }],
+        },
+      }),
+    ]);
+  });
+
+  // The Guardian doubles only the frenzy's own 0.4, not the skill's share.
+  it.each([
+    { rank: 1, total: "+1.4 Fish per catch (avg)", skill: "+0.6" },
+    { rank: 2, total: "+1.8 Fish per catch (avg)", skill: "+1" },
+    { rank: 3, total: "+2 Fish per catch (avg)", skill: "+1.2" },
+  ])(
+    "adds the Guardian and Frenzied Fish $rank to one label",
+    ({ rank, total, skill }) => {
+      const game = frenzyFarm({ rank, collectibles: guardianOut });
+
+      expect(frenzy(game).labels).toEqual([
+        expect.objectContaining({
+          shortDescription: total,
+          breakdown: {
+            base: expect.objectContaining({ value: "+0.4" }),
+            rows: [
+              { name: "Spring Guardian", value: "+0.4" },
+              { name: "Frenzied Fish", value: skill },
+            ],
+          },
+        }),
+      ]);
+    },
+  );
+});
