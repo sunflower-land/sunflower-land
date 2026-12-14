@@ -62,6 +62,7 @@ import { SPAWNS, type SpawnFromId } from "./lib/spawn";
 import { PlayerInteractionMenu } from "./ui/player/PlayerInteractionMenu";
 import { LoveButtonsHud } from "./ui/LoveButtonsHud";
 import { releaseFarmEngineNow } from "features/farmEngine/core/engineHost";
+import { clearWorldDevHooks, exposeWorldDevHooks } from "./dev/worldDevHooks";
 
 const _roomState = (state: MachineState) => state.value;
 const _scene = (state: MachineState) => state.context.sceneId;
@@ -176,6 +177,8 @@ export const PhaserComponent: React.FC<Props> = ({ mmoService, route }) => {
     // The farm engine may still be in its release grace: free it first.
     releaseFarmEngineNow();
     game.current = new Game({ ...config, parent: "game-content" });
+    // Art-mode builds only: lets measurement scripts reach the game.
+    exposeWorldDevHooks(game.current);
 
     game.current.registry.set("mmoService", mmoService); // LEGACY
     game.current.registry.set("gameState", state);
@@ -216,6 +219,7 @@ export const PhaserComponent: React.FC<Props> = ({ mmoService, route }) => {
     setLoaded(true);
 
     return () => {
+      if (game.current) clearWorldDevHooks(game.current);
       game.current?.destroy(true);
       gameService.off(listener);
     };
