@@ -91,13 +91,46 @@ class OutfitSheets {
     }
     waiting.add(waiter);
     this.ledger.request(key, waiter.priority(), { force: waiter.force });
-    this.pump();
+    // A roster brings many arrivals at once: queue them all, then start
+    // the nearest in one pass
+    this.schedulePump();
 
     return () => {
       const set = this.waiters.get(key);
       set?.delete(waiter);
-      if (set?.size === 0) this.waiters.delete(key);
+      if (set?.size === 0) {
+        this.waiters.delete(key);
+        this.forgetIfUnwanted(key);
+      }
     };
+  }
+
+  private pumpScheduled = false;
+
+  private schedulePump() {
+    if (this.pumpScheduled) return;
+    this.pumpScheduled = true;
+    queueMicrotask(() => {
+      this.pumpScheduled = false;
+      this.pump();
+    });
+  }
+
+  /**
+   * Nobody waits for a sheet that isn't loaded or loading: drop its url and
+   * failure count, so a later visit starts afresh (and a pending retry
+   * finds no one to load it for).
+   */
+  private forgetIfUnwanted(key: string) {
+    if (
+      this.waiters.has(key) ||
+      this.loadingIn.has(key) ||
+      this.game.textures.exists(key)
+    ) {
+      return;
+    }
+    this.urls.delete(key);
+    this.failures.delete(key);
   }
 
   /** Start what the queue allows, nearest first. */
@@ -206,6 +239,7 @@ class OutfitSheets {
       if (failures <= RETRIES) {
         setTimeout(() => this.retry(key), RETRY_DELAY_MS);
       }
+      this.forgetIfUnwanted(key);
       this.pump();
     };
 

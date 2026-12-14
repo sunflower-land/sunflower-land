@@ -223,7 +223,17 @@ async function runOnce(options, runIndex) {
             players: __worldRig.last || null,
           }))
           .catch(() => null);
-        if (!state) continue;
+        if (!state) {
+          // A closed page never recovers: fail the run so the browser still
+          // closes. Other misses (mid-navigation, a crashed tab) retry until
+          // the deadline.
+          if (page.isClosed()) throw new Error("page closed during the join");
+          // Nothing more can be measured on a page that stayed unreachable:
+          // fail this run (runs already finished are written) and close.
+          if (Date.now() - started > timeoutMs)
+            throw new Error("page unavailable until the join deadline");
+          continue;
+        }
         const { marks, players } = state;
         if (marks.allSheetsMs !== undefined)
           return { ...state, complete: true };

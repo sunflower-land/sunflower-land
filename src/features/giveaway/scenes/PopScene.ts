@@ -266,9 +266,8 @@ export class PopScene extends BaseScene {
     // sits clear of the water button at the bottom of the screen. BaseScene
     // bounds the camera to the (hidden) tilemap, which would clamp that lift
     // away, so drop the bounds first.
-    this.cameras.main.stopFollow();
     this.cameras.main.removeBounds();
-    this.cameras.main.centerOn(player.x, player.y - CAMERA_LIFT);
+    this.pinCamera(player.x, player.y - CAMERA_LIFT);
 
     if (!this.anims.exists("pop_burst_anim")) {
       this.anims.create({

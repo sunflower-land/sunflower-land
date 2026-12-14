@@ -57,7 +57,7 @@ VITE_API_URL= NODE_OPTIONS=--max-old-space-size=12288 \
 node docs/phaser-farm-migration/scripts/perf/serve.js "$R/dist-world" 4173
 
 # tools outside the repo (once)
-mkdir -p "$R/node" && cd "$R/node" && npm init -y && npm i playwright-core@1.59 source-map@0.7.4
+(mkdir -p "$R/node" && cd "$R/node" && npm init -y && npm i playwright-core@1.59 source-map@0.7.4)
 
 # one run
 NODE_PATH="$R/node/node_modules" node $WORLD/world-rig.js \

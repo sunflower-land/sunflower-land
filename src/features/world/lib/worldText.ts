@@ -2,6 +2,7 @@ import Phaser from "phaser";
 import { pixelText } from "features/farmEngine/components/pixelText";
 import { DPR } from "features/farmEngine/core/rendering";
 import {
+  retierUiText,
   trackUiText,
   uiFontFamily,
   uiFontPx,
@@ -93,15 +94,17 @@ export function nameTagText(
 
 /**
  * Re-fit a name tag made for one world scale to another (the viewport
- * crossed the phone/desktop width). It keeps its first size tier for a
- * later Settings font change.
+ * crossed the phone/desktop width), keeping the new size tier for a later
+ * Settings font change.
  */
 export function setNameTagScale(
   text: Phaser.GameObjects.Text,
   worldScale: number,
 ) {
+  const tier = nameTagTier(worldScale);
   text.setScale(1 / worldScale);
-  text.setFontSize(`${uiFontPx(nameTagTier(worldScale))}px`);
+  text.setFontSize(`${uiFontPx(tier)}px`);
+  retierUiText(text, tier);
 }
 
 type NameTagFit = {

@@ -427,6 +427,13 @@ export const mmoMachine = createMachine<MMOContext, MMOEvent, MMOState>({
       invoke: {
         id: "joining",
         src: (context, event) => async (send) => {
+          // The giveaway scenes draw remote players from the room state, so
+          // their room keeps sending positions there
+          const movement =
+            context.serverId === "sunflorea_party_games"
+              ? {}
+              : movementJoinOptions();
+
           // Join server based on what was selected
           const server = await context.client?.joinOrCreate<PlazaRoomState>(
             context.serverId,
@@ -446,11 +453,11 @@ export const mmoMachine = createMachine<MMOContext, MMOEvent, MMOState>({
               isVip: context.isVip,
               createdAt: context.createdAt,
               islandType: context.islandType,
-              ...movementJoinOptions(),
+              ...movement,
             },
           );
 
-          if (server && movementJoinOptions().protocol) {
+          if (server && movement.protocol) {
             attachMovementChannel(server);
           }
 

@@ -64,6 +64,17 @@ export class SpeechBubble extends Phaser.GameObjects.Container {
    * stays where it sits at zoom 1, just above the Bumpkin's head.
    */
   private fit(userZoom: number) {
+    // A resize can change the world scale [BaseScene.onCanvasResize]: keep
+    // the fallback face sharp. A zoom alone leaves baseZoom, and the text, as is.
+    const baseZoom = (this.scene as { baseZoom?: number }).baseZoom;
+    if (
+      this.text instanceof Phaser.GameObjects.Text &&
+      baseZoom &&
+      this.text.style.resolution !== baseZoom
+    ) {
+      this.text.setResolution(baseZoom);
+    }
+
     const scale = 1 / (userZoom || 1);
     const bottom = -12 + BUBBLE_BELOW_TEXT;
     this.setScale(scale);

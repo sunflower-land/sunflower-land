@@ -119,6 +119,11 @@ between runs. It is recorded so later runs can be compared like for like.
 
 ### Scene switch at 600 (Plaza to Beach, 2 s pause, back to Plaza; 20 s window)
 
+Legs are the rig's wall clock (`wallMs`: from the navigation call until its
+poll sees the leg done). On the page's own clock (`sceneMs`, `allSheetsMs`)
+the same runs are phone 302 / 108 ms and desktop 101 / 107-118 ms; AFTER.md
+compares on that clock.
+
 | config              | out leg (Beach running, loader idle) | back leg (Plaza running, all 600 sheets showing) | worst frame          | frames >33 ms | long tasks (max) | GL texture uploads in window |
 | ------------------- | ------------------------------------ | ------------------------------------------------ | -------------------- | ------------- | ---------------- | ---------------------------- |
 | phone 600 cluster   | 408 ms                               | 258 ms                                           | **600 ms**           | 2             | 1 (89 ms)        | 2,487 (37.7 MB)              |

@@ -160,6 +160,13 @@ before → after: phone 600 cluster 205/167 → 319/247, desktop 600 cluster
 
 ### Scene switch at 600 (Plaza to Beach, 2 s pause, back to Plaza)
 
+Legs are the page's own clock (the rig's `sceneMs`, and `allSheetsMs` for the
+back leg), per run, from the same baseline runs as BASELINE.md. BASELINE.md's
+switch table gives the rig's `wallMs` instead, which adds the rig's own
+overhead (its 200 ms poll step and the navigation call, 100-150 ms in these
+runs): phone 408/258 ms and desktop 205/257 ms there are these runs' 302/108
+and 101/118 ms here.
+
 | config              | out leg (ms)      | back leg, all sheets (ms) | worst frame (ms)  | frames >33 | longest task (ms) | GL texture uploads (MB)     |
 | ------------------- | ----------------- | ------------------------- | ----------------- | ---------- | ----------------- | --------------------------- |
 | phone 600 cluster   | 302/302 → 320/313 | 108/108 → 161/154         | 600/600 → 117/117 | 2 → 1      | 89, 88 → 129, 122 | 2,487 (37.7) → 1,871 (25.1) |
@@ -168,9 +175,10 @@ before → after: phone 600 cluster 205/167 → 319/247, desktop 600 cluster
 - The ~600 ms stall on re-entering a full Plaza is down to one 117 ms frame,
   in every run. That frame is now mostly JS (longest task 116-129 ms), where
   before it was mostly outside JS.
-- The back leg (Plaza running with all 600 sheets showing) is about 50 ms
-  slower: sheets go through the capped queue. The desktop out leg is 100 ms
-  slower (101 → 202 ms). Both are measured, cause not traced.
+- On the page clock, the back leg (Plaza running with all 600 sheets
+  showing) is about 50 ms slower: sheets go through the capped queue. The
+  desktop out leg is 100 ms slower (101 → 202 ms). Both are measured, cause
+  not traced.
 - 1,871 texture uploads remain on re-entry: about 600 of them are name Text
   canvases, recreated for every player on every visit (see the memory check).
 - After the switch the rig's player respawns where nobody is in view, so the

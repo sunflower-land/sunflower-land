@@ -5,7 +5,8 @@
  * - `window.__worldScene`: the world scene (a scene with players) that is
  *   running right now, or undefined.
  *
- * A build that talks to the API never sets either.
+ * A build that talks to the API never sets either. Leaving the world also
+ * stops the synthetic crowd room [fakeRoom.ts], so nothing holds the scene.
  */
 import type { Game } from "phaser";
 import { CONFIG } from "lib/config";
@@ -13,6 +14,7 @@ import { CONFIG } from "lib/config";
 type DevWindow = Window & {
   __worldGame?: Game;
   __worldScene?: Phaser.Scene;
+  __worldCrowd?: { stop(): void };
 };
 
 export function exposeWorldDevHooks(game: Game) {
@@ -37,4 +39,6 @@ export function clearWorldDevHooks(game: Game) {
 
   const devWindow = window as DevWindow;
   if (devWindow.__worldGame === game) devWindow.__worldGame = undefined;
+  devWindow.__worldCrowd?.stop();
+  devWindow.__worldCrowd = undefined;
 }

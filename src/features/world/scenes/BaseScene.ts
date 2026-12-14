@@ -426,6 +426,21 @@ export abstract class BaseScene extends Phaser.Scene {
   private zoomInput?: WorldZoomInput;
   /** The canvas size the camera was last fitted to, in buffer px. */
   private fittedCanvas = { width: 0, height: 0 };
+  /** Where a camera that doesn't follow the player stays [pinCamera]. */
+  private pinnedCentre?: { x: number; y: number };
+
+  /** Hold the camera still on a point, kept there through canvas resizes. */
+  protected pinCamera(x: number, y: number) {
+    const camera = this.cameras.main;
+    camera.stopFollow();
+    camera.centerOn(x, y);
+    this.pinnedCentre = { x, y };
+  }
+
+  /** Runs after the camera is refitted to a resized canvas. */
+  protected onCanvasRefit() {
+    // For scenes laid out from the canvas size
+  }
 
   /** How far this viewport may zoom out on this scene's map. */
   private userZoomRange() {
@@ -1795,15 +1810,18 @@ export abstract class BaseScene extends Phaser.Scene {
       this.map.height * SQUARE_WIDTH,
     );
 
-    // A restarted scene keeps its instance: re-read the viewport.
-    this.worldScale = this.pickWorldScale(this.cssViewportWidth());
+    // A restarted scene keeps its instance: re-read the viewport. The local
+    // name tag was made at the last visit's scale, so re-font it if it moved.
+    const worldScale = this.pickWorldScale(this.cssViewportWidth());
+    const refont = worldScale !== this.worldScale;
+    this.worldScale = worldScale;
     this.userZoom = effectiveWorldUserZoom(
       rememberedWorldZoom,
       this.userZoomRange(),
       this.userZoomEnabled,
     );
     this.fitCamera();
-    this.rescaleWorldText();
+    this.rescaleWorldText({ refont });
     // The joystick (made with the controls) was placed before the zoom was.
     this.layoutJoystick();
     if (this.userZoomEnabled) this.attachZoomInput();
@@ -1890,9 +1908,10 @@ export abstract class BaseScene extends Phaser.Scene {
       this.scale.width !== this.fittedCanvas.width ||
       this.scale.height !== this.fittedCanvas.height;
     // [farm camera.ts, ZoomProvider] a real resize or rotation drops the
-    // player's zoom back to 1, as on the farm.
+    // player's zoom back to 1, as on the farm. A wheel or pinch still in
+    // progress would undo that, even when the zoom drawn is already 1.
+    if (resized) this.zoomInput?.cancelZoom();
     if (resized && this.userZoom !== 1) {
-      this.zoomInput?.stopEasing();
       this.userZoom = 1;
       rememberedWorldZoom = 1;
     }
@@ -1906,7 +1925,11 @@ export abstract class BaseScene extends Phaser.Scene {
     }
 
     this.fitCamera();
+    if (this.pinnedCentre) {
+      this.cameras.main.centerOn(this.pinnedCentre.x, this.pinnedCentre.y);
+    }
     this.layoutJoystick();
+    this.onCanvasRefit();
   }
 
   /**
@@ -2316,6 +2339,7 @@ export abstract class BaseScene extends Phaser.Scene {
 
       // Follow player with camera
       this.cameras.main.startFollow(this.currentPlayer);
+      this.pinnedCentre = undefined;
 
       // Callback to fire on collisions
       this.physics.add.collider(

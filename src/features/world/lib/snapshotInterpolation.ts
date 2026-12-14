@@ -134,6 +134,8 @@ export function sampleSnapshots(
 
   let x = last.x;
   let y = last.y;
+  // Which way they face: the segment being drawn, else towards the latest
+  let facingDx: number | undefined;
 
   if (renderAt <= buffer[0].t) {
     x = buffer[0].x;
@@ -148,9 +150,11 @@ export function sampleSnapshots(
     const progress = span > 0 ? (renderAt - from.t) / span : 1;
     x = from.x + (to.x - from.x) * progress;
     y = from.y + (to.y - from.y) * progress;
+    facingDx = to.x - from.x;
   }
 
   const dx = last.x - x;
+  facingDx ??= dx;
   const ahead = Math.abs(dx) > STILL_PX || Math.abs(last.y - y) > STILL_PX;
 
   const previous = buffer[buffer.length - 2];
@@ -163,7 +167,8 @@ export function sampleSnapshots(
   out.x = x;
   out.y = y;
   out.moving = ahead || holding;
-  out.facing = dx > STILL_PX ? "right" : dx < -STILL_PX ? "left" : undefined;
+  out.facing =
+    facingDx > STILL_PX ? "right" : facingDx < -STILL_PX ? "left" : undefined;
   return out;
 }
 

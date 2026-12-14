@@ -35,8 +35,9 @@ describe("OutfitLedger loading", () => {
     ["a", "b"].forEach((key) => outfits.acquire(key));
     outfits.request("a", 10);
     outfits.request("b", 20);
-    outfits.request("b", 50);
     outfits.request("b", 5);
+    // The last request is the farthest: "b" still goes before "a"
+    outfits.request("b", 50);
 
     expect(outfits.nextLoads()).toEqual(["b"]);
   });
@@ -169,6 +170,27 @@ describe("OutfitLedger release", () => {
     expect(outfits.collect(40)).toEqual(["old"]);
     expect(outfits.nextLoads()).toEqual(["wanted"]);
     expect(outfits.collect(50)).toEqual([]);
+  });
+
+  it("counts an expired outfit toward the room it makes", () => {
+    const outfits = ledger({ cap: 2, concurrency: 5, graceMs: 1000 });
+    ["expired", "recent"].forEach((key) => {
+      outfits.acquire(key);
+      outfits.request(key, 1);
+    });
+    outfits.nextLoads();
+    outfits.loaded("expired", 0);
+    outfits.loaded("recent", 0);
+    outfits.release("expired", 0);
+    outfits.release("recent", 1500);
+
+    outfits.acquire("wanted");
+    outfits.request("wanted", 1);
+
+    // One waits at the cap; freeing the expired outfit makes that room, so
+    // the outfit still in its grace period stays
+    expect(outfits.collect(2000)).toEqual(["expired"]);
+    expect(outfits.isLoaded("recent")).toBe(true);
   });
 
   it("never frees an outfit in use, even when others wait", () => {

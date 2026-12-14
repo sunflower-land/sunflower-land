@@ -151,6 +151,11 @@ export class RaceScene extends BaseScene {
     });
   }
 
+  /** A resize can change the world scale: keep the cue one texel per device pixel. */
+  protected onCanvasRefit() {
+    this.cueLabel?.setResolution(this.zoom);
+  }
+
   /**
    * Deterministic starting spot for a runner (same on every client) — spread
    * across the lane (Y) and fanned a little behind the start line (X) so the

@@ -38,10 +38,22 @@ export const NPCS_WITH_ALERTS: Partial<Record<NPCName, boolean>> = {};
  *   "-3"         casting, waiting, reeling [FISHING_FRAMES]
  *   "-4"         dance                     [DANCE]
  *   "-5"         dig, drilling           - on first dig or drill
- * Bumpkins that aren't NPCs or other players in a crowd (the local player,
- * minigame Bumpkins) load "-2" and "-5" straight after the base sheet.
- * The rest fetch them on first use [withExtraSheet].
+ * Bumpkins that aren't other players in a crowd (the local player, NPCs,
+ * minigame Bumpkins) load "-2" straight after the base sheet, and all but
+ * NPCs "-5" too. The rest fetch them on first use [withExtraSheet].
  */
+
+/**
+ * An extra sheet that landed after its outfit was freed [outfitSheets.ts]
+ * has nothing left to free it: remove it. Kept when the outfit is loaded
+ * again (someone else wears it), to be freed with it.
+ */
+function dropOrphanedSheet(scene: Phaser.Scene, base: string, key: string) {
+  if (scene.textures.exists(base)) return false;
+  if (scene.textures.exists(key)) scene.textures.remove(key);
+  return true;
+}
+
 const BASE_FRAMES = {
   idle: { start: 0, end: 8 },
   walking: { start: 9, end: 16 },
@@ -112,8 +124,10 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
    * outfit cap they wear a generic look [setOutfitAllowed].
    */
   private managed: boolean;
-  /** Load the wave and dig sheets straight after the base sheet. */
-  private eagerExtraSheets: boolean;
+  /** Load the wave sheet straight after the base sheet. */
+  private eagerWaveSheet: boolean;
+  /** Load the dig sheet straight after the base sheet. */
+  private eagerDigSheet: boolean;
   private outfitAllowed = true;
   private sheets: OutfitSheets;
   /** The outfit sheet drawn now, and the one being loaded; both held. */
@@ -205,14 +219,16 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
     physics?: boolean;
     /** Another player in a crowd [managed field]. */
     managed?: boolean;
-    /** An NPC: its wave and dig sheets load only if it plays them. */
+    /** An NPC: its dig sheet loads only if it plays it. */
     npc?: boolean;
   }) {
     super(scene, x, y);
     this.scene = scene;
     this.clothing = clothing;
     this.managed = managed;
-    this.eagerExtraSheets = !managed && !npc;
+    // NPCs greet and celebrate from the wave sheet [greet, receive]
+    this.eagerWaveSheet = !managed;
+    this.eagerDigSheet = !managed && !npc;
     this.farmId = farmId;
     this.sheets = outfitSheets(scene.game);
     this.direction = direction ?? "right";
@@ -508,10 +524,8 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
 
     this.ready = true;
 
-    if (this.eagerExtraSheets) {
-      this.withExtraSheet("wave");
-      this.withExtraSheet("dig");
-    }
+    if (this.eagerWaveSheet) this.withExtraSheet("wave");
+    if (this.eagerDigSheet) this.withExtraSheet("dig");
   }
 
   /**
@@ -567,6 +581,7 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
       stopListening();
       const run = this.extraSheetRequests.get(key);
       this.extraSheetRequests.delete(key);
+      if (dropOrphanedSheet(scene, base, key)) return;
       // Gone, or wearing another look by now
       if (!this.scene || this.drawnKey !== base) return;
       if (!scene.textures.exists(key)) return;
@@ -625,8 +640,10 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
     });
 
     // Aura particles live outside the container (they follow it).
+    // A paused emitter is inactive [ParticleEmitter.pause]: only a destroyed
+    // one has no scene.
     [this.frontParticles, this.backParticles].forEach((particles) => {
-      if (!particles?.active) return;
+      if (!particles?.scene) return;
       const visible = shown && !this.culled;
       particles.setVisible(visible);
       if (visible) particles.resume();
@@ -1081,7 +1098,8 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
 
     this.frontfx = undefined;
 
-    if (this.frontParticles?.active) {
+    // Paused emitters are inactive but still need destroying [updateEffects]
+    if (this.frontParticles?.scene) {
       this.frontParticles.destroy();
     }
 
@@ -1093,11 +1111,15 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
 
     this.backfx = undefined;
 
-    if (this.backParticles?.active) {
+    if (this.backParticles?.scene) {
       this.backParticles.destroy();
     }
 
     this.backParticles = undefined;
+
+    // An aura file still loading is no longer wanted [showAura]
+    this.frontAuraKey = undefined;
+    this.backAuraKey = undefined;
   }
 
   public faceRight() {
@@ -1304,10 +1326,9 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
 
   public dig() {
     if (!this.hasAnimation(this.digAnimationKey)) {
-      // Only once it exists: a sheet without the frames must not loop
-      this.withExtraSheet("dig", () => {
-        if (this.hasAnimation(this.digAnimationKey)) this.dig();
-      });
+      // Fetch the sheet only: the scene asks again each frame while the
+      // dig lasts [BeachScene], and a late file must not start one after it
+      this.withExtraSheet("dig");
       return;
     }
     if (
@@ -1327,10 +1348,8 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
 
   public drill() {
     if (!this.hasAnimation(this.drillAnimationKey)) {
-      // Only once it exists: a sheet without the frames must not loop
-      this.withExtraSheet("dig", () => {
-        if (this.hasAnimation(this.drillAnimationKey)) this.drill();
-      });
+      // Fetch the sheet only, as for dig()
+      this.withExtraSheet("dig");
       return;
     }
     if (
@@ -1368,11 +1387,11 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
       }
     }
 
-    if (this.frontParticles?.active) {
+    if (this.frontParticles?.scene) {
       this.frontParticles.emitting = true;
     }
 
-    if (this.backParticles?.active) {
+    if (this.backParticles?.scene) {
       this.backParticles.emitting = true;
     }
   }
@@ -1444,11 +1463,11 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
       }
     }
 
-    if (this.frontParticles?.active) {
+    if (this.frontParticles?.scene) {
       this.frontParticles.emitting = false;
     }
 
-    if (this.backParticles?.active) {
+    if (this.backParticles?.scene) {
       this.backParticles.emitting = false;
     }
   }
@@ -1507,8 +1526,11 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
     const key = this.spriteKey4;
     const animation = this.danceAnimationKey;
 
-    if (!scene || !this.sprite || !key || !animation) return;
-    if (this.isInteracting()) return;
+    // Can't dance now (not drawn yet, or busy): let whatever waits on it go on
+    if (!scene || !this.sprite || !key || !animation || this.isInteracting()) {
+      onDone?.();
+      return;
+    }
 
     if (scene.anims.exists(animation)) {
       this.playDance(onDone);
@@ -1521,9 +1543,14 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
       return;
     }
 
-    // Already on its way - the request that started it will play the dance
-    if (this.danceSheetRequested) return;
+    // Already on its way - the request that started it plays its own dance,
+    // so this one is skipped rather than left waiting
+    if (this.danceSheetRequested) {
+      onDone?.();
+      return;
+    }
     this.danceSheetRequested = true;
+    const base = this.spriteKey;
 
     const loader = scene.load.spritesheet(
       key,
@@ -1542,8 +1569,15 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
 
     const onLoad = () => {
       stopListening();
-      if (!this.scene || !this.sprite?.active) return;
-      if (!scene.textures.exists(key)) return;
+      if (
+        (base && dropOrphanedSheet(scene, base, key)) ||
+        !this.scene ||
+        !this.sprite?.active ||
+        !scene.textures.exists(key)
+      ) {
+        onDone?.();
+        return;
+      }
 
       this.createDanceAnimation();
       this.playDance(onDone);
@@ -1580,7 +1614,7 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
   }
 
   private playDance(onDone?: () => void) {
-    this.playThenIdle(this.danceAnimationKey, onDone);
+    if (!this.playThenIdle(this.danceAnimationKey, onDone)) onDone?.();
   }
 
   /**
@@ -1625,7 +1659,11 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
    * once they are back in idle.
    */
   public receive(onDone?: () => void) {
-    if (!this.playThenIdle(this.cheerAnimationKey, onDone)) return;
+    // Can't celebrate now: let whatever waits on it go on
+    if (!this.playThenIdle(this.cheerAnimationKey, onDone)) {
+      onDone?.();
+      return;
+    }
 
     this.react("heart");
 
@@ -1680,8 +1718,17 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
     const key = this.cheerAnimationKey;
     const sprite = this.sprite;
 
-    if (!this.scene || !sprite || !key || !this.scene.anims.exists(key)) return;
-    if (this.isInteracting()) return;
+    // Can't hop now: let whatever waits on it go on
+    if (
+      !this.scene ||
+      !sprite ||
+      !key ||
+      !this.scene.anims.exists(key) ||
+      this.isInteracting()
+    ) {
+      onDone?.();
+      return;
+    }
 
     const facing = this.direction;
     const events = Phaser.Animations.Events;
@@ -1846,6 +1893,7 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
     if (this.fishingSheetRequested) return;
     this.fishingSheetRequested = true;
 
+    const base = this.spriteKey;
     const url = getAnimationUrl(this.drawnParts ?? this.clothing, [
       "casting",
       "waiting",
@@ -1857,6 +1905,7 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
     });
 
     loader.once(`filecomplete-spritesheet-${key}`, () => {
+      if (base && dropOrphanedSheet(scene, base, key)) return;
       if (!scene.textures.exists(key)) return;
 
       this.createFishingAnimations();

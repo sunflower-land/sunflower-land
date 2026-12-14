@@ -1270,6 +1270,11 @@ export class PlazaScene extends BaseScene {
     if (!server?.state.buds) return;
 
     if (!this.budRoster || this.budRoom !== server) {
+      // A new room (server change) lists its own buds: clear the last one's
+      Object.values(this.placeables).forEach((placeable) =>
+        placeable.destroy(),
+      );
+      this.placeables = {};
       this.detachBuds();
       this.budRoom = server;
       this.budRoster = new SceneRoster<Bud>({
@@ -1362,9 +1367,15 @@ export class PlazaScene extends BaseScene {
     });
   }
 
-  /** The dogs glide a share of the way each frame: keep the full rate. */
+  /** The dogs glide a share of the way each frame, and the Mayor walks his tours: keep the full rate. */
   protected isMovingInView() {
-    return super.isMovingInView() || this.dogsWalking;
+    const tour = this.mayorTour?.state;
+    return (
+      super.isMovingInView() ||
+      this.dogsWalking ||
+      tour === "leading" ||
+      tour === "returning"
+    );
   }
 
   protected isShowingMovementHint() {

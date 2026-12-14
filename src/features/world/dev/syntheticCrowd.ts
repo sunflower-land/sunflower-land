@@ -72,6 +72,8 @@ export interface CrowdMember {
 }
 
 const MAX_CROWD = 2000;
+/** Chat messages a second, at most: far past any real room. */
+const MAX_CHAT_PER_SECOND = 100;
 /** How far from the map edge players stay. */
 const EDGE_MARGIN = 16;
 /** Spread of the cluster layout (standard deviation, world px). */
@@ -113,7 +115,10 @@ export function parseCrowdOptions(search: string): CrowdOptions | undefined {
     aura: readShare(params, "aura", 0),
     pets: readShare(params, "pets", 0),
     factions: readShare(params, "factions", 0.25),
-    chatPerSecond: Number.isFinite(chat) && chat > 0 ? chat : 0,
+    chatPerSecond:
+      Number.isFinite(chat) && chat > 0
+        ? Math.min(chat, MAX_CHAT_PER_SECOND)
+        : 0,
     layout: params.get("layout") === "cluster" ? "cluster" : "spread",
     seed: Number.isFinite(seed) ? seed : 1,
     scene: (params.get("crowdScene") as SceneId | null) ?? undefined,

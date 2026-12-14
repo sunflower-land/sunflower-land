@@ -57,6 +57,11 @@ describe("parseCrowdOptions", () => {
       scene: undefined,
     });
   });
+
+  it("caps the chat rate, so a huge one can't lock up the tab", () => {
+    expect(parseCrowdOptions("?crowd=1&chat=1e308")?.chatPerSecond).toBe(100);
+    expect(parseCrowdOptions("?crowd=1&chat=0.5")?.chatPerSecond).toBe(0.5);
+  });
 });
 
 describe("buildOutfits", () => {

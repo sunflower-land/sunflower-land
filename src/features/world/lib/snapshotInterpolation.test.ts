@@ -155,6 +155,18 @@ describe("sampleSnapshots", () => {
     );
   });
 
+  it("faces the way the drawn segment goes, not the newest snapshot", () => {
+    // Right to x=10, then back to x=0. Drawn at t=50: x=5, walking right.
+    const buffer: Snapshot[] = [
+      { t: 0, x: 0, y: 0 },
+      { t: 100, x: 10, y: 0 },
+      { t: 200, x: 0, y: 0 },
+    ];
+    const sample = sampleSnapshots(buffer, 50 + INTERPOLATION_DELAY_MS);
+    expect(sample.x).toBe(5);
+    expect(sample.facing).toBe("right");
+  });
+
   it("has no facing when moving straight up or down", () => {
     const buffer: Snapshot[] = [
       { t: 0, x: 10, y: 0 },

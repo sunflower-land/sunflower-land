@@ -182,9 +182,13 @@ export class WorldZoomInput {
     };
   }
 
-  /** Drop an eased wheel zoom in flight (the viewport was resized). */
-  stopEasing() {
+  /**
+   * The viewport was resized: drop an eased wheel zoom in flight and a pinch
+   * measured against the old zoom. Taps stay off until every finger lifts.
+   */
+  cancelZoom() {
     this.target = undefined;
+    this.pinch = undefined;
   }
 
   destroy() {

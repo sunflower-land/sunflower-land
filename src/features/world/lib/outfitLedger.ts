@@ -179,7 +179,8 @@ export class OutfitLedger {
     unused.forEach(([key, entry]) => {
       const expired = now - (entry.releasedAt ?? now) >= this.options.graceMs;
       if (!expired && toMakeRoom <= 0) return;
-      if (!expired) toMakeRoom--;
+      // Every outfit freed here counted toward the cap
+      toMakeRoom--;
 
       freed.push(key);
       this.entries.delete(key);
