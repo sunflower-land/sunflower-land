@@ -1,4 +1,4 @@
-import { useContext, useSyncExternalStore } from "react";
+import { useCallback, useContext, useSyncExternalStore } from "react";
 import { useSelector } from "@xstate/react";
 
 import { Context } from "features/game/GameProvider";
@@ -16,27 +16,45 @@ import {
   subscribeTemperateSeasonTutorial,
 } from "features/game/lib/temperateSeason";
 
-const _game = (state: MachineState) => state.context.state;
 const _visiting = (state: MachineState) => !!state.context.visitorState;
 // One pointer at a time - see getTutorialNudge
 const _hasNudge = (state: MachineState) =>
   !!getTutorialNudge(state.context.state);
+
+type StarterWeatherItem = ReturnType<typeof getStarterWeatherItem>;
+
+// The same free item for the same threat, whatever else changed
+const isSameStarter = (a: StarterWeatherItem, b: StarterWeatherItem) =>
+  a?.item === b?.item && a?.event.startAt === b?.event.startAt;
 
 /**
  * The farm's free weather item and the threat it's for, while the player can
  * claim it. Nothing while visiting another farm. Rechecked every
  * `intervalMs`; the Claim button passes a second so it goes as the threat
  * ends.
+ *
+ * Selects the answer, not the game state, so the always-mounted HUD parts
+ * using it don't re-render on every game event.
  */
 export const useStarterWeatherItem = (intervalMs = PRE_ACTION_TICK_MS) => {
   const { gameService } = useContext(Context);
-  const game = useSelector(gameService, _game);
-  const visiting = useSelector(gameService, _visiting);
   const now = useNow({ live: true, intervalMs });
 
-  if (visiting) return undefined;
+  const select = useCallback(
+    (state: MachineState): StarterWeatherItem => {
+      if (state.context.visitorState) return undefined;
 
-  return getStarterWeatherItem({ game, events: getWeatherEvents(game), now });
+      const game = state.context.state;
+      return getStarterWeatherItem({
+        game,
+        events: getWeatherEvents(game),
+        now,
+      });
+    },
+    [now],
+  );
+
+  return useSelector(gameService, select, isSameStarter);
 };
 
 /**
@@ -62,11 +80,22 @@ export const useIsStarterPointerTurn = () => {
  */
 export const useStarterItemToPlace = () => {
   const { gameService } = useContext(Context);
-  const game = useSelector(gameService, _game);
   const isPointerTurn = useIsStarterPointerTurn();
   const now = useNow({ live: true, intervalMs: PRE_ACTION_TICK_MS });
 
-  if (!isPointerTurn) return undefined;
+  // Selects the item, not the game state (see useStarterWeatherItem)
+  const select = useCallback(
+    (state: MachineState) => {
+      const game = state.context.state;
+      return getStarterItemToPlace({
+        game,
+        events: getWeatherEvents(game),
+        now,
+      });
+    },
+    [now],
+  );
+  const item = useSelector(gameService, select);
 
-  return getStarterItemToPlace({ game, events: getWeatherEvents(game), now });
+  return isPointerTurn ? item : undefined;
 };
