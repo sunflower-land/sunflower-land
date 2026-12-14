@@ -26,6 +26,11 @@ export type RosterEntry<T> = {
   item: T;
   /** Positions with the time they arrived, oldest first. */
   snapshots: Snapshot[];
+  /**
+   * Started from the item's own x/y while external positions were on: the
+   * first external move replaces it instead of gliding from it.
+   */
+  snapNext?: boolean;
 };
 
 type Positioned = { x?: number; y?: number; sceneId?: string };
@@ -72,6 +77,8 @@ export type SceneRosterOptions<T> = {
    * learns players' pids this way).
    */
   track?: (key: string, item: T) => void;
+  /** Called when an item leaves this scene or the collection. */
+  forget?: (key: string) => void;
 };
 
 export type RosterDrain<T> = {
@@ -150,6 +157,11 @@ export class SceneRoster<T> {
   move(key: string, x: number, y: number) {
     const entry = this.entries.get(key);
     if (!entry) return;
+    if (entry.snapNext) {
+      entry.snapNext = false;
+      entry.snapshots = [{ t: this.options.now(), x, y }];
+      return;
+    }
     const last = entry.snapshots[entry.snapshots.length - 1];
     if (last && last.x === x && last.y === y) return;
     pushSnapshot(entry.snapshots, { t: this.options.now(), x, y });
@@ -229,14 +241,13 @@ export class SceneRoster<T> {
 
     if (inScene && (!entry || entry.item !== watch.item)) {
       if (entry) this.leave(key);
-      const start = external?.positionOf(key, item) ?? {
-        x: item.x ?? 0,
-        y: item.y ?? 0,
-      };
+      const known = external?.positionOf(key, item);
+      const start = known ?? { x: item.x ?? 0, y: item.y ?? 0 };
       this.entries.set(key, {
         key,
         item: watch.item,
         snapshots: [{ t: this.options.now(), x: start.x, y: start.y }],
+        snapNext: !!external && !known,
       });
       this.added.add(key);
       return;
@@ -266,6 +277,7 @@ export class SceneRoster<T> {
 
   private leave(key: string) {
     if (!this.entries.delete(key)) return;
+    this.options.forget?.(key);
     this.changed.delete(key);
     // Never drawn: nothing to take away.
     if (this.added.delete(key)) return;

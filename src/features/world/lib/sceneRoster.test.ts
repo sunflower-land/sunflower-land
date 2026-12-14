@@ -336,8 +336,8 @@ describe("SceneRoster with external positions", () => {
     roster.move("nobody", 1, 1);
     roster.move("me", 1, 1);
 
+    // No external start, so the first move replaces the state's x/y
     expect(roster.entries.get("a")?.snapshots).toEqual([
-      { t: 0, x: 1, y: 2 },
       { t: 100, x: 5, y: 6 },
     ]);
     expect(roster.entries.has("nobody")).toBe(false);
@@ -365,6 +365,42 @@ describe("SceneRoster with external positions", () => {
     // the local player
     expect(tracked).toEqual(["a", "a"]);
     expect(roster.entries.has("a")).toBe(true);
+  });
+
+  it("snaps to the first external move when it had no external start", () => {
+    const { players, roster, now } = setupExternal();
+    players.set("a", new Item(1, 2, "plaza"));
+
+    now.t = 100;
+    roster.move("a", 50, 60);
+    now.t = 200;
+    roster.move("a", 51, 60);
+
+    // No glide from the state's stale x/y: the first move replaces it
+    expect(roster.entries.get("a")?.snapshots).toEqual([
+      { t: 100, x: 50, y: 60 },
+      { t: 200, x: 51, y: 60 },
+    ]);
+  });
+
+  it("calls forget when a player leaves the scene or the room", () => {
+    const now = { t: 0 };
+    const players = new Collection<Item>();
+    const forgotten: string[] = [];
+    new SceneRoster<Item>({
+      collection: players,
+      sceneId: "plaza",
+      localKey: "me",
+      now: () => now.t,
+      forget: (key) => forgotten.push(key),
+    });
+    const a = new Item(1, 2, "plaza");
+    players.set("a", a);
+    players.set("b", new Item(3, 4, "plaza"));
+    a.set({ sceneId: "beach" });
+    players.delete("b");
+
+    expect(forgotten).toEqual(["a", "b"]);
   });
 
   it("goes back to the state's x/y when external positions are off", () => {

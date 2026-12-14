@@ -1,5 +1,5 @@
 import React, { useContext, useEffect, useRef } from "react";
-import { Game } from "phaser";
+import { AUTO, Game } from "phaser";
 import NinePatchPlugin from "phaser3-rex-plugins/plugins/ninepatch-plugin.js";
 import NinePatch2Plugin from "phaser3-rex-plugins/plugins/ninepatch2-plugin.js";
 import VirtualJoystickPlugin from "phaser3-rex-plugins/plugins/virtualjoystick-plugin.js";
@@ -55,6 +55,10 @@ export const GiveawayPhaser: React.FC<{
     const config: Phaser.Types.Core.GameConfig = {
       // Device-resolution canvas, as in the world [BaseScene.zoom].
       ...crispGameConfig(),
+      // Always WebGL when available, as before: the farm's config falls back
+      // to Canvas when GPU acceleration is off, which drops tints and the
+      // night shader these scenes rely on.
+      type: AUTO,
       // 60fps (the world runs at 30) — the race has a lerping camera and a
       // constantly-moving runner, which shows up as stutter at 30.
       fps: { target: 60, smoothStep: true },

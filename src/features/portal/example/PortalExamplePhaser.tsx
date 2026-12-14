@@ -1,5 +1,5 @@
 import React, { useContext, useEffect, useRef } from "react";
-import { Game } from "phaser";
+import { AUTO, Game } from "phaser";
 import NinePatchPlugin from "phaser3-rex-plugins/plugins/ninepatch-plugin.js";
 import VirtualJoystickPlugin from "phaser3-rex-plugins/plugins/virtualjoystick-plugin.js";
 
@@ -30,6 +30,10 @@ export const PortalExamplePhaser: React.FC = () => {
     const config: Phaser.Types.Core.GameConfig = {
       // Device-resolution canvas, as in the world [BaseScene.zoom].
       ...crispGameConfig(),
+      // Always WebGL when available, as before: the farm's config falls back
+      // to Canvas when GPU acceleration is off, which drops tints and the
+      // night shader these scenes rely on.
+      type: AUTO,
       fps: {
         target: 30,
         smoothStep: true,

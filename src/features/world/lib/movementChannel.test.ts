@@ -110,6 +110,22 @@ describe("MovementChannel", () => {
     expect(channel.petPositionOf("a")).toBeDefined();
   });
 
+  it("forgets a player's last position when they leave", () => {
+    const channel = new MovementChannel();
+    const moves: unknown[] = [];
+    channel.subscribe({ player: (key, x, y) => moves.push([key, x, y]) });
+    channel.register("a", { pid: 7 });
+    channel.receive(frame([7, 12, 20]));
+
+    channel.forget("a");
+    expect(channel.petPositionOf("a")).toBeUndefined();
+    channel.receive(frame([7, 30, 20]));
+    // Unlinked: no move reported until they are registered again
+    expect(moves).toEqual([["a", 12, 20]]);
+    // Only frames after forgetting count
+    expect(channel.positionOf("a", { pid: 7 })).toEqual({ x: 30, y: 20 });
+  });
+
   it("derives a pet from every move of its owner", () => {
     const channel = new MovementChannel();
     channel.positionOf("a", { pid: 7 });

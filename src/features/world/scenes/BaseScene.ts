@@ -2941,6 +2941,7 @@ export abstract class BaseScene extends Phaser.Scene {
       track: channel
         ? (sessionId, player) => channel.register(sessionId, player)
         : undefined,
+      forget: channel ? (sessionId) => channel.forget(sessionId) : undefined,
     });
     this.stopMovement = channel?.subscribe({
       player: (sessionId, x, y) => this.roster?.move(sessionId, x, y),

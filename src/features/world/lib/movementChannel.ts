@@ -122,6 +122,18 @@ export class MovementChannel {
   }
 
   /**
+   * A player left this scene or the room. Frames only cover this scene, so
+   * their last position here is stale by the time they come back.
+   */
+  forget(sessionId: string) {
+    const pid = this.pidOf.get(sessionId);
+    if (pid === undefined) return;
+    this.pidOf.delete(sessionId);
+    if (this.sessionOf.get(pid) === sessionId) this.sessionOf.delete(pid);
+    this.byPid.delete(pid);
+  }
+
+  /**
    * A player's latest position from the frames. `player` is their room
    * state (its `pid` is how the frames name them); asking about a player
    * also means their later moves reach the listeners.

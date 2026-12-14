@@ -1,6 +1,6 @@
 /* eslint-disable react-hooks/exhaustive-deps */
 import React, { useContext, useEffect, useRef, useState } from "react";
-import { Game } from "phaser";
+import { AUTO, Game } from "phaser";
 import { useSelector } from "@xstate/react";
 import NinePatch2Plugin from "phaser3-rex-plugins/plugins/ninepatch2-plugin.js";
 import VirtualJoystickPlugin from "phaser3-rex-plugins/plugins/virtualjoystick-plugin.js";
@@ -151,6 +151,10 @@ export const PhaserComponent: React.FC<Props> = ({ mmoService, route }) => {
       // Device-resolution canvas shared with the farm engine; the scenes'
       // cameras zoom by its DPR [BaseScene.zoom].
       ...crispGameConfig(),
+      // Always WebGL when available, as before: the farm's config falls back
+      // to Canvas when GPU acceleration is off, which drops tints and the
+      // night shader these scenes rely on.
+      type: AUTO,
       // `fps.target` only seeds Phaser's delta smoothing; it never capped the
       // frame rate. The frame pacer does [worldFramePacer.ts].
       fps: { smoothStep: true },

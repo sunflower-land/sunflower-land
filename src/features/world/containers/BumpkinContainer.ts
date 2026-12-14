@@ -899,7 +899,8 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
 
   public showAura() {
     //If Bumpkin has an Aura equipped
-    if (this.frontfx && this.backfx) {
+    // Either half may be up while the other is still loading
+    if (this.frontfx || this.backfx) {
       this.removeAura();
     }
 
@@ -914,6 +915,8 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
       this.frontAuraAnimationKey = `${auraID}-bumpkin-aura-front`;
       this.backAuraKey = `${auraID}-bumpkin-aura-back-sheet`;
       this.backAuraAnimationKey = `${auraID}-bumpkin-aura-back`;
+      const backKey = this.backAuraKey;
+      const frontKey = this.frontAuraKey;
 
       //Back-Aura
       if (container.scene.textures.exists(this.backAuraKey)) {
@@ -954,9 +957,14 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
         backauraLoader.once(
           `filecomplete-spritesheet-${this.backAuraKey}`,
           () => {
+            // Skip if the Bumpkin is gone, its aura changed meanwhile, or
+            // the aura is already drawn. Not gated on `ready`: the outfit
+            // sheet is often ready before the aura file arrives.
             if (
-              !container.scene.textures.exists(this.backAuraKey as string) ||
-              this.ready
+              !container.scene ||
+              this.backAuraKey !== backKey ||
+              this.backfx ||
+              !container.scene.textures.exists(backKey)
             ) {
               return;
             }
@@ -1025,9 +1033,14 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
         frontauraLoader.once(
           `filecomplete-spritesheet-${this.frontAuraKey}`,
           () => {
+            // Skip if the Bumpkin is gone, its aura changed meanwhile, or
+            // the aura is already drawn. Not gated on `ready`: the outfit
+            // sheet is often ready before the aura file arrives.
             if (
-              !container.scene.textures.exists(this.frontAuraKey as string) ||
-              this.ready
+              !container.scene ||
+              this.frontAuraKey !== frontKey ||
+              this.frontfx ||
+              !container.scene.textures.exists(frontKey)
             ) {
               return;
             }
