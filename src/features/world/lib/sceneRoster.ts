@@ -176,6 +176,9 @@ export class SceneRoster<T> {
     this.detachCollection.forEach((detach) => detach());
     this.detachCollection = [];
     [...this.watches.keys()].forEach((key) => this.unwatch(key));
+    // Frames only cover the scene on screen: positions from this visit are
+    // stale by the next one
+    this.entries.forEach((_, key) => this.options.forget?.(key));
     this.entries.clear();
     this.added.clear();
     this.removed.clear();

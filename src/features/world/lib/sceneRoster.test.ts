@@ -383,6 +383,24 @@ describe("SceneRoster with external positions", () => {
     ]);
   });
 
+  it("forgets everyone still listed when the roster is disposed", () => {
+    const players = new Collection<Item>();
+    const forgotten: string[] = [];
+    const roster = new SceneRoster<Item>({
+      collection: players,
+      sceneId: "plaza",
+      localKey: "me",
+      now: () => 0,
+      forget: (key) => forgotten.push(key),
+    });
+    players.set("a", new Item(1, 2, "plaza"));
+    players.set("b", new Item(3, 4, "beach"));
+
+    // Leaving the scene: positions from this visit are stale by the next
+    roster.dispose();
+    expect(forgotten).toEqual(["a"]);
+  });
+
   it("calls forget when a player leaves the scene or the room", () => {
     const now = { t: 0 };
     const players = new Collection<Item>();
