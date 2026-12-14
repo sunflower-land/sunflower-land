@@ -13,7 +13,7 @@ import { DepletingSunstone } from "./components/DepletingSunstone";
 import { useSound } from "lib/utils/hooks/useSound";
 import {
   getMineBoostWindows,
-  type BoostWindow,
+  areBoostWindowsEqual,
 } from "features/game/lib/boostWindows";
 import { useNodeTimer } from "features/game/lib/useNodeTimer";
 
@@ -29,20 +29,6 @@ const selectInventory = (state: MachineState) => state.context.state.inventory;
 const compareResource = (prev: Rock, next: Rock) => {
   return JSON.stringify(prev) === JSON.stringify(next);
 };
-
-// Field comparator for the mine boost windows so the selector skips re-renders
-// without allocating JSON strings per rock on every service update.
-const areBoostWindowsEqual = (a: BoostWindow[], b: BoostWindow[]) =>
-  a.length === b.length &&
-  a.every((window, index) => {
-    const other = b[index];
-    return (
-      other !== undefined &&
-      window.from === other.from &&
-      window.to === other.to &&
-      window.speed === other.speed
-    );
-  });
 
 interface Props {
   id: string;
