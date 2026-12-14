@@ -244,6 +244,20 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
     this.showAura();
   }
 
+  /** Shows or hides the "!" over a named NPC. */
+  public setAlertVisible(visible: boolean) {
+    if (!visible) {
+      if (this.alert?.active) this.alert.destroy();
+      return;
+    }
+
+    if (this.alert?.active || !this.label) return;
+    if (!this.scene.textures.exists("alert")) return;
+
+    this.alert = this.scene.add.sprite(1, -23, "alert").setSize(4, 10);
+    this.add(this.alert);
+  }
+
   public teleport(x: number, y: number) {
     this.setPosition(x, y);
   }

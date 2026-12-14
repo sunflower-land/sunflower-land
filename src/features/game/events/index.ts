@@ -585,6 +585,10 @@ import {
   type AcknowledgeWeatherEventAction,
 } from "./landExpansion/acknowledgeWeatherEvent";
 import {
+  claimWeatherItem,
+  type ClaimWeatherItemAction,
+} from "./landExpansion/claimWeatherItem";
+import {
   acknowledgeTcs,
   type AcknowledgeTcsAction,
 } from "./landExpansion/acknowledgeTcs";
@@ -952,6 +956,7 @@ export type PlayingEvent =
   | ClaimAchievementAction
   | CraftToolAction
   | CraftWeatherItemAction
+  | ClaimWeatherItemAction
   | BuyDecorationAction
   | BuyMonumentAction
   | SellCropAction
@@ -1276,6 +1281,7 @@ export const PLAYING_EVENTS: Handlers<PlayingEvent> = {
   "achievement.claimed": claimAchievement,
   "tool.crafted": craftTool,
   "weatherItem.crafted": craftWeatherItem,
+  "weatherItem.claimed": claimWeatherItem,
   "decoration.bought": buyDecoration,
   "monument.bought": buyMonument,
   "crop.sold": sellCrop,

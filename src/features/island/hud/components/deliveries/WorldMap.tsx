@@ -5,7 +5,7 @@ import worldMap from "assets/map/world_map.png";
 import { Context } from "features/game/GameProvider";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { SUNNYSIDE } from "assets/sunnyside";
-import { useNavigate } from "react-router";
+import { useNavigate, useLocation } from "react-router";
 import { OuterPanel } from "components/ui/Panel";
 import { useSound } from "lib/utils/hooks/useSound";
 import {
@@ -17,6 +17,11 @@ import { isMobile } from "mobile-device-detect";
 import { useSelector } from "@xstate/react";
 import { hasPlazaAccess } from "features/island/delivery/lib/onboarding";
 import { isAsciiText } from "lib/utils/textSupport";
+import { PIXEL_SCALE } from "features/game/lib/constants";
+import {
+  useIsStarterPointerTurn,
+  useStarterWeatherItem,
+} from "features/game/expansion/components/temperateSeason/useStarterWeatherItem";
 
 const showDebugBorders = false;
 
@@ -52,6 +57,14 @@ export const WorldMap: React.FC<{ onClose: () => void }> = ({ onClose }) => {
     meetsLevelRequirement(ascension, { ascension: 0, level });
   // The plaza opens early for tutorial players with Sunflowers to deliver
   const plazaAccess = hasPlazaAccess(state);
+  // The free weather item waits at Bailey's in the Plaza, after any other
+  // tutorial pointer, the calendar's included. Only from the farm: in the
+  // world the player is on their way already.
+  const starter = useStarterWeatherItem();
+  const isStarterPointerTurn = useIsStarterPointerTurn();
+  const inWorld = useLocation().pathname.startsWith("/world");
+  const showPlazaHelper =
+    plazaAccess && !!starter && !inWorld && isStarterPointerTurn;
   const hasFaction = state.faction;
   const canTeleportToFactionHouse = hasLevel(7) && hasFaction;
 
@@ -217,6 +230,17 @@ export const WorldMap: React.FC<{ onClose: () => void }> = ({ onClose }) => {
           )
         ) : (
           <MapLabel>{t("world.plaza")}</MapLabel>
+        )}
+        {showPlazaHelper && (
+          <img
+            className="absolute z-30 animate-pulsate pointer-events-none"
+            src={SUNNYSIDE.icons.click_icon}
+            style={{
+              width: `${PIXEL_SCALE * 14}px`,
+              right: `${PIXEL_SCALE * -2}px`,
+              bottom: `${PIXEL_SCALE * -2}px`,
+            }}
+          />
         )}
       </div>
 

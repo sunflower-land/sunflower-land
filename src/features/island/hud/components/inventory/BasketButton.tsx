@@ -8,7 +8,9 @@ import classnames from "classnames";
 export const BasketButton: React.FC<{
   onClick: () => void;
   pulse?: boolean;
-}> = ({ onClick, pulse }) => {
+  /** A pulsing hand pointing at the button. */
+  helper?: boolean;
+}> = ({ onClick, pulse, helper }) => {
   const inventory = useSound("inventory");
   return (
     <RoundButton
@@ -29,6 +31,18 @@ export const BasketButton: React.FC<{
           width: `${PIXEL_SCALE * 12}px`,
         }}
       />
+      {/* Hangs off the bottom-left: the button sits on the screen's edge */}
+      {helper && (
+        <img
+          className="absolute z-30 animate-pulsate pointer-events-none"
+          src={SUNNYSIDE.icons.click_icon}
+          style={{
+            width: `${PIXEL_SCALE * 14}px`,
+            left: `${PIXEL_SCALE * -6}px`,
+            bottom: `${PIXEL_SCALE * -4}px`,
+          }}
+        />
+      )}
     </RoundButton>
   );
 };
