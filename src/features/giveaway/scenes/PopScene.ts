@@ -151,7 +151,9 @@ export class PopScene extends BaseScene {
 
   // The whole patch has to be readable at a glance for the pops to land, so
   // this scene pulls the camera back from the world's usual 3/4.
-  zoom = window.innerWidth < 500 ? 1.8 : 2.2;
+  protected pickWorldScale(cssWidth: number): number {
+    return cssWidth < 500 ? 1.8 : 2.2;
+  }
 
   /** Your plot. Kept separate from `growers` — you sit in the middle, and your
    * Bumpkin is BaseScene's `currentPlayer` rather than a container we own. */

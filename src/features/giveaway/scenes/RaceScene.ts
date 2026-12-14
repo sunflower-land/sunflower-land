@@ -138,7 +138,8 @@ export class RaceScene extends BaseScene {
         strokeThickness: 2,
       })
       .setOrigin(0.5)
-      .setResolution(4)
+      // One texel per device pixel at the camera's zoom.
+      .setResolution(this.zoom)
       .setDepth(Number.MAX_SAFE_INTEGER)
       .setVisible(false);
 

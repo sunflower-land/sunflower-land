@@ -1,6 +1,6 @@
 /* eslint-disable react-hooks/exhaustive-deps */
 import React, { useContext, useEffect, useRef, useState } from "react";
-import { Game, AUTO } from "phaser";
+import { Game } from "phaser";
 import { useSelector } from "@xstate/react";
 import NinePatch2Plugin from "phaser3-rex-plugins/plugins/ninepatch2-plugin.js";
 import VirtualJoystickPlugin from "phaser3-rex-plugins/plugins/virtualjoystick-plugin.js";
@@ -62,6 +62,10 @@ import { SPAWNS, type SpawnFromId } from "./lib/spawn";
 import { PlayerInteractionMenu } from "./ui/player/PlayerInteractionMenu";
 import { LoveButtonsHud } from "./ui/LoveButtonsHud";
 import { releaseFarmEngineNow } from "features/farmEngine/core/engineHost";
+import {
+  crispGameConfig,
+  installPixelArtCanvas,
+} from "features/farmEngine/core/gameConfig";
 import { clearWorldDevHooks, exposeWorldDevHooks } from "./dev/worldDevHooks";
 
 const _roomState = (state: MachineState) => state.value;
@@ -140,12 +144,12 @@ export const PhaserComponent: React.FC<Props> = ({ mmoService, route }) => {
 
   useEffect(() => {
     const config: Phaser.Types.Core.GameConfig = {
-      type: AUTO,
+      // Device-resolution canvas shared with the farm engine; the scenes'
+      // cameras zoom by its DPR [BaseScene.zoom].
+      ...crispGameConfig(),
       fps: { target: 30, smoothStep: true },
       backgroundColor: "#000000",
       parent: "phaser-example",
-      autoRound: true,
-      pixelArt: true,
       plugins: {
         global: [
           { key: "rexNinePatch2Plugin", plugin: NinePatch2Plugin, start: true },
@@ -164,11 +168,9 @@ export const PhaserComponent: React.FC<Props> = ({ mmoService, route }) => {
           },
         ],
       },
-      width: window.innerWidth,
-      height: window.innerHeight,
       physics: {
         default: "arcade",
-        arcade: { debug: true, gravity: { x: 0, y: 0 } },
+        arcade: { debug: false, gravity: { x: 0, y: 0 } },
       },
       scene: scenes,
       loader: { crossOrigin: "anonymous" },
@@ -177,6 +179,8 @@ export const PhaserComponent: React.FC<Props> = ({ mmoService, route }) => {
     // The farm engine may still be in its release grace: free it first.
     releaseFarmEngineNow();
     game.current = new Game({ ...config, parent: "game-content" });
+    // All world art is pixel art; the canvas follows the window.
+    const stopCanvas = installPixelArtCanvas(game.current);
     // Art-mode builds only: lets measurement scripts reach the game.
     exposeWorldDevHooks(game.current);
 
@@ -219,6 +223,7 @@ export const PhaserComponent: React.FC<Props> = ({ mmoService, route }) => {
     setLoaded(true);
 
     return () => {
+      stopCanvas();
       if (game.current) clearWorldDevHooks(game.current);
       game.current?.destroy(true);
       gameService.off(listener);

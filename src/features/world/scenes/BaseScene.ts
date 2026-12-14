@@ -73,6 +73,12 @@ import {
 import { rewardModalManager } from "features/social/lib/rewardModalManager";
 import { waveModalManager } from "features/social/lib/waveModalManager";
 import { BONUSES } from "features/game/types/bonuses";
+import { keepTrueScroll } from "features/farmEngine/core/trueScroll";
+import {
+  centredViewportOffset,
+  worldScaleForViewport,
+} from "../lib/worldScale";
+import { nameTagText, setNameTagScale } from "../lib/worldText";
 
 export type NPCBumpkin = {
   x: number;
@@ -247,7 +253,30 @@ export abstract class BaseScene extends Phaser.Scene {
   // When the arrow last checked its delivery is still open
   private deliveryOrderCheckedAt?: number;
 
-  zoom = window.innerWidth < 500 ? 3 : 4;
+  /**
+   * CSS px per art pixel: 4, or 3 on narrow screens [worldScale.ts]. Follows
+   * the viewport on resize.
+   */
+  worldScale = this.pickWorldScale(window.innerWidth);
+
+  /** The scale for a viewport this many CSS px wide. Scenes may override. */
+  protected pickWorldScale(cssWidth: number): number {
+    return worldScaleForViewport(cssWidth);
+  }
+
+  /**
+   * Buffer px per CSS px: the canvas is drawn at device resolution and shown
+   * at `scale.zoom = 1 / DPR` [farmEngine/core/gameConfig.ts]. 1 in a game
+   * still drawn at CSS size.
+   */
+  get renderScale(): number {
+    return 1 / (this.game?.scale?.zoom || 1);
+  }
+
+  /** The camera zoom: buffer px per art pixel. */
+  get zoom(): number {
+    return this.renderScale * this.worldScale;
+  }
 
   layers: Record<string, Phaser.Tilemaps.TilemapLayer> = {};
 
@@ -1555,13 +1584,21 @@ export abstract class BaseScene extends Phaser.Scene {
       this.map.height * SQUARE_WIDTH,
     );
 
-    camera.setZoom(this.zoom);
+    // A restarted scene keeps its instance: re-read the viewport.
+    this.worldScale = this.pickWorldScale(this.cssViewportWidth());
+    this.fitCamera();
+    this.rescaleWorldText();
+    // The joystick (made with the controls) was placed before the zoom was.
+    this.layoutJoystick();
+    // Draw the followed camera on the device pixel grid, without losing its
+    // true position between frames.
+    keepTrueScroll(camera);
 
-    // Center it on canvas
-    const offsetX = (window.innerWidth - this.map.width * 4 * SQUARE_WIDTH) / 2;
-    const offsetY =
-      (window.innerHeight - this.map.height * 4 * SQUARE_WIDTH) / 2;
-    camera.setPosition(Math.max(offsetX, 0), Math.max(offsetY, 0));
+    this.scale.on(Phaser.Scale.Events.RESIZE, this.onCanvasResize, this);
+    const stopResizeWatch = () =>
+      this.scale.off(Phaser.Scale.Events.RESIZE, this.onCanvasResize, this);
+    this.events.once("shutdown", stopResizeWatch);
+    this.events.once("destroy", stopResizeWatch);
 
     camera.fadeIn(500);
 
@@ -1572,6 +1609,68 @@ export abstract class BaseScene extends Phaser.Scene {
       },
       this,
     );
+  }
+
+  /** The canvas's width in CSS px. */
+  private cssViewportWidth() {
+    return this.scale.width / this.renderScale;
+  }
+
+  /** Zoom the camera and centre a map smaller than the canvas. */
+  private fitCamera() {
+    const camera = this.cameras.main;
+    const zoom = this.zoom;
+    camera.setZoom(zoom);
+
+    const { width, height } = this.scale;
+    const offset = centredViewportOffset({
+      canvasWidth: width,
+      canvasHeight: height,
+      worldWidth: this.map.width * SQUARE_WIDTH,
+      worldHeight: this.map.height * SQUARE_WIDTH,
+      zoom,
+    });
+    camera.setViewport(offset.x, offset.y, width, height);
+  }
+
+  /** The canvas followed the window [watchCanvasSize]. */
+  private onCanvasResize() {
+    if (!this.cameras?.main) return;
+
+    const worldScale = this.pickWorldScale(this.cssViewportWidth());
+    if (worldScale !== this.worldScale) {
+      this.worldScale = worldScale;
+      this.rescaleWorldText({ refont: true });
+    }
+
+    this.fitCamera();
+    this.layoutJoystick();
+  }
+
+  /**
+   * Keep names and the delivery arrow at their CSS size after the world
+   * scale changes. Only a world scale change (`refont`) re-rasterises names.
+   */
+  private rescaleWorldText({ refont = false }: { refont?: boolean } = {}) {
+    if (refont) {
+      const entities = [
+        ...Object.values(this.playerEntities),
+        ...(this.currentPlayer ? [this.currentPlayer] : []),
+      ];
+      entities.forEach((entity) => {
+        const nameTag = entity.getByName("nameTag") as
+          | Phaser.GameObjects.Text
+          | undefined;
+        if (nameTag) setNameTagScale(nameTag, this.worldScale);
+      });
+    }
+
+    this.deliveryArrow?.setScale(this.deliveryArrowScale());
+  }
+
+  /** Each arrow pixel is DELIVERY_ARROW_SCREEN_PIXELS CSS px at any scale. */
+  private deliveryArrowScale() {
+    return DELIVERY_ARROW_SCREEN_PIXELS / this.worldScale;
   }
 
   public initialiseMMO() {
@@ -1667,20 +1766,40 @@ export abstract class BaseScene extends Phaser.Scene {
     );
   }
 
-  public initialiseJoystick() {
-    if (this.joystick) return;
-
+  /**
+   * Where the joystick sits, in the camera's (scroll-free) space. The
+   * camera zooms about its middle, so a point y here is drawn at
+   * (y - centerY) * zoom + centerY on screen.
+   */
+  private joystickPosition() {
     const { centerX, centerY, height } = this.cameras.main;
-    this.joystick = new VirtualJoystick(this, {
+    return {
       x: centerX,
       // Clear of the HUD's bottom-left widgets (the Town Hall countdown),
       // which reach the middle of a phone screen and sit above the canvas.
-      y: centerY - JOYSTICK_BOTTOM_OFFSET + height / this.zoom / 2,
+      y: centerY + height / this.zoom / 2 - JOYSTICK_BOTTOM_OFFSET,
+    };
+  }
+
+  public initialiseJoystick() {
+    if (this.joystick) return;
+
+    const { x, y } = this.joystickPosition();
+    this.joystick = new VirtualJoystick(this, {
+      x,
+      y,
       radius: 15,
       base: this.add.circle(0, 0, 15, 0x000000, 0.2).setDepth(1000000000),
       thumb: this.add.circle(0, 0, 7, 0xffffff, 0.2).setDepth(1000000000),
       forceMin: 2,
     });
+  }
+
+  /** Keep the joystick at the bottom of the screen after a resize. */
+  private layoutJoystick() {
+    if (!this.joystick) return;
+    const { x, y } = this.joystickPosition();
+    this.joystick.setPosition(x, y);
   }
 
   public initialiseControls() {
@@ -1857,7 +1976,6 @@ export abstract class BaseScene extends Phaser.Scene {
         text: username ?? "",
         color,
       });
-      nameTag.setShadow(1, 1, "#161424", 0, false, true);
       nameTag.name = "nameTag";
       entity.add(nameTag);
     }
@@ -1940,18 +2058,14 @@ export abstract class BaseScene extends Phaser.Scene {
     text: string;
     color?: string;
   }) {
-    const textObject = this.add.text(x, y + NAME_TAG_OFFSET_PX, text, {
-      fontSize: "4px",
-      fontFamily: "monospace",
-      resolution: 4,
-      padding: { x: 2, y: 2 },
+    // Crisp at device resolution in the player's UI font. No physics body:
+    // nothing collides with a name.
+    const textObject = nameTagText(this, x, y + NAME_TAG_OFFSET_PX, text, {
       color: color ?? "#ffffff",
+      worldScale: this.worldScale,
     });
 
     textObject.setOrigin(0.5);
-
-    this.physics.add.existing(textObject);
-    (textObject.body as Phaser.Physics.Arcade.Body).checkCollision.none = true;
 
     return textObject;
   }
@@ -2043,9 +2157,9 @@ export abstract class BaseScene extends Phaser.Scene {
       if (!this.textures.exists(DELIVERY_ARROW_TEXTURE)) return;
       this.deliveryArrow = this.add
         .image(0, 0, DELIVERY_ARROW_TEXTURE)
-        // Each sprite pixel is drawn as exactly 3 screen pixels at any zoom
-        // (4x desktop, 3x mobile), so the pixel art stays small and even
-        .setScale(DELIVERY_ARROW_SCREEN_PIXELS / this.zoom)
+        // Each sprite pixel is drawn as exactly 3 CSS pixels at any world
+        // scale (4x desktop, 3x mobile), so the pixel art stays small and even
+        .setScale(this.deliveryArrowScale())
         .setAlpha(0.85)
         .setDepth(1000000000);
     }

@@ -72,7 +72,9 @@ export class SpeechBubble extends Phaser.GameObjects.Container {
         fontFamily,
         fontSize: "5px",
         color: "#181425",
-        resolution: 4,
+        // One texel per device pixel at the camera's zoom (DPR x world
+        // scale), so the fallback face is as sharp as the bitmap one.
+        resolution: this.scene.cameras.main?.zoom || 4,
       })
       .setWordWrapWidth(maxWidth, true);
   }
