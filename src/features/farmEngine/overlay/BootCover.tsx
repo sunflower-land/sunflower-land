@@ -59,6 +59,9 @@ let hasBooted = false;
 
 export const keepLogoOnBootCover = (showing: boolean) => {
   loadingScreenShowing = showing;
+  // No cover is up behind the loading screen, so a choice still held is from
+  // a boot the player left before it faded: the next boot makes its own.
+  if (showing) withLogo = undefined;
 };
 
 export const BootCover: React.FC<{
