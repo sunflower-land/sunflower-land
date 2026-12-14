@@ -5,8 +5,8 @@
  * - `window.__worldScene`: the world scene (a scene with players) that is
  *   running right now, or undefined.
  *
- * A build that talks to the API never sets either. Leaving the world also
- * stops the synthetic crowd room [fakeRoom.ts], so nothing holds the scene.
+ * A build that talks to the API never sets either. The synthetic crowd room
+ * clears its own `window.__worldCrowd` when the MMO leaves it [fakeRoom.ts].
  */
 import type { Game } from "phaser";
 import { CONFIG } from "lib/config";
@@ -39,6 +39,6 @@ export function clearWorldDevHooks(game: Game) {
 
   const devWindow = window as DevWindow;
   if (devWindow.__worldGame === game) devWindow.__worldGame = undefined;
-  devWindow.__worldCrowd?.stop();
-  devWindow.__worldCrowd = undefined;
+  // The synthetic crowd belongs to the MMO room, not to this game: the room
+  // can outlive Phaser (e.g. a Forbidden scene), and stops itself on leave.
 }

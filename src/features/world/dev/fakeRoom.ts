@@ -464,6 +464,8 @@ export class SyntheticCrowdRoom {
 
   async leave() {
     this.stop();
+    const devWindow = window as unknown as { __worldCrowd?: unknown };
+    if (devWindow.__worldCrowd === this) devWindow.__worldCrowd = undefined;
     this.leaveListeners.forEach((listener) => listener(1000));
     return 1000;
   }
