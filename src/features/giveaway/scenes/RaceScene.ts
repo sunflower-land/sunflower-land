@@ -51,6 +51,8 @@ const PIXELS_PER_METRE = SQUARE_WIDTH;
  */
 export class RaceScene extends BaseScene {
   sceneId: SceneId = "giveaway_race";
+  // No player zoom [BaseScene.userZoomEnabled]: its track is framed for the default view.
+  protected userZoomEnabled = false;
 
   private startX = 0;
   private maxX = Number.POSITIVE_INFINITY;
@@ -138,7 +140,8 @@ export class RaceScene extends BaseScene {
         strokeThickness: 2,
       })
       .setOrigin(0.5)
-      .setResolution(4)
+      // One texel per device pixel at the camera's zoom.
+      .setResolution(this.zoom)
       .setDepth(Number.MAX_SAFE_INTEGER)
       .setVisible(false);
 

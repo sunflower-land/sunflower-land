@@ -48,6 +48,8 @@ const QUADRANT = [
  */
 export class TriviaScene extends BaseScene {
   sceneId: SceneId = "giveaway_trivia";
+  // No player zoom [BaseScene.userZoomEnabled]: its answer quadrants are placed from the default view.
+  protected userZoomEnabled = false;
 
   private score = 0;
   private finished = false;

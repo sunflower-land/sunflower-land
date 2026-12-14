@@ -181,6 +181,10 @@ const FEATURE_FLAGS = {
   HOLD_TO_MOVE: betaFeatureFlag,
   LEDGER: testnetLocalStorageFeatureFlag("ledger"),
 
+  // Plaza rooms built for ~600 players: the compact movement channel and
+  // reconnection. Mirrored on the server.
+  PLAZA_SCALE: testnetFeatureFlag,
+
   EASTER: () => false,
 
   STREAM_STAGE_ACCESS: adminFeatureFlag,

@@ -1,6 +1,6 @@
 /* eslint-disable react-hooks/exhaustive-deps */
 import React, { useContext, useEffect, useRef, useState } from "react";
-import { Game, AUTO } from "phaser";
+import { Game } from "phaser";
 import { useSelector } from "@xstate/react";
 import NinePatch2Plugin from "phaser3-rex-plugins/plugins/ninepatch2-plugin.js";
 import VirtualJoystickPlugin from "phaser3-rex-plugins/plugins/virtualjoystick-plugin.js";
@@ -32,7 +32,6 @@ import { prepareAPI } from "features/community/lib/CommunitySDK";
 
 import type { UpdateUsernameEvent } from "features/game/lib/gameMachine";
 import { BeachScene } from "./scenes/BeachScene";
-import type { Inventory } from "features/game/types/game";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { HudContainer } from "components/ui/HudContainer";
 import { RetreatScene } from "./scenes/RetreatScene";
@@ -62,9 +61,17 @@ import { SPAWNS, type SpawnFromId } from "./lib/spawn";
 import { PlayerInteractionMenu } from "./ui/player/PlayerInteractionMenu";
 import { LoveButtonsHud } from "./ui/LoveButtonsHud";
 import { releaseFarmEngineNow } from "features/farmEngine/core/engineHost";
+import {
+  crispGameConfig,
+  installPixelArtCanvas,
+} from "features/farmEngine/core/gameConfig";
+import { clearWorldDevHooks, exposeWorldDevHooks } from "./dev/worldDevHooks";
+import { installWorldFramePacer } from "./lib/worldFramePacer";
+import { subscribeSelector } from "features/farmEngine/bridge/subscriptions";
 
 const _roomState = (state: MachineState) => state.value;
 const _scene = (state: MachineState) => state.context.sceneId;
+const _server = (state: MachineState) => state.context.server;
 
 const _rawToken = (state: AuthMachineState) =>
   state.context.user.rawToken ?? "";
@@ -81,13 +88,14 @@ export type Message = {
 interface Props {
   isCommunity: boolean;
   mmoService: MachineInterpreter;
-  inventory: Inventory;
   route: SceneId;
 }
 
 const _loggedInFarmId = (state: GameMachineState) =>
   state.context.visitorId ? state.context.visitorId : state.context.farmId;
 const _state = (state: GameMachineState) => state.context.state;
+const _hasAirdropAccess = (state: GameMachineState) =>
+  hasFeatureAccess(state.context.state, "AIRDROP_PLAYER");
 
 export const PhaserComponent: React.FC<Props> = ({ mmoService, route }) => {
   const { t } = useAppTranslation();
@@ -97,7 +105,7 @@ export const PhaserComponent: React.FC<Props> = ({ mmoService, route }) => {
   const { toastsList } = useContext(ToastContext);
 
   const loggedInFarmId = useSelector(gameService, _loggedInFarmId);
-  const state = useSelector(gameService, _state);
+  const hasAirdropAccess = useSelector(gameService, _hasAirdropAccess);
 
   const [loaded, setLoaded] = useState(false);
 
@@ -108,6 +116,7 @@ export const PhaserComponent: React.FC<Props> = ({ mmoService, route }) => {
 
   const mmoState = useSelector(mmoService, _roomState);
   const scene = useSelector(mmoService, _scene);
+  const server = useSelector(mmoService, _server);
   const rawToken = useSelector(authService, _rawToken);
 
   const scenes = [
@@ -139,12 +148,14 @@ export const PhaserComponent: React.FC<Props> = ({ mmoService, route }) => {
 
   useEffect(() => {
     const config: Phaser.Types.Core.GameConfig = {
-      type: AUTO,
-      fps: { target: 30, smoothStep: true },
+      // Device-resolution canvas shared with the farm engine; the scenes'
+      // cameras zoom by its DPR [BaseScene.zoom].
+      ...crispGameConfig(),
+      // `fps.target` only seeds Phaser's delta smoothing; it never capped the
+      // frame rate. The frame pacer does [worldFramePacer.ts].
+      fps: { smoothStep: true },
       backgroundColor: "#000000",
       parent: "phaser-example",
-      autoRound: true,
-      pixelArt: true,
       plugins: {
         global: [
           { key: "rexNinePatch2Plugin", plugin: NinePatch2Plugin, start: true },
@@ -163,11 +174,9 @@ export const PhaserComponent: React.FC<Props> = ({ mmoService, route }) => {
           },
         ],
       },
-      width: window.innerWidth,
-      height: window.innerHeight,
       physics: {
         default: "arcade",
-        arcade: { debug: true, gravity: { x: 0, y: 0 } },
+        arcade: { debug: false, gravity: { x: 0, y: 0 } },
       },
       scene: scenes,
       loader: { crossOrigin: "anonymous" },
@@ -176,9 +185,26 @@ export const PhaserComponent: React.FC<Props> = ({ mmoService, route }) => {
     // The farm engine may still be in its release grace: free it first.
     releaseFarmEngineNow();
     game.current = new Game({ ...config, parent: "game-content" });
+    // Before the loop starts: it binds game.step when it does.
+    const stopPacer = installWorldFramePacer(game.current);
+    // All world art is pixel art; the canvas follows the window.
+    const stopCanvas = installPixelArtCanvas(game.current);
+    // Art-mode builds only: lets measurement scripts reach the game.
+    exposeWorldDevHooks(game.current);
 
     game.current.registry.set("mmoService", mmoService); // LEGACY
-    game.current.registry.set("gameState", state);
+    game.current.registry.set(
+      "gameState",
+      gameService.getSnapshot().context.state,
+    );
+    // Scenes read game state from the registry. Keep it current from the
+    // machine directly, so this component doesn't re-render on every change
+    // (e.g. after completing a delivery).
+    const stopGameState = subscribeSelector(gameService, _state, (state) => {
+      if (!game.current) return;
+      game.current.registry.set("gameState", state);
+      game.current.events.emit("gameStateUpdated");
+    });
     game.current.registry.set("authService", authService);
     game.current.registry.set("gameService", gameService);
     game.current.registry.set("id", loggedInFarmId);
@@ -216,25 +242,19 @@ export const PhaserComponent: React.FC<Props> = ({ mmoService, route }) => {
     setLoaded(true);
 
     return () => {
+      stopGameState();
+      stopPacer();
+      stopCanvas();
+      if (game.current) clearWorldDevHooks(game.current);
       game.current?.destroy(true);
       gameService.off(listener);
     };
   }, []);
 
-  // Keep game state in sync with React state (e.g. after completing a delivery)
-  useEffect(() => {
-    if (!game.current) return;
-    game.current.registry.set("gameState", state);
-    game.current.events.emit("gameStateUpdated");
-  }, [state]);
-
   // When server changes, update game registry
   useEffect(() => {
-    game.current?.registry.set(
-      "mmoServer",
-      mmoService.getSnapshot().context.server,
-    );
-  }, [mmoService.getSnapshot().context.server]);
+    game.current?.registry.set("mmoServer", server);
+  }, [server]);
 
   // When selected item changes in context, update game registry
   useEffect(() => {
@@ -262,7 +282,9 @@ export const PhaserComponent: React.FC<Props> = ({ mmoService, route }) => {
     // The spawn-lookup key may be a non-scene sentinel like "digging" or
     // "default" supplied via location.state.
     const spawnFromKey = previousSceneOverride ?? autoDerivedPreviousSceneId;
-    const spawns = SPAWNS(state.bumpkin?.experience);
+    const spawns = SPAWNS(
+      gameService.getSnapshot().context.state.bumpkin?.experience,
+    );
     const spawn = spawns[route][spawnFromKey] ?? spawns[route].default;
 
     if (activeScene && activeScene.scene.key !== route) {
@@ -306,7 +328,7 @@ export const PhaserComponent: React.FC<Props> = ({ mmoService, route }) => {
     mmoBus.listen((message) => {
       mmoService.getSnapshot().context.server?.send(0, message);
     });
-  }, [mmoService.getSnapshot().context.server]);
+  }, [server]);
 
   useEffect(() => {
     const item = toastsList[0];
@@ -325,10 +347,7 @@ export const PhaserComponent: React.FC<Props> = ({ mmoService, route }) => {
 
   return (
     <div>
-      <WorldHud
-        scene={scene}
-        server={mmoService.getSnapshot().context.server?.name}
-      />
+      <WorldHud scene={scene} server={server?.name} />
       <div id="game-content" ref={ref} />
 
       {/* Hud Components should all be inside here. - ie. components positioned absolutely to the window */}
@@ -366,7 +385,7 @@ export const PhaserComponent: React.FC<Props> = ({ mmoService, route }) => {
       <PlayerModal
         loggedInFarmId={loggedInFarmId}
         token={rawToken}
-        hasAirdropAccess={hasFeatureAccess(state, "AIRDROP_PLAYER")}
+        hasAirdropAccess={hasAirdropAccess}
       />
       <Discovery />
       <RewardModal />

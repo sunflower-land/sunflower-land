@@ -28,6 +28,8 @@ export interface Player extends Schema {
   faction?: FactionName;
   x: number;
   y: number;
+  /** Short id in the movement channel's frames (PLAZA_SCALE rooms only). */
+  pid?: number;
   /** Community-game score, submitted live by the mini-game the player is in.
    * Authoritative for the giveaway leaderboard. Optional until the room syncs it. */
   points?: number;

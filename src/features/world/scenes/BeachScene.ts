@@ -1350,9 +1350,12 @@ export class BeachScene extends BaseScene {
     this.mmoServer?.state?.players.forEach((player, sessionId) => {
       if (sessionId === this.mmoServer?.sessionId) return;
 
+      // The state's x/y can be stale when positions come on the movement
+      // channel: use the newest known position.
+      const position = this.latestPlayerPosition(sessionId) ?? player;
       const otherPlayerBounds = new Phaser.Geom.Rectangle(
-        player.x,
-        player.y,
+        position.x,
+        position.y,
         16,
         16,
       );
@@ -1380,10 +1383,8 @@ export class BeachScene extends BaseScene {
         this.playerEntities[sessionId]?.showSmoke();
 
         this.otherDiggers.delete(sessionId);
-        this.playerEntities[sessionId]?.setPosition(
-          this.mmoServer?.state?.players.get(sessionId)?.x,
-          this.mmoServer?.state?.players.get(sessionId)?.y,
-        );
+        const latest = this.latestPlayerPosition(sessionId);
+        this.playerEntities[sessionId]?.setPosition(latest?.x, latest?.y);
       }
     });
   }
