@@ -1,6 +1,11 @@
 import Decimal from "decimal.js-light";
 
 import type { BuffLabel } from "features/game/types";
+import type { BoostRow } from "components/ui/layouts/BoostsDisplay";
+import {
+  FRENZIED_FISH_WEATHER_RANKS,
+  getSkillLevel,
+} from "features/game/types/bumpkinSkills";
 import type { BoostName, GameState } from "features/game/types/game";
 import type {
   ScheduledWeatherEvent,
@@ -40,12 +45,26 @@ import { translate } from "lib/i18n/translate";
 import type { TranslationKeys } from "lib/i18n/dictionaries/types";
 import { SUNNYSIDE } from "assets/sunnyside";
 import powerup from "assets/icons/level_up.png";
+import fishFrenzyIcon from "assets/icons/fish_frenzy.webp";
 
 /** What an unprotected Insect Plague multiplies each crop harvest by. */
 const INSECT_PLAGUE_YIELD = 0.5;
 
+/**
+ * A label's "Boosts applied" panel: where its number comes from. The rows are
+ * in the label's own unit, so the base and the rows add up to the label.
+ */
+export type WeatherBoostBreakdown = {
+  base: { value: string; icon?: string };
+  rows: BoostRow[];
+};
+
+export type WeatherBoostLabel = BuffLabel & {
+  breakdown?: WeatherBoostBreakdown;
+};
+
 export type WeatherEventBoosts = {
-  labels: BuffLabel[];
+  labels: WeatherBoostLabel[];
   /**
    * What the event does to this farm, in place of the event's own effect line,
    * when that line would mislead: a threat the farm is covered against, or
@@ -63,10 +82,14 @@ const percent = (share: number) => new Decimal(share).mul(100).toNumber();
 const findGuardian = (boostsUsed: BoostName[]) =>
   boostsUsed.find((name): name is SeasonGuardianName => name in GUARDIAN_BOOST);
 
-const gain = (shortDescription: string): BuffLabel => ({
+const gain = (
+  shortDescription: string,
+  breakdown?: WeatherBoostBreakdown,
+): WeatherBoostLabel => ({
   shortDescription,
   labelType: "success",
   boostTypeIcon: powerup,
+  ...(breakdown ? { breakdown } : {}),
 });
 
 const loss = (shortDescription: string): BuffLabel => ({
@@ -252,18 +275,56 @@ export const getWeatherEventBoosts = ({
         events,
         now: at,
       });
-      return amount > 0
-        ? {
-            labels: [
-              gain(
-                translate("weather.boost.fishChance", {
-                  chance: percent(amount),
-                }),
-              ),
-            ],
-            guardian,
-          }
-        : NONE;
+      if (amount <= 0) return NONE;
+
+      const base = WINDFALL_BONUS.fishFrenzy;
+      const fromGuardian = new Decimal(amount).sub(base).toNumber();
+      const rank = getSkillLevel(game.bumpkin.skills, "Frenzied Fish");
+
+      // The frenzy on its own is a single roll, so its chance says it exactly.
+      if (!rank) {
+        return {
+          labels: [
+            gain(
+              translate("weather.boost.fishChance", {
+                chance: percent(amount),
+              }),
+              guardian && {
+                base: { value: `${percent(base)}%`, icon: fishFrenzyIcon },
+                rows: [{ name: guardian, value: `+${percent(fromGuardian)}%` }],
+              },
+            ),
+          ],
+          guardian,
+        };
+      }
+
+      // Frenzied Fish adds whole fish and a roll of its own, and separate
+      // rolls don't add up to one chance. Their average catches do.
+      const fromSkill = new Decimal(FRENZIED_FISH_WEATHER_RANKS.crit[rank - 1])
+        .div(100)
+        .add(FRENZIED_FISH_WEATHER_RANKS.flat[rank - 1])
+        .toNumber();
+
+      return {
+        labels: [
+          gain(
+            translate("weather.boost.fishAverage", {
+              amount: new Decimal(amount).add(fromSkill).toNumber(),
+            }),
+            {
+              base: { value: `+${base}`, icon: fishFrenzyIcon },
+              rows: [
+                ...(guardian
+                  ? [{ name: guardian, value: `+${fromGuardian}` }]
+                  : []),
+                { name: "Frenzied Fish", value: `+${fromSkill}` },
+              ],
+            },
+          ),
+        ],
+        guardian,
+      };
     }
   }
 };

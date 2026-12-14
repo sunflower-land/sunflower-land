@@ -1,5 +1,5 @@
 import Decimal from "decimal.js-light";
-import React, { useContext, useMemo, useState } from "react";
+import React, { useContext, useMemo, useRef, useState } from "react";
 import { useSelector } from "@xstate/react";
 
 import { Context } from "features/game/GameProvider";
@@ -42,12 +42,13 @@ import { getCollectiblesAcrossLocations } from "features/game/lib/collectibleBui
 import { hasRequiredIslandExpansion } from "features/game/lib/hasRequiredIslandExpansion";
 import type { GameState, TemperateSeasonName } from "features/game/types/game";
 import { getKeys } from "lib/object";
-import type { BuffLabel } from "features/game/types";
+import { BoostsDisplay } from "components/ui/layouts/BoostsDisplay";
 import {
   getWeatherEventBoosts,
   getWeatherEventGain,
   getWeatherEventPayoff,
   type WeatherEventBoosts,
+  type WeatherBoostLabel,
 } from "./weatherEventBoostLabels";
 
 import calendarIcon from "assets/icons/calendar.webp";
@@ -206,6 +207,10 @@ const _ownedGuardians = (state: MachineState) =>
     .filter((guardian) => state.context.state.inventory[guardian]?.gte(1))
     .join(",");
 
+// Frenzied Fish adds to the Fish Frenzy label.
+const _frenziedFish = (state: MachineState) =>
+  state.context.state.bumpkin.skills["Frenzied Fish"];
+
 const DAY_FORMAT = new Intl.DateTimeFormat(navigator.language, {
   weekday: "short",
   day: "numeric",
@@ -228,7 +233,7 @@ const formatClock = (at: number) =>
 
 /**
  * The forecast and the farm's readiness for it at `now`, recomputed only when
- * the weather, a placement or the clock changes.
+ * the weather, a placement, Frenzied Fish or the clock changes.
  */
 export const useForecastState = (now: number): ForecastState => {
   const { gameService } = useContext(Context);
@@ -239,11 +244,21 @@ export const useForecastState = (now: number): ForecastState => {
   const interior = useSelector(gameService, _interior);
   const boostHistory = useSelector(gameService, _boostHistory);
   const ownedGuardians = useSelector(gameService, _ownedGuardians);
+  const frenziedFish = useSelector(gameService, _frenziedFish);
 
   return useMemo(
     () => getForecastState(gameService.getSnapshot().context.state, now),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [weather, collectibles, home, interior, boostHistory, ownedGuardians, now],
+    [
+      weather,
+      collectibles,
+      home,
+      interior,
+      boostHistory,
+      ownedGuardians,
+      frenziedFish,
+      now,
+    ],
   );
 };
 
@@ -541,17 +556,67 @@ export const ForecastDayDetails: React.FC<
   );
 };
 
-/** What the event does to the farm, styled like an item's boost labels. */
-export const BoostLabels: React.FC<{ labels: BuffLabel[] }> = ({ labels }) =>
+/**
+ * What the event does to the farm, styled like an item's boost labels. A
+ * label with a breakdown opens the "Boosts applied" panel when clicked.
+ */
+export const BoostLabels: React.FC<{ labels: WeatherBoostLabel[] }> = ({
+  labels,
+}) =>
   labels.length > 0 ? (
     <div className="flex flex-wrap gap-1 ml-1">
-      {labels.map(({ shortDescription, labelType, boostTypeIcon }) => (
-        <Label key={shortDescription} type={labelType} icon={boostTypeIcon}>
-          {shortDescription}
-        </Label>
-      ))}
+      {labels.map((label) =>
+        label.breakdown ? (
+          <BreakdownLabel key={label.shortDescription} label={label} />
+        ) : (
+          <Label
+            key={label.shortDescription}
+            type={label.labelType}
+            icon={label.boostTypeIcon}
+          >
+            {label.shortDescription}
+          </Label>
+        ),
+      )}
     </div>
   ) : null;
+
+const _state = (state: MachineState) => state.context.state;
+
+/** A boost label that opens its "Boosts applied" panel when clicked. */
+const BreakdownLabel: React.FC<{ label: WeatherBoostLabel }> = ({
+  label: { shortDescription, labelType, boostTypeIcon, breakdown },
+}) => {
+  const { gameService } = useContext(Context);
+  // The panel reads the farm for its icons and skill ranks.
+  const state = useSelector(gameService, _state);
+  const [show, setShow] = useState(false);
+  const anchorRef = useRef<HTMLDivElement>(null);
+
+  if (!breakdown) return null;
+
+  return (
+    <div ref={anchorRef} className="w-fit">
+      <Label
+        type={labelType}
+        icon={boostTypeIcon}
+        secondaryIcon={SUNNYSIDE.icons.lightning}
+        onClick={() => setShow((open) => !open)}
+      >
+        {shortDescription}
+      </Label>
+      <BoostsDisplay
+        boosts={breakdown.rows}
+        base={breakdown.base}
+        show={show}
+        state={state}
+        onClick={() => setShow(false)}
+        anchorRef={anchorRef}
+        portalAlign="left"
+      />
+    </div>
+  );
+};
 
 export const EventTimeLabel: React.FC<{
   event: { startAt: number; endAt: number };
