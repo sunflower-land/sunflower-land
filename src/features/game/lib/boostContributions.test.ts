@@ -326,6 +326,57 @@ describe("getSlowdownEntries", () => {
     ).toEqual([]);
   });
 
+  describe("a forecast Flood that hasn't started", () => {
+    const args = (startsInHours: number) => ({
+      contributions: getNodeBoostContributions(
+        {
+          ...TEST_FARM,
+          island: { type: "spring" },
+          collectibles: {
+            ...TEST_FARM.collectibles,
+            "Super Totem": place("1", 0),
+          },
+          weather: {
+            forecast: [
+              {
+                name: "flood",
+                startAt: at + startsInHours * HOUR * 1000,
+                endAt: at + (startsInHours + 72) * HOUR * 1000,
+              },
+            ],
+            overlays: [],
+          },
+        },
+        "Tree",
+        at,
+      ),
+      seconds: 4 * HOUR,
+      at,
+      formatSeconds: format,
+    });
+
+    it("lists the time it adds", () => {
+      // 4h at 1×: 1h before the Flood, then 3h at 0.5× take 6h, so the Flood
+      // adds 3h (180m). With the totem (2×) it's 1h for 2h of work, then the
+      // other 2h at 1×: 3h in all, 4h less than the Flood-slowed 7h.
+      expect(getSlowdownEntries(args(1))).toEqual([
+        { slowdown: "flood", value: "+180m" },
+      ]);
+      expect(getBoostContributionEntries(args(1))).toEqual([
+        { name: "Super Totem", value: "-240m" },
+      ]);
+    });
+
+    it("leaves it out when the boosts finish the task before it starts", () => {
+      // The totem (2×) does 4h in 2h, before the Flood at 3h: the panel reads
+      // 4h - 2h = 2h, with no Flood.
+      expect(getSlowdownEntries(args(3))).toEqual([]);
+      expect(getBoostContributionEntries(args(3))).toEqual([
+        { name: "Super Totem", value: "-120m" },
+      ]);
+    });
+  });
+
   it("lists nothing without a Flood", () => {
     expect(
       getSlowdownEntries({
@@ -577,5 +628,68 @@ describe("Sun Shower attribution", () => {
       formatSeconds: (seconds) => `${Math.round(seconds / 60)}m`,
     });
     expect(entries).toEqual([{ name: "sunshower", value: "-88m" }]);
+  });
+
+  // The forecast is known ahead, so a crop planted before a Sun Shower already
+  // counts the hours it will grow in it.
+  describe("a forecast Sun Shower that hasn't started", () => {
+    const hour = 60 * 60 * 1000;
+    const now = Date.UTC(2026, 11, 14);
+
+    const entries = (
+      startsInHours: number,
+      collectibles: GameState["collectibles"] = {},
+      seed: SeedName = "Sunflower Seed",
+    ) =>
+      getBoostContributionEntries({
+        contributions: getSeedBoostContributions(
+          {
+            ...TEST_FARM,
+            // Weather skips the tutorial island.
+            island: { type: "spring" },
+            collectibles,
+            weather: {
+              forecast: [
+                {
+                  name: "sunshower",
+                  startAt: now + startsInHours * hour,
+                  endAt: now + (startsInHours + 48) * hour,
+                },
+              ],
+              overlays: [],
+            },
+          },
+          seed,
+          now,
+        ),
+        seconds: 4 * HOUR,
+        at: now,
+        formatSeconds: (seconds) => `${Math.round(seconds / 60)}m`,
+      });
+
+    it("credits the part of the grow it covers", () => {
+      // 4h of growth: 1h before it starts, then 3h at 1.3× take 138m, so it's
+      // ready after 198m: 42m saved.
+      expect(entries(1)).toEqual([{ name: "sunshower", value: "-42m" }]);
+    });
+
+    it("lists nothing when the crop is ready before it starts", () => {
+      expect(entries(5)).toEqual([]);
+    });
+
+    it("lists nothing when the other boosts finish the crop before it starts", () => {
+      // The Super Totem (2×) grows 4h in 2h, before the Sun Shower at 3h.
+      expect(
+        entries(3, {
+          "Super Totem": [
+            { id: "1", coordinates: { x: 0, y: 0 }, createdAt: now },
+          ],
+        }),
+      ).toEqual([{ name: "Super Totem", value: "-120m" }]);
+    });
+
+    it("lists nothing for a seed it doesn't speed up", () => {
+      expect(entries(1, {}, "Apple Seed")).toEqual([]);
+    });
   });
 });
