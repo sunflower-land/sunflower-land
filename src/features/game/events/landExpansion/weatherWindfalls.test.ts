@@ -189,3 +189,31 @@ describe("Bountiful Harvest (weather)", () => {
     });
   });
 });
+
+describe("a one-day Bountiful Harvest", () => {
+  // Friday of the summer week of 2027-02-15.
+  const DAY_HARVEST: ScheduledWeatherEvent = {
+    name: "bountifulHarvest",
+    startAt: Date.UTC(2027, 1, 19),
+    endAt: Date.UTC(2027, 1, 20),
+  };
+  const harvestDay = DAY_HARVEST.startAt + 12 * HOUR;
+  const dayFarm = (...args: Parameters<typeof farm>): GameState => ({
+    ...farm(...args),
+    weather: { forecast: [DAY_HARVEST], overlays: [] },
+  });
+
+  it("adds 1 to each crop and fruit harvest", () => {
+    expect(sunflowers(dayFarm(), harvestDay)).toBe(2);
+    expect(apples(dayFarm(), harvestDay)).toBe(2);
+  });
+
+  it("adds 2 when the summer Guardian was out when it started", () => {
+    const game = dayFarm({
+      "Summer Guardian": [placed({ placedAt: DAY_HARVEST.startAt - HOUR })],
+    });
+
+    expect(sunflowers(game, harvestDay)).toBe(3);
+    expect(apples(game, harvestDay)).toBe(3);
+  });
+});

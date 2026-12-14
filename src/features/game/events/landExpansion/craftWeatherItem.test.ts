@@ -14,7 +14,7 @@ const GAME: GameState = {
     Feather: new Decimal(30),
     "Green Beetle": new Decimal(10),
     "Pink Beetle": new Decimal(4),
-    Honey: new Decimal(5),
+    Honey: new Decimal(2),
     "Red Pansy": new Decimal(1),
   },
 };
@@ -80,7 +80,7 @@ describe("craftWeatherItem", () => {
 
     expect(state.inventory["Wildflower Lure"]).toEqual(new Decimal(1));
     expect(state.inventory.Honey).toEqual(new Decimal(0));
-    expect(state.inventory["Green Beetle"]).toEqual(new Decimal(5));
+    expect(state.inventory["Green Beetle"]).toEqual(new Decimal(8));
     expect(state.inventory["Red Pansy"]).toEqual(new Decimal(0));
   });
 

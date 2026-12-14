@@ -1,3 +1,4 @@
+import { getKeys } from "lib/object";
 import {
   WEATHER_EVENTS,
   getActiveWeather,
@@ -95,7 +96,12 @@ describe("WEATHER_EVENTS", () => {
     });
   });
 
-  it("has nine events", () => {
-    expect(Object.keys(WEATHER_EVENTS)).toHaveLength(9);
+  it("has nine weather events, and Double Delivery and the Full Moon", () => {
+    const specials = getKeys(WEATHER_EVENTS).filter(
+      (name) => WEATHER_EVENTS[name].kind === "special",
+    );
+
+    expect(specials.sort()).toEqual(["doubleDelivery", "fullMoon"]);
+    expect(Object.keys(WEATHER_EVENTS)).toHaveLength(9 + specials.length);
   });
 });

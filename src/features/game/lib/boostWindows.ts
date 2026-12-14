@@ -1,4 +1,5 @@
 import { GUARDIAN_BOOST, type SeasonGuardianName } from "./getActiveGuardian";
+import { isOneDayWeather } from "../types/weather";
 import type { WeatherItemName } from "../types/weatherItems";
 import { getKeys } from "lib/object";
 import { populateSeason } from "./season";
@@ -364,16 +365,27 @@ const withinWeatherLookback = (
         .filter((window) => window.to > window.from);
 
 /**
- * Crop growth during a weather Sun Shower: 1.3×, 1.6× while either the Shade
- * Cloth or the season's Guardian covers it, 2× while both do.
+ * Crop growth during a weather Sun Shower: 2×, 3× while either the Shade Cloth
+ * or the season's Guardian covers it, 4× while both do.
  */
-export const SUN_SHOWER_SPEED = { base: 1.3, boosted: 1.6, both: 2 } as const;
+const SUN_SHOWER_SPEED = { base: 2, boosted: 3, both: 4 } as const;
+
+/** Before ONE_DAY_WEATHER_FROM. Delete once nothing reads those events. */
+const MULTI_DAY_SUN_SHOWER_SPEED = {
+  base: 1.3,
+  boosted: 1.6,
+  both: 2,
+} as const;
+
+/** The speeds of the Sun Shower starting at `startAt`. */
+export const getSunShowerSpeeds = (startAt: number) =>
+  isOneDayWeather(startAt) ? SUN_SHOWER_SPEED : MULTI_DAY_SUN_SHOWER_SPEED;
 
 /**
  * The crop-plot windows of every scheduled weather Sun Shower (Weather flag).
  * Each Sun Shower is cut wherever the Shade Cloth's cover or the Guardian's
  * placement starts or stops, and each piece gets one speed from
- * `SUN_SHOWER_SPEED`, so the pieces never overlap each other.
+ * `getSunShowerSpeeds`, so the pieces never overlap each other.
  */
 export const getWeatherSunShowerWindows = (
   game: GameState,
@@ -394,6 +406,7 @@ const getEveryWeatherSunShowerWindow = (game: GameState): BoostWindow[] => {
   return events
     .filter((event) => event.name === "sunshower")
     .flatMap((event) => {
+      const speeds = getSunShowerSpeeds(event.startAt);
       const guardian = getSeasonGuardian(event.startAt);
       const placed = guardian ? getGuardianPlacedPeriods(game, guardian) : [];
 
@@ -411,10 +424,10 @@ const getEveryWeatherSunShowerWindow = (game: GameState): BoostWindow[] => {
         const withGuardian = covers(placed, from);
         const speed =
           withCloth && withGuardian
-            ? SUN_SHOWER_SPEED.both
+            ? speeds.both
             : withCloth || withGuardian
-              ? SUN_SHOWER_SPEED.boosted
-              : SUN_SHOWER_SPEED.base;
+              ? speeds.boosted
+              : speeds.base;
 
         const last = windows[windows.length - 1];
         if (last && last.to === from && last.speed === speed) {

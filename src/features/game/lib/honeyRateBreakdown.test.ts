@@ -153,6 +153,31 @@ describe("getHoneyRateBreakdown", () => {
     ]);
   });
 
+  it("lists a one-day Bee Migration's shares", () => {
+    // The spring week of 2027-04-05: 1 + 0.5 (event) + 0.5 (Guardian) + 2.5
+    // (Lure, with the Guardian) = 4.5.
+    const DAY_BEES: ScheduledWeatherEvent = {
+      name: "beeMigration",
+      startAt: Date.UTC(2027, 3, 7),
+      endAt: Date.UTC(2027, 3, 8),
+    };
+
+    expect(
+      getHoneyRateBreakdown({
+        game: farm(
+          { ...LURE, ...SPRING_GUARDIAN },
+          { weather: { forecast: [DAY_BEES], overlays: [] } },
+        ),
+        now: DAY_BEES.startAt + HOUR,
+        speed: 4.5,
+      }).rows,
+    ).toEqual([
+      { weatherEvent: "beeMigration", value: "+0.5" },
+      { name: "Spring Guardian", value: "+0.5" },
+      { name: "Wildflower Lure", value: "+2.5" },
+    ]);
+  });
+
   it("lists a Flood as a final x0.5 row that is no boost", () => {
     expect(
       getHoneyRateBreakdown({ game: farm(), now: MID_FLOOD, speed: 0.5 }),

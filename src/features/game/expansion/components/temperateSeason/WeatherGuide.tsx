@@ -20,6 +20,7 @@ import { Label } from "components/ui/Label";
 import type { BuffLabel } from "features/game/types";
 import { useTimeBasedFeatureAccess } from "lib/utils/hooks/useTimeBasedFeatureAccess";
 import {
+  isOneDayWeather,
   WEATHER_EVENTS,
   type WeatherEventName,
 } from "features/game/types/weather";
@@ -28,7 +29,7 @@ import {
   type WeatherItemName,
 } from "features/game/types/weatherItems";
 import {
-  WINDFALL_BONUS,
+  getBaseWindfallBonus,
   type WindfallName,
 } from "features/game/lib/weatherItemCover";
 import {
@@ -36,6 +37,7 @@ import {
   ITEM_DETAILS,
 } from "features/game/types/images";
 import { WEATHER_EVENT_ICONS } from "./WeatherForecast";
+import { useNow } from "lib/utils/hooks/useNow";
 
 export const CALEDNAR_EVENT_INFORMATION: Partial<
   Record<
@@ -145,6 +147,7 @@ export const CALEDNAR_EVENT_INFORMATION: Partial<
 export const WeatherGuide: React.FC = () => {
   const { t } = useAppTranslation();
   const weatherOn = useTimeBasedFeatureAccess("WEATHER");
+  const oneDayEvents = isOneDayWeather(useNow());
 
   return (
     <div className="max-h-[300px] overflow-y-auto scrollable pr-0.5">
@@ -164,9 +167,10 @@ export const WeatherGuide: React.FC = () => {
           },
           {
             icon: SUNNYSIDE.icons.stopwatch,
-            text: weatherOn
-              ? t("weather.guide.duration")
-              : t("season.weatherEventsCanLastUpTo24Hours"),
+            text:
+              weatherOn && !oneDayEvents
+                ? t("weather.guide.duration")
+                : t("season.weatherEventsCanLastUpTo24Hours"),
           },
         ]}
       />
@@ -232,18 +236,22 @@ const WEATHER_EVENT_ITEMS = getKeys(WEATHER_ITEM_EVENTS).reduce(
 /** What a windfall gives, before the Guardian doubles it. */
 const windfallLabel = (
   name: WindfallName,
+  now: number,
   t: ReturnType<typeof useAppTranslation>["t"],
-) =>
-  name === "fishFrenzy"
-    ? t("weather.guide.fishFrenzyChance", {
-        chance: Math.round(WINDFALL_BONUS.fishFrenzy * 100),
-      })
-    : t("weather.guide.bountifulHarvest", {
-        amount: WINDFALL_BONUS.bountifulHarvest,
-      });
+) => {
+  const amount = getBaseWindfallBonus(name, now);
+
+  if (name === "bountifulHarvest") {
+    return t("weather.guide.bountifulHarvest", { amount });
+  }
+
+  return isOneDayWeather(now)
+    ? t("weather.guide.fishFrenzy", { amount })
+    : t("weather.guide.fishFrenzyChance", { chance: Math.round(amount * 100) });
+};
 
 const isWindfall = (name: WeatherEventName): name is WindfallName =>
-  name in WINDFALL_BONUS;
+  name === "bountifulHarvest" || name === "fishFrenzy";
 
 /** The weather events, with the item that covers each and what it does. */
 export const WeatherEvents: React.FC<{
@@ -252,6 +260,7 @@ export const WeatherEvents: React.FC<{
   showItems?: boolean;
 }> = ({ names, showItems = true }) => {
   const { t } = useAppTranslation();
+  const now = useNow();
 
   return (
     <>
@@ -281,7 +290,7 @@ export const WeatherEvents: React.FC<{
             {isWindfall(name) && (
               <div className="flex flex-col items-start mt-1">
                 <Label type="success" icon={SUNNYSIDE.icons.heart}>
-                  {windfallLabel(name, t)}
+                  {windfallLabel(name, now, t)}
                 </Label>
                 <p className="text-xxs mt-0.5">
                   {t("weather.guide.guardianDoubles")}

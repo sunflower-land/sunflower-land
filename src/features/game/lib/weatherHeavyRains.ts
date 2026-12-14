@@ -1,4 +1,5 @@
 import type { BoostName, GameState } from "../types/game";
+import { isOneDayWeather } from "../types/weather";
 import { hasTimeBasedFeatureAccess } from "lib/flags";
 import {
   getWeatherItemCoverWindows,
@@ -16,12 +17,26 @@ const covers = (periods: Period[], at: number) =>
  * What Heavy Rains adds to each crop harvest: with or without the Merino Wool
  * Insulation placed, and with the season's Guardian placed ("Blessed").
  */
-export const HEAVY_RAINS_CROP_YIELD = {
+const HEAVY_RAINS_CROP_YIELD = {
+  event: -0.5,
+  item: 0.5,
+  eventBlessed: 0,
+  itemBlessed: 1,
+} as const;
+
+/** Before ONE_DAY_WEATHER_FROM. Delete once nothing reads those events. */
+const MULTI_DAY_HEAVY_RAINS_CROP_YIELD = {
   event: -0.2,
   item: 0.2,
   eventBlessed: 0,
   itemBlessed: 0.3,
 } as const;
+
+/** The values of the Heavy Rains starting at `startAt`. */
+export const getHeavyRainsCropYields = (startAt: number) =>
+  isOneDayWeather(startAt)
+    ? HEAVY_RAINS_CROP_YIELD
+    : MULTI_DAY_HEAVY_RAINS_CROP_YIELD;
 
 /**
  * Heavy Rains' flat change to a crop harvest at `at` (Weather flag). The item
@@ -58,13 +73,14 @@ export function getHeavyRainsCropYield({
     at,
   );
 
+  const yields = getHeavyRainsCropYields(event.startAt);
   const amount = item
     ? blessed
-      ? HEAVY_RAINS_CROP_YIELD.itemBlessed
-      : HEAVY_RAINS_CROP_YIELD.item
+      ? yields.itemBlessed
+      : yields.item
     : blessed
-      ? HEAVY_RAINS_CROP_YIELD.eventBlessed
-      : HEAVY_RAINS_CROP_YIELD.event;
+      ? yields.eventBlessed
+      : yields.event;
 
   return {
     amount,
