@@ -1,3 +1,5 @@
+import { SUNNYSIDE } from "assets/sunnyside";
+import type { LandBiomeName } from "features/island/biomes/biomes";
 import type { HomeExpansionTier, IslandType } from "features/game/types/game";
 
 import tent from "assets/buildings/tent.webp";
@@ -60,3 +62,37 @@ export const HOME_EXPANSION_BACKGROUND_NATIVE = {
   width: 384,
   height: 320,
 } as const;
+
+/** The tiled ground outside a building's room, per biome. */
+export const EXTERIOR_ISLAND_BG: Record<LandBiomeName, string> = {
+  "Basic Biome": SUNNYSIDE.land.basic_building_bg,
+  "Spring Biome": SUNNYSIDE.land.spring_building_bg,
+  "Desert Biome": SUNNYSIDE.land.desert_building_bg,
+  "Volcano Biome": SUNNYSIDE.land.volcano_building_bg,
+  "Swamp Biome": SUNNYSIDE.land.basic_building_bg,
+  // Ascension biomes (spooky onward) reuse the swamp art for now.
+  "Spooky Biome": SUNNYSIDE.land.basic_building_bg,
+  "Crystal Biome": SUNNYSIDE.land.basic_building_bg,
+  "Galaxy Biome": SUNNYSIDE.land.basic_building_bg,
+  "Marble Age Biome": SUNNYSIDE.land.basic_building_bg,
+};
+
+/** Barn / Hen House / Pigpen room art per building level. */
+export const ANIMAL_HOUSE_IMAGES: Record<
+  number,
+  { src: string; height: number; width: number }
+> = {
+  1: { src: SUNNYSIDE.land.animal_house_inside_one, height: 224, width: 192 },
+  2: { src: SUNNYSIDE.land.animal_house_inside_two, height: 256, width: 224 },
+  3: { src: SUNNYSIDE.land.animal_house_inside_three, height: 288, width: 256 },
+};
+
+/** Pet House room art per building level. */
+export const PET_HOUSE_IMAGES: Record<
+  number,
+  { src: string; height: number; width: number }
+> = {
+  1: { src: SUNNYSIDE.land.pet_house_inside_one, height: 128, width: 128 },
+  2: { src: SUNNYSIDE.land.pet_house_inside_two, height: 160, width: 160 },
+  3: { src: SUNNYSIDE.land.pet_house_inside_three, height: 192, width: 192 },
+};

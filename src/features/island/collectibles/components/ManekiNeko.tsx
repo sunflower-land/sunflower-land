@@ -13,13 +13,6 @@ import { Modal } from "components/ui/Modal";
 import useUiRefresher from "lib/utils/hooks/useUiRefresher";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { ChestRevealing } from "features/world/ui/chests/ChestRevealing";
-import { Popover, PopoverButton, PopoverPanel } from "@headlessui/react";
-import {
-  SFTDetailPopoverBuffs,
-  SFTDetailPopoverInnerPanel,
-  SFTDetailPopoverLabel,
-  SFTDetailPopoverTradeDetails,
-} from "components/ui/SFTDetailPopover";
 import { Label } from "components/ui/Label";
 import { secondsToString } from "lib/utils/time";
 
@@ -159,26 +152,5 @@ export const ManekiNekoImage: React.FC<Props> = ({ id, open }) => {
         </Modal>
       )}
     </>
-  );
-};
-
-export const ManekiNeko: React.FC<{ id: string }> = ({ id }) => {
-  return (
-    <Popover>
-      <PopoverButton as="div" className="cursor-pointer">
-        {({ open }) => <ManekiNekoImage open={open} id={id} />}
-      </PopoverButton>
-      <PopoverPanel
-        anchor={{ to: "left start" }}
-        className="flex pointer-events-none"
-      >
-        <SFTDetailPopoverInnerPanel>
-          <SFTDetailPopoverLabel name={"Maneki Neko"} />
-          <ManekiNekoLabel />
-          <SFTDetailPopoverBuffs name={"Maneki Neko"} />
-          <SFTDetailPopoverTradeDetails name={"Maneki Neko"} />
-        </SFTDetailPopoverInnerPanel>
-      </PopoverPanel>
-    </Popover>
   );
 };

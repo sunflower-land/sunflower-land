@@ -1,14 +1,9 @@
 import React, { useContext, useEffect, useState } from "react";
-import type { ImageStyle } from "./template/ImageStyle";
-import { useVisiting } from "lib/utils/visitUtils";
 import { SUNNYSIDE } from "assets/sunnyside";
-import { PIXEL_SCALE } from "features/game/lib/constants";
 import helpIcon from "assets/icons/help.webp";
 import { Context, useGame } from "features/game/GameProvider";
-import { ProgressBar } from "components/ui/ProgressBar";
 import { ButtonPanel, InnerPanel, OuterPanel } from "components/ui/Panel";
 import { Button } from "components/ui/Button";
-import { Modal } from "components/ui/Modal";
 import { ITEM_DETAILS } from "features/game/types/images";
 import { getItemDescription } from "features/game/lib/getItemDescription";
 import { Label } from "components/ui/Label";
@@ -16,11 +11,9 @@ import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import type { MachineState } from "features/game/lib/gameMachine";
 import { useSelector } from "@xstate/react";
 import Decimal from "decimal.js-light";
-import classNames from "classnames";
 import {
   getProjectReward,
   hasProjectRaffle,
-  isHelpComplete,
   type MonumentName,
   REQUIRED_CHEERS,
   REWARD_ITEMS,
@@ -82,7 +75,6 @@ import { NPCIcon } from "features/island/bumpkin/components/NPC";
 import { Loading } from "features/auth/components";
 import type { BumpkinParts } from "lib/utils/tokenUriBuilder";
 import { CloseButtonPanel } from "features/game/components/CloseablePanel";
-import { FarmHelped } from "features/island/hud/components/FarmHelped";
 import { getPartialInstantGrowPrice } from "features/game/events/landExpansion/instaGrowProject";
 import { getKeys } from "lib/object";
 import { getCollectiblesAcrossLocations } from "features/game/lib/getCollectiblesAcrossLocations";
@@ -523,10 +515,6 @@ const _isInactive = (project: MonumentName) => (state: MachineState) => {
   return isPlaced && !hasVillageProject;
 };
 
-const _cheersAvailable = (state: MachineState) => {
-  return state.context.visitorState?.inventory["Cheer"] ?? new Decimal(0);
-};
-
 const _completingProject = (state: MachineState) => {
   return state.matches("completingProject");
 };
@@ -561,10 +549,6 @@ export const _hasCheeredToday =
       ]?.includes(state.context.farmId) ?? false
     );
   };
-
-type ProjectProps = React.ComponentProps<typeof ImageStyle> & {
-  project: VillageProjectName;
-};
 
 /**
  * The details modal's panel for a village project: the start prompt while it
@@ -648,158 +632,3 @@ export const ProjectDetails: React.FC<{
 /** The collectibles drawn as village projects (rather than monuments). */
 export const isVillageProject = (name: string): name is VillageProjectName =>
   name in REWARD_ITEMS;
-
-export const Project: React.FC<ProjectProps> = (input) => {
-  const { isVisiting } = useVisiting();
-  const { gameService } = useContext(Context);
-
-  const projectCheers = useSelector(gameService, _cheers(input.project));
-  const isInactive = useSelector(gameService, _isInactive(input.project));
-  const cheersAvailable = useSelector(gameService, _cheersAvailable);
-  const hasCheeredProjectToday = useSelector(
-    gameService,
-    _hasCheeredToday(input.project),
-  );
-
-  const totalHelpedToday = useSelector(
-    gameService,
-    (state) => state.context.totalHelpedToday ?? 0,
-  );
-  const state = useSelector(gameService, (state) => state.context.state);
-
-  const requiredCheers = REQUIRED_CHEERS[input.project];
-  const projectPercentage = Math.round((projectCheers / requiredCheers) * 100);
-  const isProjectComplete = projectCheers >= requiredCheers;
-
-  const hasCheers = cheersAvailable.gt(0);
-
-  const [showHelped, setShowHelped] = useState(false);
-  const [showDetails, setShowDetails] = useState(false);
-
-  // V2 - local only event
-  const handleHelpProject = async () => {
-    gameService.send("project.helped", {
-      project: input.project,
-      totalHelpedToday: totalHelpedToday ?? 0,
-    });
-
-    if (
-      isHelpComplete({
-        game: gameService.getSnapshot().context.state,
-      })
-    ) {
-      setShowHelped(true);
-    }
-  };
-
-  const onClick = () => {
-    if (!isVisiting) {
-      setShowDetails(true);
-      return;
-    }
-
-    if (isInactive) return;
-
-    handleHelpProject();
-  };
-
-  let image = PROJECT_IMAGES[input.project].empty;
-
-  if (isInactive) {
-    image = PROJECT_IMAGES[input.project].empty;
-  } else if (isProjectComplete) {
-    image = PROJECT_IMAGES[input.project].ready;
-  } else if (projectPercentage >= 20) {
-    image = PROJECT_IMAGES[input.project].halfway;
-  }
-
-  const isCookingPot = input.name.endsWith("Pot");
-
-  return (
-    <>
-      <Modal show={showHelped}>
-        <CloseButtonPanel bumpkinParts={state.bumpkin.equipped}>
-          <FarmHelped onClose={() => setShowHelped(false)} />
-        </CloseButtonPanel>
-      </Modal>
-
-      <>
-        <div
-          className="absolute flex justify-center"
-          style={input.divStyle}
-          onClick={onClick}
-        >
-          <img src={image} style={input.imgStyle} alt={input.alt} />
-        </div>
-
-        {isVisiting &&
-          !hasCheeredProjectToday &&
-          !isProjectComplete &&
-          !isInactive && (
-            <div
-              className={classNames(
-                "absolute -top-4 -right-4 pointer-events-auto cursor-pointer hover:img-highlight",
-                {
-                  "animate-pulsate": hasCheers,
-                },
-              )}
-              onClick={(e) => {
-                e.stopPropagation();
-                onClick();
-              }}
-            >
-              <div
-                className="monument-help-action relative mr-2"
-                style={{ width: `${PIXEL_SCALE * 20}px` }}
-              >
-                <img className="w-full" src={SUNNYSIDE.icons.disc} />
-                <img
-                  className={classNames("absolute")}
-                  src={helpIcon}
-                  style={{
-                    width: `${PIXEL_SCALE * 15}px`,
-                    right: `${PIXEL_SCALE * 2}px`,
-                    top: `${PIXEL_SCALE * 2}px`,
-                  }}
-                />
-              </div>
-            </div>
-          )}
-        {!isInactive && (
-          <div
-            className="absolute bottom-2 left-1/2"
-            style={{
-              width: `${PIXEL_SCALE * 20}px`,
-            }}
-          >
-            <ProgressBar
-              type="quantity"
-              percentage={projectPercentage}
-              formatLength="full"
-              className="ml-1 -translate-x-1/2"
-            />
-          </div>
-        )}
-
-        {(isProjectComplete || isInactive) && (
-          <img
-            src={SUNNYSIDE.icons.expression_alerted}
-            className={`absolute -top-4 left-1/2 -translate-x-1/2 ready pointer-events-none`}
-            style={{
-              width: `${PIXEL_SCALE * 4}px`,
-              marginLeft: `${PIXEL_SCALE * (isCookingPot ? -2 : -4)}px`,
-              marginTop: `${PIXEL_SCALE * (isCookingPot ? 2 : -2)}px`,
-            }}
-          />
-        )}
-      </>
-
-      <Modal show={showDetails} onHide={() => setShowDetails(false)}>
-        <ProjectDetails
-          project={input.project}
-          onClose={() => setShowDetails(false)}
-        />
-      </Modal>
-    </>
-  );
-};

@@ -1,9 +1,6 @@
 import React, { useContext, useState } from "react";
 import { useSelector } from "@xstate/react";
-import classNames from "classnames";
 import Decimal from "decimal.js-light";
-import { SUNNYSIDE } from "assets/sunnyside";
-import { PIXEL_SCALE } from "features/game/lib/constants";
 import { Context } from "features/game/GameProvider";
 import type { MachineState } from "features/game/lib/gameMachine";
 import { ITEM_DETAILS } from "features/game/types/images";
@@ -101,51 +98,6 @@ export const useApplyMud = () => {
   );
 
   return { enabled, request, confirm };
-};
-
-/**
- * The Apply Mud disc. Greyed out (like FeedAllButton) when there is no Mud
- * or no Pig to mud.
- */
-export const ApplyMudButton: React.FC = () => {
-  const { t } = useAppTranslation();
-  const { enabled, request, confirm } = useApplyMud();
-
-  return (
-    <>
-      <button
-        type="button"
-        aria-label={t("pigs.applyMud")}
-        className={classNames("relative z-10 border-0 bg-transparent p-0", {
-          "cursor-pointer hover:img-highlight": enabled,
-          "opacity-60": !enabled,
-        })}
-        // The white round-button disc, icon centred with a lightning corner
-        // badge - the same frame as the pet house's feed-all button.
-        style={{ width: `${PIXEL_SCALE * 18}px` }}
-        onClick={request}
-      >
-        <img className="block w-full" src={SUNNYSIDE.icons.disc} alt="" />
-        <img
-          src={ITEM_DETAILS.Mud.image}
-          alt=""
-          className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none"
-          style={{ width: `${PIXEL_SCALE * 10}px` }}
-        />
-        <img
-          src={SUNNYSIDE.icons.lightning}
-          alt=""
-          className={classNames(
-            "absolute -top-0.5 -right-0.5 pointer-events-none",
-            { "animate-pulsate img-highlight": enabled },
-          )}
-          style={{ width: `${PIXEL_SCALE * 6}px` }}
-        />
-      </button>
-
-      {confirm}
-    </>
-  );
 };
 
 const ApplyMudConfirm: React.FC<{

@@ -1,12 +1,11 @@
 import React, { Suspense, lazy } from "react";
 
-import { isPhaserFarm } from "lib/farmRenderer";
 import type * as FarmPhaserModule from "./FarmPhaser";
 import { BootCover } from "./overlay/BootCover";
 
 /**
  * The app's only way into the farm engine. `phaser` and the engine sit behind
- * this dynamic import, so the React farm's boot doesn't download or parse
+ * this dynamic import, so the app shell boots without downloading or parsing
  * them (nor the engine's sounds, which register when their module loads).
  */
 let engine: Promise<typeof FarmPhaserModule> | undefined;
@@ -29,15 +28,3 @@ export const FarmPhaser: React.FC<
     <LazyFarmPhaserRoot {...props} />
   </Suspense>
 );
-
-/**
- * Route fork for the /interior, /level_one and /cave floors [Navigation.tsx]:
- * the Phaser surface, or the DOM component when the player picked the React
- * farm [lib/farmRenderer].
- */
-export const PhaserInteriorRoute: React.FC<{
-  floor: "interior" | "level_one" | "cave";
-  /** The DOM component for the React farm. */
-  fallback: React.ReactNode;
-}> = ({ floor, fallback }) =>
-  isPhaserFarm ? <FarmPhaser surface={floor} /> : <>{fallback}</>;

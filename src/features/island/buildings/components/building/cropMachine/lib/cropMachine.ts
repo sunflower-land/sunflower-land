@@ -307,3 +307,7 @@ export const cropStateMachine = createMachine<Context, Event, State>(
     },
   },
 );
+
+export const _running = (state: CropMachineState) => state.value === "running";
+export const _idle = (state: CropMachineState) => state.value === "idle";
+export const _paused = (state: CropMachineState) => state.value === "paused";

@@ -8,10 +8,10 @@ import type { GameState, IslandType } from "features/game/types/game";
 import type { FarmSurface } from "../core/surface";
 import { nativeScale } from "../core/pixelArt";
 import { HOME_BOUNDS } from "features/game/expansion/placeable/lib/collisionDetection";
-import { EXTERIOR_ISLAND_BG } from "features/barn/BarnInside";
-import { PET_HOUSE_IMAGES } from "features/petHouse/PetHouseInside";
-import { ANIMAL_HOUSE_IMAGES } from "features/henHouse/HenHouseInside";
 import {
+  ANIMAL_HOUSE_IMAGES,
+  EXTERIOR_ISLAND_BG,
+  PET_HOUSE_IMAGES,
   INTERIOR_BACKGROUNDS,
   INTERIOR_BACKGROUND_NATIVE,
   HOME_EXPANSION_BACKGROUNDS,
