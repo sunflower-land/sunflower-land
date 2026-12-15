@@ -460,6 +460,7 @@ const SelectChain: React.FC<{
 }> = ({ action, availableChains }) => {
   const { t } = useAppTranslation();
   const { isPending } = useSwitchChain();
+  const { chainId } = useConnection();
 
   const filteredNetworkOptions = networkOptions.filter((network) =>
     availableChains.includes(network.chainId),
@@ -482,6 +483,17 @@ const SelectChain: React.FC<{
       <div className="text-sm p-2">
         {isPending ? t("switching.network") : text}
       </div>
+      {action === "transfer" &&
+        (chainId === ronin.id || chainId === saigon.id) && (
+          <a
+            href="https://support.axieinfinity.com/hc/en-us/articles/51764718934043-Waypoint-Migration-FAQ"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline text-xs p-2 block"
+          >
+            {t("transfer.ronin.migrate.guide")}
+          </a>
+        )}
     </>
   );
 };
