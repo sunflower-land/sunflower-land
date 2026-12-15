@@ -118,7 +118,8 @@ export type NPCBumpkin = {
 const SEND_PACKET_RATE = 10;
 const NAME_TAG_OFFSET_PX = 12;
 
-const WALKING_SPEED = 50;
+/** The player's walking speed, in px per second. */
+export const WALKING_SPEED = 50;
 
 /**
  * World px around the camera view within which other players are animated

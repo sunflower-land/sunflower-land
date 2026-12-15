@@ -1,7 +1,7 @@
 import seasonal_plaza from "assets/map/seasonal_plaza.json";
 import seasonal_tileset from "assets/map/seasonal_tileset.json";
 import type { SceneId } from "../mmoMachine";
-import { BaseScene, type NPCBumpkin } from "./BaseScene";
+import { BaseScene, type NPCBumpkin, WALKING_SPEED } from "./BaseScene";
 import { Label } from "../containers/Label";
 import { interactableModalManager } from "../ui/InteractableModals";
 
@@ -125,10 +125,10 @@ const SHOWCASE_FIELD_SPOTS: {
  */
 const SHOWCASE_GARDENER_DEPTH = 100000000;
 
-/** How fast the Mayor walks on a tour, in px per second. */
-const MAYOR_TOUR_SPEED = 45;
-/** How fast the player follows him - quicker, so they catch up. */
-const PLAYER_TOUR_SPEED = 55;
+/** How fast the Mayor walks on a tour: the player's own walking speed. */
+const MAYOR_TOUR_SPEED = WALKING_SPEED;
+/** How fast the player follows him - a little quicker, so they catch up. */
+const PLAYER_TOUR_SPEED = WALKING_SPEED * 1.1;
 /** The Mayor stops to wait when the player is further away than this... */
 const TOUR_MAX_LEAD = 60;
 /** ...and sets off again once they are back within this. */
@@ -1382,7 +1382,8 @@ export class PlazaScene extends BaseScene {
     return !!this.arrows?.visible;
   }
 
-  public update() {
+  // Phaser passes the step's time and delta; BaseScene.update takes none
+  public update(_time?: number, delta = 0) {
     super.update();
     this.syncPlaceables();
 
@@ -1391,7 +1392,7 @@ export class PlazaScene extends BaseScene {
     }
 
     this.updateDogs();
-    this.updateMayorTour();
+    this.updateMayorTour(delta);
   }
 
   /** The Mayor's own click: his panel as usual, unless he is out on a tour. */
@@ -1510,14 +1511,17 @@ export class PlazaScene extends BaseScene {
     if (!moving && bumpkin.isWalkingScripted) bumpkin.endScriptedWalk();
   }
 
-  private updateMayorTour() {
+  /** `delta` is the step's own delta, not `game.loop.delta`: the frame pacer
+   *  skips frames and carries their time into the next step
+   *  [worldFramePacer.ts], which `game.loop.delta` (one display frame) misses. */
+  private updateMayorTour(delta: number) {
     const tour = this.mayorTour;
     const mayor = this.npcs.mayor;
     const player = this.currentPlayer;
     if (!tour || !mayor || !player) return;
 
     // Frames can stall (a hidden tab); don't jump a whole leg at once
-    const seconds = Math.min(this.game.loop.delta, 100) / 1000;
+    const seconds = Math.min(delta, 100) / 1000;
 
     if (tour.state === "leading") {
       // The player took the controls back - they're on their own now
