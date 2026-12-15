@@ -9259,5 +9259,6 @@
   "weather.starter.shop.tornado": "El primero corre por mi cuenta: aquí tienes una viga para el tornado.",
   "weather.starter.shop.greatFreeze": "El primero corre por mi cuenta: aquí tienes una piedra de deshielo para la gran helada.",
   "weather.starter.goHome": "Ahora llévatelo a casa y colócalo donde quieras en tu granja.",
-  "weather.boost.fishAverage": "+{{amount}} de pescado por captura (prom.)"
+  "weather.boost.fishAverage": "+{{amount}} de pescado por captura (prom.)",
+  "transfer.ronin.migrate.guide": "¿Usas Ronin Waypoint? Lee la guía de migración de Waypoint de Ronin"
 }

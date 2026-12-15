@@ -9259,5 +9259,6 @@
   "weather.starter.shop.tornado": "La prima protezione te la offro io: ecco una trave per il tornado.",
   "weather.starter.shop.greatFreeze": "La prima protezione te la offro io: ecco una pietra del disgelo per il grande gelo.",
   "weather.starter.goHome": "Ora porta questa protezione a casa e mettila dove vuoi nella tua fattoria.",
-  "weather.boost.fishAverage": "+{{amount}} pesci per cattura (media)"
+  "weather.boost.fishAverage": "+{{amount}} pesci per cattura (media)",
+  "transfer.ronin.migrate.guide": "Usi Ronin Waypoint? Leggi la guida di Ronin alla migrazione di Waypoint"
 }

@@ -3990,6 +3990,7 @@
   "transfer.ronin.migrate.step4": "Step 4: Switch to Polygon to continue your transfer.",
   "transfer.ronin.migrate.switchToPolygon": "Switch to Polygon",
   "transfer.ronin.migrate.switchError": "Couldn't switch networks. Did you set up your Waypoint wallet on the Ronin browser extension or Ronin app?",
+  "transfer.ronin.migrate.guide": "Using Ronin Waypoint? Read Ronin's Waypoint migration guide",
   "username.tooShort": "Username is too short (min 3 characters)",
   "username.tooLong": "Username is too long (max 12 characters)",
   "username.invalidChar": "Username contains invalid characters",

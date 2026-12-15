@@ -9259,5 +9259,6 @@
   "weather.starter.shop.tornado": "Le premier est offert : voici une poutre contre la tornade.",
   "weather.starter.shop.greatFreeze": "La première est offerte : voici une pierre de dégel contre le grand gel.",
   "weather.starter.goHome": "Maintenant, rapporte-le chez toi et place-le où tu veux dans ta ferme.",
-  "weather.boost.fishAverage": "+{{amount}} poisson par prise (moy.)"
+  "weather.boost.fishAverage": "+{{amount}} poisson par prise (moy.)",
+  "transfer.ronin.migrate.guide": "Tu utilises Ronin Waypoint ? Consulte le guide de migration Waypoint de Ronin"
 }

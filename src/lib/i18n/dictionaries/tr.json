@@ -9259,5 +9259,6 @@
   "weather.starter.shop.tornado": "İlki benden: Tornado için bir Kiriş.",
   "weather.starter.shop.greatFreeze": "İlki benden: Büyük Don için bir Buz Çözücü Taş.",
   "weather.starter.goHome": "Şimdi onu eve götürüp çiftliğinde istediğin yere yerleştir.",
-  "weather.boost.fishAverage": "Av başına ort. +{{amount}} balık"
+  "weather.boost.fishAverage": "Av başına ort. +{{amount}} balık",
+  "transfer.ronin.migrate.guide": "Ronin Waypoint mı kullanıyorsun? Ronin'in Waypoint aktarım rehberini oku"
 }

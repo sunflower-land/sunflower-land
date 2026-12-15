@@ -9259,5 +9259,6 @@
   "weather.starter.shop.tornado": "Первый за мой счёт: держи балку от торнадо.",
   "weather.starter.shop.greatFreeze": "Первый за мой счёт: держи камень оттепели от Великих морозов.",
   "weather.starter.goHome": "А теперь отнеси это домой и поставь в любом месте на ферме.",
-  "weather.boost.fishAverage": "+{{amount}} рыбы за улов (в среднем)"
+  "weather.boost.fishAverage": "+{{amount}} рыбы за улов (в среднем)",
+  "transfer.ronin.migrate.guide": "Используешь Ronin Waypoint? Прочитай руководство Ronin по переносу Waypoint"
 }

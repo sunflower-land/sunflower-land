@@ -9259,5 +9259,6 @@
   "weather.starter.shop.tornado": "第一个免费送你：这是抵御龙卷风的挡风梁。",
   "weather.starter.shop.greatFreeze": "第一个免费送你：这是抵御霜冻的解冻石。",
   "weather.starter.goHome": "现在把它带回农场，放在任意位置吧。",
-  "weather.boost.fishAverage": "每次平均多钓 +{{amount}} 条鱼"
+  "weather.boost.fishAverage": "每次平均多钓 +{{amount}} 条鱼",
+  "transfer.ronin.migrate.guide": "正在使用 Ronin Waypoint？请阅读 Ronin 的 Waypoint 迁移指南"
 }

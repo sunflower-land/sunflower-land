@@ -9259,5 +9259,6 @@
   "weather.starter.shop.tornado": "最初の1個はサービス！竜巻用の防風材だよ。",
   "weather.starter.shop.greatFreeze": "最初の1個はサービス！大寒波用の解凍石だよ。",
   "weather.starter.goHome": "農場に持ち帰って、好きな場所に置いてね。",
-  "weather.boost.fishAverage": "1回あたり平均+{{amount}}匹"
+  "weather.boost.fishAverage": "1回あたり平均+{{amount}}匹",
+  "transfer.ronin.migrate.guide": "Ronin Waypointをお使いですか？RoninのWaypoint移行ガイドを読む"
 }

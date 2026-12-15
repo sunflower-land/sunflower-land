@@ -9259,5 +9259,6 @@
   "weather.starter.shop.tornado": "Der erste geht auf mich: Hier ist ein Balken gegen den Tornado.",
   "weather.starter.shop.greatFreeze": "Der erste geht auf mich: Hier ist ein Taustein gegen den Großen Frost.",
   "weather.starter.goHome": "Nimm ihn jetzt mit nach Hause und platziere ihn irgendwo auf deinem Hof.",
-  "weather.boost.fishAverage": "+{{amount}} Fisch pro Fang (Ø)"
+  "weather.boost.fishAverage": "+{{amount}} Fisch pro Fang (Ø)",
+  "transfer.ronin.migrate.guide": "Du nutzt Ronin Waypoint? Lies Ronins Waypoint-Migrationsleitfaden"
 }
