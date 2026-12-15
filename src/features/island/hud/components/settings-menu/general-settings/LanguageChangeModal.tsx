@@ -1,9 +1,9 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { Button } from "components/ui/Button";
 import { Modal } from "components/ui/Modal";
 import { CloseButtonPanel } from "features/game/components/CloseablePanel";
 import { Panel } from "components/ui/Panel";
-import i18n from "lib/i18n";
+import { changeLanguage, loadLanguage } from "lib/i18n";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import {
   type LanguageCode,
@@ -20,12 +20,28 @@ export const LanguageSwitcher: React.FC = () => {
   const [selected, setSelected] = useState<LanguageCode>("en");
   const [isConfirmModalOpen, setConfirmModal] = useState(false);
   const [showContributeLanguage, setShowContributeLanguage] = useState(false);
+  const [isSwitching, setIsSwitching] = useState(false);
+  // The language being switched to; cleared by Cancel while it downloads.
+  const switchingTo = useRef<LanguageCode | undefined>(undefined);
 
-  const handleChangeLanguage = (languageCode: LanguageCode) => {
-    localStorage.setItem("language", languageCode);
-    i18n.changeLanguage(languageCode);
+  const handleChangeLanguage = async (languageCode: LanguageCode) => {
+    if (switchingTo.current) return;
+    switchingTo.current = languageCode;
+    setIsSwitching(true);
+
+    // Wait for the locale chunk so the reload boots from the HTTP cache.
+    await loadLanguage(languageCode);
+    if (switchingTo.current !== languageCode) return;
+
+    await changeLanguage(languageCode);
     setLanguage(languageCode);
     location.reload();
+  };
+
+  const cancelChange = () => {
+    switchingTo.current = undefined;
+    setIsSwitching(false);
+    setConfirmModal(false);
   };
 
   const getFontNameClass = (languageCode: LanguageCode): string => {
@@ -61,6 +77,8 @@ export const LanguageSwitcher: React.FC = () => {
             <Button
               key={languageCode}
               onClick={() => {
+                // Start downloading while the player confirms.
+                void loadLanguage(languageCode);
                 setSelected(languageCode);
                 setConfirmModal(true);
               }}
@@ -119,10 +137,11 @@ export const LanguageSwitcher: React.FC = () => {
       </Modal>
       <ConfirmationModal
         show={isConfirmModalOpen}
-        onHide={() => setConfirmModal(false)}
+        onHide={cancelChange}
         messages={[t("changeLanguage.confirm")]}
-        onCancel={() => setConfirmModal(false)}
+        onCancel={cancelChange}
         onConfirm={() => handleChangeLanguage(selected)}
+        disabled={isSwitching}
         confirmButtonLabel={t("confirm")}
       />
     </>
