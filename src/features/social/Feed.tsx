@@ -273,6 +273,15 @@ export const Feed: React.FC<Props> = ({
     }
   }, [showFeed]);
 
+  // The feed stays mounted, so it can reopen on the Following list. While a
+  // gift is waiting, open on the activity view instead, where gifts are pinned.
+  useEffect(() => {
+    if (showFeed && gifts.gifts?.received.length) {
+      setShowFollowing(false);
+    }
+    // Only on opening, so the Following list can still be picked afterwards
+  }, [showFeed]);
+
   useEffect(() => {
     storeFilter(selectedFilter);
   }, [selectedFilter]);
