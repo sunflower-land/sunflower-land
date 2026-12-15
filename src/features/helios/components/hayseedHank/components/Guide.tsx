@@ -4,10 +4,13 @@ import { ButtonPanel, OuterPanel } from "components/ui/Panel";
 import { ACHIEVEMENTS } from "features/game/types/achievements";
 import { getKeys } from "lib/object";
 import { Context } from "features/game/GameProvider";
-import { useActor } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import { GUIDE_PATHS, type GuidePath } from "../lib/guide";
 import { GuideTask } from "./Task";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
+import type { MachineState } from "features/game/lib/gameMachine";
+
+const _gameMachineState = (state: MachineState) => state;
 
 interface Props {
   selected?: GuidePath;
@@ -16,7 +19,7 @@ interface Props {
 
 export const Guide: React.FC<Props> = ({ selected, onSelect }) => {
   const { gameService } = useContext(Context);
-  const [gameState] = useActor(gameService);
+  const gameState = useSelector(gameService, _gameMachineState);
   const { t } = useAppTranslation();
 
   const state = gameState.context.state;

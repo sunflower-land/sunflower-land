@@ -57,7 +57,11 @@ export const WaterWell: React.FC<BuildingProps> = ({ season }) => {
     cost: number,
     paymentMethod: "gems" | "coins" = "gems",
   ) => {
-    gameService.send("upgrade.spedUp", { name: "Water Well", paymentMethod });
+    gameService.send({
+      type: "upgrade.spedUp",
+      name: "Water Well",
+      paymentMethod,
+    });
     gameAnalytics.trackSink({
       currency: paymentMethod === "coins" ? "Coins" : "Gem",
       amount: cost,

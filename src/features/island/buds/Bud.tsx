@@ -1,10 +1,10 @@
 import React, { useContext } from "react";
 
 import { Context } from "features/game/GameProvider";
-import { useActor, useSelector } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import { MoveableComponent } from "../collectibles/MovableComponent";
 import { Bud as _Bud } from "../collectibles/components/Bud";
-import type { MachineState } from "features/game/expansion/placeable/landscapingMachine";
+import type { MachineState } from "features/game/lib/gameMachine";
 
 export interface BudProps {
   id: string;
@@ -12,11 +12,12 @@ export interface BudProps {
   y: number;
 }
 
+const _gameMachineState = (state: MachineState) => state;
 const isLandscaping = (state: MachineState) => state.matches("landscaping");
 
 const BudComponent: React.FC<BudProps> = ({ id, x, y }) => {
   const { gameService } = useContext(Context);
-  const [gameState] = useActor(gameService);
+  const gameState = useSelector(gameService, _gameMachineState);
   const buds = gameState.context.state.buds ?? {};
   const landscaping = useSelector(gameService, isLandscaping);
   const bud = buds[Number(id)];

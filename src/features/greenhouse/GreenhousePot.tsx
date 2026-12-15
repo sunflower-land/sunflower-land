@@ -230,7 +230,7 @@ export const GreenhousePot: React.FC<Props> = ({ id }) => {
       return;
     }
 
-    gameService.send("greenhouse.planted", { id, seed });
+    gameService.send({ type: "greenhouse.planted", id, seed });
   };
 
   const canApplyGreenhouseFertiliser = (item?: InventoryItemName) => {
@@ -240,7 +240,8 @@ export const GreenhousePot: React.FC<Props> = ({ id }) => {
 
   const tryApplyGreenhouseFertiliser = (item?: InventoryItemName) => {
     if (!canApplyGreenhouseFertiliser(item)) return false;
-    gameService.send("greenhouse.fertilised", {
+    gameService.send({
+      type: "greenhouse.fertilised",
       id,
       fertiliser: (item ?? selectedItem) as GreenhouseCompostName,
     });
@@ -367,7 +368,8 @@ export const GreenhousePot: React.FC<Props> = ({ id }) => {
 
     const name = pot.plant.name;
     const before = state.inventory[name] ?? new Decimal(0);
-    const newState = gameService.send("greenhouse.harvested", { id });
+    gameService.send({ type: "greenhouse.harvested", id });
+    const newState = gameService.getSnapshot();
     // Show what the harvest actually credited: the reducer runs at the click's
     // time, which a preview clock can lag (the yield can depend on the time).
     const after = newState.context.state.inventory[name] ?? new Decimal(0);

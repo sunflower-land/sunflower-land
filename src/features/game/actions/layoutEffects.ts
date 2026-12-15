@@ -268,7 +268,7 @@ export async function flushPendingActions(
       // into their saving state synchronously, so re-sending each poll while
       // idle-with-actions is safe — and a dropped SAVE (sent while the child
       // was mid-save) gets retried this way.
-      gameService.send("SAVE");
+      gameService.send({ type: "SAVE" });
     }
 
     if (Date.now() > deadline) {

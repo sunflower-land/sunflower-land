@@ -8,7 +8,7 @@ import { ShopItems } from "./ShopItems";
 import { showsFirstSeedHelpers } from "./lib/onboarding";
 import { SUNNYSIDE } from "assets/sunnyside";
 import { Context } from "features/game/GameProvider";
-import { useActor, useSelector } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import { getKeys } from "lib/object";
 import { CROPS } from "features/game/types/crops";
 import type { GameState } from "features/game/types/game";
@@ -26,6 +26,7 @@ import { getCurrentBiome } from "features/island/biomes/biomes";
 import { useCountdown } from "lib/utils/hooks/useCountdown";
 import { getTutorialNudge } from "features/island/lib/tutorialNudge";
 
+const _gameMachineState = (state: MachineState) => state;
 const _season = (state: MachineState) => state.context.state.season.season;
 
 // Tutorial: Betty hands out the first Sunflower Seeds - see getTutorialNudge
@@ -65,7 +66,7 @@ const getBettyPositioning = () => {
 export const Market: React.FC<BuildingProps> = ({ isBuilt, island }) => {
   const [isOpen, setIsOpen] = React.useState(false);
   const { gameService } = useContext(Context);
-  const [gameState] = useActor(gameService);
+  const gameState = useSelector(gameService, _gameMachineState);
   const specialEvents = useSelector(gameService, _specialEvents);
 
   const season = useSelector(gameService, _season);

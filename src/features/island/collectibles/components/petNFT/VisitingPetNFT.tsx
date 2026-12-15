@@ -77,7 +77,8 @@ export const VisitingPetNFT: React.FC<{
 
   const handlePetClick = () => {
     if (petNFTData && visitorGameState && canHelp) {
-      gameService.send("pet.visitingPets", {
+      gameService.send({
+        type: "pet.visitingPets",
         pet: Number(id),
         totalHelpedToday,
       });

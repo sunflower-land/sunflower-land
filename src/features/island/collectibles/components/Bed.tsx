@@ -129,12 +129,13 @@ export const Bed: React.FC<BedProps> = ({ name }) => {
   };
 
   const handleContinue = () => {
-    gameService.send("CONTINUE");
+    gameService.send({ type: "CONTINUE" });
     setShowModal(false);
   };
 
   const unlockFarmhand = () => {
-    gameService.send("farmHand.unlocked", {
+    gameService.send({
+      type: "farmHand.unlocked",
       effect: { type: "farmHand.unlocked" },
     });
   };

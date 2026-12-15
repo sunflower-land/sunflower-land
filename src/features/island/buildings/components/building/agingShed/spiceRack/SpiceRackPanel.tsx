@@ -127,11 +127,12 @@ export const SpiceRackPanel: React.FC = () => {
     setStartError(undefined);
 
     try {
-      gameService.send("spiceRack.started", {
+      gameService.send({
+        type: "spiceRack.started",
         recipe: recipeId,
         jobId: uuidv4().slice(0, 8),
       });
-      gameService.send("SAVE");
+      gameService.send({ type: "SAVE" });
     } catch (e) {
       setStartError(e instanceof Error ? e.message : String(e));
     }
@@ -141,8 +142,8 @@ export const SpiceRackPanel: React.FC = () => {
     setCollectError(undefined);
 
     try {
-      gameService.send("spiceRack.collected");
-      gameService.send("SAVE");
+      gameService.send({ type: "spiceRack.collected" });
+      gameService.send({ type: "SAVE" });
       setSelectedSlotId(null);
     } catch (e) {
       setCollectError(e instanceof Error ? e.message : String(e));

@@ -4,7 +4,7 @@ import { SUNNYSIDE } from "assets/sunnyside";
 import { GRID_WIDTH_PX, PIXEL_SCALE } from "features/game/lib/constants";
 import type { MachineState } from "features/game/lib/gameMachine";
 import { Context } from "features/game/GameProvider";
-import { useInterpret, useSelector } from "@xstate/react";
+import { useActorRef, useSelector } from "@xstate/react";
 import { useNow } from "lib/utils/hooks/useNow";
 import { PRE_ACTION_TICK_MS } from "features/game/lib/timerDisplay";
 import { capitalize } from "lib/utils/capitalize";
@@ -141,9 +141,8 @@ export const Chicken: React.FC<{ id: string; disabled: boolean }> = ({
     [storedChicken, game],
   );
   const inventory = useSelector(gameService, _inventory);
-  const chickenService = useInterpret(animalMachine, {
-    context: { animal: chicken },
-    devTools: true,
+  const chickenService = useActorRef(animalMachine, {
+    input: { animal: chicken },
   }) as unknown as AnimalMachineInterpreter;
 
   const chickenMachineState = useSelector(chickenService, _animalState);
@@ -313,12 +312,13 @@ export const Chicken: React.FC<{ id: string; disabled: boolean }> = ({
   const feedChicken = (item?: InventoryItemName) => {
     setFeedXPAmount(getAnimalXPEarned(item));
 
-    const updatedState = gameService.send({
+    gameService.send({
       type: "animal.fed",
       animal: "Chicken",
       item: item ? (item as AnimalFoodName) : undefined,
       id: chicken.id,
     });
+    const updatedState = gameService.getSnapshot();
 
     setShowFeedXP(true);
     setTimeout(() => setShowFeedXP(false), 700);
@@ -350,12 +350,13 @@ export const Chicken: React.FC<{ id: string; disabled: boolean }> = ({
   };
 
   const loveChicken = (item = selectedItem) => {
-    const updatedState = gameService.send({
+    gameService.send({
       type: "animal.loved",
       animal: "Chicken",
       id: chicken.id,
       item: item as LoveAnimalItem,
     });
+    const updatedState = gameService.getSnapshot();
 
     setShowLoveItem(item as LoveAnimalItem);
     setTimeout(() => setShowLoveItem(undefined), 700);
@@ -377,11 +378,12 @@ export const Chicken: React.FC<{ id: string; disabled: boolean }> = ({
   };
 
   const claimProduce = async () => {
-    const updatedState = gameService.send({
+    gameService.send({
       type: "produce.claimed",
       animal: "Chicken",
       id: chicken.id,
     });
+    const updatedState = gameService.getSnapshot();
 
     // Resolve before handing it to the machine: the raw record carries the
     // stale cached `awakeAt`, and the machine's sleep guard has no game state
@@ -398,11 +400,13 @@ export const Chicken: React.FC<{ id: string; disabled: boolean }> = ({
   };
 
   const cureChicken = (item = selectedItem) => {
-    const updatedState = gameService.send("animal.fed", {
+    gameService.send({
+      type: "animal.fed",
       animal: "Chicken",
       item: item as AnimalMedicineName,
       id: chicken.id,
     });
+    const updatedState = gameService.getSnapshot();
 
     // Resolve before handing it to the machine: the raw record carries the
     // stale cached `awakeAt`, and the machine's sleep guard has no game state

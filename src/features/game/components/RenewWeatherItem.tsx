@@ -54,7 +54,8 @@ const RenewWeatherItemContent: React.FC<
   const itemName = getTranslatedItemName(name);
 
   const renew = () => {
-    gameService.send("weatherCollectible.renewed", {
+    gameService.send({
+      type: "weatherCollectible.renewed",
       name,
       location,
       id,

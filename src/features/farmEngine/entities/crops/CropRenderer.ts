@@ -976,7 +976,8 @@ export class CropRenderer extends EntityRenderer<Slice> {
 
     // Apply fertiliser.
     if (!readyToHarvest && seed && seed in CROP_COMPOST) {
-      this.bridge.dispatch("plot.fertilised", {
+      this.bridge.dispatch({
+        type: "plot.fertilised",
         plotID: id,
         fertiliser: seed,
       });
@@ -1041,7 +1042,8 @@ export class CropRenderer extends EntityRenderer<Slice> {
 
   /** The planting half of Plot.tsx's onClick. */
   private plantSeed(id: string, seed: SeedName | undefined) {
-    const newState = this.bridge.dispatch("seed.planted", {
+    const newState = this.bridge.dispatch({
+      type: "seed.planted",
       index: id,
       item: seed,
       cropId: uuidv4().slice(0, 8),
@@ -1320,7 +1322,10 @@ export class CropRenderer extends EntityRenderer<Slice> {
     if (!crop) return;
 
     const counter = game.farmActivity[`${crop.name} Harvested`] ?? 0;
-    const newState = this.bridge.dispatch("crop.harvested", { index: id });
+    const newState = this.bridge.dispatch({
+      type: "crop.harvested",
+      index: id,
+    });
     playSound("harvest");
 
     const amount =

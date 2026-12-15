@@ -38,7 +38,8 @@ export const RemoveOffer: React.FC<Props> = ({
   const now = useNow({ live: true });
 
   const confirm = async () => {
-    gameService.send("marketplace.offerCancelled", {
+    gameService.send({
+      type: "marketplace.offerCancelled",
       effect: {
         type: "marketplace.offerCancelled",
         id,

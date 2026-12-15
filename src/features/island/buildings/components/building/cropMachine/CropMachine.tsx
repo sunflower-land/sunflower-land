@@ -6,7 +6,7 @@ import { PIXEL_SCALE } from "features/game/lib/constants";
 import { ITEM_DETAILS } from "features/game/types/images";
 import type { MachineState } from "features/game/lib/gameMachine";
 import { Context } from "features/game/GameProvider";
-import { useInterpret, useSelector } from "@xstate/react";
+import { useActorRef, useSelector } from "@xstate/react";
 import {
   type Context as CropMachineContext,
   type MachineInterpreter,
@@ -72,8 +72,8 @@ export const CropMachine: React.FC<Props> = ({ id }) => {
     canHarvest: hasReadyCrops(queue, now),
   };
 
-  const cropMachineService = useInterpret(cropStateMachine, {
-    context: cropMachineContext,
+  const cropMachineService = useActorRef(cropStateMachine, {
+    input: cropMachineContext,
   }) as unknown as MachineInterpreter;
 
   // The interpreter takes `cropMachineContext` only at creation; every later
@@ -106,11 +106,12 @@ export const CropMachine: React.FC<Props> = ({ id }) => {
 
   const handleClick = () => setShowModal(true);
   const handleAddSeeds = (seeds: AddSeedsInput) => {
-    const updated = gameService.send({
+    gameService.send({
       type: "cropMachine.supplied",
       seeds,
       machineId: id,
     });
+    const updated = gameService.getSnapshot();
 
     const machines = updated.context.state.buildings[
       "Crop Machine"
@@ -153,11 +154,12 @@ export const CropMachine: React.FC<Props> = ({ id }) => {
       );
       if (packIndex < 0) break;
 
-      const updated = gameService.send({
+      gameService.send({
         type: "cropMachine.harvested",
         packIndex,
         machineId: id,
       });
+      const updated = gameService.getSnapshot();
 
       queue =
         (
@@ -175,11 +177,12 @@ export const CropMachine: React.FC<Props> = ({ id }) => {
   };
 
   const handleHarvestPack = (packIndex: number) => {
-    const updated = gameService.send({
+    gameService.send({
       type: "cropMachine.harvested",
       packIndex,
       machineId: id,
     });
+    const updated = gameService.getSnapshot();
 
     const machines = updated.context.state.buildings[
       "Crop Machine"
@@ -197,11 +200,12 @@ export const CropMachine: React.FC<Props> = ({ id }) => {
   };
 
   const handleRemovePack = (packIndex: number) => {
-    const updatedState = gameService.send({
+    gameService.send({
       type: "cropMachine.packRemoved",
       packIndex,
       machineId: id,
     });
+    const updatedState = gameService.getSnapshot();
 
     const machines = updatedState.context.state.buildings["Crop Machine"];
 
@@ -217,11 +221,12 @@ export const CropMachine: React.FC<Props> = ({ id }) => {
   };
 
   const handleAddOil = (oil: number) => {
-    const updated = gameService.send({
+    gameService.send({
       type: "cropMachine.oilSupplied",
       oil,
       machineId: id,
     });
+    const updated = gameService.getSnapshot();
 
     const machines = updated.context.state.buildings[
       "Crop Machine"

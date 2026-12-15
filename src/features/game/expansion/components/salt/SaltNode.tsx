@@ -114,7 +114,7 @@ export const SaltNode: React.FC<Props> = ({ id, visiting, position }) => {
         onMouseLeave={() => setShowInfoPanel(false)}
         onClick={() => {
           if (canHarvest) {
-            gameService.send("salt.harvested", { id });
+            gameService.send({ type: "salt.harvested", id });
             if (!rakeFree) {
               shortcutItem("Salt Rake");
             }

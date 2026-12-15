@@ -1,23 +1,16 @@
-import { assign, createMachine, type Interpreter, type State } from "xstate";
+import {
+  assign,
+  fromCallback,
+  setup,
+  type ActorRefFrom,
+  type SnapshotFrom,
+} from "xstate";
 import type { Animal } from "../types/game";
 import { getNextLoveAvailableAt } from "../events/landExpansion/loveAnimal";
 
 interface TContext {
   animal?: Animal;
 }
-
-export type TState = {
-  value:
-    | "idle"
-    | "happy"
-    | "sad"
-    | "sleeping"
-    | "needsLove"
-    | "sick"
-    | "initial"
-    | "ready";
-  context: TContext;
-};
 
 type AnimalFeedEvent = { type: "FEED"; animal: Animal };
 type AnimalLoveEvent = { type: "LOVE"; animal: Animal };
@@ -33,15 +26,6 @@ type TEvent =
   | AnimalCureEvent
   | { type: "TICK" }
   | AnimalInstantWakeUpEvent;
-
-type MachineState = State<TContext, TEvent, MachineState>;
-
-export type AnimalMachineInterpreter = Interpreter<
-  TContext,
-  any,
-  TEvent,
-  MachineState
->;
 
 /**
  * The machine has no access to game state, so it cannot derive a windowed wake
@@ -62,7 +46,24 @@ const isAnimalNeedsLove = (context: TContext) => {
   );
 };
 
-export const animalMachine = createMachine<TContext, TEvent, TState>({
+export const animalMachine = setup({
+  types: {} as {
+    context: TContext;
+    events: TEvent;
+    input: TContext;
+  },
+  actors: {
+    tick: fromCallback(({ sendBack }) => {
+      const interval = setInterval(() => {
+        sendBack({ type: "TICK" });
+      }, 1000);
+
+      return () => {
+        clearInterval(interval);
+      };
+    }),
+  },
+}).createMachine({
   // Machine identifier
   id: "animalMachine",
 
@@ -70,15 +71,15 @@ export const animalMachine = createMachine<TContext, TEvent, TState>({
   initial: "initial",
 
   // Animal will be passed in on initialization of the machine
-  context: {
-    animal: undefined,
-  },
+  context: ({ input }) => ({
+    animal: input.animal,
+  }),
   on: {
     // If the animal is instant wake up it will be moved to the initial state.
     INSTANT_WAKE_UP: {
-      target: "initial",
+      target: ".initial",
       actions: assign({
-        animal: (_, event) => (event as AnimalInstantWakeUpEvent).animal,
+        animal: ({ event }) => (event as AnimalInstantWakeUpEvent).animal,
       }),
     },
 
@@ -86,17 +87,17 @@ export const animalMachine = createMachine<TContext, TEvent, TState>({
     // If the animal is sleeping or needs love, it will not be moved into the sick state.
     SICK: [
       {
-        target: "sick",
-        cond: (context) => {
+        target: ".sick",
+        guard: ({ context }) => {
           return !isAnimalSleeping(context) && !isAnimalNeedsLove(context);
         },
         actions: assign({
-          animal: (_, event) => (event as AnimalSickEvent).animal,
+          animal: ({ event }) => (event as AnimalSickEvent).animal,
         }),
       },
       {
         actions: assign({
-          animal: (_, event) => {
+          animal: ({ event }) => {
             return (event as AnimalSickEvent).animal;
           },
         }),
@@ -110,27 +111,27 @@ export const animalMachine = createMachine<TContext, TEvent, TState>({
         // Animal has levelled up due to affection. It should remain asleep and then can claim produce once it wakes.
         {
           target: "sleeping",
-          cond: (context) =>
+          guard: ({ context }) =>
             context.animal?.state === "ready" && isAnimalSleeping(context),
         },
         // Even if the animal is sick, it can still be ready to claim produce
         {
           target: "ready",
-          cond: (context) => context.animal?.state === "ready",
+          guard: ({ context }) => context.animal?.state === "ready",
         },
         {
           target: "needsLove",
-          cond: (context) =>
+          guard: ({ context }) =>
             isAnimalSleeping(context) && isAnimalNeedsLove(context),
         },
         // Even if the animal is sick, it can still be sleeping
         {
           target: "sleeping",
-          cond: (context) => isAnimalSleeping(context),
+          guard: ({ context }) => isAnimalSleeping(context),
         },
         {
           target: "sick",
-          cond: (context) => {
+          guard: ({ context }) => {
             return (
               !isAnimalSleeping(context) && context.animal?.state === "sick"
             );
@@ -148,15 +149,15 @@ export const animalMachine = createMachine<TContext, TEvent, TState>({
         CURE: [
           {
             target: "ready",
-            cond: (_, event) => event.animal.state === "ready",
+            guard: ({ event }) => event.animal.state === "ready",
             actions: assign({
-              animal: (_, event) => (event as AnimalCureEvent).animal,
+              animal: ({ event }) => (event as AnimalCureEvent).animal,
             }),
           },
           {
             target: "idle",
             actions: assign({
-              animal: (_, event) => (event as AnimalCureEvent).animal,
+              animal: ({ event }) => (event as AnimalCureEvent).animal,
             }),
           },
         ],
@@ -167,7 +168,7 @@ export const animalMachine = createMachine<TContext, TEvent, TState>({
         CLAIM_PRODUCE: {
           target: "sleeping",
           actions: assign({
-            animal: (_, event) => (event as AnimalClaimProduceEvent).animal,
+            animal: ({ event }) => (event as AnimalClaimProduceEvent).animal,
           }),
         },
       },
@@ -177,29 +178,30 @@ export const animalMachine = createMachine<TContext, TEvent, TState>({
         FEED: [
           {
             target: "happy",
-            cond: (_, event) => event.animal.state === "happy",
+            reenter: true,
+            guard: ({ event }) => event.animal.state === "happy",
             actions: assign({
-              animal: (_, event) => (event as AnimalFeedEvent).animal,
+              animal: ({ event }) => (event as AnimalFeedEvent).animal,
             }),
           },
           {
             target: "sad",
-            cond: (_, event) => event.animal.state === "sad",
+            guard: ({ event }) => event.animal.state === "sad",
             actions: assign({
-              animal: (_, event) => (event as AnimalFeedEvent).animal,
+              animal: ({ event }) => (event as AnimalFeedEvent).animal,
             }),
           },
           {
             target: "ready",
-            cond: (_, event) => event.animal.state === "ready",
+            guard: ({ event }) => event.animal.state === "ready",
             actions: assign({
-              animal: (_, event) => (event as AnimalFeedEvent).animal,
+              animal: ({ event }) => (event as AnimalFeedEvent).animal,
             }),
           },
           {
             target: "idle",
             actions: assign({
-              animal: (_, event) => (event as AnimalFeedEvent).animal,
+              animal: ({ event }) => (event as AnimalFeedEvent).animal,
             }),
           },
         ],
@@ -208,7 +210,7 @@ export const animalMachine = createMachine<TContext, TEvent, TState>({
         2000: [
           {
             target: "sleeping",
-            cond: (context) => isAnimalSleeping(context),
+            guard: ({ context }) => isAnimalSleeping(context),
           },
           { target: "idle" },
         ],
@@ -219,29 +221,30 @@ export const animalMachine = createMachine<TContext, TEvent, TState>({
         FEED: [
           {
             target: "happy",
-            cond: (_, event) => event.animal.state === "happy",
+            guard: ({ event }) => event.animal.state === "happy",
             actions: assign({
-              animal: (_, event) => (event as AnimalFeedEvent).animal,
+              animal: ({ event }) => (event as AnimalFeedEvent).animal,
             }),
           },
           {
             target: "sad",
-            cond: (_, event) => event.animal.state === "sad",
+            reenter: true,
+            guard: ({ event }) => event.animal.state === "sad",
             actions: assign({
-              animal: (_, event) => (event as AnimalFeedEvent).animal,
+              animal: ({ event }) => (event as AnimalFeedEvent).animal,
             }),
           },
           {
             target: "ready",
-            cond: (_, event) => event.animal.state === "ready",
+            guard: ({ event }) => event.animal.state === "ready",
             actions: assign({
-              animal: (_, event) => (event as AnimalFeedEvent).animal,
+              animal: ({ event }) => (event as AnimalFeedEvent).animal,
             }),
           },
           {
             target: "idle",
             actions: assign({
-              animal: (_, event) => (event as AnimalFeedEvent).animal,
+              animal: ({ event }) => (event as AnimalFeedEvent).animal,
             }),
           },
         ],
@@ -250,7 +253,7 @@ export const animalMachine = createMachine<TContext, TEvent, TState>({
         2000: [
           {
             target: "sleeping",
-            cond: (context) => isAnimalSleeping(context),
+            guard: ({ context }) => isAnimalSleeping(context),
           },
           { target: "idle" },
         ],
@@ -261,29 +264,30 @@ export const animalMachine = createMachine<TContext, TEvent, TState>({
         FEED: [
           {
             target: "happy",
-            cond: (_, event) => event.animal.state === "happy",
+            guard: ({ event }) => event.animal.state === "happy",
             actions: assign({
-              animal: (_, event) => (event as AnimalFeedEvent).animal,
+              animal: ({ event }) => (event as AnimalFeedEvent).animal,
             }),
           },
           {
             target: "sad",
-            cond: (_, event) => event.animal.state === "sad",
+            guard: ({ event }) => event.animal.state === "sad",
             actions: assign({
-              animal: (_, event) => (event as AnimalFeedEvent).animal,
+              animal: ({ event }) => (event as AnimalFeedEvent).animal,
             }),
           },
           {
             target: "ready",
-            cond: (_, event) => event.animal.state === "ready",
+            guard: ({ event }) => event.animal.state === "ready",
             actions: assign({
-              animal: (_, event) => (event as AnimalFeedEvent).animal,
+              animal: ({ event }) => (event as AnimalFeedEvent).animal,
             }),
           },
           {
             target: "idle",
+            reenter: true,
             actions: assign({
-              animal: (_, event) => (event as AnimalFeedEvent).animal,
+              animal: ({ event }) => (event as AnimalFeedEvent).animal,
             }),
           },
         ],
@@ -291,88 +295,76 @@ export const animalMachine = createMachine<TContext, TEvent, TState>({
     },
     sleeping: {
       invoke: {
-        src: () => (cb) => {
-          const interval = setInterval(() => {
-            cb("TICK");
-          }, 1000);
-
-          return () => {
-            clearInterval(interval);
-          };
-        },
+        src: "tick",
       },
       on: {
         CURE: {
           actions: assign({
-            animal: (_, event) => (event as AnimalCureEvent).animal,
+            animal: ({ event }) => (event as AnimalCureEvent).animal,
           }),
         },
         TICK: [
           {
             target: "sick",
-            cond: (context) =>
+            guard: ({ context }) =>
               !isAnimalSleeping(context) && context.animal?.state === "sick",
           },
           {
             target: "ready",
-            cond: (context) =>
+            guard: ({ context }) =>
               !isAnimalSleeping(context) && context.animal?.state === "ready",
           },
           {
             target: "idle",
-            cond: (context) => !isAnimalSleeping(context),
+            guard: ({ context }) => !isAnimalSleeping(context),
           },
           {
             target: "needsLove",
-            cond: (context) => isAnimalNeedsLove(context),
+            guard: ({ context }) => isAnimalNeedsLove(context),
           },
         ],
       },
     },
     needsLove: {
       invoke: {
-        src: () => (cb) => {
-          const interval = setInterval(() => {
-            cb("TICK");
-          }, 1000);
-
-          return () => {
-            clearInterval(interval);
-          };
-        },
+        src: "tick",
       },
       on: {
         // A cure while asleep and unloved keeps the cured animal, so a banked
         // animal still wakes as ready.
         CURE: {
           actions: assign({
-            animal: (_, event) => (event as AnimalCureEvent).animal,
+            animal: ({ event }) => (event as AnimalCureEvent).animal,
           }),
         },
         TICK: [
           // A banked animal is still ready when it wakes unloved.
           {
             target: "ready",
-            cond: (context) =>
+            guard: ({ context }) =>
               !isAnimalSleeping(context) && context.animal?.state === "ready",
           },
           {
             target: "idle",
-            cond: (context) => !isAnimalSleeping(context),
+            guard: ({ context }) => !isAnimalSleeping(context),
           },
           {
             target: "sick",
-            cond: (context) =>
+            guard: ({ context }) =>
               !isAnimalSleeping(context) && context.animal?.state === "sick",
           },
         ],
         LOVE: {
           target: "sleeping",
           actions: assign({
-            animal: (_, event) => (event as AnimalLoveEvent).animal,
+            animal: ({ event }) => (event as AnimalLoveEvent).animal,
           }),
         },
       },
     },
   },
 });
+
+export type TState = SnapshotFrom<typeof animalMachine>;
+
+export type AnimalMachineInterpreter = ActorRefFrom<typeof animalMachine>;

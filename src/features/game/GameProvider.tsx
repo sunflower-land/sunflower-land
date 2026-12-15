@@ -2,7 +2,7 @@
  * A wrapper that provides game state and dispatches events
  */
 import { useState, useCallback, useEffect } from "react";
-import { useActor, useInterpret } from "@xstate/react";
+import { useActorRef, useSelector } from "@xstate/react";
 import React, { useContext } from "react";
 
 import * as Auth from "features/auth/lib/Provider";
@@ -16,6 +16,7 @@ import {
   type MachineInterpreter,
   type MachineState,
 } from "./lib/gameMachine";
+import { prepareGameService } from "./lib/gameService";
 import type { InventoryItemName } from "./types/game";
 import {
   cacheShowAnimationsSetting,
@@ -36,8 +37,11 @@ import {
   getGpuAccelerationSetting,
 } from "features/farming/hud/lib/gpuAcceleration";
 import { initInteractionMetrics } from "./lib/interactionMetrics";
-import { ART_MODE } from "features/auth/lib/authMachine";
+import { ART_MODE, type AuthMachineState } from "features/auth/lib/authMachine";
 import { installPreviewShareHelper } from "./lib/preview/previewShare";
+
+const _authMachineState = (state: AuthMachineState) => state;
+const _gameMachineState = (state: MachineState) => state;
 
 interface GameContext {
   shortcutItem: (item: InventoryItemName) => void;
@@ -99,7 +103,7 @@ const startVisitFromUrl = (
   ) {
     if (snapshot.matches("playing")) setFromRoute("/");
 
-    gameService.send("VISIT", { landId });
+    gameService.send({ type: "VISIT", landId });
   }
 };
 
@@ -111,12 +115,15 @@ export const GameProvider: React.FC<React.PropsWithChildren> = ({
   children,
 }) => {
   const { authService } = useContext(Auth.Context);
-  const [authState] = useActor(authService);
+  const authState = useSelector(authService, _authMachineState);
 
-  const [gameMachine] = useState(startGame(authState.context) as any);
+  // One machine for the life of the provider: useActorRef starts a new
+  // service whenever it is handed a new one.
+  const [gameMachine] = useState(() => startGame(authState.context));
 
-  // TODO - Typescript error
-  const gameService = useInterpret(gameMachine) as MachineInterpreter;
+  const gameService = prepareGameService(
+    useActorRef(gameMachine) as MachineInterpreter,
+  );
 
   const [fromRoute, setFromRoute] = useState<string | undefined>();
 
@@ -159,7 +166,7 @@ export const GameProvider: React.FC<React.PropsWithChildren> = ({
         !window.location.href.includes("visit") &&
         isAwayFromOwnFarm(snapshot)
       ) {
-        gameService.send("END_VISIT");
+        gameService.send({ type: "END_VISIT" });
         return;
       }
 
@@ -180,24 +187,35 @@ export const GameProvider: React.FC<React.PropsWithChildren> = ({
       window.removeEventListener("pushstate", handleRouteChange);
       window.removeEventListener("replacestate", handleRouteChange);
     };
-  }, [gameService?.state?.value]);
+  }, [gameService?.getSnapshot()?.value]);
 
   // A link that arrives while the machine is busy (e.g. mid-autosave) can't
   // be started then, and this component doesn't re-render on transitions, so
   // check the URL again whenever the machine settles. END_VISIT is skipped:
   // the Hud sends it before navigating away, while the URL is still /visit.
   useEffect(() => {
+    let previous = gameService.getSnapshot();
+
     const subscription = gameService.subscribe((state) => {
-      if (!state.changed || state.event.type === "END_VISIT") return;
+      const history = previous;
+      previous = state;
+
+      // Only END_VISIT takes the visitor off a farm they were visiting
+      const endedVisit =
+        history.context.visitorId !== undefined &&
+        state.context.visitorId === undefined;
+
+      // An event that takes no transition hands back the same snapshot
+      if (state === history || endedVisit) return;
 
       // The player left /visit (e.g. pressed Back) while the farm was still
       // loading, so the route handler had no visit to end yet.
       if (
         isAwayFromOwnFarm(state) &&
-        state.history?.matches("loadLandToVisit") &&
+        history.matches("loadLandToVisit") &&
         !window.location.href.includes("visit")
       ) {
-        gameService.send("END_VISIT");
+        gameService.send({ type: "END_VISIT" });
         return;
       }
 
@@ -318,7 +336,7 @@ export const GameProvider: React.FC<React.PropsWithChildren> = ({
 
 export const useGame = () => {
   const context = React.useContext(Context);
-  const [gameState] = useActor(context.gameService);
+  const gameState = useSelector(context.gameService, _gameMachineState);
 
   if (!context) {
     throw new Error("useAuth must be used within an GameProvider");

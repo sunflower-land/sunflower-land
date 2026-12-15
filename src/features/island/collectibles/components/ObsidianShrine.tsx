@@ -218,7 +218,7 @@ export const ObsidianShrine: React.FC<CollectibleProps> = ({
       : readyCrops;
 
   const doHarvestAll = () => {
-    gameService.send("crops.bulkHarvested", {});
+    gameService.send({ type: "crops.bulkHarvested" });
   };
 
   const harvestAll = () => {
@@ -551,9 +551,11 @@ const PlantSection: React.FC<{
   const plantAll = () => {
     if (!effectiveSeed) return;
 
-    const updatedState = gameService.send("seeds.bulkPlanted", {
+    gameService.send({
+      type: "seeds.bulkPlanted",
       seed: effectiveSeed,
     });
+    const updatedState = gameService.getSnapshot();
 
     const remainingPlots = getAvailablePlots(updatedState.context.state, now);
     if (remainingPlots.length === 0) {
@@ -561,7 +563,7 @@ const PlantSection: React.FC<{
       const hasWings =
         isWearableActive({ game, name: "Angel Wings" }) ||
         isWearableActive({ game, name: "Devil Wings" });
-      if (hasWings) gameService.send("SAVE");
+      if (hasWings) gameService.send({ type: "SAVE" });
     }
   };
 
@@ -712,14 +714,16 @@ const FertiliseSection: React.FC<{
     if (!effectiveFertiliser || eligibleCount === 0 || ownedCount === 0) return;
 
     if (effectiveFertiliser in CROP_COMPOST) {
-      gameService.send("plots.bulkFertilised", {
+      gameService.send({
+        type: "plots.bulkFertilised",
         fertiliser: effectiveFertiliser as CropCompostName,
       });
     } else if (effectiveFertiliser in GREENHOUSE_COMPOST) {
       let remaining = ownedCount;
       for (const id of getEligibleGreenhousePotIds(state, now)) {
         if (remaining === 0) break;
-        gameService.send("greenhouse.fertilised", {
+        gameService.send({
+          type: "greenhouse.fertilised",
           id,
           fertiliser: effectiveFertiliser as GreenhouseCompostName,
         });
@@ -730,7 +734,8 @@ const FertiliseSection: React.FC<{
       for (const [id, patch] of Object.entries(state.fruitPatches)) {
         if (remaining === 0) break;
         if (!patch.fertiliser) {
-          gameService.send("fruitPatch.fertilised", {
+          gameService.send({
+            type: "fruitPatch.fertilised",
             patchID: id,
             fertiliser: effectiveFertiliser as FruitCompostName,
           });
@@ -922,7 +927,7 @@ export const ObsidianShrineModal: React.FC<{
       : readyCrops;
 
   const doHarvestAll = () => {
-    gameService.send("crops.bulkHarvested", {});
+    gameService.send({ type: "crops.bulkHarvested" });
   };
 
   const harvestAll = () => {

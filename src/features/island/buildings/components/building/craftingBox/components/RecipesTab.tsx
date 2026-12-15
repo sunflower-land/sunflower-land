@@ -290,7 +290,8 @@ export const RecipesTab: React.FC<Props> = ({ handleSetupRecipe }) => {
 
   const handleRecipeCraft = (recipe: Recipe, targetSlot?: number) => {
     if (recipe.time === 0) {
-      gameService.send("crafting.started", {
+      gameService.send({
+        type: "crafting.started",
         ingredients: padRecipeIngredients(recipe),
         queueItemId: randomID(),
       });

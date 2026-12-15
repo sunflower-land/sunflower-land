@@ -633,7 +633,7 @@ export const MoveableComponent: React.FC<
 
   const flip = () => {
     if (isFlippable(name)) {
-      landscapingMachine.send("FLIP", { id, name, location });
+      landscapingMachine.send({ type: "FLIP", id, name, location });
     }
   };
 
@@ -661,7 +661,8 @@ export const MoveableComponent: React.FC<
   const resetPixelOffset = () => {
     setPixelDelta({ x: 0, y: 0 });
     if (savedOX !== 0 || savedOY !== 0) {
-      gameService.send(getMoveAction(name), {
+      gameService.send({
+        type: getMoveAction(name),
         ...(name in RESOURCE_MOVE_EVENTS
           ? {}
           : name === "Bud" || name === "Pet"
@@ -747,7 +748,8 @@ export const MoveableComponent: React.FC<
     }
 
     if (showRemoveConfirmation) {
-      landscapingMachine.send("REMOVE", {
+      landscapingMachine.send({
+        type: "REMOVE",
         event: removeAction,
         id: id,
         name: name,
@@ -770,7 +772,8 @@ export const MoveableComponent: React.FC<
     );
     setShowRemoveConfirmation(false);
     if (!action) return;
-    landscapingMachine.send("REMOVE", {
+    landscapingMachine.send({
+      type: "REMOVE",
       event: action,
       id,
       name,
@@ -791,7 +794,8 @@ export const MoveableComponent: React.FC<
       const newOX = saved.savedOX + delta.x;
       const newOY = saved.savedOY + delta.y;
 
-      gameService.send(getMoveAction(name), {
+      gameService.send({
+        type: getMoveAction(name),
         ...(name in RESOURCE_MOVE_EVENTS
           ? {}
           : name === "Bud" || name === "Pet"
@@ -908,7 +912,8 @@ export const MoveableComponent: React.FC<
 
         if (!collisionDetected) {
           setPosition({ x: 0, y: 0 });
-          gameService.send(getMoveAction(name, location), {
+          gameService.send({
+            type: getMoveAction(name, location),
             // Don't send name for resource events and Bud events
             ...(name in RESOURCE_MOVE_EVENTS
               ? {}
@@ -960,7 +965,7 @@ export const MoveableComponent: React.FC<
         nodeRef.current &&
         !(nodeRef.current as any).contains(event.target)
       ) {
-        landscapingMachine.send("BLUR");
+        landscapingMachine.send({ type: "BLUR" });
         setPosition({ x: 0, y: 0 });
         onStop.flush();
       }
@@ -985,7 +990,7 @@ export const MoveableComponent: React.FC<
         nodeRef.current &&
         !(nodeRef.current as Node).contains(event.target as Node)
       ) {
-        landscapingMachine.send("BLUR");
+        landscapingMachine.send({ type: "BLUR" });
         setPosition({ x: 0, y: 0 });
         onStop.flush();
       }
@@ -1219,7 +1224,8 @@ export const MoveableComponent: React.FC<
             setShowRemoveConfirmation(true);
             return;
           }
-          landscapingMachine.send("REMOVE", {
+          landscapingMachine.send({
+            type: "REMOVE",
             event: action,
             id,
             name,
@@ -1237,7 +1243,7 @@ export const MoveableComponent: React.FC<
         // Don't reopen the menu if an item was just chosen from the overlap menu
         if (suppressNextMenuOpen.current) {
           suppressNextMenuOpen.current = false;
-          landscapingMachine.send("MOVE", { name, id });
+          landscapingMachine.send({ type: "MOVE", name, id });
           isActive.current = true;
           return;
         }
@@ -1261,7 +1267,7 @@ export const MoveableComponent: React.FC<
           return;
         }
 
-        landscapingMachine.send("MOVE", { name, id });
+        landscapingMachine.send({ type: "MOVE", name, id });
 
         isActive.current = true;
       }}
@@ -1399,7 +1405,8 @@ export const MoveableComponent: React.FC<
                       if (closeCurrentOverlapMenu === localCloserRef.current) {
                         closeCurrentOverlapMenu = null;
                       }
-                      landscapingMachine.send("MOVE", {
+                      landscapingMachine.send({
+                        type: "MOVE",
                         name: choice.name,
                         id: choice.id,
                       });

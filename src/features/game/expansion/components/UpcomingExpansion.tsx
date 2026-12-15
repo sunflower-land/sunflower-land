@@ -10,7 +10,7 @@ import { Context } from "features/game/GameProvider";
 import { SUNNYSIDE } from "assets/sunnyside";
 
 import { CloseButtonPanel } from "features/game/components/CloseablePanel";
-import { useActor } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import { RequirementLabel } from "components/ui/RequirementsLabel";
 import Decimal from "decimal.js-light";
 import { getKeys } from "lib/object";
@@ -39,6 +39,9 @@ import { useNow } from "lib/utils/hooks/useNow";
 import { useExpansionCoinCostWithVip } from "lib/utils/hooks/useVipAccess";
 import { getTutorialNudge } from "features/island/lib/tutorialNudge";
 import { OuterPanel } from "components/ui/Panel";
+import type { MachineState } from "features/game/lib/gameMachine";
+
+const _gameMachineState = (state: MachineState) => state;
 
 interface ExpandIconProps {
   onOpen: () => void;
@@ -244,7 +247,7 @@ export const ExpansionBuilding: React.FC<{
  */
 export const UpcomingExpansion: React.FC = () => {
   const { gameService, showAnimations } = useContext(Context);
-  const [gameState] = useActor(gameService);
+  const gameState = useSelector(gameService, _gameMachineState);
   const { isVisiting } = useVisiting();
   const [showBumpkinModal, setShowBumpkinModal] = useState(false);
 
@@ -259,8 +262,8 @@ export const UpcomingExpansion: React.FC = () => {
     (gameState.context.state.inventory["Basic Land"]?.toNumber() ?? 3) + 1;
 
   const onReveal = () => {
-    gameService.send("land.revealed");
-    gameService.send("SAVE");
+    gameService.send({ type: "land.revealed" });
+    gameService.send({ type: "SAVE" });
 
     if (showAnimations) confetti();
 

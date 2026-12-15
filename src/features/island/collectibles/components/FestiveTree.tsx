@@ -105,7 +105,8 @@ const FestiveTreeImage: React.FC<{
 
     // Close the popover because we have a modal to show instead
     close();
-    gameService.send("REVEAL", {
+    gameService.send({
+      type: "REVEAL",
       event: {
         type: "festiveTree.shook",
         id,

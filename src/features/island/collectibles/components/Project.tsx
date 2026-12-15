@@ -406,9 +406,7 @@ const ProjectModal: React.FC<{
   const isProjectComplete = cheers >= required;
 
   const instaGrow = () => {
-    gameService.send("project.instantGrow", {
-      project,
-    });
+    gameService.send({ type: "project.instantGrow", project });
   };
 
   if (isProjectComplete) {
@@ -595,7 +593,8 @@ export const ProjectDetails: React.FC<{
      * owner's own state: complete it locally and let autosave catch up.
      */
     if (hasProjectRaffle(project)) {
-      gameService.send("project.completed", {
+      gameService.send({
+        type: "project.completed",
         effect: {
           type: "project.completed",
           project,
@@ -607,12 +606,12 @@ export const ProjectDetails: React.FC<{
 
     // Keep the modal open: collecting clears the project, so it switches to
     // the start prompt and the player can begin the next one right away.
-    gameService.send("project.collected", { project });
+    gameService.send({ type: "project.collected", project });
   };
 
   const handleStartProject = () => {
     onClose();
-    gameService.send("project.started", { project });
+    gameService.send({ type: "project.started", project });
   };
 
   return (
@@ -678,7 +677,8 @@ export const Project: React.FC<ProjectProps> = (input) => {
 
   // V2 - local only event
   const handleHelpProject = async () => {
-    gameService.send("project.helped", {
+    gameService.send({
+      type: "project.helped",
       project: input.project,
       totalHelpedToday: totalHelpedToday ?? 0,
     });

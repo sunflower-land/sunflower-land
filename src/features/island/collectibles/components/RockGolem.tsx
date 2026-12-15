@@ -7,16 +7,19 @@ import Spritesheet, {
 import golemSheet from "assets/sfts/rock_golem.png";
 import { canMine } from "features/game/lib/resourceNodes";
 import { PIXEL_SCALE } from "features/game/lib/constants";
-import { useActor } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import { Context } from "features/game/GameProvider";
 import { ZoomContext } from "components/ZoomProvider";
 import { SFTDetailPopover } from "components/ui/SFTDetailPopover";
+import type { MachineState } from "features/game/lib/gameMachine";
+
+const _gameMachineState = (state: MachineState) => state;
 
 export const RockGolem: React.FC = () => {
   const { scale } = useContext(ZoomContext);
 
   const { gameService } = useContext(Context);
-  const [gameState] = useActor(gameService);
+  const gameState = useSelector(gameService, _gameMachineState);
 
   const state = gameState.context.state;
 

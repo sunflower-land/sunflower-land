@@ -5,7 +5,7 @@ import React, {
   useMemo,
   useState,
 } from "react";
-import { useActor, useSelector } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import { Button } from "components/ui/Button";
 import { OuterPanel } from "components/ui/Panel";
 import type {
@@ -121,18 +121,16 @@ export const PlaceableController: React.FC<Props> = ({ location }) => {
   const child = gameService.getSnapshot().children
     .landscaping as MachineInterpreter;
   const { t } = useAppTranslation();
-  const [
-    {
-      context: {
-        collisionDetected,
-        placeable,
-        requirements,
-        coordinates,
-        maximum,
-      },
+  const {
+    context: {
+      collisionDetected,
+      placeable,
+      requirements,
+      coordinates,
+      maximum,
     },
-    send,
-  ] = useActor(child);
+  } = useSelector(child, (s) => s);
+  const send = child.send;
   const placingState = useSelector(child, (state) =>
     state.matches({ editing: "placing" }),
   );
@@ -347,7 +345,7 @@ export const PlaceableController: React.FC<Props> = ({ location }) => {
   }, [placingState, placeable, executePlacement]);
 
   const handleCancelPlacement = useCallback(() => {
-    send("BACK");
+    send({ type: "BACK" });
     setPreviousPosition(undefined);
   }, [send]);
 

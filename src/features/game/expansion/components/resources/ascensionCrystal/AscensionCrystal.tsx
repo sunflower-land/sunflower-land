@@ -90,9 +90,7 @@ export const AscensionCrystal: React.FC<Props> = ({ id }) => {
   };
 
   const mine = () => {
-    gameService.send("ascensionCrystal.mined", {
-      index: id,
-    });
+    gameService.send({ type: "ascensionCrystal.mined", index: id });
 
     miningFallAudio();
   };

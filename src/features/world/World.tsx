@@ -10,7 +10,7 @@ import React, {
   useSyncExternalStore,
 } from "react";
 import { PhaserComponent } from "./Phaser";
-import { useInterpret, useSelector } from "@xstate/react";
+import { useActorRef, useSelector } from "@xstate/react";
 import type { MachineState } from "features/game/lib/gameMachine";
 import { Modal } from "components/ui/Modal";
 import { Panel } from "components/ui/Panel";
@@ -170,8 +170,8 @@ export const MMO: React.FC<MMOProps> = ({ isCommunity }) => {
   const { isVisiting } = useVisiting();
   const now = useNow();
 
-  const mmoService = useInterpret(mmoMachine, {
-    context: {
+  const mmoService = useActorRef(mmoMachine, {
+    input: {
       jwt: rawToken,
       farmId: CONFIG.API_URL ? initialGame.farmId : getArtModeFarmId(),
       bumpkin: initialGame.state.bumpkin,
@@ -185,14 +185,10 @@ export const MMO: React.FC<MMOProps> = ({ isCommunity }) => {
   }) as unknown as MMOMachineInterpreter;
   const mmoSceneId = useSelector(mmoService, _sceneId);
 
-  // Leave the room when the MMO machine stops. Registered once: adding it
-  // in render stacked a listener per render.
+  // Leave the room when the MMO unmounts (the service is stopped then)
   useEffect(() => {
-    const leaveRoom = () => mmoService.getSnapshot().context.server?.leave();
-    mmoService.onStop(leaveRoom);
-
     return () => {
-      mmoService.off(leaveRoom);
+      mmoService.getSnapshot().context.server?.leave();
     };
   }, [mmoService]);
 
@@ -221,7 +217,7 @@ export const MMO: React.FC<MMOProps> = ({ isCommunity }) => {
     const eventSubscription = PubSub.subscribe(
       "CHANGE_SERVER",
       (message: string, data?: any) => {
-        mmoService.send("CHANGE_SERVER", { serverId: data.serverId });
+        mmoService.send({ type: "CHANGE_SERVER", serverId: data.serverId });
       },
     );
 
@@ -302,9 +298,9 @@ export const MMO: React.FC<MMOProps> = ({ isCommunity }) => {
       <Modal show={isIntroducing}>
         <WorldIntroduction
           onClose={(username: string) => {
-            mmoService.send("CONTINUE", { username });
+            mmoService.send({ type: "CONTINUE", username });
             // BUG - need to call twice?
-            mmoService.send("CONTINUE", { username });
+            mmoService.send({ type: "CONTINUE", username });
           }}
         />
       </Modal>

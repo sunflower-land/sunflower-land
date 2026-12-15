@@ -28,9 +28,7 @@ export const LegacyWeatherShop: React.FC = () => {
   const { coins, inventory, island } = state;
 
   const craft = () => {
-    gameService.send("tool.crafted", {
-      tool: selected,
-    });
+    gameService.send({ type: "tool.crafted", tool: selected });
   };
 
   const weatherShop = getWeatherShop(island.type);

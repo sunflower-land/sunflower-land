@@ -100,11 +100,12 @@ export const AgingRackPanel: React.FC = () => {
     if (!canStart || !selectedFish) return;
     setStartError(undefined);
     try {
-      gameService.send("agingRack.started", {
+      gameService.send({
+        type: "agingRack.started",
         fish: selectedFish,
         slotId: uuidv4().slice(0, 8),
       });
-      gameService.send("SAVE");
+      gameService.send({ type: "SAVE" });
     } catch (e) {
       setStartError(e instanceof Error ? e.message : String(e));
     }
@@ -113,8 +114,8 @@ export const AgingRackPanel: React.FC = () => {
   const handleCollect = () => {
     setCollectError(undefined);
     try {
-      gameService.send("agingRack.collected");
-      gameService.send("SAVE");
+      gameService.send({ type: "agingRack.collected" });
+      gameService.send({ type: "SAVE" });
       setSelectedSlotId(null);
     } catch (e) {
       setCollectError(e instanceof Error ? e.message : String(e));

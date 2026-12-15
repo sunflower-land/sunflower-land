@@ -1,4 +1,4 @@
-import { useActor } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import React, { useContext, useEffect, useState } from "react";
 
 import manekiNekoShaking from "assets/sfts/maneki_neko.gif";
@@ -22,6 +22,9 @@ import {
 } from "components/ui/SFTDetailPopover";
 import { Label } from "components/ui/Label";
 import { secondsToString } from "lib/utils/time";
+import type { MachineState } from "features/game/lib/gameMachine";
+
+const _gameMachineState = (state: MachineState) => state;
 
 export const canShake = (shakenAt?: number) => {
   if (!shakenAt) return true;
@@ -61,7 +64,7 @@ export const ManekiNekoLabel = () => {
 
 export const ManekiNekoImage: React.FC<Props> = ({ id, open }) => {
   const { gameService, showAnimations } = useContext(Context);
-  const [gameState] = useActor(gameService);
+  const gameState = useSelector(gameService, _gameMachineState);
   useUiRefresher();
   // Combine all Maneki Nekos across every placement surface (farm, home,
   // interior ground, interior level_one) so the shake cooldown is global.
@@ -89,7 +92,8 @@ export const ManekiNekoImage: React.FC<Props> = ({ id, open }) => {
       return;
     }
 
-    gameService.send("REVEAL", {
+    gameService.send({
+      type: "REVEAL",
       event: {
         type: "maneki.shook",
         id,

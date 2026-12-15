@@ -707,7 +707,8 @@ const FruitQuickSelect: React.FC<{
             }))}
           onClose={() => bridge.quickSelect.set(null)}
           onSelected={(seed) => {
-            bridge.dispatch("fruit.planted", {
+            bridge.dispatch({
+              type: "fruit.planted",
               index: patchId,
               seed: seed as PatchFruitSeedName,
             });

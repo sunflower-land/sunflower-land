@@ -76,7 +76,7 @@ export const SocialLinkError: React.FC<Props> = ({ errorCode }) => {
 
     // From `error` (OAuth redirect) this reloads the session; from an
     // effect-failed state it just returns to playing.
-    gameService.send(isUrlError ? "REFRESH" : "CONTINUE");
+    gameService.send({ type: isUrlError ? "REFRESH" : "CONTINUE" });
   };
 
   return (

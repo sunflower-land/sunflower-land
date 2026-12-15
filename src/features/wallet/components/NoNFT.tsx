@@ -26,7 +26,8 @@ export const NoNFT: React.FC = () => {
   });
 
   const mint = () => {
-    gameService.send("nft.assigned", {
+    gameService.send({
+      type: "nft.assigned",
       effect: { type: "nft.assigned" },
       authToken: authService.getSnapshot().context.user.rawToken as string,
     });

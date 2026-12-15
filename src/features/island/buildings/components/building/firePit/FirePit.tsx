@@ -95,11 +95,12 @@ export const FirePit: React.FC<Props> = ({ buildingId, isBuilt, island }) => {
   const handleCollect = () => {
     const before = gameService.getSnapshot().context.state;
 
-    const after = gameService?.send({
+    gameService?.send({
       type: "recipes.collected",
       building: "Fire Pit",
       buildingId,
     });
+    const after = gameService.getSnapshot();
 
     // Tutorial: first tart in hand, Bruce tells the player to eat it.
     if (hasCollectedFirstTart(before, after.context.state)) {

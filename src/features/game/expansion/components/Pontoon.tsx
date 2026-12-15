@@ -34,7 +34,7 @@ export const Pontoon: React.FC<Props> = ({ expansion }) => {
     cost: number,
     paymentMethod: "gems" | "coins" = "gems",
   ) => {
-    gameService.send("expansion.spedUp", { paymentMethod });
+    gameService.send({ type: "expansion.spedUp", paymentMethod });
 
     gameAnalytics.trackSink({
       currency: paymentMethod === "coins" ? "Coins" : "Gem",

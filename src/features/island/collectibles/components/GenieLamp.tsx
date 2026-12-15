@@ -7,7 +7,7 @@ import { PIXEL_SCALE } from "features/game/lib/constants";
 import { Panel } from "components/ui/Panel";
 import { Revealing } from "features/game/components/Revealing";
 import { Revealed } from "features/game/components/Revealed";
-import { useActor } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import { Modal } from "components/ui/Modal";
 import classNames from "classnames";
 
@@ -16,6 +16,9 @@ import { setImageWidth } from "lib/images";
 import { Button } from "components/ui/Button";
 import { CloseButtonPanel } from "features/game/components/CloseablePanel";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
+import type { MachineState } from "features/game/lib/gameMachine";
+
+const _gameMachineState = (state: MachineState) => state;
 
 interface Props {
   id: string;
@@ -23,7 +26,7 @@ interface Props {
 
 export const GenieLamp: React.FC<Props> = ({ id }) => {
   const { gameService } = useContext(Context);
-  const [gameState] = useActor(gameService);
+  const gameState = useSelector(gameService, _gameMachineState);
 
   const lamps = gameState.context.state.collectibles["Genie Lamp"];
   const lamp = lamps?.find((lamp) => lamp.id === id);
@@ -40,7 +43,8 @@ export const GenieLamp: React.FC<Props> = ({ id }) => {
     setIsConfirming(false);
     setIsRevealing(true);
 
-    gameService.send("REVEAL", {
+    gameService.send({
+      type: "REVEAL",
       event: {
         type: "genieLamp.rubbed",
         id,

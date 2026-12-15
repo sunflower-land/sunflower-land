@@ -240,7 +240,7 @@ export const FishermanNPC: React.FC<Props> = ({ onClick }) => {
   };
 
   const onChallengeRetry = () => {
-    gameService.send("fish.retried");
+    gameService.send({ type: "fish.retried" });
   };
 
   const onChallengeLost = () => {
@@ -251,8 +251,8 @@ export const FishermanNPC: React.FC<Props> = ({ onClick }) => {
     spriteRef.current?.setStartAt(FISHING_FRAMES.caught.startAt);
     spriteRef.current?.setEndAt(FISHING_FRAMES.caught.endAt);
 
-    gameService.send("map.missed");
-    gameService.send("SAVE");
+    gameService.send({ type: "map.missed" });
+    gameService.send({ type: "SAVE" });
   };
 
   const claim = () => {
@@ -266,7 +266,8 @@ export const FishermanNPC: React.FC<Props> = ({ onClick }) => {
       const caughtBefore = countFishCaught(
         gameService.getSnapshot().context.state.farmActivity,
       );
-      const state = gameService.send("rod.reeled");
+      gameService.send({ type: "rod.reeled" });
+      const state = gameService.getSnapshot();
       const caughtAfter = countFishCaught(state.context.state.farmActivity);
 
       // Catches are counted in units, so a first reel that lands 2 fish would

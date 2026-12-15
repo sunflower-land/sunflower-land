@@ -1,7 +1,6 @@
 import React, { useContext, useEffect, useRef, useState } from "react";
 import { v4 as uuidv4 } from "uuid";
-import { useSelector } from "@xstate/react";
-import { useInterpret } from "@xstate/react";
+import { useActorRef, useSelector } from "@xstate/react";
 
 import tornadoIcon from "assets/icons/tornado.webp";
 import tsunamiIcon from "assets/icons/tsunami.webp";
@@ -490,7 +489,11 @@ const WaterWellModalHost: React.FC<{
     cost: number,
     paymentMethod: "gems" | "coins" = "gems",
   ) => {
-    gameService.send("upgrade.spedUp", { name: "Water Well", paymentMethod });
+    gameService.send({
+      type: "upgrade.spedUp",
+      name: "Water Well",
+      paymentMethod,
+    });
     gameAnalytics.trackSink({
       currency: paymentMethod === "coins" ? "Coins" : "Gem",
       amount: cost,
@@ -575,7 +578,8 @@ const ComposterModalHost: React.FC<{
   const startComposter = () => {
     // The DOM delays 200ms to simulate the lid closing.
     setTimeout(() => {
-      gameService.send("composter.started", {
+      gameService.send({
+        type: "composter.started",
         buildingId: composter.id,
         building: name,
       });
@@ -583,10 +587,12 @@ const ComposterModalHost: React.FC<{
   };
 
   const handleCollect = () => {
-    const next = gameService.send("compost.collected", {
+    gameService.send({
+      type: "compost.collected",
       buildingId: composter.id,
       building: name,
     });
+    const next = gameService.getSnapshot();
     if (
       name === "Compost Bin" &&
       next.context.state.farmActivity["Compost Bin Collected"] === 1
@@ -678,8 +684,8 @@ const CropMachineModalHost: React.FC<{
     canHarvest: hasReadyCrops(queue, now),
   };
 
-  const cropMachineService = useInterpret(cropStateMachine, {
-    context: cropMachineContext,
+  const cropMachineService = useActorRef(cropStateMachine, {
+    input: cropMachineContext,
   }) as unknown as CropMachineInterpreter;
 
   // [CropMachine.tsx] a windowed queue can change with no crop-machine event
@@ -814,9 +820,9 @@ const ConstructingModalHost: React.FC<{
     paymentMethod: "gems" | "coins" = "gems",
   ) => {
     if (isUpgradable) {
-      gameService.send("upgrade.spedUp", { name, paymentMethod });
+      gameService.send({ type: "upgrade.spedUp", name, paymentMethod });
     } else {
-      gameService.send("building.spedUp", { name, id, paymentMethod });
+      gameService.send({ type: "building.spedUp", name, id, paymentMethod });
     }
     gameAnalytics.trackSink({
       currency: paymentMethod === "coins" ? "Coins" : "Gem",
@@ -869,7 +875,7 @@ const CollectibleConstructingHost: React.FC<{
     cost: number,
     paymentMethod: "gems" | "coins" = "gems",
   ) => {
-    gameService.send("collectible.spedUp", { name, id, paymentMethod });
+    gameService.send({ type: "collectible.spedUp", name, id, paymentMethod });
     gameAnalytics.trackSink({
       currency: paymentMethod === "coins" ? "Coins" : "Gem",
       amount: cost,

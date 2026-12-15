@@ -88,11 +88,7 @@ const InProgressCollectible: React.FC<Props> = ({
     cost: number,
     paymentMethod: "gems" | "coins" = "gems",
   ) => {
-    gameService.send("collectible.spedUp", {
-      name,
-      id,
-      paymentMethod,
-    });
+    gameService.send({ type: "collectible.spedUp", name, id, paymentMethod });
 
     gameAnalytics.trackSink({
       currency: paymentMethod === "coins" ? "Coins" : "Gem",

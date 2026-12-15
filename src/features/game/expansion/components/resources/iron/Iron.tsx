@@ -141,9 +141,7 @@ export const Iron: React.FC<Props> = ({ id }) => {
     // was added (same timestamp, boosts and rolls as the mined event).
     const before =
       gameService.getSnapshot().context.state.inventory.Iron ?? new Decimal(0);
-    gameService.send("ironRock.mined", {
-      index: id,
-    });
+    gameService.send({ type: "ironRock.mined", index: id });
     const ironMined = (
       gameService.getSnapshot().context.state.inventory.Iron ?? new Decimal(0)
     ).minus(before);

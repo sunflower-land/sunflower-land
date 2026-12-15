@@ -1,4 +1,4 @@
-import { useActor } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import { SUNNYSIDE } from "assets/sunnyside";
 import { Label } from "components/ui/Label";
 import { Context } from "features/game/GameProvider";
@@ -49,6 +49,9 @@ import { ModalOverlay } from "components/ui/ModalOverlay";
 import { useNow } from "lib/utils/hooks/useNow";
 import { BoostsDisplay } from "components/ui/layouts/BoostsDisplay";
 import classNames from "classnames";
+import type { MachineState } from "features/game/lib/gameMachine";
+
+const _gameMachineState = (state: MachineState) => state;
 
 export function hasReadDigbyIntro() {
   return !!localStorage.getItem("digging.intro");
@@ -224,7 +227,7 @@ export function getStreaks({
 
 export const DailyPuzzle: React.FC = () => {
   const { gameService } = useContext(Context);
-  const [gameState] = useActor(gameService);
+  const gameState = useSelector(gameService, _gameMachineState);
 
   // Just a prolonged UI state to show the shuffle of reward items
   const [isPicking, setIsPicking] = useState(false);
@@ -262,7 +265,8 @@ export const DailyPuzzle: React.FC = () => {
 
     await new Promise((resolve) => setTimeout(resolve, 5000));
 
-    gameService.send("REVEAL", {
+    gameService.send({
+      type: "REVEAL",
       event: {
         type: "diggingReward.collected",
         farmId: gameState.context.farmId,
@@ -556,7 +560,7 @@ const getDefaultTab = (game: GameState, now: number): DigbyTab => {
 
 export const Digby: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const { gameService } = useContext(Context);
-  const [gameState] = useActor(gameService);
+  const gameState = useSelector(gameService, _gameMachineState);
   const now = useNow();
   const [tab, setTab] = useState<DigbyTab>(
     getDefaultTab(gameState.context.state, now),
@@ -582,7 +586,7 @@ export const Digby: React.FC<{ onClose: () => void }> = ({ onClose }) => {
 
   const confirmBuyMoreDigs = () => {
     onClose();
-    gameService.send("desert.digsBought");
+    gameService.send({ type: "desert.digsBought" });
 
     gameAnalytics.trackSink({
       currency: "Gem",

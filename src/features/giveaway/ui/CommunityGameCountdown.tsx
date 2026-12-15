@@ -90,7 +90,7 @@ export const CommunityGameCountdown: React.FC = () => {
   // Once the join effect settles, drop straight into the event.
   useEffect(() => {
     if (joinSettled && joining) {
-      gameService.send("CONTINUE");
+      gameService.send({ type: "CONTINUE" });
       navigate(`/giveaway/play/${joining.id}?type=${joining.type}`);
     }
   }, [joinSettled, joining, gameService, navigate]);
@@ -121,7 +121,8 @@ export const CommunityGameCountdown: React.FC = () => {
       return;
     }
     setJoining({ id: next.id, type });
-    gameService.send("giveaway.joined", {
+    gameService.send({
+      type: "giveaway.joined",
       effect: { type: "giveaway.joined", giveawayId: next.id },
       authToken: token,
     });

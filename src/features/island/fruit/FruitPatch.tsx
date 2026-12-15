@@ -145,16 +145,14 @@ export const FruitPatch: React.FC<Props> = ({ id }) => {
       return;
     }
 
-    gameService.send("fruit.planted", {
-      index: id,
-      seed: item,
-    });
+    gameService.send({ type: "fruit.planted", index: id, seed: item });
 
     plantAudio();
   };
 
   const fertilise = () => {
-    gameService.send("fruitPatch.fertilised", {
+    gameService.send({
+      type: "fruitPatch.fertilised",
       patchID: id,
       fertiliser: selectedItem,
     });
@@ -165,9 +163,8 @@ export const FruitPatch: React.FC<Props> = ({ id }) => {
     const { name } = fruit;
     const before =
       gameService.getSnapshot().context.state.inventory[name] ?? new Decimal(0);
-    const newState = gameService.send("fruit.harvested", {
-      index: id,
-    });
+    gameService.send({ type: "fruit.harvested", index: id });
+    const newState = gameService.getSnapshot();
     // Show what the harvest actually credited: this component's `game` is a
     // snapshot that only refreshes for Foreman Beaver, and the yield depends
     // on more of the state (and on the time).
@@ -198,7 +195,8 @@ export const FruitPatch: React.FC<Props> = ({ id }) => {
     )
       shortcutItem("Axe");
 
-    gameService.send("fruitTree.removed", {
+    gameService.send({
+      type: "fruitTree.removed",
       index: id,
       selectedItem: "Axe",
     });

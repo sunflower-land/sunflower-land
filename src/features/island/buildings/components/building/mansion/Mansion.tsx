@@ -12,6 +12,7 @@ import { Section } from "lib/utils/hooks/useScrollIntoView";
 import { MANOR_VARIANTS } from "features/island/lib/alternateArt";
 import { useVisiting } from "lib/utils/visitUtils";
 import type { MachineState } from "features/game/lib/gameMachine";
+import { onGameEvent } from "features/game/lib/gameService";
 import { getHelpRequired } from "features/game/types/monuments";
 import { HomeBumpkins } from "../house/HomeBumpkins";
 import { DailyReward } from "features/game/expansion/components/dailyReward/DailyReward";
@@ -42,7 +43,7 @@ export const Mansion: React.FC<BuildingProps> = ({ isBuilt, season }) => {
   useEffect(() => {
     let timeout: NodeJS.Timeout;
 
-    gameService.onEvent((event) => {
+    onGameEvent(gameService, (event) => {
       if (event.type === "recipes.collected") {
         setShowHeart(true);
         timeout = setTimeout(() => setShowHeart(false), 3000);

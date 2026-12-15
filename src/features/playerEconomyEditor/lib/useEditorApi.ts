@@ -1,5 +1,5 @@
 import { useCallback, useContext, useMemo, useRef } from "react";
-import { useActor } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import * as AuthProvider from "features/auth/lib/Provider";
 import { Context as GameContext } from "features/game/GameProvider";
 import { CONFIG } from "lib/config";
@@ -24,6 +24,11 @@ import {
   type PlayerEconomyEditorClientEvent,
   type PlayerEconomyEditorEventResult,
 } from "./editorApi";
+import type { AuthMachineState } from "features/auth/lib/authMachine";
+import type { MachineState } from "features/game/lib/gameMachine";
+
+const _authMachineState = (state: AuthMachineState) => state;
+const _gameMachineState = (state: MachineState) => state;
 
 /* ─── Mock data (when VITE_API_URL is unset) ──────────────────── */
 
@@ -115,9 +120,9 @@ function eventHeaders(token: string): Record<string, string> {
 
 export function useEditorApi() {
   const { authService } = useContext(AuthProvider.Context);
-  const [authState] = useActor(authService);
+  const authState = useSelector(authService, _authMachineState);
   const { gameService } = useContext(GameContext);
-  const [gameState] = useActor(gameService);
+  const gameState = useSelector(gameService, _gameMachineState);
   const farmId = gameState.context.farmId;
   const token = authState.context.user.rawToken as string | undefined;
 

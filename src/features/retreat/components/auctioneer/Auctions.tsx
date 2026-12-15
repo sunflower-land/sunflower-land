@@ -1,6 +1,6 @@
 import React from "react";
 import type { MachineInterpreter } from "features/game/lib/auctionMachine";
-import { useActor } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import { ButtonPanel } from "components/ui/Panel";
 import { ITEM_DETAILS } from "features/game/types/images";
 
@@ -31,7 +31,7 @@ export const Auctions: React.FC<Props> = ({
   scrollContainerRef,
   onScroll,
 }) => {
-  const [auctioneerState] = useActor(auctionService);
+  const auctioneerState = useSelector(auctionService, (s) => s);
   const { t } = useAppTranslation();
   const now = useNow();
   const { auctions } = auctioneerState.context;

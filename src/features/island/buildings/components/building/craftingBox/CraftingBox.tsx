@@ -98,7 +98,7 @@ export const CraftingBox: React.FC = () => {
   );
 
   const handleOpen = () => {
-    gameService.send("SAVE");
+    gameService.send({ type: "SAVE" });
     setShowModal(true);
   };
   const handleClose = () => setShowModal(false);

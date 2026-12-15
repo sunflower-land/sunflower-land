@@ -9,7 +9,7 @@ import { secondsToString } from "lib/utils/time";
 import useUiRefresher from "lib/utils/hooks/useUiRefresher";
 import type { InventoryItemName } from "features/game/types/game";
 import { SUNNYSIDE } from "assets/sunnyside";
-import { useActor } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import { Revealing } from "features/game/components/Revealing";
 import { Revealed } from "features/game/components/Revealed";
 import { Panel } from "components/ui/Panel";
@@ -20,6 +20,9 @@ import {
 } from "components/ui/SFTDetailPopover";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { Label } from "components/ui/Label";
+import type { MachineState } from "features/game/lib/gameMachine";
+
+const _gameMachineState = (state: MachineState) => state;
 
 export const getBeanStates = (name: InventoryItemName, createdAt: number) => {
   const plantSeconds = BEANS()[name as BeanName].plantSeconds;
@@ -38,7 +41,7 @@ export const Bean: React.FC<CollectibleProps> = ({
 }) => {
   const { t } = useAppTranslation();
   const { gameService, showAnimations } = useContext(Context);
-  const [gameState] = useActor(gameService);
+  const gameState = useSelector(gameService, _gameMachineState);
   const [isRevealing, setIsRevealing] = useState(false);
 
   useUiRefresher();
@@ -47,7 +50,8 @@ export const Bean: React.FC<CollectibleProps> = ({
 
   const harvest = () => {
     setIsRevealing(true);
-    gameService.send("REVEAL", {
+    gameService.send({
+      type: "REVEAL",
       event: {
         type: "bean.harvested",
         id,

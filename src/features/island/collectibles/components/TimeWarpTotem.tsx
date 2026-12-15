@@ -56,7 +56,8 @@ export const TimeWarpTotem: React.FC<CollectibleProps> = ({
   );
 
   const handleRemove = () => {
-    gameService.send("collectible.burned", {
+    gameService.send({
+      type: "collectible.burned",
       name: "Time Warp Totem",
       location,
       id,

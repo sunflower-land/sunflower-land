@@ -31,6 +31,7 @@ import { useLocation, useNavigate } from "react-router";
 import { prepareAPI } from "features/community/lib/CommunitySDK";
 
 import type { UpdateUsernameEvent } from "features/game/lib/gameMachine";
+import { onGameEvent } from "features/game/lib/gameService";
 import { BeachScene } from "./scenes/BeachScene";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { HudContainer } from "components/ui/HudContainer";
@@ -241,7 +242,7 @@ export const PhaserComponent: React.FC<Props> = ({ mmoService, route }) => {
       }
     };
 
-    gameService.onEvent(listener);
+    const removeListener = onGameEvent(gameService, listener);
 
     setLoaded(true);
 
@@ -251,7 +252,7 @@ export const PhaserComponent: React.FC<Props> = ({ mmoService, route }) => {
       stopCanvas();
       if (game.current) clearWorldDevHooks(game.current);
       game.current?.destroy(true);
-      gameService.off(listener);
+      removeListener();
     };
   }, []);
 
@@ -305,7 +306,8 @@ export const PhaserComponent: React.FC<Props> = ({ mmoService, route }) => {
       }
 
       activeScene.scene.start(route);
-      mmoService.send("SWITCH_SCENE", {
+      mmoService.send({
+        type: "SWITCH_SCENE",
         sceneId: route,
         previousSceneId: autoDerivedPreviousSceneId,
         playerCoordinates: {
@@ -376,7 +378,7 @@ export const PhaserComponent: React.FC<Props> = ({ mmoService, route }) => {
             type="danger"
             icon={SUNNYSIDE.icons.cancel}
             className="fixed z-10 top-2 left-1/2 -translate-x-1/2 flex items-center cursor-pointer"
-            onClick={() => mmoService.send("RETRY")}
+            onClick={() => mmoService.send({ type: "RETRY" })}
           >
             {t("mmo.connectionFailed")}
           </Label>

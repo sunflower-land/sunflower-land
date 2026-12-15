@@ -145,15 +145,17 @@ export const ManagePets: React.FC<Props> = ({ activePets }) => {
 
   const handleConfirmFetch = () => {
     if (selectedFetchEntries.length === 0) return;
-    gameService.send("pets.bulkFetch", { fetches: selectedFetchEntries });
+    gameService.send({ type: "pets.bulkFetch", fetches: selectedFetchEntries });
     resetBulkFetch();
   };
 
   const handleConfirmFeed = () => {
     // Event to handle Bulk Feed
-    const state = gameService.send("pets.bulkFeed", {
+    gameService.send({
+      type: "pets.bulkFeed",
       pets: selectedFeed,
     });
+    const state = gameService.getSnapshot();
 
     const hasVictoriaApron = isWearableActive({
       game: state.context.state,
@@ -161,7 +163,7 @@ export const ManagePets: React.FC<Props> = ({ activePets }) => {
     });
 
     if (hasVictoriaApron) {
-      gameService.send("SAVE");
+      gameService.send({ type: "SAVE" });
     }
     setSelectedFeed([]);
     setIsBulkFeed(false);
@@ -229,7 +231,7 @@ export const ManagePets: React.FC<Props> = ({ activePets }) => {
   const handleBulkPet = () => {
     nappingPets.forEach(([petName, pet]) => {
       if (pet) {
-        gameService.send("pet.pet", { petId: petName });
+        gameService.send({ type: "pet.pet", petId: petName });
       }
     });
   };
@@ -237,7 +239,7 @@ export const ManagePets: React.FC<Props> = ({ activePets }) => {
   const handleBulkNeglect = () => {
     neglectedPets.forEach(([petName, pet]) => {
       if (pet) {
-        gameService.send("pet.neglected", { petId: petName });
+        gameService.send({ type: "pet.neglected", petId: petName });
       }
     });
   };
@@ -325,7 +327,8 @@ export const ManagePets: React.FC<Props> = ({ activePets }) => {
   })();
 
   const handleFeed = (petId: PetName | number, food: CookableName) => {
-    const state = gameService.send("pet.fed", { petId, food });
+    gameService.send({ type: "pet.fed", petId, food });
+    const state = gameService.getSnapshot();
 
     const hasVictoriaApron = isWearableActive({
       game: state.context.state,
@@ -343,26 +346,27 @@ export const ManagePets: React.FC<Props> = ({ activePets }) => {
         );
         const fedRequests = petData.requests.foodFed;
         if (requests.every((request) => fedRequests?.includes(request))) {
-          gameService.send("SAVE");
+          gameService.send({ type: "SAVE" });
         }
       }
     }
   };
 
   const handleFetch = (petId: PetName | number, fetch: PetResourceName) => {
-    gameService.send("pet.fetched", { petId, fetch });
+    gameService.send({ type: "pet.fetched", petId, fetch });
   };
 
   const handleNeglectPet = (petId: PetName | number) => {
-    gameService.send("pet.neglected", { petId });
+    gameService.send({ type: "pet.neglected", petId });
   };
 
   const handlePetPet = (petId: PetName | number) => {
-    gameService.send("pet.pet", { petId });
+    gameService.send({ type: "pet.pet", petId });
   };
 
   const handleResetRequests = (petId: PetName | number) => {
-    gameService.send("reset.petRequests", {
+    gameService.send({
+      type: "reset.petRequests",
       effect: { type: "reset.petRequests", petId },
       authToken,
     });
@@ -500,7 +504,7 @@ export const ManagePets: React.FC<Props> = ({ activePets }) => {
                 fetchPlanAmounts={fetchPlanAmounts}
                 onToggleFetch={handleToggleFetch}
                 handleResetRequests={() => handleResetRequests(petName)}
-                onAcknowledged={() => gameService.send("CONTINUE")}
+                onAcknowledged={() => gameService.send({ type: "CONTINUE" })}
               />
             </PetInfo>
           );

@@ -98,9 +98,9 @@ const InProgressBuilding: React.FC<Prop> = ({
     paymentMethod: "gems" | "coins" = "gems",
   ) => {
     if (isUpgradable) {
-      gameService.send("upgrade.spedUp", { name, paymentMethod });
+      gameService.send({ type: "upgrade.spedUp", name, paymentMethod });
     } else {
-      gameService.send("building.spedUp", { name, id, paymentMethod });
+      gameService.send({ type: "building.spedUp", name, id, paymentMethod });
     }
 
     gameAnalytics.trackSink({

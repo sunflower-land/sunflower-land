@@ -1,5 +1,5 @@
 import { useSelector } from "@xstate/react";
-import type { MachineState } from "features/world/mmoMachine";
+import type { MachineState } from "features/game/lib/gameMachine";
 import React, { useContext } from "react";
 import { MoveableComponent } from "../collectibles/MovableComponent";
 import { Context } from "features/game/GameProvider";

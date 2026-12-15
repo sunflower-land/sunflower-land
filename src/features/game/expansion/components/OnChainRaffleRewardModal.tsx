@@ -27,7 +27,7 @@ export const OnChainRaffleRewardModal: React.FC = () => {
     return <OnChainRaffleBudModal budId={budId} />;
   }
 
-  const onClose = () => gameService.send("CONTINUE");
+  const onClose = () => gameService.send({ type: "CONTINUE" });
 
   const rewardForClaim: Omit<Airdrop, "createdAt"> = {
     id: "on-chain-raffle",

@@ -3,7 +3,7 @@ import { isBeetle } from "features/game/types/beetles";
 import { GRID_WIDTH_PX, PIXEL_SCALE } from "features/game/lib/constants";
 import type { MachineState } from "features/game/lib/gameMachine";
 import { Context } from "features/game/GameProvider";
-import { useInterpret, useSelector } from "@xstate/react";
+import { useActorRef, useSelector } from "@xstate/react";
 import { useNow } from "lib/utils/hooks/useNow";
 import { PRE_ACTION_TICK_MS } from "features/game/lib/timerDisplay";
 import { capitalize } from "lib/utils/capitalize";
@@ -125,8 +125,8 @@ export const Cow: React.FC<{ id: string; disabled: boolean }> = ({
   // the machine included — is handed the animal with its live windowed wake time
   // substituted in. Read-only: nothing here writes an animal back.
   const cow = useMemo(() => resolveAnimal(storedCow, game), [storedCow, game]);
-  const cowService = useInterpret(animalMachine, {
-    context: {
+  const cowService = useActorRef(animalMachine, {
+    input: {
       animal: cow,
     },
   }) as unknown as AnimalMachineInterpreter;
@@ -299,12 +299,13 @@ export const Cow: React.FC<{ id: string; disabled: boolean }> = ({
   const feedCow = (item?: InventoryItemName) => {
     setFeedXPAmount(getAnimalXPEarned(item));
 
-    const updatedState = gameService.send({
+    gameService.send({
       type: "animal.fed",
       animal: "Cow",
       item: item ? (item as AnimalFoodName) : undefined,
       id: cow.id,
     });
+    const updatedState = gameService.getSnapshot();
 
     setShowFeedXP(true);
     setTimeout(() => setShowFeedXP(false), 700);
@@ -336,12 +337,13 @@ export const Cow: React.FC<{ id: string; disabled: boolean }> = ({
   };
 
   const loveCow = (item = selectedItem) => {
-    const updatedState = gameService.send({
+    gameService.send({
       type: "animal.loved",
       animal: "Cow",
       id: cow.id,
       item: item as LoveAnimalItem,
     });
+    const updatedState = gameService.getSnapshot();
 
     setShowLoveItem(item as LoveAnimalItem);
     setTimeout(() => setShowLoveItem(undefined), 700);
@@ -363,11 +365,12 @@ export const Cow: React.FC<{ id: string; disabled: boolean }> = ({
   };
 
   const claimProduce = () => {
-    const updatedState = gameService.send({
+    gameService.send({
       type: "produce.claimed",
       animal: "Cow",
       id: cow.id,
     });
+    const updatedState = gameService.getSnapshot();
 
     // Resolve before handing it to the machine: the raw record carries the
     // stale cached `awakeAt`, and the machine's sleep guard has no game state
@@ -384,12 +387,13 @@ export const Cow: React.FC<{ id: string; disabled: boolean }> = ({
   };
 
   const cureCow = (item?: InventoryItemName) => {
-    const updatedState = gameService.send({
+    gameService.send({
       type: "animal.fed",
       animal: "Cow",
       item: item ? (item as AnimalMedicineName) : undefined,
       id: cow.id,
     });
+    const updatedState = gameService.getSnapshot();
 
     // Resolve before handing it to the machine: the raw record carries the
     // stale cached `awakeAt`, and the machine's sleep guard has no game state

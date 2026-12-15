@@ -150,7 +150,8 @@ export const VIPItems: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
   const hasLifetimeBanner = useSelector(gameService, _hasLifetimeFarmerBanner);
 
   const handlePurchase = () => {
-    gameService.send("vip.bought", {
+    gameService.send({
+      type: "vip.bought",
       effect: { type: "vip.bought", bundle: selected },
       authToken: authService.getSnapshot().context.user.rawToken as string,
     });
@@ -402,7 +403,7 @@ export const VIPOffer: React.FC = () => {
   const { t } = useAppTranslation();
   const onClose = () => {
     acknowledgeVIP();
-    gameService.send("ACKNOWLEDGE");
+    gameService.send({ type: "ACKNOWLEDGE" });
   };
 
   return (

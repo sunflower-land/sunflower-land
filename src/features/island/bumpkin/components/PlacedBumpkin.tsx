@@ -1,6 +1,7 @@
 import React, { useContext, useEffect, useState } from "react";
 import { NPCPlaceable } from "./NPC";
 import type { MachineState } from "features/game/lib/gameMachine";
+import { onGameEvent } from "features/game/lib/gameService";
 import { useSelector } from "@xstate/react";
 import { Context } from "features/game/GameProvider";
 import { MoveableComponent } from "features/island/collectibles/MovableComponent";
@@ -33,10 +34,10 @@ export const PlacedBumpkin: React.FC<{
       timeout = setTimeout(() => setShowHeart(false), 3000);
     };
 
-    gameService.onEvent(listener);
+    const removeListener = onGameEvent(gameService, listener);
 
     return () => {
-      gameService.off(listener);
+      removeListener();
       clearTimeout(timeout);
     };
   }, [gameService]);

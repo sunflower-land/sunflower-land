@@ -89,7 +89,7 @@
     "@tanstack/react-query": "^5.90.16",
     "@use-gesture/react": "^10.2.26",
     "@walletconnect/ethereum-provider": "^2.21.1",
-    "@xstate/react": "^3.0.1",
+    "@xstate/react": "^6.1.0",
     "aws-amplify": "^6.13.1",
     "bad-words": "^3.0.4",
     "browserify-zlib": "^0.2.0",
@@ -136,7 +136,7 @@
     "vite-plugin-mkcert": "^1.17.7",
     "vite-plugin-pwa": "^0.17.4",
     "wagmi": "^3.3.1",
-    "xstate": "^4.33.1"
+    "xstate": "^5.33.5"
   },
   "devDependencies": {
     "@rsbuild/core": "^1.4.5",

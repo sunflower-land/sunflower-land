@@ -53,7 +53,8 @@ export const SuperTotem: React.FC<CollectibleProps> = ({
   const hasReplacement = (chestItems["Super Totem"] ?? new Decimal(0)).gt(0);
 
   const handleRemove = () => {
-    gameService.send("collectible.burned", {
+    gameService.send({
+      type: "collectible.burned",
       name: "Super Totem",
       location,
       id,

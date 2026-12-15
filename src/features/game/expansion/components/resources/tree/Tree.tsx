@@ -253,10 +253,12 @@ export const Tree: React.FC<Props> = ({ id }) => {
         now: liveNow,
       }).amount;
 
-    const newState = gameService.send("timber.chopped", {
+    gameService.send({
+      type: "timber.chopped",
       index: id,
       item: "Axe",
     });
+    const newState = gameService.getSnapshot();
 
     const treesChopped =
       newState.context.state.farmActivity["Tree Chopped"] ?? 0;

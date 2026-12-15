@@ -100,7 +100,7 @@ const HudComponent: React.FC<Props> = ({ server, scene }) => {
   const handleDeposit = (
     args: Pick<DepositArgs, "itemIds" | "itemAmounts">,
   ) => {
-    gameService.send("DEPOSIT", args);
+    gameService.send({ type: "DEPOSIT", ...args });
   };
 
   const showDesktopFeed = showFeed && !isMobile;

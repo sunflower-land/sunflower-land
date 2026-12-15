@@ -453,7 +453,7 @@ export const STONE_CONFIG: MineralConfig = {
   // timestamp, boosts and rolls as the mined event.
   collect: (bridge, id, _node, game) => {
     const before = game.inventory.Stone ?? new Decimal(0);
-    const newState = bridge.dispatch("stoneRock.mined", { index: id });
+    const newState = bridge.dispatch({ type: "stoneRock.mined", index: id });
     return (newState.context.state.inventory.Stone ?? new Decimal(0))
       .minus(before)
       .toNumber();
@@ -493,7 +493,7 @@ export const IRON_CONFIG: MineralConfig = {
   // timestamp, boosts and rolls as the mined event.
   collect: (bridge, id, _node, game) => {
     const before = game.inventory.Iron ?? new Decimal(0);
-    const newState = bridge.dispatch("ironRock.mined", { index: id });
+    const newState = bridge.dispatch({ type: "ironRock.mined", index: id });
     return (newState.context.state.inventory.Iron ?? new Decimal(0))
       .minus(before)
       .toNumber();
@@ -534,7 +534,7 @@ export const GOLD_CONFIG: MineralConfig = {
   // timestamp, boosts and rolls as the mined event.
   collect: (bridge, id, _node, game) => {
     const before = game.inventory.Gold ?? new Decimal(0);
-    const newState = bridge.dispatch("goldRock.mined", { index: id });
+    const newState = bridge.dispatch({ type: "goldRock.mined", index: id });
     return (newState.context.state.inventory.Gold ?? new Decimal(0))
       .minus(before)
       .toNumber();
@@ -664,7 +664,7 @@ export const CRIMSTONE_CONFIG: MineralConfig = {
         minesLeft: stage === 1 ? 5 : (node.minesLeft ?? 5),
       } as never,
     }).amount.toNumber();
-    bridge.dispatch("crimstoneRock.mined", { index: id });
+    bridge.dispatch({ type: "crimstoneRock.mined", index: id });
     return Number(amount);
   },
 };
@@ -713,7 +713,7 @@ export const SUNSTONE_CONFIG: MineralConfig = {
   toolToSelect: () => "Gold Pickaxe",
   instaMine: () => false,
   collect: (bridge, id) => {
-    bridge.dispatch("sunstoneRock.mined", { index: id });
+    bridge.dispatch({ type: "sunstoneRock.mined", index: id });
     return 1; // Sunstone.tsx hard-codes the float amount
   },
 };

@@ -338,11 +338,12 @@ export const CraftTab: React.FC<Props> = ({
     const wasAddingToQueue = preparingSlotIndex > 0;
     const queueItemId = randomID();
 
-    gameService.send("crafting.started", {
+    gameService.send({
+      type: "crafting.started",
       ingredients: selectedItems,
       queueItemId,
     });
-    if (!currentRecipe) gameService.send("SAVE");
+    if (!currentRecipe) gameService.send({ type: "SAVE" });
 
     if (wasAddingToQueue && isBaseInstantRecipe) {
       setSelectedItemId(cooking?.id ?? null);
@@ -411,7 +412,7 @@ export const CraftTab: React.FC<Props> = ({
 
   const handleCollect = () => {
     const nextCooking = queue[0] ?? cooking;
-    gameService.send("crafting.collected");
+    gameService.send({ type: "crafting.collected" });
     setSelectedItemId(nextCooking?.id ?? null);
     setPreparingSlotIndex(0);
     onQueueSelectionChange?.({ itemId: nextCooking?.id });
@@ -480,7 +481,10 @@ export const CraftTab: React.FC<Props> = ({
   const handleCancelQueuedItem = () => {
     button.play();
     if (!selectedItemId) return;
-    gameService.send("crafting.cancelled", { queueItemId: selectedItemId });
+    gameService.send({
+      type: "crafting.cancelled",
+      queueItemId: selectedItemId,
+    });
     setSelectedItemId(cooking?.id ?? null);
     setPreparingSlotIndex(0);
     onQueueSelectionChange?.({ itemId: cooking?.id });
@@ -492,7 +496,7 @@ export const CraftTab: React.FC<Props> = ({
     cost: number,
     paymentMethod: "gems" | "coins" = "gems",
   ) => {
-    gameService.send("crafting.spedUp", { paymentMethod });
+    gameService.send({ type: "crafting.spedUp", paymentMethod });
     gameAnalytics.trackSink({
       currency: paymentMethod === "coins" ? "Coins" : "Gem",
       amount: cost,

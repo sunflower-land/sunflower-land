@@ -25,7 +25,7 @@ import {
 import coinsIcon from "assets/icons/coins.webp";
 import { Label } from "components/ui/Label";
 import { Panel } from "components/ui/Panel";
-import { useActor, useSelector } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import {
   ISLAND_UPGRADE,
   isLandUpgradable,
@@ -52,6 +52,8 @@ import type { MachineState } from "features/game/lib/gameMachine";
 import { hasRequiredIslandExpansion } from "features/game/lib/hasRequiredIslandExpansion";
 import { ModalContext } from "features/game/components/modal/ModalProvider";
 import { useTimeBasedFeatureAccess } from "lib/utils/hooks/useTimeBasedFeatureAccess";
+
+const _gameMachineState = (state: MachineState) => state;
 
 export const UPGRADE_RAFTS: Record<IslandType, string | null> = {
   basic: SUNNYSIDE.land.springRaft,
@@ -197,7 +199,7 @@ export const IslandUpgraderModal: React.FC<{
   onUpgrade: (options: { saveLayout: boolean }) => void;
 }> = ({ onClose, onUpgrade }) => {
   const { gameService } = useContext(Context);
-  const [gameState] = useActor(gameService);
+  const gameState = useSelector(gameService, _gameMachineState);
 
   const [showConfirmation, setShowConfirmation] = useState(false);
   // "Save my current layout" prompt (ascensions only). The save is a normal
@@ -535,12 +537,12 @@ export const IslandUpgrader: React.FC<Props> = ({ offset }) => {
     await travelWait;
 
     setShowModal(false);
-    gameService.send("PAUSE");
+    gameService.send({ type: "PAUSE" });
 
     await new Promise((resolve) => setTimeout(resolve, 1000));
 
-    gameService.send("farm.upgraded");
-    gameService.send("SAVE");
+    gameService.send({ type: "farm.upgraded" });
+    gameService.send({ type: "SAVE" });
 
     await new Promise((resolve) => setTimeout(resolve, 1000));
 
@@ -560,7 +562,7 @@ export const IslandUpgrader: React.FC<Props> = ({ offset }) => {
 
     setShowUpgraded(true);
 
-    gameService.send("PLAY");
+    gameService.send({ type: "PLAY" });
 
     scrollIntoView(Section.GenesisBlock, "auto");
 

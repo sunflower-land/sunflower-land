@@ -332,7 +332,8 @@ export const TransactionProgress: React.FC<Props> = ({
   const refreshWithdraw = () => {
     const flowerTransaction = transaction as FlowerWithdrawnTransaction;
 
-    gameService.send("TRANSACT", {
+    gameService.send({
+      type: "TRANSACT",
       transaction: "transaction.flowerWithdrawn",
       request: {
         farmId,
@@ -348,7 +349,7 @@ export const TransactionProgress: React.FC<Props> = ({
   };
 
   const reload = () => {
-    gameService.send("REFRESH");
+    gameService.send({ type: "REFRESH" });
     if (onClose) {
       onClose();
     }

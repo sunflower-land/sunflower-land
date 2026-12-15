@@ -6,7 +6,7 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { useActor, useSelector } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import { Context } from "features/game/GameProvider";
 import {
   GRID_WIDTH_PX,
@@ -162,7 +162,8 @@ export const Placeable: React.FC<Props> = ({ location }) => {
   const bumpkin = useSelector(gameService, _bumpkin);
   const landscapingMachine = useSelector(gameService, _landscapingMachine);
 
-  const [machine, send] = useActor(landscapingMachine);
+  const machine = useSelector(landscapingMachine, (s) => s);
+  const send = landscapingMachine.send;
   const { placeable, collisionDetected, origin, coordinates } = machine.context;
 
   const nodeRef = useRef<HTMLDivElement>(null);
@@ -326,7 +327,7 @@ export const Placeable: React.FC<Props> = ({ location }) => {
           ]}
           scale={scale.get()}
           onStart={() => {
-            send("DRAG");
+            send({ type: "DRAG" });
           }}
           onDrag={(_, data) => {
             const x = pixelPerfect
@@ -348,7 +349,7 @@ export const Placeable: React.FC<Props> = ({ location }) => {
               : Math.round(-data.y / GRID_WIDTH_PX);
 
             detect({ x, y });
-            send("DROP");
+            send({ type: "DROP" });
           }}
           position={position}
         >

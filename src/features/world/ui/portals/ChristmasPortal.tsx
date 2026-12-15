@@ -1,7 +1,7 @@
 import React, { useContext, useEffect, useState } from "react";
 import * as AuthProvider from "features/auth/lib/Provider";
 import { Button } from "components/ui/Button";
-import { useActor, useSelector } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import { Context } from "features/game/GameProvider";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { Label } from "components/ui/Label";
@@ -14,6 +14,8 @@ import { SpeakingText } from "features/game/components/SpeakingModal";
 import { PortalLeaderboard } from "./PortalLeaderboard";
 import type { MachineState } from "features/game/lib/gameMachine";
 import { MinigamePrizeUI } from "./MinigamePrizeUI";
+
+const _gameMachineState = (state: MachineState) => state;
 
 export function hasReadChristmasDeliveryMayhemNotice() {
   return !!localStorage.getItem("christmas-delivery-mayhemn.notice");
@@ -33,7 +35,7 @@ const _minigames = (state: MachineState) => state.context.state.minigames;
 
 export const ChristmasPortal: React.FC<Props> = ({ onClose }) => {
   const { gameService } = useContext(Context);
-  const [gameState] = useActor(gameService);
+  const gameState = useSelector(gameService, _gameMachineState);
   const { authService } = useContext(AuthProvider.Context);
 
   const minigames = useSelector(gameService, _minigames);
@@ -83,7 +85,10 @@ export const ChristmasPortal: React.FC<Props> = ({ onClose }) => {
   }
 
   const onClaim = () => {
-    gameService.send("minigame.prizeClaimed", { id: "christmas-delivery" });
+    gameService.send({
+      type: "minigame.prizeClaimed",
+      id: "christmas-delivery",
+    });
 
     onClose();
   };

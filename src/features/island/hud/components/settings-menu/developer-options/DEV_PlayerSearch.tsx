@@ -112,7 +112,8 @@ export const DEV_PlayerSearch: React.FC<ContentComponentProps> = () => {
         {isManager && !farm.moderator?.nftId && (
           <Button
             onClick={() => {
-              gameService.send("admin.NFTAssigned", {
+              gameService.send({
+                type: "admin.NFTAssigned",
                 effect: { type: "admin.NFTAssigned", farmId: farm.id },
                 authToken: authState.context.user.rawToken as string,
               });

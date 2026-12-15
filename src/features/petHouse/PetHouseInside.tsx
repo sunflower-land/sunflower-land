@@ -123,7 +123,7 @@ export const PetHouseInside: React.FC = () => {
 
   const handlePetAll = () => {
     nappingPetIds.forEach((petId) => {
-      gameService.send("pet.pet", { petId });
+      gameService.send({ type: "pet.pet", petId });
     });
   };
 
@@ -373,7 +373,7 @@ export const PetHouseInside: React.FC = () => {
             <Button
               className={`absolute -bottom-16 left-[18px]`}
               onClick={() =>
-                navigate(`/visit/${gameService.state.context.farmId}`)
+                navigate(`/visit/${gameService.getSnapshot().context.farmId}`)
               }
             >
               {t("exit")}

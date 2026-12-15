@@ -66,7 +66,7 @@ export const PetHouse: React.FC = () => {
 
   const handlePetHouseClick = () => {
     if (visiting && petHouseHelpRequired > 0) {
-      gameService.send("pet.helpAllPetsInHouse", { totalHelpedToday });
+      gameService.send({ type: "pet.helpAllPetsInHouse", totalHelpedToday });
 
       if (isHelpComplete({ game: gameService.getSnapshot().context.state })) {
         setShowHelped(true);

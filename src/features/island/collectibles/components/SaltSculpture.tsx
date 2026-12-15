@@ -52,7 +52,7 @@ export const SaltSculptureModal: React.FC<{
   })();
 
   const handleUpgrade = () => {
-    gameService.send("saltSculpture.upgraded");
+    gameService.send({ type: "saltSculpture.upgraded" });
     onClose();
   };
 

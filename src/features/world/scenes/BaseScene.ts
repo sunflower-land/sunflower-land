@@ -1567,7 +1567,8 @@ export abstract class BaseScene extends Phaser.Scene {
             }, 5000);
           }
           if (this.currentPlayer?.farmId === senderId) {
-            this.gameService?.send("farm.cheered", {
+            this.gameService?.send({
+              type: "farm.cheered",
               effect: {
                 type: "farm.cheered",
                 cheeredFarmId: receiverId,
@@ -1971,7 +1972,8 @@ export abstract class BaseScene extends Phaser.Scene {
 
   public initialiseMMO() {
     if (this.options.mmo.url && this.options.mmo.serverId) {
-      this.mmoService?.send("CONNECT", {
+      this.mmoService?.send({
+        type: "CONNECT",
         url: this.options.mmo.url,
         serverId: this.options.mmo.serverId,
       });
@@ -3405,8 +3407,9 @@ export abstract class BaseScene extends Phaser.Scene {
       // This will cause a loop
       // this.registry.get("navigate")(`/world/${warpTo}`);
 
-      // this.mmoService?.state.context.server?.send(0, { sceneId: warpTo });
-      this.mmoService?.send("SWITCH_SCENE", {
+      // this.mmoService?.getSnapshot().context.server?.send(0, { sceneId: warpTo });
+      this.mmoService?.send({
+        type: "SWITCH_SCENE",
         sceneId: warpTo,
         playerCoordinates: {
           x: spawn.x,

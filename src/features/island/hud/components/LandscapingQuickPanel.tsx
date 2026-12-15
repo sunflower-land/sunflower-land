@@ -6,7 +6,7 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { useActor, useSelector } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import classNames from "classnames";
 
 import { Context } from "features/game/GameProvider";
@@ -78,6 +78,9 @@ import { SquareIcon } from "components/ui/SquareIcon";
 import { useSound } from "lib/utils/hooks/useSound";
 import { detectCollision } from "features/game/expansion/placeable/lib/collisionDetection";
 import { RESOURCE_DIMENSIONS } from "features/game/types/resources";
+import type { MachineState } from "features/game/lib/gameMachine";
+
+const _gameMachineState = (state: MachineState) => state;
 
 type TabId = ChestCategoryId | ChestSpecialCategoryId;
 
@@ -131,7 +134,7 @@ export const LandscapingQuickPanel: React.FC<Props> = ({
 }) => {
   const { t } = useAppTranslation();
   const { gameService } = useContext(Context);
-  const [gameState] = useActor(gameService);
+  const gameState = useSelector(gameService, _gameMachineState);
   const state = gameState.context.state;
   const now = useNow();
   const tabSound = useSound("tab");
@@ -204,7 +207,8 @@ export const LandscapingQuickPanel: React.FC<Props> = ({
       freshChild: MachineInterpreter,
     ) => {
       if (item.name === "Bud" || item.name === "Pet") {
-        freshChild.send("SELECT", {
+        freshChild.send({
+          type: "SELECT",
           action: "nft.placed",
           placeable: {
             id: (item as { id: string; name: NFTName }).id,
@@ -215,7 +219,8 @@ export const LandscapingQuickPanel: React.FC<Props> = ({
           location: loc,
         } as any);
       } else if (item.name === "FarmHand") {
-        freshChild.send("SELECT", {
+        freshChild.send({
+          type: "SELECT",
           placeable: {
             name: "FarmHand",
             id: (item as { id: string }).id,
@@ -225,14 +230,16 @@ export const LandscapingQuickPanel: React.FC<Props> = ({
           collisionDetected: false,
         } as any);
       } else if (item.name === "Bumpkin") {
-        freshChild.send("SELECT", {
+        freshChild.send({
+          type: "SELECT",
           placeable: { name: "Bumpkin", id: BUMPKIN_PLACEABLE_ID },
           action: "bumpkin.placed",
           requirements: { coins: 0, ingredients: {} },
           collisionDetected: false,
         } as any);
       } else {
-        freshChild.send("SELECT", {
+        freshChild.send({
+          type: "SELECT",
           action: placeEvent(item.name as LandscapingPlaceable, loc),
           placeable: { name: item.name as LandscapingPlaceable },
           requirements: { coins: 0, ingredients: {} },
@@ -263,7 +270,7 @@ export const LandscapingQuickPanel: React.FC<Props> = ({
         drag.activated = true;
         wasDragRef.current = true;
         sendSelect(drag.item, location, freshChild);
-        freshChild.send("DRAG");
+        freshChild.send({ type: "DRAG" });
         onQuickDragChange(true);
       }
 
@@ -320,10 +327,10 @@ export const LandscapingQuickPanel: React.FC<Props> = ({
         .landscaping as MachineInterpreter;
 
       // DROP transitions from dragging → placing
-      freshChild.send("DROP");
+      freshChild.send({ type: "DROP" });
 
       if (collision) {
-        freshChild.send("BACK");
+        freshChild.send({ type: "BACK" });
       } else {
         freshChild.send({
           type: "UPDATE",
@@ -343,8 +350,8 @@ export const LandscapingQuickPanel: React.FC<Props> = ({
       onQuickDragChange(false);
       const freshChild = gameService.getSnapshot().children
         .landscaping as MachineInterpreter;
-      freshChild.send("DROP");
-      freshChild.send("BACK");
+      freshChild.send({ type: "DROP" });
+      freshChild.send({ type: "BACK" });
     };
 
     window.addEventListener("pointermove", handleMove, { capture: true });
@@ -449,27 +456,33 @@ export const LandscapingQuickPanel: React.FC<Props> = ({
   // ── Placement helpers ──────────────────────────────────────────────────
   const doPlace = (item: LandscapingPlaceableType) => {
     if (item.name === "Bud" || item.name === "Pet") {
-      child.send("SELECT", {
+      child.send({
+        type: "SELECT",
         action: "nft.placed",
         placeable: { id: item.id, name: item.name as NFTName },
         location,
       });
     } else if (item.name === "FarmHand") {
-      child.send("SELECT", {
+      child.send({
+        type: "SELECT",
         placeable: { name: "FarmHand", id: item.id },
         action: "farmHand.placed",
         requirements: { coins: 0, ingredients: {} },
       });
     } else if (item.name === "Bumpkin") {
-      child.send("SELECT", {
+      child.send({
+        type: "SELECT",
         placeable: { name: "Bumpkin", id: BUMPKIN_PLACEABLE_ID },
         action: "bumpkin.placed",
         requirements: { coins: 0, ingredients: {} },
       });
     } else {
-      child.send("SELECT", {
+      child.send({
+        type: "SELECT",
         action: placeEvent(item.name as LandscapingPlaceable, location),
-        placeable: { name: item.name as LandscapingPlaceable },
+        placeable: {
+          name: item.name as LandscapingPlaceable,
+        } as LandscapingPlaceableType,
         multiple: true,
       });
     }
@@ -795,8 +808,8 @@ export const LandscapingQuickPanel: React.FC<Props> = ({
           onCancel={() => {
             const freshChild = gameService.getSnapshot().children
               .landscaping as MachineInterpreter;
-            freshChild.send("DROP");
-            freshChild.send("BACK");
+            freshChild.send({ type: "DROP" });
+            freshChild.send({ type: "BACK" });
             onQuickDragChange(false);
             setPendingDragPlacement(null);
           }}
@@ -804,7 +817,7 @@ export const LandscapingQuickPanel: React.FC<Props> = ({
             const { gridX, gridY } = pendingDragPlacement;
             const freshChild = gameService.getSnapshot().children
               .landscaping as MachineInterpreter;
-            freshChild.send("DROP");
+            freshChild.send({ type: "DROP" });
             freshChild.send({
               type: "UPDATE",
               coordinates: { x: gridX, y: gridY },

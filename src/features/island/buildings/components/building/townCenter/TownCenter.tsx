@@ -11,6 +11,7 @@ import { useVisiting } from "lib/utils/visitUtils";
 import { getHelpRequired } from "features/game/types/monuments";
 import { useSelector } from "@xstate/react";
 import type { MachineState } from "features/game/lib/gameMachine";
+import { onGameEvent } from "features/game/lib/gameService";
 import { HomeBumpkins } from "../house/HomeBumpkins";
 import { DailyReward } from "features/game/expansion/components/dailyReward/DailyReward";
 import { getHomeRoute } from "features/island/buildings/lib/getHomeRoute";
@@ -40,7 +41,7 @@ export const TownCenter: React.FC<BuildingProps> = ({ isBuilt }) => {
   useEffect(() => {
     let timeout: NodeJS.Timeout;
 
-    gameService.onEvent((event) => {
+    onGameEvent(gameService, (event) => {
       if (event.type === "recipes.collected") {
         setShowHeart(true);
         timeout = setTimeout(() => setShowHeart(false), 3000);

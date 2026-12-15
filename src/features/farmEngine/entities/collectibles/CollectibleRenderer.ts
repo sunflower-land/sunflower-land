@@ -2174,7 +2174,12 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
           location,
         });
       } else {
-        this.bridge.dispatch("collectible.burned", { name, location, id });
+        this.bridge.dispatch({
+          type: "collectible.burned",
+          name,
+          location,
+          id,
+        });
       }
       return;
     }

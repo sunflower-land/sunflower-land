@@ -38,7 +38,9 @@ export const Clutter: React.FC<{
     <>
       <Modal show={showHelped}>
         <CloseButtonPanel
-          bumpkinParts={gameService.state.context.state.bumpkin.equipped}
+          bumpkinParts={
+            gameService.getSnapshot().context.state.bumpkin.equipped
+          }
         >
           <FarmHelped onClose={() => setShowHelped(false)} />
         </CloseButtonPanel>
@@ -85,7 +87,8 @@ export const ClutterItem: React.FC<
 
   // V2 - local only event
   const handleHelpFarm = async () => {
-    gameService.send("garbage.collected", {
+    gameService.send({
+      type: "garbage.collected",
       id,
       visitedFarmId: farmId,
       totalHelpedToday,
