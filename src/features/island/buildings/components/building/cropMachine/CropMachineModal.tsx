@@ -327,7 +327,11 @@ export const CropMachineModalContent: React.FC<Props> = ({
   const projectPackSeconds = (
     seconds: number,
     { windowed: isWindowed, at }: { windowed: boolean; at: number },
-  ) => (isWindowed ? projectSeconds({ seconds, windows, at }) : seconds);
+  ) =>
+    isWindowed
+      ? // A running pack began before now: a shrine placed since then counts.
+        projectSeconds({ seconds, windows, at, shownAt: Math.max(at, now) })
+      : seconds;
 
   // On a resolved windowed pack that has not begun, `startTime` IS its derived
   // start (see `getResolvedCropMachineQueue`). A pack the fuel cannot reach has

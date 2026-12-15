@@ -66,6 +66,22 @@ describe("projectSeconds", () => {
     ).toEqual(2 * HOUR);
   });
 
+  it("counts a window that started after the task did, once it has begun", () => {
+    // Started 1h ago, 2× from 30m ago: 30m at 1×, then 3.5h of work in 1.75h.
+    const windows: BoostWindow[] = [
+      { from: at - HOUR_MS / 2, to: at + 10 * HOUR_MS, speed: 2 },
+    ];
+
+    expect(
+      projectSeconds({
+        seconds: 4 * HOUR,
+        windows,
+        at: at - HOUR_MS,
+        shownAt: at,
+      }),
+    ).toEqual(2.25 * HOUR);
+  });
+
   it("stacks overlapping windows multiplicatively", () => {
     const windows: BoostWindow[] = [
       { from: at, to: at + 10 * HOUR_MS, speed: 2 },
