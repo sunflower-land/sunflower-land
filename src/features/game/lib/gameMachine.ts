@@ -1189,15 +1189,28 @@ export const saveGame = async (
   };
 };
 
-/** `save` is what `saveGame` resolved with. */
-const handleSuccessfulSave = (context: Context, save: any) => {
-  const isVisiting = !!context.visitorId;
-  // Actions that occurred since the server request
-  const recentActions = context.actions.filter(
+/** Actions that occurred since the server request */
+const getRecentActions = (context: Context, save: any) =>
+  context.actions.filter(
     (action) => action.createdAt.getTime() > save.saveAt.getTime(),
   );
 
-  if (recentActions.length === 0) {
+const replayRecentActions = (context: Context, save: any) =>
+  replayActions({
+    farm: save.farm,
+    // While landscaping, `state` is the draft; the actions are in `baseState`
+    localState: context.baseState ?? context.state,
+    visitorState: context.visitorState,
+    actions: getRecentActions(context, save),
+    announcements: context.announcements,
+    farmId: context.farmId,
+  });
+
+/** `save` is what `saveGame` resolved with. */
+const handleSuccessfulSave = (context: Context, save: any) => {
+  const isVisiting = !!context.visitorId;
+
+  if (getRecentActions(context, save).length === 0) {
     return {
       state: isVisiting ? context.state : save.farm,
       visitorState: context.visitorState,
@@ -1207,14 +1220,12 @@ const handleSuccessfulSave = (context: Context, save: any) => {
     };
   }
 
+  const { state, visitorState, actions } = replayRecentActions(context, save);
+
   return {
-    ...replayActions({
-      farm: save.farm,
-      visitorState: context.visitorState,
-      actions: recentActions,
-      announcements: context.announcements,
-      farmId: context.farmId,
-    }),
+    state,
+    visitorState,
+    actions,
     saveQueued: false,
     announcements: save.announcements,
   };
@@ -2322,6 +2333,17 @@ export function startGame(authContext: AuthContext) {
                 reenter: true,
                 // If a SAVE was queued up, go back into saving
                 guard: ({ context }) => context.saveQueued,
+                actions: assign(({ context, event }) =>
+                  handleSuccessfulSave(context, event.output),
+                ),
+              },
+              {
+                // The player keeps their local farm, which may not have the
+                // event the popups below would show. The next save brings it.
+                target: "playing",
+                guard: ({ context, event }) =>
+                  !context.visitorId &&
+                  replayRecentActions(context, event.output).rejected,
                 actions: assign(({ context, event }) =>
                   handleSuccessfulSave(context, event.output),
                 ),

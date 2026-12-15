@@ -32,47 +32,39 @@ describe("replayActions", () => {
         Sunflower: new Decimal(5),
         Potato: new Decimal(5),
       }),
+      localState: farmWith({}),
       actions,
       farmId,
     });
 
+    expect(replayed.rejected).toBe(false);
     // 5 - 2 and 5 - 1
     expect(replayed.state.inventory.Sunflower).toEqual(new Decimal(3));
     expect(replayed.state.inventory.Potato).toEqual(new Decimal(4));
     expect(replayed.actions).toEqual(actions);
   });
 
-  it("drops an action the saved farm rejects and keeps the others", () => {
+  it("keeps what the player sees when the saved farm rejects an action", () => {
     const rejected = sell("Sunflower", 2);
-    const before = sell("Potato", 1);
-    const after = sell("Potato", 2);
+    const actions = [sell("Potato", 1), rejected, sell("Potato", 2)];
+    const localState = farmWith({
+      Sunflower: new Decimal(3),
+      Potato: new Decimal(2),
+    });
 
     const replayed = replayActions({
       farm: farmWith({
         Sunflower: new Decimal(0),
         Potato: new Decimal(5),
       }),
-      actions: [before, rejected, after],
+      localState,
+      actions,
       farmId,
     });
 
-    // 5 - 1 - 2
-    expect(replayed.state.inventory.Potato).toEqual(new Decimal(2));
-    expect(replayed.state.inventory.Sunflower).toEqual(new Decimal(0));
-    expect(replayed.actions).toEqual([before, after]);
-  });
-
-  it("returns the saved farm when every action is rejected", () => {
-    const farm = farmWith({ Sunflower: new Decimal(0) });
-
-    const replayed = replayActions({
-      farm,
-      actions: [sell("Sunflower", 1)],
-      farmId,
-    });
-
-    expect(replayed.state).toBe(farm);
-    expect(replayed.actions).toEqual([]);
+    expect(replayed.rejected).toBe(true);
+    expect(replayed.state).toBe(localState);
+    expect(replayed.actions).toEqual(actions);
   });
 
   describe("while visiting", () => {
@@ -89,6 +81,7 @@ describe("replayActions", () => {
 
       const replayed = replayActions({
         farm,
+        localState: farm,
         visitorState: visitorWith(3),
         actions,
         farmId,
@@ -100,14 +93,21 @@ describe("replayActions", () => {
       expect(replayed.actions).toEqual(actions);
     });
 
-    it("keeps a rejected action queued: the visitor state already has it", () => {
-      const farm = farmWith({});
-      const visitorState = visitorWith(0);
-      const actions = [increaseHelpLimit()];
+    it("keeps both farms and the queue when an action is rejected", () => {
+      const localState = farmWith({});
+      const visitorState = visitorWith(1);
+      // The first applies, the second does not
+      const actions = [increaseHelpLimit(), increaseHelpLimit()];
 
-      const replayed = replayActions({ farm, visitorState, actions, farmId });
+      const replayed = replayActions({
+        farm: farmWith({}),
+        localState,
+        visitorState,
+        actions,
+        farmId,
+      });
 
-      expect(replayed.state).toBe(farm);
+      expect(replayed.state).toBe(localState);
       expect(replayed.visitorState).toBe(visitorState);
       expect(replayed.actions).toEqual(actions);
     });
