@@ -24,6 +24,7 @@ import { Label } from "components/ui/Label";
 import type { BuffLabel } from "features/game/types";
 import { useTimeBasedFeatureAccess } from "lib/utils/hooks/useTimeBasedFeatureAccess";
 import {
+  getOneDayWeatherFrom,
   isOneDayWeather,
   WEATHER_EVENTS,
   type WeatherEventName,
@@ -42,6 +43,7 @@ import {
 } from "features/game/types/images";
 import { WEATHER_EVENT_ICONS } from "./WeatherForecast";
 import { useNow } from "lib/utils/hooks/useNow";
+import { PRE_ACTION_TICK_MS } from "features/game/lib/timerDisplay";
 
 // The whole state: beta testers get the one-day events earlier, behind a
 // feature flag that may read any of it (see `getOneDayWeatherFrom`).
@@ -157,7 +159,13 @@ export const WeatherGuide: React.FC = () => {
   const weatherOn = useTimeBasedFeatureAccess("WEATHER");
   const { gameService } = useContext(Context);
   const game = useSelector(gameService, _game);
-  const oneDayEvents = isOneDayWeather(useNow(), game);
+  // Live until the one-day events start, so an open guide switches over.
+  const now = useNow({
+    live: true,
+    intervalMs: PRE_ACTION_TICK_MS,
+    autoEndAt: getOneDayWeatherFrom(game),
+  });
+  const oneDayEvents = isOneDayWeather(now, game);
 
   return (
     <div className="max-h-[300px] overflow-y-auto scrollable pr-0.5">
@@ -271,9 +279,14 @@ export const WeatherEvents: React.FC<{
   showItems?: boolean;
 }> = ({ names, showItems = true }) => {
   const { t } = useAppTranslation();
-  const now = useNow();
   const { gameService } = useContext(Context);
   const game = useSelector(gameService, _game);
+  // Live until the one-day events start, so an open guide switches over.
+  const now = useNow({
+    live: true,
+    intervalMs: PRE_ACTION_TICK_MS,
+    autoEndAt: getOneDayWeatherFrom(game),
+  });
 
   return (
     <>

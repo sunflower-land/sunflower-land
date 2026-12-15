@@ -13,7 +13,11 @@ import {
 import { getSkillRankDescription } from "./getSkillRankDescription";
 import { useSelector } from "@xstate/react";
 import { useTimeBasedFeatureAccess } from "lib/utils/hooks/useTimeBasedFeatureAccess";
-import { isOneDayWeather } from "features/game/types/weather";
+import {
+  getOneDayWeatherFrom,
+  isOneDayWeather,
+} from "features/game/types/weather";
+import { PRE_ACTION_TICK_MS } from "features/game/lib/timerDisplay";
 import { useNow } from "lib/utils/hooks/useNow";
 import { Context } from "features/game/GameProvider";
 import { PIXEL_SCALE } from "features/game/lib/constants";
@@ -260,7 +264,12 @@ export const SkillPathDetails: React.FC<Props> = ({
   // Weather flag, so it always takes the ranked wording instead of the static
   // copy.
   const weatherOn = useTimeBasedFeatureAccess("WEATHER");
-  const now = useNow();
+  // Live until the one-day events start, so an open skill switches over.
+  const now = useNow({
+    live: true,
+    intervalMs: PRE_ACTION_TICK_MS,
+    autoEndAt: getOneDayWeatherFrom(state),
+  });
   const weather = weatherOn && !isOneDayWeather(now, state);
   const isWeatherFrenziedFish = weather && rankSkillName === "Frenzied Fish";
   const currentRankDescription =

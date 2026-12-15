@@ -27,16 +27,23 @@ export function getFishFrenzy({
     };
   }
 
+  const events = getWeatherEvents(game);
   const { amount } = getWindfallBonus({
     game,
     name: "fishFrenzy",
-    events: getWeatherEvents(game),
+    events,
     now,
   });
 
   if (amount === 0) return { isActive: false };
 
-  return isOneDayWeather(now, game)
+  // The event's start decides its kind, as it does its values.
+  const event = events.find(
+    (event) =>
+      event.name === "fishFrenzy" && event.startAt <= now && now < event.endAt,
+  );
+
+  return event && isOneDayWeather(event.startAt, game)
     ? { isActive: true, fish: amount }
     : { isActive: true, chance: Math.round(amount * 100) };
 }
