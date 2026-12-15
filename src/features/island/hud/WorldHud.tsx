@@ -31,6 +31,7 @@ import classNames from "classnames";
 import { Feed } from "features/social/Feed";
 import { isMobile } from "mobile-device-detect";
 import { WorldFeedButton } from "features/social/components/WorldFeedButton";
+import { GiftWaitingButton } from "features/social/components/GiftWaitingButton";
 import type { MachineState } from "features/game/lib/gameMachine";
 import { DesertDiggingDisplay } from "./components/DesertDiggingDisplay";
 import { RaffleWidget } from "features/retreat/components/auctioneer/RaffleWidget";
@@ -136,6 +137,7 @@ const HudComponent: React.FC<Props> = ({ server, scene }) => {
             },
           )}
         >
+          <GiftWaitingButton setShowFeed={setShowFeed} />
           <WorldFeedButton showFeed={showFeed} setShowFeed={setShowFeed} />
           <MarketplaceButton />
           <TravelButton />
