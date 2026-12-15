@@ -1382,8 +1382,7 @@ export class PlazaScene extends BaseScene {
     return !!this.arrows?.visible;
   }
 
-  // Phaser passes the step's time and delta; BaseScene.update takes none
-  public update(_time?: number, delta = 0) {
+  public update() {
     super.update();
     this.syncPlaceables();
 
@@ -1392,7 +1391,7 @@ export class PlazaScene extends BaseScene {
     }
 
     this.updateDogs();
-    this.updateMayorTour(delta);
+    this.updateMayorTour();
   }
 
   /** The Mayor's own click: his panel as usual, unless he is out on a tour. */
@@ -1511,17 +1510,14 @@ export class PlazaScene extends BaseScene {
     if (!moving && bumpkin.isWalkingScripted) bumpkin.endScriptedWalk();
   }
 
-  /** `delta` is the step's own delta, not `game.loop.delta`: the frame pacer
-   *  skips frames and carries their time into the next step
-   *  [worldFramePacer.ts], which `game.loop.delta` (one display frame) misses. */
-  private updateMayorTour(delta: number) {
+  private updateMayorTour() {
     const tour = this.mayorTour;
     const mayor = this.npcs.mayor;
     const player = this.currentPlayer;
     if (!tour || !mayor || !player) return;
 
     // Frames can stall (a hidden tab); don't jump a whole leg at once
-    const seconds = Math.min(delta, 100) / 1000;
+    const seconds = Math.min(this.game.loop.delta, 100) / 1000;
 
     if (tour.state === "leading") {
       // The player took the controls back - they're on their own now
