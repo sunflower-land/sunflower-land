@@ -1,12 +1,7 @@
-import { GRID_WIDTH_PX } from "features/game/lib/constants";
 import { getKeys } from "lib/object";
-import React from "react";
-
 import { SUNNYSIDE } from "assets/sunnyside";
 
 import type { GameGrid } from "features/game/expansion/placeable/lib/makeGrid";
-import { SFTDetailPopover } from "components/ui/SFTDetailPopover";
-
 const IMAGE_PATHS: Record<string, string> = {
   top_right_bottom_left: SUNNYSIDE.decorations.woodFenceFullEdge,
   top_left: SUNNYSIDE.decorations.woodFenceTopAndLeftEdge,
@@ -31,12 +26,6 @@ type Edges = {
   bottom: boolean;
   left: boolean;
 };
-
-interface Props {
-  x: number;
-  y: number;
-  grid: GameGrid;
-}
 
 /** The connecting wood-fence sprite for tile (x,y), from its fence neighbours. */
 export function getFenceImage(grid: GameGrid, x: number, y: number): string {
@@ -68,21 +57,3 @@ export function getFenceImage(grid: GameGrid, x: number, y: number): string {
     IMAGE_PATHS[edgeNames.join("_")] ?? SUNNYSIDE.decorations.woodFenceNoEdge
   );
 }
-
-export const Fence: React.FC<Props> = ({ x, y, grid }) => {
-  const image = getFenceImage(grid, x, y);
-
-  return (
-    <SFTDetailPopover name="Fence">
-      <img
-        className="absolute"
-        src={image}
-        key={`${x}_${y}`}
-        style={{
-          height: `${GRID_WIDTH_PX}px`,
-          width: `${GRID_WIDTH_PX}px`,
-        }}
-      />
-    </SFTDetailPopover>
-  );
-};

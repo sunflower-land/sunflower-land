@@ -26,9 +26,7 @@ import { SessionWatcher } from "../components/SessionWatcher";
 import { Captcha } from "../components/captcha/Captcha";
 import { Cooldown } from "../components/Cooldown";
 import { Route, Routes } from "react-router";
-import { Land } from "./Land";
 import { FarmPhaser, preloadFarmPhaser } from "features/farmEngine/lazyFarm";
-import { isPhaserFarm } from "lib/farmRenderer";
 import { VisitingHud } from "features/island/hud/VisitingHud";
 import { VisitLandExpansionForm } from "./components/VisitLandExpansionForm";
 
@@ -48,7 +46,6 @@ import { Blacklisted } from "../components/Blacklisted";
 import { AirdropPopup } from "./components/Airdrop";
 import { MarketplaceSalesPopup } from "./components/MarketplaceSalesPopup";
 import { isBuildingReady } from "../lib/constants";
-import { Home } from "features/home/Home";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { Listed } from "../components/Listed";
 import { ListingDeleted } from "../components/listingDeleted";
@@ -60,16 +57,11 @@ import { PriceChange } from "../components/PriceChange";
 import { VIPOffer } from "../components/modal/components/VIPItems";
 import { StarterOfferModal } from "../components/modal/components/StarterOfferModal";
 import { RoninWaypointLoginModal } from "features/roninMigration/RoninWaypointLoginModal";
-import { GreenhouseInside } from "features/greenhouse/GreenhouseInside";
 import { SomethingArrived } from "./components/SomethingArrived";
 import { TradeAlreadyFulfilled } from "../components/TradeAlreadyFulfilled";
 import { NPC_WEARABLES } from "lib/npcs";
 import { Transaction } from "features/island/hud/Transaction";
 import { Gems } from "./components/Gems";
-import { HenHouseInside } from "features/henHouse/HenHouseInside";
-import { BarnInside } from "features/barn/BarnInside";
-import { PigpenInside } from "features/pigpen/PigpenInside";
-import { PetHouseInside } from "features/petHouse/PetHouseInside";
 import {
   STATE_MACHINE_EFFECTS,
   STATE_MACHINE_VISIT_EFFECTS,
@@ -385,8 +377,6 @@ const GameContent: React.FC = () => {
 
   const landToVisitNotFound = useSelector(gameService, isLandToVisitNotFound);
   const { t } = useAppTranslation();
-  // Fixed for the page load [lib/farmRenderer].
-  const phaserFarm = isPhaserFarm;
   const routeAccess = useSelector(gameService, _routeAccess, sameRouteAccess);
 
   const hasAccess = (pathName: keyof RouteAccess) => routeAccess[pathName];
@@ -429,24 +419,12 @@ const GameContent: React.FC = () => {
       <>
         <div className="absolute z-10 w-full h-full">
           <Routes>
-            <Route
-              path="/:id"
-              element={phaserFarm ? <FarmPhaser key="visit" /> : <Land />}
-            />
-            <Route
-              path="/:id/home"
-              element={phaserFarm ? <FarmPhaser surface="home" /> : <Home />}
-            />
+            <Route path="/:id" element={<FarmPhaser key="visit" />} />
+            <Route path="/:id/home" element={<FarmPhaser surface="home" />} />
             {hasAccess("PetHouse") && (
               <Route
                 path="/:id/pet-house"
-                element={
-                  phaserFarm ? (
-                    <FarmPhaser surface="petHouse" />
-                  ) : (
-                    <PetHouseInside />
-                  )
-                }
+                element={<FarmPhaser surface="petHouse" />}
               />
             )}
           </Routes>
@@ -459,68 +437,34 @@ const GameContent: React.FC = () => {
     <>
       <div className="absolute w-full h-full z-10">
         <Routes>
-          <Route path="/" element={phaserFarm ? <FarmPhaser /> : <Land />}>
+          <Route path="/" element={<FarmPhaser />}>
             <Route path="marketplace/*" element={<Marketplace />} />
           </Route>
           {/* Legacy route, kept for old links. */}
-          <Route
-            path="/farm"
-            element={phaserFarm ? <FarmPhaser /> : <Land />}
-          />
-          <Route
-            path="/home"
-            element={phaserFarm ? <FarmPhaser surface="home" /> : <Home />}
-          />
+          <Route path="/farm" element={<FarmPhaser />} />
+          <Route path="/home" element={<FarmPhaser surface="home" />} />
           {hasAccess("GreenHouse") && (
             <Route
               path="/greenhouse"
-              element={
-                phaserFarm ? (
-                  <FarmPhaser surface="greenhouse" />
-                ) : (
-                  <GreenhouseInside />
-                )
-              }
+              element={<FarmPhaser surface="greenhouse" />}
             />
           )}
           {hasAccess("Barn") && (
-            <Route
-              path="/barn"
-              element={
-                phaserFarm ? <FarmPhaser surface="barn" /> : <BarnInside />
-              }
-            />
+            <Route path="/barn" element={<FarmPhaser surface="barn" />} />
           )}
           {hasAccess("Pigpen") && (
-            <Route
-              path="/pigpen"
-              element={
-                phaserFarm ? <FarmPhaser surface="pigpen" /> : <PigpenInside />
-              }
-            />
+            <Route path="/pigpen" element={<FarmPhaser surface="pigpen" />} />
           )}
           {hasAccess("HenHouse") && (
             <Route
               path="/hen-house"
-              element={
-                phaserFarm ? (
-                  <FarmPhaser surface="henHouse" />
-                ) : (
-                  <HenHouseInside />
-                )
-              }
+              element={<FarmPhaser surface="henHouse" />}
             />
           )}
           {hasAccess("PetHouse") && (
             <Route
               path="/pet-house"
-              element={
-                phaserFarm ? (
-                  <FarmPhaser surface="petHouse" />
-                ) : (
-                  <PetHouseInside />
-                )
-              }
+              element={<FarmPhaser surface="petHouse" />}
             />
           )}
           <Route
@@ -541,7 +485,7 @@ export const Game: React.FC = () => {
   // Fetch the engine chunk behind the loading screen. Started any later (once
   // GameContent mounts) the farm route had nothing to show until it arrived.
   useEffect(() => {
-    if (isPhaserFarm) void preloadFarmPhaser();
+    void preloadFarmPhaser();
   }, []);
 
   return (

@@ -1,9 +1,5 @@
-import React from "react";
-
 import { SUNNYSIDE } from "assets/sunnyside";
 
-import { NaturalImage } from "components/ui/NaturalImage";
-import { Section } from "lib/utils/hooks/useScrollIntoView";
 import type { GameState, TemperateSeasonName } from "features/game/types/game";
 import { getCurrentBiome } from "features/island/biomes/biomes";
 import type { LandBiomeName } from "features/island/biomes/biomes";
@@ -1522,29 +1518,4 @@ export const getLandImage = (
   const biome = getCurrentBiome(island);
   const imageLevel = Math.min(expandedCount, MAX_LAND_IMAGE_LEVEL);
   return LEVEL_IMAGES[biome][season][imageLevel];
-};
-
-interface Props {
-  island: GameState["island"];
-  expandedCount: number;
-  season: TemperateSeasonName;
-}
-
-export const LandBase: React.FC<Props> = ({
-  island,
-  expandedCount,
-  season,
-}) => {
-  // Centred by the wrapper in Land.tsx and rendered at the game's natural scale
-  // (PIXEL_SCALE, via NaturalImage) — see getLandImage for the 16px/tile origin.
-  const src = getLandImage(island, expandedCount, season);
-
-  return (
-    <NaturalImage
-      id={Section.GenesisBlock}
-      src={src}
-      alt="land"
-      className="-z-10"
-    />
-  );
 };

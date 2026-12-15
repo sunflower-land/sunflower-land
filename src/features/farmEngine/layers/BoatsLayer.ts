@@ -14,7 +14,7 @@ import {
   getUpgradeRaftPosition,
   UPGRADE_RAFTS,
 } from "features/game/expansion/components/IslandUpgrader";
-import { getPeteHint } from "features/game/expansion/components/TravelTeaser";
+import { getPeteHint } from "features/game/expansion/lib/peteHint";
 import { BONUSES } from "features/game/types/bonuses";
 import { NPC_WEARABLES } from "lib/npcs";
 import { runLoader } from "../core/assets";

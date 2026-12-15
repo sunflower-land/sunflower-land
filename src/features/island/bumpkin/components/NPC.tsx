@@ -37,7 +37,7 @@ export type NPCParts = Omit<
   aura?: BumpkinAura;
 };
 
-export interface NPCProps {
+interface NPCProps {
   parts: Partial<NPCParts>;
   width?: number;
   // Set to true if an NPC is manually placed on the island (e.g. Bumpkin or FarmHand)

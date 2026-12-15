@@ -1,23 +1,8 @@
-import React, { useContext, useState } from "react";
-
-import { GRID_WIDTH_PX, PIXEL_SCALE } from "features/game/lib/constants";
-import { NPCPlaceable } from "features/island/bumpkin/components/NPC";
-import { NPC_WEARABLES } from "lib/npcs";
-import { Modal } from "components/ui/Modal";
-import { CloseButtonPanel } from "features/game/components/CloseablePanel";
-import { SUNNYSIDE } from "assets/sunnyside";
-import { PeteHelp } from "./PeteHelp";
-import { Context } from "features/game/GameProvider";
-import { useSelector } from "@xstate/react";
 import type { MachineState } from "features/game/lib/gameMachine";
 import {
   getAscensionLevel,
   meetsLevelRequirement,
 } from "features/game/lib/level";
-import { MapPlacement } from "./MapPlacement";
-import { getWharfCoordinates } from "../lib/constants";
-import { useAppTranslation } from "lib/i18n/useAppTranslations";
-
 import Decimal from "decimal.js-light";
 import { getKeys } from "lib/object";
 import { CROPS } from "features/game/types/crops";
@@ -25,9 +10,6 @@ import { BUILDINGS } from "features/game/types/buildings";
 import { EXPANSION_REQUIREMENTS } from "features/game/types/expansions";
 import { WORKBENCH_TOOLS } from "features/game/types/tools";
 import { translate } from "lib/i18n/translate";
-import { NPCSpeechBubble } from "features/game/components/NPCSpeechBubble";
-import { Guide } from "features/helios/components/hayseedHank/components/Guide";
-import type { GuidePath } from "features/helios/components/hayseedHank/lib/guide";
 import { hasFulfilledFirstDelivery } from "features/island/delivery/lib/onboarding";
 import { getTutorialNudge } from "features/island/lib/tutorialNudge";
 import {
@@ -35,10 +17,7 @@ import {
   TUTORIAL_PLOT_COUNT,
 } from "features/island/plots/lib/tutorialPlots";
 
-const expansions = (state: MachineState) =>
-  state.context.state.inventory["Basic Land"]?.toNumber() ?? 0;
-
-/** Pete's current teaser hint (null = nothing to say). Shared with the Phaser farm's BoatsLayer. */
+/** Pete's current teaser hint (null = nothing to say), shown on his boat. */
 export const getPeteHint = (state: MachineState) => hint(state);
 
 const hint = (state: MachineState) => {
@@ -204,110 +183,4 @@ const hint = (state: MachineState) => {
   }
 
   return null;
-};
-
-export const TravelTeaser: React.FC = () => {
-  const { gameService } = useContext(Context);
-  const peteHint = useSelector(gameService, hint);
-  const expansionCount = useSelector(gameService, expansions);
-  const { t } = useAppTranslation();
-
-  type Tab = "explore" | "guide";
-  const [tab, setTab] = useState<Tab>("explore");
-  const [showModal, setShowModal] = useState(false);
-  const [guide, setGuide] = useState<GuidePath>();
-
-  // Pumpkin Pete's boat sits east of the dock/salt and moves with the dock.
-  const coords = () => {
-    const wharf = getWharfCoordinates(expansionCount);
-    return { x: wharf.x + 13, y: wharf.y - 1.5 };
-  };
-
-  const coordinates = coords();
-
-  return (
-    <>
-      <Modal show={showModal} onHide={() => setShowModal(false)}>
-        <CloseButtonPanel
-          bumpkinParts={NPC_WEARABLES["pumpkin' pete"]}
-          onClose={() => setShowModal(false)}
-          tabs={[
-            {
-              id: "explore",
-              icon: SUNNYSIDE.icons.expression_chat,
-              name: t("explore"),
-            },
-            {
-              id: "guide",
-              icon: SUNNYSIDE.icons.expression_confused,
-              name: t("guide"),
-            },
-          ]}
-          currentTab={tab}
-          setCurrentTab={setTab}
-        >
-          <div
-            style={{ maxHeight: "300px" }}
-            className="scrollable overflow-y-auto"
-          >
-            {tab === "explore" && <PeteHelp />}
-            {tab === "guide" && <Guide selected={guide} onSelect={setGuide} />}
-          </div>
-        </CloseButtonPanel>
-      </Modal>
-      <MapPlacement x={coordinates.x} y={coordinates.y} width={3}>
-        <div
-          className="absolute"
-          style={{
-            top: `${2 * PIXEL_SCALE}px`,
-            left: `${2 * PIXEL_SCALE}px`,
-          }}
-        >
-          <img
-            src={SUNNYSIDE.decorations.raft}
-            style={{
-              width: `${37 * PIXEL_SCALE}px`,
-            }}
-          />
-          <div
-            className="absolute"
-            style={{
-              top: `${-10 * PIXEL_SCALE}px`,
-              left: `${14 * PIXEL_SCALE}px`,
-              width: `${1 * GRID_WIDTH_PX}px`,
-              transform: "scaleX(-1)",
-            }}
-          >
-            {peteHint && peteHint !== "Explore" && (
-              <NPCSpeechBubble
-                text={peteHint}
-                mirrored
-                style={{
-                  top: `${PIXEL_SCALE * -8}px`,
-                  left: `${PIXEL_SCALE * 6}px`,
-                }}
-              />
-            )}
-
-            {peteHint === "Explore" && (
-              <img
-                src={SUNNYSIDE.icons.expression_chat}
-                className="absolute z-10"
-                style={{
-                  width: `${10 * PIXEL_SCALE}px`,
-                  top: `${-5 * PIXEL_SCALE}px`,
-                  left: `${8 * PIXEL_SCALE}px`,
-                }}
-              />
-            )}
-
-            <NPCPlaceable
-              parts={NPC_WEARABLES["pumpkin' pete"]}
-              onClick={() => setShowModal(true)}
-            />
-          </div>
-        </div>
-      </MapPlacement>
-    </>
-  );
 };

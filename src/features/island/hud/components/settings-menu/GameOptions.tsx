@@ -24,7 +24,6 @@ import { usePWAInstall } from "features/pwa/PWAInstallProvider";
 import { fixInstallPromptTextStyles } from "features/pwa/lib/fixInstallPromptStyles";
 import { useIsPWA } from "lib/utils/hooks/useIsPWA";
 import { isPwaEnabled } from "lib/phaserPreview";
-import { FarmRendererSwitch } from "./FarmRendererSwitch";
 import {
   isMobile,
   isIOS,
@@ -181,7 +180,6 @@ const GameOptions: React.FC<ContentComponentProps> = ({ onSubMenuClick }) => {
           </Label>
         </div>
       </>
-      <FarmRendererSwitch />
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-1">
         {menuButtons.map((button, index) => {
           const isLast = index === menuButtons.length - 1;

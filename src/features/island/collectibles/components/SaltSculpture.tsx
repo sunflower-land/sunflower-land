@@ -1,7 +1,6 @@
 import React, { useContext, useState } from "react";
 import { useSelector } from "@xstate/react";
 import Decimal from "decimal.js-light";
-import { PIXEL_SCALE } from "features/game/lib/constants";
 import { Context } from "features/game/GameProvider";
 import {
   SALT_SCULPTURE_MAX_LEVEL,
@@ -138,39 +137,5 @@ export const SaltSculptureModal: React.FC<{
         </div>
       </OuterPanel>
     </Modal>
-  );
-};
-
-export const SaltSculpture: React.FC = () => {
-  const { gameService } = useContext(Context);
-  const currentLevel = useSelector(gameService, _sculptureLevel);
-  const [showModal, setShowModal] = useState(false);
-
-  return (
-    <>
-      <div
-        className="absolute w-full h-full hover:img-highlight cursor-pointer"
-        onClick={() => setShowModal(true)}
-      >
-        <div
-          className="absolute"
-          style={{
-            width: `${PIXEL_SCALE * 47}px`,
-            bottom: `${PIXEL_SCALE * 0}px`,
-            left: `${PIXEL_SCALE * 0.5}px`,
-          }}
-        >
-          <img
-            src={SALT_SCULPTURE_VARIANTS[currentLevel]}
-            style={{ width: `${PIXEL_SCALE * 47}px` }}
-            alt="Salt Sculpture"
-          />
-        </div>
-      </div>
-      <SaltSculptureModal
-        show={showModal}
-        onClose={() => setShowModal(false)}
-      />
-    </>
   );
 };
