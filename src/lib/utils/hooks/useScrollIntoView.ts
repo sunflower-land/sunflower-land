@@ -54,22 +54,3 @@ export enum Section {
   BeachParty = "beachParty",
   DawnBreakerBackGround = "dawnBreakerBackground",
 }
-
-export const useScrollIntoView = () => {
-  const scrollIntoView = (
-    id: Section | undefined,
-    behavior?: ScrollBehavior,
-  ) => {
-    if (!id) return;
-
-    const el = document.getElementById(id);
-
-    el?.scrollIntoView({
-      behavior: behavior || "smooth",
-      block: "center",
-      inline: "center",
-    });
-  };
-
-  return [scrollIntoView];
-};

@@ -133,7 +133,12 @@ buffer and every non-player texture, not just player textures); download
 - "Phone" = coarse pointer or CSS width under 500, read once at game start.
 - Detail and names re-picked at 4 Hz; outfits at 1 Hz with 160 px
   stickiness (chosen by measurement: churn 867 → 14 requests/min).
-- Names need a 4×2 world-px gap from a nearer name; tapped names show 3 s.
+- Names are only thinned when more players are in view than the name
+  budget; below it everyone keeps their name (changed 2026-12-15: on the
+  live Plaza, thinning 16 players in view changed a name about 290 times a
+  minute). When thinning, a showing name stays until a nearer showing name
+  covers it, and a hidden one needs a 4×2 world-px gap to come back; tapped
+  names show 3 s.
 - Body-only players show no reactions; chat bubbles still show for everyone
   in view (the spec's full-detail list does not include chat).
 - Followed players can't get priority: the client does not hold the follow
@@ -155,9 +160,14 @@ buffer and every non-player texture, not just player textures); download
 
 **Motion and loading:**
 
-- Interpolation delay 150 ms (top of the spec's 100-150 range), because
-  measured snapshot spacing has a 200 ms p99. With the channel: 1.5 frame
-  intervals, never under 150 ms.
+- Interpolation delay 300 ms (3 update intervals; with the channel, 3 frame
+  intervals, never under 300 ms), and positions are re-timed to the
+  walker's own rhythm before they are drawn. Changed 2026-12-15 from 150 ms
+  after measuring the live Plaza: the room relays on a 100 ms grid and a
+  60 fps client sends every 117 ms, so arrival gaps were p50 100 / p95 201 /
+  p99 224 ms and other walkers froze for a few frames about 70 times per
+  minute of walking. After: about 7 (players really pausing), and drawn
+  speed p25-p75 went from 33-58 px/s to 44-52 px/s.
 - Outfit grace 30 s (a quick Beach round trip reuses the Plaza's sheets).
 - Load priority: distance to the camera centre. Cap and detail priority:
   distance to the local player.

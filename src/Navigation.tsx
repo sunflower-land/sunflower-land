@@ -32,10 +32,7 @@ import { RetentionDashboard } from "features/retentionDashboard/RetentionDashboa
 import { ChapterDashboard } from "features/chapterDashboard/ChapterDashboard";
 import { EconomyHub } from "features/economyHub/EconomyHub";
 import { GameWrapper } from "features/game/expansion/Game";
-import { Interior } from "features/interior/Interior";
-import { PhaserInteriorRoute } from "features/farmEngine/lazyFarm";
-import { LevelOne } from "features/interior/LevelOne";
-import { Cave } from "features/cave/Cave";
+import { FarmPhaser } from "features/farmEngine/lazyFarm";
 import { ModalProvider } from "features/game/components/modal/ModalProvider";
 import { FeedProvider } from "features/social/FeedContext";
 import { MinigameDashboard } from "features/minigame/MinigameDashboard";
@@ -278,10 +275,7 @@ export const Navigation: React.FC = () => {
                                   path="/interior"
                                   element={
                                     <GameWrapper>
-                                      <PhaserInteriorRoute
-                                        floor="interior"
-                                        fallback={<Interior />}
-                                      />
+                                      <FarmPhaser surface="interior" />
                                     </GameWrapper>
                                   }
                                 />
@@ -289,10 +283,7 @@ export const Navigation: React.FC = () => {
                                   path="/level_one"
                                   element={
                                     <GameWrapper>
-                                      <PhaserInteriorRoute
-                                        floor="level_one"
-                                        fallback={<LevelOne />}
-                                      />
+                                      <FarmPhaser surface="level_one" />
                                     </GameWrapper>
                                   }
                                 />
@@ -300,37 +291,21 @@ export const Navigation: React.FC = () => {
                                   path="/cave"
                                   element={
                                     <GameWrapper>
-                                      <PhaserInteriorRoute
-                                        floor="cave"
-                                        fallback={<Cave />}
-                                      />
+                                      <FarmPhaser surface="cave" />
                                     </GameWrapper>
                                   }
                                 />
                                 {/*
                                   Visiting someone with the interiors experiment
                                   on lands here rather than on their /home.
-
-                                  Deliberately top-level rather than inside
-                                  Game's visiting <Routes>: that tree renders
-                                  inside LandExpansion's ScrollContainer and
-                                  GameBoard, and GameBoard already applies the
-                                  ZoomContext scale. Interior/LevelOne bring
-                                  their own scroll container and their own
-                                  scaled canvas, so nesting them there gives
-                                  two scrollers and a doubled zoom. React
-                                  Router ranks these above the `/visit/*`
-                                  LandExpansion route, so they win regardless
-                                  of ordering.
+                                  React Router ranks these above the
+                                  `/visit/*` LandExpansion route.
                                 */}
                                 <Route
                                   path="/visit/:id/interior"
                                   element={
                                     <GameWrapper>
-                                      <PhaserInteriorRoute
-                                        floor="interior"
-                                        fallback={<Interior />}
-                                      />
+                                      <FarmPhaser surface="interior" />
                                     </GameWrapper>
                                   }
                                 />
@@ -338,10 +313,7 @@ export const Navigation: React.FC = () => {
                                   path="/visit/:id/level_one"
                                   element={
                                     <GameWrapper>
-                                      <PhaserInteriorRoute
-                                        floor="level_one"
-                                        fallback={<LevelOne />}
-                                      />
+                                      <FarmPhaser surface="level_one" />
                                     </GameWrapper>
                                   }
                                 />

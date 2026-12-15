@@ -11,7 +11,14 @@
  * Pure: times are passed in (performance.now() in the scenes).
  */
 
-export type Snapshot = { t: number; x: number; y: number };
+export type Snapshot = {
+  /** When the player was there, on this client's clock [retime]. */
+  t: number;
+  x: number;
+  y: number;
+  /** When it arrived, if that differs from `t`. */
+  at?: number;
+};
 
 export type Sample = {
   x: number;
@@ -23,11 +30,19 @@ export type Sample = {
 };
 
 /**
- * How far in the past players are drawn. Positions arrive about every 100 ms
- * (each client sends at most 10 a second), so this leaves room for one late
- * update before a walker would pause.
+ * How far in the past players are drawn, in update intervals. A walker sends
+ * a little slower than the room relays (once a frame past 100 ms: every
+ * 117 ms at 60 fps), so about every seventh relay tick carries nothing for
+ * them and their next position arrives 200 ms after the last. Measured on
+ * the live Plaza: arrival gaps p50 100 ms, p95 201 ms, p99 224 ms. Drawing
+ * 3 intervals back covers that gap after re-timing [retime]; at 1.5 every
+ * such gap froze the walker for a few frames (about 70 times per minute of
+ * walking, against 7 at 3, which are players really pausing).
  */
-export const INTERPOLATION_DELAY_MS = 150;
+const DELAY_INTERVALS = 3;
+
+/** How far in the past players are drawn, for positions every 100 ms. */
+export const INTERPOLATION_DELAY_MS = 300;
 
 /** Other clients send their position at most this often while walking. */
 export const SEND_INTERVAL_MS = 100;
@@ -62,8 +77,8 @@ const timing = {
 };
 
 /**
- * Set the timing for positions arriving every `intervalMs`: drawn 1.5
- * intervals in the past and held walking as long, never less than the
+ * Set the timing for positions arriving every `intervalMs`: drawn
+ * DELAY_INTERVALS in the past and held walking for 1.5, never less than the
  * defaults.
  */
 export function configureInterpolation(intervalMs: number) {
@@ -72,7 +87,10 @@ export function configureInterpolation(intervalMs: number) {
       ? intervalMs
       : SEND_INTERVAL_MS;
   timing.intervalMs = Math.max(interval, SEND_INTERVAL_MS);
-  timing.delayMs = Math.max(INTERPOLATION_DELAY_MS, Math.round(interval * 1.5));
+  timing.delayMs = Math.max(
+    INTERPOLATION_DELAY_MS,
+    Math.round(interval * DELAY_INTERVALS),
+  );
   timing.holdMs = Math.max(MOVING_HOLD_MS, Math.round(interval * 1.5));
 }
 
@@ -88,16 +106,66 @@ const STILL_PX = 0.5;
  */
 const OFFSET_TAU_MS = 325;
 
-/** Add a snapshot, dropping old ones. Out-of-order snapshots are ignored. */
-export function pushSnapshot(buffer: Snapshot[], snapshot: Snapshot) {
-  const last = buffer[buffer.length - 1];
-  if (last && snapshot.t < last.t) return;
+/** Arrival gaps averaged to find how often a walker's positions come. */
+const RETIME_WINDOW = 8;
 
-  // Setting off after standing still: they were still where they stood one
-  // send interval ago. Without this the first step would be drawn as a
-  // jump most of the way along, since the segment spans the whole wait.
-  if (last && snapshot.t - last.t > timing.intervalMs * RESUME_GAPS) {
-    buffer.push({ t: snapshot.t - timing.intervalMs, x: last.x, y: last.y });
+const arrivedAt = (snapshot: Snapshot) => snapshot.at ?? snapshot.t;
+
+/**
+ * When a position that arrived at `arrival` was really taken.
+ *
+ * The room relays positions on its own tick, so they arrive on a 100 ms
+ * grid whatever rhythm the walker sent them in: seven steps 100 ms apart,
+ * then one 200 ms late, each the same distance. Drawn by arrival time that
+ * is a walk at 58 px/s which drops to 29 px/s for a fifth of a second,
+ * about once a second. The walker's own rhythm is steady, so it is
+ * recovered from the average arrival gap of the walk so far: each position
+ * is timed one such period after the one before, kept within one relay
+ * interval before its arrival.
+ */
+function retime(buffer: Snapshot[], arrival: number) {
+  const last = buffer[buffer.length - 1];
+  const resumeMs = timing.intervalMs * RESUME_GAPS;
+
+  // The unbroken run of arrivals this one continues
+  let first = buffer.length - 1;
+  while (
+    first > 0 &&
+    buffer.length - first < RETIME_WINDOW &&
+    arrivedAt(buffer[first]) - arrivedAt(buffer[first - 1]) <= resumeMs
+  ) {
+    first--;
+  }
+  const gaps = buffer.length - first;
+  const mean = (arrival - arrivedAt(buffer[first])) / gaps;
+  const period = Math.min(
+    Math.max(mean, timing.intervalMs),
+    timing.intervalMs * 2,
+  );
+
+  const estimate = last.t + period;
+  return Math.min(arrival, Math.max(estimate, arrival - timing.intervalMs));
+}
+
+/**
+ * Add a snapshot (`t` is when it arrived), dropping old ones. Out-of-order
+ * snapshots are ignored.
+ */
+export function pushSnapshot(buffer: Snapshot[], arrived: Snapshot) {
+  const last = buffer[buffer.length - 1];
+  const arrival = arrived.t;
+  if (last && arrival < arrivedAt(last)) return;
+
+  let snapshot = arrived;
+  if (last && arrival - arrivedAt(last) > timing.intervalMs * RESUME_GAPS) {
+    // Setting off after standing still: they were still where they stood one
+    // send interval ago. Without this the first step would be drawn as a
+    // jump most of the way along, since the segment spans the whole wait.
+    buffer.push({ t: arrival - timing.intervalMs, x: last.x, y: last.y });
+  } else if (last) {
+    const t = retime(buffer, arrival);
+    if (t !== arrival)
+      snapshot = { t, x: arrived.x, y: arrived.y, at: arrival };
   }
 
   buffer.push(snapshot);

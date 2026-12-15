@@ -302,3 +302,7 @@ export const cropStateMachine = setup({
 export type CropMachineState = SnapshotFrom<typeof cropStateMachine>;
 
 export type MachineInterpreter = ActorRefFrom<typeof cropStateMachine>;
+
+export const _running = (state: CropMachineState) => state.value === "running";
+export const _idle = (state: CropMachineState) => state.value === "idle";
+export const _paused = (state: CropMachineState) => state.value === "paused";

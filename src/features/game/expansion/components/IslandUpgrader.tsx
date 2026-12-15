@@ -1,21 +1,11 @@
-import React, { Fragment, useContext, useEffect, useState } from "react";
+import React, { useContext, useEffect, useState } from "react";
 
-import { GRID_WIDTH_PX, PIXEL_SCALE } from "features/game/lib/constants";
-import { NPCPlaceable } from "features/island/bumpkin/components/NPC";
 import { NPC_WEARABLES } from "lib/npcs";
-import { Modal } from "components/ui/Modal";
 import { CloseButtonPanel } from "features/game/components/CloseablePanel";
 import { Context } from "features/game/GameProvider";
 import { loadLayouts } from "features/game/actions/loadLayouts";
-import {
-  applyLayoutEffect,
-  createLayoutEffect,
-  flushPendingActions,
-} from "features/game/actions/layoutEffects";
 import { Checkbox } from "components/ui/Checkbox";
-import { MAX_SAVED_LAYOUTS, type SavedLayout } from "features/game/types/game";
-import { MapPlacement } from "./MapPlacement";
-
+import { MAX_SAVED_LAYOUTS } from "features/game/types/game";
 import { Button } from "components/ui/Button";
 import { SUNNYSIDE } from "assets/sunnyside";
 import {
@@ -38,20 +28,13 @@ import {
 } from "features/game/lib/level";
 import type { CollectibleName } from "features/game/types/craftables";
 import { getKeys } from "lib/object";
-import { createPortal } from "react-dom";
-import confetti from "canvas-confetti";
-import type { AscensionIslandType, IslandType } from "features/game/types/game";
-import { ASCENSION_ISLANDS, getIslandName } from "features/game/types/game";
-import { Section, useScrollIntoView } from "lib/utils/hooks/useScrollIntoView";
+import type { IslandType } from "features/game/types/game";
+import { ASCENSION_ISLANDS } from "features/game/types/game";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
-import { Transition } from "@headlessui/react";
 import { translate } from "lib/i18n/translate";
-import { Loading } from "features/auth/components";
 import { EXPIRY_COOLDOWNS } from "features/game/lib/collectibleBuilt";
-import type { MachineState } from "features/game/lib/gameMachine";
 import { hasRequiredIslandExpansion } from "features/game/lib/hasRequiredIslandExpansion";
-import { ModalContext } from "features/game/components/modal/ModalProvider";
-import { useTimeBasedFeatureAccess } from "lib/utils/hooks/useTimeBasedFeatureAccess";
+import type { MachineState } from "features/game/lib/gameMachine";
 
 const _gameMachineState = (state: MachineState) => state;
 
@@ -470,250 +453,5 @@ export const IslandUpgraderModal: React.FC<{
         {t("continue")}
       </Button>
     </CloseButtonPanel>
-  );
-};
-
-interface Props {
-  offset: number;
-}
-
-const _islandType = (state: MachineState) =>
-  state.context.state.island?.type ?? "basic";
-const _ascensionLevel = (state: MachineState) =>
-  state.context.state.island?.ascensionLevel ?? 0;
-const _expansionCount = (state: MachineState) =>
-  state.context.state.inventory["Basic Land"]?.toNumber() ?? 3;
-export const IslandUpgrader: React.FC<Props> = ({ offset }) => {
-  const { t } = useAppTranslation();
-
-  const { gameService, showAnimations } = useContext(Context);
-
-  const islandType = useSelector(gameService, _islandType);
-  const ascensionLevel = useSelector(gameService, _ascensionLevel);
-  const expansionCount = useSelector(gameService, _expansionCount);
-  const weatherOn = useTimeBasedFeatureAccess("WEATHER");
-  const { openModal } = useContext(ModalContext);
-
-  const [showModal, setShowModal] = useState(false);
-  const [showTravelAnimation, setShowTravelAnimation] = useState(false);
-  const [showUpgraded, setShowUpgraded] = useState(false);
-  // The layout offered for one-tap re-apply in the post-upgrade modal
-  // (later ascensions only, and only when the pointer resolves).
-  const [reapplyLayout, setReapplyLayout] = useState<SavedLayout | undefined>();
-  const [reapplying, setReapplying] = useState(false);
-
-  const [scrollIntoView] = useScrollIntoView();
-
-  const onUpgrade = async ({ saveLayout }: { saveLayout: boolean }) => {
-    // Captured before the upgrade mutates the island.
-    const wasAscensionUpgrade = hasRequiredIslandExpansion(
-      islandType,
-      "volcano",
-    );
-    const wasFirstAscension = islandType === "volcano";
-
-    setShowTravelAnimation(true);
-    const travelWait = new Promise((resolve) => setTimeout(resolve, 2000));
-
-    // "Save my current layout": snapshot the pre-ascension farm as a normal
-    // saved layout, marked as the post-ascension re-apply target. Flush
-    // first so the server snapshot includes any unsent local actions.
-    if (saveLayout) {
-      try {
-        await flushPendingActions(gameService);
-        const { farmId, rawToken, state } = gameService.getSnapshot().context;
-        await createLayoutEffect({
-          farmId: farmId as number,
-          token: rawToken as string,
-          state,
-          markAscension: true,
-        });
-      } catch {
-        // Non-fatal — the upgrade continues; a layout can be saved later
-        // from the Saved Layouts modal.
-      }
-    }
-
-    await travelWait;
-
-    setShowModal(false);
-    gameService.send({ type: "PAUSE" });
-
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-
-    gameService.send({ type: "farm.upgraded" });
-    gameService.send({ type: "SAVE" });
-
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-
-    // Later ascensions reset the land — offer a one-tap re-apply of the
-    // saved ascension layout in the post-upgrade modal.
-    if (wasAscensionUpgrade && !wasFirstAscension) {
-      try {
-        const token = gameService.getSnapshot().context.rawToken as string;
-        const data = await loadLayouts({ token });
-        setReapplyLayout(
-          data.layouts.find((layout) => layout.id === data.ascensionLayoutId),
-        );
-      } catch {
-        // Non-fatal — the player can apply it from the Saved Layouts modal.
-      }
-    }
-
-    setShowUpgraded(true);
-
-    gameService.send({ type: "PLAY" });
-
-    scrollIntoView(Section.GenesisBlock, "auto");
-
-    setShowTravelAnimation(false);
-    if (showAnimations) confetti();
-  };
-
-  const onReapplyLayout = async () => {
-    if (!reapplyLayout || reapplying) return;
-
-    setReapplying(true);
-
-    try {
-      // Waits for the upgrade's autosave to land, so the server applies the
-      // layout to the post-ascension farm.
-      await flushPendingActions(gameService);
-
-      const { farmId, rawToken, state } = gameService.getSnapshot().context;
-      const result = await applyLayoutEffect({
-        farmId: farmId as number,
-        token: rawToken as string,
-        id: reapplyLayout.id,
-        state,
-      });
-
-      gameService.send({ type: "LAYOUT_APPLIED", state: result.gameState });
-    } catch {
-      // Non-fatal — the player can apply it from the Saved Layouts modal.
-    } finally {
-      setReapplying(false);
-      setReapplyLayout(undefined);
-      setShowUpgraded(false);
-    }
-  };
-
-  const onContinue = () => {
-    setShowUpgraded(false);
-    // New to spring: Bailey introduces the weather, then the forecast.
-    if (islandType === "spring" && weatherOn) openModal("WEATHER_INTRO");
-  };
-
-  const getPosition = () => getUpgradeRaftPosition(islandType, expansionCount);
-
-  const onClose = () => {
-    if (showTravelAnimation) {
-      return;
-    }
-    setShowModal(false);
-  };
-
-  const upgradeRaft = UPGRADE_RAFTS[islandType];
-  const preview = UPGRADE_PREVIEW[islandType];
-
-  // Ascension islands (swamp onward) share the volcano welcome copy, so surface
-  // the real island name plus the ascension level instead of a hardcoded title.
-  const isAscensionIsland = ASCENSION_ISLANDS.includes(
-    islandType as AscensionIslandType,
-  );
-  const welcomeMessage = isAscensionIsland
-    ? t("islandupgrade.welcomeAscensionIsland", {
-        island: getIslandName(islandType),
-        level: ascensionLevel,
-      })
-    : UPGRADE_MESSAGES[islandType];
-
-  return (
-    <>
-      {createPortal(
-        <Transition
-          show={showTravelAnimation}
-          enter="transform transition-opacity duration-1000"
-          enterFrom="opacity-0"
-          enterTo="opacity-100"
-          leave="transform transition-opacity duration-1000"
-          leaveFrom="opacity-100"
-          leaveTo="opacity-0"
-          as={Fragment}
-        >
-          <div
-            style={{ zIndex: 9999999 }}
-            className="bg-black text-white absolute inset-0 pointer-events-none flex justify-center items-center"
-          >
-            <Loading text={t("islandupgrade.exploring")} />
-          </div>
-        </Transition>,
-        document.body,
-      )}
-
-      <Modal show={showModal} onHide={onClose}>
-        <IslandUpgraderModal onUpgrade={onUpgrade} onClose={onClose} />
-      </Modal>
-
-      <Modal show={showUpgraded}>
-        <CloseButtonPanel bumpkinParts={NPC_WEARABLES.grubnuk}>
-          <div className="p-2">
-            <p className="text-sm mb-2">{welcomeMessage}</p>
-            <p className="text-xs mb-2">{UPGRADE_DESCRIPTIONS[islandType]}</p>
-            {preview && (
-              <img src={preview} className="w-full rounded-md mb-2" />
-            )}
-            <p className="text-xs mb-2">{t("islandupgrade.itemsReturned")}</p>
-          </div>
-          {reapplyLayout && (
-            <Button
-              disabled={reapplying}
-              className="mb-1"
-              onClick={onReapplyLayout}
-            >
-              {t("islandupgrade.reapplyLayout", { name: reapplyLayout.name })}
-            </Button>
-          )}
-          <Button disabled={reapplying} onClick={onContinue}>
-            {t("continue")}
-          </Button>
-        </CloseButtonPanel>
-      </Modal>
-
-      {upgradeRaft && (
-        <MapPlacement
-          x={getPosition().x + offset}
-          y={getPosition().y}
-          width={4}
-        >
-          <div
-            className="absolute cursor-pointer hover:img-highlight"
-            onClick={() => setShowModal(true)}
-            style={{
-              top: `${2 * PIXEL_SCALE}px`,
-              left: `${2 * PIXEL_SCALE}px`,
-            }}
-          >
-            <img
-              src={upgradeRaft}
-              style={{
-                width: `${62 * PIXEL_SCALE}px`,
-              }}
-            />
-            <div
-              className="absolute"
-              style={{
-                top: `${16 * PIXEL_SCALE}px`,
-                left: `${24 * PIXEL_SCALE}px`,
-                width: `${1 * GRID_WIDTH_PX}px`,
-                transform: "scaleX(-1)",
-              }}
-            >
-              <NPCPlaceable parts={NPC_WEARABLES["grubnuk"]} />
-            </div>
-          </div>
-        </MapPlacement>
-      )}
-    </>
   );
 };

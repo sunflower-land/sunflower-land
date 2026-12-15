@@ -1,6 +1,4 @@
 import { ITEM_DETAILS } from "features/game/types/images";
-import { PIXEL_SCALE } from "features/game/lib/constants";
-import { getObjectEntries } from "lib/object";
 import { getCollectiblesAcrossLocations } from "features/game/lib/getCollectiblesAcrossLocations";
 import {
   type Pet,
@@ -8,7 +6,6 @@ import {
   type PetNFT,
   isPetNFTRevealed,
 } from "features/game/types/pets";
-import type { MachineState } from "features/game/lib/gameMachine";
 import type { GameState } from "features/game/types/game";
 
 import barkleyAsleep from "assets/sfts/pets/dogs/barkley_asleep.webp";
@@ -85,23 +82,6 @@ export const PETS_STYLES: Record<
   // Goat
   Ramsey: { width: 32, bottom: 36 },
 };
-
-export const PET_PIXEL_STYLES = getObjectEntries(PETS_STYLES).reduce<
-  Record<PetName, React.CSSProperties>
->(
-  (acc, [pet, styles]) => {
-    acc[pet] = {
-      left: styles.left ? `${PIXEL_SCALE * styles.left}px` : undefined,
-      right: styles.right ? `${PIXEL_SCALE * styles.right}px` : undefined,
-      top: styles.top ? `${PIXEL_SCALE * styles.top}px` : undefined,
-      bottom: styles.bottom ? `${PIXEL_SCALE * styles.bottom}px` : undefined,
-      width: styles.width ? `${PIXEL_SCALE * styles.width}px` : undefined,
-      height: styles.height ? `${PIXEL_SCALE * styles.height}px` : undefined,
-    };
-    return acc;
-  },
-  { ...PETS_STYLES },
-);
 
 export const PET_STATE_IMAGES: Record<
   PetName,
@@ -196,9 +176,6 @@ export const PET_STATE_IMAGES: Record<
     asleep: ITEM_DETAILS.Ramsey.image,
   },
 };
-
-export const _petData = (name: PetName) => (state: MachineState) =>
-  state.context.state.pets?.common?.[name];
 
 export const isPetNFT = (petId: PetName | number): petId is number => {
   return typeof petId === "number";

@@ -1,5 +1,4 @@
 import type { Collectibles } from "features/game/types/game";
-import isEqual from "lodash.isequal";
 import { getObjectEntries } from "lib/object";
 
 interface ResourceObject {
@@ -34,25 +33,9 @@ export const getSortedCollectiblePositions = (object: Collectibles) => {
     }));
 };
 
-export function comparePositions(prev: any, next: any) {
-  return isEqual(prev.positions, next.positions);
-}
-
 export type SaltFarmLayoutSlice = {
   positions: { id: string; x: number; y: number }[];
   saltFarmLevel: number;
   basicLand: number;
   saltNodeIds: string[];
 };
-
-export function compareSaltFarmSlice(
-  prev: SaltFarmLayoutSlice,
-  next: SaltFarmLayoutSlice,
-) {
-  return (
-    isEqual(prev.positions, next.positions) &&
-    prev.saltFarmLevel === next.saltFarmLevel &&
-    prev.basicLand === next.basicLand &&
-    isEqual(prev.saltNodeIds, next.saltNodeIds)
-  );
-}

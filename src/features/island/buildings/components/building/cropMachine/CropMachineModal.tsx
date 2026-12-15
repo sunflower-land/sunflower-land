@@ -26,6 +26,9 @@ import {
   type MachineInterpreter,
   isCropPackReady,
   useCropMachineLiveNow,
+  _paused,
+  _running,
+  _idle,
 } from "./lib/cropMachine";
 import { Box } from "components/ui/Box";
 import {
@@ -58,7 +61,6 @@ import { Button } from "components/ui/Button";
 import Decimal from "decimal.js-light";
 import { CROP_SEEDS, type CropSeedName } from "features/game/types/crops";
 import { useSelector } from "@xstate/react";
-import { _paused, _running, _idle } from "./CropMachine";
 import { Context } from "features/game/GameProvider";
 import type { MachineState } from "features/game/lib/gameMachine";
 import { ModalOverlay } from "components/ui/ModalOverlay";
