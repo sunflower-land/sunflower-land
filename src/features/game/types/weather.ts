@@ -69,10 +69,10 @@ export type ScheduledWeatherEvent = {
  * positive ones are stronger. Earlier events run three or four days and keep
  * their own values.
  */
-export const ONE_DAY_WEATHER_FROM = Date.UTC(2027, 0, 11);
+export const ONE_DAY_WEATHER_FROM = Date.UTC(2026, 11, 28);
 
 /** Beta testers get the one-day events, and their values, a week earlier. */
-export const BETA_ONE_DAY_WEATHER_FROM = Date.UTC(2027, 0, 4);
+export const BETA_ONE_DAY_WEATHER_FROM = Date.UTC(2026, 11, 21);
 
 /** When `game`'s one-day events start. */
 export const getOneDayWeatherFrom = (game: GameState) =>

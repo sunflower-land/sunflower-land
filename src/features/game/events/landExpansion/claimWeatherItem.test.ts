@@ -25,10 +25,12 @@ const UPGRADED_AT = Date.UTC(2026, 11, 11, 1);
 const event = (start: number, end: number) => ({ startAt: start, endAt: end });
 const FLOOD = event(Date.UTC(2026, 11, 14), Date.UTC(2026, 11, 17));
 const BEES = event(Date.UTC(2026, 11, 17), Date.UTC(2026, 11, 21));
-const PLAGUE = event(Date.UTC(2026, 11, 21), Date.UTC(2026, 11, 24));
-const TORNADO = event(Date.UTC(2026, 11, 28), Date.UTC(2026, 11, 31));
-const RAINS = event(Date.UTC(2026, 11, 31), Date.UTC(2027, 0, 4));
-const FREEZE = event(Date.UTC(2027, 0, 8), Date.UTC(2027, 0, 11));
+// Jest runs on testnet, where every farm is a beta tester, with one-day
+// events from 21 December (BETA_ONE_DAY_WEATHER_FROM).
+const PLAGUE = event(Date.UTC(2026, 11, 22), Date.UTC(2026, 11, 23));
+const TORNADO = event(Date.UTC(2026, 11, 30), Date.UTC(2026, 11, 31));
+const RAINS = event(Date.UTC(2027, 0, 1), Date.UTC(2027, 0, 2));
+const FREEZE = event(Date.UTC(2027, 0, 6), Date.UTC(2027, 0, 7));
 
 const MID_FLOOD = FLOOD.startAt + 24 * HOUR;
 

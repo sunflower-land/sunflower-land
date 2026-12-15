@@ -241,11 +241,12 @@ describe("getHeavyRainsCropYield", () => {
 
 // Delete with the multi-day values.
 describe("Heavy Rains before the one-day events", () => {
-  // The last one, in an autumn week: 2026-12-31 to 2027-01-04.
+  // The last one, in the autumn week of 2026-11-30 (before Weather's go-live
+  // on mainnet, but jest runs on testnet).
   const LONG_RAINS: ScheduledWeatherEvent = {
     name: "heavyRains",
-    startAt: Date.UTC(2026, 11, 31),
-    endAt: Date.UTC(2027, 0, 4),
+    startAt: Date.UTC(2026, 10, 30),
+    endAt: Date.UTC(2026, 11, 3),
   };
   const placedAt = LONG_RAINS.startAt - HOUR;
   const guardian = { "Autumn Guardian": [placed({ id: "g", placedAt })] };

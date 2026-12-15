@@ -31,14 +31,14 @@ describe("isOneDayWeather", () => {
     inventory: { "Beta Pass": new Decimal(1) },
   };
 
-  it("starts on Monday 11 January 2027 for everyone", () => {
-    expect(ONE_DAY_WEATHER_FROM).toBe(Date.UTC(2027, 0, 11));
+  it("starts on Monday 28 December 2026 for everyone", () => {
+    expect(ONE_DAY_WEATHER_FROM).toBe(Date.UTC(2026, 11, 28));
     expect(isOneDayWeather(ONE_DAY_WEATHER_FROM, player)).toBe(true);
     expect(isOneDayWeather(ONE_DAY_WEATHER_FROM - 1, player)).toBe(false);
   });
 
-  it("starts a week earlier, on Monday 4 January, for beta testers", () => {
-    expect(BETA_ONE_DAY_WEATHER_FROM).toBe(Date.UTC(2027, 0, 4));
+  it("starts a week earlier, on Monday 21 December, for beta testers", () => {
+    expect(BETA_ONE_DAY_WEATHER_FROM).toBe(Date.UTC(2026, 11, 21));
     expect(isOneDayWeather(BETA_ONE_DAY_WEATHER_FROM, betaTester)).toBe(true);
     expect(isOneDayWeather(BETA_ONE_DAY_WEATHER_FROM - 1, betaTester)).toBe(
       false,

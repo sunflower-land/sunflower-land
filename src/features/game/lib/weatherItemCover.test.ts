@@ -542,7 +542,7 @@ describe("weather item cover", () => {
     });
   });
 
-  describe("for beta testers from 4 January", () => {
+  describe("for beta testers from 21 December", () => {
     const network = CONFIG.NETWORK;
     beforeEach(() => {
       CONFIG.NETWORK = "mainnet";
@@ -551,45 +551,46 @@ describe("weather item cover", () => {
       CONFIG.NETWORK = network;
     });
 
-    // The forecast the server sends each of them for the week of 4 January.
-    const ONE_DAY_FRENZY: ScheduledWeatherEvent = {
-      name: "fishFrenzy",
-      startAt: Date.UTC(2027, 0, 9),
-      endAt: Date.UTC(2027, 0, 10),
+    // The spring island's forecast the server sends each of them for the
+    // week of 21 December.
+    const ONE_DAY_HARVEST: ScheduledWeatherEvent = {
+      name: "bountifulHarvest",
+      startAt: Date.UTC(2026, 11, 25),
+      endAt: Date.UTC(2026, 11, 26),
     };
-    const FOUR_DAY_FRENZY: ScheduledWeatherEvent = {
-      name: "fishFrenzy",
-      startAt: Date.UTC(2027, 0, 4),
-      endAt: Date.UTC(2027, 0, 8),
+    const FOUR_DAY_HARVEST: ScheduledWeatherEvent = {
+      name: "bountifulHarvest",
+      startAt: Date.UTC(2026, 11, 21),
+      endAt: Date.UTC(2026, 11, 25),
     };
     const windfall = (game: GameState, now: number) =>
       getWindfallBonus({
         game,
-        name: "fishFrenzy",
+        name: "bountifulHarvest",
         events: getWeatherEvents(game),
         now,
       });
 
-    it("runs the one-day Fish Frenzy of Saturday 9 January at +1", () => {
+    it("runs the one-day Bountiful Harvest of Friday 25 December at +1", () => {
       const betaTester = farm({
-        island: { type: "desert" },
+        island: { type: "spring" },
         inventory: { "Beta Pass": new Decimal(1) },
-        weather: { forecast: [ONE_DAY_FRENZY], overlays: [] },
+        weather: { forecast: [ONE_DAY_HARVEST], overlays: [] },
       });
 
-      expect(windfall(betaTester, Date.UTC(2027, 0, 9, 12))).toEqual({
+      expect(windfall(betaTester, Date.UTC(2026, 11, 25, 12))).toEqual({
         amount: 1,
       });
     });
 
-    it("keeps everyone else on that week's four-day Fish Frenzy at 40%", () => {
+    it("keeps everyone else on that week's four-day Bountiful Harvest at +0.4", () => {
       const player = farm({
-        island: { type: "desert" },
+        island: { type: "spring" },
         inventory: {},
-        weather: { forecast: [FOUR_DAY_FRENZY], overlays: [] },
+        weather: { forecast: [FOUR_DAY_HARVEST], overlays: [] },
       });
 
-      expect(windfall(player, Date.UTC(2027, 0, 5, 12))).toEqual({
+      expect(windfall(player, Date.UTC(2026, 11, 22, 12))).toEqual({
         amount: 0.4,
       });
     });

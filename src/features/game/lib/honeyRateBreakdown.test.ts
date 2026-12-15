@@ -7,24 +7,25 @@ import { getHoneyRateBreakdown } from "./honeyRateBreakdown";
 
 const HOUR = 60 * 60 * 1000;
 
-// The spring week of 2026-12-14 opens with a three-day Flood.
+// A three-day Flood opening the spring week of 2026-11-16.
 const FLOOD: ScheduledWeatherEvent = {
   name: "flood",
-  startAt: Date.UTC(2026, 11, 14),
-  endAt: Date.UTC(2026, 11, 17),
+  startAt: Date.UTC(2026, 10, 16),
+  endAt: Date.UTC(2026, 10, 19),
 };
 const MID_FLOOD = FLOOD.startAt + 24 * HOUR;
 
-// The summer week of 2026-12-21 opens with a three-day Bee Migration.
+// A three-day Bee Migration opening the summer week of 2026-11-23, before
+// the one-day events.
 const BEES: ScheduledWeatherEvent = {
   name: "beeMigration",
-  startAt: Date.UTC(2026, 11, 21),
-  endAt: Date.UTC(2026, 11, 24),
+  startAt: Date.UTC(2026, 10, 23),
+  endAt: Date.UTC(2026, 10, 26),
 };
 const MID_BEES = BEES.startAt + 24 * HOUR;
 
 // Between the two events: no weather on the honey.
-const CLEAR = Date.UTC(2026, 11, 19);
+const CLEAR = Date.UTC(2026, 10, 20);
 
 const placed = (fields: Partial<PlacedItem> = {}): PlacedItem => ({
   id: "1",

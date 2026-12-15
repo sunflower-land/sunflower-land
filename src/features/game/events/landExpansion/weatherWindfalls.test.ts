@@ -10,8 +10,8 @@ import { getGreenhouseCropYieldAmount } from "./harvestGreenHouse";
 const HOUR = 60 * 60 * 1000;
 
 // The windfalls in the schedule: Bountiful Harvest closes the summer week of
-// 2026-11-23, Fish Frenzy the winter week of 2027-01-04. Catches are rolled
-// on the server, so only Bountiful Harvest is tested here.
+// 2026-11-23, Fish Frenzy opens the winter week of 2026-12-07. Catches are
+// rolled on the server, so only Bountiful Harvest is tested here.
 const HARVEST: ScheduledWeatherEvent = {
   name: "bountifulHarvest",
   startAt: Date.UTC(2026, 10, 27),
@@ -19,8 +19,8 @@ const HARVEST: ScheduledWeatherEvent = {
 };
 const FRENZY: ScheduledWeatherEvent = {
   name: "fishFrenzy",
-  startAt: Date.UTC(2027, 0, 8),
-  endAt: Date.UTC(2027, 0, 11),
+  startAt: Date.UTC(2026, 11, 7),
+  endAt: Date.UTC(2026, 11, 10),
 };
 const MID_HARVEST = Date.UTC(2026, 10, 28, 12);
 

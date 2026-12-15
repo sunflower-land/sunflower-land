@@ -49,7 +49,7 @@ describe("weather item buff labels", () => {
     })?.map(({ shortDescription }) => shortDescription);
 
   beforeEach(() => {
-    jest.useFakeTimers({ now: Date.UTC(2026, 11, 20) });
+    jest.useFakeTimers({ now: Date.UTC(2026, 11, 15) });
   });
   afterEach(() => {
     jest.useRealTimers();
@@ -60,8 +60,8 @@ describe("weather item buff labels", () => {
     expect(
       labels("Merino Wool Insulation", {
         name: "heavyRains",
-        startAt: Date.UTC(2026, 11, 31),
-        endAt: Date.UTC(2027, 0, 4),
+        startAt: Date.UTC(2026, 11, 17),
+        endAt: Date.UTC(2026, 11, 21),
       }),
     ).toEqual([
       "+0.2 Crop Yield during Heavy Rains",
