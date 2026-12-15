@@ -35,7 +35,10 @@ type NodeTimer = {
    * while a boost window is running.
    */
   workLeftSeconds: number;
-  /** Remaining wall-clock seconds until ready — the reading every timer shows. */
+  /**
+   * Remaining wall-clock seconds until ready — the reading every timer shows.
+   * A window that has not started yet (forecast weather) is not counted.
+   */
   countdownSeconds: number;
 };
 
@@ -62,7 +65,16 @@ export function useNodeTimer({
 
   const now = useNow({ live, autoEndAt: readyAt });
 
-  const countdownSeconds = Math.max((readyAt - now) / 1000, 0);
+  // The countdown leaves out weather that is forecast but has not begun, so
+  // it only changes once the event starts. `readyAt` still counts it.
+  const shownReadyAt = windowed
+    ? computeReadyAt({
+        startedAt,
+        baseDurationMs,
+        windows: windows.filter((window) => window.from <= now),
+      })
+    : readyAt;
+  const countdownSeconds = Math.max((shownReadyAt - now) / 1000, 0);
   const workLeftSeconds = windowed
     ? Math.max(
         (baseDurationMs - workAccruedAt({ startedAt, at: now, windows })) /

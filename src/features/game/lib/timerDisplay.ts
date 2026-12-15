@@ -30,13 +30,16 @@ export function projectSeconds({
   windows: BoostWindow[];
   at: number;
 }): number {
-  if (windows.length === 0) return seconds;
+  // Weather that is forecast but has not begun is left out: the time only
+  // changes once the event starts.
+  const started = windows.filter((window) => window.from <= at);
+  if (started.length === 0) return seconds;
 
   return (
     (computeReadyAt({
       startedAt: at,
       baseDurationMs: seconds * 1000,
-      windows,
+      windows: started,
     }) -
       at) /
     1000

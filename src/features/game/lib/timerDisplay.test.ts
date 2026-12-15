@@ -45,15 +45,25 @@ describe("projectSeconds", () => {
     );
   });
 
-  it("credits a window that only starts later in the task", () => {
-    // 1h at 1×, then 2× for the remaining 3h of work → 1h + 1.5h = 2.5h.
+  it("leaves out a window that has not started yet", () => {
+    // Counted, this would read 1h + 1.5h = 2.5h; it shows once it begins.
     const windows: BoostWindow[] = [
       { from: at + HOUR_MS, to: at + 10 * HOUR_MS, speed: 2 },
     ];
 
     expect(projectSeconds({ seconds: 4 * HOUR, windows, at })).toEqual(
-      2.5 * HOUR,
+      4 * HOUR,
     );
+  });
+
+  it("counts a window from the moment it starts", () => {
+    const windows: BoostWindow[] = [
+      { from: at + HOUR_MS, to: at + 10 * HOUR_MS, speed: 2 },
+    ];
+
+    expect(
+      projectSeconds({ seconds: 4 * HOUR, windows, at: at + HOUR_MS }),
+    ).toEqual(2 * HOUR);
   });
 
   it("stacks overlapping windows multiplicatively", () => {
@@ -174,6 +184,19 @@ describe("getPreActionDisplay", () => {
 
     it("isn't slowed by a speed-up window", () => {
       expect(call({ windows: live })).toMatchObject({ isSlowed: false });
+    });
+
+    it("isn't slowed by a Flood that has not started yet", () => {
+      const upcoming: BoostWindow[] = [
+        { from: at + HOUR_MS, to: at + 10 * HOUR_MS, speed: 0.5 },
+      ];
+
+      expect(call({ windows: upcoming })).toEqual({
+        displaySeconds: 4 * HOUR,
+        hasNamedBoosts: false,
+        isBoosted: false,
+        isSlowed: false,
+      });
     });
   });
 

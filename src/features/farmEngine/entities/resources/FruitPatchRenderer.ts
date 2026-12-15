@@ -369,10 +369,12 @@ export class FruitPatchRenderer extends ResourceNodeRenderer<FruitNode> {
       Math.max(100 - (timeLeft / total) * 100, 0),
       100,
     );
+    // Weather that is forecast but has not begun is left out of the time
+    // shown [useNodeTimer countdownSeconds].
     const readyAt = computeReadyAt({
       startedAt: timing.startedAt,
       baseDurationMs: timing.baseDurationMs,
-      windows,
+      windows: windows.filter((window) => window.from <= now),
     });
     bar.set(percentage, Math.max((readyAt - now) / 1000, 0));
   }

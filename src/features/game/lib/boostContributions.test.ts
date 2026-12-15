@@ -355,15 +355,12 @@ describe("getSlowdownEntries", () => {
       formatSeconds: format,
     });
 
-    it("lists the time it adds", () => {
-      // 4h at 1×: 1h before the Flood, then 3h at 0.5× take 6h, so the Flood
-      // adds 3h (180m). With the totem (2×) it's 1h for 2h of work, then the
-      // other 2h at 1×: 3h in all, 4h less than the Flood-slowed 7h.
-      expect(getSlowdownEntries(args(1))).toEqual([
-        { slowdown: "flood", value: "+180m" },
-      ]);
+    it("leaves it out until it starts", () => {
+      // The Flood is 1h away, so the panel does not count it yet: the totem
+      // (2×) does 4h in 2h, 4h - 2h = 2h (120m) saved.
+      expect(getSlowdownEntries(args(1))).toEqual([]);
       expect(getBoostContributionEntries(args(1))).toEqual([
-        { name: "Super Totem", value: "-240m" },
+        { name: "Super Totem", value: "-120m" },
       ]);
     });
 
@@ -619,19 +616,19 @@ describe("Sun Shower attribution", () => {
       ),
     ).toHaveLength(1);
 
-    // 4h of growth: 2h done in the first hour at 2×, the other 2h at 1.3×
-    // take 92m, so it's ready after 152m: 88m saved.
+    // The weather Sun Shower has not started, so only the calendar one counts:
+    // 2h of growth done in the first hour at 2×, the other 2h at 1×, so it's
+    // ready after 180m: 60m saved.
     const entries = getBoostContributionEntries({
       contributions,
       seconds: 4 * 60 * 60,
       at: start,
       formatSeconds: (seconds) => `${Math.round(seconds / 60)}m`,
     });
-    expect(entries).toEqual([{ name: "sunshower", value: "-88m" }]);
+    expect(entries).toEqual([{ name: "sunshower", value: "-60m" }]);
   });
 
-  // The forecast is known ahead, so a crop planted before a Sun Shower already
-  // counts the hours it will grow in it.
+  // A Sun Shower in the forecast is not shown until it begins.
   describe("a forecast Sun Shower that hasn't started", () => {
     const hour = 60 * 60 * 1000;
     const now = Date.UTC(2026, 11, 14);
@@ -667,10 +664,8 @@ describe("Sun Shower attribution", () => {
         formatSeconds: (seconds) => `${Math.round(seconds / 60)}m`,
       });
 
-    it("credits the part of the grow it covers", () => {
-      // 4h of growth: 1h before it starts, then 3h at 1.3× take 138m, so it's
-      // ready after 198m: 42m saved.
-      expect(entries(1)).toEqual([{ name: "sunshower", value: "-42m" }]);
+    it("lists nothing until it starts", () => {
+      expect(entries(1)).toEqual([]);
     });
 
     it("lists nothing when the crop is ready before it starts", () => {

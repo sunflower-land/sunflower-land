@@ -820,7 +820,14 @@ export class CropRenderer extends EntityRenderer<Slice> {
       return;
     }
 
-    const countdownSeconds = Math.max((readyAt - now) / 1000, 0);
+    // Weather that is forecast but has not begun is left out of the time
+    // shown [useNodeTimer countdownSeconds].
+    const shownReadyAt = computeReadyAt({
+      startedAt: timing.startedAt,
+      baseDurationMs: timing.baseDurationMs,
+      windows: timing.windows.filter((window) => window.from <= now),
+    });
+    const countdownSeconds = Math.max((shownReadyAt - now) / 1000, 0);
     // Fill is measured in WORK, with any banked work folded into both sides
     // [FertilePlot.tsx growPercentage].
     const workDoneMs = workAccruedAt({
