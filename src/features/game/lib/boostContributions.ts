@@ -516,8 +516,8 @@ function getEffectiveContributions({
  * small saving even though its rate is unchanged, which is the whole point of
  * the projection.
  *
- * A boost not running at `at` is listed only if it starts in time to finish the
- * task sooner: a forecast Sun Shower does, an expired boost (or one only in
+ * A boost not running at `at` is not listed: a forecast Sun Shower or Flood
+ * shows only once it has begun, and an expired boost (or one only in
  * `boostHistory`) does nothing for a task started now.
  */
 export function getBoostContributionEntries({

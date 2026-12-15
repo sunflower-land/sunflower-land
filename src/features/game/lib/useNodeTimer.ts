@@ -46,9 +46,11 @@ type NodeTimer = {
  * The countdown maths shared by every node with a speed-boostable timer (crops,
  * trees, rocks, fruit, flowers, greenhouse pots, oil).
  *
- * Every timer shows the actual wall-clock time until ready. `readyAt` is derived
- * live from the windows, so it already accounts for a boost that expires
- * part-way through; it only moves when a booster is placed or burned.
+ * `readyAt` is the actual wall-clock time the node is ready. It is derived live
+ * from the windows, so it already accounts for a boost that expires part-way
+ * through; it only moves when a booster is placed or burned. The countdown
+ * shown leaves out a window that has not started yet (forecast weather), so it
+ * can step up or down when that window begins, and then matches `readyAt`.
  */
 export function useNodeTimer({
   startedAt,
