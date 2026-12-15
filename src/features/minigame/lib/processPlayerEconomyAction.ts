@@ -460,16 +460,24 @@ function applyCollect(
   return { grants: [{ token, amount: grant }] };
 }
 
+/**
+ * Every named action waits at least this long before the same farm can run it
+ * again, so scripted bursts of one action are rejected. A longer
+ * `cooldownSeconds` in the config still applies. Mirrors the API.
+ */
+export const MIN_ACTION_COOLDOWN_SECONDS = 1;
+
 function checkActionCooldownSeconds(
   def: PlayerEconomyActionDefinition,
   actionId: string,
   state: PlayerEconomyRuntimeState,
   now: number,
 ): string | undefined {
-  const sec = def.cooldownSeconds;
-  if (sec === undefined || !Number.isFinite(sec) || sec <= 0) {
-    return undefined;
-  }
+  const configured = def.cooldownSeconds;
+  const sec =
+    configured !== undefined && Number.isFinite(configured)
+      ? Math.max(configured, MIN_ACTION_COOLDOWN_SECONDS)
+      : MIN_ACTION_COOLDOWN_SECONDS;
   const last = state.rules?.[actionId]?.ranAt;
   if (last !== undefined && now - last < sec * 1000) {
     return "This action is on cooldown";
