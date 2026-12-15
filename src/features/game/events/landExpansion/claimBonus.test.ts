@@ -76,4 +76,22 @@ describe("claimBonus", () => {
 
     expect(state.wardrobe["Companion Cap"]).toEqual(1);
   });
+
+  it("gives the Holiday 2026 gift once", () => {
+    const state = claimBonus({
+      state: { ...TEST_FARM, inventory: {} },
+      action: { type: "bonus.claimed", name: "holiday-2026-gift" },
+      createdAt: dateNow,
+    });
+
+    expect(state.inventory["Santa Figurine"]).toEqual(new Decimal(1));
+
+    expect(() =>
+      claimBonus({
+        state,
+        action: { type: "bonus.claimed", name: "holiday-2026-gift" },
+        createdAt: dateNow,
+      }),
+    ).toThrow("Bonus already claimed");
+  });
 });

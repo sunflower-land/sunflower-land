@@ -462,4 +462,75 @@ describe("minigame.prizeClaimed", () => {
       );
     });
   });
+
+  describe("christmas-2026", () => {
+    const date = new Date("2026-12-22T12:00:00Z");
+    const dateKey = date.toISOString().substring(0, 10);
+    const prize = {
+      coins: 0,
+      startAt: date.getTime() - 1000,
+      endAt: date.getTime() + 1000,
+      items: { "Holiday Token 2026": 50 },
+      wearables: {},
+      score: 30,
+      // The event's tiers: 30 → 50, 60 → 100, 90 → 150, 120 → 200 tokens
+      tiers: [
+        { score: 30, items: { "Holiday Token 2026": 50 } },
+        { score: 60, items: { "Holiday Token 2026": 100 } },
+        { score: 90, items: { "Holiday Token 2026": 150 } },
+        { score: 120, items: { "Holiday Token 2026": 200 } },
+      ],
+    };
+
+    const claimAfterRun = (lastScore: number) =>
+      claimMinigamePrize({
+        state: {
+          ...TEST_FARM,
+          inventory: { "Holiday Token 2026": new Decimal(50) },
+          minigames: {
+            games: {
+              "christmas-2026": {
+                highscore: 120,
+                history: {
+                  [dateKey]: {
+                    attempts: 2,
+                    highscore: 120,
+                    lastScore,
+                    prizeClaimedAt: date.getTime() - 500,
+                  },
+                },
+              },
+            },
+            prizes: { "christmas-2026": prize },
+          },
+        },
+        action: { id: "christmas-2026", type: "minigame.prizeClaimed" },
+        createdAt: date.getTime(),
+      });
+
+    it("pays every run, not only the first one of the day", () => {
+      const state = claimAfterRun(75);
+
+      // 50 from the earlier run + 100 for this 75 run (60 tier)
+      expect(state.inventory["Holiday Token 2026"]).toEqual(new Decimal(150));
+    });
+
+    it("pays the 90 tier for a run of 90", () => {
+      const state = claimAfterRun(90);
+
+      // 50 from the earlier run + 150 for this 90 run
+      expect(state.inventory["Holiday Token 2026"]).toEqual(new Decimal(200));
+    });
+
+    it("pays the top tier for a run of 120 or more", () => {
+      const state = claimAfterRun(130);
+
+      // 50 from the earlier run + 200 for this 130 run
+      expect(state.inventory["Holiday Token 2026"]).toEqual(new Decimal(250));
+    });
+
+    it("pays nothing for a run under 30", () => {
+      expect(() => claimAfterRun(29)).toThrow("Score 29 is less than 30");
+    });
+  });
 });

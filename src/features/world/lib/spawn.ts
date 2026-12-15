@@ -296,4 +296,10 @@ export const SPAWNS: (experience?: number) => SpawnLocation = (
       y: 208,
     },
   },
+  holiday_island_2026: {
+    default: {
+      x: 392,
+      y: 530,
+    },
+  },
 });

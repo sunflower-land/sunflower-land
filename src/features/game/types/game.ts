@@ -359,6 +359,8 @@ export type Coupons =
   | "Colors Ticket 2026"
   | "Halloween Token 2026"
   | "Halloween Ticket 2026"
+  | "Holiday Token 2026"
+  | "Holiday Ticket 2026"
   | "Cheer"
   | "CluckCoin"
   | Keys
@@ -553,6 +555,12 @@ export const COUPONS: Record<Coupons, { description: string }> = {
   },
   "Halloween Ticket 2026": {
     description: translate("description.halloweenTicket2025"),
+  },
+  "Holiday Token 2026": {
+    description: translate("description.holidayToken2026"),
+  },
+  "Holiday Ticket 2026": {
+    description: translate("description.holidayTicket2026"),
   },
 };
 

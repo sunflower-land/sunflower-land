@@ -44,7 +44,7 @@ import {
 } from "features/game/lib/level";
 import { getActiveFloatingIsland } from "features/game/types/floatingIsland";
 import { hasPlazaAccess } from "features/island/delivery/lib/onboarding";
-import { adminFeatureFlag } from "lib/flags";
+import { adminFeatureFlag, hasTimeBasedFeatureAccess } from "lib/flags";
 import { useVisiting } from "lib/utils/visitUtils";
 import { useNow } from "lib/utils/hooks/useNow";
 import type { AuthMachineState } from "features/auth/lib/authMachine";
@@ -146,6 +146,12 @@ const SCENE_ACCESS: Partial<
   beach: (game) => hasWorldLevel(game, 4),
   woodlands: (game) => hasWorldLevel(game, 6),
   retreat: (game) => hasWorldLevel(game, 5),
+  holiday_island_2026: (game, now) =>
+    hasTimeBasedFeatureAccess({
+      featureName: "HOLIDAY_2026_EVENT_FLAG",
+      game,
+      now,
+    }) && hasWorldLevel(game, 2),
 };
 
 /** Whether this farm may enter `scene` now; scenes without a rule are open. */
