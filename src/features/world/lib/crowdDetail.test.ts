@@ -56,9 +56,9 @@ describe("assignCrowdDetail", () => {
     expect([...names].sort()).toEqual(["a", "b"]);
   });
 
-  it("drops a name that would overlap a nearer player's name", () => {
-    // b's name sits on top of a's; c's is clear of both.
-    const { full, names } = assignCrowdDetail(
+  it("names everyone when no more are in view than the name budget", () => {
+    // b's name sits on top of a's, but three players are not a crowd
+    const { names } = assignCrowdDetail(
       [
         player("a", 1, 100, 100),
         player("b", 2, 105, 101),
@@ -67,38 +67,121 @@ describe("assignCrowdDetail", () => {
       budget({ fullDetail: 3, names: 3 }),
     );
 
-    expect([...full].sort()).toEqual(["a", "b", "c"]);
-    expect([...names].sort()).toEqual(["a", "c"]);
+    expect([...names].sort()).toEqual(["a", "b", "c"]);
   });
 
-  it("keeps names that only touch", () => {
-    const { names } = assignCrowdDetail(
-      [player("a", 1, 100, 100), player("b", 2, 120, 100)],
-      budget(),
-    );
+  describe("in a crowd (more in view than the name budget)", () => {
+    // Four in view, three names: thinning is on
+    const crowd = budget({ fullDetail: 4, names: 3 });
+    const far = player("far", 9, 900, 900);
 
-    expect([...names].sort()).toEqual(["a", "b"]);
+    it("drops a name that would overlap a nearer player's name", () => {
+      // b's name sits on top of a's; c's is clear of both.
+      const { full, names } = assignCrowdDetail(
+        [
+          player("a", 1, 100, 100),
+          player("b", 2, 105, 101),
+          player("c", 3, 200, 100),
+          far,
+        ],
+        crowd,
+      );
 
-    // ... on either side, and above or below
-    const { names: around } = assignCrowdDetail(
-      [
-        player("a", 1, 100, 100),
-        player("left", 2, 80, 100),
-        player("below", 3, 100, 104),
-        player("above", 4, 100, 96),
-      ],
-      budget({ fullDetail: 4, names: 4 }),
-    );
-    expect([...around].sort()).toEqual(["a", "above", "below", "left"]);
-  });
+      expect([...full].sort()).toEqual(["a", "b", "c", "far"]);
+      expect([...names].sort()).toEqual(["a", "c", "far"]);
+    });
 
-  it("names a priority player before a nearer one when the names overlap", () => {
-    const { names } = assignCrowdDetail(
-      [player("a", 1, 100, 100), player("friend", 2, 102, 100, true)],
-      budget(),
-    );
+    it("keeps names that only touch", () => {
+      const { names } = assignCrowdDetail(
+        [
+          player("a", 1, 100, 100),
+          player("left", 2, 80, 100),
+          player("below", 3, 100, 104),
+          player("above", 4, 100, 96),
+          far,
+        ],
+        budget({ fullDetail: 5, names: 4 }),
+      );
+      expect([...names].sort()).toEqual(["a", "above", "below", "left"]);
+    });
 
-    expect([...names]).toEqual(["friend"]);
+    it("names a priority player before a nearer one when the names overlap", () => {
+      const { names } = assignCrowdDetail(
+        [
+          player("a", 1, 100, 100),
+          player("friend", 2, 102, 100, true),
+          player("c", 3, 300, 100),
+          far,
+        ],
+        crowd,
+      );
+
+      expect([...names].sort()).toEqual(["c", "far", "friend"]);
+    });
+
+    it("keeps a showing name when a nearer player without one walks up", () => {
+      // b has its name up. a is nearer and its name would cover b's, but
+      // a's is not showing: b keeps its name instead of the two swapping.
+      const { names } = assignCrowdDetail(
+        [
+          player("a", 1, 100, 100),
+          { ...player("b", 2, 105, 101), named: true },
+          { ...player("c", 3, 200, 100), named: true },
+          far,
+        ],
+        crowd,
+      );
+
+      expect([...names].sort()).toEqual(["b", "c", "far"]);
+    });
+
+    it("drops the farther of two showing names once they overlap", () => {
+      const { names } = assignCrowdDetail(
+        [
+          { ...player("a", 1, 100, 100), named: true },
+          { ...player("b", 2, 105, 101), named: true },
+          player("c", 3, 200, 100),
+          far,
+        ],
+        crowd,
+      );
+
+      expect([...names].sort()).toEqual(["a", "c", "far"]);
+    });
+
+    it("needs the gap clear to bring a name back, not to keep one", () => {
+      // 20 px names: a at x 90..110, b at x 112..132, 2 px apart
+      const gap = { x: 4, y: 2 };
+      const a = { ...player("a", 1, 100, 100), named: true };
+      const b = player("b", 2, 122, 100);
+      const c = player("c", 3, 300, 100);
+
+      // Not showing: 2 px is inside the 4 px gap, so b stays hidden
+      const hidden = assignCrowdDetail([a, b, c, far], crowd, gap);
+      expect(hidden.names.has("b")).toBe(false);
+
+      // Showing: the same 2 px is enough to stay
+      const kept = assignCrowdDetail(
+        [a, { ...b, named: true }, c, far],
+        crowd,
+        gap,
+      );
+      expect(kept.names.has("b")).toBe(true);
+    });
+
+    it("never shows more names than the budget", () => {
+      const { names } = assignCrowdDetail(
+        [
+          { ...player("a", 1), named: true },
+          { ...player("b", 2), named: true },
+          { ...player("c", 3), named: true },
+          { ...player("d", 4), named: true },
+        ],
+        crowd,
+      );
+
+      expect([...names].sort()).toEqual(["a", "b", "c"]);
+    });
   });
 
   it("handles an empty crowd", () => {
