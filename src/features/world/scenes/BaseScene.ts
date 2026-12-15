@@ -139,8 +139,9 @@ const OUTFIT_STICKINESS_PX = 160;
 /** How long a tapped player's name stays up. */
 const NAME_REVEAL_MS = 3000;
 /**
- * World px kept clear around each name when names are thinned: walkers
- * move between picks, so names placed edge to edge would soon overlap.
+ * World px a new name needs clear around it when a crowd's names are
+ * thinned: walkers move between picks, so names placed edge to edge would
+ * soon overlap. A name already showing stays until it is really covered.
  */
 const NAME_GAP_X_PX = 4;
 const NAME_GAP_Y_PX = 2;
@@ -3475,15 +3476,12 @@ export abstract class BaseScene extends Phaser.Scene {
         id: sessionId,
         distance,
         priority: priority.has(sessionId),
+        named: !!nameTag?.visible,
         name: {
-          x: entity.x - width / 2 - NAME_GAP_X_PX,
-          y:
-            entity.y +
-            (nameTag?.y ?? NAME_TAG_OFFSET_PX) -
-            height / 2 -
-            NAME_GAP_Y_PX,
-          width: width + NAME_GAP_X_PX * 2,
-          height: height + NAME_GAP_Y_PX * 2,
+          x: entity.x - width / 2,
+          y: entity.y + (nameTag?.y ?? NAME_TAG_OFFSET_PX) - height / 2,
+          width,
+          height,
         },
       });
     });
@@ -3499,7 +3497,10 @@ export abstract class BaseScene extends Phaser.Scene {
           stickiness: OUTFIT_STICKINESS_PX,
         })
       : undefined;
-    const { full, names } = assignCrowdDetail(candidates, budget);
+    const { full, names } = assignCrowdDetail(candidates, budget, {
+      x: NAME_GAP_X_PX,
+      y: NAME_GAP_Y_PX,
+    });
     this.fullDetailPlayers = full;
 
     roster.entries.forEach((_entry, sessionId) => {

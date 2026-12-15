@@ -62,6 +62,55 @@ describe("pushSnapshot", () => {
     expect(sampleSnapshots(buffer, halfway).x).toBeCloseTo(102.5);
   });
 
+  it("re-times a walker whose positions arrive on the room's 100 ms grid", () => {
+    // Sent every 116 ms (a 60 fps client), 5.8 px apart at 50 px/s. The
+    // room relays every 100 ms, so each arrives at the next multiple of 100:
+    // sent    37 153 269 385 501 617 733 849 965 1081 1197 1313 1429
+    // arrive 100 200 300 400 600 700 800 900 1000 1100 1200 1400 1500
+    // By arrival, the 400 -> 600 and 1200 -> 1400 steps are at half speed.
+    const arrivals = [
+      100, 200, 300, 400, 600, 700, 800, 900, 1000, 1100, 1200, 1400, 1500,
+    ];
+    const buffer: Snapshot[] = [];
+    arrivals.forEach((t, index) =>
+      pushSnapshot(buffer, { t, x: 100 + index * 5.8, y: 50 }),
+    );
+
+    // Arrival gaps are 100 or 200 ms. Re-timed, each step takes between 100
+    // and 135 ms: within 20 ms of the 116 ms the walker sent at.
+    const gaps = buffer.slice(1).map((s, index) => s.t - buffer[index].t);
+    expect(gaps.length).toBeGreaterThanOrEqual(8);
+    gaps.forEach((gap) => {
+      expect(gap).toBeGreaterThanOrEqual(100);
+      expect(gap).toBeLessThan(135);
+    });
+
+    // Never after it arrived, never more than one relay interval before
+    buffer.forEach((snapshot) => {
+      const arrival = snapshot.at ?? snapshot.t;
+      expect(snapshot.t).toBeLessThanOrEqual(arrival);
+      expect(snapshot.t).toBeGreaterThanOrEqual(arrival - 100);
+    });
+    // The late one (arrived 1400) is timed well before it arrived
+    const late = buffer.find((snapshot) => snapshot.at === 1400);
+    expect(late?.t).toBeLessThan(1350);
+  });
+
+  it("leaves positions that arrive at a steady 100 ms as they are", () => {
+    const buffer: Snapshot[] = [];
+    [0, 100, 200, 300, 400].forEach((t, index) =>
+      pushSnapshot(buffer, { t, x: index * 5, y: 0 }),
+    );
+
+    expect(buffer).toEqual(
+      walk([0, 100, 200, 300, 400], 5).map((s, i) => ({
+        t: s.t,
+        x: i * 5,
+        y: 0,
+      })),
+    );
+  });
+
   it("ignores a snapshot that arrives out of order", () => {
     const buffer = walk([0, 100]);
     pushSnapshot(buffer, { t: 50, x: 999, y: 999 });
@@ -72,12 +121,13 @@ describe("pushSnapshot", () => {
 
 describe("sampleSnapshots", () => {
   it("renders INTERPOLATION_DELAY_MS in the past, between two snapshots", () => {
-    expect(INTERPOLATION_DELAY_MS).toBeGreaterThanOrEqual(100);
-    expect(INTERPOLATION_DELAY_MS).toBeLessThanOrEqual(150);
+    // Three update intervals: covers the 200 ms arrival gap of a walker
+    // whose position missed one relay tick, after re-timing.
+    expect(INTERPOLATION_DELAY_MS).toBe(300);
 
     // Snapshots at x = 100 (t 0), 105 (t 100), 110 (t 200).
     const buffer = walk([0, 100, 200]);
-    // Render time 175 - delay. At delay 150 that is t 25: a quarter of the
+    // Drawn delay behind now: at t 25, a quarter of the
     // way from 100 to 105 = 101.25.
     const now = 25 + INTERPOLATION_DELAY_MS;
     const sample = sampleSnapshots(buffer, now);
@@ -247,22 +297,23 @@ describe("configureInterpolation", () => {
 
   it("draws further in the past when updates come every 200 ms", () => {
     configureInterpolation(200);
+    // 3 intervals behind, walking held for 1.5
     expect(interpolationTiming()).toEqual({
-      delayMs: 300,
+      delayMs: 600,
       intervalMs: 200,
       holdMs: 300,
     });
 
-    // 300 ms behind: halfway between snapshots at 0 and 200
+    // 600 ms behind: halfway between snapshots at 0 and 200
     const buffer = [
       { t: 0, x: 0, y: 0 },
       { t: 200, x: 10, y: 0 },
     ];
-    expect(sampleSnapshots(buffer, 400).x).toBe(5);
+    expect(sampleSnapshots(buffer, 700).x).toBe(5);
     // Still walking 250 ms after the last snapshot is drawn
-    expect(sampleSnapshots(buffer, 200 + 300 + 250).moving).toBe(true);
-    expect(isSettled(buffer, 200 + 300 + 250)).toBe(false);
-    expect(isSettled(buffer, 200 + 300 + 300)).toBe(true);
+    expect(sampleSnapshots(buffer, 200 + 600 + 250).moving).toBe(true);
+    expect(isSettled(buffer, 200 + 600 + 250)).toBe(false);
+    expect(isSettled(buffer, 200 + 600 + 300)).toBe(true);
   });
 
   it("never draws closer than the default for faster updates", () => {
