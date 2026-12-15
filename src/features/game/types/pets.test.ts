@@ -1,3 +1,4 @@
+import { COOKABLES } from "./consumables";
 import {
   getPetLevel,
   getPetRequestXP,
@@ -685,6 +686,24 @@ describe("getPetRequestXP", () => {
 
     expect(Math.max(...xp("easy"))).toBeLessThan(Math.min(...xp("medium")));
     expect(Math.max(...xp("medium"))).toBeLessThan(Math.min(...xp("hard")));
+  });
+
+  it("never pays a food less than a food with lower bumpkin XP in its tier", () => {
+    const inversions = (
+      ["easy", "medium", "hard"] as PetRequestDifficulty[]
+    ).flatMap((difficulty) =>
+      PET_REQUESTS[difficulty].flatMap((food) =>
+        PET_REQUESTS[difficulty]
+          .filter(
+            (other) =>
+              COOKABLES[food].experience > COOKABLES[other].experience &&
+              getPetRequestXP(food) < getPetRequestXP(other),
+          )
+          .map((other) => `${food} pays less than ${other}`),
+      ),
+    );
+
+    expect(inversions).toEqual([]);
   });
 
   it("gives no XP for a food pets never request", () => {
