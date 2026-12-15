@@ -9,7 +9,7 @@ import type {
 } from "features/game/types/game";
 
 import { Context } from "features/game/GameProvider";
-import { useActor, useSelector } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import { PIXEL_SCALE } from "features/game/lib/constants";
 import { InnerPanel } from "components/ui/Panel";
 import classNames from "classnames";
@@ -31,6 +31,8 @@ import {
   type FactionShopItemName,
 } from "features/game/types/factionShop";
 import { getSpeedBoostDescription } from "features/game/lib/getItemDescription";
+
+const _gameMachineState = (state: MachineState) => state;
 
 interface ItemOverlayProps {
   item: FactionShopItem | null;
@@ -58,11 +60,9 @@ export const ItemDetail: React.FC<ItemOverlayProps> = ({
   const { t } = useAppTranslation();
   const { shortcutItem, gameService, showAnimations } = useContext(Context);
 
-  const [
-    {
-      context: { state },
-    },
-  ] = useActor(gameService);
+  const {
+    context: { state },
+  } = useSelector(gameService, _gameMachineState);
 
   const inventory = useSelector(gameService, _inventory);
   const wardrobe = useSelector(gameService, _wardrobe);
@@ -154,9 +154,7 @@ export const ItemDetail: React.FC<ItemOverlayProps> = ({
   const handleBuy = () => {
     if (!item) return;
 
-    gameService.send("factionShopItem.bought", {
-      item: item.name,
-    });
+    gameService.send({ type: "factionShopItem.bought", item: item.name });
 
     if (!isWearable) {
       shortcutItem(item.name as InventoryItemName);

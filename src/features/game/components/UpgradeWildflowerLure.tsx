@@ -57,7 +57,8 @@ const UpgradeWildflowerLureContent: React.FC<
   const upgrade = () => {
     if (!pick.ingredient) return;
 
-    gameService.send("wildflowerLure.upgraded", {
+    gameService.send({
+      type: "wildflowerLure.upgraded",
       id,
       location,
       flower: pick.ingredient as FlowerName,

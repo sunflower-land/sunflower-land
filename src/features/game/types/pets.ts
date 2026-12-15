@@ -2,7 +2,7 @@ import Decimal from "decimal.js-light";
 import type { Decoration } from "./decorations";
 import type { CraftableCollectible, PlaceableLocation } from "./collectibles";
 import type { CookableName } from "./consumables";
-import { getObjectEntries } from "lib/object";
+import { getKeys, getObjectEntries } from "lib/object";
 import type { GameState, InventoryItemName } from "./game";
 import type { Coordinates } from "../expansion/components/MapPlacement";
 import type { PetTraits } from "features/pets/data/types";
@@ -522,77 +522,116 @@ export const PET_SHRINES: Record<PetShrineName, CraftableCollectible> = {
 
 export type PetRequestDifficulty = "easy" | "medium" | "hard";
 
+/**
+ * The foods pets request, by tier, and the base pet XP each one gives. Feeding
+ * a requested food grants this as base XP and as base energy (`getPetRequestXP`).
+ *
+ * A food's value scales with its bumpkin XP, and each tier averages the old
+ * flat value (easy 20, medium 100, hard 300), so pets level at the same speed
+ * overall. A lower tier food never pays more than a higher tier one.
+ */
+export const PET_REQUEST_FOOD_XP = {
+  easy: {
+    "Mashed Potato": 10,
+    "Rhubarb Tart": 10,
+    "Pumpkin Soup": 10,
+    "Reindeer Carrot": 15,
+    "Bumpkin Broth": 20,
+    Popcorn: 30,
+    "Sunflower Crunch": 15,
+    "Roast Veggies": 25,
+    "Club Sandwich": 25,
+    "Fruit Salad": 30,
+    Cheese: 10,
+    "Quick Juice": 20,
+    "Carrot Juice": 30,
+    "Purple Smoothie": 30,
+  },
+  medium: {
+    "Boiled Eggs": 50,
+    "Cabbers n Mash": 65,
+    "Fried Tofu": 85,
+    "Kale Stew": 85,
+    "Cauliflower Burger": 65,
+    "Bumpkin Salad": 70,
+    "Goblin's Treat": 95,
+    Pancakes: 135,
+    "Bumpkin ganoush": 135,
+    "Tofu Scramble": 130,
+    "Sunflower Cake": 95,
+    Cornbread: 105,
+    "Pumpkin Cake": 105,
+    "Potato Cake": 105,
+    "Apple Pie": 110,
+    "Orange Cake": 115,
+    "Carrot Cake": 115,
+    "Fermented Carrots": 65,
+    "Blueberry Jam": 95,
+    Sauerkraut: 95,
+    "Fancy Fries": 130,
+    "Orange Juice": 80,
+    "Apple Juice": 95,
+    "Power Smoothie": 115,
+    "Bumpkin Detox": 130,
+    "Sour Shake": 130,
+  },
+  hard: {
+    "Kale Omelette": 175,
+    "Rice Bun": 255,
+    Antipasto: 275,
+    "Pizza Margherita": 515,
+    "Bumpkin Roast": 250,
+    "Goblin Brunch": 250,
+    "Steamed Red Rice": 275,
+    "Caprese Salad": 385,
+    "Spaghetti al Limone": 515,
+    "Cabbage Cake": 150,
+    "Wheat Cake": 165,
+    "Cauliflower Cake": 170,
+    "Radish Cake": 175,
+    "Beetroot Cake": 175,
+    "Parsnip Cake": 180,
+    "Eggplant Cake": 185,
+    "Honey Cake": 315,
+    "Lemon Cheesecake": 515,
+    "Blue Cheese": 385,
+    "Honey Cheddar": 515,
+    "Banana Blast": 175,
+    "Grape Juice": 285,
+    "Slow Juice": 430,
+    "The Lot": 195,
+    "Ember-Roasted Truffle Potatoes": 160,
+    "Truffle Cake": 515,
+    "Creamy Truffle Risotto": 515,
+  },
+} satisfies Record<PetRequestDifficulty, Partial<Record<CookableName, number>>>;
+
 export const PET_REQUESTS: Record<PetRequestDifficulty, CookableName[]> = {
-  easy: [
-    "Mashed Potato",
-    "Rhubarb Tart",
-    "Pumpkin Soup",
-    "Reindeer Carrot",
-    "Bumpkin Broth",
-    "Popcorn",
-    "Sunflower Crunch",
-    "Roast Veggies",
-    "Club Sandwich",
-    "Fruit Salad",
-    "Cheese",
-    "Quick Juice",
-    "Carrot Juice",
-    "Purple Smoothie",
-  ],
-  medium: [
-    "Boiled Eggs",
-    "Cabbers n Mash",
-    "Fried Tofu",
-    "Kale Stew",
-    "Cauliflower Burger",
-    "Bumpkin Salad",
-    "Goblin's Treat",
-    "Pancakes",
-    "Bumpkin ganoush",
-    "Tofu Scramble",
-    "Sunflower Cake",
-    "Cornbread",
-    "Pumpkin Cake",
-    "Potato Cake",
-    "Apple Pie",
-    "Orange Cake",
-    "Carrot Cake",
-    "Fermented Carrots",
-    "Blueberry Jam",
-    "Sauerkraut",
-    "Fancy Fries",
-    "Orange Juice",
-    "Apple Juice",
-    "Power Smoothie",
-    "Bumpkin Detox",
-    "Sour Shake",
-  ],
-  hard: [
-    "Kale Omelette",
-    "Rice Bun",
-    "Antipasto",
-    "Pizza Margherita",
-    "Bumpkin Roast",
-    "Goblin Brunch",
-    "Steamed Red Rice",
-    "Caprese Salad",
-    "Spaghetti al Limone",
-    "Cabbage Cake",
-    "Wheat Cake",
-    "Cauliflower Cake",
-    "Radish Cake",
-    "Beetroot Cake",
-    "Parsnip Cake",
-    "Eggplant Cake",
-    "Honey Cake",
-    "Lemon Cheesecake",
-    "Blue Cheese",
-    "Honey Cheddar",
-    "Banana Blast",
-    "Grape Juice",
-    "Slow Juice",
-    "The Lot",
-  ],
+  easy: getKeys(PET_REQUEST_FOOD_XP.easy),
+  medium: getKeys(PET_REQUEST_FOOD_XP.medium),
+  hard: getKeys(PET_REQUEST_FOOD_XP.hard),
+};
+
+/**
+ * Before PET_FOOD_REBALANCE: the request pool without the Truffle recipes, and
+ * a flat XP per tier. Delete with the flag.
+ */
+const PET_REQUESTS_ADDED_IN_REBALANCE: CookableName[] = [
+  "Ember-Roasted Truffle Potatoes",
+  "Truffle Cake",
+  "Creamy Truffle Risotto",
+];
+const LEGACY_PET_REQUESTS: Record<PetRequestDifficulty, CookableName[]> = {
+  easy: PET_REQUESTS.easy,
+  medium: PET_REQUESTS.medium,
+  hard: PET_REQUESTS.hard.filter(
+    (food) => !PET_REQUESTS_ADDED_IN_REBALANCE.includes(food),
+  ),
+};
+const LEGACY_PET_REQUEST_XP: Record<PetRequestDifficulty, number> = {
+  easy: 20,
+  medium: 100,
+  hard: 300,
 };
 
 export function getPetRequests(): CookableName[] {
@@ -609,23 +648,26 @@ export function getPetRequests(): CookableName[] {
   return requests;
 }
 
-export const PET_REQUEST_XP: Record<PetRequestDifficulty, number> = {
-  easy: 20,
-  medium: 100,
-  hard: 300,
+const PET_REQUEST_XP_BY_FOOD: Partial<Record<CookableName, number>> = {
+  ...PET_REQUEST_FOOD_XP.easy,
+  ...PET_REQUEST_FOOD_XP.medium,
+  ...PET_REQUEST_FOOD_XP.hard,
 };
 
-export function getPetRequestXP(food: CookableName) {
-  const foodDifficultyEntry = getObjectEntries(PET_REQUESTS).find(
-    ([, requests]) => requests.includes(food),
+/**
+ * Base pet XP (and base energy) for a requested food; 0 for any other food.
+ * Without PET_FOOD_REBALANCE, the flat XP of the food's tier.
+ */
+export function getPetRequestXP(
+  food: CookableName,
+  hasPetFoodRebalance: boolean,
+) {
+  if (hasPetFoodRebalance) return PET_REQUEST_XP_BY_FOOD[food] ?? 0;
+
+  const difficulty = getKeys(LEGACY_PET_REQUESTS).find((difficulty) =>
+    LEGACY_PET_REQUESTS[difficulty].includes(food),
   );
-
-  if (!foodDifficultyEntry) {
-    return 0;
-  }
-  const [difficulty] = foodDifficultyEntry;
-
-  return PET_REQUEST_XP[difficulty];
+  return difficulty ? LEGACY_PET_REQUEST_XP[difficulty] : 0;
 }
 
 /**

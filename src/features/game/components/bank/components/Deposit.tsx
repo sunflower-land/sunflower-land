@@ -407,7 +407,7 @@ const DepositContent: React.FC<DepositContentProps> = ({ onClose, onBack }) => {
       petIds: petsToDeposit,
     };
 
-    gameService.send("DEPOSIT", args);
+    gameService.send({ type: "DEPOSIT", ...args });
     onClose();
   };
 

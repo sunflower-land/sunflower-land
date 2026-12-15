@@ -92,11 +92,12 @@ export const RevealPet: React.FC = () => {
 
   if (!isActiveState) return null;
 
-  const onClose = () => gameService.send("CONTINUE");
+  const onClose = () => gameService.send({ type: "CONTINUE" });
 
   const onPlacePet = async () => {
-    gameService.send("CONTINUE");
-    gameService.send("LANDSCAPE", {
+    gameService.send({ type: "CONTINUE" });
+    gameService.send({
+      type: "LANDSCAPE",
       action: "nft.placed",
       placeable: {
         id: petToBeRevealed?.id.toString(),
@@ -223,7 +224,8 @@ export const RevealPet: React.FC = () => {
 
   if (unrevealedPet) {
     const revealPet = () => {
-      gameService.send("REVEAL", {
+      gameService.send({
+        type: "REVEAL",
         event: {
           type: "reveal.nftPet",
           petId: unrevealedPet.id,

@@ -108,7 +108,7 @@ export const Buildings: React.FC<Props> = ({ onClose }) => {
 
   const craft = () => {
     const selection = {
-      action: "building.constructed",
+      action: "building.constructed" as const,
       placeable: { name: selectedName },
       requirements: { coins, ingredients: buildingIngredients },
     };
@@ -117,9 +117,9 @@ export const Buildings: React.FC<Props> = ({ onClose }) => {
     // When already landscaping just select the building; otherwise enter
     // landscaping mode so the player can place what they crafted.
     if (landscapingMachine) {
-      landscapingMachine.send("SELECT", selection);
+      landscapingMachine.send({ type: "SELECT", ...selection });
     } else {
-      gameService.send("LANDSCAPE", { ...selection, location: "farm" });
+      gameService.send({ type: "LANDSCAPE", ...selection, location: "farm" });
     }
 
     onClose();

@@ -231,7 +231,7 @@ export class AnimalInteraction {
       if (selectedItem === "Mud") {
         const mud = game.inventory.Mud ?? new Decimal(0);
         if (!isMuddy(animal) && mud.gte(MUD_PER_APPLICATION)) {
-          this.bridge.dispatch("animal.mudApplied", { id });
+          this.bridge.dispatch({ type: "animal.mudApplied", id });
           playSound("feed_animal");
           return;
         }
@@ -256,7 +256,8 @@ export class AnimalInteraction {
         );
       }
       if (!animal.feedBuff && count.gte(1)) {
-        this.bridge.dispatch("animal.feedBuffApplied", {
+        this.bridge.dispatch({
+          type: "animal.feedBuffApplied",
           animal: type,
           id,
           item: buffItem,
@@ -351,7 +352,8 @@ export class AnimalInteraction {
     });
     const xp = item && isBeetle(item) ? foodXp : foodXp * batch;
 
-    const updated = this.bridge.dispatch("animal.fed", {
+    const updated = this.bridge.dispatch({
+      type: "animal.fed",
       animal: animal.type,
       id,
       item: item ? (item as AnimalFoodName) : undefined,
@@ -384,7 +386,8 @@ export class AnimalInteraction {
     }
 
     this.bridge.selectItem(item);
-    this.bridge.dispatch("animal.loved", {
+    this.bridge.dispatch({
+      type: "animal.loved",
       animal: animal.type,
       id,
       item: item as LoveAnimalItem,
@@ -408,7 +411,8 @@ export class AnimalInteraction {
 
     if (hasSyringe || medicine.gte(cost)) {
       playSound(CURE_SOUND[animal.type]);
-      this.bridge.dispatch("animal.fed", {
+      this.bridge.dispatch({
+        type: "animal.fed",
         animal: animal.type,
         id,
         item: "Barn Delight" as AnimalMedicineName,
@@ -445,7 +449,11 @@ export class AnimalInteraction {
       playSound(COLLECT_SOUND[animal.type]);
       await wait(900);
       playSound("level_up");
-      this.bridge.dispatch("produce.claimed", { animal: animal.type, id });
+      this.bridge.dispatch({
+        type: "produce.claimed",
+        animal: animal.type,
+        id,
+      });
       // Only once the claim went through: the renderer must not replay the
       // drops for it as a bulk claim.
       this.clickClaimed.add(id);

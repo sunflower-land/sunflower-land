@@ -1,22 +1,11 @@
-import React from "react";
-
-import { GRID_WIDTH_PX } from "features/game/lib/constants";
 import type { GameGrid } from "features/game/expansion/placeable/lib/makeGrid";
 import { SUNNYSIDE } from "assets/sunnyside";
-import { SFTDetailPopover } from "components/ui/SFTDetailPopover";
-
 type Edges = {
   top: boolean;
   right: boolean;
   bottom: boolean;
   left: boolean;
 };
-
-interface Props {
-  x: number;
-  y: number;
-  grid: GameGrid;
-}
 
 const horizontalImages = [
   SUNNYSIDE.decorations.goldenStoneHorizontalOne,
@@ -113,21 +102,3 @@ export function getGoldenStoneFenceImage(
 
   return image;
 }
-
-export const GoldenStoneFence: React.FC<Props> = ({ x, y, grid }) => {
-  const image = getGoldenStoneFenceImage(grid, x, y);
-
-  return (
-    <SFTDetailPopover name="Golden Stone Fence">
-      <img
-        className="absolute"
-        src={image}
-        key={`${x}_${y}`}
-        style={{
-          height: `${GRID_WIDTH_PX}px`,
-          width: `${GRID_WIDTH_PX}px`,
-        }}
-      />
-    </SFTDetailPopover>
-  );
-};

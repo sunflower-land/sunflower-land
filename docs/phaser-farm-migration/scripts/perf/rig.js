@@ -2108,7 +2108,25 @@ async function main() {
   if (options.baseline && options.out) compare(options.baseline, options.out);
 }
 
-module.exports = { PROFILES, findChrome, summarise, compare, report };
+// The stats helpers are shared with the world rig
+// (docs/plaza-performance/scripts/world-rig.js).
+module.exports = {
+  PROFILES,
+  findChrome,
+  summarise,
+  compare,
+  report,
+  parseArgs,
+  sleep,
+  round,
+  mean,
+  median,
+  dist,
+  frameStats,
+  heapSawtooth,
+  mapFrame,
+  aggregateAllocations,
+};
 
 if (require.main === module) {
   main().catch((error) => {

@@ -4,7 +4,7 @@ import { Label } from "components/ui/Label";
 import { SUNNYSIDE } from "assets/sunnyside";
 import walletIcon from "assets/icons/wallet.png";
 import { Context } from "features/game/GameProvider";
-import { useActor } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import type { Airdrop } from "features/game/types/game";
 import { Button } from "components/ui/Button";
 import gift from "assets/icons/gift.png";
@@ -28,6 +28,9 @@ import classNames from "classnames";
 import { ITEM_DETAILS } from "features/game/types/images";
 import { useNow } from "lib/utils/hooks/useNow";
 import { useCountdown } from "lib/utils/hooks/useCountdown";
+import type { MachineState } from "features/game/lib/gameMachine";
+
+const _gameMachineState = (state: MachineState) => state;
 
 export const Dialogue: React.FC<{
   message: string;
@@ -96,7 +99,7 @@ export const SpecialEventModalContent: React.FC<{
   eventName: SpecialEventName;
 }> = ({ npcName, event, eventName }) => {
   const { gameService } = useContext(Context);
-  const [gameState] = useActor(gameService);
+  const gameState = useSelector(gameService, _gameMachineState);
 
   const task = useRef<Task>(undefined);
   const [reward, setReward] = useState<Airdrop & { day: number }>();
@@ -115,7 +118,8 @@ export const SpecialEventModalContent: React.FC<{
   const claimReward = (day: number) => {
     task.current = event.tasks[day - 1];
 
-    gameService.send("specialEvent.taskCompleted", {
+    gameService.send({
+      type: "specialEvent.taskCompleted",
       event: eventName,
       task: day,
     });

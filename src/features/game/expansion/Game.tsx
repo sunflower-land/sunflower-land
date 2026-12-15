@@ -26,9 +26,7 @@ import { SessionWatcher } from "../components/SessionWatcher";
 import { Captcha } from "../components/captcha/Captcha";
 import { Cooldown } from "../components/Cooldown";
 import { Route, Routes } from "react-router";
-import { Land } from "./Land";
 import { FarmPhaser, preloadFarmPhaser } from "features/farmEngine/lazyFarm";
-import { isPhaserFarm } from "lib/farmRenderer";
 import { VisitingHud } from "features/island/hud/VisitingHud";
 import { VisitLandExpansionForm } from "./components/VisitLandExpansionForm";
 
@@ -47,33 +45,23 @@ import { NewMail } from "./components/NewMail";
 import { Blacklisted } from "../components/Blacklisted";
 import { AirdropPopup } from "./components/Airdrop";
 import { MarketplaceSalesPopup } from "./components/MarketplaceSalesPopup";
-import { isBuildingReady, PIXEL_SCALE, TEST_FARM } from "../lib/constants";
-import classNames from "classnames";
-import { Label } from "components/ui/Label";
-import { CONFIG } from "lib/config";
-import { Home } from "features/home/Home";
+import { isBuildingReady } from "../lib/constants";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { Listed } from "../components/Listed";
 import { ListingDeleted } from "../components/listingDeleted";
 import type { AuthMachineState } from "features/auth/lib/authMachine";
 import { usePWAInstall } from "features/pwa/PWAInstallProvider";
 import { fixInstallPromptTextStyles } from "features/pwa/lib/fixInstallPromptStyles";
-import { hasFeatureAccess } from "lib/flags";
 import { SUNNYSIDE } from "assets/sunnyside";
 import { PriceChange } from "../components/PriceChange";
 import { VIPOffer } from "../components/modal/components/VIPItems";
 import { StarterOfferModal } from "../components/modal/components/StarterOfferModal";
 import { RoninWaypointLoginModal } from "features/roninMigration/RoninWaypointLoginModal";
-import { GreenhouseInside } from "features/greenhouse/GreenhouseInside";
 import { SomethingArrived } from "./components/SomethingArrived";
 import { TradeAlreadyFulfilled } from "../components/TradeAlreadyFulfilled";
 import { NPC_WEARABLES } from "lib/npcs";
 import { Transaction } from "features/island/hud/Transaction";
 import { Gems } from "./components/Gems";
-import { HenHouseInside } from "features/henHouse/HenHouseInside";
-import { BarnInside } from "features/barn/BarnInside";
-import { PigpenInside } from "features/pigpen/PigpenInside";
-import { PetHouseInside } from "features/petHouse/PetHouseInside";
 import {
   STATE_MACHINE_EFFECTS,
   STATE_MACHINE_VISIT_EFFECTS,
@@ -100,6 +88,8 @@ import { ReferralsAnnouncement } from "./components/ReferralsAnnouncement";
 import { TermsAndConditions } from "./components/TermsAndConditions";
 import { RewardBox } from "features/rewardBoxes/RewardBox";
 import { SystemMessageWidget } from "features/announcements/SystemMessageWidget";
+import { LoadingLogo } from "../components/LoadingLogo";
+import { keepLogoOnBootCover } from "features/farmEngine/overlay/BootCover";
 import { TradesCleared } from "./components/TradesCleared";
 import { RevealPet } from "features/island/pets/RevealPet";
 import { OnChainRaffleRewardModal } from "./components/OnChainRaffleRewardModal";
@@ -387,8 +377,6 @@ const GameContent: React.FC = () => {
 
   const landToVisitNotFound = useSelector(gameService, isLandToVisitNotFound);
   const { t } = useAppTranslation();
-  // Fixed for the page load [lib/farmRenderer].
-  const phaserFarm = isPhaserFarm;
   const routeAccess = useSelector(gameService, _routeAccess, sameRouteAccess);
 
   const hasAccess = (pathName: keyof RouteAccess) => routeAccess[pathName];
@@ -428,114 +416,54 @@ const GameContent: React.FC = () => {
 
   if (isVisiting) {
     return (
-      <>
-        <div className="absolute z-10 w-full h-full">
-          <Routes>
-            <Route
-              path="/:id"
-              element={phaserFarm ? <FarmPhaser key="visit" /> : <Land />}
-            />
-            <Route
-              path="/:id/home"
-              element={phaserFarm ? <FarmPhaser surface="home" /> : <Home />}
-            />
-            {hasAccess("PetHouse") && (
-              <Route
-                path="/:id/pet-house"
-                element={
-                  phaserFarm ? (
-                    <FarmPhaser surface="petHouse" />
-                  ) : (
-                    <PetHouseInside />
-                  )
-                }
-              />
-            )}
-          </Routes>
-        </div>
-      </>
+      <Routes>
+        <Route path="/:id" element={<FarmPhaser key="visit" />} />
+        <Route path="/:id/home" element={<FarmPhaser surface="home" />} />
+        {hasAccess("PetHouse") && (
+          <Route
+            path="/:id/pet-house"
+            element={<FarmPhaser surface="petHouse" />}
+          />
+        )}
+      </Routes>
     );
   }
 
   return (
-    <>
-      <div className="absolute w-full h-full z-10">
-        <Routes>
-          <Route path="/" element={phaserFarm ? <FarmPhaser /> : <Land />}>
-            <Route path="marketplace/*" element={<Marketplace />} />
-          </Route>
-          {/* Legacy route, kept for old links. */}
-          <Route
-            path="/farm"
-            element={phaserFarm ? <FarmPhaser /> : <Land />}
-          />
-          <Route
-            path="/home"
-            element={phaserFarm ? <FarmPhaser surface="home" /> : <Home />}
-          />
-          {hasAccess("GreenHouse") && (
-            <Route
-              path="/greenhouse"
-              element={
-                phaserFarm ? (
-                  <FarmPhaser surface="greenhouse" />
-                ) : (
-                  <GreenhouseInside />
-                )
-              }
-            />
-          )}
-          {hasAccess("Barn") && (
-            <Route
-              path="/barn"
-              element={
-                phaserFarm ? <FarmPhaser surface="barn" /> : <BarnInside />
-              }
-            />
-          )}
-          {hasAccess("Pigpen") && (
-            <Route
-              path="/pigpen"
-              element={
-                phaserFarm ? <FarmPhaser surface="pigpen" /> : <PigpenInside />
-              }
-            />
-          )}
-          {hasAccess("HenHouse") && (
-            <Route
-              path="/hen-house"
-              element={
-                phaserFarm ? (
-                  <FarmPhaser surface="henHouse" />
-                ) : (
-                  <HenHouseInside />
-                )
-              }
-            />
-          )}
-          {hasAccess("PetHouse") && (
-            <Route
-              path="/pet-house"
-              element={
-                phaserFarm ? (
-                  <FarmPhaser surface="petHouse" />
-                ) : (
-                  <PetHouseInside />
-                )
-              }
-            />
-          )}
-          <Route
-            path="*"
-            element={
-              <Ocean>
-                <IslandNotFound />
-              </Ocean>
-            }
-          />
-        </Routes>
-      </div>
-    </>
+    <Routes>
+      <Route path="/" element={<FarmPhaser />}>
+        <Route path="marketplace/*" element={<Marketplace />} />
+      </Route>
+      {/* Legacy route, kept for old links. */}
+      <Route path="/farm" element={<FarmPhaser />} />
+      <Route path="/home" element={<FarmPhaser surface="home" />} />
+      {hasAccess("GreenHouse") && (
+        <Route
+          path="/greenhouse"
+          element={<FarmPhaser surface="greenhouse" />}
+        />
+      )}
+      {hasAccess("Barn") && (
+        <Route path="/barn" element={<FarmPhaser surface="barn" />} />
+      )}
+      {hasAccess("Pigpen") && (
+        <Route path="/pigpen" element={<FarmPhaser surface="pigpen" />} />
+      )}
+      {hasAccess("HenHouse") && (
+        <Route path="/hen-house" element={<FarmPhaser surface="henHouse" />} />
+      )}
+      {hasAccess("PetHouse") && (
+        <Route path="/pet-house" element={<FarmPhaser surface="petHouse" />} />
+      )}
+      <Route
+        path="*"
+        element={
+          <Ocean>
+            <IslandNotFound />
+          </Ocean>
+        }
+      />
+    </Routes>
   );
 };
 
@@ -543,7 +471,7 @@ export const Game: React.FC = () => {
   // Fetch the engine chunk behind the loading screen. Started any later (once
   // GameContent mounts) the farm route had nothing to show until it arrived.
   useEffect(() => {
-    if (isPhaserFarm) void preloadFarmPhaser();
+    void preloadFarmPhaser();
   }, []);
 
   return (
@@ -635,7 +563,7 @@ export const GameWrapper: React.FC<React.PropsWithChildren> = ({
   const { t } = useAppTranslation();
 
   useInterval(() => {
-    gameService.send("SAVE");
+    gameService.send({ type: "SAVE" });
   }, AUTO_SAVE_INTERVAL);
 
   useEffect(() => {
@@ -657,7 +585,7 @@ export const GameWrapper: React.FC<React.PropsWithChildren> = ({
 
   useEffect(() => {
     const save = () => {
-      gameService.send("SAVE");
+      gameService.send({ type: "SAVE" });
     };
 
     window.addEventListener("blur", save);
@@ -675,13 +603,23 @@ export const GameWrapper: React.FC<React.PropsWithChildren> = ({
     if (playing && showPWAInstallPrompt) {
       pwaInstallRef.current?.showDialog();
 
-      authService.send("PWA_INSTALL_PROMPT_SHOWN");
+      authService.send({ type: "PWA_INSTALL_PROMPT_SHOWN" });
 
       fixInstallPromptTextStyles();
     }
   }, [playing, pwaInstallRef, showPWAInstallPrompt]);
 
-  if (loadingSession || loadingLandToVisit || portalling) {
+  const showLoadingScreen = loadingSession || loadingLandToVisit || portalling;
+
+  // The farm's boot cover takes over from this screen: have it keep the logo
+  // and panel up, so they fade out with the ocean rather than vanish first.
+  useEffect(() => {
+    if (!showLoadingScreen) return;
+    keepLogoOnBootCover(true);
+    return () => keepLogoOnBootCover(false);
+  }, [showLoadingScreen]);
+
+  if (showLoadingScreen) {
     return (
       <>
         {/* First child here and in the main render, so React keeps the same
@@ -689,52 +627,7 @@ export const GameWrapper: React.FC<React.PropsWithChildren> = ({
         <SessionWatcher />
         <Ocean>
           <Modal show backdrop={false}>
-            <div
-              className={classNames(
-                "relative flex items-center justify-center mb-4 w-full -mt-12 max-w-xl transition-opacity duration-500 opacity-100",
-              )}
-            >
-              <div className="w-[90%] relative">
-                <img
-                  src={SUNNYSIDE.fx.sparkle}
-                  className="absolute animate-pulse"
-                  style={{
-                    width: `${PIXEL_SCALE * 8}px`,
-                    top: `${PIXEL_SCALE * 0}px`,
-                    right: `${PIXEL_SCALE * 0}px`,
-                  }}
-                />
-                <>
-                  {hasFeatureAccess(TEST_FARM, "EASTER") ? (
-                    <img
-                      id="logo"
-                      src={SUNNYSIDE.brand.easterlogo}
-                      className="w-full"
-                    />
-                  ) : (
-                    <img
-                      id="logo"
-                      src={SUNNYSIDE.brand.logo}
-                      className="w-full"
-                    />
-                  )}
-                  <div className="flex justify-center">
-                    <Label type="default" className="font-secondary">
-                      {CONFIG.RELEASE_VERSION?.split("-")[0]}
-                    </Label>
-                    {hasFeatureAccess(TEST_FARM, "EASTER") && (
-                      <Label
-                        secondaryIcon={SUNNYSIDE.icons.stopwatch}
-                        type="vibrant"
-                        className="ml-2"
-                      >
-                        {t("event.Easter")}
-                      </Label>
-                    )}
-                  </div>
-                </>
-              </div>
-            </div>
+            <LoadingLogo />
             <Panel>
               <Loading />
             </Panel>
@@ -771,7 +664,7 @@ export const GameWrapper: React.FC<React.PropsWithChildren> = ({
       marketPriceChanged ||
       tradeAlreadyFulfilled
     ) {
-      gameService.send("CONTINUE");
+      gameService.send({ type: "CONTINUE" });
     } else {
       return undefined;
     }
@@ -856,10 +749,10 @@ export const GameWrapper: React.FC<React.PropsWithChildren> = ({
         <DailyResetModal />
         {referralsAnnouncement && <ReferralsAnnouncement />}
         {competition && (
-          <Modal show onHide={() => gameService.send("ACKNOWLEDGE")}>
+          <Modal show onHide={() => gameService.send({ type: "ACKNOWLEDGE" })}>
             <CompetitionModal
               competitionName="BUILDING_FRIENDSHIPS"
-              onClose={() => gameService.send("ACKNOWLEDGE")}
+              onClose={() => gameService.send({ type: "ACKNOWLEDGE" })}
             />
           </Modal>
         )}

@@ -32,6 +32,7 @@ import {
 } from "features/game/types/images";
 import {
   computeReadyAt,
+  getFlowerBoostWindows,
   getFruitBoostWindows,
   getMineBoostWindows,
   getOilBoostWindows,
@@ -41,7 +42,7 @@ import {
 } from "features/game/lib/boostWindows";
 import { SUNNYSIDE } from "assets/sunnyside";
 import { getFruitTreeStatus } from "features/island/fruit/FruitTree";
-import { getFlowerReadyAt } from "features/game/lib/flowerBedReadiness";
+import { FLOWER_SEEDS, FLOWERS } from "features/game/types/flowers";
 import { DEFAULT_HONEY_PRODUCTION_TIME } from "features/game/lib/updateBeehives";
 import { getCurrentHoneyProduced } from "features/game/lib/beehiveProduction";
 import {
@@ -397,7 +398,9 @@ const CompoundPopover: React.FC<{
               node.fruit.baseDurationMs ??
               PATCH_FRUIT_SEEDS[PATCH_FRUIT[node.fruit.name].seed]
                 .plantSeconds * 1000,
-            windows,
+            // Forecast weather that has not begun is left out of the time
+            // shown [useNodeTimer countdownSeconds].
+            windows: windows.filter((window) => window.from <= now),
           }) -
             now) /
             1000,
@@ -426,8 +429,17 @@ const CompoundPopover: React.FC<{
     const flower = node?.flower;
     if (!flower || flower.dirty) return null;
     // Wall-clock countdown [FlowerBed.tsx useNodeTimer countdownSeconds]; a
-    // flower with no marker reads as its raw grow time.
-    const flowerReadyAt = getFlowerReadyAt(flower, game);
+    // flower with no marker reads as its raw grow time. Forecast weather that
+    // has not begun is left out of the time shown.
+    const flowerReadyAt = computeReadyAt({
+      startedAt: flower.plantedAt,
+      baseDurationMs:
+        flower.baseDurationMs ??
+        FLOWER_SEEDS[FLOWERS[flower.name].seed].plantSeconds * 1000,
+      windows: getFlowerBoostWindows(game).filter(
+        (window) => window.from <= now,
+      ),
+    });
     const secondsLeft = Math.max((flowerReadyAt - now) / 1000, 0);
     if (secondsLeft <= 0) return null;
     const known = (game.farmActivity[`${flower.name} Harvested`] ?? 0) > 0;
@@ -707,7 +719,8 @@ const FruitQuickSelect: React.FC<{
             }))}
           onClose={() => bridge.quickSelect.set(null)}
           onSelected={(seed) => {
-            bridge.dispatch("fruit.planted", {
+            bridge.dispatch({
+              type: "fruit.planted",
               index: patchId,
               seed: seed as PatchFruitSeedName,
             });

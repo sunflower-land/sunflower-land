@@ -172,14 +172,12 @@ describe.each(["Phaser", "classic"] as const)(
         const showCongratulations = jest.fn();
         const lifetime = new AbortController();
         const click = (id: string) =>
-          renderer === "Phaser"
-            ? bridge.requestFlowerHarvest(id)
-            : requestFlowerHarvest(
-                farm.service,
-                id,
-                showCongratulations,
-                lifetime.signal,
-              );
+          requestFlowerHarvest(
+            farm.service,
+            id,
+            showCongratulations,
+            lifetime.signal,
+          );
         const harvests = farm.ids.map(click);
         click(farm.ids[0]);
 
@@ -275,85 +273,69 @@ it("drops the pending harvest on a save error so another tap can retry", async (
   expect(farm.sent).toHaveBeenCalledTimes(1);
 });
 
-describe.each(["Phaser", "classic"] as const)(
-  "%s flower confirmation",
-  (renderer) => {
-    it("does not replace an open modal and confirms one bed at a time", async () => {
-      const farm = prepareFarm("Petal Blessed", ["1", "2"]);
-      const { bridge } = createGameBridge({ gameService: farm.service });
-      const lifetime = new AbortController();
-      const open = jest.fn();
-      let count = 1;
-      let updateCount = (_count: number) => {};
-      const readCount = jest
-        .spyOn(openModals, "get")
-        .mockImplementation(() => count);
-      const subscribe = jest
-        .spyOn(openModals, "subscribe")
-        .mockImplementation((listener) => {
-          updateCount = listener;
-          return () => {
-            updateCount = () => {};
-          };
-        });
-      const closeOtherModal = () => {
-        count = 0;
-        updateCount(count);
-      };
-      const classicConfirm = new Map<string, () => void>();
-      bridge.farmModal.subscribe(({ data }) => open(data));
-      const click = (id: string) => {
-        if (renderer === "Phaser") {
-          bridge.requestFlowerHarvest(id);
-        } else {
-          void requestFlowerHarvest(
-            farm.service,
-            id,
-            (confirm) => {
-              classicConfirm.set(id, confirm);
-              open(id);
-            },
-            lifetime.signal,
-          );
-        }
-      };
-      const confirm = (id: string) =>
-        renderer === "Phaser"
-          ? bridge.confirmFlowerHarvest(id)
-          : classicConfirm.get(id)?.();
+describe("shared flower confirmation", () => {
+  it("does not replace an open modal and confirms one bed at a time", async () => {
+    const farm = prepareFarm("Petal Blessed", ["1", "2"]);
+    const lifetime = new AbortController();
+    const open = jest.fn();
+    let count = 1;
+    let updateCount = (_count: number) => {};
+    const readCount = jest
+      .spyOn(openModals, "get")
+      .mockImplementation(() => count);
+    const subscribe = jest
+      .spyOn(openModals, "subscribe")
+      .mockImplementation((listener) => {
+        updateCount = listener;
+        return () => {
+          updateCount = () => {};
+        };
+      });
+    const closeOtherModal = () => {
+      count = 0;
+      updateCount(count);
+    };
+    const confirmations = new Map<string, () => void>();
+    const click = (id: string) =>
+      void requestFlowerHarvest(
+        farm.service,
+        id,
+        (confirm) => {
+          confirmations.set(id, confirm);
+          open(id);
+        },
+        lifetime.signal,
+      );
+    const confirm = (id: string) => confirmations.get(id)?.();
 
-      try {
-        click("1");
-        click("2");
-        click("3");
-        farm.confirmPlanting();
-        await settle();
-        expect(open).not.toHaveBeenCalled();
-        expect(farm.sent.mock.calls.map(([action]) => action.id)).toEqual([
-          "3",
-        ]);
+    try {
+      click("1");
+      click("2");
+      click("3");
+      farm.confirmPlanting();
+      await settle();
+      expect(open).not.toHaveBeenCalled();
+      expect(farm.sent.mock.calls.map(([action]) => action.id)).toEqual(["3"]);
 
-        closeOtherModal();
-        await settle();
-        expect(open.mock.calls).toEqual([["1"]]);
+      closeOtherModal();
+      await settle();
+      expect(open.mock.calls).toEqual([["1"]]);
 
-        click("2");
-        confirm("1");
-        await settle();
-        expect(open.mock.calls).toEqual([["1"], ["2"]]);
-        confirm("2");
-        await settle();
-        expect(farm.sent.mock.calls.map(([action]) => action.id)).toEqual([
-          "3",
-          "1",
-          "2",
-        ]);
-      } finally {
-        lifetime.abort();
-        bridge.dispose();
-        readCount.mockRestore();
-        subscribe.mockRestore();
-      }
-    });
-  },
-);
+      click("2");
+      confirm("1");
+      await settle();
+      expect(open.mock.calls).toEqual([["1"], ["2"]]);
+      confirm("2");
+      await settle();
+      expect(farm.sent.mock.calls.map(([action]) => action.id)).toEqual([
+        "3",
+        "1",
+        "2",
+      ]);
+    } finally {
+      lifetime.abort();
+      readCount.mockRestore();
+      subscribe.mockRestore();
+    }
+  });
+});

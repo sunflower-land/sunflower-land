@@ -2,11 +2,14 @@ import { CONFIG } from "lib/config";
 import React, { useContext, useEffect, useRef } from "react";
 import { useGame } from "features/game/GameProvider";
 import * as AuthProvider from "features/auth/lib/Provider";
-import { useActor } from "@xstate/react";
+import { useSelector } from "@xstate/react";
+import type { AuthMachineState } from "features/auth/lib/authMachine";
+
+const _authMachineState = (state: AuthMachineState) => state;
 
 export const TelegramLogin: React.FC = () => {
   const { authService } = useContext(AuthProvider.Context);
-  const [authState] = useActor(authService);
+  const authState = useSelector(authService, _authMachineState);
 
   // Refs
   const telegramWrapperRef = useRef<HTMLDivElement>(null);
@@ -23,7 +26,8 @@ export const TelegramLogin: React.FC = () => {
     username: string;
     photo_url: string;
   }) => {
-    gameService.send("telegram.linked", {
+    gameService.send({
+      type: "telegram.linked",
       effect: {
         type: "telegram.linked",
         auth_date: payload.auth_date,

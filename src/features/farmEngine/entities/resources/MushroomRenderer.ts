@@ -132,7 +132,7 @@ export class MushroomRenderer extends ResourceNodeRenderer<MushroomNode> {
     const world = gridToWorld({ x: node.x, y: node.y });
     const before = game.inventory[node.name] ?? new Decimal(0);
 
-    const newState = this.bridge.dispatch("mushroom.picked", { id });
+    const newState = this.bridge.dispatch({ type: "mushroom.picked", id });
 
     if (!this.bridge.ui.get().showAnimations) return;
     const gained = (

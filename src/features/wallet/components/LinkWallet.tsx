@@ -77,7 +77,8 @@ export const LinkWallet: React.FC<Partial<ContentComponentProps>> = ({
     const authToken = authService.getSnapshot().context.user.rawToken;
     if (!authToken) return;
 
-    gameService.send("wallet.linked", {
+    gameService.send({
+      type: "wallet.linked",
       effect: {
         type: "wallet.linked",
         linkedWallet: walletSig.address,
@@ -109,7 +110,7 @@ export const LinkWallet: React.FC<Partial<ContentComponentProps>> = ({
         </p>
         <Button
           onClick={() => {
-            gameService.send("CONTINUE");
+            gameService.send({ type: "CONTINUE" });
             onSubMenuClick?.("linkedAccounts");
           }}
         >

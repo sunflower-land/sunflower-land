@@ -1,5 +1,5 @@
 import React, { useContext, useState } from "react";
-import { useActor } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 
 import { Box } from "components/ui/Box";
 import { Button } from "components/ui/Button";
@@ -25,14 +25,15 @@ import {
   getItemCount,
 } from "features/game/events/landExpansion/garbageSold";
 import { getWearableImage } from "features/game/lib/getWearableImage";
+import type { MachineState } from "features/game/lib/gameMachine";
+
+const _gameMachineState = (state: MachineState) => state;
 
 export const GarbageSale: React.FC = () => {
   const { gameService } = useContext(Context);
-  const [
-    {
-      context: { state },
-    },
-  ] = useActor(gameService);
+  const {
+    context: { state },
+  } = useSelector(gameService, _gameMachineState);
 
   // The Weather Shop items sell only once the Weather flag is on.
   const hasWeather = useTimeBasedFeatureAccess("WEATHER");
@@ -50,10 +51,7 @@ export const GarbageSale: React.FC = () => {
   const items = selected.items || undefined;
 
   const sell = (amount = 1) => {
-    gameService.send("garbage.sold", {
-      item: selectedName,
-      amount,
-    });
+    gameService.send({ type: "garbage.sold", item: selectedName, amount });
   };
 
   return (

@@ -350,14 +350,15 @@ export const BumpkinModal: React.FC<Props> = ({
             equipment={bumpkin.equipped}
             onEquip={(equipment, farmHandId) => {
               if (farmHandId) {
-                gameService.send("farmHand.equipped", {
+                gameService.send({
+                  type: "farmHand.equipped",
                   id: farmHandId,
                   equipment,
                 });
               } else {
-                gameService.send("bumpkin.equipped", { equipment });
+                gameService.send({ type: "bumpkin.equipped", equipment });
               }
-              gameService.send("SAVE");
+              gameService.send({ type: "SAVE" });
             }}
           />
         )}

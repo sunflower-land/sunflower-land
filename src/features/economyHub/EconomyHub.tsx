@@ -1,7 +1,7 @@
 import React, { useCallback, useContext, useEffect } from "react";
 import { useLocation, useNavigate } from "react-router";
 import useSWR from "swr";
-import { useActor, useSelector } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 
 import { OuterPanel } from "components/ui/Panel";
 import { SUNNYSIDE } from "assets/sunnyside";
@@ -28,7 +28,9 @@ import {
 
 import { TopTradeablesWidget } from "./components/TopTradeablesWidget";
 import { MinigameList } from "./components/MinigameList";
+import type { AuthMachineState } from "features/auth/lib/authMachine";
 
+const _authMachineState = (state: AuthMachineState) => state;
 const _state = (state: MachineState) => state.context.state;
 const _farmId = (state: MachineState) => Number(state.context.farmId);
 
@@ -50,7 +52,7 @@ export const EconomyHub: React.FC = () => {
 
   const state = useSelector(gameService, _state);
   const farmId = useSelector(gameService, _farmId);
-  const [authState] = useActor(authService);
+  const authState = useSelector(authService, _authMachineState);
   const token = authState.context.user.rawToken as string;
 
   const offline = isEconomyHubOffline();

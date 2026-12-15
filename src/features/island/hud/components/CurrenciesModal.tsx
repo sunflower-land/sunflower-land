@@ -141,7 +141,7 @@ export const CurrenciesModal: React.FC<Props> = ({
 
   useEffect(() => {
     // Trigger an autosave in case they have changes so user can sync right away
-    gameService.send("SAVE");
+    gameService.send({ type: "SAVE" });
 
     onboardingAnalytics.logEvent("begin_checkout");
   }, []);
@@ -150,7 +150,8 @@ export const CurrenciesModal: React.FC<Props> = ({
     quote: number,
     bundle: number | typeof STARTER_PACK,
   ) => {
-    gameService.send("gems.bought", {
+    gameService.send({
+      type: "gems.bought",
       effect: {
         type: "gems.bought",
         quote,
@@ -192,7 +193,8 @@ export const CurrenciesModal: React.FC<Props> = ({
 
   const handleCreditCardSuccess = () => {
     const isStarterPack = price?.amount === STARTER_PACK;
-    gameService.send("UPDATE_GEMS", {
+    gameService.send({
+      type: "UPDATE_GEMS",
       amount: isStarterPack
         ? STARTER_PACK_GEMS
         : ((price?.amount as number) ?? 0),

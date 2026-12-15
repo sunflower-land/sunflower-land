@@ -146,7 +146,7 @@ export class AscensionCrystalRenderer extends ResourceNodeRenderer<CrystalNode> 
     // Before the dispatch: mining deletes the node, and with it its box.
     this.impact(id, "crystal", "break");
     this.minedIds.add(id);
-    this.bridge.dispatch("ascensionCrystal.mined", { index: id });
+    this.bridge.dispatch({ type: "ascensionCrystal.mined", index: id });
     playSound("mining_fall");
   }
 }

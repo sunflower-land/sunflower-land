@@ -309,6 +309,11 @@ export function installFramePacer(game: Phaser.Game): FramePacer {
     const now = performance.now();
     stepTimes.push(now);
     while (stepTimes.length && now - stepTimes[0] > 1000) stepTimes.shift();
+    // Phaser set `loop.delta` to the last display frame alone. Whatever reads
+    // it during the step (scene code, Phaser's pointer smoothing) must see
+    // the time the step covers, or it runs slow whenever frames are skipped:
+    // half speed at the 60 fps cap on a 120 Hz display.
+    game.loop.delta = total;
     step(time, total);
   };
 

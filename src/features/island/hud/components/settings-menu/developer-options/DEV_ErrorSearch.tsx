@@ -6,8 +6,11 @@ import type { ContentComponentProps } from "../types";
 import { CONFIG } from "lib/config";
 import { fetchWithRetry } from "lib/fetchWithRetry";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
-import { useActor } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import * as AuthProvider from "features/auth/lib/Provider";
+import type { AuthMachineState } from "features/auth/lib/authMachine";
+
+const _authMachineState = (state: AuthMachineState) => state;
 
 /**
  * Moderator "Error Search": paste the transaction ID from a player's error
@@ -31,7 +34,7 @@ export const DEV_ErrorSearch: React.FC<ContentComponentProps> = () => {
   const { t } = useAppTranslation();
 
   const { authService } = useContext(AuthProvider.Context);
-  const [authState] = useActor(authService);
+  const authState = useSelector(authService, _authMachineState);
 
   const [transactionId, setTransactionId] = useState("");
   const [approxTimeInput, setApproxTimeInput] = useState("");

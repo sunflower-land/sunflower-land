@@ -6,7 +6,7 @@ import {
   SELLABLE_TREASURES,
 } from "features/game/types/treasure";
 import { Context } from "features/game/GameProvider";
-import { useActor } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import { getSellPrice } from "features/game/events/landExpansion/treasureSold";
 import Decimal from "decimal.js-light";
 import { SplitScreenView } from "components/ui/SplitScreenView";
@@ -27,6 +27,9 @@ import {
 } from "features/game/types/desert";
 import { getCurrentChapter } from "features/game/types/chapters";
 import { useNow } from "lib/utils/hooks/useNow";
+import type { MachineState } from "features/game/lib/gameMachine";
+
+const _gameMachineState = (state: MachineState) => state;
 
 export const TreasureShopSell: React.FC = () => {
   const { t } = useAppTranslation();
@@ -37,11 +40,9 @@ export const TreasureShopSell: React.FC = () => {
     (a, b) => SELLABLE_TREASURES[a].sellPrice - SELLABLE_TREASURES[b].sellPrice,
   );
   const { gameService } = useContext(Context);
-  const [
-    {
-      context: { state },
-    },
-  ] = useActor(gameService);
+  const {
+    context: { state },
+  } = useSelector(gameService, _gameMachineState);
   const inventory = state.inventory;
 
   const [selectedTreasure, setSelectedTreasure] = useState<BeachBountyTreasure>(
@@ -80,10 +81,7 @@ export const TreasureShopSell: React.FC = () => {
   const coinAmount = price * customAmount.toNumber();
 
   const sell = (amount = 1) => {
-    gameService.send("treasure.sold", {
-      item: selectedName,
-      amount,
-    });
+    gameService.send({ type: "treasure.sold", item: selectedName, amount });
   };
   const isValuable = selectedName === currentSeasonalArtefact || price > 1000;
   const handleSellOne = () => {

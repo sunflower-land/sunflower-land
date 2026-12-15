@@ -148,7 +148,8 @@ const SeedPicker: React.FC<{
       if (usage > game.greenhouse.oil) {
         flashPotOilWarning(bridge, anchorId, usage);
       } else {
-        bridge.dispatch("greenhouse.planted", {
+        bridge.dispatch({
+          type: "greenhouse.planted",
           id: Number(potId),
           seed: seed as GreenHouseCropSeedName,
         });

@@ -27,7 +27,7 @@ export const DuplicateWithdraw: React.FC = () => {
 
   // Nothing to retry here (the hold runs its course), so just go back to
   // the game instead of leaving a page reload as the only way out.
-  const close = () => gameService.send("CONTINUE");
+  const close = () => gameService.send({ type: "CONTINUE" });
 
   return (
     <div className="flex flex-col gap-1">

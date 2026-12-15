@@ -1,4 +1,4 @@
-import { interpret } from "xstate";
+import { createActor, fromPromise } from "xstate";
 import { CONFIG } from "lib/config";
 
 jest.mock("lib/moonforgeTutorial", () => ({
@@ -50,9 +50,9 @@ const { authMachine } = require("./authMachine");
  */
 describe("authMachine tutorial instrumentation", () => {
   const startAtWelcome = (loginResult: () => Promise<{ token: string }>) =>
-    interpret(
-      authMachine.withConfig({
-        services: { login: loginResult },
+    createActor(
+      authMachine.provide({
+        actors: { login: fromPromise(loginResult) },
         actions: { assignToken: () => undefined, saveToken: () => undefined },
       }),
     ).start();

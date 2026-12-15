@@ -4,6 +4,7 @@ import { translate } from "lib/i18n/translate";
 import { getFactionPrize } from "../ui/factions/weeklyPrize/FactionWeeklyPrize";
 import type { Coordinates } from "features/game/expansion/components/MapPlacement";
 import { getWeekKey } from "features/game/lib/factions";
+import { onGameEvent } from "features/game/lib/gameService";
 import type {
   CollectivePet,
   Faction,
@@ -272,10 +273,10 @@ export abstract class FactionHouseScene extends BaseScene {
         }
       };
 
-      this.gameService.onEvent(listener);
+      const removeListener = onGameEvent(this.gameService, listener);
 
       this.events.on("shutdown", () => {
-        this.gameService.off(listener);
+        removeListener();
       });
     }
   }

@@ -18,10 +18,11 @@ export const FarmHelped: React.FC<Props> = ({ onClose }) => {
   const { t } = useAppTranslation();
 
   const handleClean = () => {
-    gameService.send("farm.helped", {
+    gameService.send({
+      type: "farm.helped",
       effect: {
         type: "farm.helped",
-        visitedFarmId: gameService.state.context.farmId,
+        visitedFarmId: gameService.getSnapshot().context.farmId,
       },
     });
 

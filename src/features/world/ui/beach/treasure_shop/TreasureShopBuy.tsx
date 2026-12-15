@@ -4,7 +4,7 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { useActor, useSelector } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import { Box } from "components/ui/Box";
 import { Button } from "components/ui/Button";
 import { CraftingRequirements } from "components/ui/layouts/CraftingRequirements";
@@ -52,6 +52,8 @@ import { Modal } from "components/ui/Modal";
 import { CloseButtonPanel } from "features/game/components/CloseablePanel";
 import { formatNumber } from "lib/utils/formatNumber";
 
+const _gameMachineState = (state: MachineState) => state;
+
 interface ToolContentProps {
   selectedName: TreasureToolName;
 }
@@ -94,16 +96,14 @@ export const ToolContent: React.FC<ToolContentProps> = ({ selectedName }) => {
 
   const craft = (event: SyntheticEvent, amount: number) => {
     event.stopPropagation();
-    gameService.send("tool.crafted", {
-      tool: selectedName,
-      amount,
-    });
+    gameService.send({ type: "tool.crafted", tool: selectedName, amount });
 
     shortcutItem(selectedName);
   };
 
   const confirmBuyMax = () => {
-    gameService.send("tool.crafted", {
+    gameService.send({
+      type: "tool.crafted",
       tool: selectedName,
       amount: maxAffordableAmount,
     });
@@ -234,11 +234,9 @@ const CollectibleContent: React.FC<CollectibleContentProps> = ({
 
   const selected = TREASURE_COLLECTIBLE_ITEM[selectedName];
   const { gameService, shortcutItem } = useContext(Context);
-  const [
-    {
-      context: { state },
-    },
-  ] = useActor(gameService);
+  const {
+    context: { state },
+  } = useSelector(gameService, _gameMachineState);
   const { inventory, pumpkinPlaza } = state;
 
   const isKey = (name: TreasureCollectibleItem | Keys): name is Keys =>
@@ -260,9 +258,7 @@ const CollectibleContent: React.FC<CollectibleContentProps> = ({
   const isBoost = COLLECTIBLE_BUFF_LABELS[selectedName]?.(state);
 
   const craft = () => {
-    gameService.send("collectible.crafted", {
-      name: selectedName,
-    });
+    gameService.send({ type: "collectible.crafted", name: selectedName });
 
     const count = inventory[selectedName]?.toNumber() ?? 1;
     gameAnalytics.trackMilestone({
@@ -343,9 +339,7 @@ const WearableContent: React.FC<WearableContentProps> = ({ selectedName }) => {
   const isBoost = BUMPKIN_ITEM_BUFF_LABELS[selectedName];
 
   const craft = () => {
-    gameService.send("wearable.bought", {
-      name: selectedName,
-    });
+    gameService.send({ type: "wearable.bought", name: selectedName });
 
     if (selected.ingredients["Gem"]) {
       gameAnalytics.trackSink({
@@ -407,11 +401,9 @@ export const TreasureShopBuy: React.FC = () => {
     useState<ArtefactShopItems>("Sand Shovel");
   const { gameService, shortcutItem } = useContext(Context);
 
-  const [
-    {
-      context: { state },
-    },
-  ] = useActor(gameService);
+  const {
+    context: { state },
+  } = useSelector(gameService, _gameMachineState);
 
   const divRef = useRef<HTMLDivElement>(null);
 

@@ -1,4 +1,4 @@
-import { useActor } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import { CloseButtonPanel } from "features/game/components/CloseablePanel";
 import { SpeakingModal } from "features/game/components/SpeakingModal";
 import { type NPCName, NPC_WEARABLES, acknowledgeNPC } from "lib/npcs";
@@ -41,6 +41,9 @@ import { Context } from "features/game/GameProvider";
 import { PetShop } from "features/pets/petShop/PetShop";
 import { Streams } from "features/game/components/modal/components/Streams";
 import { HalloweenGift } from "./HalloweenGift";
+import type { MachineState } from "features/game/lib/gameMachine";
+
+const _gameMachineState = (state: MachineState) => state;
 
 class NpcModalManager {
   private listener?: (npc: NPCName, isOpen: boolean) => void;
@@ -85,11 +88,9 @@ interface Props {
 export const NPCModals: React.FC<Props> = ({ id }) => {
   const { t } = useAppTranslation();
   const { gameService } = useContext(Context);
-  const [
-    {
-      context: { state },
-    },
-  ] = useActor(gameService);
+  const {
+    context: { state },
+  } = useSelector(gameService, _gameMachineState);
 
   const [npc, setNpc] = useState<NPCName>();
 

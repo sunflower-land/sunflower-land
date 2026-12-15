@@ -136,9 +136,7 @@ export const Feed: React.FC<Props> = ({
 
   // Reports level-up (and first-feed tutorial) milestones by diffing the
   // bumpkin's total level before and after a feed.
-  const trackFeedMilestones = (
-    send: () => ReturnType<typeof gameService.send>,
-  ) => {
+  const trackFeedMilestones = (send: () => void) => {
     const ascensionLevel = game.island.ascensionLevel ?? 0;
     const previousExperience = bumpkin?.experience ?? 0;
     // Track the total level (across ascension bands) so milestones still fire
@@ -148,7 +146,8 @@ export const Feed: React.FC<Props> = ({
       ascensionLevel,
     });
 
-    const newState = send();
+    send();
+    const newState = gameService.getSnapshot();
 
     const currentLevel = getTotalBumpkinLevel({
       experience: newState.context.state.bumpkin.experience ?? 0,
@@ -173,7 +172,8 @@ export const Feed: React.FC<Props> = ({
     if (!activeSelected) return;
 
     trackFeedMilestones(() =>
-      gameService.send("bumpkin.feed", {
+      gameService.send({
+        type: "bumpkin.feed",
         food: activeSelected.name,
         amount,
       }),
@@ -191,17 +191,18 @@ export const Feed: React.FC<Props> = ({
     if (feedItems.length === 0) return;
 
     trackFeedMilestones(() => {
-      let newState = gameService.send("bumpkin.feed", {
+      gameService.send({
+        type: "bumpkin.feed",
         food: feedItems[0].food,
         amount: feedItems[0].amount,
       });
       for (const item of feedItems.slice(1)) {
-        newState = gameService.send("bumpkin.feed", {
+        gameService.send({
+          type: "bumpkin.feed",
           food: item.food,
           amount: item.amount,
         });
       }
-      return newState;
     });
   };
 

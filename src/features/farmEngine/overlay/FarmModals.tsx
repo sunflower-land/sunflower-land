@@ -1,3 +1,4 @@
+import { requestFlowerHarvest } from "features/game/actions/requestFlowerHarvest";
 import type { GameState } from "features/game/types/game";
 import { TemporaryCollectibleModal } from "features/game/components/TemporaryCollectibleModal";
 import {
@@ -395,13 +396,14 @@ const BedFarmhandHost: React.FC<{
         <BedContent
           name={name}
           handleContinue={() => {
-            gameService.send("CONTINUE");
+            gameService.send({ type: "CONTINUE" });
             onClose();
           }}
           unlockingFarmhand={unlockingFarmhand}
           unlockingFarmhandSuccess={unlockingFarmhandSuccess}
           unlockFarmhand={() =>
-            gameService.send("farmHand.unlocked", {
+            gameService.send({
+              type: "farmHand.unlocked",
               effect: { type: "farmHand.unlocked" },
             })
           }
@@ -447,11 +449,11 @@ const FishingChallengeHost: React.FC<{
             // difficult fish as missed, play the caught clip and show what
             // was caught straight away.
             onMissed?.();
-            bridge.dispatch("map.missed" as never);
-            bridge.dispatch("SAVE" as never);
+            bridge.dispatch({ type: "map.missed" } as never);
+            bridge.dispatch({ type: "SAVE" } as never);
             bridge.farmModal.open("fisherman", { caught: true });
           }}
-          onRetry={() => bridge.dispatch("fish.retried" as never)}
+          onRetry={() => bridge.dispatch({ type: "fish.retried" } as never)}
           maps={maps}
         />
       </Panel>
@@ -622,7 +624,7 @@ const RestockBoatHost: React.FC<{ show: boolean; onClose: () => void }> = ({
           onClick={() => {
             if (sent.current) return;
             sent.current = true;
-            gameService.send("shipment.restocked");
+            gameService.send({ type: "shipment.restocked" });
             if (showAnimations) confetti();
             onClose();
           }}
@@ -689,7 +691,7 @@ const PontoonHost: React.FC<{ show: boolean; onClose: () => void }> = ({
             state={state}
             readyAt={state.expansionConstruction.readyAt}
             onInstantExpanded={(cost, paymentMethod = "gems") => {
-              gameService.send("expansion.spedUp", { paymentMethod });
+              gameService.send({ type: "expansion.spedUp", paymentMethod });
               gameAnalytics.trackSink({
                 currency: paymentMethod === "coins" ? "Coins" : "Gem",
                 amount: cost,
@@ -805,7 +807,7 @@ const WaterTrapHost: React.FC<{ trapId: string; onClose: () => void }> = ({
           waterTrap: trapType,
           chum,
         });
-        gameService.send("SAVE");
+        gameService.send({ type: "SAVE" });
         onClose();
       }}
       onClose={onClose}
@@ -865,10 +867,30 @@ export const FarmModals: React.FC<{
   // Flows inside the body that outlive `open` (the island-upgrade sequence).
   const [busy, setBusy] = useState(false);
 
-  useEffect(
-    () => bridge.farmModal.subscribe((request) => setOpen(request)),
-    [bridge],
-  );
+  const { gameService } = useContext(Context);
+  useEffect(() => {
+    const lifetime = new AbortController();
+    const unsubscribe = bridge.farmModal.subscribe((request) => {
+      if (request.name !== "flowerHarvest") {
+        setOpen(request);
+        return;
+      }
+
+      const id = request.data;
+      if (typeof id !== "string") return;
+      void requestFlowerHarvest(
+        gameService,
+        id,
+        (confirm) =>
+          setOpen({ name: "flowerCongratulations", data: { id, confirm } }),
+        lifetime.signal,
+      );
+    });
+    return () => {
+      lifetime.abort();
+      unsubscribe();
+    };
+  }, [bridge, gameService]);
   useEffect(
     () =>
       bridge.farmModal.subscribeClose((modal, matches) =>
@@ -922,6 +944,10 @@ const FarmModalsBody: React.FC<{
   close: () => void;
   onBusyChange: (busy: boolean) => void;
 }> = ({ bridge, open, close, onBusyChange }) => {
+  const flowerConfirmation =
+    open?.name === "flowerCongratulations"
+      ? (open.data as { id: string; confirm: () => void })
+      : undefined;
   const { t } = useAppTranslation();
   const { gameService, showAnimations, selectedItem } = useContext(Context);
   const islandType = useSelector(gameService, _islandType);
@@ -1004,13 +1030,13 @@ const FarmModalsBody: React.FC<{
     await travelWait;
 
     close();
-    gameService.send("PAUSE");
+    gameService.send({ type: "PAUSE" });
     await new Promise((resolve) => setTimeout(resolve, 1000));
 
     // The scene recentres the camera on the land base when this lands
     // [useScrollIntoView(Section.GenesisBlock)].
-    gameService.send("farm.upgraded");
-    gameService.send("SAVE");
+    gameService.send({ type: "farm.upgraded" });
+    gameService.send({ type: "SAVE" });
     await new Promise((resolve) => setTimeout(resolve, 1000));
 
     // Later ascensions reset the land: offer the saved ascension layout.
@@ -1027,7 +1053,7 @@ const FarmModalsBody: React.FC<{
     }
 
     setShowUpgraded(true);
-    gameService.send("PLAY");
+    gameService.send({ type: "PLAY" });
 
     setShowTravelAnimation(false);
     if (showAnimations) confetti();
@@ -1528,14 +1554,16 @@ const FarmModalsBody: React.FC<{
 
       {/* [FlowerBed.tsx] no onHide: only OK closes (and harvests) */}
       <Modal show={open?.name === "flowerCongratulations"}>
-        {open?.name === "flowerCongratulations" &&
-          typeof open.data === "string" && (
-            <FlowerCongratulations
-              key={open.data}
-              id={open.data}
-              onConfirm={bridge.confirmFlowerHarvest}
-            />
-          )}
+        {flowerConfirmation && (
+          <FlowerCongratulations
+            key={flowerConfirmation.id}
+            id={flowerConfirmation.id}
+            onConfirm={() => {
+              close();
+              flowerConfirmation.confirm();
+            }}
+          />
+        )}
       </Modal>
 
       {/* [Beehive.tsx] honey level */}
@@ -1548,7 +1576,7 @@ const FarmModalsBody: React.FC<{
               const id = open.data as string;
               const hadSwarm =
                 gameService.getSnapshot().context.state.beehives[id]?.swarm;
-              const next = bridge.dispatch("beehive.harvested", { id });
+              const next = bridge.dispatch({ type: "beehive.harvested", id });
               if (
                 hadSwarm &&
                 next.context.state.beehives[id]?.swarm === false
@@ -1625,14 +1653,15 @@ const FarmModalsBody: React.FC<{
                 guaranteedCatch,
                 reelPacksToBuy,
               ) => {
-                gameService.send("rod.casted", {
+                gameService.send({
+                  type: "rod.casted",
                   bait,
                   chum,
                   multiplier,
                   guaranteedCatch,
                   reelPacksToBuy,
                 });
-                gameService.send("SAVE");
+                gameService.send({ type: "SAVE" });
                 close();
               }}
             />

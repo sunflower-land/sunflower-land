@@ -447,7 +447,8 @@ export class TreeRenderer extends ResourceNodeRenderer<TreeNode> {
         now: Date.now(),
       }).amount;
 
-    const newState = this.bridge.dispatch("timber.chopped", {
+    const newState = this.bridge.dispatch({
+      type: "timber.chopped",
       index: id,
       item: "Axe",
     });

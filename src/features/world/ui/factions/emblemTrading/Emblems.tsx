@@ -1,4 +1,4 @@
-import { useActor } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import classNames from "classnames";
 import { Label } from "components/ui/Label";
 import { Context } from "features/game/GameProvider";
@@ -25,6 +25,9 @@ import { Button } from "components/ui/Button";
 import { useNavigate } from "react-router";
 import { LeaveFaction } from "../LeaveFaction";
 import { LastUpdatedAt } from "components/LastUpdatedAt";
+import type { MachineState } from "features/game/lib/gameMachine";
+
+const _gameMachineState = (state: MachineState) => state;
 
 interface Props {
   emblem: FactionEmblem;
@@ -33,7 +36,7 @@ interface Props {
 
 export const Emblems: React.FC<Props> = ({ emblem, factionName }) => {
   const { gameService } = useContext(Context);
-  const [gameState] = useActor(gameService);
+  const gameState = useSelector(gameService, _gameMachineState);
   const [leaderboard, setLeaderboard] = useState<EmblemsLeaderboard>();
   const [showLeaveFaction, setShowLeaveFaction] = useState(false);
   const { t } = useAppTranslation();
@@ -52,8 +55,8 @@ export const Emblems: React.FC<Props> = ({ emblem, factionName }) => {
   }, []);
 
   const leave = () => {
-    gameService.send("faction.left");
-    gameService.send("SAVE");
+    gameService.send({ type: "faction.left" });
+    gameService.send({ type: "SAVE" });
     navigate("/world/kingdom");
   };
 
@@ -72,7 +75,7 @@ export const Emblems: React.FC<Props> = ({ emblem, factionName }) => {
 
   const id =
     gameService.getSnapshot()?.context?.state?.username ??
-    String(gameService?.state?.context?.farmId);
+    String(gameService?.getSnapshot()?.context?.farmId);
 
   return (
     <div

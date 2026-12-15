@@ -103,7 +103,8 @@ export const LinkedGooglePanel: React.FC<Partial<ContentComponentProps>> = ({
   }) => {
     if (!pendingToggle || !rawToken) return;
 
-    gameService.send("social.loginToggled", {
+    gameService.send({
+      type: "social.loginToggled",
       effect: {
         type: "social.loginToggled",
         provider: "google",
@@ -124,7 +125,7 @@ export const LinkedGooglePanel: React.FC<Partial<ContentComponentProps>> = ({
       isLoggedInViaGoogle
     ) {
       removeJWT();
-      authService.send("LOGOUT");
+      authService.send({ type: "LOGOUT" });
     }
   }, [isTogglingSuccess, pendingToggle, isLoggedInViaGoogle, authService]);
 
@@ -163,7 +164,7 @@ export const LinkedGooglePanel: React.FC<Partial<ContentComponentProps>> = ({
         </p>
         <Button
           onClick={() => {
-            gameService.send("CONTINUE");
+            gameService.send({ type: "CONTINUE" });
             onSubMenuClick?.("linkedAccounts");
           }}
         >

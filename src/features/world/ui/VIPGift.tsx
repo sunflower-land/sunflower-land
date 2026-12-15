@@ -1,4 +1,4 @@
-import { useActor } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import { SUNNYSIDE } from "assets/sunnyside";
 import { Button } from "components/ui/Button";
 import { Label } from "components/ui/Label";
@@ -11,6 +11,9 @@ import React, { useContext, useState } from "react";
 import { Revealed } from "features/game/components/Revealed";
 import { Loading } from "features/auth/components";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
+import type { MachineState } from "features/game/lib/gameMachine";
+
+const _gameMachineState = (state: MachineState) => state;
 
 const MONTHLY_REWARDS_DATES = [
   "2025-07-01",
@@ -29,7 +32,7 @@ interface Props {
 
 export const VIPGift: React.FC<Props> = ({ onClose }) => {
   const { gameService } = useContext(Context);
-  const [gameState] = useActor(gameService);
+  const gameState = useSelector(gameService, _gameMachineState);
 
   return (
     <CloseButtonPanel
@@ -42,7 +45,7 @@ export const VIPGift: React.FC<Props> = ({ onClose }) => {
 
 export const VIPGiftContent: React.FC<Props> = ({ onClose }) => {
   const { gameService } = useContext(Context);
-  const [gameState] = useActor(gameService);
+  const gameState = useSelector(gameService, _gameMachineState);
   const { t } = useAppTranslation();
   const { openModal } = useContext(ModalContext);
 
@@ -56,7 +59,8 @@ export const VIPGiftContent: React.FC<Props> = ({ onClose }) => {
 
     await new Promise((resolve) => setTimeout(resolve, 5000));
 
-    gameService.send("REVEAL", {
+    gameService.send({
+      type: "REVEAL",
       event: {
         type: "vipChest.opened",
         createdAt: new Date(),

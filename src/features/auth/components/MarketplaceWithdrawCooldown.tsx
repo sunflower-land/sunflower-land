@@ -60,7 +60,7 @@ export const MarketplaceWithdrawCooldown: React.FC = () => {
   const blocked = useSelector(gameService, _blockedWithdrawal) ?? {};
   const items = Object.entries(blocked).sort(([, a], [, b]) => a - b);
 
-  const close = () => gameService.send("CONTINUE");
+  const close = () => gameService.send({ type: "CONTINUE" });
 
   // Leave the error state first: the VIP purchase is a game event and the
   // machine only handles those while playing.

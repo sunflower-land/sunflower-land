@@ -1,6 +1,12 @@
 import { type Room, Client } from "colyseus.js";
 
-import { assign, createMachine, type Interpreter, type State } from "xstate";
+import {
+  assign,
+  createMachine,
+  fromPromise,
+  type ActorRefFrom,
+  type SnapshotFrom,
+} from "xstate";
 import type { PlazaRoomState } from "./types/Room";
 
 import { CONFIG } from "lib/config";
@@ -16,6 +22,8 @@ import { MAX_PLAYERS } from "./lib/availableRooms";
 import type { NPCName } from "lib/npcs";
 import type { Coordinates } from "features/game/expansion/components/MapPlacement";
 import { mfScreen, mfSetScene } from "lib/moonforgeAnalytics";
+import { createSyntheticCrowdRoom } from "./dev/fakeRoom";
+import { attachMovementChannel, movementJoinOptions } from "./lib/movementRoom";
 
 function trackSceneChange(sceneId: string): void {
   mfScreen(sceneId);
@@ -220,19 +228,25 @@ export type MMOEvent =
   | ConnectEvent
   | SwitchScene;
 
-export type MachineState = State<MMOContext, MMOEvent, MMOState>;
+export type MMOInput = Partial<MMOContext> | undefined;
 
-export type MachineInterpreter = Interpreter<
-  MMOContext,
-  any,
-  MMOEvent,
-  any,
-  any
->;
+type InvokeInput = {
+  context: MMOContext;
+  event: MMOEvent;
+};
 
-export const mmoMachine = createMachine<MMOContext, MMOEvent, MMOState>({
+type JoiningInput = InvokeInput & {
+  parent: { send: (event: MMOEvent) => void };
+};
+
+export const mmoMachine = createMachine({
+  types: {} as {
+    context: MMOContext;
+    events: MMOEvent;
+    input: MMOInput;
+  },
   initial: "initialising",
-  context: {
+  context: ({ input }) => ({
     jwt: "",
     farmId: 0,
     bumpkin: INITIAL_BUMPKIN,
@@ -249,13 +263,14 @@ export const mmoMachine = createMachine<MMOContext, MMOEvent, MMOState>({
     createdAt: 0,
     islandType: "basic",
     playerCoordinates: undefined,
-  },
+    ...input,
+  }),
   states: {
     initialising: {
       always: [
         {
           target: "idle",
-          cond: (context) => !!context.isCommunity,
+          guard: ({ context }) => !!context.isCommunity,
         },
         {
           target: "connecting",
@@ -270,7 +285,16 @@ export const mmoMachine = createMachine<MMOContext, MMOEvent, MMOState>({
     connecting: {
       invoke: {
         id: "connecting",
-        src: (context, event) => async () => {
+        src: fromPromise<any, InvokeInput>(async ({ input }) => {
+          const { context, event } = input;
+          // Art-mode builds only: `?crowd=N` swaps the room for a local
+          // synthetic crowd (dev/fakeRoom.ts). Always undefined with an API.
+          const synthetic = createSyntheticCrowdRoom(context);
+          if (synthetic) {
+            context.server?.leave();
+            return { server: synthetic, synthetic: true };
+          }
+
           const url = (event as any).url || CONFIG.ROOM_URL;
           if (!url) {
             return { roomId: undefined };
@@ -318,27 +342,35 @@ export const mmoMachine = createMachine<MMOContext, MMOEvent, MMOState>({
           const server = pickServer(servers);
 
           return { client, servers, serverId: server };
-        },
+        }),
+        input: ({ context, event }): InvokeInput => ({ context, event }),
         onDone: [
           {
             target: "joined",
-            cond: (_) => !CONFIG.ROOM_URL,
+            guard: ({ event }) => !!event.output.synthetic,
+            actions: assign({
+              server: ({ event }) => event.output.server,
+            }),
+          },
+          {
+            target: "joined",
+            guard: () => !CONFIG.ROOM_URL,
           },
           // Try automatically join server
           {
             target: "joining",
-            cond: (_, event) => event.data.serverId,
+            guard: ({ event }) => !!event.output.serverId,
             actions: assign({
-              client: (_, event) => event.data.client,
-              availableServers: (_, event) => event.data.servers,
-              serverId: (_, event) => event.data.serverId,
+              client: ({ event }) => event.output.client,
+              availableServers: ({ event }) => event.output.servers,
+              serverId: ({ event }) => event.output.serverId,
             }),
           },
           {
             target: "connected",
             actions: assign({
-              client: (_, event) => event.data.client,
-              availableServers: (_, event) => event.data.servers,
+              client: ({ event }) => event.output.client,
+              availableServers: ({ event }) => event.output.servers,
             }),
           },
         ],
@@ -352,7 +384,8 @@ export const mmoMachine = createMachine<MMOContext, MMOEvent, MMOState>({
     exploring: {
       invoke: {
         id: "exploring",
-        src: (context, event) => async () => {
+        src: fromPromise<any, InvokeInput>(async ({ input }) => {
+          const { context, event } = input;
           const { url, serverId } = event as ConnectEvent;
 
           const client = new Client(url);
@@ -376,14 +409,15 @@ export const mmoMachine = createMachine<MMOContext, MMOEvent, MMOState>({
           });
 
           return { server, client, serverId };
-        },
+        }),
+        input: ({ context, event }): InvokeInput => ({ context, event }),
         onDone: [
           {
             target: "joined",
             actions: assign({
-              server: (_, event) => event.data.server,
-              client: (_, event) => event.data.client,
-              serverId: (_, event) => event.data.serverId,
+              server: ({ event }) => event.output.server,
+              client: ({ event }) => event.output.client,
+              serverId: ({ event }) => event.output.serverId,
             }),
           },
         ],
@@ -399,9 +433,9 @@ export const mmoMachine = createMachine<MMOContext, MMOEvent, MMOState>({
           target: "joining",
           actions: [
             assign({
-              serverId: (_, event) => event.serverId,
+              serverId: ({ event }) => event.serverId,
             }),
-            (_, event) => saveDefaultServer(event.serverId),
+            ({ event }) => saveDefaultServer(event.serverId),
           ],
         },
       },
@@ -409,7 +443,15 @@ export const mmoMachine = createMachine<MMOContext, MMOEvent, MMOState>({
     joining: {
       invoke: {
         id: "joining",
-        src: (context, event) => async (send) => {
+        src: fromPromise<any, JoiningInput>(async ({ input }) => {
+          const { context, parent } = input;
+          // The giveaway scenes draw remote players from the room state, so
+          // their room keeps sending positions there
+          const movement =
+            context.serverId === "sunflorea_party_games"
+              ? {}
+              : movementJoinOptions();
+
           // Join server based on what was selected
           const server = await context.client?.joinOrCreate<PlazaRoomState>(
             context.serverId,
@@ -429,20 +471,30 @@ export const mmoMachine = createMachine<MMOContext, MMOEvent, MMOState>({
               isVip: context.isVip,
               createdAt: context.createdAt,
               islandType: context.islandType,
+              ...movement,
             },
           );
 
+          if (server && movement.protocol) {
+            attachMovementChannel(server);
+          }
+
           server?.onLeave((client) => {
-            send("DISCONNECTED");
+            parent.send({ type: "DISCONNECTED" });
           });
 
           return { server };
-        },
+        }),
+        input: ({ context, event, self }): JoiningInput => ({
+          context,
+          event,
+          parent: self,
+        }),
         onDone: [
           {
             target: "joined",
             actions: assign({
-              server: (_, event) => event.data.server,
+              server: ({ event }) => event.output.server,
             }),
           },
         ],
@@ -453,14 +505,14 @@ export const mmoMachine = createMachine<MMOContext, MMOEvent, MMOState>({
     },
     joined: {
       always: [
-        { target: "introduction", cond: (context) => !context.username },
+        { target: "introduction", guard: ({ context }) => !context.username },
       ],
       on: {
         CHANGE_SERVER: {
           target: "connecting",
           actions: [
             assign({
-              serverId: (_, event) => event.serverId,
+              serverId: ({ event }) => event.serverId,
             }),
           ],
         },
@@ -481,7 +533,7 @@ export const mmoMachine = createMachine<MMOContext, MMOEvent, MMOState>({
               );
             },
             assign({
-              username: (_, event) => event.username,
+              username: ({ event }) => event.username,
             }),
           ],
         },
@@ -507,49 +559,53 @@ export const mmoMachine = createMachine<MMOContext, MMOEvent, MMOState>({
     SWITCH_SCENE: [
       {
         // If coming or going from stream scene, we need to reload the server
-        cond: (context, event) => {
+        guard: ({ context, event }) => {
           return context.sceneId === "stream" || event.sceneId === "stream";
         },
         actions: [
           assign({
-            sceneId: (_, event) => event.sceneId,
-            previousSceneId: (context, event) =>
+            sceneId: ({ event }) => event.sceneId,
+            previousSceneId: ({ context, event }) =>
               event.previousSceneId ?? context.previousSceneId,
-            playerCoordinates: (_, event) => event.playerCoordinates,
+            playerCoordinates: ({ event }) => event.playerCoordinates,
           }),
-          (context, event) =>
+          ({ context, event }) =>
             context.server?.send(0, {
               sceneId: event.sceneId,
               x: event.playerCoordinates.x,
               y: event.playerCoordinates.y,
             }),
-          (_, event) => trackSceneChange(event.sceneId),
+          ({ event }) => trackSceneChange(event.sceneId),
         ],
         // If going into or leaving stream scene, we need to reload the server
-        target: "connecting",
+        target: ".connecting",
       },
       {
         actions: [
           assign({
-            sceneId: (_, event) => event.sceneId,
-            previousSceneId: (context, event) =>
+            sceneId: ({ event }) => event.sceneId,
+            previousSceneId: ({ context, event }) =>
               event.previousSceneId ?? context.previousSceneId,
-            playerCoordinates: (_, event) => event.playerCoordinates,
+            playerCoordinates: ({ event }) => event.playerCoordinates,
           }),
-          (context, event) =>
+          ({ context, event }) =>
             context.server?.send(0, {
               sceneId: event.sceneId,
               x: event.playerCoordinates.x,
               y: event.playerCoordinates.y,
             }),
-          (_, event) => trackSceneChange(event.sceneId),
+          ({ event }) => trackSceneChange(event.sceneId),
         ],
         // TODO: If going into or leaving stream scene, we need to reload the server
-        target: "joined",
+        target: ".joined",
       },
     ],
   },
 });
+
+export type MachineState = SnapshotFrom<typeof mmoMachine>;
+
+export type MachineInterpreter = ActorRefFrom<typeof mmoMachine>;
 
 /**
  * Fetch available Plaza servers

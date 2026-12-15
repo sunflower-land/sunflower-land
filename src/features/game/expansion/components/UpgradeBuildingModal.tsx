@@ -86,9 +86,7 @@ export const UpgradeBuildingContent: React.FC<Omit<Props, "show">> = ({
 
   const upgrade = () => {
     // Implement the upgrade logic here
-    gameService.send("building.upgraded", {
-      buildingType: buildingName,
-    });
+    gameService.send({ type: "building.upgraded", buildingType: buildingName });
 
     onClose();
   };

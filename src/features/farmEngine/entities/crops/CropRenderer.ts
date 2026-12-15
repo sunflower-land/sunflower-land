@@ -820,7 +820,14 @@ export class CropRenderer extends EntityRenderer<Slice> {
       return;
     }
 
-    const countdownSeconds = Math.max((readyAt - now) / 1000, 0);
+    // Weather that is forecast but has not begun is left out of the time
+    // shown [useNodeTimer countdownSeconds].
+    const shownReadyAt = computeReadyAt({
+      startedAt: timing.startedAt,
+      baseDurationMs: timing.baseDurationMs,
+      windows: timing.windows.filter((window) => window.from <= now),
+    });
+    const countdownSeconds = Math.max((shownReadyAt - now) / 1000, 0);
     // Fill is measured in WORK, with any banked work folded into both sides
     // [FertilePlot.tsx growPercentage].
     const workDoneMs = workAccruedAt({
@@ -976,7 +983,8 @@ export class CropRenderer extends EntityRenderer<Slice> {
 
     // Apply fertiliser.
     if (!readyToHarvest && seed && seed in CROP_COMPOST) {
-      this.bridge.dispatch("plot.fertilised", {
+      this.bridge.dispatch({
+        type: "plot.fertilised",
         plotID: id,
         fertiliser: seed,
       });
@@ -1041,7 +1049,8 @@ export class CropRenderer extends EntityRenderer<Slice> {
 
   /** The planting half of Plot.tsx's onClick. */
   private plantSeed(id: string, seed: SeedName | undefined) {
-    const newState = this.bridge.dispatch("seed.planted", {
+    const newState = this.bridge.dispatch({
+      type: "seed.planted",
       index: id,
       item: seed,
       cropId: uuidv4().slice(0, 8),
@@ -1320,7 +1329,10 @@ export class CropRenderer extends EntityRenderer<Slice> {
     if (!crop) return;
 
     const counter = game.farmActivity[`${crop.name} Harvested`] ?? 0;
-    const newState = this.bridge.dispatch("crop.harvested", { index: id });
+    const newState = this.bridge.dispatch({
+      type: "crop.harvested",
+      index: id,
+    });
     playSound("harvest");
 
     const amount =

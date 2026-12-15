@@ -53,7 +53,8 @@ const GenieLampHost: React.FC<{ id: string; onClose: () => void }> = ({
 
   const rub = () => {
     setIsRevealing(true);
-    gameService.send("REVEAL", {
+    gameService.send({
+      type: "REVEAL",
       event: {
         type: "genieLamp.rubbed",
         id,

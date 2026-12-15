@@ -49,7 +49,7 @@ export const UpgradeSaltFarm: React.FC = () => {
   };
 
   const upgrade = () => {
-    gameService.send("saltFarm.upgraded");
+    gameService.send({ type: "saltFarm.upgraded" });
   };
 
   if (isMaxLevel || !requirements) {

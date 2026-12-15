@@ -1,6 +1,6 @@
 import React, { useContext, useMemo, useState } from "react";
 import useSWR from "swr";
-import { useActor } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 
 import { ButtonPanel } from "components/ui/Panel";
 import { Label } from "components/ui/Label";
@@ -18,6 +18,11 @@ import { randomID } from "lib/utils/random";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { useNow } from "lib/utils/hooks/useNow";
 import { useScrollRestoration } from "lib/utils/hooks/useScrollRestoration";
+import type { AuthMachineState } from "features/auth/lib/authMachine";
+import type { MachineState } from "features/game/lib/gameMachine";
+
+const _authMachineState = (state: AuthMachineState) => state;
+const _gameMachineState = (state: MachineState) => state;
 
 const historyFetcher = async ([, token]: [string, string]): Promise<
   Auction[]
@@ -52,9 +57,9 @@ const resultsFetcher = async ([, auctionId, token, farmId]: [
 export const AuctionHistory: React.FC = () => {
   const { t } = useAppTranslation();
   const { authService } = useContext(AuthProvider.Context);
-  const [authState] = useActor(authService);
+  const authState = useSelector(authService, _authMachineState);
   const { gameService } = useContext(GameContext);
-  const [gameState] = useActor(gameService);
+  const gameState = useSelector(gameService, _gameMachineState);
 
   const token = authState.context.user.rawToken as string | undefined;
   const farmId = gameState.context.farmId ?? 0;

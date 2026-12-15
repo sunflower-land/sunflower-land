@@ -7,6 +7,8 @@ import { PIXEL_SCALE } from "features/game/lib/constants";
 import { Panel } from "components/ui/Panel";
 import { ResizableBar } from "components/ui/ProgressBar";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
+import { Loading } from "features/auth/components";
+import { LoadingLogo } from "features/game/components/LoadingLogo";
 
 /**
  * The cold-boot cover over the Phaser farm. Kept free of engine imports: it is
@@ -16,6 +18,11 @@ import { useAppTranslation } from "lib/i18n/useAppTranslations";
  * It draws the same ocean as the game's loading screen [Ocean.tsx], tile for
  * tile, so the loading screen hands over to it without a visible change, and
  * it then crossfades straight into the farm.
+ *
+ * Coming straight from the loading screen, and on the first boot of a page
+ * load, it also carries that screen's logo and panel, in the same place, so
+ * they fade out with the ocean. Dropped at the handover, the logo vanished
+ * and left bare water until the farm was ready.
  */
 
 /**
@@ -36,6 +43,27 @@ const COVER_Z_INDEX = 49;
  */
 let shownSince: number | undefined;
 
+/** True while the loading screen [Game.tsx] is what the player is looking at. */
+let loadingScreenShowing = false;
+/**
+ * Whether this boot carries the loading screen's logo. Settled by the first
+ * mount of the cover and kept until it fades: the loading screen is gone by
+ * the time FarmLoading mounts the second.
+ */
+let withLogo: boolean | undefined;
+/**
+ * The first boot of a page load always carries the logo: offline (art mode)
+ * there is no loading screen ahead of it to hand one over.
+ */
+let hasBooted = false;
+
+export const keepLogoOnBootCover = (showing: boolean) => {
+  loadingScreenShowing = showing;
+  // No cover is up behind the loading screen, so a choice still held is from
+  // a boot the player left before it faded: the next boot makes its own.
+  if (showing) withLogo = undefined;
+};
+
 export const BootCover: React.FC<{
   fading?: boolean;
   /** 0-100; empty while the engine itself is still downloading. */
@@ -50,6 +78,16 @@ export const BootCover: React.FC<{
       performance.now() - shownSince >= PANEL_DELAY_MS,
   );
 
+  // Read while rendering: the loading screen's cleanup has cleared its flag
+  // by the time effects run.
+  const [logo] = useState(
+    () => withLogo ?? (loadingScreenShowing || !hasBooted),
+  );
+
+  useEffect(() => {
+    withLogo ??= logo;
+  }, [logo]);
+
   useEffect(() => {
     shownSince ??= performance.now();
     const wait = Math.max(0, PANEL_DELAY_MS - (performance.now() - shownSince));
@@ -59,7 +97,10 @@ export const BootCover: React.FC<{
 
   // The next boot (a remount of the farm) starts its own delay.
   useEffect(() => {
-    if (fading) shownSince = undefined;
+    if (!fading) return;
+    shownSince = undefined;
+    withLogo = undefined;
+    hasBooted = true;
   }, [fading]);
 
   // Own body portal: the HUD portals to <body> with its own z-index, so the
@@ -106,27 +147,39 @@ export const BootCover: React.FC<{
         />
       </div>
 
-      <div
-        className="relative w-72 max-w-[80vw] transition-opacity duration-200"
-        style={{ opacity: showDetail && !fading ? 1 : 0 }}
-      >
-        <Panel>
-          <div className="flex flex-col items-center p-3 gap-3">
-            <img
-              src={ITEM_DETAILS.Sunflower.image}
-              alt=""
-              className="w-10 animate-pulsate"
-              style={{ imageRendering: "pixelated" }}
-            />
-            <span className="text-sm">{t("loading")}</span>
-            <ResizableBar
-              percentage={progress ?? 0}
-              type="progress"
-              outerDimensions={{ width: 60, height: 8 }}
-            />
+      {logo ? (
+        // The loading screen's Modal [Game.tsx], measure for measure.
+        <div className="relative w-full p-2">
+          <div className="mx-auto w-full max-w-[500px]">
+            <LoadingLogo />
+            <Panel>
+              <Loading />
+            </Panel>
           </div>
-        </Panel>
-      </div>
+        </div>
+      ) : (
+        <div
+          className="relative w-72 max-w-[80vw] transition-opacity duration-200"
+          style={{ opacity: showDetail && !fading ? 1 : 0 }}
+        >
+          <Panel>
+            <div className="flex flex-col items-center p-3 gap-3">
+              <img
+                src={ITEM_DETAILS.Sunflower.image}
+                alt=""
+                className="w-10 animate-pulsate"
+                style={{ imageRendering: "pixelated" }}
+              />
+              <span className="text-sm">{t("loading")}</span>
+              <ResizableBar
+                percentage={progress ?? 0}
+                type="progress"
+                outerDimensions={{ width: 60, height: 8 }}
+              />
+            </div>
+          </Panel>
+        </div>
+      )}
     </div>,
     document.body,
   );

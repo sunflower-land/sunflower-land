@@ -1,4 +1,4 @@
-import { useActor } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import { useContext, useEffect, useState } from "react";
 import useSWRImmutable from "swr/immutable";
 import * as Auth from "features/auth/lib/Provider";
@@ -7,6 +7,9 @@ import { CONFIG } from "lib/config";
 import { useRequestTokensReady } from "lib/requestToken/useRequestTokensReady";
 import { loadMarketplace } from "../actions/loadMarketplace";
 import type { MarketplaceItemTarget } from "./navigation";
+import type { AuthMachineState } from "features/auth/lib/authMachine";
+
+const _authMachineState = (state: AuthMachineState) => state;
 
 export type MarketplaceTradeableFilter =
   | "collectibles"
@@ -57,7 +60,7 @@ export const useMarketplaceTradeables = ({
   enabled?: boolean;
 } = {}) => {
   const { authService } = useContext(Auth.Context);
-  const [authState] = useActor(authService);
+  const authState = useSelector(authService, _authMachineState);
   const token = authState.context.user.rawToken as string | undefined;
   const [ready, setReady] = useState(false);
   // `/marketplace` is request-token protected. Keying on the session

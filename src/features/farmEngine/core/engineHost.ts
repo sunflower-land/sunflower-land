@@ -1,5 +1,6 @@
 import Phaser from "phaser";
 import { DPR, IS_COARSE_POINTER } from "./rendering";
+import { crispGameConfig, pixelateCanvas, watchCanvasSize } from "./gameConfig";
 import { openModals } from "components/ui/openModals";
 import { installTouchCompatMouse } from "./touchCompat";
 import { installPenInput } from "./penInput";
@@ -165,50 +166,12 @@ export const devHooksEnabled = (): boolean => {
   }
 };
 
-/** How long the window size must hold still before the canvas follows. */
-const RESIZE_SETTLE_MS = 150;
-
-const canvasSize = () => ({
-  width: Math.round(window.innerWidth * DPR),
-  height: Math.round(window.innerHeight * DPR),
-});
-
 function createHost(parent: HTMLElement): Host {
-  // Backing store at physical resolution, squeezed back via zoom — see
-  // core/rendering.ts for why. pixelArt must be explicitly false: it defaults
-  // to true whenever scale.zoom !== 1 and force-disables antialiasing.
-  // NEAREST is opted into per texture in core/assets.ts.
+  // Backing store at physical resolution, squeezed back via zoom, NEAREST
+  // per texture in core/assets.ts — see core/gameConfig.ts.
   const game = new Phaser.Game({
-    // [Settings > GPU acceleration] off (the default on software-rendered
-    // WebGL): Canvas 2D. Emulated WebGL rasterises every frame on the CPU at
-    // several times Canvas's cost. Canvas has no shader pipelines, so the
-    // hover glow, colour filters and hit flash drop out there [hoverGlow.ts,
-    // colorFilter.ts]. Read once per session, like the canvas resolution.
-    type: getGpuAccelerationSetting() ? Phaser.AUTO : Phaser.CANVAS,
+    ...crispGameConfig(),
     parent,
-    // No preFX: its render-target pool is sized by the canvas short side
-    // (75 targets on a phone, 171 on a desktop) and nothing needs it — the
-    // collectible colour filters are a plain pipeline (core/colorFilter.ts).
-    // Phaser reads this flag from the root config, not from `render`.
-    disablePreFX: true,
-    render: {
-      pixelArt: false,
-      antialias: true,
-      // No MSAA anywhere. The canvas is at device resolution, sprite
-      // texels are NEAREST-sampled (MSAA never touches them) and Phaser's
-      // own render targets are single-sampled; MSAA only softened quad
-      // edges on the default framebuffer. On a 2880x1800 desktop canvas the
-      // 4x colour and depth-stencil buffers it needs are ~145 MB.
-      antialiasGL: false,
-      roundPixels: true,
-      // Phaser picks its single-texture "mobile" pipeline on phones: one draw
-      // call per texture change, ~530 a frame on a full farm. The batching
-      // pipeline with 8 texture units takes that to ~90 with an identical
-      // picture; 8 rather than 16 keeps the shader light for older mobile
-      // GPUs. Desktop keeps every unit the device has.
-      autoMobilePipeline: false,
-      maxTextures: IS_COARSE_POINTER ? 8 : -1,
-    },
     loader: {
       // Boot is ~200 tiny image requests (median 21x21px), so it is bound by
       // round trips, not bytes: the time is (requests / parallel) x latency.
@@ -223,11 +186,6 @@ function createHost(parent: HTMLElement): Host {
     // UI. Listen on the canvas only.
     input: {
       windowEvents: false,
-    },
-    scale: {
-      mode: Phaser.Scale.NONE,
-      ...canvasSize(),
-      zoom: 1 / DPR,
     },
     scene: [],
     audio: { noAudio: true }, // sounds play via Howler (core/sounds.ts)
@@ -245,11 +203,8 @@ function createHost(parent: HTMLElement): Host {
   // pointerup and leave the camera panning. Capture the pointer on the canvas
   // for the duration of each press so the release always lands.
   game.events.once(Phaser.Core.Events.READY, () => {
-    // When the buffer is smaller than the screen (phones, low-power
-    // desktops, the pixel budget, or a browser zoom changed mid-session) the
-    // compositor upscales it; nearest keeps every texel crisp where the
-    // default bilinear blurred the whole farm [rendering.ts].
-    game.canvas.style.imageRendering = "pixelated";
+    // A buffer smaller than the screen is upscaled crisply [gameConfig.ts].
+    pixelateCanvas(game.canvas);
     // Phaser leaves touch-action alone. Fingers are covered by its
     // touchstart preventDefault, but a pen may fire no touch events, so the
     // browser took a pen drag as a native pan and cancelled the pointer.
@@ -281,36 +236,8 @@ function createHost(parent: HTMLElement): Host {
   // booting when the tab is first shown.
   if (document.hidden) setPaused(game, pauseReasons, "hidden", true);
 
-  // Resizing deletes and re-creates every canvas-sized render target and the
-  // drawing buffer, so only do it when the size really changed (every warm
-  // hop calls this too). A window drag, or a phone's URL bar and keyboard,
-  // fire `resize` many times a second: the canvas follows once the size has
-  // held still for RESIZE_SETTLE_MS.
-  let resizeTimer: ReturnType<typeof setTimeout> | undefined;
-  const applySize = () => {
-    resizeTimer = undefined;
-    const { width, height } = canvasSize();
-    if (game.scale.width === width && game.scale.height === height) {
-      // Only the canvas's page position may have moved (a new parent on a
-      // surface hop): refresh it for input.
-      game.scale.updateBounds();
-      return;
-    }
-    game.scale.resize(width, height);
-  };
-  const onWindowResize = () => {
-    if (resizeTimer !== undefined) clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(applySize, RESIZE_SETTLE_MS);
-  };
-  const onResize = () => {
-    if (resizeTimer !== undefined) clearTimeout(resizeTimer);
-    applySize();
-  };
-  window.addEventListener("resize", onWindowResize);
-  const stopResizeWatch = () => {
-    window.removeEventListener("resize", onWindowResize);
-    if (resizeTimer !== undefined) clearTimeout(resizeTimer);
-  };
+  // The canvas follows the window once its size settles [gameConfig.ts].
+  const { fitNow: onResize, stop: stopResizeWatch } = watchCanvasSize(game);
 
   return {
     game,

@@ -1,11 +1,6 @@
 import React, { useContext, useState } from "react";
-import classNames from "classnames";
-
-import { PIXEL_SCALE } from "features/game/lib/constants";
-import type { CollectibleProps } from "../Collectible";
 import type { PlaceableLocation } from "features/game/types/collectibles";
 import { SUNNYSIDE } from "assets/sunnyside";
-import { ProgressBar } from "components/ui/ProgressBar";
 import { Context } from "features/game/GameProvider";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { Label } from "components/ui/Label";
@@ -14,7 +9,6 @@ import {
   getTranslatedItemName,
 } from "features/game/types/images";
 import {
-  EXPIRY_COOLDOWNS,
   getCollectibleExpiry,
   getCollectiblesAcrossLocations,
 } from "features/game/lib/collectibleBuilt";
@@ -62,8 +56,6 @@ import { isGreenhouseReady } from "features/game/events/landExpansion/greenhouse
 import { useCountdown } from "lib/utils/hooks/useCountdown";
 import { useNow } from "lib/utils/hooks/useNow";
 import { useVisiting } from "lib/utils/visitUtils";
-import { RenewPetShrine } from "features/game/components/RenewPetShrine";
-import { PET_SHRINE_DIMENSIONS_STYLES } from "./PetShrine";
 import { selectGameState, selectVerified } from "features/game/lib/gameMachine";
 import { isSeasonedPlayer } from "features/game/lib/seasonedPlayer";
 import { ChestReward } from "features/island/common/chest-reward/ChestReward";
@@ -116,300 +108,6 @@ type AnyCompostName =
 
 const SEED_STORAGE_KEY = "obsidianShrineSeed";
 const FERTILISER_STORAGE_KEY = "obsidianShrineFertiliser";
-
-export const ObsidianShrine: React.FC<CollectibleProps> = ({
-  createdAt,
-  id,
-  location,
-}) => {
-  const { t } = useAppTranslation();
-  const { gameService, showTimers, showAnimations } = useContext(Context);
-  const { isVisiting } = useVisiting();
-  const [showRenewalModal, setShowRenewalModal] = useState(false);
-  const [showExtendModal, setShowExtendModal] = useState(false);
-  const [show, setShow] = useState(false);
-  const [reward, setReward] = useState<Reward>();
-
-  const state = useSelector(gameService, selectGameState);
-
-  // Read the placement so any time bought via `collectible.extended` is included
-  // in the countdown rather than the shrine appearing to expire early.
-  const placed = getCollectiblesAcrossLocations(state, "Obsidian Shrine").find(
-    (collectible) => collectible.id === id,
-  );
-  const extendedMs = placed?.extendedMs ?? 0;
-  const expiresAt = getCollectibleExpiry({
-    name: "Obsidian Shrine",
-    collectible: placed ?? { createdAt },
-  });
-  const { totalSeconds: secondsToExpire } = useCountdown(expiresAt);
-  const durationSeconds =
-    ((EXPIRY_COOLDOWNS["Obsidian Shrine"] ?? 0) + extendedMs) / 1000;
-  const percentage = 100 - (secondsToExpire / durationSeconds) * 100;
-  const hasExpired = secondsToExpire <= 0;
-  const canExtend = !isVisiting && !!placed;
-
-  const now = useNow({ live: !hasExpired, autoEndAt: expiresAt });
-
-  const verified = useSelector(gameService, selectVerified);
-  const farmId = useSelector(gameService, (s) => s.context.farmId);
-  const isSeasoned = isSeasonedPlayer({ game: state, verified, now });
-
-  const availablePlots = getAvailablePlots(state, now);
-  const { readyCrops, readyPlots } = getCropsToHarvest(state, now);
-  const hasReadyCrops = Object.keys(readyCrops).length > 0;
-
-  const combinedReward = (() => {
-    const rewardItems: Partial<Record<InventoryItemName, Decimal>> = {};
-    let coins = 0;
-    let hasReward = false;
-    const counters: Partial<Record<FarmActivityName, number>> = {};
-
-    Object.values(readyPlots).forEach((plot) => {
-      const crop = plot.crop;
-      if (!crop) return;
-
-      const activityKey = `${crop.name} Harvested` as FarmActivityName;
-      if (counters[activityKey] === undefined) {
-        counters[activityKey] = state.farmActivity?.[activityKey] ?? 0;
-      }
-
-      let plotReward = crop.reward;
-      if (!plotReward) {
-        const { reward } = getReward({
-          crop: crop.name,
-          skills: state.bumpkin?.skills ?? {},
-          prngArgs: { farmId, counter: counters[activityKey] ?? 0 },
-        });
-        plotReward = reward;
-      }
-
-      counters[activityKey] = (counters[activityKey] ?? 0) + 1;
-
-      if (!plotReward) return;
-      hasReward = true;
-
-      if (plotReward.items) {
-        plotReward.items.forEach((item) => {
-          const current = rewardItems[item.name] ?? new Decimal(0);
-          rewardItems[item.name] = current.add(item.amount);
-        });
-      }
-
-      if (plotReward.coins) coins += plotReward.coins;
-    });
-
-    if (!hasReward) return undefined;
-
-    const items = Object.entries(rewardItems).map(([name, amount]) => ({
-      name: name as InventoryItemName,
-      amount: amount.toNumber(),
-    }));
-
-    const combined: Reward = {};
-    if (items.length > 0) combined.items = items;
-    if (coins > 0) combined.coins = coins;
-    return combined;
-  })();
-
-  const cropYields =
-    show && hasReadyCrops
-      ? getCropYields({ state, readyCrops, now, farmId })
-      : readyCrops;
-
-  const doHarvestAll = () => {
-    gameService.send("crops.bulkHarvested", {});
-  };
-
-  const harvestAll = () => {
-    if (!isSeasoned && combinedReward) {
-      setReward(combinedReward);
-      return;
-    }
-    doHarvestAll();
-  };
-
-  const handleRenewClick = () => setShowRenewalModal(true);
-  const shrineDimensions = PET_SHRINE_DIMENSIONS_STYLES["Obsidian Shrine"];
-
-  if (hasExpired) {
-    return (
-      <>
-        <div
-          onClick={isVisiting ? undefined : handleRenewClick}
-          className="absolute"
-          style={{ ...shrineDimensions, bottom: 0 }}
-        >
-          <img
-            src={ITEM_DETAILS["Obsidian Shrine"].image}
-            style={{
-              ...shrineDimensions,
-              bottom: 0,
-              filter: "grayscale(100%)",
-            }}
-            className="absolute cursor-pointer"
-            alt={"Obsidian Shrine"}
-          />
-        </div>
-        {showTimers && (
-          <div
-            className="absolute left-1/2"
-            style={{
-              width: `${PIXEL_SCALE * 15}px`,
-              transform: "translateX(-50%)",
-              bottom: `${PIXEL_SCALE * -3}px`,
-            }}
-          >
-            <ProgressBar
-              seconds={secondsToExpire}
-              formatLength="medium"
-              type="error"
-              percentage={percentage}
-            />
-          </div>
-        )}
-        <div
-          className="flex justify-center absolute w-full pointer-events-none z-30"
-          style={{
-            top: `${PIXEL_SCALE * -20}px`,
-          }}
-        >
-          <img
-            src={SUNNYSIDE.icons.expression_alerted}
-            className={showAnimations ? "ready" : ""}
-            style={{
-              width: `${PIXEL_SCALE * 4}px`,
-            }}
-          />
-        </div>
-        <RenewPetShrine
-          show={showRenewalModal}
-          onHide={() => setShowRenewalModal(false)}
-          name={"Obsidian Shrine"}
-          id={id}
-          location={location}
-        />
-      </>
-    );
-  }
-
-  const close = () => {
-    setShow(false);
-    setReward(undefined);
-  };
-
-  return (
-    <>
-      <div
-        onClick={isVisiting ? undefined : () => setShow(true)}
-        className={classNames("absolute", {
-          "cursor-pointer hover:img-highlight": !isVisiting,
-        })}
-        style={{ ...shrineDimensions, bottom: 0 }}
-      >
-        <img
-          src={ITEM_DETAILS["Obsidian Shrine"].image}
-          style={{ ...shrineDimensions, bottom: 0 }}
-          className="absolute cursor-pointer"
-          alt={"Obsidian Shrine"}
-        />
-        {showTimers && (
-          <div
-            className="absolute left-1/2"
-            style={{
-              width: `${PIXEL_SCALE * 15}px`,
-              transform: "translateX(-50%)",
-              bottom: `${PIXEL_SCALE * -3}px`,
-            }}
-          >
-            <ProgressBar
-              seconds={secondsToExpire}
-              formatLength="medium"
-              type={"progress"}
-              percentage={percentage}
-            />
-          </div>
-        )}
-      </div>
-
-      <Modal show={show} onHide={close}>
-        <OuterPanel>
-          <div className="flex items-center justify-between flex-wrap gap-1 px-1 mb-1">
-            <Label type="default" icon={ITEM_DETAILS["Obsidian Shrine"].image}>
-              {getTranslatedItemName("Obsidian Shrine")}
-            </Label>
-            <div className="flex items-center gap-1">
-              <Label type="info" secondaryIcon={SUNNYSIDE.icons.stopwatch}>
-                {t("time.remaining", {
-                  time: secondsToString(secondsToExpire, {
-                    length: "medium",
-                    isShortFormat: true,
-                    removeTrailingZeros: true,
-                  }),
-                })}
-              </Label>
-              {canExtend && (
-                <Button
-                  className="w-auto h-8 px-2 text-xs"
-                  onClick={() => setShowExtendModal(true)}
-                >
-                  {t("extend")}
-                </Button>
-              )}
-            </div>
-          </div>
-
-          {reward ? (
-            <InnerPanel>
-              <ChestReward
-                inline
-                collectedItem={undefined}
-                reward={reward}
-                onCollected={(success) => {
-                  setReward(undefined);
-                  if (success) doHarvestAll();
-                }}
-                onOpen={() => {
-                  // No-op - reward is applied in bulk harvest, this is just for the chest animation
-                }}
-              />
-            </InnerPanel>
-          ) : hasReadyCrops ? (
-            <HarvestSection
-              readyCrops={readyCrops}
-              cropYields={cropYields}
-              onHarvest={harvestAll}
-            />
-          ) : availablePlots.length > 0 ? (
-            <PlantSection state={state} availablePlots={availablePlots} />
-          ) : (
-            <FertiliseSection state={state} />
-          )}
-        </OuterPanel>
-      </Modal>
-
-      <TemporaryCollectibleModal
-        show={showExtendModal}
-        onHide={() => setShowExtendModal(false)}
-        name="Obsidian Shrine"
-        id={id}
-        location={location}
-        expiresAt={expiresAt}
-        canExtend={canExtend}
-      />
-
-      {hasReadyCrops && (
-        <img
-          src={SUNNYSIDE.icons.expression_alerted}
-          className="absolute animate-float z-10 left-4 -top-12"
-          style={{
-            width: `${PIXEL_SCALE * 4}px`,
-          }}
-        />
-      )}
-    </>
-  );
-};
 
 const SectionHeader: React.FC<{
   icon: string;
@@ -551,9 +249,11 @@ const PlantSection: React.FC<{
   const plantAll = () => {
     if (!effectiveSeed) return;
 
-    const updatedState = gameService.send("seeds.bulkPlanted", {
+    gameService.send({
+      type: "seeds.bulkPlanted",
       seed: effectiveSeed,
     });
+    const updatedState = gameService.getSnapshot();
 
     const remainingPlots = getAvailablePlots(updatedState.context.state, now);
     if (remainingPlots.length === 0) {
@@ -561,7 +261,7 @@ const PlantSection: React.FC<{
       const hasWings =
         isWearableActive({ game, name: "Angel Wings" }) ||
         isWearableActive({ game, name: "Devil Wings" });
-      if (hasWings) gameService.send("SAVE");
+      if (hasWings) gameService.send({ type: "SAVE" });
     }
   };
 
@@ -712,14 +412,16 @@ const FertiliseSection: React.FC<{
     if (!effectiveFertiliser || eligibleCount === 0 || ownedCount === 0) return;
 
     if (effectiveFertiliser in CROP_COMPOST) {
-      gameService.send("plots.bulkFertilised", {
+      gameService.send({
+        type: "plots.bulkFertilised",
         fertiliser: effectiveFertiliser as CropCompostName,
       });
     } else if (effectiveFertiliser in GREENHOUSE_COMPOST) {
       let remaining = ownedCount;
       for (const id of getEligibleGreenhousePotIds(state, now)) {
         if (remaining === 0) break;
-        gameService.send("greenhouse.fertilised", {
+        gameService.send({
+          type: "greenhouse.fertilised",
           id,
           fertiliser: effectiveFertiliser as GreenhouseCompostName,
         });
@@ -730,7 +432,8 @@ const FertiliseSection: React.FC<{
       for (const [id, patch] of Object.entries(state.fruitPatches)) {
         if (remaining === 0) break;
         if (!patch.fertiliser) {
-          gameService.send("fruitPatch.fertilised", {
+          gameService.send({
+            type: "fruitPatch.fertilised",
             patchID: id,
             fertiliser: effectiveFertiliser as FruitCompostName,
           });
@@ -922,7 +625,7 @@ export const ObsidianShrineModal: React.FC<{
       : readyCrops;
 
   const doHarvestAll = () => {
-    gameService.send("crops.bulkHarvested", {});
+    gameService.send({ type: "crops.bulkHarvested" });
   };
 
   const harvestAll = () => {

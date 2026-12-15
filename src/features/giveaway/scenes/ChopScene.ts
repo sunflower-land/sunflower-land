@@ -87,6 +87,8 @@ const CHOPPER_SPOTS: { x: number; y: number }[] = (() => {
  */
 export class ChopScene extends BaseScene {
   sceneId: SceneId = "giveaway_chop";
+  // No player zoom [BaseScene.userZoomEnabled]: its timing bar and logs are laid out for the default view.
+  protected userZoomEnabled = false;
 
   private score = 0;
   private chopping = false;

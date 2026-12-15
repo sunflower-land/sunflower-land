@@ -29,7 +29,12 @@ import type {
   MachineInterpreter as MMOMachineInterpreter,
   SceneId,
 } from "../mmoMachine";
-import type { MicroInteraction, Player, PlazaRoomState } from "../types/Room";
+import type {
+  MicroInteraction,
+  Pet,
+  Player,
+  PlazaRoomState,
+} from "../types/Room";
 import type {
   FactionName,
   GameState,
@@ -73,6 +78,33 @@ import {
 import { rewardModalManager } from "features/social/lib/rewardModalManager";
 import { waveModalManager } from "features/social/lib/waveModalManager";
 import { BONUSES } from "features/game/types/bonuses";
+import { keepTrueScroll } from "features/farmEngine/core/trueScroll";
+import {
+  centredViewportOffset,
+  worldScaleForViewport,
+} from "../lib/worldScale";
+import { nameTagText, setNameTagScale, setNameTagZoom } from "../lib/worldText";
+import {
+  WORLD_USER_ZOOM_EVENT,
+  effectiveWorldUserZoom,
+  worldUserZoomRange,
+} from "../lib/worldZoom";
+import { WorldZoomInput } from "../lib/worldZoomInput";
+import { type RosterCollection, SceneRoster } from "../lib/sceneRoster";
+import { isPlazaScaleOn, movementChannelOf } from "../lib/movementRoom";
+import { type Sample, decayOffset } from "../lib/snapshotInterpolation";
+import {
+  type Walker,
+  isResting,
+  newWalker,
+  placeWalker,
+  stepWalker,
+} from "../lib/remoteWalker";
+import { type Area, inAnyArea, remoteInAnyArea } from "../lib/hiddenAreas";
+import { worldFramePacer } from "../lib/worldFramePacer";
+import { type DetailCandidate, assignCrowdDetail } from "../lib/crowdDetail";
+import { pickOutfits } from "../lib/outfitLedger";
+import { outfitSheets } from "../lib/outfitSheets";
 
 export type NPCBumpkin = {
   x: number;
@@ -89,6 +121,53 @@ const SEND_PACKET_RATE = 10;
 const NAME_TAG_OFFSET_PX = 12;
 
 const WALKING_SPEED = 50;
+
+/**
+ * World px around the camera view within which other players are animated
+ * and depth-sorted. Covers a Bumpkin's size, its name and a frame's travel,
+ * and keeps the Streamer Hat range (75 px) on screen on a phone.
+ */
+const CULL_MARGIN_PX = 32;
+
+/** How often the crowd's detail levels and outfits are re-picked. */
+const CROWD_DETAIL_INTERVAL_MS = 250;
+/**
+ * Outfits are re-picked less often, and a loaded outfit counts this much
+ * nearer, so players near the cap's edge don't swap looks (and reload
+ * sheets) as the crowd walks about.
+ */
+const OUTFIT_PICK_INTERVAL_MS = 1000;
+const OUTFIT_STICKINESS_PX = 160;
+/** How long a tapped player's name stays up. */
+const NAME_REVEAL_MS = 3000;
+/**
+ * World px a new name needs clear around it when a crowd's names are
+ * thinned: walkers move between picks, so names placed edge to edge would
+ * soon overlap. A name already showing stays until it is really covered.
+ */
+const NAME_GAP_X_PX = 4;
+const NAME_GAP_Y_PX = 2;
+
+/** Where an entry of the scene roster was last drawn, and how. */
+type DrawState = {
+  x: number;
+  y: number;
+  /** Where it has walked to on its way to its newest position. */
+  walker: Walker;
+  /** Correction glide after something else moved it [decayOffset]. */
+  offsetX: number;
+  offsetY: number;
+  /** In a "Hidden" map area at its drawn position; unknown until drawn. */
+  inArea?: boolean;
+  /** What the drawing last showed, so a move alone costs no field checks. */
+  username?: string;
+  faction?: string;
+  clothing?: unknown;
+  clothingUpdatedAt?: number;
+};
+
+/** Reused for every player's sample each frame. */
+const SAMPLE: Sample = { x: 0, y: 0, moving: false };
 
 type BaseSceneOptions = {
   name: SceneId;
@@ -177,6 +256,33 @@ const DELIVERY_ORDER_CHECK_MS = 500;
 const DELIVERY_ARROW_TURN_SPEED = 10;
 /** Joystick centre above the screen's bottom edge, in world px (was 35). */
 const JOYSTICK_BOTTOM_OFFSET = 60;
+/** Joystick base and thumb radii and its dead zone, in world px at zoom 1. */
+const JOYSTICK_RADIUS = 15;
+const JOYSTICK_THUMB_RADIUS = 7;
+const JOYSTICK_FORCE_MIN = 2;
+
+/**
+ * The player's own zoom in the world [worldZoom.ts], kept across scene
+ * changes for the session like the farm's sharedUserZoom. A separate value
+ * from the farm's: the two surfaces' base scales differ (4 vs 2.625 CSS px
+ * per art pixel). Each scene draws it clamped to what its map allows.
+ */
+let rememberedWorldZoom = 1;
+
+const newDrawState = (x: number, y: number): DrawState => ({
+  x,
+  y,
+  walker: newWalker(x, y),
+  offsetX: 0,
+  offsetY: 0,
+  inArea: undefined,
+});
+
+const inRect = (
+  x: number,
+  y: number,
+  rect: { left: number; top: number; right: number; bottom: number },
+) => x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
 
 export abstract class BaseScene extends Phaser.Scene {
   abstract sceneId: SceneId;
@@ -215,6 +321,40 @@ export abstract class BaseScene extends Phaser.Scene {
 
   pets: { [sessionId: string]: PetContainer } = {};
 
+  /**
+   * Other players in this scene, kept from the room's change events
+   * [SceneRoster]. Created by the first base `updateOtherPlayers`; a scene
+   * that overrides it (the community games) keeps the polling passes.
+   */
+  private roster?: SceneRoster<Player>;
+  private petRoster?: SceneRoster<Pet>;
+  /** The room the rosters listen to. */
+  private rosterRoom?: Room<PlazaRoomState>;
+  /** Stops the movement channel's moves reaching the rosters. */
+  private stopMovement?: () => void;
+  private drawStates = new Map<string, DrawState>();
+  private petDrawStates = new Map<string, DrawState>();
+  /** Players whose new outfit waits for their current one to load. */
+  private pendingClothing = new Set<string>();
+  private localClothingPending = false;
+  /** Players wearing the Streamer Hat. */
+  private streamers = new Set<string>();
+  private lastRosterFrameAt?: number;
+  private lastPetFrameAt?: number;
+  /** Other players (or pets) walking in view in the last frame. */
+  private moversInView = 0;
+  /** The "Hidden" map areas' boxes, read once from their colliders. */
+  private hiddenAreas?: Area[];
+  /** Crowd detail [crowdDetail.ts]: when it was last picked, and who got what. */
+  private lastCrowdDetailAt?: number;
+  private lastOutfitPickAt?: number;
+  private crowdDetailDirty = false;
+  /** Players with full detail; undefined until first picked (all shown). */
+  private fullDetailPlayers?: Set<string>;
+  /** The player under the mouse, and one tapped recently: names shown. */
+  private hoveredPlayer?: string;
+  private revealedPlayer?: { sessionId: string; until: number };
+
   colliders?: Phaser.GameObjects.Group;
   triggerColliders?: Phaser.GameObjects.Group;
   hiddenColliders?: Phaser.GameObjects.Group;
@@ -247,7 +387,94 @@ export abstract class BaseScene extends Phaser.Scene {
   // When the arrow last checked its delivery is still open
   private deliveryOrderCheckedAt?: number;
 
-  zoom = window.innerWidth < 500 ? 3 : 4;
+  /**
+   * CSS px per art pixel: 4, or 3 on narrow screens [worldScale.ts]. Follows
+   * the viewport on resize.
+   */
+  worldScale = this.pickWorldScale(window.innerWidth);
+
+  /** The scale for a viewport this many CSS px wide. Scenes may override. */
+  protected pickWorldScale(cssWidth: number): number {
+    return worldScaleForViewport(cssWidth);
+  }
+
+  /**
+   * Buffer px per CSS px: the canvas is drawn at device resolution and shown
+   * at `scale.zoom = 1 / DPR` [farmEngine/core/gameConfig.ts]. 1 in a game
+   * still drawn at CSS size.
+   */
+  get renderScale(): number {
+    return 1 / (this.game?.scale?.zoom || 1);
+  }
+
+  /** The camera zoom at the player's zoom 1: buffer px per art pixel. */
+  get baseZoom(): number {
+    return this.renderScale * this.worldScale;
+  }
+
+  /** The camera zoom: buffer px per art pixel, with the player's zoom. */
+  get zoom(): number {
+    return this.baseZoom * this.userZoom;
+  }
+
+  /**
+   * The player's own zoom [worldZoom.ts]: 1 is the default view, down to
+   * 0.5 to see more. Scenes whose game depends on a fixed view (the
+   * giveaway games) turn it off.
+   */
+  protected userZoomEnabled = true;
+  private userZoom = 1;
+
+  /** The player's zoom, for things held at their CSS size [WORLD_USER_ZOOM_EVENT]. */
+  get playerZoom(): number {
+    return this.userZoom;
+  }
+  private zoomInput?: WorldZoomInput;
+  /** The canvas size the camera was last fitted to, in buffer px. */
+  private fittedCanvas = { width: 0, height: 0 };
+  /** Where a camera that doesn't follow the player stays [pinCamera]. */
+  private pinnedCentre?: { x: number; y: number };
+
+  /** Hold the camera still on a point, kept there through canvas resizes. */
+  protected pinCamera(x: number, y: number) {
+    const camera = this.cameras.main;
+    camera.stopFollow();
+    camera.centerOn(x, y);
+    this.pinnedCentre = { x, y };
+  }
+
+  /** Runs after the camera is refitted to a resized canvas. */
+  protected onCanvasRefit() {
+    // For scenes laid out from the canvas size
+  }
+
+  /** How far this viewport may zoom out on this scene's map. */
+  private userZoomRange() {
+    if (!this.userZoomEnabled) return { min: 1, max: 1 };
+    const cssPerBuffer = 1 / this.renderScale;
+    return worldUserZoomRange({
+      cssWidth: this.scale.width * cssPerBuffer,
+      cssHeight: this.scale.height * cssPerBuffer,
+      worldScale: this.worldScale,
+      mapWidth: this.map.width * SQUARE_WIDTH,
+      mapHeight: this.map.height * SQUARE_WIDTH,
+    });
+  }
+
+  /** Draw at a new player zoom, clamped to this scene's range. */
+  private setUserZoom(zoom: number) {
+    const next = effectiveWorldUserZoom(
+      zoom,
+      this.userZoomRange(),
+      this.userZoomEnabled,
+    );
+    if (next === this.userZoom) return;
+    this.userZoom = next;
+    rememberedWorldZoom = next;
+    this.fitCamera();
+    this.rescaleWorldText();
+    this.layoutJoystick();
+  }
 
   layers: Record<string, Phaser.Tilemaps.TilemapLayer> = {};
 
@@ -382,6 +609,8 @@ export abstract class BaseScene extends Phaser.Scene {
 
     // set light sources
     nightShaderPipeline.lightSources = [{ x: relativeX, y: relativeY }];
+    // The light covers the same patch of world at any zoom.
+    nightShaderPipeline.lightScale = this.userZoom;
   };
 
   preload() {
@@ -516,11 +745,28 @@ export abstract class BaseScene extends Phaser.Scene {
         this.greetedNPCs.clear();
       });
 
+      // The rosters and their drawings go with the scene; the next visit
+      // builds them again from the room.
+      this.hiddenAreas = undefined;
+      this.events.once("shutdown", this.onRosterShutdown, this);
+      this.events.once("destroy", this.onRosterShutdown, this);
+
+      // Full frame rate while anything in view moves [worldFramePacer.ts].
+      const stopPacing = worldFramePacer(this.game)?.addActivitySource(() =>
+        this.isMovingInView(),
+      );
+      if (stopPacing) {
+        this.events.once("shutdown", stopPacing);
+        this.events.once("destroy", stopPacing);
+      }
+
       // handles player modal
       // get all player under the pointer click
       this.input.on("pointerdown", (pointer: Phaser.Input.Pointer) => {
         // ignore click if the joystick is active
         if (this.joystick?.pointer) return;
+        // A second finger makes the press a pinch, not a click.
+        if (this.zoomInput?.isPinching) return;
 
         const clickedObjects = this.input.hitTestPointer(pointer);
 
@@ -557,19 +803,24 @@ export abstract class BaseScene extends Phaser.Scene {
 
         playerInteractionMenuManager.close();
 
-        // filter other players
-        const clickedBumpkins = clickedObjects.filter((clickedObject) => {
-          const isBumpkinContainer = clickedObject instanceof BumpkinContainer;
-          if (!isBumpkinContainer) return false;
+        // Other players under the pointer: the crowd [playersAt], and any
+        // drawn with their own hit area (the community games).
+        const crowdHits = this.playersAt(pointer);
+        const clickedBumpkins = [
+          ...crowdHits,
+          ...clickedObjects.filter((clickedObject) => {
+            if (!(clickedObject instanceof BumpkinContainer)) return false;
+            if (crowdHits.includes(clickedObject)) return false;
 
-          const bumpkinContainer = clickedObject as BumpkinContainer;
-          return (
-            (bumpkinContainer.farmId !== this.id ||
-              (bumpkinContainer.farmId === this.id &&
-                this.gameState.bumpkin.equipped.shirt === "Gift Giver")) &&
-            bumpkinContainer.farmId !== undefined
-          );
-        }) as BumpkinContainer[];
+            return (
+              (clickedObject.farmId !== this.id ||
+                (clickedObject.farmId === this.id &&
+                  this.gameState.bumpkin.equipped.shirt === "Gift Giver")) &&
+              clickedObject.farmId !== undefined
+            );
+          }),
+        ] as BumpkinContainer[];
+        this.revealName(crowdHits, pointer);
 
         if (clickedBumpkins.length === 0) return;
 
@@ -648,6 +899,16 @@ export abstract class BaseScene extends Phaser.Scene {
         }
 
         playerSelectionListManager.open(players);
+      });
+
+      // A pointer over another player shows their name (and the hand cursor).
+      const onPointerMove = (pointer: Phaser.Input.Pointer) =>
+        this.hoverPlayers(pointer);
+      this.input.on("pointermove", onPointerMove);
+      this.events.once("shutdown", () => {
+        this.input.off("pointermove", onPointerMove);
+        if (this.hoveredPlayer) this.input.setDefaultCursor("");
+        this.hoveredPlayer = undefined;
       });
 
       // this.physics.world.fixedStep = false; // activates sync
@@ -1312,7 +1573,8 @@ export abstract class BaseScene extends Phaser.Scene {
             }, 5000);
           }
           if (this.currentPlayer?.farmId === senderId) {
-            this.gameService?.send("farm.cheered", {
+            this.gameService?.send({
+              type: "farm.cheered",
               effect: {
                 type: "farm.cheered",
                 cheeredFarmId: receiverId,
@@ -1555,13 +1817,30 @@ export abstract class BaseScene extends Phaser.Scene {
       this.map.height * SQUARE_WIDTH,
     );
 
-    camera.setZoom(this.zoom);
+    // A restarted scene keeps its instance: re-read the viewport. The local
+    // name tag was made at the last visit's scale, so re-font it if it moved.
+    const worldScale = this.pickWorldScale(this.cssViewportWidth());
+    const refont = worldScale !== this.worldScale;
+    this.worldScale = worldScale;
+    this.userZoom = effectiveWorldUserZoom(
+      rememberedWorldZoom,
+      this.userZoomRange(),
+      this.userZoomEnabled,
+    );
+    this.fitCamera();
+    this.rescaleWorldText({ refont });
+    // The joystick (made with the controls) was placed before the zoom was.
+    this.layoutJoystick();
+    if (this.userZoomEnabled) this.attachZoomInput();
+    // Draw the followed camera on the device pixel grid, without losing its
+    // true position between frames.
+    keepTrueScroll(camera);
 
-    // Center it on canvas
-    const offsetX = (window.innerWidth - this.map.width * 4 * SQUARE_WIDTH) / 2;
-    const offsetY =
-      (window.innerHeight - this.map.height * 4 * SQUARE_WIDTH) / 2;
-    camera.setPosition(Math.max(offsetX, 0), Math.max(offsetY, 0));
+    this.scale.on(Phaser.Scale.Events.RESIZE, this.onCanvasResize, this);
+    const stopResizeWatch = () =>
+      this.scale.off(Phaser.Scale.Events.RESIZE, this.onCanvasResize, this);
+    this.events.once("shutdown", stopResizeWatch);
+    this.events.once("destroy", stopResizeWatch);
 
     camera.fadeIn(500);
 
@@ -1574,9 +1853,133 @@ export abstract class BaseScene extends Phaser.Scene {
     );
   }
 
+  /** The canvas's width in CSS px. */
+  private cssViewportWidth() {
+    return this.scale.width / this.renderScale;
+  }
+
+  /** Wheel and pinch zoom [worldZoomInput.ts], for this visit. */
+  private attachZoomInput() {
+    this.zoomInput?.destroy();
+    const zoomInput = new WorldZoomInput({
+      scene: this,
+      range: () => this.userZoomRange(),
+      getZoom: () => this.userZoom,
+      setZoom: (zoom) => this.setUserZoom(zoom),
+      joystick: () => this.joystick,
+      onPinchStart: () => this.closeInteractionMenus(),
+    });
+    zoomInput.attach();
+    this.zoomInput = zoomInput;
+    const stop = () => {
+      zoomInput.destroy();
+      if (this.zoomInput === zoomInput) this.zoomInput = undefined;
+    };
+    this.events.once("shutdown", stop);
+    this.events.once("destroy", stop);
+  }
+
+  /** Close the player interaction menus a press may have opened. */
+  private closeInteractionMenus() {
+    if (this.activeInteractionMenu) {
+      this.activeInteractionMenu.destroy();
+      this.activeInteractionMenu = undefined;
+      this.activeInteractionTarget = undefined;
+    }
+    playerInteractionMenuManager.close();
+  }
+
+  /** Zoom the camera and centre a map smaller than the canvas. */
+  private fitCamera() {
+    const camera = this.cameras.main;
+    const zoom = this.zoom;
+    camera.setZoom(zoom);
+
+    const { width, height } = this.scale;
+    this.fittedCanvas = { width, height };
+    const offset = centredViewportOffset({
+      canvasWidth: width,
+      canvasHeight: height,
+      worldWidth: this.map.width * SQUARE_WIDTH,
+      worldHeight: this.map.height * SQUARE_WIDTH,
+      zoom,
+    });
+    camera.setViewport(offset.x, offset.y, width, height);
+  }
+
+  /** The canvas followed the window [watchCanvasSize]. */
+  private onCanvasResize() {
+    if (!this.cameras?.main) return;
+
+    const resized =
+      this.scale.width !== this.fittedCanvas.width ||
+      this.scale.height !== this.fittedCanvas.height;
+    // [farm camera.ts, ZoomProvider] a real resize or rotation drops the
+    // player's zoom back to 1, as on the farm. A wheel or pinch still in
+    // progress would undo that, even when the zoom drawn is already 1.
+    if (resized) this.zoomInput?.cancelZoom();
+    if (resized && this.userZoom !== 1) {
+      this.userZoom = 1;
+      rememberedWorldZoom = 1;
+    }
+
+    const worldScale = this.pickWorldScale(this.cssViewportWidth());
+    if (worldScale !== this.worldScale) {
+      this.worldScale = worldScale;
+      this.rescaleWorldText({ refont: true });
+    } else {
+      this.rescaleWorldText();
+    }
+
+    this.fitCamera();
+    if (this.pinnedCentre) {
+      this.cameras.main.centerOn(this.pinnedCentre.x, this.pinnedCentre.y);
+    }
+    this.layoutJoystick();
+    this.onCanvasRefit();
+  }
+
+  /**
+   * Keep names and the delivery arrow at their CSS size after a re-scale or
+   * a zoom. Only a world scale change (`refont`) re-rasterises names; a zoom
+   * just re-scales them [setNameTagZoom].
+   */
+  private rescaleWorldText({ refont = false }: { refont?: boolean } = {}) {
+    const entities = [
+      ...Object.values(this.playerEntities),
+      ...(this.currentPlayer ? [this.currentPlayer] : []),
+    ];
+    entities.forEach((entity) => {
+      const nameTag = entity.getByName("nameTag") as
+        | Phaser.GameObjects.Text
+        | undefined;
+      if (!nameTag) return;
+      if (refont) setNameTagScale(nameTag, this.worldScale);
+      this.fitNameTag(nameTag);
+    });
+
+    this.deliveryArrow?.setScale(this.deliveryArrowScale());
+    // Speech bubbles and scene hints hold their CSS size too.
+    this.events.emit(WORLD_USER_ZOOM_EVENT, this.userZoom);
+  }
+
+  private fitNameTag(nameTag: Phaser.GameObjects.Text) {
+    setNameTagZoom(nameTag, {
+      worldScale: this.worldScale,
+      userZoom: this.userZoom,
+      centreY: NAME_TAG_OFFSET_PX,
+    });
+  }
+
+  /** Each arrow pixel is DELIVERY_ARROW_SCREEN_PIXELS CSS px at any zoom. */
+  private deliveryArrowScale() {
+    return DELIVERY_ARROW_SCREEN_PIXELS / (this.worldScale * this.userZoom);
+  }
+
   public initialiseMMO() {
     if (this.options.mmo.url && this.options.mmo.serverId) {
-      this.mmoService?.send("CONNECT", {
+      this.mmoService?.send({
+        type: "CONNECT",
         url: this.options.mmo.url,
         serverId: this.options.mmo.serverId,
       });
@@ -1619,6 +2022,10 @@ export abstract class BaseScene extends Phaser.Scene {
             return;
           }
 
+          // In a crowd, only players drawn in full detail show reactions.
+          const reacting = this.playerEntities[reaction.sessionId];
+          if (reacting && !reacting.hasFullDetail) return;
+
           if (this.playerEntities[reaction.sessionId]) {
             this.playerEntities[reaction.sessionId].react(
               reaction.reaction,
@@ -1636,7 +2043,9 @@ export abstract class BaseScene extends Phaser.Scene {
         },
       );
 
-      this.events.on("shutdown", () => {
+      // Once: a server change runs this again, and each run cleans up its
+      // own listeners.
+      this.events.once("shutdown", () => {
         removeMessageListener();
         removeReactionListener();
         removeActionListener?.();
@@ -1649,16 +2058,20 @@ export abstract class BaseScene extends Phaser.Scene {
     if (server) initialiseReactions(server);
 
     // If the underlying server changes, we need to re-initialise the reactions
-    this.registry.events.on(
-      "changedata-mmoServer",
-      (
-        _parent: Phaser.Data.DataManager,
-        server: Room<PlazaRoomState> | undefined,
-      ) => {
-        if (!server) return;
-        initialiseReactions(server);
-      },
-    );
+    const onServerChange = (
+      _parent: Phaser.Data.DataManager,
+      server: Room<PlazaRoomState> | undefined,
+    ) => {
+      if (!server) return;
+      initialiseReactions(server);
+    };
+    this.registry.events.on("changedata-mmoServer", onServerChange);
+    // The registry outlives the scene: without this every visit to the
+    // scene added another listener.
+    const stopServerWatch = () =>
+      this.registry.events.off("changedata-mmoServer", onServerChange);
+    this.events.once("shutdown", stopServerWatch);
+    this.events.once("destroy", stopServerWatch);
   }
 
   public initialiseSounds() {
@@ -1667,20 +2080,65 @@ export abstract class BaseScene extends Phaser.Scene {
     );
   }
 
-  public initialiseJoystick() {
-    if (this.joystick) return;
-
+  /**
+   * Where the joystick sits, in the camera's (scroll-free) space. The
+   * camera zooms about its middle, so a point y here is drawn at
+   * (y - centerY) * zoom + centerY on screen.
+   */
+  private joystickPosition() {
     const { centerX, centerY, height } = this.cameras.main;
-    this.joystick = new VirtualJoystick(this, {
+    return {
       x: centerX,
       // Clear of the HUD's bottom-left widgets (the Town Hall countdown),
       // which reach the middle of a phone screen and sit above the canvas.
-      y: centerY - JOYSTICK_BOTTOM_OFFSET + height / this.zoom / 2,
-      radius: 15,
-      base: this.add.circle(0, 0, 15, 0x000000, 0.2).setDepth(1000000000),
-      thumb: this.add.circle(0, 0, 7, 0xffffff, 0.2).setDepth(1000000000),
-      forceMin: 2,
+      // The offset is in world px at zoom 1, so it stays put on screen as
+      // the player zooms.
+      y:
+        centerY +
+        height / this.zoom / 2 -
+        JOYSTICK_BOTTOM_OFFSET / this.userZoom,
+    };
+  }
+
+  public initialiseJoystick() {
+    if (this.joystick) return;
+
+    const { x, y } = this.joystickPosition();
+    this.joystick = new VirtualJoystick(this, {
+      x,
+      y,
+      radius: JOYSTICK_RADIUS,
+      base: this.add
+        .circle(0, 0, JOYSTICK_RADIUS, 0x000000, 0.2)
+        .setDepth(1000000000),
+      thumb: this.add
+        .circle(0, 0, JOYSTICK_THUMB_RADIUS, 0xffffff, 0.2)
+        .setDepth(1000000000),
+      forceMin: JOYSTICK_FORCE_MIN,
     });
+    this.layoutJoystick();
+  }
+
+  /**
+   * Keep the joystick the same size and place on screen at any zoom: it is
+   * drawn through the zoomed camera, so it is counter-scaled by the
+   * player's zoom (its hit circle scales with its base).
+   */
+  private layoutJoystick() {
+    const joystick = this.joystick as
+      | (VirtualJoystick & {
+          setRadius?: (radius: number) => void;
+          touchCursor?: { setDistanceThreshold(distance: number): void };
+        })
+      | undefined;
+    if (!joystick) return;
+    const { x, y } = this.joystickPosition();
+    joystick.setPosition(x, y);
+    const scale = 1 / this.userZoom;
+    (joystick.base as Phaser.GameObjects.Arc).setScale(scale);
+    (joystick.thumb as Phaser.GameObjects.Arc).setScale(scale);
+    joystick.setRadius?.(JOYSTICK_RADIUS * scale);
+    joystick.touchCursor?.setDistanceThreshold(JOYSTICK_FORCE_MIN * scale);
   }
 
   public initialiseControls() {
@@ -1796,6 +2254,7 @@ export abstract class BaseScene extends Phaser.Scene {
     isVip,
     createdAt,
     islandType,
+    managed = false,
   }: {
     isCurrentPlayer: boolean;
     x: number;
@@ -1811,6 +2270,8 @@ export abstract class BaseScene extends Phaser.Scene {
     isVip?: boolean;
     createdAt?: number;
     islandType?: IslandType;
+    /** Another player in this scene's crowd [BumpkinContainer.managed]. */
+    managed?: boolean;
   }): BumpkinContainer {
     const defaultClick = () => {
       const distance = Phaser.Math.Distance.BetweenPoints(
@@ -1838,12 +2299,19 @@ export abstract class BaseScene extends Phaser.Scene {
       experience,
       farmId,
       faction,
-      onClick: !isCurrentPlayer ? defaultClick : undefined,
+      // Other players in the scene's crowd are picked by the pointer
+      // handler [playersAt]; everyone else keeps their own hit area.
+      onClick: !isCurrentPlayer && (npc || !managed) ? defaultClick : undefined,
       totalDeliveries,
       dailyStreak,
       isVip,
       createdAt,
       islandType,
+      // Only the local player collides. Hidden areas test other players'
+      // positions directly [hiddenAreas.ts].
+      physics: isCurrentPlayer,
+      managed,
+      npc: !!npc && !isCurrentPlayer,
     });
 
     if (!npc) {
@@ -1857,8 +2325,9 @@ export abstract class BaseScene extends Phaser.Scene {
         text: username ?? "",
         color,
       });
-      nameTag.setShadow(1, 1, "#161424", 0, false, true);
       nameTag.name = "nameTag";
+      // Sized and placed for the player's zoom.
+      this.fitNameTag(nameTag);
       entity.add(nameTag);
     }
 
@@ -1878,6 +2347,7 @@ export abstract class BaseScene extends Phaser.Scene {
 
       // Follow player with camera
       this.cameras.main.startFollow(this.currentPlayer);
+      this.pinnedCentre = undefined;
 
       // Callback to fire on collisions
       this.physics.add.collider(
@@ -1920,10 +2390,6 @@ export abstract class BaseScene extends Phaser.Scene {
           }
         },
       );
-    } else {
-      (entity.body as Phaser.Physics.Arcade.Body)
-        .setSize(16, 20)
-        .setOffset(0, 0);
     }
 
     return entity;
@@ -1940,18 +2406,14 @@ export abstract class BaseScene extends Phaser.Scene {
     text: string;
     color?: string;
   }) {
-    const textObject = this.add.text(x, y + NAME_TAG_OFFSET_PX, text, {
-      fontSize: "4px",
-      fontFamily: "monospace",
-      resolution: 4,
-      padding: { x: 2, y: 2 },
+    // Crisp at device resolution in the player's UI font. No physics body:
+    // nothing collides with a name.
+    const textObject = nameTagText(this, x, y + NAME_TAG_OFFSET_PX, text, {
       color: color ?? "#ffffff",
+      worldScale: this.worldScale,
     });
 
     textObject.setOrigin(0.5);
-
-    this.physics.add.existing(textObject);
-    (textObject.body as Phaser.Physics.Arcade.Body).checkCollision.none = true;
 
     return textObject;
   }
@@ -1990,8 +2452,11 @@ export abstract class BaseScene extends Phaser.Scene {
     this.updateOtherPlayers();
     this.greetNearbyNPCs();
     this.updateShaders();
-    this.updateUsernames();
-    this.updateFactions();
+    // With the roster, names and colours follow change events instead.
+    if (!this.roster) {
+      this.updateUsernames();
+      this.updateFactions();
+    }
     this.updatePets();
   }
 
@@ -2043,9 +2508,9 @@ export abstract class BaseScene extends Phaser.Scene {
       if (!this.textures.exists(DELIVERY_ARROW_TEXTURE)) return;
       this.deliveryArrow = this.add
         .image(0, 0, DELIVERY_ARROW_TEXTURE)
-        // Each sprite pixel is drawn as exactly 3 screen pixels at any zoom
-        // (4x desktop, 3x mobile), so the pixel art stays small and even
-        .setScale(DELIVERY_ARROW_SCREEN_PIXELS / this.zoom)
+        // Each sprite pixel is drawn as exactly 3 CSS pixels at any world
+        // scale (4x desktop, 3x mobile), so the pixel art stays small and even
+        .setScale(this.deliveryArrowScale())
         .setAlpha(0.85)
         .setDepth(1000000000);
     }
@@ -2073,12 +2538,15 @@ export abstract class BaseScene extends Phaser.Scene {
       );
     }
     const angle = this.deliveryArrowAngle;
+    // The same CSS distance from the player at any zoom, like its size, so
+    // it clears the Bumpkin and its name when zoomed out.
+    const radius = DELIVERY_ARROW_RADIUS / this.userZoom;
 
     this.deliveryArrow
       .setVisible(true)
       .setPosition(
-        this.currentPlayer.x + Math.cos(angle) * DELIVERY_ARROW_RADIUS,
-        this.currentPlayer.y + Math.sin(angle) * DELIVERY_ARROW_RADIUS,
+        this.currentPlayer.x + Math.cos(angle) * radius,
+        this.currentPlayer.y + Math.sin(angle) * radius,
       )
       // The sprite points up
       .setRotation(angle + Math.PI / 2);
@@ -2211,6 +2679,19 @@ export abstract class BaseScene extends Phaser.Scene {
     // this.cameras.main.setScroll(this.currentPlayer.x, this.currentPlayer.y);
   }
 
+  /**
+   * Where another player last was according to the room: the newest
+   * position the roster holds (the state's or the movement channel's),
+   * else the state's.
+   */
+  protected latestPlayerPosition(sessionId: string) {
+    const snapshots = this.roster?.entries.get(sessionId)?.snapshots;
+    const last = snapshots?.[snapshots.length - 1];
+    if (last) return { x: last.x, y: last.y };
+    const player = this.mmoServer?.state?.players?.get(sessionId);
+    return player ? { x: player.x, y: player.y } : undefined;
+  }
+
   sendPositionToServer() {
     if (!this.currentPlayer) {
       return;
@@ -2233,63 +2714,32 @@ export abstract class BaseScene extends Phaser.Scene {
 
       const server = this.mmoServer;
       if (server) {
-        server.send(0, this.serverPosition);
+        // With the movement channel, the local pet follows these moves
+        const channel = movementChannelOf(server);
+        if (channel?.active) {
+          channel.moveLocal(
+            server.sessionId,
+            this.serverPosition.x,
+            this.serverPosition.y,
+          );
+        }
+
+        // PLAZA_SCALE rooms keep whole-pixel positions: whole numbers are
+        // also a smaller message than fractions.
+        server.send(
+          0,
+          isPlazaScaleOn()
+            ? {
+                x: Math.round(this.serverPosition.x),
+                y: Math.round(this.serverPosition.y),
+              }
+            : this.serverPosition,
+        );
       }
     }
   }
 
-  syncPlayers() {
-    const server = this.mmoServer;
-    if (!server) return;
-
-    // Destroy any dereferenced players
-    Object.keys(this.playerEntities).forEach((sessionId) => {
-      if (
-        !server.state.players.get(sessionId) ||
-        server.state.players.get(sessionId)?.sceneId !== this.scene.key
-      )
-        this.destroyPlayer(sessionId);
-      if (!this.playerEntities[sessionId]?.active)
-        this.destroyPlayer(sessionId);
-    });
-
-    // Create new players
-    server.state.players.forEach((player, sessionId) => {
-      // Skip the current player
-      if (sessionId === server.sessionId) return;
-
-      if (player.sceneId !== this.scene.key) return;
-
-      if (!this.playerEntities[sessionId]) {
-        this.playerEntities[sessionId] = this.createPlayer({
-          x: player.x,
-          y: player.y,
-          farmId: player.farmId,
-          username: player.username,
-          faction: player.faction,
-          clothing: player.clothing,
-          isCurrentPlayer: sessionId === server.sessionId,
-          npc: player.npc,
-          experience: player.experience,
-        });
-      }
-    });
-  }
-
-  updateClothing() {
-    const server = this.mmoServer;
-    if (!server) return;
-
-    // Update clothing
-    server.state.players.forEach((player, sessionId) => {
-      if (this.playerEntities[sessionId]) {
-        this.playerEntities[sessionId].changeClothing(player.clothing);
-      } else if (sessionId === server.sessionId) {
-        this.currentPlayer?.changeClothing(player.clothing);
-      }
-    });
-  }
-
+  /** Polling pass for scenes without the roster (the community games). */
   updateUsernames() {
     const server = this.mmoServer;
     if (!server) return;
@@ -2325,6 +2775,7 @@ export abstract class BaseScene extends Phaser.Scene {
     }
   }
 
+  /** Polling pass for scenes without the roster (the community games). */
   updateFactions() {
     const server = this.mmoServer;
     if (!server) return;
@@ -2364,6 +2815,86 @@ export abstract class BaseScene extends Phaser.Scene {
     const server = this.mmoServer;
     if (!server) return;
 
+    if (!this.roster) {
+      this.pollPets(server);
+      return;
+    }
+
+    const roster = this.attachPetRoster(server);
+    if (!roster) return;
+
+    const { added, removed } = roster.drain();
+    removed.forEach((sessionId) => this.removePet(sessionId));
+    added.forEach(({ key, item, snapshots }) => {
+      this.removePet(key);
+      const start = snapshots[snapshots.length - 1] ?? item;
+      this.addPet(key, item.id, item.type, start.x, start.y);
+      this.petDrawStates.set(key, newDrawState(start.x, start.y));
+    });
+
+    const now = performance.now();
+    // Time since this pass last ran: the pacer may skip frames.
+    const dtMs = now - (this.lastPetFrameAt ?? now);
+    this.lastPetFrameAt = now;
+    const view = this.cullView();
+
+    roster.entries.forEach((entry, sessionId) => {
+      const petContainer = this.pets[sessionId];
+      const state = this.petDrawStates.get(sessionId);
+      if (!petContainer || !state) return;
+      if (!petContainer.active) {
+        roster.readd(sessionId);
+        return;
+      }
+
+      const sample = this.sampleEntry(
+        entry.snapshots,
+        petContainer,
+        state,
+        dtMs,
+      );
+      this.placeFromSample(petContainer, state, sample, dtMs);
+      const { x, y } = state;
+
+      // A pet is part of its owner's full detail [updateCrowdDetail].
+      const inView =
+        inRect(x, y, view) &&
+        (sessionId === server.sessionId ||
+          !this.fullDetailPlayers ||
+          this.fullDetailPlayers.has(sessionId));
+      if (petContainer.visible !== inView) petContainer.setVisible(inView);
+      if (!inView) return;
+
+      if (sample.moving) {
+        this.moversInView++;
+        if (sample.facing === "right") petContainer.faceRight();
+        else if (sample.facing === "left") petContainer.faceLeft();
+        petContainer.walk();
+      } else {
+        petContainer.idle();
+      }
+
+      // Render the pet behind its owner
+      const ownerEntity = this.playerEntities[sessionId];
+      const ownerPlayer = server.state.players.get(sessionId);
+      const ownerDepth = ownerEntity
+        ? Math.floor(ownerEntity.y)
+        : ownerPlayer
+          ? Math.floor(ownerPlayer.y ?? petContainer.y)
+          : Math.floor(petContainer.y);
+      const depth = Math.max(0, ownerDepth - 2);
+      if (petContainer.depth !== depth) petContainer.setDepth(depth);
+    });
+  }
+
+  private removePet(sessionId: string) {
+    this.pets[sessionId]?.destroy();
+    delete this.pets[sessionId];
+    this.petDrawStates.delete(sessionId);
+  }
+
+  /** Polling pass for scenes without the roster (the community games). */
+  private pollPets(server: Room<PlazaRoomState>) {
     Object.keys(this.pets).forEach((sessionId) => {
       const petsMap = server.state.pets;
       if (!petsMap) return;
@@ -2389,123 +2920,500 @@ export abstract class BaseScene extends Phaser.Scene {
         return;
       }
 
-      if (petContainer) {
-        const distance = Phaser.Math.Distance.BetweenPoints(petContainer, pet);
+      const distance = Phaser.Math.Distance.BetweenPoints(petContainer, pet);
 
-        if (distance > 1) {
-          if ((pet.x || 0) > petContainer.x) {
-            petContainer.faceRight();
-          } else if ((pet.x || 0) < petContainer.x) {
-            petContainer.faceLeft();
-          }
-          petContainer.walk();
-        } else {
-          petContainer.idle();
+      if (distance > 1) {
+        if ((pet.x || 0) > petContainer.x) {
+          petContainer.faceRight();
+        } else if ((pet.x || 0) < petContainer.x) {
+          petContainer.faceLeft();
         }
+        petContainer.walk();
+      } else {
+        petContainer.idle();
+      }
 
-        petContainer.x = Phaser.Math.Linear(petContainer.x, pet.x, 0.04);
-        petContainer.y = Phaser.Math.Linear(petContainer.y, pet.y, 0.04);
-        // Render the pet behind its owner
-        const ownerEntity = this.playerEntities[sessionId];
-        const ownerPlayer = server.state.players.get(sessionId);
-        const ownerDepth = ownerEntity
-          ? Math.floor(ownerEntity.y)
-          : ownerPlayer
-            ? Math.floor(ownerPlayer.y ?? petContainer.y)
-            : petContainer.y;
-        petContainer.setDepth(Math.max(0, ownerDepth - 2));
+      petContainer.x = Phaser.Math.Linear(petContainer.x, pet.x, 0.04);
+      petContainer.y = Phaser.Math.Linear(petContainer.y, pet.y, 0.04);
+      // Render the pet behind its owner
+      const ownerEntity = this.playerEntities[sessionId];
+      const ownerPlayer = server.state.players.get(sessionId);
+      const ownerDepth = ownerEntity
+        ? Math.floor(ownerEntity.y)
+        : ownerPlayer
+          ? Math.floor(ownerPlayer.y ?? petContainer.y)
+          : petContainer.y;
+      petContainer.setDepth(Math.max(0, ownerDepth - 2));
+    });
+  }
+
+  /**
+   * Start listening to a room: the players' roster, rebuilt (with every
+   * drawing) when the room changes.
+   */
+  private attachRoster(server: Room<PlazaRoomState>) {
+    if (this.roster && this.rosterRoom === server) return this.roster;
+
+    this.detachRosters();
+    this.rosterRoom = server;
+
+    // PLAZA_SCALE rooms send positions on the movement channel
+    const channel = movementChannelOf(server);
+    this.roster = new SceneRoster<Player>({
+      collection: server.state.players as unknown as RosterCollection<Player>,
+      sceneId: this.scene.key,
+      localKey: server.sessionId,
+      now: () => performance.now(),
+      nested: (player) => player.clothing,
+      external: channel
+        ? () => (channel.active ? channel : undefined)
+        : undefined,
+      // Learn pids before the channel goes live, so players already here
+      // move once frames start
+      track: channel
+        ? (sessionId, player) => channel.register(sessionId, player)
+        : undefined,
+      forget: channel ? (sessionId) => channel.forget(sessionId) : undefined,
+    });
+    this.stopMovement = channel?.subscribe({
+      player: (sessionId, x, y) => this.roster?.move(sessionId, x, y),
+      pet: (sessionId, x, y) => this.petRoster?.move(sessionId, x, y),
+    });
+
+    return this.roster;
+  }
+
+  private attachPetRoster(server: Room<PlazaRoomState>) {
+    if (this.petRoster) return this.petRoster;
+    if (!server.state.pets) return undefined;
+
+    // Every pet in the scene, the local player's own included. With the
+    // movement channel, pets follow their owners' moves on this client.
+    const channel = movementChannelOf(server);
+    const petPositions = channel && {
+      positionOf: (sessionId: string) => channel.petPositionOf(sessionId),
+    };
+    this.petRoster = new SceneRoster<Pet>({
+      collection: server.state.pets as unknown as RosterCollection<Pet>,
+      sceneId: this.scene.key,
+      now: () => performance.now(),
+      external: petPositions
+        ? () => (channel.active ? petPositions : undefined)
+        : undefined,
+    });
+
+    return this.petRoster;
+  }
+
+  /** The scene's drawings are going: drop them without "left" events. */
+  private onRosterShutdown() {
+    this.detachRosters({ quietly: true });
+  }
+
+  /**
+   * Stop listening to the room and take down what the rosters drew. On a
+   * room change the players leave as usual; at shutdown, quietly.
+   */
+  private detachRosters({ quietly = false }: { quietly?: boolean } = {}) {
+    this.stopMovement?.();
+    this.stopMovement = undefined;
+    this.roster?.dispose();
+    this.petRoster?.dispose();
+    this.roster = undefined;
+    this.petRoster = undefined;
+    this.rosterRoom = undefined;
+    this.lastRosterFrameAt = undefined;
+    this.lastPetFrameAt = undefined;
+
+    Object.keys(this.playerEntities).forEach((sessionId) => {
+      if (!quietly) {
+        this.destroyPlayer(sessionId);
+        return;
+      }
+      const entity = this.playerEntities[sessionId];
+      if (entity?.active) entity.destroy();
+      delete this.playerEntities[sessionId];
+    });
+    Object.keys(this.pets).forEach((sessionId) => this.removePet(sessionId));
+    this.drawStates.clear();
+    this.petDrawStates.clear();
+    this.pendingClothing.clear();
+    this.localClothingPending = false;
+    this.streamers.clear();
+    this.moversInView = 0;
+    this.fullDetailPlayers = undefined;
+    this.lastCrowdDetailAt = undefined;
+    this.lastOutfitPickAt = undefined;
+    this.hoveredPlayer = undefined;
+    this.revealedPlayer = undefined;
+  }
+
+  /** Create, remove and update players from the room's change events. */
+  private applyRosterChanges(
+    roster: SceneRoster<Player>,
+    server: Room<PlazaRoomState>,
+  ) {
+    const { added, removed, changed, localChanged } = roster.drain();
+
+    removed.forEach((sessionId) => {
+      this.destroyPlayer(sessionId);
+      this.drawStates.delete(sessionId);
+      this.pendingClothing.delete(sessionId);
+      this.streamers.delete(sessionId);
+    });
+
+    added.forEach(({ key: sessionId, item: player, snapshots }) => {
+      // Re-added after its drawing was lost
+      if (this.playerEntities[sessionId]) this.destroyPlayer(sessionId);
+
+      // Where the roster starts them: the state's x/y, or the movement
+      // channel's latest position when positions come from there.
+      const start = snapshots[snapshots.length - 1] ?? player;
+      this.playerEntities[sessionId] = this.createPlayer({
+        x: start.x,
+        y: start.y,
+        farmId: player.farmId,
+        username: player.username,
+        faction: player.faction,
+        clothing: player.clothing,
+        isCurrentPlayer: false,
+        npc: player.npc,
+        experience: player.experience,
+        managed: true,
+      });
+      this.crowdDetailDirty = true;
+      this.drawStates.set(sessionId, {
+        ...newDrawState(start.x, start.y),
+        username: player.username,
+        faction: player.faction,
+        clothing: player.clothing,
+        clothingUpdatedAt: player.clothing?.updatedAt,
+      });
+      this.trackStreamer(sessionId, player);
+    });
+
+    // Mostly moves: only fields that differ from what was drawn are applied.
+    changed.forEach(({ key: sessionId, item: player }) => {
+      const entity = this.playerEntities[sessionId];
+      const state = this.drawStates.get(sessionId);
+      if (!entity || !state) return;
+
+      if (
+        player.clothing !== state.clothing ||
+        player.clothing?.updatedAt !== state.clothingUpdatedAt
+      ) {
+        state.clothing = player.clothing;
+        state.clothingUpdatedAt = player.clothing?.updatedAt;
+        this.updateRemoteClothing(sessionId, entity, player);
+        this.trackStreamer(sessionId, player);
+      }
+
+      if (player.username !== state.username) {
+        state.username = player.username;
+        const nameTag = entity.getByName("nameTag") as
+          | Phaser.GameObjects.Text
+          | undefined;
+        if (nameTag && player.username && nameTag.text !== player.username) {
+          nameTag.setText(player.username);
+        }
+      }
+
+      if (player.faction !== state.faction) {
+        state.faction = player.faction;
+        if (player.faction) {
+          this.checkAndUpdateNameColor(
+            entity,
+            FACTION_NAME_COLORS[player.faction as FactionName],
+          );
+        }
+      }
+    });
+
+    // An outfit that changed while the previous one was still loading.
+    this.pendingClothing.forEach((sessionId) => {
+      const entity = this.playerEntities[sessionId];
+      const player = roster.entries.get(sessionId)?.item;
+      if (!entity || !player) this.pendingClothing.delete(sessionId);
+      else this.updateRemoteClothing(sessionId, entity, player);
+    });
+
+    if (localChanged || this.localClothingPending) {
+      this.applyLocalChanges(server);
+    }
+  }
+
+  private updateRemoteClothing(
+    sessionId: string,
+    entity: BumpkinContainer,
+    player: Player,
+  ) {
+    if (!entity.isReady) {
+      this.pendingClothing.add(sessionId);
+      return;
+    }
+    this.pendingClothing.delete(sessionId);
+    entity.changeClothing(player.clothing);
+  }
+
+  /** The room's copy of the local player: outfit and name. */
+  private applyLocalChanges(server: Room<PlazaRoomState>) {
+    const player = server.state.players.get(server.sessionId);
+    const entity = this.currentPlayer;
+    if (!player || !entity) return;
+
+    this.localClothingPending = !entity.isReady;
+    if (entity.isReady) entity.changeClothing(player.clothing);
+
+    const nameTag = entity.getByName("nameTag") as
+      | Phaser.GameObjects.Text
+      | undefined;
+    if (nameTag && player.username && nameTag.text !== player.username) {
+      nameTag.setText(player.username);
+    }
+  }
+
+  private trackStreamer(sessionId: string, player: Player) {
+    if (player.clothing?.hat === "Streamer Hat") this.streamers.add(sessionId);
+    else this.streamers.delete(sessionId);
+  }
+
+  /**
+   * The camera's view, grown by CULL_MARGIN_PX. Names keep their CSS size
+   * as the player zooms out, so they cover more world px: the margin grows
+   * with them.
+   */
+  private cullView() {
+    const view = this.cameras.main.worldView;
+    const margin = CULL_MARGIN_PX / this.userZoom;
+    return {
+      left: view.x - margin,
+      top: view.y - margin,
+      right: view.right + margin,
+      bottom: view.bottom + margin,
+    };
+  }
+
+  /**
+   * Where a drawing is this frame: walked on this client towards its newest
+   * known position [remoteWalker]. Most of a crowd stands still: once a
+   * drawing rests on that position, the sample is that position.
+   */
+  private sampleEntry(
+    snapshots: { t: number; x: number; y: number }[],
+    object: Phaser.GameObjects.Container,
+    state: DrawState,
+    dtMs: number,
+  ): Sample {
+    const last = snapshots[snapshots.length - 1];
+    if (
+      !last ||
+      (state.offsetX === 0 &&
+        state.offsetY === 0 &&
+        object.x === last.x &&
+        object.y === last.y &&
+        isResting(state.walker, last))
+    ) {
+      SAMPLE.x = state.walker.x;
+      SAMPLE.y = state.walker.y;
+      SAMPLE.moving = false;
+      SAMPLE.facing = undefined;
+      return SAMPLE;
+    }
+    // A lone snapshot is where they are (just listed, or the movement
+    // channel's first word on them): nothing to walk from.
+    return stepWalker(
+      state.walker,
+      last,
+      dtMs,
+      WALKING_SPEED,
+      SAMPLE,
+      snapshots.length === 1,
+    );
+  }
+
+  /**
+   * Move a drawing to its walked position. If something else moved
+   * it since the last frame (a scene placing it, a tween), it glides from
+   * there instead of jumping [decayOffset].
+   */
+  private placeFromSample(
+    object: Phaser.GameObjects.Container,
+    state: DrawState,
+    sample: { x: number; y: number },
+    dtMs: number,
+  ) {
+    if (object.x !== state.x || object.y !== state.y) {
+      state.offsetX = object.x - sample.x;
+      state.offsetY = object.y - sample.y;
+    }
+    state.offsetX = decayOffset(state.offsetX, dtMs);
+    state.offsetY = decayOffset(state.offsetY, dtMs);
+
+    const x = sample.x + state.offsetX;
+    const y = sample.y + state.offsetY;
+    if (x !== object.x || y !== object.y) object.setPosition(x, y);
+    state.x = x;
+    state.y = y;
+  }
+
+  /** Boxes of the map's "Hidden" areas, from their colliders. */
+  private getHiddenAreas(): Area[] {
+    if (this.hiddenAreas) return this.hiddenAreas;
+
+    this.hiddenAreas = (this.hiddenColliders?.getChildren() ?? []).flatMap(
+      (collider) => {
+        const body = collider.body as Phaser.Physics.Arcade.Body | null;
+        if (!body?.enable) return [];
+        return [
+          {
+            left: body.left,
+            top: body.top,
+            right: body.right,
+            bottom: body.bottom,
+          },
+        ];
+      },
+    );
+
+    return this.hiddenAreas;
+  }
+
+  /** Whether the local player stands in a "Hidden" area (the club house). */
+  private isLocalPlayerInHiddenArea(areas: Area[]) {
+    const body = this.currentPlayer?.body as
+      | Phaser.Physics.Arcade.Body
+      | undefined;
+    if (!body || areas.length === 0) return false;
+
+    return inAnyArea(
+      {
+        left: body.left,
+        top: body.top,
+        right: body.right,
+        bottom: body.bottom,
+      },
+      areas,
+    );
+  }
+
+  /**
+   * The one per-frame pass over the players in this scene: everyone is
+   * moved to their walked position; only those in view (plus a
+   * margin) are animated, depth-sorted and drawn.
+   */
+  private renderRoster(
+    roster: SceneRoster<Player>,
+    server: Room<PlazaRoomState>,
+  ) {
+    const now = performance.now();
+    // Time since this pass last ran: the pacer may skip frames.
+    const dtMs = now - (this.lastRosterFrameAt ?? now);
+    this.lastRosterFrameAt = now;
+    const view = this.cullView();
+    const areas = this.getHiddenAreas();
+    const localInArea = this.isLocalPlayerInHiddenArea(areas);
+
+    roster.entries.forEach((entry, sessionId) => {
+      const entity = this.playerEntities[sessionId];
+      const state = this.drawStates.get(sessionId);
+      if (!entity || !state) return;
+
+      // Destroyed by something else: draw them again next frame.
+      if (!entity.active) {
+        roster.readd(sessionId);
+        return;
+      }
+
+      // The Beach parks other diggers itself. Their walker keeps up with
+      // their real position meanwhile, so they stay where the Beach puts
+      // them back when they leave the dig site.
+      if (this.otherDiggers.has(sessionId)) {
+        const latest = entry.snapshots[entry.snapshots.length - 1];
+        if (latest) placeWalker(state.walker, latest.x, latest.y);
+        state.offsetX = 0;
+        state.offsetY = 0;
+        state.x = entity.x;
+        state.y = entity.y;
+        return;
+      }
+
+      const sample = this.sampleEntry(entry.snapshots, entity, state, dtMs);
+      const previousX = state.x;
+      const previousY = state.y;
+      this.placeFromSample(entity, state, sample, dtMs);
+      const { x, y } = state;
+
+      if (x !== previousX || y !== previousY || state.inArea === undefined) {
+        state.inArea = areas.length > 0 && remoteInAnyArea(x, y, areas);
+      }
+
+      const inView = inRect(x, y, view);
+      // Hide if in club house
+      const visible = inView && !(state.inArea && !localInArea);
+      if (entity.visible !== visible) entity.setVisible(visible);
+      entity.setCulled(!inView);
+      if (!inView) return;
+
+      if (!entity.isInteracting()) {
+        if (sample.facing === "right") entity.faceRight();
+        else if (sample.facing === "left") entity.faceLeft();
+
+        if (sample.moving) entity.walk();
+        else entity.idle();
+      }
+      if (sample.moving) this.moversInView++;
+
+      // Setting a depth queues a sort of the whole display list.
+      const depth = Math.floor(y);
+      if (entity.depth !== depth) entity.setDepth(depth);
+    });
+
+    this.checkStreamers(server);
+  }
+
+  /** A Streamer Hat close by opens the stream reward. */
+  private checkStreamers(server: Room<PlazaRoomState>) {
+    this.streamers.forEach((sessionId) => {
+      const entity = this.playerEntities[sessionId];
+      const player = server.state.players.get(sessionId);
+      if (!entity?.active || !player) return;
+
+      const distance = Phaser.Math.Distance.BetweenPoints(
+        this.currentPlayer as BumpkinContainer,
+        entity,
+      );
+      const now = Date.now();
+      const streamerHatLastClaimedAt =
+        this.gameService.getSnapshot().context.state.pumpkinPlaza.streamerHat
+          ?.openedAt ?? 0;
+
+      if (
+        now - this.lastModalOpenTime > STREAM_REWARD_COOLDOWN &&
+        !rewardModalManager.isOpen &&
+        distance < 75
+      ) {
+        rewardModalManager.open({
+          farmId: player.farmId,
+          clothing: player.clothing,
+          experience: player.experience,
+          username: player.username,
+          faction: player.faction,
+        });
+        this.lastModalOpenTime = streamerHatLastClaimedAt;
       }
     });
   }
 
-  renderPlayers() {
-    const server = this.mmoServer;
-    if (!server) return;
-
-    const playerInVIP = this.physics.world.overlap(
-      this.hiddenColliders as Phaser.GameObjects.Group,
-      this.currentPlayer,
+  /**
+   * Anything in view that needs every frame: the local player walking, a
+   * fade, or other players and pets walking [worldFramePacer.ts].
+   */
+  protected isMovingInView(): boolean {
+    return (
+      this.movementAngle !== undefined ||
+      this.isCameraFading ||
+      this.moversInView > 0
     );
-
-    // Render current players
-    server.state.players.forEach((player, sessionId) => {
-      if (sessionId === server.sessionId) return;
-
-      if (this.otherDiggers.has(sessionId)) return;
-
-      const entity = this.playerEntities[sessionId];
-
-      // Skip if the player hasn't been set up yet
-      if (!entity?.active) return;
-
-      const isInteracting = entity.isInteracting();
-
-      if (!isInteracting) {
-        const movingHorizontally = Math.abs(player.x - entity.x) > 0.5;
-        if (movingHorizontally) {
-          if (player.x > entity.x) {
-            entity.faceRight();
-          } else if (player.x < entity.x) {
-            entity.faceLeft();
-          }
-        }
-      }
-
-      const distance = Phaser.Math.Distance.BetweenPoints(player, entity);
-
-      if (!isInteracting) {
-        if (distance < 2) {
-          entity.idle();
-        } else {
-          entity.walk();
-        }
-      }
-
-      entity.x = Phaser.Math.Linear(entity.x, player.x, 0.05);
-      entity.y = Phaser.Math.Linear(entity.y, player.y, 0.05);
-
-      entity.setDepth(entity.y);
-
-      // Hide if in club house
-      const overlap = this.physics.world.overlap(
-        this.hiddenColliders as Phaser.GameObjects.Group,
-        entity,
-      );
-
-      const hidden = !playerInVIP && overlap;
-
-      // Check if player is in area as well
-      if (hidden === entity.visible) {
-        entity.setVisible(!hidden);
-      }
-
-      // Check for streamer hat
-      if (player.clothing?.hat === "Streamer Hat") {
-        const distance = Phaser.Math.Distance.BetweenPoints(
-          this.currentPlayer as BumpkinContainer,
-          entity,
-        );
-        const now = Date.now();
-        const streamerHatLastClaimedAt =
-          this.gameService.getSnapshot().context.state.pumpkinPlaza.streamerHat
-            ?.openedAt ?? 0;
-
-        if (
-          now - this.lastModalOpenTime > STREAM_REWARD_COOLDOWN &&
-          !rewardModalManager.isOpen &&
-          distance < 75
-        ) {
-          rewardModalManager.open({
-            farmId: player.farmId,
-            clothing: player.clothing,
-            experience: player.experience,
-            username: player.username,
-            faction: player.faction,
-          });
-          this.lastModalOpenTime = streamerHatLastClaimedAt;
-        }
-      }
-    });
   }
 
   switchScene() {
@@ -2521,8 +3429,9 @@ export abstract class BaseScene extends Phaser.Scene {
       // This will cause a loop
       // this.registry.get("navigate")(`/world/${warpTo}`);
 
-      // this.mmoService?.state.context.server?.send(0, { sceneId: warpTo });
-      this.mmoService?.send("SWITCH_SCENE", {
+      // this.mmoService?.getSnapshot().context.server?.send(0, { sceneId: warpTo });
+      this.mmoService?.send({
+        type: "SWITCH_SCENE",
         sceneId: warpTo,
         playerCoordinates: {
           x: spawn.x,
@@ -2535,9 +3444,218 @@ export abstract class BaseScene extends Phaser.Scene {
     const server = this.mmoServer;
     if (!server) return;
 
-    this.syncPlayers();
-    this.updateClothing();
-    this.renderPlayers();
+    this.moversInView = 0;
+    const roster = this.attachRoster(server);
+    this.applyRosterChanges(roster, server);
+    this.renderRoster(roster, server);
+    this.updateCrowdDetail(roster);
+  }
+
+  /**
+   * Re-pick, a few times a second, who in the crowd gets full detail (name,
+   * aura, pet, reactions) and whose outfits are loaded [crowdDetail.ts,
+   * outfitLedger.ts]. Nearest first; people the player is dealing with
+   * come before everyone.
+   */
+  private updateCrowdDetail(roster: SceneRoster<Player>) {
+    const me = this.currentPlayer;
+    if (!me) return;
+
+    const now = performance.now();
+    if (
+      !this.crowdDetailDirty &&
+      this.lastCrowdDetailAt !== undefined &&
+      now - this.lastCrowdDetailAt < CROWD_DETAIL_INTERVAL_MS
+    ) {
+      return;
+    }
+    this.lastCrowdDetailAt = now;
+    this.crowdDetailDirty = false;
+
+    const sheets = outfitSheets(this.game);
+    const { budget } = sheets;
+    const outfits: { key: string; distance: number }[] = [];
+    const candidates: DetailCandidate[] = [];
+    const priority = this.priorityPlayers(now);
+
+    roster.entries.forEach((_entry, sessionId) => {
+      const entity = this.playerEntities[sessionId];
+      if (!entity?.active) return;
+
+      const distance = Phaser.Math.Distance.Between(
+        entity.x,
+        entity.y,
+        me.x,
+        me.y,
+      );
+      outfits.push({ key: entity.outfitKey, distance });
+
+      if (!entity.visible) return;
+      const nameTag = entity.getByName("nameTag") as
+        | Phaser.GameObjects.Text
+        | undefined;
+      const width = nameTag?.displayWidth ?? 0;
+      const height = nameTag?.displayHeight ?? 0;
+      candidates.push({
+        id: sessionId,
+        distance,
+        priority: priority.has(sessionId),
+        named: !!nameTag?.visible,
+        name: {
+          x: entity.x - width / 2,
+          y: entity.y + (nameTag?.y ?? NAME_TAG_OFFSET_PX) - height / 2,
+          width,
+          height,
+        },
+      });
+    });
+
+    const pickOutfitsNow =
+      this.lastOutfitPickAt === undefined ||
+      now - this.lastOutfitPickAt >= OUTFIT_PICK_INTERVAL_MS;
+    if (pickOutfitsNow) this.lastOutfitPickAt = now;
+    const allowed = pickOutfitsNow
+      ? pickOutfits(outfits, {
+          cap: budget.outfits,
+          isLoaded: (key) => sheets.isLoaded(key),
+          stickiness: OUTFIT_STICKINESS_PX,
+        })
+      : undefined;
+    const { full, names } = assignCrowdDetail(candidates, budget, {
+      x: NAME_GAP_X_PX,
+      y: NAME_GAP_Y_PX,
+    });
+    this.fullDetailPlayers = full;
+
+    roster.entries.forEach((_entry, sessionId) => {
+      const entity = this.playerEntities[sessionId];
+      if (!entity?.active) return;
+
+      if (allowed) entity.setOutfitAllowed(allowed.has(entity.outfitKey));
+      // Off screen players keep what they had until they are back in view.
+      if (!entity.visible) return;
+
+      entity.setDetail(full.has(sessionId));
+      const nameTag = entity.getByName("nameTag") as
+        | Phaser.GameObjects.Text
+        | undefined;
+      const showName = names.has(sessionId) || priority.has(sessionId);
+      if (nameTag && nameTag.visible !== showName) {
+        nameTag.setVisible(showName);
+      }
+    });
+  }
+
+  /** Hovered, tapped or interacting with the local player. */
+  private priorityPlayers(now: number) {
+    const priority = new Set<string>();
+    if (this.hoveredPlayer) priority.add(this.hoveredPlayer);
+    if (this.revealedPlayer && this.revealedPlayer.until > now) {
+      priority.add(this.revealedPlayer.sessionId);
+    }
+
+    const farms = new Set<number>();
+    if (this.activeInteractionTarget?.farmId) {
+      farms.add(this.activeInteractionTarget.farmId);
+    }
+    this.receivedMicroInteractions.forEach((interaction) =>
+      farms.add(interaction.senderId),
+    );
+    this.outgoingMicroInteractions.forEach((_interaction, receiverId) =>
+      farms.add(receiverId),
+    );
+    if (farms.size > 0) {
+      Object.entries(this.playerEntities).forEach(([sessionId, entity]) => {
+        if (entity.farmId !== undefined && farms.has(entity.farmId)) {
+          priority.add(sessionId);
+        }
+      });
+    }
+
+    return priority;
+  }
+
+  /**
+   * Other players whose hit box (their 16 x 16 square, as their
+   * interactive area was) holds the pointer. Hidden and culled players
+   * can't be picked.
+   */
+  private playersAt(pointer: Phaser.Input.Pointer): BumpkinContainer[] {
+    const point = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
+    const hits: BumpkinContainer[] = [];
+
+    Object.values(this.playerEntities).forEach((entity) => {
+      if (!entity.active || !entity.visible || entity.farmId === undefined) {
+        return;
+      }
+      const halfWidth = entity.width / 2;
+      const halfHeight = entity.height / 2;
+      if (
+        Math.abs(point.x - entity.x) <= halfWidth &&
+        Math.abs(point.y - entity.y) <= halfHeight
+      ) {
+        hits.push(entity);
+      }
+    });
+
+    return hits;
+  }
+
+  /** The player nearest the pointer among `hits`. */
+  private nearestToPointer(
+    hits: BumpkinContainer[],
+    pointer: Phaser.Input.Pointer,
+  ) {
+    const point = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
+    let nearest: BumpkinContainer | undefined;
+    let nearestDistance = Infinity;
+    hits.forEach((entity) => {
+      const distance = Phaser.Math.Distance.Between(
+        entity.x,
+        entity.y,
+        point.x,
+        point.y,
+      );
+      if (distance < nearestDistance) {
+        nearest = entity;
+        nearestDistance = distance;
+      }
+    });
+    return nearest;
+  }
+
+  private sessionIdOf(entity: BumpkinContainer | undefined) {
+    if (!entity) return undefined;
+    return Object.keys(this.playerEntities).find(
+      (sessionId) => this.playerEntities[sessionId] === entity,
+    );
+  }
+
+  /** A tap on other players shows the nearest one's name for a while. */
+  private revealName(hits: BumpkinContainer[], pointer: Phaser.Input.Pointer) {
+    const sessionId = this.sessionIdOf(this.nearestToPointer(hits, pointer));
+    if (!sessionId) return;
+
+    this.revealedPlayer = {
+      sessionId,
+      until: performance.now() + NAME_REVEAL_MS,
+    };
+    this.crowdDetailDirty = true;
+  }
+
+  /** The mouse over another player: hand cursor and their name. */
+  private hoverPlayers(pointer: Phaser.Input.Pointer) {
+    if (pointer.wasTouch) return;
+
+    const hits = this.playersAt(pointer);
+    const sessionId = this.sessionIdOf(this.nearestToPointer(hits, pointer));
+    if (sessionId === this.hoveredPlayer) return;
+
+    if (!!sessionId !== !!this.hoveredPlayer) {
+      this.input.setDefaultCursor(sessionId ? "pointer" : "");
+    }
+    this.hoveredPlayer = sessionId;
+    this.crowdDetailDirty = true;
   }
 
   checkDistanceToSprite(
@@ -2590,6 +3708,7 @@ export abstract class BaseScene extends Phaser.Scene {
         name: bumpkin.hideLabel ? undefined : bumpkin.npc,
         direction: bumpkin.direction ?? "right",
         showDeliveryIcon,
+        npc: true,
       });
 
       container.setDepth(bumpkin.y);

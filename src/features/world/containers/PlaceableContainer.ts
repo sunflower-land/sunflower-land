@@ -34,8 +34,10 @@ export class PlaceableContainer extends Phaser.GameObjects.Container {
       frameHeight: 32,
     });
 
-    spriteLoader.once(`filecomplete-spritesheet-${key}`, () => {
-      if (this.sprite) return;
+    const event = `filecomplete-spritesheet-${key}`;
+    const onLoaded = () => {
+      // Destroyed while loading (e.g. the room changed): nothing to draw on
+      if (this.sprite || !this.scene || !this.active) return;
 
       const idle = scene.add.sprite(0, 0, key).setOrigin(0.5);
       this.add(idle);
@@ -53,7 +55,11 @@ export class PlaceableContainer extends Phaser.GameObjects.Container {
       });
 
       this.sprite?.play(`${key}_anim`, true);
-    });
+    };
+    spriteLoader.once(event, onLoaded);
+    this.once(Phaser.GameObjects.Events.DESTROY, () =>
+      spriteLoader.off(event, onLoaded),
+    );
 
     // TODO
     // this.setInteractive({ cursor: "pointer" }).on(

@@ -9,6 +9,7 @@ import { formatNumber } from "lib/utils/formatNumber";
 import { HudContainer } from "components/ui/HudContainer";
 import { FACTION_POINT_ICONS } from "features/world/ui/factions/FactionDonationPanel";
 import type { MachineState } from "../lib/gameMachine";
+import { getHistory } from "../lib/gameService";
 import { useSelector } from "@xstate/react";
 import { type BumpkinItem, ITEM_IDS } from "../types/bumpkin";
 import { KNOWN_IDS } from "../types";
@@ -80,16 +81,28 @@ export const ToastPanel: React.FC = () => {
    * Listens to game state transitions.
    */
   useEffect(() => {
-    const subscription = gameService.subscribe((state) => {
-      // does nothing if visiting or ending visit
+    const onState = (state: MachineState, history?: MachineState) => {
+      // does nothing if visiting or ending visit: only END_VISIT takes the
+      // visitor off a farm they were visiting
       if (
         state.context.visitorId !== undefined ||
-        state.event.type === "END_VISIT"
+        history?.context.visitorId !== undefined
       ) {
         return;
       }
 
       setToastState(getToastState(state.context.state));
+    };
+
+    // The first state is the one later changes are compared against
+    let previous = gameService.getSnapshot();
+    onState(previous, getHistory(gameService));
+
+    const subscription = gameService.subscribe((state) => {
+      const history = previous;
+      previous = state;
+
+      onState(state, history);
     });
 
     return () => subscription.unsubscribe();

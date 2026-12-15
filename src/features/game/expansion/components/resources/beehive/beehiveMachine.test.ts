@@ -1,4 +1,4 @@
-import { interpret } from "xstate";
+import { createActor } from "xstate";
 
 import { TEST_FARM } from "features/game/lib/constants";
 import { DEFAULT_HONEY_PRODUCTION_TIME } from "features/game/lib/updateBeehives";
@@ -40,11 +40,11 @@ describe("beehiveMachine", () => {
   };
 
   it("exits honey ready when the synced hive is no longer full", () => {
-    const service = interpret(beehiveMachine.withContext(context)).start();
+    const service = createActor(beehiveMachine, { input: context }).start();
 
     expect(service.getSnapshot().matches("honeyReady")).toBe(true);
 
-    service.send("UPDATE_HIVE", { updatedHive: partialHive });
+    service.send({ type: "UPDATE_HIVE", updatedHive: partialHive });
 
     expect(service.getSnapshot().matches("hiveBuzzing")).toBe(true);
     expect(service.getSnapshot().matches("honeyReady")).toBe(false);
@@ -56,11 +56,11 @@ describe("beehiveMachine", () => {
   });
 
   it("keeps honey ready when the synced hive is still full", () => {
-    const service = interpret(beehiveMachine.withContext(context)).start();
+    const service = createActor(beehiveMachine, { input: context }).start();
 
     expect(service.getSnapshot().matches("honeyReady")).toBe(true);
 
-    service.send("UPDATE_HIVE", { updatedHive: fullHive });
+    service.send({ type: "UPDATE_HIVE", updatedHive: fullHive });
 
     expect(service.getSnapshot().matches("honeyReady")).toBe(true);
     expect(service.getSnapshot().context.honeyProduced).toBe(
@@ -71,17 +71,17 @@ describe("beehiveMachine", () => {
   });
 
   it("starts buzzing when honey is partial and reaches honey ready after a full hive sync", () => {
-    const service = interpret(
-      beehiveMachine.withContext(partialContext),
-    ).start();
+    const service = createActor(beehiveMachine, {
+      input: partialContext,
+    }).start();
 
     expect(service.getSnapshot().matches("hiveBuzzing")).toBe(true);
     expect(service.getSnapshot().context.honeyProduced).toBe(
       DEFAULT_HONEY_PRODUCTION_TIME / 2,
     );
 
-    service.send("UPDATE_HIVE", { updatedHive: fullHive });
-    service.send("BUZZ");
+    service.send({ type: "UPDATE_HIVE", updatedHive: fullHive });
+    service.send({ type: "BUZZ" });
 
     expect(service.getSnapshot().matches("honeyReady")).toBe(true);
     expect(service.getSnapshot().context.honeyProduced).toBe(

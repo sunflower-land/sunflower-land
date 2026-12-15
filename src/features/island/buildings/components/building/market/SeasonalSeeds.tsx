@@ -223,10 +223,7 @@ export const SeasonalSeeds: React.FC = () => {
       selectedName === "Sunflower Seed" &&
       !before.farmActivity?.["Sunflower Seed Bought"];
 
-    gameService.send("seed.bought", {
-      item: selectedName,
-      amount,
-    });
+    gameService.send({ type: "seed.bought", item: selectedName, amount });
 
     shortcutItem(selectedName);
 
@@ -583,7 +580,7 @@ export const SeasonalSeeds: React.FC = () => {
 
     buyAllPlan.purchases.forEach(({ seedName, amount }) => {
       try {
-        gameService.send("seed.bought", { item: seedName, amount });
+        gameService.send({ type: "seed.bought", item: seedName, amount });
       } catch (error) {
         // Don't let one seed's edge case (e.g. a race with a state change
         // since the plan was computed) abort the rest of the purchases.

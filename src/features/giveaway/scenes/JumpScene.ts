@@ -52,6 +52,8 @@ const FEEDBACK: Record<JumpQuality, { text: string; tint: number }> = {
  */
 export class JumpScene extends BaseScene {
   sceneId: SceneId = "giveaway_jump";
+  // No player zoom [BaseScene.userZoomEnabled]: its camera leaves the map bounds the zoom range is measured from.
+  protected userZoomEnabled = false;
 
   private startY = 0;
   /** Committed height (the Bumpkin's resting Y after the current jump). */

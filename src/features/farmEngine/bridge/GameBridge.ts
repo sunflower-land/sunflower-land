@@ -1,6 +1,10 @@
 import type { NavigateOptions } from "react-router";
 import type { BuildingName } from "features/game/types/buildings";
-import type { MachineInterpreter } from "features/game/lib/gameMachine";
+import type {
+  MachineInterpreter,
+  MachineState,
+} from "features/game/lib/gameMachine";
+import { onGameEvent } from "features/game/lib/gameService";
 import type { MachineInterpreter as LandscapingInterpreter } from "features/game/expansion/placeable/landscapingMachine";
 import type {
   InventoryItemName,
@@ -9,7 +13,6 @@ import type {
 } from "features/game/types/game";
 import type { GlobalModal } from "features/game/components/modal/ModalProvider";
 import type { CaveTutorialSeen } from "features/cave/lib/onboarding";
-import { requestFlowerHarvest } from "features/game/actions/requestFlowerHarvest";
 import {
   subscribeSelector,
   type EqualityFn,
@@ -60,6 +63,7 @@ export type FarmModalName =
   | "lavaPit"
   | "flowerBed"
   | "flowerInstaGrow"
+  | "flowerHarvest"
   | "flowerCongratulations"
   | "beehiveLevel"
   | "beehiveSwarm"
@@ -363,9 +367,7 @@ function createValueStore<T>(initial: T): ValueStore<T> {
  *   route to them.
  */
 export interface GameBridge {
-  dispatch: MachineInterpreter["send"];
-  requestFlowerHarvest(id: string): void;
-  confirmFlowerHarvest(id: string): void;
+  dispatch: (event: Parameters<MachineInterpreter["send"]>[0]) => MachineState;
   select<S>(selector: StateSelector<S>): S;
   subscribe<S>(
     selector: StateSelector<S>,
@@ -400,7 +402,7 @@ export interface GameBridge {
   /** The Cave's open panel + tutorial acknowledgements [CaveUI]. */
   caveUi: ValueStore<CaveUiState>;
   /**
-   * Listen to every event sent to the game machine (xstate onEvent) — for
+   * Listen to every event the game machine has processed (onGameEvent) — for
    * transient reactions like the home building's collect heart.
    */
   onGameEvent: (listener: (event: { type: string }) => void) => Unsubscribe;
@@ -508,31 +510,10 @@ export function createGameBridge({
   const farmModalCloseListeners = new Set<
     (modal: FarmModalName, matches?: (data: unknown) => boolean) => void
   >();
-  const flowerRequests = new AbortController();
-  let flowerConfirmation: { id: string; confirm: () => void } | undefined;
-
   const bridge: GameBridge = {
-    dispatch: ((...args: Parameters<MachineInterpreter["send"]>) =>
-      gameService.send(...args)) as MachineInterpreter["send"],
-
-    requestFlowerHarvest: (id) => {
-      void requestFlowerHarvest(
-        gameService,
-        id,
-        (confirm) => {
-          flowerConfirmation = { id, confirm };
-          bridge.farmModal.open("flowerCongratulations", id);
-        },
-        flowerRequests.signal,
-      );
-    },
-
-    confirmFlowerHarvest: (id) => {
-      if (flowerConfirmation?.id !== id) return;
-      const { confirm } = flowerConfirmation;
-      flowerConfirmation = undefined;
-      bridge.farmModal.close("flowerCongratulations", (data) => data === id);
-      confirm();
+    dispatch: (event) => {
+      gameService.send(event);
+      return gameService.getSnapshot();
     },
 
     select: (selector) => selector(gameService.getSnapshot()),
@@ -617,30 +598,23 @@ export function createGameBridge({
     } | null>(null),
     sftPopover: createValueStore<SftPopoverRequest>(null),
     overlapMenu: createValueStore<OverlapMenuRequest>(null),
-    onGameEvent: (listener) => {
-      // Same rethrow hazard as subscribeSelector: xstate runs eventListeners
-      // in a loop that propagates, so an unguarded listener here would take
-      // down every listener behind it and the send() that triggered it.
-      const guarded = (event: { type: string }) => {
+    onGameEvent: (listener) =>
+      // A listener that throws cannot reach the listeners behind it or the
+      // send() that triggered it. Caught here so that it is logged the way a
+      // failed subscriber is, not raised as an uncaught error.
+      onGameEvent(gameService, (event) => {
         try {
           listener(event);
         } catch (error) {
           // eslint-disable-next-line no-console
           console.error("[farmEngine] game event listener threw", error);
         }
-      };
-      gameService.onEvent(guarded);
-      return () => {
-        gameService.off(guarded);
-      };
-    },
+      }),
     chestReward: createValueStore<PendingChestReward>(null),
     selectItem: (item) => selectItemImpl(item),
     navigateTo: (path, options) => navigateImpl(path, options),
 
     dispose: () => {
-      flowerRequests.abort();
-      flowerConfirmation = undefined;
       subscriptions.forEach((unsubscribe) => unsubscribe());
       subscriptions.clear();
       prefsListeners.clear();

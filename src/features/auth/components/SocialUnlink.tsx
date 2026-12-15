@@ -106,7 +106,7 @@ export const SocialUnlinkGate: React.FC<PropsWithChildren<GateProps>> = ({
 
         <Button
           onClick={() => {
-            gameService.send("CONTINUE");
+            gameService.send({ type: "CONTINUE" });
             onDone?.();
           }}
         >
@@ -147,7 +147,8 @@ const SocialUnlinkCard: React.FC<{ provider: UnlinkableSocialProvider }> = ({
 
   const unlink = () => {
     setConfirming(false);
-    gameService.send(SOCIAL_UNLINK_EVENTS[provider], {
+    gameService.send({
+      type: SOCIAL_UNLINK_EVENTS[provider],
       effect: { type: SOCIAL_UNLINK_EVENTS[provider] },
       authToken: rawToken,
     });

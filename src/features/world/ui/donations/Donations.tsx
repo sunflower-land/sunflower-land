@@ -47,10 +47,7 @@ export const Donations: React.FC<Props> = ({
   };
 
   const handleDonate = () => {
-    send("DONATE", {
-      donation,
-      to: donationAddress,
-    });
+    send({ type: "DONATE", donation, to: donationAddress });
   };
 
   return (

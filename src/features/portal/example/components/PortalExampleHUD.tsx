@@ -1,5 +1,5 @@
 import React, { useContext } from "react";
-import { useActor } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import { PortalContext } from "../lib/PortalProvider";
 import { PIXEL_SCALE } from "features/game/lib/constants";
 import { SUNNYSIDE } from "assets/sunnyside";
@@ -12,7 +12,7 @@ import { Inventory } from "features/island/hud/components/inventory/Inventory";
 
 export const PortalExampleHUD: React.FC = () => {
   const { portalService } = useContext(PortalContext);
-  const [portalState] = useActor(portalService);
+  const portalState = useSelector(portalService, (s) => s);
 
   const travelHome = () => {
     goHome();

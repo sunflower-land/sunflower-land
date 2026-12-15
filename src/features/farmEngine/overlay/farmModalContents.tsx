@@ -145,7 +145,8 @@ export const claimFishingCatch = (gameService: MachineInterpreter) => {
   const caughtBefore = countFishCaught(
     gameService.getSnapshot().context.state.farmActivity,
   );
-  const reeled = gameService.send("rod.reeled");
+  gameService.send({ type: "rod.reeled" });
+  const reeled = gameService.getSnapshot();
   const caughtAfter = countFishCaught(reeled.context.state.farmActivity);
   if (caughtBefore === 0 && caughtAfter > 0) {
     gameAnalytics.trackMilestone({ event: "Tutorial:Fishing:Completed" });

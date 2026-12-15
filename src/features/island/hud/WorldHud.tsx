@@ -31,6 +31,7 @@ import classNames from "classnames";
 import { Feed } from "features/social/Feed";
 import { isMobile } from "mobile-device-detect";
 import { WorldFeedButton } from "features/social/components/WorldFeedButton";
+import { GiftWaitingButton } from "features/social/components/GiftWaitingButton";
 import type { MachineState } from "features/game/lib/gameMachine";
 import { DesertDiggingDisplay } from "./components/DesertDiggingDisplay";
 import { RaffleWidget } from "features/retreat/components/auctioneer/RaffleWidget";
@@ -50,6 +51,24 @@ const _linkedWallet = (state: MachineState) => state.context.linkedWallet;
 const _isTutorial = (state: MachineState) =>
   state.context.state.island.type === "basic";
 const _state = (state: MachineState) => state.context.state;
+const _balance = (state: MachineState) => state.context.state.balance;
+const _coins = (state: MachineState) => state.context.state.coins;
+const NO_GEMS = new Decimal(0);
+const _gems = (state: MachineState) =>
+  state.context.state.inventory["Gem"] ?? NO_GEMS;
+
+/**
+ * The inventory takes the whole game state, so it re-renders on every change;
+ * it reads it here so the rest of the HUD doesn't.
+ */
+const WorldInventory: React.FC<
+  Omit<React.ComponentProps<typeof Inventory>, "state">
+> = (props) => {
+  const { gameService } = useContext(Context);
+  const state = useSelector(gameService, _state);
+
+  return <Inventory state={state} {...props} />;
+};
 
 const HudComponent: React.FC<Props> = ({ server, scene }) => {
   const { t } = useAppTranslation();
@@ -64,7 +83,9 @@ const HudComponent: React.FC<Props> = ({ server, scene }) => {
   const farmAddress = useSelector(gameService, _farmAddress);
   const linkedWallet = useSelector(gameService, _linkedWallet);
   const isTutorial = useSelector(gameService, _isTutorial);
-  const state = useSelector(gameService, _state);
+  const balance = useSelector(gameService, _balance);
+  const coins = useSelector(gameService, _coins);
+  const gems = useSelector(gameService, _gems);
 
   const { pathname } = useLocation();
 
@@ -79,7 +100,7 @@ const HudComponent: React.FC<Props> = ({ server, scene }) => {
   const handleDeposit = (
     args: Pick<DepositArgs, "itemIds" | "itemAmounts">,
   ) => {
-    gameService.send("DEPOSIT", args);
+    gameService.send({ type: "DEPOSIT", ...args });
   };
 
   const showDesktopFeed = showFeed && !isMobile;
@@ -116,6 +137,7 @@ const HudComponent: React.FC<Props> = ({ server, scene }) => {
             },
           )}
         >
+          <GiftWaitingButton setShowFeed={setShowFeed} />
           <WorldFeedButton showFeed={showFeed} setShowFeed={setShowFeed} />
           <MarketplaceButton />
           <TravelButton />
@@ -149,15 +171,14 @@ const HudComponent: React.FC<Props> = ({ server, scene }) => {
         <div className="absolute right-0 top-0 p-2.5">
           <Balances
             onClick={farmAddress ? handleCurrenciesModal : undefined}
-            sfl={state.balance}
-            coins={state.coins}
-            gems={state.inventory["Gem"] ?? new Decimal(0)}
+            sfl={balance}
+            coins={coins}
+            gems={gems}
           />
         </div>
 
         <div className="absolute right-0 top-16 p-2.5">
-          <Inventory
-            state={state}
+          <WorldInventory
             isFullUser={!!farmAddress}
             shortcutItem={shortcutItem}
             selectedItem={selectedItem}
