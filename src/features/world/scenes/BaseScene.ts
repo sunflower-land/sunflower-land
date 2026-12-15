@@ -92,8 +92,9 @@ import {
 import { WorldZoomInput } from "../lib/worldZoomInput";
 import { type RosterCollection, SceneRoster } from "../lib/sceneRoster";
 import { isPlazaScaleOn, movementChannelOf } from "../lib/movementRoom";
-import { type Sample, decayOffset } from "../lib/snapshotInterpolation";
+import { decayOffset } from "../lib/snapshotInterpolation";
 import {
+  type WalkSample,
   type Walker,
   isResting,
   newWalker,
@@ -167,7 +168,7 @@ type DrawState = {
 };
 
 /** Reused for every player's sample each frame. */
-const SAMPLE: Sample = { x: 0, y: 0, moving: false };
+const SAMPLE: WalkSample = { x: 0, y: 0, moving: false, snapped: false };
 
 type BaseSceneOptions = {
   name: SceneId;
@@ -3203,7 +3204,7 @@ export abstract class BaseScene extends Phaser.Scene {
     object: Phaser.GameObjects.Container,
     state: DrawState,
     dtMs: number,
-  ): Sample {
+  ): WalkSample {
     const last = snapshots[snapshots.length - 1];
     if (
       !last ||
@@ -3217,6 +3218,7 @@ export abstract class BaseScene extends Phaser.Scene {
       SAMPLE.y = state.walker.y;
       SAMPLE.moving = false;
       SAMPLE.facing = undefined;
+      SAMPLE.snapped = false;
       return SAMPLE;
     }
     // A lone snapshot is where they are (just listed, or the movement
@@ -3239,10 +3241,14 @@ export abstract class BaseScene extends Phaser.Scene {
   private placeFromSample(
     object: Phaser.GameObjects.Container,
     state: DrawState,
-    sample: { x: number; y: number },
+    sample: { x: number; y: number; snapped: boolean },
     dtMs: number,
   ) {
-    if (object.x !== state.x || object.y !== state.y) {
+    if (sample.snapped) {
+      // Put on its position: no glide from wherever it was
+      state.offsetX = 0;
+      state.offsetY = 0;
+    } else if (object.x !== state.x || object.y !== state.y) {
       state.offsetX = object.x - sample.x;
       state.offsetY = object.y - sample.y;
     }

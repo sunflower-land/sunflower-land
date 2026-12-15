@@ -14,6 +14,12 @@ import type { Sample } from "./snapshotInterpolation";
  * Pure: the scene passes the time since its last frame.
  */
 
+/** Where to draw a walker this frame. */
+export type WalkSample = Sample & {
+  /** Put on its position this frame instead of walking there. */
+  snapped: boolean;
+};
+
 export type Walker = {
   x: number;
   y: number;
@@ -82,14 +88,15 @@ export function stepWalker(
   goal: { x: number; y: number },
   dtMs: number,
   walkSpeed: number,
-  out: Sample = { x: 0, y: 0, moving: false },
+  out: WalkSample = { x: 0, y: 0, moving: false, snapped: false },
   snap = false,
-): Sample {
+): WalkSample {
   const dx = goal.x - walker.x;
   const dy = goal.y - walker.y;
   const distance = Math.hypot(dx, dy);
 
-  if (snap || distance > TELEPORT_PX) {
+  out.snapped = snap || distance > TELEPORT_PX;
+  if (out.snapped) {
     walker.x = goal.x;
     walker.y = goal.y;
     walker.speed = 0;

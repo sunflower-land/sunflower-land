@@ -114,13 +114,24 @@ describe("stepWalker", () => {
       WALK_SPEED,
     );
 
-    expect(sample).toMatchObject({ x: TELEPORT_PX + 1, y: 0, moving: false });
+    expect(sample).toMatchObject({
+      x: TELEPORT_PX + 1,
+      y: 0,
+      moving: false,
+      snapped: true,
+    });
   });
 
   it("walks a distance just inside the teleport range", () => {
     const walker = newWalker(0, 0);
-    stepWalker(walker, { x: TELEPORT_PX, y: 0 }, FRAME_MS, WALK_SPEED);
+    const sample = stepWalker(
+      walker,
+      { x: TELEPORT_PX, y: 0 },
+      FRAME_MS,
+      WALK_SPEED,
+    );
 
+    expect(sample.snapped).toBe(false);
     expect(walker.x).toBeGreaterThan(0);
     expect(walker.x).toBeLessThan(2);
   });
@@ -136,7 +147,7 @@ describe("stepWalker", () => {
       true,
     );
 
-    expect(sample).toMatchObject({ x: 10, y: 0, moving: false });
+    expect(sample).toMatchObject({ x: 10, y: 0, moving: false, snapped: true });
   });
 
   it("faces the way it walks, and keeps its facing straight up or down", () => {
@@ -151,7 +162,7 @@ describe("stepWalker", () => {
   });
 
   it("fills the object it is given", () => {
-    const out = { x: 0, y: 0, moving: false };
+    const out = { x: 0, y: 0, moving: false, snapped: true };
     const result = stepWalker(
       newWalker(0, 0),
       { x: 10, y: 0 },
@@ -161,6 +172,7 @@ describe("stepWalker", () => {
     );
 
     expect(result).toBe(out);
+    expect(out.snapped).toBe(false);
   });
 });
 
