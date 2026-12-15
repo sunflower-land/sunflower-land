@@ -612,6 +612,28 @@ export const PET_REQUESTS: Record<PetRequestDifficulty, CookableName[]> = {
   hard: getKeys(PET_REQUEST_FOOD_XP.hard),
 };
 
+/**
+ * Before PET_FOOD_REBALANCE: the request pool without the Truffle recipes, and
+ * a flat XP per tier. Delete with the flag.
+ */
+const PET_REQUESTS_ADDED_IN_REBALANCE: CookableName[] = [
+  "Ember-Roasted Truffle Potatoes",
+  "Truffle Cake",
+  "Creamy Truffle Risotto",
+];
+const LEGACY_PET_REQUESTS: Record<PetRequestDifficulty, CookableName[]> = {
+  easy: PET_REQUESTS.easy,
+  medium: PET_REQUESTS.medium,
+  hard: PET_REQUESTS.hard.filter(
+    (food) => !PET_REQUESTS_ADDED_IN_REBALANCE.includes(food),
+  ),
+};
+const LEGACY_PET_REQUEST_XP: Record<PetRequestDifficulty, number> = {
+  easy: 20,
+  medium: 100,
+  hard: 300,
+};
+
 export function getPetRequests(): CookableName[] {
   const requests: CookableName[] = [];
   const difficulties: PetRequestDifficulty[] = ["easy", "medium", "hard"];
@@ -632,9 +654,20 @@ const PET_REQUEST_XP_BY_FOOD: Partial<Record<CookableName, number>> = {
   ...PET_REQUEST_FOOD_XP.hard,
 };
 
-/** Base pet XP (and base energy) for a requested food; 0 for any other food. */
-export function getPetRequestXP(food: CookableName) {
-  return PET_REQUEST_XP_BY_FOOD[food] ?? 0;
+/**
+ * Base pet XP (and base energy) for a requested food; 0 for any other food.
+ * Without PET_FOOD_REBALANCE, the flat XP of the food's tier.
+ */
+export function getPetRequestXP(
+  food: CookableName,
+  hasPetFoodRebalance: boolean,
+) {
+  if (hasPetFoodRebalance) return PET_REQUEST_XP_BY_FOOD[food] ?? 0;
+
+  const difficulty = getKeys(LEGACY_PET_REQUESTS).find((difficulty) =>
+    LEGACY_PET_REQUESTS[difficulty].includes(food),
+  );
+  return difficulty ? LEGACY_PET_REQUEST_XP[difficulty] : 0;
 }
 
 /**

@@ -639,14 +639,22 @@ describe("isPetOfTypeFed", () => {
 
 describe("getPetRequestXP", () => {
   it("gives each requested food its own XP", () => {
-    expect(getPetRequestXP("Cheese")).toBe(10);
-    expect(getPetRequestXP("Purple Smoothie")).toBe(30);
-    expect(getPetRequestXP("Boiled Eggs")).toBe(50);
-    expect(getPetRequestXP("Bumpkin Salad")).toBe(70);
-    expect(getPetRequestXP("Pancakes")).toBe(135);
-    expect(getPetRequestXP("Cabbage Cake")).toBe(150);
-    expect(getPetRequestXP("Antipasto")).toBe(275);
-    expect(getPetRequestXP("Lemon Cheesecake")).toBe(515);
+    expect(getPetRequestXP("Cheese", true)).toBe(10);
+    expect(getPetRequestXP("Purple Smoothie", true)).toBe(30);
+    expect(getPetRequestXP("Boiled Eggs", true)).toBe(50);
+    expect(getPetRequestXP("Bumpkin Salad", true)).toBe(70);
+    expect(getPetRequestXP("Pancakes", true)).toBe(135);
+    expect(getPetRequestXP("Cabbage Cake", true)).toBe(150);
+    expect(getPetRequestXP("Antipasto", true)).toBe(275);
+    expect(getPetRequestXP("Lemon Cheesecake", true)).toBe(515);
+  });
+
+  it("pays the flat tier XP before PET_FOOD_REBALANCE", () => {
+    expect(getPetRequestXP("Cheese", false)).toBe(20);
+    expect(getPetRequestXP("Bumpkin Salad", false)).toBe(100);
+    expect(getPetRequestXP("Lemon Cheesecake", false)).toBe(300);
+    // Not requested before the rebalance.
+    expect(getPetRequestXP("Truffle Cake", false)).toBe(0);
   });
 
   it("requests the Truffle recipes as hard foods", () => {
@@ -657,15 +665,15 @@ describe("getPetRequestXP", () => {
         "Creamy Truffle Risotto",
       ]),
     );
-    expect(getPetRequestXP("Ember-Roasted Truffle Potatoes")).toBe(160);
-    expect(getPetRequestXP("Truffle Cake")).toBe(515);
-    expect(getPetRequestXP("Creamy Truffle Risotto")).toBe(515);
+    expect(getPetRequestXP("Ember-Roasted Truffle Potatoes", true)).toBe(160);
+    expect(getPetRequestXP("Truffle Cake", true)).toBe(515);
+    expect(getPetRequestXP("Creamy Truffle Risotto", true)).toBe(515);
   });
 
   it("keeps each tier's average at the old flat XP (20 / 100 / 300)", () => {
     const total = (difficulty: PetRequestDifficulty) =>
       PET_REQUESTS[difficulty].reduce(
-        (sum, food) => sum + getPetRequestXP(food),
+        (sum, food) => sum + getPetRequestXP(food, true),
         0,
       );
 
@@ -682,7 +690,7 @@ describe("getPetRequestXP", () => {
 
   it("never pays a lower tier food more than a higher tier food", () => {
     const xp = (difficulty: PetRequestDifficulty) =>
-      PET_REQUESTS[difficulty].map((food) => getPetRequestXP(food));
+      PET_REQUESTS[difficulty].map((food) => getPetRequestXP(food, true));
 
     expect(Math.max(...xp("easy"))).toBeLessThan(Math.min(...xp("medium")));
     expect(Math.max(...xp("medium"))).toBeLessThan(Math.min(...xp("hard")));
@@ -697,7 +705,7 @@ describe("getPetRequestXP", () => {
           .filter(
             (other) =>
               COOKABLES[food].experience > COOKABLES[other].experience &&
-              getPetRequestXP(food) < getPetRequestXP(other),
+              getPetRequestXP(food, true) < getPetRequestXP(other, true),
           )
           .map((other) => `${food} pays less than ${other}`),
       ),
@@ -707,6 +715,6 @@ describe("getPetRequestXP", () => {
   });
 
   it("gives no XP for a food pets never request", () => {
-    expect(getPetRequestXP("Mushroom Soup")).toBe(0);
+    expect(getPetRequestXP("Mushroom Soup", true)).toBe(0);
   });
 });

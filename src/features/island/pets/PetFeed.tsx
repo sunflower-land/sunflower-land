@@ -1,6 +1,7 @@
 import React, { useContext } from "react";
 import { useSelector } from "@xstate/react";
 import { useNow } from "lib/utils/hooks/useNow";
+import { useTimeBasedFeatureAccess } from "lib/utils/hooks/useTimeBasedFeatureAccess";
 import { PRE_ACTION_TICK_MS } from "features/game/lib/timerDisplay";
 import { SUNNYSIDE } from "assets/sunnyside";
 import { Label } from "components/ui/Label";
@@ -48,6 +49,7 @@ export const PetFeed: React.FC<Props> = ({ data, onFeed, onResetClick }) => {
   // the bonus after it lapsed. One tick a minute is enough for a boost that
   // flips at most a few times a day.
   const now = useNow({ live: true, intervalMs: PRE_ACTION_TICK_MS });
+  const hasPetFoodRebalance = useTimeBasedFeatureAccess("PET_FOOD_REBALANCE");
   const { gameService } = useContext(Context);
   const { t } = useAppTranslation();
 
@@ -82,7 +84,7 @@ export const PetFeed: React.FC<Props> = ({ data, onFeed, onResetClick }) => {
     const isComplete =
       isRequested && (data.requests.foodFed?.includes(food) ?? false);
 
-    const baseFoodXp = getPetRequestXP(food);
+    const baseFoodXp = getPetRequestXP(food, hasPetFoodRebalance);
     const { experience: foodXp } = getPetExperience({
       basePetXP: baseFoodXp,
       game,

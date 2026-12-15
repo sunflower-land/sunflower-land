@@ -1,4 +1,5 @@
 import Decimal from "decimal.js-light";
+import { CONFIG } from "lib/config";
 import { INITIAL_FARM } from "features/game/lib/constants";
 import type { CookableName } from "features/game/types/consumables";
 import { feedPet, getPetFoodRequests } from "./feedPet";
@@ -1390,5 +1391,70 @@ describe("feedPet", () => {
         "Antipasto",
       ]);
     });
+  });
+});
+
+describe("feedPet before PET_FOOD_REBALANCE", () => {
+  // Mainnet, no Beta Pass, the day before the public start (Fri 18 Dec 2026),
+  // so requested foods still pay the flat tier XP. createdAt is pinned to reach
+  // this pre-flag path; delete this block with the flag.
+  const now = new Date("2026-12-17T12:00:00Z").getTime();
+  const previousNetwork = CONFIG.NETWORK;
+
+  beforeEach(() => {
+    CONFIG.NETWORK = "mainnet";
+  });
+
+  afterEach(() => {
+    CONFIG.NETWORK = previousNetwork;
+  });
+
+  it("gives the flat medium XP for Bumpkin Salad", () => {
+    const state = feedPet({
+      state: {
+        ...INITIAL_FARM,
+        pets: {
+          common: {
+            Barkley: {
+              name: "Barkley",
+              requests: {
+                fedAt: now,
+                food: ["Pumpkin Soup", "Bumpkin Salad", "Antipasto"],
+                foodFed: [],
+              },
+              energy: 0,
+              experience: 100,
+              pettedAt: now,
+            },
+          },
+        },
+        inventory: {
+          "Bumpkin Salad": new Decimal(10),
+        },
+        collectibles: {
+          Barkley: [
+            {
+              // Placed in the past: isCollectibleBuilt reads Date.now().
+              createdAt: 0,
+              id: "1",
+              readyAt: 0,
+              coordinates: { x: 1, y: 1 },
+            },
+          ],
+        },
+      },
+      action: {
+        type: "pet.fed",
+        petId: "Barkley",
+        food: "Bumpkin Salad",
+      },
+      createdAt: now,
+    });
+    const BarkleyData = state.pets?.common?.Barkley;
+
+    // Medium requests gave a flat 100 base pet XP and energy
+    expect(BarkleyData?.energy).toEqual(100);
+    // 100 starting XP + 100 (Bumpkin Salad)
+    expect(BarkleyData?.experience).toEqual(200);
   });
 });
