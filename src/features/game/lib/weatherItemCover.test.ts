@@ -1,3 +1,5 @@
+import Decimal from "decimal.js-light";
+import { CONFIG } from "lib/config";
 import { INITIAL_FARM } from "./constants";
 import type { GameState, PlacedItem } from "../types/game";
 import type { ScheduledWeatherEvent } from "../types/weather";
@@ -537,6 +539,59 @@ describe("weather item cover", () => {
       });
 
       expect(getWindfallBonus({ ...args, game })).toEqual({ amount: 0.4 });
+    });
+  });
+
+  describe("for beta testers from 4 January", () => {
+    const network = CONFIG.NETWORK;
+    beforeEach(() => {
+      CONFIG.NETWORK = "mainnet";
+    });
+    afterEach(() => {
+      CONFIG.NETWORK = network;
+    });
+
+    // The forecast the server sends each of them for the week of 4 January.
+    const ONE_DAY_FRENZY: ScheduledWeatherEvent = {
+      name: "fishFrenzy",
+      startAt: Date.UTC(2027, 0, 9),
+      endAt: Date.UTC(2027, 0, 10),
+    };
+    const FOUR_DAY_FRENZY: ScheduledWeatherEvent = {
+      name: "fishFrenzy",
+      startAt: Date.UTC(2027, 0, 4),
+      endAt: Date.UTC(2027, 0, 8),
+    };
+    const windfall = (game: GameState, now: number) =>
+      getWindfallBonus({
+        game,
+        name: "fishFrenzy",
+        events: getWeatherEvents(game),
+        now,
+      });
+
+    it("runs the one-day Fish Frenzy of Saturday 9 January at +1", () => {
+      const betaTester = farm({
+        island: { type: "desert" },
+        inventory: { "Beta Pass": new Decimal(1) },
+        weather: { forecast: [ONE_DAY_FRENZY], overlays: [] },
+      });
+
+      expect(windfall(betaTester, Date.UTC(2027, 0, 9, 12))).toEqual({
+        amount: 1,
+      });
+    });
+
+    it("keeps everyone else on that week's four-day Fish Frenzy at 40%", () => {
+      const player = farm({
+        island: { type: "desert" },
+        inventory: {},
+        weather: { forecast: [FOUR_DAY_FRENZY], overlays: [] },
+      });
+
+      expect(windfall(player, Date.UTC(2027, 0, 5, 12))).toEqual({
+        amount: 0.4,
+      });
     });
   });
 });

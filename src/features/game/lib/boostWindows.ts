@@ -377,9 +377,11 @@ const MULTI_DAY_SUN_SHOWER_SPEED = {
   both: 2,
 } as const;
 
-/** The speeds of the Sun Shower starting at `startAt`. */
-export const getSunShowerSpeeds = (startAt: number) =>
-  isOneDayWeather(startAt) ? SUN_SHOWER_SPEED : MULTI_DAY_SUN_SHOWER_SPEED;
+/** The speeds of `game`'s Sun Shower starting at `startAt`. */
+export const getSunShowerSpeeds = (startAt: number, game: GameState) =>
+  isOneDayWeather(startAt, game)
+    ? SUN_SHOWER_SPEED
+    : MULTI_DAY_SUN_SHOWER_SPEED;
 
 /**
  * The crop-plot windows of every scheduled weather Sun Shower (Weather flag).
@@ -406,7 +408,7 @@ const getEveryWeatherSunShowerWindow = (game: GameState): BoostWindow[] => {
   return events
     .filter((event) => event.name === "sunshower")
     .flatMap((event) => {
-      const speeds = getSunShowerSpeeds(event.startAt);
+      const speeds = getSunShowerSpeeds(event.startAt, game);
       const guardian = getSeasonGuardian(event.startAt);
       const placed = guardian ? getGuardianPlacedPeriods(game, guardian) : [];
 

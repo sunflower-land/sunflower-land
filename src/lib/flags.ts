@@ -174,6 +174,9 @@ const FEATURE_FLAGS = {
   BUDDIES: usernameFeatureFlag,
   // "Boost for Rewards": repost our latest X posts for a food box.
   X_BOOST: betaFeatureFlag,
+  // The one-day weather events, and their values, from 4 January 2027 instead
+  // of 11 January (BETA_ONE_DAY_WEATHER_FROM). Mirrored in the server.
+  ONE_DAY_WEATHER_EARLY_ACCESS: betaFeatureFlag,
   // Hold a placed item on the farm to pick it up and move it, without
   // entering landscaping mode.
   HOLD_TO_MOVE: betaFeatureFlag,

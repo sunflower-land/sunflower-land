@@ -1,4 +1,5 @@
-import type { TemperateSeasonName } from "./game";
+import { hasFeatureAccess } from "lib/flags";
+import type { GameState, TemperateSeasonName } from "./game";
 import type { BuildingName } from "./buildings";
 import type { FlowerName } from "./flowers";
 import type { WeatherItemName } from "./weatherItems";
@@ -70,8 +71,18 @@ export type ScheduledWeatherEvent = {
  */
 export const ONE_DAY_WEATHER_FROM = Date.UTC(2027, 0, 11);
 
-export const isOneDayWeather = (startAt: number) =>
-  startAt >= ONE_DAY_WEATHER_FROM;
+/** Beta testers get the one-day events, and their values, a week earlier. */
+export const BETA_ONE_DAY_WEATHER_FROM = Date.UTC(2027, 0, 4);
+
+/** When `game`'s one-day events start. */
+export const getOneDayWeatherFrom = (game: GameState) =>
+  hasFeatureAccess(game, "ONE_DAY_WEATHER_EARLY_ACCESS")
+    ? BETA_ONE_DAY_WEATHER_FROM
+    : ONE_DAY_WEATHER_FROM;
+
+/** Whether `game`'s event starting at `startAt` is a one-day event. */
+export const isOneDayWeather = (startAt: number, game: GameState) =>
+  startAt >= getOneDayWeatherFrom(game);
 
 /**
  * Double Delivery and the Full Moon before ONE_DAY_WEATHER_FROM, when they run

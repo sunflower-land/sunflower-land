@@ -32,9 +32,9 @@ const MULTI_DAY_HEAVY_RAINS_CROP_YIELD = {
   itemBlessed: 0.3,
 } as const;
 
-/** The values of the Heavy Rains starting at `startAt`. */
-export const getHeavyRainsCropYields = (startAt: number) =>
-  isOneDayWeather(startAt)
+/** The values of `game`'s Heavy Rains starting at `startAt`. */
+export const getHeavyRainsCropYields = (startAt: number, game: GameState) =>
+  isOneDayWeather(startAt, game)
     ? HEAVY_RAINS_CROP_YIELD
     : MULTI_DAY_HEAVY_RAINS_CROP_YIELD;
 
@@ -73,7 +73,7 @@ export function getHeavyRainsCropYield({
     at,
   );
 
-  const yields = getHeavyRainsCropYields(event.startAt);
+  const yields = getHeavyRainsCropYields(event.startAt, game);
   const amount = item
     ? blessed
       ? yields.itemBlessed

@@ -142,10 +142,30 @@ describe("getWeatherEventPayoff", () => {
     const event = { name, startAt };
 
     return {
-      none: getWeatherEventPayoff({ event, item: false, guardian: false }),
-      item: getWeatherEventPayoff({ event, item: true, guardian: false }),
-      guardian: getWeatherEventPayoff({ event, item: false, guardian: true }),
-      both: getWeatherEventPayoff({ event, item: true, guardian: true }),
+      none: getWeatherEventPayoff({
+        event,
+        item: false,
+        guardian: false,
+        game: TEST_FARM,
+      }),
+      item: getWeatherEventPayoff({
+        event,
+        item: true,
+        guardian: false,
+        game: TEST_FARM,
+      }),
+      guardian: getWeatherEventPayoff({
+        event,
+        item: false,
+        guardian: true,
+        game: TEST_FARM,
+      }),
+      both: getWeatherEventPayoff({
+        event,
+        item: true,
+        guardian: true,
+        game: TEST_FARM,
+      }),
     };
   };
 
@@ -215,6 +235,7 @@ describe("getWeatherEventPayoff", () => {
         item: true,
         guardian: false,
         lureTier: 4,
+        game: TEST_FARM,
       }),
     ).toBe(1.7);
     expect(
@@ -223,6 +244,7 @@ describe("getWeatherEventPayoff", () => {
         item: true,
         guardian: true,
         lureTier: 4,
+        game: TEST_FARM,
       }),
     ).toBe(2.55);
   });
@@ -251,7 +273,13 @@ describe("getWeatherEventGain", () => {
     out: { item: boolean; guardian: boolean },
     add: "item" | "guardian",
     startAt = LONG,
-  ) => getWeatherEventGain({ event: { name, startAt }, ...out, add });
+  ) =>
+    getWeatherEventGain({
+      event: { name, startAt },
+      ...out,
+      add,
+      game: TEST_FARM,
+    });
   const NONE = { item: false, guardian: false };
   const ITEM = { item: true, guardian: false };
   const GUARDIAN = { item: false, guardian: true };
@@ -287,6 +315,7 @@ describe("getWeatherEventGain", () => {
         ...NONE,
         add: "item",
         lureTier: 4,
+        game: TEST_FARM,
       }),
     ).toBe(1.5);
     expect(
@@ -295,6 +324,7 @@ describe("getWeatherEventGain", () => {
         ...ITEM,
         add: "guardian",
         lureTier: 4,
+        game: TEST_FARM,
       }),
     ).toBe(0.85);
   });

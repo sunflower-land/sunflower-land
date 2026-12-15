@@ -283,8 +283,8 @@ export const getWeatherEventBoosts = ({
       });
       if (amount <= 0) return NONE;
 
-      const oneDay = isOneDayWeather(event.startAt);
-      const base = getBaseWindfallBonus("fishFrenzy", event.startAt);
+      const oneDay = isOneDayWeather(event.startAt, game);
+      const base = getBaseWindfallBonus("fishFrenzy", event.startAt, game);
       const fromGuardian = new Decimal(amount).sub(base).toNumber();
       const rank = getSkillLevel(game.bumpkin.skills, "Frenzied Fish");
 
@@ -364,22 +364,25 @@ export const getWeatherEventBoosts = ({
  * Rains' crop yield, the Sun Shower's growth speed, Bee Migration's honey
  * rate and a windfall's bonus (which has no item). Undefined for a threat,
  * which an item or the Guardian just covers. `lureTier` is the farm's
- * Wildflower Lure's (see `getLureTier`).
+ * Wildflower Lure's (see `getLureTier`). `game` decides which values apply
+ * (see `isOneDayWeather`).
  */
 export const getWeatherEventPayoff = ({
   event: { name, startAt },
   item,
   guardian,
   lureTier = 1,
+  game,
 }: {
   event: Pick<ScheduledWeatherEvent, "name" | "startAt">;
   item: boolean;
   guardian: boolean;
   lureTier?: LureTier;
+  game: GameState;
 }): number | undefined => {
   switch (name) {
     case "heavyRains": {
-      const yields = getHeavyRainsCropYields(startAt);
+      const yields = getHeavyRainsCropYields(startAt, game);
       return item
         ? guardian
           ? yields.itemBlessed
@@ -390,7 +393,7 @@ export const getWeatherEventPayoff = ({
     }
 
     case "sunshower": {
-      const speeds = getSunShowerSpeeds(startAt);
+      const speeds = getSunShowerSpeeds(startAt, game);
       return item && guardian
         ? speeds.both
         : item || guardian
@@ -399,12 +402,17 @@ export const getWeatherEventPayoff = ({
     }
 
     case "beeMigration": {
-      const honey = getBeeMigrationHoney(startAt);
+      const honey = getBeeMigrationHoney(startAt, game);
       const amount = new Decimal(guardian ? honey.eventBlessed : honey.event);
       return item
         ? amount
             .add(
-              getLureHoneyBonus({ tier: lureTier, blessed: guardian, startAt }),
+              getLureHoneyBonus({
+                tier: lureTier,
+                blessed: guardian,
+                startAt,
+                game,
+              }),
             )
             .toNumber()
         : amount.toNumber();
@@ -412,7 +420,7 @@ export const getWeatherEventPayoff = ({
 
     case "bountifulHarvest":
     case "fishFrenzy": {
-      const amount = getBaseWindfallBonus(name, startAt);
+      const amount = getBaseWindfallBonus(name, startAt, game);
       return guardian ? amount * 2 : amount;
     }
 
@@ -432,19 +440,28 @@ export const getWeatherEventGain = ({
   guardian,
   add,
   lureTier = 1,
+  game,
 }: {
   event: Pick<ScheduledWeatherEvent, "name" | "startAt">;
   item: boolean;
   guardian: boolean;
   add: "item" | "guardian";
   lureTier?: LureTier;
+  game: GameState;
 }): number | undefined => {
-  const current = getWeatherEventPayoff({ event, item, guardian, lureTier });
+  const current = getWeatherEventPayoff({
+    event,
+    item,
+    guardian,
+    lureTier,
+    game,
+  });
   const next = getWeatherEventPayoff({
     event,
     item: item || add === "item",
     guardian: guardian || add === "guardian",
     lureTier,
+    game,
   });
   if (current === undefined || next === undefined) return undefined;
 

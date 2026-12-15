@@ -22,7 +22,7 @@ import { BED_FARMHAND_COUNT } from "./beds";
 import { isCollectibleBuilt, EXPIRY_COOLDOWNS } from "../lib/collectibleBuilt";
 import { SKILL_RANKS, getSkillLevel } from "./bumpkinSkills";
 import { FRUITFUL_BLEND_YIELD } from "./fertilisers";
-import { ONE_DAY_WEATHER_FROM, type WeatherEventName } from "./weather";
+import { getOneDayWeatherFrom, type WeatherEventName } from "./weather";
 import { getWeatherEvents } from "../lib/weatherItemCover";
 import { getHeavyRainsCropYields } from "../lib/weatherHeavyRains";
 import { getSunShowerSpeeds } from "../lib/boostWindows";
@@ -198,7 +198,7 @@ const getNextWeatherEventStart = (
 ): number =>
   getWeatherEvents(game).find(
     (event) => event.name === name && event.endAt > Date.now(),
-  )?.startAt ?? ONE_DAY_WEATHER_FROM;
+  )?.startAt ?? getOneDayWeatherFrom(game);
 
 export const COLLECTIBLE_BUFF_LABELS: Partial<
   Record<InventoryItemName, (game: GameState) => BuffLabel[]>
@@ -2687,6 +2687,7 @@ export const COLLECTIBLE_BUFF_LABELS: Partial<
   "Merino Wool Insulation": (game) => {
     const yields = getHeavyRainsCropYields(
       getNextWeatherEventStart(game, "heavyRains"),
+      game,
     );
 
     return [
@@ -2713,6 +2714,7 @@ export const COLLECTIBLE_BUFF_LABELS: Partial<
   "Shade Cloth": (game) => {
     const speeds = getSunShowerSpeeds(
       getNextWeatherEventStart(game, "sunshower"),
+      game,
     );
 
     return [
@@ -2743,9 +2745,14 @@ export const COLLECTIBLE_BUFF_LABELS: Partial<
     // This farm's Lure, by the flower it was made with.
     const tier = getLureTier(game);
     const startAt = getNextWeatherEventStart(game, "beeMigration");
-    const honey = getBeeMigrationHoney(startAt);
-    const lure = getLureHoneyBonus({ tier, blessed: false, startAt });
-    const lureBlessed = getLureHoneyBonus({ tier, blessed: true, startAt });
+    const honey = getBeeMigrationHoney(startAt, game);
+    const lure = getLureHoneyBonus({ tier, blessed: false, startAt, game });
+    const lureBlessed = getLureHoneyBonus({
+      tier,
+      blessed: true,
+      startAt,
+      game,
+    });
 
     return [
       {

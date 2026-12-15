@@ -36,7 +36,7 @@ export function getFishFrenzy({
 
   if (amount === 0) return { isActive: false };
 
-  return isOneDayWeather(now)
+  return isOneDayWeather(now, game)
     ? { isActive: true, fish: amount }
     : { isActive: true, chance: Math.round(amount * 100) };
 }

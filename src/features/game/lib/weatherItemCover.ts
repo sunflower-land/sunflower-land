@@ -339,9 +339,18 @@ const MULTI_DAY_WINDFALL_BONUS: Record<WindfallName, number> = {
   fishFrenzy: 0.4,
 };
 
-/** What the windfall `name` starting at `startAt` adds before the Guardian. */
-export const getBaseWindfallBonus = (name: WindfallName, startAt: number) =>
-  (isOneDayWeather(startAt) ? WINDFALL_BONUS : MULTI_DAY_WINDFALL_BONUS)[name];
+/**
+ * What `game`'s windfall `name` starting at `startAt` adds before the
+ * Guardian.
+ */
+export const getBaseWindfallBonus = (
+  name: WindfallName,
+  startAt: number,
+  game: GameState,
+) =>
+  (isOneDayWeather(startAt, game) ? WINDFALL_BONUS : MULTI_DAY_WINDFALL_BONUS)[
+    name
+  ];
 
 /**
  * The windfall `name`'s strength at `now` while it runs, doubled when its
@@ -364,7 +373,7 @@ export function getWindfallBonus({
   );
   if (!event) return { amount: 0 };
 
-  const amount = getBaseWindfallBonus(name, event.startAt);
+  const amount = getBaseWindfallBonus(name, event.startAt, game);
   const guardian = getGuardianOutAt(game, event.startAt);
   if (!guardian) return { amount };
 

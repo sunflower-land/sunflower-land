@@ -97,7 +97,7 @@ export const getHoneyRateAt = (
   const factor = getWeatherHoneyFactor({ game, at });
   if (weather.amount === 0 && factor === 1) return base;
 
-  const honey = getBeeMigrationHoney(at);
+  const honey = getBeeMigrationHoney(at, game);
 
   return {
     rate: new Decimal(base.rate).add(weather.amount).mul(factor).toNumber(),
@@ -112,6 +112,7 @@ export const getHoneyRateAt = (
                 tier: getLureTier(game),
                 blessed: weather.boostsUsed.length > 1,
                 startAt: at,
+                game,
               })}`,
             }
           : {

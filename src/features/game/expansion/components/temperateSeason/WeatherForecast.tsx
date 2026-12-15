@@ -194,6 +194,9 @@ const _home = (state: MachineState) => state.context.state.home;
 const _interior = (state: MachineState) => state.context.state.interior;
 const _boostHistory = (state: MachineState) => state.context.state.boostHistory;
 const _lureTier = (state: MachineState) => getLureTier(state.context.state);
+// The whole state: beta testers get the one-day events earlier, behind a
+// feature flag that may read any of it (see `getOneDayWeatherFrom`).
+const _game = (state: MachineState) => state.context.state;
 // Weather items are sold from the Desert onward.
 const _hasWeatherShop = (state: MachineState) =>
   hasRequiredIslandExpansion(state.context.state.island.type, "desert");
@@ -675,6 +678,7 @@ export const ProtectionRow: React.FC<{
   const { t } = useAppTranslation();
   const { gameService } = useContext(Context);
   const lureTier = useSelector(gameService, _lureTier);
+  const farm = useSelector(gameService, _game);
   const hasWeatherShop = useSelector(gameService, _hasWeatherShop);
   const ownedWeatherItems = useSelector(gameService, _ownedWeatherItems);
 
@@ -692,13 +696,14 @@ export const ProtectionRow: React.FC<{
       item: withItem,
       guardian: withGuardian,
       lureTier,
+      game: farm,
     }) ?? 0;
   // What placing the item or the Guardian adds on top of what's out, so the
   // hint's number adds to the event's label.
   const gain = (
     out: { item: boolean; guardian: boolean },
     add: "item" | "guardian",
-  ) => getWeatherEventGain({ event, ...out, add, lureTier }) ?? 0;
+  ) => getWeatherEventGain({ event, ...out, add, lureTier, game: farm }) ?? 0;
 
   // The Guardian raising a positive event, shown like it is for threats. A
   // windfall's Guardian counts if it was out at the start; the others count
@@ -749,7 +754,7 @@ export const ProtectionRow: React.FC<{
     return missingGuardianRow(
       event.name !== "fishFrenzy"
         ? t("weather.hint.guardianPlaceWindfall", { amount })
-        : isOneDayWeather(event.startAt)
+        : isOneDayWeather(event.startAt, farm)
           ? t("weather.hint.guardianPlaceFish", { amount })
           : t("weather.hint.guardianPlaceFishChance", {
               chance: new Decimal(amount).mul(100).toNumber(),
@@ -815,6 +820,7 @@ export const ProtectionRow: React.FC<{
       guardian: guardianOut,
       add: "item",
       lureTier,
+      game: farm,
     }) ?? 0;
   const lureRange = { min: lureGain(1), max: lureGain(4) };
 

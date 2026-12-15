@@ -32,9 +32,9 @@ const MULTI_DAY_BEE_MIGRATION_HONEY = {
   eventBlessed: 0.3,
 } as const;
 
-/** The values of the Bee Migration starting at `startAt`. */
-export const getBeeMigrationHoney = (startAt: number) =>
-  isOneDayWeather(startAt)
+/** The values of `game`'s Bee Migration starting at `startAt`. */
+export const getBeeMigrationHoney = (startAt: number, game: GameState) =>
+  isOneDayWeather(startAt, game)
     ? BEE_MIGRATION_HONEY
     : MULTI_DAY_BEE_MIGRATION_HONEY;
 
@@ -57,12 +57,14 @@ export const getLureHoneyBonus = ({
   tier,
   blessed,
   startAt,
+  game,
 }: {
   tier: LureTier;
   blessed: boolean;
   startAt: number;
+  game: GameState;
 }): number => {
-  const multiplier = isOneDayWeather(startAt)
+  const multiplier = isOneDayWeather(startAt, game)
     ? LURE_GUARDIAN_MULTIPLIER
     : MULTI_DAY_LURE_GUARDIAN_MULTIPLIER;
 
@@ -113,7 +115,7 @@ export function getWeatherHoneyBonus({
     at,
   );
 
-  const honey = getBeeMigrationHoney(event.startAt);
+  const honey = getBeeMigrationHoney(event.startAt, game);
   let amount = new Decimal(blessed ? honey.eventBlessed : honey.event);
   if (lure) {
     amount = amount.add(
@@ -121,6 +123,7 @@ export function getWeatherHoneyBonus({
         tier: getLureTier(game),
         blessed,
         startAt: event.startAt,
+        game,
       }),
     );
   }

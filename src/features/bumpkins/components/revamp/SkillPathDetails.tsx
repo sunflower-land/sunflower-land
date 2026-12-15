@@ -261,7 +261,7 @@ export const SkillPathDetails: React.FC<Props> = ({
   // copy.
   const weatherOn = useTimeBasedFeatureAccess("WEATHER");
   const now = useNow();
-  const weather = weatherOn && !isOneDayWeather(now);
+  const weather = weatherOn && !isOneDayWeather(now, state);
   const isWeatherFrenziedFish = weather && rankSkillName === "Frenzied Fish";
   const currentRankDescription =
     rankSkillName &&

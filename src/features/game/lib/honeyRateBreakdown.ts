@@ -71,7 +71,7 @@ export function getHoneyRateBreakdown({
       ? [
           {
             weatherEvent: "beeMigration" as const,
-            value: `+${getBeeMigrationHoney(now).event}`,
+            value: `+${getBeeMigrationHoney(now, game).event}`,
           },
         ]
       : []),

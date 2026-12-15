@@ -1,12 +1,57 @@
+import Decimal from "decimal.js-light";
+import { CONFIG } from "lib/config";
 import { getKeys } from "lib/object";
+import { INITIAL_FARM } from "../lib/constants";
+import type { GameState } from "./game";
 import {
+  BETA_ONE_DAY_WEATHER_FROM,
+  ONE_DAY_WEATHER_FROM,
   WEATHER_EVENTS,
   getActiveWeather,
+  isOneDayWeather,
   type ScheduledWeatherEvent,
   type Weather,
 } from "./weather";
 
 const DAY = 24 * 60 * 60 * 1000;
+
+describe("isOneDayWeather", () => {
+  const network = CONFIG.NETWORK;
+  // Mainnet, so only the Beta Pass makes a beta tester.
+  beforeEach(() => {
+    CONFIG.NETWORK = "mainnet";
+  });
+  afterEach(() => {
+    CONFIG.NETWORK = network;
+  });
+
+  const player: GameState = { ...INITIAL_FARM, inventory: {} };
+  const betaTester: GameState = {
+    ...INITIAL_FARM,
+    inventory: { "Beta Pass": new Decimal(1) },
+  };
+
+  it("starts on Monday 11 January 2027 for everyone", () => {
+    expect(ONE_DAY_WEATHER_FROM).toBe(Date.UTC(2027, 0, 11));
+    expect(isOneDayWeather(ONE_DAY_WEATHER_FROM, player)).toBe(true);
+    expect(isOneDayWeather(ONE_DAY_WEATHER_FROM - 1, player)).toBe(false);
+  });
+
+  it("starts a week earlier, on Monday 4 January, for beta testers", () => {
+    expect(BETA_ONE_DAY_WEATHER_FROM).toBe(Date.UTC(2027, 0, 4));
+    expect(isOneDayWeather(BETA_ONE_DAY_WEATHER_FROM, betaTester)).toBe(true);
+    expect(isOneDayWeather(BETA_ONE_DAY_WEATHER_FROM - 1, betaTester)).toBe(
+      false,
+    );
+    expect(isOneDayWeather(BETA_ONE_DAY_WEATHER_FROM, player)).toBe(false);
+  });
+
+  it("treats every testnet farm as a beta tester", () => {
+    CONFIG.NETWORK = "amoy";
+
+    expect(isOneDayWeather(BETA_ONE_DAY_WEATHER_FROM, player)).toBe(true);
+  });
+});
 
 describe("getActiveWeather", () => {
   // Monday 2026-11-16 00:00 UTC

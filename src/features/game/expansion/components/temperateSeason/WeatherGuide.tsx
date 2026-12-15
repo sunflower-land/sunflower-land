@@ -1,5 +1,9 @@
 import { NoticeboardItems } from "features/world/ui/kingdom/KingdomNoticeboard";
-import React from "react";
+import React, { useContext } from "react";
+import { useSelector } from "@xstate/react";
+import { Context } from "features/game/GameProvider";
+import type { MachineState } from "features/game/lib/gameMachine";
+import type { GameState } from "features/game/types/game";
 
 import lightingIcon from "assets/icons/lightning.png";
 import page from "public/world/page.png";
@@ -38,6 +42,10 @@ import {
 } from "features/game/types/images";
 import { WEATHER_EVENT_ICONS } from "./WeatherForecast";
 import { useNow } from "lib/utils/hooks/useNow";
+
+// The whole state: beta testers get the one-day events earlier, behind a
+// feature flag that may read any of it (see `getOneDayWeatherFrom`).
+const _game = (state: MachineState) => state.context.state;
 
 export const CALEDNAR_EVENT_INFORMATION: Partial<
   Record<
@@ -147,7 +155,9 @@ export const CALEDNAR_EVENT_INFORMATION: Partial<
 export const WeatherGuide: React.FC = () => {
   const { t } = useAppTranslation();
   const weatherOn = useTimeBasedFeatureAccess("WEATHER");
-  const oneDayEvents = isOneDayWeather(useNow());
+  const { gameService } = useContext(Context);
+  const game = useSelector(gameService, _game);
+  const oneDayEvents = isOneDayWeather(useNow(), game);
 
   return (
     <div className="max-h-[300px] overflow-y-auto scrollable pr-0.5">
@@ -237,15 +247,16 @@ const WEATHER_EVENT_ITEMS = getKeys(WEATHER_ITEM_EVENTS).reduce(
 const windfallLabel = (
   name: WindfallName,
   now: number,
+  game: GameState,
   t: ReturnType<typeof useAppTranslation>["t"],
 ) => {
-  const amount = getBaseWindfallBonus(name, now);
+  const amount = getBaseWindfallBonus(name, now, game);
 
   if (name === "bountifulHarvest") {
     return t("weather.guide.bountifulHarvest", { amount });
   }
 
-  return isOneDayWeather(now)
+  return isOneDayWeather(now, game)
     ? t("weather.guide.fishFrenzy", { amount })
     : t("weather.guide.fishFrenzyChance", { chance: Math.round(amount * 100) });
 };
@@ -261,6 +272,8 @@ export const WeatherEvents: React.FC<{
 }> = ({ names, showItems = true }) => {
   const { t } = useAppTranslation();
   const now = useNow();
+  const { gameService } = useContext(Context);
+  const game = useSelector(gameService, _game);
 
   return (
     <>
@@ -290,7 +303,7 @@ export const WeatherEvents: React.FC<{
             {isWindfall(name) && (
               <div className="flex flex-col items-start mt-1">
                 <Label type="success" icon={SUNNYSIDE.icons.heart}>
-                  {windfallLabel(name, now, t)}
+                  {windfallLabel(name, now, game, t)}
                 </Label>
                 <p className="text-xxs mt-0.5">
                   {t("weather.guide.guardianDoubles")}
