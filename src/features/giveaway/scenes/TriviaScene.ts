@@ -48,6 +48,8 @@ const QUADRANT = [
  */
 export class TriviaScene extends BaseScene {
   sceneId: SceneId = "giveaway_trivia";
+  // No player zoom [BaseScene.userZoomEnabled]: its answer quadrants are placed from the default view.
+  protected userZoomEnabled = false;
 
   private score = 0;
   private finished = false;
@@ -56,6 +58,7 @@ export class TriviaScene extends BaseScene {
   private centerY = 0;
   private quadDx = 60;
   private quadDy = 48;
+  private neutralZone?: Phaser.GameObjects.Rectangle;
   /** The answer we've moved to (also broadcast as X for remote placement). */
   private currentAnswer: number | null = null;
   /** How far into this round's answer window we locked our answer (ms). */
@@ -103,10 +106,7 @@ export class TriviaScene extends BaseScene {
 
     this.centerX = player.x;
     this.centerY = player.y;
-    // Put the quadrant centres at roughly the four screen quarters (the 2×2
-    // grid overlay lines up with them), adapting to the viewport.
-    this.quadDx = (this.scale.width / this.zoom) * 0.24;
-    this.quadDy = (this.scale.height / this.zoom) * 0.22;
+    this.layoutQuadrants();
 
     // A plain field — hide the tilemap + colliders (same as the other games).
     this.map.layers.forEach((layer) => layer.tilemapLayer?.setVisible(false));
@@ -120,13 +120,12 @@ export class TriviaScene extends BaseScene {
     this.cameras.main.setBackgroundColor("#4a6fa5");
 
     // Fixed camera centred on the grid — players move between quadrants, not it.
-    this.cameras.main.stopFollow();
-    this.cameras.main.centerOn(this.centerX, this.centerY);
+    this.pinCamera(this.centerX, this.centerY);
     this.cameras.main.roundPixels = false;
 
     // A faint neutral zone in the very middle — where players gather between
     // questions before committing to one of the four quadrants.
-    this.add
+    this.neutralZone = this.add
       .rectangle(
         this.centerX,
         this.centerY,
@@ -144,6 +143,43 @@ export class TriviaScene extends BaseScene {
     // Desktop: keys 1-4 pick a quadrant, same as tapping it.
     (["ONE", "TWO", "THREE", "FOUR"] as const).forEach((key, index) => {
       this.input.keyboard?.on(`keydown-${key}`, () => this.applyPick(index));
+    });
+  }
+
+  /**
+   * Put the quadrant centres at roughly the four screen quarters (the 2×2
+   * grid overlay lines up with them), adapting to the viewport.
+   */
+  private layoutQuadrants() {
+    this.quadDx = (this.scale.width / this.zoom) * 0.24;
+    this.quadDy = (this.scale.height / this.zoom) * 0.22;
+  }
+
+  /** A resize moves the grid overlay: move the quadrants, and everyone in them, with it. */
+  protected onCanvasRefit() {
+    const { quadDx, quadDy } = this;
+    this.layoutQuadrants();
+    const sx = this.quadDx / quadDx;
+    const sy = this.quadDy / quadDy;
+    if (sx === 1 && sy === 1) return;
+
+    this.neutralZone?.setSize(this.quadDx, this.quadDy);
+    const player = this.currentPlayer;
+    if (player) {
+      // Same spot in the same quadrant, on the new grid. A walk still under
+      // way ends where it was heading, so the player lands in their quadrant.
+      const from =
+        this.walkTarget && this.tweens.isTweening(player)
+          ? this.walkTarget
+          : player;
+      this.tweens.killTweensOf(player);
+      player.x = this.centerX + (from.x - this.centerX) * sx;
+      player.y = this.centerY + (from.y - this.centerY) * sy;
+    }
+    // Remote players walk to their quadrant each frame: scale their offsets
+    this.others.forEach((entry) => {
+      entry.ox *= sx;
+      entry.oy *= sy;
     });
   }
 
@@ -202,7 +238,14 @@ export class TriviaScene extends BaseScene {
     this.currentAnswer = answer;
     if (this.controls) this.controls.picked = answer;
 
-    const spot = this.randomSpot(answer);
+    this.walkTo(player, this.randomSpot(answer));
+  }
+
+  /** Where the local player's current walk ends, kept so a resize can finish it. */
+  private walkTarget?: { x: number; y: number };
+
+  private walkTo(player: BumpkinContainer, spot: { x: number; y: number }) {
+    this.walkTarget = spot;
     this.tweens.killTweensOf(player);
     this.tweens.add({
       targets: player,
@@ -337,15 +380,7 @@ export class TriviaScene extends BaseScene {
       this.resetAppearance(player);
       this.others.forEach(({ container }) => this.resetAppearance(container));
 
-      const spot = this.neutralSpot();
-      this.tweens.killTweensOf(player);
-      this.tweens.add({
-        targets: player,
-        x: spot.x,
-        y: spot.y,
-        duration: 250,
-        ease: "Quad.easeOut",
-      });
+      this.walkTo(player, this.neutralSpot());
     }
 
     // Apply a tapped answer from the button HUD.

@@ -52,6 +52,8 @@ type Tracked = {
   onChange?: () => void;
 };
 const tracked = new Set<Tracked>();
+/** The entries for each text, so a re-tier doesn't scan every tracked text. */
+const byText = new WeakMap<Phaser.GameObjects.Text, Tracked[]>();
 let listening = false;
 
 function restyleAll() {
@@ -83,5 +85,16 @@ export function trackUiText(
   }
   const entry: Tracked = { text, tier, onChange };
   tracked.add(entry);
-  text.once("destroy", () => tracked.delete(entry));
+  byText.set(text, [...(byText.get(text) ?? []), entry]);
+  text.once("destroy", () => {
+    tracked.delete(entry);
+    byText.delete(text);
+  });
+}
+
+/** A tracked text now stands in for DOM text of another tier. */
+export function retierUiText(text: Phaser.GameObjects.Text, tier: UiTextTier) {
+  byText.get(text)?.forEach((entry) => {
+    entry.tier = tier;
+  });
 }

@@ -16,6 +16,8 @@ import { MAX_PLAYERS } from "./lib/availableRooms";
 import type { NPCName } from "lib/npcs";
 import type { Coordinates } from "features/game/expansion/components/MapPlacement";
 import { mfScreen, mfSetScene } from "lib/moonforgeAnalytics";
+import { createSyntheticCrowdRoom } from "./dev/fakeRoom";
+import { attachMovementChannel, movementJoinOptions } from "./lib/movementRoom";
 
 function trackSceneChange(sceneId: string): void {
   mfScreen(sceneId);
@@ -271,6 +273,14 @@ export const mmoMachine = createMachine<MMOContext, MMOEvent, MMOState>({
       invoke: {
         id: "connecting",
         src: (context, event) => async () => {
+          // Art-mode builds only: `?crowd=N` swaps the room for a local
+          // synthetic crowd (dev/fakeRoom.ts). Always undefined with an API.
+          const synthetic = createSyntheticCrowdRoom(context);
+          if (synthetic) {
+            context.server?.leave();
+            return { server: synthetic, synthetic: true };
+          }
+
           const url = (event as any).url || CONFIG.ROOM_URL;
           if (!url) {
             return { roomId: undefined };
@@ -320,6 +330,13 @@ export const mmoMachine = createMachine<MMOContext, MMOEvent, MMOState>({
           return { client, servers, serverId: server };
         },
         onDone: [
+          {
+            target: "joined",
+            cond: (_, event) => !!event.data.synthetic,
+            actions: assign({
+              server: (_, event) => event.data.server,
+            }),
+          },
           {
             target: "joined",
             cond: (_) => !CONFIG.ROOM_URL,
@@ -410,6 +427,13 @@ export const mmoMachine = createMachine<MMOContext, MMOEvent, MMOState>({
       invoke: {
         id: "joining",
         src: (context, event) => async (send) => {
+          // The giveaway scenes draw remote players from the room state, so
+          // their room keeps sending positions there
+          const movement =
+            context.serverId === "sunflorea_party_games"
+              ? {}
+              : movementJoinOptions();
+
           // Join server based on what was selected
           const server = await context.client?.joinOrCreate<PlazaRoomState>(
             context.serverId,
@@ -429,8 +453,13 @@ export const mmoMachine = createMachine<MMOContext, MMOEvent, MMOState>({
               isVip: context.isVip,
               createdAt: context.createdAt,
               islandType: context.islandType,
+              ...movement,
             },
           );
+
+          if (server && movement.protocol) {
+            attachMovementChannel(server);
+          }
 
           server?.onLeave((client) => {
             send("DISCONNECTED");

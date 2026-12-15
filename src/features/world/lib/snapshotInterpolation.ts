@@ -1,0 +1,192 @@
+/**
+ * Time-based interpolation for other players (and their pets).
+ *
+ * Each remote position is stored with the time it arrived. Players are drawn
+ * INTERPOLATION_DELAY_MS in the past, between the two snapshots either side of
+ * that moment, so their motion is the same at any refresh rate and survives a
+ * late or missing update. The old per-frame `Linear(current, target, 0.05)`
+ * converged twice as fast at 120 Hz as at 60 Hz and lagged ~300 ms behind a
+ * walking player.
+ *
+ * Pure: times are passed in (performance.now() in the scenes).
+ */
+
+export type Snapshot = { t: number; x: number; y: number };
+
+export type Sample = {
+  x: number;
+  y: number;
+  /** Walking (or just stopped, within MOVING_HOLD_MS). */
+  moving: boolean;
+  /** The side the next position lies on; undefined when straight up/down. */
+  facing?: "left" | "right";
+};
+
+/**
+ * How far in the past players are drawn. Positions arrive about every 100 ms
+ * (each client sends at most 10 a second), so this leaves room for one late
+ * update before a walker would pause.
+ */
+export const INTERPOLATION_DELAY_MS = 150;
+
+/** Other clients send their position at most this often while walking. */
+export const SEND_INTERVAL_MS = 100;
+
+/**
+ * A gap of this many update intervals before a snapshot means the player had
+ * stopped (this leaves room for a late update or two).
+ */
+const RESUME_GAPS = 2.5;
+
+/** Buffer cap: at 10 updates a second, well over the 1 s kept. */
+export const MAX_SNAPSHOTS = 16;
+
+/** Snapshots older than this (and not among the last two) are dropped. */
+const KEEP_MS = 1000;
+
+/**
+ * A walker is still drawn walking this long after their last snapshot, so a
+ * late update doesn't flick the walk cycle to idle and back.
+ */
+export const MOVING_HOLD_MS = 150;
+
+/**
+ * The timing in use. The defaults suit positions every SEND_INTERVAL_MS;
+ * `configureInterpolation` adapts them when updates come less often (the
+ * movement channel says how often it sends).
+ */
+const timing = {
+  delayMs: INTERPOLATION_DELAY_MS,
+  intervalMs: SEND_INTERVAL_MS,
+  holdMs: MOVING_HOLD_MS,
+};
+
+/**
+ * Set the timing for positions arriving every `intervalMs`: drawn 1.5
+ * intervals in the past and held walking as long, never less than the
+ * defaults.
+ */
+export function configureInterpolation(intervalMs: number) {
+  const interval =
+    Number.isFinite(intervalMs) && intervalMs > 0
+      ? intervalMs
+      : SEND_INTERVAL_MS;
+  timing.intervalMs = Math.max(interval, SEND_INTERVAL_MS);
+  timing.delayMs = Math.max(INTERPOLATION_DELAY_MS, Math.round(interval * 1.5));
+  timing.holdMs = Math.max(MOVING_HOLD_MS, Math.round(interval * 1.5));
+}
+
+export const interpolationTiming = () => ({ ...timing });
+
+/** Movement under this many world px counts as standing still. */
+const STILL_PX = 0.5;
+
+/**
+ * Time constant of the correction glide when something else moves a player
+ * (a scene places them on a platform, a tween hops them). 325 ms matches the
+ * old 5%-per-60 Hz-frame lerp: e^(-16.67 / 325) = 0.95.
+ */
+const OFFSET_TAU_MS = 325;
+
+/** Add a snapshot, dropping old ones. Out-of-order snapshots are ignored. */
+export function pushSnapshot(buffer: Snapshot[], snapshot: Snapshot) {
+  const last = buffer[buffer.length - 1];
+  if (last && snapshot.t < last.t) return;
+
+  // Setting off after standing still: they were still where they stood one
+  // send interval ago. Without this the first step would be drawn as a
+  // jump most of the way along, since the segment spans the whole wait.
+  if (last && snapshot.t - last.t > timing.intervalMs * RESUME_GAPS) {
+    buffer.push({ t: snapshot.t - timing.intervalMs, x: last.x, y: last.y });
+  }
+
+  buffer.push(snapshot);
+
+  const cutoff = snapshot.t - KEEP_MS;
+  let drop = 0;
+  // Keep the last two whatever their age: the final segment still matters.
+  while (drop < buffer.length - 2 && buffer[drop].t < cutoff) drop++;
+  if (buffer.length - drop > MAX_SNAPSHOTS) {
+    drop = buffer.length - MAX_SNAPSHOTS;
+  }
+  if (drop > 0) buffer.splice(0, drop);
+}
+
+/**
+ * Where to draw the player at `now`: INTERPOLATION_DELAY_MS in the past.
+ * Pass `out` to have it filled instead of a new object (it runs for every
+ * player every frame).
+ */
+export function sampleSnapshots(
+  buffer: Snapshot[],
+  now: number,
+  out: Sample = { x: 0, y: 0, moving: false },
+): Sample {
+  const renderAt = now - timing.delayMs;
+  const last = buffer[buffer.length - 1];
+  if (!last) {
+    out.x = 0;
+    out.y = 0;
+    out.moving = false;
+    out.facing = undefined;
+    return out;
+  }
+
+  let x = last.x;
+  let y = last.y;
+  // Which way they face: the segment being drawn, else towards the latest
+  let facingDx: number | undefined;
+
+  if (renderAt <= buffer[0].t) {
+    x = buffer[0].x;
+    y = buffer[0].y;
+  } else if (renderAt < last.t) {
+    // Latest segment first: the render time is nearly always near the end.
+    let index = buffer.length - 1;
+    while (index > 0 && buffer[index - 1].t > renderAt) index--;
+    const from = buffer[index - 1];
+    const to = buffer[index];
+    const span = to.t - from.t;
+    const progress = span > 0 ? (renderAt - from.t) / span : 1;
+    x = from.x + (to.x - from.x) * progress;
+    y = from.y + (to.y - from.y) * progress;
+    facingDx = to.x - from.x;
+  }
+
+  const dx = last.x - x;
+  facingDx ??= dx;
+  const ahead = Math.abs(dx) > STILL_PX || Math.abs(last.y - y) > STILL_PX;
+
+  const previous = buffer[buffer.length - 2];
+  const lastStepMoved =
+    !!previous &&
+    (Math.abs(last.x - previous.x) > STILL_PX ||
+      Math.abs(last.y - previous.y) > STILL_PX);
+  const holding = lastStepMoved && renderAt - last.t < timing.holdMs;
+
+  out.x = x;
+  out.y = y;
+  out.moving = ahead || holding;
+  out.facing =
+    facingDx > STILL_PX ? "right" : facingDx < -STILL_PX ? "left" : undefined;
+  return out;
+}
+
+/** Shrink a correction offset over `dtMs`, frame-rate independent. */
+export function decayOffset(offset: number, dtMs: number) {
+  const next = offset * Math.exp(-dtMs / OFFSET_TAU_MS);
+  return Math.abs(next) < 0.01 ? 0 : next;
+}
+
+/**
+ * The last snapshot is drawn and the walk hold is over: the sample is the
+ * last snapshot, standing still, until a new one arrives. Lets the scene skip
+ * sampling the many players who are standing about.
+ */
+export function isSettled(buffer: Snapshot[], now: number) {
+  const last = buffer[buffer.length - 1];
+  if (!last) return true;
+  const renderAt = now - timing.delayMs;
+  if (buffer.length === 1) return renderAt >= last.t;
+  return renderAt >= last.t + timing.holdMs;
+}

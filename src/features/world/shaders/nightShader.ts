@@ -1,3 +1,5 @@
+import { nightLightRadius } from "../lib/worldZoom";
+
 const MAX_LIGHT_SOURCES = 1;
 
 const fragShader = `
@@ -11,6 +13,7 @@ varying vec2 outTexCoord;
 uniform sampler2D uMainSampler;
 uniform vec2 screenResolution;
 uniform vec2 lightSources[${MAX_LIGHT_SOURCES}];
+uniform float lightRadius;
 
 float getLuminance(vec3 color) {
   return dot(color, vec3(0.299, 0.587, 0.114));
@@ -77,8 +80,8 @@ void main() {
     vec2 aspect = vec2(screenResolution.x/screenResolution.y, 1.0); // aspect scale vector
     vec2 normalizedCoords = gl_FragCoord.xy / screenResolution.xy * aspect;
 
-    // set the radius to a fixed percentage of the screen size up to a certain maximum
-    float radius = min(min(screenResolution.x, screenResolution.y) * 0.5, 500.0) / min(screenResolution.x, screenResolution.y);
+    // a fraction of the screen's short side [nightLightRadius]
+    float radius = lightRadius;
 
     // get the total light
     float maxFalloff = 0.0;
@@ -118,6 +121,8 @@ void main() {
 export class NightShaderPipeline extends Phaser.Renderer.WebGL.Pipelines
   .PostFXPipeline {
   lightSources: { x: number; y: number }[] = [];
+  /** The player's zoom [BaseScene]: the light shrinks with the world. */
+  lightScale = 1;
 
   constructor(game: Phaser.Game) {
     super({
@@ -127,10 +132,19 @@ export class NightShaderPipeline extends Phaser.Renderer.WebGL.Pipelines
   }
 
   onPreRender(): void {
-    this.set2f(
-      "screenResolution",
-      Number(this.game.config.width) ?? 1,
-      Number(this.game.config.height) ?? 1,
+    // In buffer px, the unit of gl_FragCoord: the canvas is drawn at device
+    // resolution. The radius is capped in CSS px (scale.zoom = 1 / DPR).
+    const width = this.renderer.width || 1;
+    const height = this.renderer.height || 1;
+    const cssPerBufferPx = this.game.scale.zoom || 1;
+    this.set2f("screenResolution", width, height);
+    this.set1f(
+      "lightRadius",
+      nightLightRadius({
+        cssWidth: width * cssPerBufferPx,
+        cssHeight: height * cssPerBufferPx,
+        userZoom: this.lightScale,
+      }),
     );
     this.set2fv(
       "lightSources",

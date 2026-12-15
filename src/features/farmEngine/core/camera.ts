@@ -9,6 +9,17 @@ import {
   type WorldRect,
 } from "./coordinates";
 import { DPR, IS_COARSE_POINTER } from "./rendering";
+import { keepTrueScroll } from "./trueScroll";
+import {
+  PINCH_DEAD_ZONE_CSS_PX,
+  PINCH_ZOOM_SENSITIVITY,
+  clampUserZoom,
+  easeUserZoom,
+  pinchClearedDeadZone,
+  pinchUserZoom,
+  wheelDeltaCssPx,
+  wheelZoomTarget,
+} from "./userZoom";
 
 /**
  * Viewport parity with the DOM farm:
@@ -43,12 +54,7 @@ const storageKey = (visitedFarmId: number | undefined) =>
     ? `${CAMERA_STORAGE_KEY}:own`
     : `${CAMERA_STORAGE_KEY}:visit:${visitedFarmId}`;
 
-const MIN_USER_ZOOM = 0.5;
-const MAX_USER_ZOOM = 1;
-/** Multiplicative pinch feel: zoom *= exp(-delta * this). */
-const PINCH_ZOOM_SENSITIVITY = 0.01;
-/** Time constant of the eased wheel zoom (63% of the way per this many ms). */
-const ZOOM_EASE_MS = 55;
+/** The user zoom's range, feel and easing are shared [userZoom.ts]. */
 
 /**
  * Dead zone before a press turns into a pan, in CSS px (scaled by DPR into
@@ -75,13 +81,6 @@ export const PAN_DEAD_ZONE_CSS_PX = IS_COARSE_POINTER ? 12 : 10;
 const GLIDE_MIN_TRAVEL_CSS_PX = 40;
 
 /**
- * Two fingers count as a pinch only once the distance between them changes
- * by this much (CSS px). Rapid taps with alternating fingers overlap for a
- * moment, and treating that as a pinch zoomed the view on every jitter.
- */
-const PINCH_DEAD_ZONE_CSS_PX = 16;
-
-/**
  * A mouse wheel moves in notches (about 100 CSS px each in Chrome). The DOM
  * farm's scroll container animated each notch; applied at once, the farm
  * jumped. A wheel step this big or bigger eases in over WHEEL_EASE_MS
@@ -90,8 +89,6 @@ const PINCH_DEAD_ZONE_CSS_PX = 16;
  */
 const WHEEL_NOTCH_MIN_CSS_PX = 40;
 const WHEEL_EASE_MS = 45;
-/** WheelEvent.DOM_DELTA_LINE (Firefox mouse wheels): CSS px per line. */
-const WHEEL_LINE_CSS_PX = 33;
 
 /** Duration of the ease when the camera centres on a clicked node. */
 const CENTER_PAN_MS = 450;
@@ -356,8 +353,15 @@ export class FarmCameraController {
         );
         if (this.pinchStartDistance <= 0) return;
         if (!this.pinchArmed) {
-          const change = Math.abs(distance - this.pinchStartDistance);
-          if (change < PINCH_DEAD_ZONE_CSS_PX * DPR) return;
+          if (
+            !pinchClearedDeadZone(
+              this.pinchStartDistance,
+              distance,
+              PINCH_DEAD_ZONE_CSS_PX * DPR,
+            )
+          ) {
+            return;
+          }
           // Measure from here, so the zoom doesn't jump by the dead zone.
           this.pinchArmed = true;
           this.pinchStartDistance = distance;
@@ -365,7 +369,11 @@ export class FarmCameraController {
           return;
         }
         this.setUserZoom(
-          this.pinchStartZoom * (distance / this.pinchStartDistance),
+          pinchUserZoom({
+            startZoom: this.pinchStartZoom,
+            startDistance: this.pinchStartDistance,
+            distance,
+          }),
         );
         return;
       }
@@ -559,24 +567,18 @@ export class FarmCameraController {
   ) {
     // Phaser passes the raw deltas: lines (Firefox) and pages need converting
     // to CSS px, or a Firefox wheel notch moved the farm 3 px.
-    const unit =
-      deltaMode === 1
-        ? WHEEL_LINE_CSS_PX
-        : deltaMode === 2
-          ? this.scene.cameras.main.height / DPR
-          : 1;
-    const deltaX = rawDeltaX * unit;
-    const deltaY = rawDeltaY * unit;
+    const pageCssPx = this.scene.cameras.main.height / DPR;
+    const deltaX = wheelDeltaCssPx(rawDeltaX, deltaMode, pageCssPx);
+    const deltaY = wheelDeltaCssPx(rawDeltaY, deltaMode, pageCssPx);
     if (ctrlKey) {
       // Ease toward the target and keep the point under the cursor fixed:
       // a mouse wheel arrives in coarse notches, and one notch applied
       // directly jumped most of the zoom range about the screen centre.
-      this.zoomTarget = Phaser.Math.Clamp(
-        (this.zoomTarget ?? this.userZoom) *
-          Math.exp(-deltaY * PINCH_ZOOM_SENSITIVITY),
-        MIN_USER_ZOOM,
-        MAX_USER_ZOOM,
-      );
+      this.zoomTarget = wheelZoomTarget({
+        from: this.zoomTarget ?? this.userZoom,
+        deltaCssPx: deltaY,
+        sensitivity: PINCH_ZOOM_SENSITIVITY,
+      });
       this.pinZoom(x, y);
       this.stopGlide();
       this.onUserGesture?.();
@@ -669,41 +671,11 @@ export class FarmCameraController {
 
   /** Re-clamp the viewport when land expands (bounds grow with the board). */
   /**
-   * Stop the renderer quantising the camera's position.
-   *
-   * With `roundPixels` on, Phaser's Camera.preRender FLOORS scrollX/Y to
-   * whole world units every frame and writes the result back to the camera.
-   * A world unit here is a source pixel — 5.25 device px at DPR 2 — so:
-   *  - the view could only move in 2.6 CSS-px jumps; and
-   *  - any movement of less than one source pixel per frame was either
-   *    thrown away (toward +scroll: floor lands back where it started) or
-   *    rounded up to a whole one (toward -scroll).
-   * Measured: a slow drag left did not move the farm at all, the same drag
-   * right moved it 2.6x too far, and every glide or eased pan stalled or
-   * lurched as it slowed. This was the "doesn't feel smooth".
-   *
-   * Instead the camera keeps its true, fractional position, and only the
-   * frame being drawn is snapped — to the DEVICE pixel grid, with
-   * round-to-nearest. Art stays as crisp as before (its texels already
-   * straddle device pixels at this fractional zoom) and motion resolves
-   * 5x finer with no directional bias.
+   * Keep the camera's true, fractional position and snap only the drawn
+   * frame to the device pixel grid [trueScroll.ts].
    */
   private keepTrueScroll() {
-    const camera = this.scene.cameras.main;
-    camera.roundPixels = false;
-    const preRender = camera.preRender.bind(camera);
-    camera.preRender = () => {
-      const trueX = camera.scrollX;
-      const trueY = camera.scrollY;
-      const zoom = camera.zoom;
-      camera.scrollX = Math.round(trueX * zoom) / zoom;
-      camera.scrollY = Math.round(trueY * zoom) / zoom;
-      preRender();
-      // preRender wrote the (bounds-clamped) snapped value back; restore the
-      // true position, clamped the same way.
-      camera.scrollX = camera.useBounds ? camera.clampX(trueX) : trueX;
-      camera.scrollY = camera.useBounds ? camera.clampY(trueY) : trueY;
-    };
+    keepTrueScroll(this.scene.cameras.main);
   }
 
   setExpansionCount(expansionCount: number) {
@@ -725,7 +697,7 @@ export class FarmCameraController {
     // A direct set (pinch, restore) overrides any wheel ease in flight.
     this.zoomTarget = undefined;
     this.zoomAnchor = undefined;
-    const clamped = Phaser.Math.Clamp(zoom, MIN_USER_ZOOM, MAX_USER_ZOOM);
+    const clamped = clampUserZoom(zoom);
     if (clamped === this.userZoom) return;
     this.userZoom = clamped;
     sharedUserZoom = clamped;
@@ -1031,11 +1003,7 @@ export class FarmCameraController {
    */
   private tickZoom(delta: number) {
     if (this.zoomTarget === undefined) return;
-    const remaining = this.zoomTarget - this.userZoom;
-    const next =
-      Math.abs(remaining) < 0.002
-        ? this.zoomTarget
-        : this.userZoom + remaining * (1 - Math.exp(-delta / ZOOM_EASE_MS));
+    const next = easeUserZoom(this.userZoom, this.zoomTarget, delta);
     if (next === this.zoomTarget) this.zoomTarget = undefined;
 
     this.userZoom = next;
