@@ -60,6 +60,14 @@ export const newWalker = (x: number, y: number): Walker => ({
   restedMs: Infinity,
 });
 
+/** Put a walker somewhere, standing: it has not walked there. */
+export function placeWalker(walker: Walker, x: number, y: number) {
+  walker.x = x;
+  walker.y = y;
+  walker.speed = 0;
+  walker.restedMs = Infinity;
+}
+
 /** Standing on `goal` with the walk hold over: nothing to do until it moves. */
 export const isResting = (walker: Walker, goal: { x: number; y: number }) =>
   walker.x === goal.x && walker.y === goal.y && walker.restedMs >= WALK_HOLD_MS;

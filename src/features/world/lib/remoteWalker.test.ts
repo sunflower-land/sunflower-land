@@ -5,6 +5,7 @@ import {
   WALK_HOLD_MS,
   isResting,
   newWalker,
+  placeWalker,
   stepWalker,
 } from "./remoteWalker";
 
@@ -160,5 +161,18 @@ describe("stepWalker", () => {
     );
 
     expect(result).toBe(out);
+  });
+});
+
+describe("placeWalker", () => {
+  it("stands a walker somewhere without walking there", () => {
+    // Mid-walk towards x 100 when it is placed on x 100
+    const walker = newWalker(0, 0);
+    stepWalker(walker, { x: 100, y: 0 }, FRAME_MS, WALK_SPEED);
+    placeWalker(walker, 100, 0);
+
+    expect(isResting(walker, { x: 100, y: 0 })).toBe(true);
+    const sample = stepWalker(walker, { x: 100, y: 0 }, FRAME_MS, WALK_SPEED);
+    expect(sample).toMatchObject({ x: 100, y: 0, moving: false });
   });
 });

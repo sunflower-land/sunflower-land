@@ -97,6 +97,7 @@ import {
   type Walker,
   isResting,
   newWalker,
+  placeWalker,
   stepWalker,
 } from "../lib/remoteWalker";
 import { type Area, inAnyArea, remoteInAnyArea } from "../lib/hiddenAreas";
@@ -3323,8 +3324,14 @@ export abstract class BaseScene extends Phaser.Scene {
         return;
       }
 
-      // The Beach parks other diggers itself.
+      // The Beach parks other diggers itself. Their walker keeps up with
+      // their real position meanwhile, so they stay where the Beach puts
+      // them back when they leave the dig site.
       if (this.otherDiggers.has(sessionId)) {
+        const latest = entry.snapshots[entry.snapshots.length - 1];
+        if (latest) placeWalker(state.walker, latest.x, latest.y);
+        state.offsetX = 0;
+        state.offsetY = 0;
         state.x = entity.x;
         state.y = entity.y;
         return;
