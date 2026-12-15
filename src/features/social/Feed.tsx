@@ -386,7 +386,8 @@ export const Feed: React.FC<Props> = ({
   };
 
   const handleFollowClick = (id: number) => {
-    gameService.send("farm.followed", {
+    gameService.send({
+      type: "farm.followed",
       effect: {
         type: "farm.followed",
         followedId: id,

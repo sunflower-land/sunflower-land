@@ -6,7 +6,7 @@ import {
   type RewardBoxName,
   REWARD_BOXES,
 } from "features/game/types/rewardBoxes";
-import { useActor, useSelector } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 
 import { getKeys } from "lib/object";
 import { Modal } from "components/ui/Modal";
@@ -22,10 +22,13 @@ import flowerTokenIcon from "assets/icons/flower_token.webp";
 
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { useNow } from "lib/utils/hooks/useNow";
+import type { MachineState } from "features/game/lib/gameMachine";
+
+const _gameMachineState = (state: MachineState) => state;
 
 export const RewardBox: React.FC = () => {
   const { gameService } = useContext(Context);
-  const [gameState] = useActor(gameService);
+  const gameState = useSelector(gameService, _gameMachineState);
 
   const unOpenedBox = getKeys(REWARD_BOXES).find(
     (name) => !!gameState.context.state.inventory[name]?.gte(1),
@@ -95,14 +98,14 @@ export const OpeningBox: React.FC<{ name: RewardBoxName }> = ({ name }) => {
   const [currentRewards] = useState(() => getCurrentRewards(itemNames));
 
   const open = () => {
-    gameService.send("rewardBox.opened", { name });
-    gameService.send("SAVE");
+    gameService.send({ type: "rewardBox.opened", name });
+    gameService.send({ type: "SAVE" });
     setOpenedAt(Date.now());
   };
 
   const onClaimed = () => {
-    gameService.send("rewardBox.acknowledged", { name });
-    gameService.send("SAVE");
+    gameService.send({ type: "rewardBox.acknowledged", name });
+    gameService.send({ type: "SAVE" });
   };
 
   const isOpened = !!gameState.context.state.rewardBoxes?.[name]?.spunAt;

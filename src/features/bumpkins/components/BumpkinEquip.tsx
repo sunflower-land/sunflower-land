@@ -457,8 +457,8 @@ export const BumpkinEquip: React.FC<Props> = ({
         onConfirm={() => {
           if (!localFarmHandId) return;
 
-          gameService.send("farmhand.promoted", { id: localFarmHandId });
-          gameService.send("SAVE");
+          gameService.send({ type: "farmhand.promoted", id: localFarmHandId });
+          gameService.send({ type: "SAVE" });
           setLocalFarmHandId(undefined);
           onSelect?.(undefined);
           setShowPromoteConfirm(false);

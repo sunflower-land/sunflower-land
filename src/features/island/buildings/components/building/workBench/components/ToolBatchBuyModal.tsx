@@ -210,7 +210,8 @@ export const ToolBatchBuyModal: React.FC<Props> = ({
 
     // Persist immediately - exclusions shouldn't be lost if the player
     // closes the modal instead of confirming a purchase.
-    gameService.send("toolShop.settingsUpdated", {
+    gameService.send({
+      type: "toolShop.settingsUpdated",
       settings: { [toolName]: { blocked: isNowExcluded } },
     });
   };
@@ -291,10 +292,12 @@ export const ToolBatchBuyModal: React.FC<Props> = ({
       if (amount <= 0) return;
 
       try {
-        const result = gameService.send("tool.crafted", {
+        gameService.send({
+          type: "tool.crafted",
           tool: toolName,
           amount,
         });
+        const result = gameService.getSnapshot();
 
         if (
           toolName === "Axe" &&

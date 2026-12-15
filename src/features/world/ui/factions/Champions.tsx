@@ -1,5 +1,5 @@
 import React, { useContext, useEffect, useState } from "react";
-import { useActor } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import classNames from "classnames";
 
 import { Label } from "components/ui/Label";
@@ -36,6 +36,9 @@ import { ITEM_DETAILS } from "features/game/types/images";
 import { formatNumber } from "lib/utils/formatNumber";
 import { toOrdinalSuffix } from "features/retreat/components/auctioneer/AuctionLeaderboardTable";
 import { NPCIcon } from "features/island/bumpkin/components/NPC";
+import type { MachineState } from "features/game/lib/gameMachine";
+
+const _gameMachineState = (state: MachineState) => state;
 
 interface Props {
   onClose: () => void;
@@ -79,7 +82,7 @@ export const Champions: React.FC<Props> = ({ onClose }) => {
 
 export const ChampionsLeaderboard: React.FC = () => {
   const { gameService } = useContext(Context);
-  const [gameState] = useActor(gameService);
+  const gameState = useSelector(gameService, _gameMachineState);
 
   const [isLoading, setIsLoading] = useState(true);
   const [leaderboard, setLeaderboard] = useState<KingdomLeaderboard>();
@@ -215,11 +218,9 @@ type PrizeRow = FactionPrize & { from: number; to?: number };
 export const ChampionsPrizes: React.FC = () => {
   const { t } = useAppTranslation();
   const { gameService } = useContext(Context);
-  const [
-    {
-      context: { state },
-    },
-  ] = useActor(gameService);
+  const {
+    context: { state },
+  } = useSelector(gameService, _gameMachineState);
   const currentFaction = state.faction?.name;
 
   const week = getWeekKey();

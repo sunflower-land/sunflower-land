@@ -289,10 +289,12 @@ export const Recipes: React.FC<Props> = ({
   const collect = () => {
     const before = gameService.getSnapshot().context.state;
 
-    const after = gameService.send("recipes.collected", {
+    gameService.send({
+      type: "recipes.collected",
       buildingId,
       building: buildingName,
     });
+    const after = gameService.getSnapshot();
 
     // Tutorial: first tart in hand, Bruce tells the player to eat it.
     if (hasCollectedFirstTart(before, after.context.state)) {
@@ -306,11 +308,13 @@ export const Recipes: React.FC<Props> = ({
   ) => {
     const before = gameService.getSnapshot().context.state;
 
-    const after = gameService.send("recipe.spedUp", {
+    gameService.send({
+      type: "recipe.spedUp",
       buildingId,
       buildingName,
       paymentMethod,
     });
+    const after = gameService.getSnapshot();
 
     // Tutorial: speeding up puts the food straight into the inventory with no
     // collect step, so this is the third way a first tart can arrive.

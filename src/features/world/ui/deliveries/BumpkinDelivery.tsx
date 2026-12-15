@@ -5,7 +5,7 @@ import { gameAnalytics } from "lib/gameAnalytics";
 import { Label } from "components/ui/Label";
 import { SUNNYSIDE } from "assets/sunnyside";
 import { Context } from "features/game/GameProvider";
-import { useActor } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import type {
   Airdrop,
   BoostName,
@@ -89,6 +89,9 @@ import { getChapterTaskPoints } from "features/game/types/tracks";
 import chapterPointsIcon from "assets/icons/red_medal_short.webp";
 import { hasTimeBasedFeatureAccess } from "lib/flags";
 import { SoftBan } from "features/retreat/components/personhood/SoftBan";
+import type { MachineState } from "features/game/lib/gameMachine";
+
+const _gameMachineState = (state: MachineState) => state;
 
 const BoostableRewardAmount: React.FC<{
   amount: string;
@@ -527,10 +530,12 @@ export const Gifts: React.FC<{
 
   const onGift = async () => {
     const previous = game.npcs?.[name]?.friendship?.points ?? 0;
-    const state = gameService.send("flowers.gifted", {
+    gameService.send({
+      type: "flowers.gifted",
       bumpkin: name,
       flower: selected,
     });
+    const state = gameService.getSnapshot();
 
     const difference =
       (state.context.state.npcs?.[name]?.friendship?.points ?? 0) - previous;
@@ -920,7 +925,7 @@ const hasGiftedToday = (game: GameState, npc: NPCName, now: number) => {
 export const BumpkinDelivery: React.FC<Props> = ({ onClose, npc }) => {
   const { t } = useAppTranslation();
   const { gameService } = useContext(Context);
-  const [gameState] = useActor(gameService);
+  const gameState = useSelector(gameService, _gameMachineState);
 
   const now = useNow({ live: true, intervalMs: 60_000 });
 
@@ -968,8 +973,8 @@ export const BumpkinDelivery: React.FC<Props> = ({ onClose, npc }) => {
   const skip = (id: string) => {
     setShowSkipDialog(false);
     setIsSkipping(true);
-    gameService.send("order.skipped", { id });
-    gameService.send("SAVE");
+    gameService.send({ type: "order.skipped", id });
+    gameService.send({ type: "SAVE" });
   };
 
   const { holiday } = getBumpkinHoliday({ now });
@@ -981,7 +986,8 @@ export const BumpkinDelivery: React.FC<Props> = ({ onClose, npc }) => {
     // Tutorial: the first delivery is the new player's first coin task.
     const isFirstDelivery = (game.delivery.fulfilledCount ?? 0) === 0;
 
-    gameService.send("order.delivered", {
+    gameService.send({
+      type: "order.delivered",
       id: delivery?.id,
       friendship: true,
     });
@@ -1121,7 +1127,7 @@ export const BumpkinDelivery: React.FC<Props> = ({ onClose, npc }) => {
           reward={gift}
           onClose={() => setGift(undefined)}
           onClaim={() => {
-            gameService.send("gift.claimed", { bumpkin: npc });
+            gameService.send({ type: "gift.claimed", bumpkin: npc });
             onClose && onClose();
           }}
         />

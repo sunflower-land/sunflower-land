@@ -38,11 +38,11 @@ export const RenewCollectible: React.FC<Props> = ({
   const chestItems = getChestItems(gameState);
 
   const handleRenew = () => {
-    gameService.send("collectible.renewed", { name, location, id });
+    gameService.send({ type: "collectible.renewed", name, location, id });
   };
 
   const handleRemove = () => {
-    gameService.send("collectible.burned", { name, location, id });
+    gameService.send({ type: "collectible.burned", name, location, id });
   };
 
   return (

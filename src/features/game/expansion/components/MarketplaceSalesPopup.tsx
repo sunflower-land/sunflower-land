@@ -1,4 +1,4 @@
-import { useActor } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import React, { useContext } from "react";
 
 import { Context } from "features/game/GameProvider";
@@ -22,13 +22,16 @@ import { isTradeResource } from "features/game/actions/tradeLimits";
 import { KNOWN_ITEMS } from "features/game/types";
 import { fallbackDisplayNameForMinigameCurrencyKey } from "features/marketplace/lib/minigameMarketplaceCopy";
 import { PendingTransactionClaimNotice } from "features/marketplace/components/PendingTransactionClaimNotice";
+import type { MachineState } from "features/game/lib/gameMachine";
+
+const _gameMachineState = (state: MachineState) => state;
 
 /**
  * Display listings that have been fulfilled
  */
 export const MarketplaceSalesPopup: React.FC = () => {
   const { gameService } = useContext(Context);
-  const [state] = useActor(gameService);
+  const state = useSelector(gameService, _gameMachineState);
 
   const { t } = useAppTranslation();
 
@@ -42,22 +45,20 @@ export const MarketplaceSalesPopup: React.FC = () => {
   if (transaction) {
     return (
       <PendingTransactionClaimNotice
-        onClose={() => gameService.send("CLOSE")}
+        onClose={() => gameService.send({ type: "CLOSE" })}
       />
     );
   }
 
   const claimAll = () => {
-    gameService.send("purchase.claimed", {
-      tradeIds: soldListingIds,
-    });
+    gameService.send({ type: "purchase.claimed", tradeIds: soldListingIds });
 
     if (soldListingIds.some((id) => trades.listings?.[id].signature)) {
-      gameService.send("RESET");
+      gameService.send({ type: "RESET" });
       return;
     }
 
-    gameService.send("CLOSE");
+    gameService.send({ type: "CLOSE" });
   };
 
   return (
@@ -132,7 +133,10 @@ export const MarketplaceSalesPopup: React.FC = () => {
         </div>
       </div>
       <div className="flex space-x-1">
-        <Button className="w-full" onClick={() => gameService.send("CLOSE")}>
+        <Button
+          className="w-full"
+          onClick={() => gameService.send({ type: "CLOSE" })}
+        >
           {t("close")}
         </Button>
         <Button className="w-full" onClick={() => claimAll()}>

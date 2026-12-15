@@ -1,7 +1,7 @@
 import React, { useContext, useMemo, useState } from "react";
 import useSWR from "swr";
 import Decimal from "decimal.js-light";
-import { useActor } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 
 import { SUNNYSIDE } from "assets/sunnyside";
 import vipIcon from "assets/icons/vip.webp";
@@ -30,14 +30,19 @@ import { ChapterRaffleResult } from "./ChapterRaffleResult";
 import { RafflePrizeTable } from "features/retreat/components/auctioneer/RaffleLeaderboardTable";
 import type { BudNFTName } from "features/game/types/marketplace";
 import { getPrizeDisplay } from "./prizeDisplay";
+import type { AuthMachineState } from "features/auth/lib/authMachine";
+import type { MachineState } from "features/game/lib/gameMachine";
+
+const _authMachineState = (state: AuthMachineState) => state;
+const _gameMachineState = (state: MachineState) => state;
 
 export const UpcomingRaffles: React.FC = () => {
   const { t } = useAppTranslation();
   const now = useNow({ live: true });
   const { authService } = useContext(AuthProvider.Context);
-  const [authState] = useActor(authService);
+  const authState = useSelector(authService, _authMachineState);
   const { gameService } = useContext(GameContext);
-  const [gameState] = useActor(gameService);
+  const gameState = useSelector(gameService, _gameMachineState);
   const [showEntry, setShowEntry] = useState(false);
   const [showConfirmation, setShowConfirmation] = useState(false);
   const game = gameState.context.state;
@@ -142,7 +147,8 @@ export const UpcomingRaffles: React.FC = () => {
           <Button
             className="ml-1"
             onClick={() => {
-              gameService.send("auctionRaffle.entered", {
+              gameService.send({
+                type: "auctionRaffle.entered",
                 effect: {
                   type: "auctionRaffle.entered",
                   raffleId: selectedRaffle.id,

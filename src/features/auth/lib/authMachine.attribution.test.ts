@@ -1,4 +1,4 @@
-import { interpret } from "xstate";
+import { createActor } from "xstate";
 import { CONFIG } from "lib/config";
 
 jest.mock("lib/moonforgeTutorial", () => ({
@@ -59,8 +59,8 @@ describe("authMachine attribution at signup", () => {
     );
     setConsent(true, "banner");
 
-    const service = interpret(
-      authMachine.withConfig({
+    const service = createActor(
+      authMachine.provide({
         actions: {
           assignToken: () => undefined,
           saveToken: () => undefined,
@@ -79,7 +79,7 @@ describe("authMachine attribution at signup", () => {
     });
 
     // Drive the machine straight into account creation.
-    const creating = authMachine.withConfig({
+    const creating = authMachine.provide({
       actions: {
         assignToken: () => undefined,
         saveToken: () => undefined,
@@ -87,7 +87,12 @@ describe("authMachine attribution at signup", () => {
       },
     });
     service.stop();
-    const svc = interpret(creating).start("noAccount");
+    const svc = createActor(creating, {
+      snapshot: creating.resolveState({
+        value: "noAccount",
+        context: { user: {} },
+      }),
+    }).start();
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     svc.send({ type: "CREATE_FARM", equipment: {} } as any);
     await flush();

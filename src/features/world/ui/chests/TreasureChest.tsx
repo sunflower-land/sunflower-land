@@ -1,4 +1,4 @@
-import { useActor } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import { SUNNYSIDE } from "assets/sunnyside";
 import { Button } from "components/ui/Button";
 import { Label } from "components/ui/Label";
@@ -22,6 +22,9 @@ import basicChest from "public/world/basic_chest.png";
 import rareChest from "public/world/wooden_chest.png";
 import luxuryChest from "public/world/luxury_chest.png";
 import { formatNumber } from "lib/utils/formatNumber";
+import type { MachineState } from "features/game/lib/gameMachine";
+
+const _gameMachineState = (state: MachineState) => state;
 
 interface Props {
   onClose: () => void;
@@ -37,7 +40,7 @@ export const TreasureChest: React.FC<Props> = ({
   setIsLoading,
 }) => {
   const { gameService } = useContext(Context);
-  const [gameState] = useActor(gameService);
+  const gameState = useSelector(gameService, _gameMachineState);
   const { t } = useAppTranslation();
 
   type Tab = "chest" | "rewards";
@@ -86,7 +89,8 @@ export const TreasureChest: React.FC<Props> = ({
 
     await new Promise((resolve) => setTimeout(resolve, 5000));
 
-    gameService.send("REVEAL", {
+    gameService.send({
+      type: "REVEAL",
       event: {
         key: type,
         location,

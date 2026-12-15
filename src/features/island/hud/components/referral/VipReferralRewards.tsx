@@ -85,7 +85,7 @@ export const VipReferralRewards: React.FC = () => {
   const commissionReached = totalVIPReferrals >= FLOWER_COMMISSION_THRESHOLD;
 
   const handleClaim = (milestone: number) => {
-    gameService.send("referral.vipMilestonesClaimed", { milestone });
+    gameService.send({ type: "referral.vipMilestonesClaimed", milestone });
     if (showAnimations) confetti();
   };
 

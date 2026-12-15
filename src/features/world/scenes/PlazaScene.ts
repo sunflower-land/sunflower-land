@@ -410,7 +410,7 @@ export class PlazaScene extends BaseScene {
   }
 
   updateColyseus(faction: string) {
-    this.mmoService?.state.context.server?.send(0, {
+    this.mmoService?.getSnapshot().context.server?.send(0, {
       faction,
     });
   }
@@ -1026,7 +1026,7 @@ export class PlazaScene extends BaseScene {
       refreshBudBoxIndicator();
 
       if (wasOpen === isOpen) {
-        this.mmoService?.state.context.server?.send(0, {
+        this.mmoService?.getSnapshot().context.server?.send(0, {
           action: "open_clubhouse",
         });
       }
@@ -1034,7 +1034,7 @@ export class PlazaScene extends BaseScene {
       return;
     };
 
-    const server = this.mmoService?.state.context.server;
+    const server = this.mmoService?.getSnapshot().context.server;
     if (!server) return;
 
     const stopActions = server.state.actions.onAdd(async (action) => {

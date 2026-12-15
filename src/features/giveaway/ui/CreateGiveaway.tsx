@@ -72,7 +72,8 @@ export const CreateGiveaway: React.FC<{ onBack: () => void }> = ({
     // No `endAt` — a giveaway stays live until someone finalises it. `minigame`
     // is what tells the API how long the event actually runs, and so when any
     // participant (not just the host) is allowed to finish it.
-    gameService.send("giveaway.created", {
+    gameService.send({
+      type: "giveaway.created",
       effect: { type: "giveaway.created", title, prizes, startAt, minigame },
       authToken: token,
     });
@@ -87,7 +88,7 @@ export const CreateGiveaway: React.FC<{ onBack: () => void }> = ({
         <p className="text-xs break-all">{createdId}</p>
         <Button
           onClick={() => {
-            gameService.send("CONTINUE");
+            gameService.send({ type: "CONTINUE" });
             if (createdId)
               navigate(`/giveaway/play/${createdId}?type=${minigame}`);
           }}
@@ -102,7 +103,7 @@ export const CreateGiveaway: React.FC<{ onBack: () => void }> = ({
     return (
       <div className="flex flex-col gap-2 p-1">
         <Label type="danger">{t("giveaway.createFailed")}</Label>
-        <Button onClick={() => gameService.send("CONTINUE")}>
+        <Button onClick={() => gameService.send({ type: "CONTINUE" })}>
           {t("back")}
         </Button>
       </div>

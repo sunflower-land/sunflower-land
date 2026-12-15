@@ -1,4 +1,4 @@
-import { useActor } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import { Button } from "components/ui/Button";
 import { Label } from "components/ui/Label";
 import { Panel } from "components/ui/Panel";
@@ -9,6 +9,9 @@ import type { GameState } from "features/game/types/game";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { useNow } from "lib/utils/hooks/useNow";
 import React, { useContext, useState } from "react";
+import type { MachineState } from "features/game/lib/gameMachine";
+
+const _gameMachineState = (state: MachineState) => state;
 
 export function getFactionPrize({ game }: { game: GameState }) {
   const history = game.faction?.history ?? {};
@@ -28,7 +31,7 @@ interface Props {
 }
 export const FactionWeeklyPrize: React.FC<Props> = ({ onClose }) => {
   const { gameService } = useContext(Context);
-  const [gameState] = useActor(gameService);
+  const gameState = useSelector(gameService, _gameMachineState);
   const createdAt = useNow();
 
   const { t } = useAppTranslation();
@@ -53,9 +56,7 @@ export const FactionWeeklyPrize: React.FC<Props> = ({ onClose }) => {
   }
 
   const claim = () => {
-    gameService.send("faction.prizeClaimed", {
-      week,
-    });
+    gameService.send({ type: "faction.prizeClaimed", week });
 
     onClose();
   };

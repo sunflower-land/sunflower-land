@@ -211,7 +211,8 @@ export const ItemDetail: React.FC<ItemOverlayProps> = ({
   const handleBuy = () => {
     if (!item) return;
 
-    gameService.send("minigameItem.bought", {
+    gameService.send({
+      type: "minigameItem.bought",
       id: "halloween-2026-game-2",
       name: itemName,
     });

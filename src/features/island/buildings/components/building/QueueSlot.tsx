@@ -46,7 +46,8 @@ export const QueueSlot: React.FC<QueueSlotProps> = ({
       ? "processedResource.cancelled"
       : "recipe.cancelled";
 
-    gameService.send(eventType, {
+    gameService.send({
+      type: eventType,
       buildingName,
       buildingId,
       queueItem: item,

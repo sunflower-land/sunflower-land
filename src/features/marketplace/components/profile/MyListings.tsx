@@ -130,13 +130,13 @@ export const MyListings: React.FC<Props> = ({ fullHeight = false }) => {
     .toNumber();
 
   const claim = (tradeIds: string[]) => {
-    gameService.send("purchase.claimed", { tradeIds });
+    gameService.send({ type: "purchase.claimed", tradeIds });
 
     // For on chain items let's fire a refresh
     const hasOnchain = tradeIds.some((id) => !!listings[id]?.signature);
 
     if (hasOnchain) {
-      gameService.send("RESET");
+      gameService.send({ type: "RESET" });
     }
 
     setClaimId(undefined);

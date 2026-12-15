@@ -2255,7 +2255,7 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
         this.bridge.farmModal.open("composter", { name });
         return;
       case "Crafting Box":
-        this.bridge.dispatch("SAVE");
+        this.bridge.dispatch({ type: "SAVE" });
         this.bridge.farmModal.open("craftingBox");
         return;
       case "Fish Market": {

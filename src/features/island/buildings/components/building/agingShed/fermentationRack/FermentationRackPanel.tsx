@@ -195,11 +195,12 @@ export const FermentationRackPanel: React.FC = () => {
     setStartError(undefined);
 
     try {
-      gameService.send("fermentation.started", {
+      gameService.send({
+        type: "fermentation.started",
         recipe: recipeId,
         jobId: uuidv4().slice(0, 8),
       });
-      gameService.send("SAVE");
+      gameService.send({ type: "SAVE" });
     } catch (e) {
       setStartError(e instanceof Error ? e.message : String(e));
     }
@@ -209,8 +210,8 @@ export const FermentationRackPanel: React.FC = () => {
     setCollectError(undefined);
 
     try {
-      gameService.send("fermentation.collected");
-      gameService.send("SAVE");
+      gameService.send({ type: "fermentation.collected" });
+      gameService.send({ type: "SAVE" });
       setSelectedSlotId(null);
     } catch (e) {
       setCollectError(e instanceof Error ? e.message : String(e));

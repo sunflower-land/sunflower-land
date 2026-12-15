@@ -4,8 +4,13 @@ import { Button } from "components/ui/Button";
 
 import * as Auth from "features/auth/lib/Provider";
 import { Context } from "features/game/GameProvider";
-import { useActor } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
+import type { AuthMachineState } from "features/auth/lib/authMachine";
+import type { MachineState } from "features/game/lib/gameMachine";
+
+const _authMachineState = (state: AuthMachineState) => state;
+const _gameMachineState = (state: MachineState) => state;
 
 type FormEvent = Element & {
   landId: {
@@ -19,9 +24,9 @@ export const VisitLandExpansionForm: React.FC<{ onBack?: () => void }> = ({
   const { t } = useAppTranslation();
 
   const { authService } = useContext(Auth.Context);
-  const [authState] = useActor(authService);
+  const authState = useSelector(authService, _authMachineState);
   const { gameService } = useContext(Context);
-  const [gameState, gameSend] = useActor(gameService);
+  const gameState = useSelector(gameService, _gameMachineState);
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -36,13 +41,13 @@ export const VisitLandExpansionForm: React.FC<{ onBack?: () => void }> = ({
 
     // If the player has been playing and there are unsaved actions then save progress
     if (playing && gameState.context.actions.length > 0) {
-      gameSend("SAVE");
+      gameService.send({ type: "SAVE" });
     }
 
     // If the player has already been visiting ie /visit/id then there will be no rerender when navigating
     // therefore we stay in the current game machine so we send an event back to handle the visit flow
     if (location.pathname.includes("visit")) {
-      gameSend({ type: "VISIT", landId });
+      gameService.send({ type: "VISIT", landId });
     }
 
     // If a player has been playing the game ie /land/id there will be a rerender and the current gameMachine
@@ -52,11 +57,11 @@ export const VisitLandExpansionForm: React.FC<{ onBack?: () => void }> = ({
 
   const handleEndVisit = () => {
     if (authState.matches("connected")) {
-      gameService.send("END_VISIT");
+      gameService.send({ type: "END_VISIT" });
       // Leave /visit too, or the farm id still in the URL is visited again.
       navigate("/");
     } else {
-      authService.send("RETURN");
+      authService.send({ type: "RETURN" });
     }
   };
 

@@ -707,9 +707,9 @@ export class CavePatchRenderer extends EntityRenderer<Slice> {
     const state = () => this.bridge.select((s) => s.context.state);
     const before = state();
     if (tool === "Sand Shovel") {
-      this.bridge.dispatch("cave.dug", { machineId, ...coords[0] });
+      this.bridge.dispatch({ type: "cave.dug", machineId, ...coords[0] });
     } else {
-      this.bridge.dispatch("cave.drilled", { machineId, coords });
+      this.bridge.dispatch({ type: "cave.drilled", machineId, coords });
     }
     const after = state();
 

@@ -9,7 +9,7 @@ import React, {
 import { useLocation, useNavigate } from "react-router";
 import { useInterval } from "lib/utils/hooks/useInterval";
 import { Balances } from "components/Balances";
-import { useActor, useSelector } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import { Context } from "features/game/GameProvider";
 import Decimal from "decimal.js-light";
 import { PIXEL_SCALE } from "features/game/lib/constants";
@@ -26,6 +26,7 @@ import { isMobile } from "mobile-device-detect";
 
 import {
   type LandscapingPlaceable,
+  type LandscapingPlaceableType,
   type MachineInterpreter,
   type MachineState,
   placeEvent,
@@ -101,6 +102,7 @@ const SURFACE_ROUTES: Record<PlaceableLocation, string> = {
   interior: "/interior",
   level_one: "/level_one",
 };
+const _gameMachineState = (state: GameMachineState) => state;
 const _hasSavedLayouts = (state: GameMachineState) =>
   hasExperiment(state.context.state, "savedLayouts");
 
@@ -113,7 +115,7 @@ const LandscapingHudComponent: React.FC<{ location: PlaceableLocation }> = ({
   // Flush pending actions every minute so the API never receives actions
   // older than its acceptance window.
   useInterval(() => {
-    gameService.send("SAVE");
+    gameService.send({ type: "SAVE" });
   }, 1000 * 60);
 
   const [showRemoveConfirmation, setShowRemoveConfirmation] = useState(false);
@@ -191,7 +193,7 @@ const LandscapingHudComponent: React.FC<{ location: PlaceableLocation }> = ({
 
   const toggleRemovalMode = () => {
     button.play();
-    child.send("TOGGLE_REMOVAL_MODE");
+    child.send({ type: "TOGGLE_REMOVAL_MODE" });
   };
 
   // CANCEL tears the child out of `saving.autosaving`, killing the invoked
@@ -205,7 +207,7 @@ const LandscapingHudComponent: React.FC<{ location: PlaceableLocation }> = ({
       setShowDiscardConfirmation(true);
       return;
     }
-    child.send("CANCEL");
+    child.send({ type: "CANCEL" });
   };
 
   // The tick asks first when there is something to save; a clean draft just
@@ -240,7 +242,7 @@ const LandscapingHudComponent: React.FC<{ location: PlaceableLocation }> = ({
   const placementDone = useSelector(child, selectPlacementDone);
   useEffect(() => {
     if (!placementDone || saving || saveInFlight) return;
-    child.send("PLACEMENT_SETTLED");
+    child.send({ type: "PLACEMENT_SETTLED" });
     void commitNow();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [placementDone, saving, saveInFlight]);
@@ -383,7 +385,8 @@ const LandscapingHudComponent: React.FC<{ location: PlaceableLocation }> = ({
     }
 
     if (showRemoveConfirmation) {
-      child.send("REMOVE", {
+      child.send({
+        type: "REMOVE",
         event: action,
         id: selectedItem?.id,
         name: selectedItem?.name,
@@ -397,10 +400,7 @@ const LandscapingHudComponent: React.FC<{ location: PlaceableLocation }> = ({
 
   const removeAll = () => {
     if (showRemoveAllConfirmation) {
-      child.send("REMOVE_ALL", {
-        event: "items.removed",
-        location,
-      });
+      child.send({ type: "REMOVE_ALL", event: "items.removed", location });
       setShowRemoveAllConfirmation(false);
     } else {
       setShowRemoveAllConfirmation(true);
@@ -409,7 +409,8 @@ const LandscapingHudComponent: React.FC<{ location: PlaceableLocation }> = ({
 
   const flip = () => {
     if (selectedItem && isFlippable(selectedItem.name)) {
-      child.send("FLIP", {
+      child.send({
+        type: "FLIP",
         id: selectedItem.id,
         name: selectedItem.name,
         location,
@@ -574,14 +575,16 @@ const LandscapingHudComponent: React.FC<{ location: PlaceableLocation }> = ({
               <Chest
                 location={location}
                 onPlaceChestItem={(selected) => {
-                  child.send("SELECT", {
+                  child.send({
+                    type: "SELECT",
                     action: placeEvent(selected, location),
-                    placeable: { name: selected },
+                    placeable: { name: selected } as LandscapingPlaceableType,
                     multiple: true,
                   });
                 }}
                 onPlaceNFT={(id, nft) => {
-                  child.send("SELECT", {
+                  child.send({
+                    type: "SELECT",
                     action: "nft.placed",
                     placeable: { id, name: nft },
                     location,
@@ -591,7 +594,8 @@ const LandscapingHudComponent: React.FC<{ location: PlaceableLocation }> = ({
                   farmHandIds.length > 0
                     ? (id) => {
                         button.play();
-                        child.send("SELECT", {
+                        child.send({
+                          type: "SELECT",
                           placeable: { name: "FarmHand", id },
                           action: "farmHand.placed",
                           requirements: { coins: 0, ingredients: {} },
@@ -774,7 +778,7 @@ const LandscapingHudComponent: React.FC<{ location: PlaceableLocation }> = ({
             // saving.autosaving until the save lands.
             if (cancelBlocked) return;
             setShowDiscardConfirmation(false);
-            child.send("CANCEL");
+            child.send({ type: "CANCEL" });
           }}
         />
       )}
@@ -882,7 +886,7 @@ const Chest: React.FC<{
   onPlaceFarmHand?: (id: string) => void;
 }> = ({ location, onPlaceChestItem, onPlaceNFT, onPlaceFarmHand }) => {
   const { gameService } = useContext(Context);
-  const [gameState] = useActor(gameService);
+  const gameState = useSelector(gameService, _gameMachineState);
   const [showChest, setShowChest] = useState(false);
   const chestItems = getChestItems(gameState.context.state);
 

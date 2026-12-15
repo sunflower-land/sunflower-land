@@ -1,7 +1,7 @@
 /* eslint-disable react/jsx-no-undef */
 import React, { useContext, useState } from "react";
 import { Balances } from "components/Balances";
-import { useActor, useSelector } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import { Context } from "features/game/GameProvider";
 import { Settings } from "./components/Settings";
 import { Inventory } from "./components/inventory/Inventory";
@@ -41,6 +41,7 @@ import { isMobile } from "mobile-device-detect";
 import { Feed } from "features/social/Feed";
 import { RaffleWidget } from "features/retreat/components/auctioneer/RaffleWidget";
 
+const _gameMachineState = (state: MachineState) => state;
 const _farmAddress = (state: MachineState) => state.context.farmAddress;
 const _linkedWallet = (state: MachineState) => state.context.linkedWallet;
 
@@ -54,7 +55,7 @@ const HudComponent: React.FC<{
   location: PlaceableLocation;
 }> = ({ isFarming, location }) => {
   const { gameService, shortcutItem, selectedItem } = useContext(Context);
-  const [gameState] = useActor(gameService);
+  const gameState = useSelector(gameService, _gameMachineState);
 
   const farmAddress = useSelector(gameService, _farmAddress);
   const linkedWallet = useSelector(gameService, _linkedWallet);
@@ -70,7 +71,7 @@ const HudComponent: React.FC<{
   const handleDeposit = (
     args: Pick<DepositArgs, "itemIds" | "itemAmounts">,
   ) => {
-    gameService.send("DEPOSIT", args);
+    gameService.send({ type: "DEPOSIT", ...args });
   };
 
   const handleCurrenciesModal = () => {
@@ -167,7 +168,8 @@ const HudComponent: React.FC<{
           shortcutItem={shortcutItem}
           selectedItem={selectedItem}
           onPlace={(selected) => {
-            gameService.send("LANDSCAPE", {
+            gameService.send({
+              type: "LANDSCAPE",
               action: placeEvent(selected, location),
               placeable: { name: selected },
               multiple: true,
@@ -175,14 +177,16 @@ const HudComponent: React.FC<{
             });
           }}
           onPlaceNFT={(id, nft) => {
-            gameService.send("LANDSCAPE", {
+            gameService.send({
+              type: "LANDSCAPE",
               action: "nft.placed",
               placeable: { id, name: nft },
               location,
             });
           }}
           onPlaceFarmHand={(id) => {
-            gameService.send("LANDSCAPE", {
+            gameService.send({
+              type: "LANDSCAPE",
               action: "farmHand.placed",
               placeable: { name: "FarmHand", id },
               multiple: true,

@@ -113,9 +113,7 @@ export const Sunstone: React.FC<Props> = ({ id, index }) => {
   };
 
   const mine = async () => {
-    gameService.send("sunstoneRock.mined", {
-      index: id,
-    });
+    gameService.send({ type: "sunstoneRock.mined", index: id });
 
     if (showAnimations) {
       setCollecting(true);

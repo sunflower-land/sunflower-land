@@ -1,4 +1,4 @@
-import { useActor } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import { SUNNYSIDE } from "assets/sunnyside";
 import { Button } from "components/ui/Button";
 import { Label } from "components/ui/Label";
@@ -25,6 +25,9 @@ import {
 import { ChestRewardsList } from "components/ui/ChestRewardsList";
 import { useNow } from "lib/utils/hooks/useNow";
 import type { PanelTabs } from "features/game/components/CloseablePanel";
+import type { MachineState } from "features/game/lib/gameMachine";
+
+const _gameMachineState = (state: MachineState) => state;
 
 interface Props {
   onClose: () => void;
@@ -33,7 +36,7 @@ interface Props {
 
 export const BudBox: React.FC<Props> = ({ onClose, setIsLoading }) => {
   const { gameService } = useContext(Context);
-  const [gameState] = useActor(gameService);
+  const gameState = useSelector(gameService, _gameMachineState);
   const { t } = useAppTranslation();
   type Tab = "box" | "rewards";
   const [tab, setTab] = useState<Tab>("box");
@@ -62,7 +65,8 @@ export const BudBox: React.FC<Props> = ({ onClose, setIsLoading }) => {
 
     await new Promise((resolve) => setTimeout(resolve, 5000));
 
-    gameService.send("REVEAL", {
+    gameService.send({
+      type: "REVEAL",
       event: {
         type: "budBox.opened",
         createdAt: new Date(),

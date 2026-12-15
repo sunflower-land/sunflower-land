@@ -288,7 +288,8 @@ export const SkillPathDetails: React.FC<Props> = ({
 
   const handleClaim = () => {
     setShowConfirmation(false);
-    const state = gameService.send("skill.chosen", { skill: name });
+    gameService.send({ type: "skill.chosen", skill: name });
+    const state = gameService.getSnapshot();
 
     gameAnalytics.trackMilestone({
       event: `Bumpkin:SkillUnlocked:${name}`,
@@ -303,7 +304,7 @@ export const SkillPathDetails: React.FC<Props> = ({
 
   const handleUpgrade = () => {
     setShowUpgradeConfirmation(false);
-    gameService.send("skill.upgraded", { skill: name });
+    gameService.send({ type: "skill.upgraded", skill: name });
 
     gameAnalytics.trackMilestone({
       event: `Bumpkin:SkillUpgraded:${name}`,

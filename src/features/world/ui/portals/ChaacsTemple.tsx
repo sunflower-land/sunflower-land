@@ -55,7 +55,7 @@ export const ChaacsTemple: React.FC<Props> = ({ onClose }) => {
   }
 
   const onClaim = () => {
-    gameService.send("minigame.prizeClaimed", { id: "chaacs-temple" });
+    gameService.send({ type: "minigame.prizeClaimed", id: "chaacs-temple" });
 
     onClose();
   };

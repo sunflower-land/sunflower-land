@@ -17,7 +17,7 @@ export const ClaimAuction: React.FC = () => {
   const image = getAuctionItemImage(bid);
 
   const onClose = () => {
-    gameService.send("CLOSE");
+    gameService.send({ type: "CLOSE" });
   };
 
   const transaction = gameService.getSnapshot().context.state.transaction;
@@ -33,7 +33,8 @@ export const ClaimAuction: React.FC = () => {
         </div>
         <Winner
           onMint={() => {
-            gameService.send("auction.claimed", {
+            gameService.send({
+              type: "auction.claimed",
               effect: {
                 type: "auction.claimed",
               },

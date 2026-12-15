@@ -2,18 +2,22 @@ import React, { useContext, useState } from "react";
 import { SUNNYSIDE } from "assets/sunnyside";
 import { Label } from "components/ui/Label";
 import { Button } from "components/ui/Button";
-import { useActor } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import { Context } from "features/game/GameProvider";
 import { discordOAuth } from "features/auth/actions/oauth";
 import { ClaimReward } from "./ClaimReward";
 import { BONUSES } from "features/game/types/bonuses";
 import { gameAnalytics } from "lib/gameAnalytics";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
+import type { MachineState } from "features/game/lib/gameMachine";
+
+const _gameMachineState = (state: MachineState) => state;
+
 export const DiscordBonus: React.FC<{ onClose: () => void }> = ({
   onClose,
 }) => {
   const { gameService } = useContext(Context);
-  const [gameState] = useActor(gameService);
+  const gameState = useSelector(gameService, _gameMachineState);
 
   const { t } = useAppTranslation();
 
@@ -46,7 +50,7 @@ export const DiscordBonus: React.FC<{ onClose: () => void }> = ({
 
   const claim = () => {
     // Fire event
-    gameService.send("bonus.claimed", { name: "discord-signup" });
+    gameService.send({ type: "bonus.claimed", name: "discord-signup" });
 
     gameAnalytics.trackMilestone({ event: "Reward:DiscordSignup:Claimed" });
 

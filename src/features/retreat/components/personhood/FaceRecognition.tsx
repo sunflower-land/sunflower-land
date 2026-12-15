@@ -2,7 +2,7 @@ import React, { useContext, useState } from "react";
 import "./amplifyStyles.css";
 
 import { FaceLivenessDetectorCore } from "@aws-amplify/ui-react-liveness";
-import { useActor } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import * as AuthProvider from "features/auth/lib/Provider";
 import { useGame } from "features/game/GameProvider";
 import { Button } from "components/ui/Button";
@@ -22,6 +22,9 @@ import { HudContainer } from "components/ui/HudContainer";
 import { secondsToString } from "lib/utils/time";
 import { InstallAppModal } from "features/island/hud/components/settings-menu/general-settings/InstallAppModal";
 import { useNow } from "lib/utils/hooks/useNow";
+import type { AuthMachineState } from "features/auth/lib/authMachine";
+
+const _authMachineState = (state: AuthMachineState) => state;
 
 // Text keys embedded in the liveness detector
 const TRANSLATION_KEYS: TranslationKeys[] = [
@@ -87,7 +90,7 @@ export const FaceRecognition: React.FC<{ skipIntro?: boolean }> = ({
   skipIntro = false,
 }) => {
   const { authService } = useContext(AuthProvider.Context);
-  const [authState] = useActor(authService);
+  const authState = useSelector(authService, _authMachineState);
 
   const [showIntro, setShowIntro] = useState(!skipIntro);
   const [showMobileInstall, setShowMobileInstall] = useState(false);
@@ -106,7 +109,8 @@ export const FaceRecognition: React.FC<{ skipIntro?: boolean }> = ({
 
   const handleAnalysisComplete = async () => {
     // Go off to the server and check the session ID if it has completed
-    gameService.send("faceRecognition.completed", {
+    gameService.send({
+      type: "faceRecognition.completed",
       effect: {
         type: "faceRecognition.completed",
       },
@@ -115,7 +119,8 @@ export const FaceRecognition: React.FC<{ skipIntro?: boolean }> = ({
   };
 
   const start = () => {
-    gameService.send("faceRecognition.started", {
+    gameService.send({
+      type: "faceRecognition.started",
       effect: {
         type: "faceRecognition.started",
       },

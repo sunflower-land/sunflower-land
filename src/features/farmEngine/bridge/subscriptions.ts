@@ -52,14 +52,15 @@ export function subscribeSelector<S>(
   }
 
   const subscription = service.subscribe((state) => {
-    // Isolate every subscriber — the selector and comparator included. xstate
-    // v4's Interpreter.update() iterates its listeners in a loop that
-    // RETHROWS, so one renderer throwing inside its selector or sync() aborts
-    // every listener queued behind it AND propagates out of
-    // gameService.send(). The farm then looks alive — it still paints and
-    // pans, because rendering doesn't depend on subscriptions — while nothing
-    // reacts to state any more. That is the "everything crashed behind the
-    // scenes" freeze.
+    // Isolate every subscriber — the selector and comparator included. Under
+    // xstate v4 the interpreter ran its listeners in a loop that RETHREW, so
+    // one renderer throwing inside its selector or sync() aborted every
+    // listener queued behind it AND propagated out of gameService.send(). The
+    // farm then looked alive — it still painted and panned, because rendering
+    // doesn't depend on subscriptions — while nothing reacted to state any
+    // more. That was the "everything crashed behind the scenes" freeze.
+    // xstate v5 carries on and raises the throw as an uncaught error; it is
+    // still caught here, to log it sparingly and to retry the slice.
     try {
       const next = selector(state);
       if (current !== UNSET && equals(current, next)) return;
