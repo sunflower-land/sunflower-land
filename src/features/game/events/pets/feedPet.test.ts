@@ -1206,7 +1206,7 @@ describe("feedPet", () => {
             Barkley: {
               name: "Barkley",
               requests: {
-                food: ["Bumpkin Salad"],
+                food: ["Fried Tofu"],
                 foodFed: [],
                 fedAt: now,
               },
@@ -1227,20 +1227,74 @@ describe("feedPet", () => {
           ],
         },
         inventory: {
-          "Bumpkin Salad": new Decimal(1),
+          "Fried Tofu": new Decimal(1),
         },
       },
       action: {
         type: "pet.fed",
         petId: "Barkley",
-        food: "Bumpkin Salad",
+        food: "Fried Tofu",
       },
       createdAt: now,
     });
 
-    // 70 (Bumpkin Salad) + 100 Beast Shoes on a medium request
-    expect(state.pets?.common?.Barkley?.experience).toEqual(170);
+    // 85 (Fried Tofu) + 100 Beast Shoes on a medium request
+    expect(state.pets?.common?.Barkley?.experience).toEqual(185);
     expect(state.boostsUsedAt?.["Beast Shoes"]).toEqual(now);
+  });
+
+  it("adds Beast Shoes XP to medium food requests for level 27 pets", () => {
+    const state = feedPet({
+      state: {
+        ...INITIAL_FARM,
+        bumpkin: {
+          ...INITIAL_FARM.bumpkin,
+          equipped: {
+            ...INITIAL_FARM.bumpkin.equipped,
+            shoes: "Beast Shoes",
+          },
+        },
+        pets: {
+          common: {
+            Barkley: {
+              name: "Barkley",
+              requests: {
+                food: ["Fried Tofu"],
+                foodFed: [],
+                fedAt: now,
+              },
+              energy: 0,
+              experience: 35100,
+              pettedAt: now,
+            },
+          },
+        },
+        collectibles: {
+          Barkley: [
+            {
+              createdAt: now,
+              id: "1",
+              readyAt: now,
+              coordinates: { x: 1, y: 1 },
+            },
+          ],
+        },
+        inventory: {
+          "Fried Tofu": new Decimal(1),
+        },
+      },
+      action: {
+        type: "pet.fed",
+        petId: "Barkley",
+        food: "Fried Tofu",
+      },
+      createdAt: now,
+    });
+
+    // Fried Tofu: 85 base pet XP
+    expect(state.pets?.common?.Barkley?.experience).toEqual(
+      35100 + 85 * 1.1 + 100,
+    );
   });
 
   it("does not record Beast Shoes for easy food requests", () => {
