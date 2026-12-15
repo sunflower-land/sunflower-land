@@ -325,11 +325,16 @@ export const CropMachineModalContent: React.FC<Props> = ({
   // Windows are sampled from the instant the pack actually GROWS, not from
   // `now`: packs run sequentially, so a queued pack starts only once those
   // ahead of it finish. Anchoring at `now` would credit it a window that will
-  // have expired by then (or miss one that only opens later).
+  // have expired by then. A window that opens only after the pack starts is
+  // left out until it opens [projectSeconds].
   const projectPackSeconds = (
     seconds: number,
     { windowed: isWindowed, at }: { windowed: boolean; at: number },
-  ) => (isWindowed ? projectSeconds({ seconds, windows, at }) : seconds);
+  ) =>
+    isWindowed
+      ? // A running pack began before now: a shrine placed since then counts.
+        projectSeconds({ seconds, windows, at, shownAt: Math.max(at, now) })
+      : seconds;
 
   // On a resolved windowed pack that has not begun, `startTime` IS its derived
   // start (see `getResolvedCropMachineQueue`). A pack the fuel cannot reach has

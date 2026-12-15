@@ -175,9 +175,15 @@ const Flower: React.FC<{ flower: PlantedFlower; id: string }> = ({
 
   // `secondsLeft` is the remaining WORK: it drives the growth stage and the
   // progress fill — work does not drain at wall-clock rate while a boost window
-  // is running. `countdownSeconds` is the reading shown, and what insta-grow is
-  // priced from (instaGrowFlower charges on readyAt - now).
-  const { workLeftSeconds: secondsLeft, countdownSeconds } = useNodeTimer({
+  // is running. `countdownSeconds` is the reading shown. Insta-grow is priced
+  // from `readyAt - now`, as instaGrowFlower charges, which also counts weather
+  // that has not begun.
+  const {
+    now,
+    readyAt,
+    workLeftSeconds: secondsLeft,
+    countdownSeconds,
+  } = useNodeTimer({
     startedAt,
     baseDurationMs,
     windows: flowerBoostWindows,
@@ -318,7 +324,7 @@ const Flower: React.FC<{ flower: PlantedFlower; id: string }> = ({
         <FlowerInstaGrowPanel
           id={id}
           flower={flower}
-          countdownSeconds={countdownSeconds}
+          countdownSeconds={Math.max((readyAt - now) / 1000, 0)}
           onClose={closeInstaGrowModal}
         />
       </Modal>
