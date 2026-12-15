@@ -33,8 +33,11 @@ positions and `move()`.
   Moves become interpolation snapshots exactly like before.
 - Pets are not taken from the state: each owner move moves the pet with the
   same follow rule (behind the owner, a fifth of the gap per move).
-- `configureInterpolation(intervalMs)` draws players 1.5 frame intervals in the
-  past (never under 150 ms), so 5 Hz frames stay smooth.
+- Other players and pets are walked on the client towards their newest
+  position (`remoteWalker.ts`): about 300 ms behind at walking speed, up to
+  twice as fast to catch up after a stall, and put in place only when over
+  120 px away. The snapshot buffer still records the positions; its
+  timeline sampler (`sampleSnapshots`) is no longer what the scenes draw.
 - A room that does not speak the channel sends no hello and no frames, so the
   channel stays inactive and everything reads the state as before.
 - `BaseScene.latestPlayerPosition` gives the newest known position for scene

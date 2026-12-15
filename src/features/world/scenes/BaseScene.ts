@@ -92,12 +92,14 @@ import {
 import { WorldZoomInput } from "../lib/worldZoomInput";
 import { type RosterCollection, SceneRoster } from "../lib/sceneRoster";
 import { isPlazaScaleOn, movementChannelOf } from "../lib/movementRoom";
+import { type Sample, decayOffset } from "../lib/snapshotInterpolation";
 import {
-  type Sample,
-  decayOffset,
-  isSettled,
-  sampleSnapshots,
-} from "../lib/snapshotInterpolation";
+  type Walker,
+  isResting,
+  newWalker,
+  placeWalker,
+  stepWalker,
+} from "../lib/remoteWalker";
 import { type Area, inAnyArea, remoteInAnyArea } from "../lib/hiddenAreas";
 import { worldFramePacer } from "../lib/worldFramePacer";
 import { type DetailCandidate, assignCrowdDetail } from "../lib/crowdDetail";
@@ -150,6 +152,8 @@ const NAME_GAP_Y_PX = 2;
 type DrawState = {
   x: number;
   y: number;
+  /** Where it has walked to on its way to its newest position. */
+  walker: Walker;
   /** Correction glide after something else moved it [decayOffset]. */
   offsetX: number;
   offsetY: number;
@@ -268,6 +272,7 @@ let rememberedWorldZoom = 1;
 const newDrawState = (x: number, y: number): DrawState => ({
   x,
   y,
+  walker: newWalker(x, y),
   offsetX: 0,
   offsetY: 0,
   inArea: undefined,
@@ -2846,7 +2851,7 @@ export abstract class BaseScene extends Phaser.Scene {
         entry.snapshots,
         petContainer,
         state,
-        now,
+        dtMs,
       );
       this.placeFromSample(petContainer, state, sample, dtMs);
       const { x, y } = state;
@@ -3189,35 +3194,45 @@ export abstract class BaseScene extends Phaser.Scene {
   }
 
   /**
-   * The interpolated sample for a drawing. Most of a crowd stands still: once
-   * a drawing rests on its last snapshot, the sample is that snapshot.
+   * Where a drawing is this frame: walked on this client towards its newest
+   * known position [remoteWalker]. Most of a crowd stands still: once a
+   * drawing rests on that position, the sample is that position.
    */
   private sampleEntry(
     snapshots: { t: number; x: number; y: number }[],
     object: Phaser.GameObjects.Container,
     state: DrawState,
-    now: number,
+    dtMs: number,
   ): Sample {
     const last = snapshots[snapshots.length - 1];
     if (
-      last &&
-      state.offsetX === 0 &&
-      state.offsetY === 0 &&
-      object.x === last.x &&
-      object.y === last.y &&
-      isSettled(snapshots, now)
+      !last ||
+      (state.offsetX === 0 &&
+        state.offsetY === 0 &&
+        object.x === last.x &&
+        object.y === last.y &&
+        isResting(state.walker, last))
     ) {
-      SAMPLE.x = last.x;
-      SAMPLE.y = last.y;
+      SAMPLE.x = state.walker.x;
+      SAMPLE.y = state.walker.y;
       SAMPLE.moving = false;
       SAMPLE.facing = undefined;
       return SAMPLE;
     }
-    return sampleSnapshots(snapshots, now, SAMPLE);
+    // A lone snapshot is where they are (just listed, or the movement
+    // channel's first word on them): nothing to walk from.
+    return stepWalker(
+      state.walker,
+      last,
+      dtMs,
+      WALKING_SPEED,
+      SAMPLE,
+      snapshots.length === 1,
+    );
   }
 
   /**
-   * Move a drawing to its interpolated position. If something else moved
+   * Move a drawing to its walked position. If something else moved
    * it since the last frame (a scene placing it, a tween), it glides from
    * there instead of jumping [decayOffset].
    */
@@ -3283,7 +3298,7 @@ export abstract class BaseScene extends Phaser.Scene {
 
   /**
    * The one per-frame pass over the players in this scene: everyone is
-   * moved to their interpolated position; only those in view (plus a
+   * moved to their walked position; only those in view (plus a
    * margin) are animated, depth-sorted and drawn.
    */
   private renderRoster(
@@ -3309,14 +3324,20 @@ export abstract class BaseScene extends Phaser.Scene {
         return;
       }
 
-      // The Beach parks other diggers itself.
+      // The Beach parks other diggers itself. Their walker keeps up with
+      // their real position meanwhile, so they stay where the Beach puts
+      // them back when they leave the dig site.
       if (this.otherDiggers.has(sessionId)) {
+        const latest = entry.snapshots[entry.snapshots.length - 1];
+        if (latest) placeWalker(state.walker, latest.x, latest.y);
+        state.offsetX = 0;
+        state.offsetY = 0;
         state.x = entity.x;
         state.y = entity.y;
         return;
       }
 
-      const sample = this.sampleEntry(entry.snapshots, entity, state, now);
+      const sample = this.sampleEntry(entry.snapshots, entity, state, dtMs);
       const previousX = state.x;
       const previousY = state.y;
       this.placeFromSample(entity, state, sample, dtMs);
