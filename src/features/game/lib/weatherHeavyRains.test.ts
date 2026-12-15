@@ -315,6 +315,43 @@ describe("crop harvests during Heavy Rains", () => {
     expect(harvest(farm(golden), MID, "Cauliflower").amount).toBe(1.5);
   });
 
+  describe("on a crop that yields less than the penalty", () => {
+    // Acre Farm II: Sunflower 1 - 0.6 = 0.4 before the weather.
+    const acreFarm = (collectibles: GameState["collectibles"] = {}) => {
+      const game = farm(collectibles);
+      return {
+        ...game,
+        bumpkin: { ...game.bumpkin, skills: { "Acre Farm": 2 } },
+      };
+    };
+
+    it("takes the harvest down to 0, not below", () => {
+      // 0.4 - 0.5 would be -0.1.
+      expect(harvest(acreFarm()).amount).toBe(0);
+    });
+
+    it("keeps the item's bonus", () => {
+      // 0.4 + 0.5 = 0.9.
+      expect(harvest(acreFarm(INSULATION())).amount).toBe(0.9);
+    });
+
+    it("takes no crops from a Crop Machine pack", () => {
+      const { amount } = getPackYieldAmount({
+        state: acreFarm(),
+        pack: {
+          crop: "Sunflower",
+          seeds: 10,
+          growTimeRemaining: 0,
+          totalGrowTime: 0,
+        },
+        createdAt: MID,
+        prngArgs: { farmId: 1, initialCounter: 0 },
+      });
+
+      expect(amount).toBe(0);
+    });
+  });
+
   it("changes each seed of a Crop Machine pack", () => {
     const { amount } = getPackYieldAmount({
       state: farm(INSULATION()),
