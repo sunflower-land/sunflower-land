@@ -61,6 +61,7 @@ import {
   rekeyDraft,
   settleLandscapingSave,
 } from "./landscapingDraft";
+import { replayActions } from "./replayActions";
 import type { ArrangementConflict } from "features/game/events/landExpansion/applyArrangement";
 import {
   landscapingMachine,
@@ -1169,6 +1170,17 @@ export const saveGame = async (
     state: context.state,
   });
 
+  // None of the actions had to be sent, so there is no farm to take over
+  if (!farm) {
+    return {
+      verified,
+      saveAt,
+      farm: context.state,
+      announcements: context.announcements,
+      skipped: true,
+    };
+  }
+
   return {
     saveAt,
     verified,
@@ -1195,32 +1207,14 @@ const handleSuccessfulSave = (context: Context, save: any) => {
     };
   }
 
-  const updatedState = recentActions.reduce((state, action) => {
-    return processEvent({
-      state,
-      action,
+  return {
+    ...replayActions({
+      farm: save.farm,
+      visitorState: context.visitorState,
+      actions: recentActions,
       announcements: context.announcements,
       farmId: context.farmId,
-      visitorState: context.visitorState,
-      createdAt: action.createdAt.getTime(),
-    });
-  }, save.farm);
-
-  if (Array.isArray(updatedState)) {
-    const [state, visitorState] = updatedState;
-    return {
-      state,
-      actions: recentActions,
-      visitorState,
-      saveQueued: false,
-      announcements: save.announcements,
-    };
-  }
-
-  return {
-    actions: recentActions,
-    state: updatedState,
-    visitorState: context.visitorState,
+    }),
     saveQueued: false,
     announcements: save.announcements,
   };
