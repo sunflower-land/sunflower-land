@@ -416,68 +416,54 @@ const GameContent: React.FC = () => {
 
   if (isVisiting) {
     return (
-      <>
-        <div className="absolute z-10 w-full h-full">
-          <Routes>
-            <Route path="/:id" element={<FarmPhaser key="visit" />} />
-            <Route path="/:id/home" element={<FarmPhaser surface="home" />} />
-            {hasAccess("PetHouse") && (
-              <Route
-                path="/:id/pet-house"
-                element={<FarmPhaser surface="petHouse" />}
-              />
-            )}
-          </Routes>
-        </div>
-      </>
+      <Routes>
+        <Route path="/:id" element={<FarmPhaser key="visit" />} />
+        <Route path="/:id/home" element={<FarmPhaser surface="home" />} />
+        {hasAccess("PetHouse") && (
+          <Route
+            path="/:id/pet-house"
+            element={<FarmPhaser surface="petHouse" />}
+          />
+        )}
+      </Routes>
     );
   }
 
   return (
-    <>
-      <div className="absolute w-full h-full z-10">
-        <Routes>
-          <Route path="/" element={<FarmPhaser />}>
-            <Route path="marketplace/*" element={<Marketplace />} />
-          </Route>
-          {/* Legacy route, kept for old links. */}
-          <Route path="/farm" element={<FarmPhaser />} />
-          <Route path="/home" element={<FarmPhaser surface="home" />} />
-          {hasAccess("GreenHouse") && (
-            <Route
-              path="/greenhouse"
-              element={<FarmPhaser surface="greenhouse" />}
-            />
-          )}
-          {hasAccess("Barn") && (
-            <Route path="/barn" element={<FarmPhaser surface="barn" />} />
-          )}
-          {hasAccess("Pigpen") && (
-            <Route path="/pigpen" element={<FarmPhaser surface="pigpen" />} />
-          )}
-          {hasAccess("HenHouse") && (
-            <Route
-              path="/hen-house"
-              element={<FarmPhaser surface="henHouse" />}
-            />
-          )}
-          {hasAccess("PetHouse") && (
-            <Route
-              path="/pet-house"
-              element={<FarmPhaser surface="petHouse" />}
-            />
-          )}
-          <Route
-            path="*"
-            element={
-              <Ocean>
-                <IslandNotFound />
-              </Ocean>
-            }
-          />
-        </Routes>
-      </div>
-    </>
+    <Routes>
+      <Route path="/" element={<FarmPhaser />}>
+        <Route path="marketplace/*" element={<Marketplace />} />
+      </Route>
+      {/* Legacy route, kept for old links. */}
+      <Route path="/farm" element={<FarmPhaser />} />
+      <Route path="/home" element={<FarmPhaser surface="home" />} />
+      {hasAccess("GreenHouse") && (
+        <Route
+          path="/greenhouse"
+          element={<FarmPhaser surface="greenhouse" />}
+        />
+      )}
+      {hasAccess("Barn") && (
+        <Route path="/barn" element={<FarmPhaser surface="barn" />} />
+      )}
+      {hasAccess("Pigpen") && (
+        <Route path="/pigpen" element={<FarmPhaser surface="pigpen" />} />
+      )}
+      {hasAccess("HenHouse") && (
+        <Route path="/hen-house" element={<FarmPhaser surface="henHouse" />} />
+      )}
+      {hasAccess("PetHouse") && (
+        <Route path="/pet-house" element={<FarmPhaser surface="petHouse" />} />
+      )}
+      <Route
+        path="*"
+        element={
+          <Ocean>
+            <IslandNotFound />
+          </Ocean>
+        }
+      />
+    </Routes>
   );
 };
 
