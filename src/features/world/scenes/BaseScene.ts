@@ -9,6 +9,10 @@ import { interactableModalManager } from "../ui/InteractableModals";
 import { type NPCName, NPC_WEARABLES } from "lib/npcs";
 import { npcModalManager } from "../ui/NPCModals";
 import { SUNNYSIDE } from "assets/sunnyside";
+import goblinEmblem from "assets/icons/goblin_emblem.webp";
+import bumpkinEmblem from "assets/icons/bumpkin_emblem.webp";
+import sunflorianEmblem from "assets/icons/sunflorian_emblem.webp";
+import nightshadeEmblem from "assets/icons/nightshade_emblem.webp";
 import {
   cancelDeliveryNavigation,
   getDeliveryNavigation,
@@ -192,6 +196,18 @@ export const FACTION_NAME_COLORS: Record<FactionName, string> = {
   goblins: "#669c82",
   nightshades: "#a878ac",
 };
+
+const FACTION_BADGE_TEXTURES: Record<
+  FactionName,
+  { key: string; url: string }
+> = {
+  goblins: { key: "faction_badge_goblins", url: goblinEmblem },
+  bumpkins: { key: "faction_badge_bumpkins", url: bumpkinEmblem },
+  sunflorians: { key: "faction_badge_sunflorians", url: sunflorianEmblem },
+  nightshades: { key: "faction_badge_nightshades", url: nightshadeEmblem },
+};
+/** Space between a faction badge and the name beside it, in CSS px. */
+const FACTION_BADGE_GAP_PX = 2;
 
 type MicroInteractionAction = "wave" | "cheer";
 type MicroInteractionResponse =
@@ -615,6 +631,9 @@ export abstract class BaseScene extends Phaser.Scene {
 
   preload() {
     this.load.image(DELIVERY_ARROW_TEXTURE, SUNNYSIDE.icons.arrow_up);
+    Object.values(FACTION_BADGE_TEXTURES).forEach(({ key, url }) => {
+      if (!this.textures.exists(key)) this.load.image(key, url);
+    });
     this.load.spritesheet("love_aura", "world/love_aura.png", {
       frameWidth: 20,
       frameHeight: 19,
@@ -2329,6 +2348,7 @@ export abstract class BaseScene extends Phaser.Scene {
       // Sized and placed for the player's zoom.
       this.fitNameTag(nameTag);
       entity.add(nameTag);
+      this.setFactionBadge(entity, faction);
     }
 
     // Is current player
@@ -2458,6 +2478,76 @@ export abstract class BaseScene extends Phaser.Scene {
       this.updateFactions();
     }
     this.updatePets();
+    this.syncFactionBadges();
+  }
+
+  /**
+   * Show the faction's emblem beside a player's name, or take it away when
+   * they have no faction. Placed each frame [syncFactionBadge].
+   */
+  setFactionBadge(entity: BumpkinContainer, faction?: FactionName) {
+    const existing = entity.getByName("factionBadge") as
+      | Phaser.GameObjects.Image
+      | undefined;
+    const texture = faction ? FACTION_BADGE_TEXTURES[faction] : undefined;
+
+    if (!texture || !this.textures.exists(texture.key)) {
+      existing?.destroy();
+      this.syncFactionBadge(entity);
+      return;
+    }
+
+    if (existing) {
+      if (existing.texture.key !== texture.key)
+        existing.setTexture(texture.key);
+    } else {
+      const badge = this.add.image(0, 0, texture.key);
+      badge.name = "factionBadge";
+      badge.texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
+      entity.add(badge);
+    }
+
+    this.syncFactionBadge(entity);
+  }
+
+  private syncFactionBadges() {
+    if (this.currentPlayer) this.syncFactionBadge(this.currentPlayer);
+    for (const sessionId in this.playerEntities) {
+      this.syncFactionBadge(this.playerEntities[sessionId]);
+    }
+  }
+
+  /**
+   * Keep a badge beside its name: the same CSS size under any zoom (one
+   * texel per CSS px, like the name's own texels), shown only while the
+   * name is, and the pair centred over the Bumpkin.
+   */
+  private syncFactionBadge(entity: BumpkinContainer) {
+    const nameTag = entity.getByName("nameTag") as
+      | Phaser.GameObjects.Text
+      | undefined;
+    if (!nameTag) return;
+
+    const badge = entity.getByName("factionBadge") as
+      | Phaser.GameObjects.Image
+      | undefined;
+
+    if (!badge) {
+      if (nameTag.x !== 0) nameTag.setX(0);
+      return;
+    }
+
+    const scale = nameTag.scaleX;
+    if (badge.scaleX !== scale) badge.setScale(scale);
+    if (badge.visible !== nameTag.visible) badge.setVisible(nameTag.visible);
+
+    const gap = FACTION_BADGE_GAP_PX * scale;
+    const badgeWidth = badge.displayWidth;
+    const nameX = (badgeWidth + gap) / 2;
+    const badgeX = nameX - nameTag.displayWidth / 2 - gap - badgeWidth / 2;
+    if (nameTag.x !== nameX) nameTag.setX(nameX);
+    if (badge.x !== badgeX) badge.setX(badgeX);
+    if (badge.y !== nameTag.y) badge.setY(nameTag.y);
   }
 
   /**
@@ -2590,6 +2680,7 @@ export abstract class BaseScene extends Phaser.Scene {
         this.currentPlayer,
         faction ? FACTION_NAME_COLORS[faction] : "white",
       );
+      this.setFactionBadge(this.currentPlayer, faction);
     }
 
     // joystick is active if force is greater than zero
@@ -2790,6 +2881,13 @@ export abstract class BaseScene extends Phaser.Scene {
           : "#fff";
 
         this.checkAndUpdateNameColor(this.playerEntities[sessionId], color);
+        if (this.playerEntities[sessionId].faction !== faction) {
+          this.playerEntities[sessionId].faction = faction as FactionName;
+          this.setFactionBadge(
+            this.playerEntities[sessionId],
+            faction as FactionName,
+          );
+        }
       }
     });
   }
@@ -3126,6 +3224,8 @@ export abstract class BaseScene extends Phaser.Scene {
             FACTION_NAME_COLORS[player.faction as FactionName],
           );
         }
+        entity.faction = player.faction as FactionName | undefined;
+        this.setFactionBadge(entity, player.faction as FactionName | undefined);
       }
     });
 
