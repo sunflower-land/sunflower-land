@@ -19,6 +19,7 @@ import type {
   TreeName,
 } from "./resources";
 import type { LegacyBadgeName } from "./skills";
+import type { PlayerBadge } from "./playerBadges";
 import type { BuildingName } from "./buildings";
 import type { GameEvent } from "../events";
 import type { BumpkinItem, Equipped as BumpkinParts } from "./bumpkin";
@@ -2543,6 +2544,8 @@ export interface GameState {
     interiorsEnabled?: boolean;
     /** Opt-in experiments; unset falls back to EXPERIMENT_DEFAULTS. */
     experiments?: Partial<Record<ExperimentName, boolean>>;
+    /** The badge shown beside the player's name in the world [playerBadges.ts]. */
+    badge?: PlayerBadge;
     toolShop?: {
       buyAllEnabled?: boolean;
       buyAll?: Partial<

@@ -177,6 +177,8 @@ export interface MMOContext {
   pets?: Pets;
   client?: Client;
   faction?: FactionName;
+  /** The badge beside the player's name [getPlayerBadgeKey]. */
+  badge?: string;
   availableServers: Server[];
   server?: Room<PlazaRoomState> | undefined;
   serverId: ServerId;
@@ -447,6 +449,7 @@ export const mmoMachine = createMachine({
             experience: context.experience,
             username: context.username,
             faction: context.faction,
+            badge: context.badge,
             totalDeliveries: context.totalDeliveries,
             dailyStreak: context.dailyStreak,
             isVip: context.isVip,
@@ -508,6 +511,7 @@ export const mmoMachine = createMachine({
               farmId: context.farmId,
               username: context.username,
               faction: context.faction,
+              badge: context.badge,
               x: SPAWNS(context.experience).plaza.default.x,
               y: SPAWNS(context.experience).plaza.default.y,
               sceneId: context.sceneId,

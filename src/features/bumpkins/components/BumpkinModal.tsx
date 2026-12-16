@@ -35,6 +35,7 @@ import { ITEM_DETAILS } from "features/game/types/images";
 import { LEGACY_BADGE_TREE } from "features/game/types/skills";
 import { setImageWidth } from "lib/images";
 import { LegacyBadges } from "./LegacyBadges";
+import { PlayerBadgePicker } from "./PlayerBadgePicker";
 import { getKeys } from "lib/object";
 import { PowerSkills } from "features/island/hud/components/PowerSkills";
 import type { PanelTabs } from "features/game/components/CloseablePanel";
@@ -432,6 +433,7 @@ export const BumpkinInfo: React.FC<{
   return (
     <div>
       <MyReputation />
+      {!readonly && <PlayerBadgePicker />}
       {hasPowerSkills && !readonly && (
         <ButtonPanel
           onClick={() => setView("powerSkills")}

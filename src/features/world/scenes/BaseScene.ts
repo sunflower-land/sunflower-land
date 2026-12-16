@@ -9,6 +9,21 @@ import { interactableModalManager } from "../ui/InteractableModals";
 import { type NPCName, NPC_WEARABLES } from "lib/npcs";
 import { npcModalManager } from "../ui/NPCModals";
 import { SUNNYSIDE } from "assets/sunnyside";
+import goblinEmblem from "assets/icons/goblin_emblem.webp";
+import bumpkinEmblem from "assets/icons/bumpkin_emblem.webp";
+import sunflorianEmblem from "assets/icons/sunflorian_emblem.webp";
+import nightshadeEmblem from "assets/icons/nightshade_emblem.webp";
+import vipIcon from "assets/icons/vip.webp";
+import basicIsland from "assets/icons/islands/basic.webp";
+import springIsland from "assets/icons/islands/spring.webp";
+import desertIsland from "assets/icons/islands/desert.webp";
+import volcanoIsland from "assets/icons/islands/volcano.webp";
+import swampIsland from "assets/icons/islands/swamp.webp";
+import spookyIsland from "assets/icons/islands/spooky.webp";
+import crystalIsland from "assets/icons/islands/crystal.webp";
+import galaxyIsland from "assets/icons/islands/galaxy.webp";
+import marbleIsland from "assets/icons/islands/marble.webp";
+import { getPlayerBadgeKey } from "features/game/types/playerBadges";
 import {
   cancelDeliveryNavigation,
   getDeliveryNavigation,
@@ -162,6 +177,7 @@ type DrawState = {
   /** What the drawing last showed, so a move alone costs no field checks. */
   username?: string;
   faction?: string;
+  badge?: string;
   clothing?: unknown;
   clothingUpdatedAt?: number;
 };
@@ -192,6 +208,30 @@ export const FACTION_NAME_COLORS: Record<FactionName, string> = {
   goblins: "#669c82",
   nightshades: "#a878ac",
 };
+
+/**
+ * Art for each badge a player can show beside their name, by the key the
+ * room carries [getPlayerBadgeKey]. An unknown key shows nothing.
+ */
+const PLAYER_BADGE_IMAGES: Record<string, string> = {
+  "faction:goblins": goblinEmblem,
+  "faction:bumpkins": bumpkinEmblem,
+  "faction:sunflorians": sunflorianEmblem,
+  "faction:nightshades": nightshadeEmblem,
+  vip: vipIcon,
+  "island:basic": basicIsland,
+  "island:spring": springIsland,
+  "island:desert": desertIsland,
+  "island:volcano": volcanoIsland,
+  "island:swamp": swampIsland,
+  "island:spooky": spookyIsland,
+  "island:crystal": crystalIsland,
+  "island:galaxy": galaxyIsland,
+  "island:marble": marbleIsland,
+};
+const playerBadgeTexture = (badge: string) => `player_badge_${badge}`;
+/** Space between a badge and the name beside it, in CSS px. */
+const PLAYER_BADGE_GAP_PX = 2;
 
 type MicroInteractionAction = "wave" | "cheer";
 type MicroInteractionResponse =
@@ -333,6 +373,9 @@ export abstract class BaseScene extends Phaser.Scene {
   /** Stops the movement channel's moves reaching the rosters. */
   private stopMovement?: () => void;
   private drawStates = new Map<string, DrawState>();
+  /** The room last told the local player's badge, and what it was told. */
+  private badgeSentTo: Room<PlazaRoomState> | undefined;
+  private badgeSent: string | undefined;
   private petDrawStates = new Map<string, DrawState>();
   /** Players whose new outfit waits for their current one to load. */
   private pendingClothing = new Set<string>();
@@ -615,6 +658,10 @@ export abstract class BaseScene extends Phaser.Scene {
 
   preload() {
     this.load.image(DELIVERY_ARROW_TEXTURE, SUNNYSIDE.icons.arrow_up);
+    Object.entries(PLAYER_BADGE_IMAGES).forEach(([badge, url]) => {
+      const key = playerBadgeTexture(badge);
+      if (!this.textures.exists(key)) this.load.image(key, url);
+    });
     this.load.spritesheet("love_aura", "world/love_aura.png", {
       frameWidth: 20,
       frameHeight: 19,
@@ -694,6 +741,7 @@ export abstract class BaseScene extends Phaser.Scene {
         // gameService
         farmId: Number(this.id),
         faction: this.gameState.faction?.name,
+        badge: getPlayerBadgeKey({ game: this.gameState, now: Date.now() }),
         username: this.username,
         isCurrentPlayer: true,
         // gameService
@@ -716,6 +764,12 @@ export abstract class BaseScene extends Phaser.Scene {
       // After physics has moved the player this frame, so the arrow
       // doesn't trail a frame behind while walking
       this.events.on("postupdate", this.updateDeliveryArrow, this);
+      // Badges in their own pass: scenes that replace update() or
+      // updatePlayer() (the beach's dig area, the giveaway games) still get them
+      this.events.on("postupdate", this.updatePlayerBadges, this);
+      this.events.once("shutdown", () =>
+        this.events.off("postupdate", this.updatePlayerBadges, this),
+      );
 
       const endNavigationInThisScene = () => {
         this.events.off("postupdate", this.updateDeliveryArrow, this);
@@ -2247,6 +2301,7 @@ export abstract class BaseScene extends Phaser.Scene {
     farmId,
     username,
     faction,
+    badge,
     isCurrentPlayer,
     clothing,
     npc,
@@ -2264,6 +2319,8 @@ export abstract class BaseScene extends Phaser.Scene {
     farmId: number;
     username?: string;
     faction?: FactionName;
+    /** The badge beside the name [getPlayerBadgeKey]. */
+    badge?: string;
     clothing: Player["clothing"];
     npc?: NPCName;
     experience?: number;
@@ -2331,6 +2388,8 @@ export abstract class BaseScene extends Phaser.Scene {
       // Sized and placed for the player's zoom.
       this.fitNameTag(nameTag);
       entity.add(nameTag);
+      entity.badge = badge;
+      this.setPlayerBadge(entity, badge);
     }
 
     // Is current player
@@ -2460,6 +2519,108 @@ export abstract class BaseScene extends Phaser.Scene {
       this.updateFactions();
     }
     this.updatePets();
+  }
+
+  /**
+   * Once a frame, after the scene's own update: the local player's badge
+   * (re-read so a lapsed VIP drops it, and sent to the room), other players'
+   * badges in scenes without the roster, then every badge placed beside its
+   * name.
+   */
+  private updatePlayerBadges() {
+    if (this.currentPlayer) {
+      const badge = getPlayerBadgeKey({
+        game: this.gameState,
+        now: Date.now(),
+      });
+      if (this.currentPlayer.badge !== badge) {
+        this.currentPlayer.badge = badge;
+        this.setPlayerBadge(this.currentPlayer, badge);
+      }
+      // Tell each room (a reconnect is a new one) once it is there to hear
+      if (
+        this.mmoServer &&
+        (this.badgeSentTo !== this.mmoServer || this.badgeSent !== badge)
+      ) {
+        this.mmoServer.send(0, { badge: badge ?? "" });
+        this.badgeSentTo = this.mmoServer;
+        this.badgeSent = badge;
+      }
+    }
+
+    if (!this.roster) this.updateBadges();
+    this.syncPlayerBadges();
+  }
+
+  /**
+   * Show the badge a player picked beside their name, or take it away when
+   * they have none. Placed each frame [syncPlayerBadge].
+   */
+  setPlayerBadge(entity: BumpkinContainer, badge?: string) {
+    const existing = entity.getByName("playerBadge") as
+      | Phaser.GameObjects.Image
+      | undefined;
+    const key =
+      badge && PLAYER_BADGE_IMAGES[badge]
+        ? playerBadgeTexture(badge)
+        : undefined;
+
+    if (!key || !this.textures.exists(key)) {
+      existing?.destroy();
+      this.syncPlayerBadge(entity);
+      return;
+    }
+
+    if (existing) {
+      if (existing.texture.key !== key) existing.setTexture(key);
+    } else {
+      const image = this.add.image(0, 0, key);
+      image.name = "playerBadge";
+      image.texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
+      entity.add(image);
+    }
+
+    this.syncPlayerBadge(entity);
+  }
+
+  private syncPlayerBadges() {
+    if (this.currentPlayer) this.syncPlayerBadge(this.currentPlayer);
+    for (const sessionId in this.playerEntities) {
+      this.syncPlayerBadge(this.playerEntities[sessionId]);
+    }
+  }
+
+  /**
+   * Keep a badge beside its name: the same CSS size under any zoom (one
+   * texel per CSS px, like the name's own texels), shown only while the
+   * name is, and the pair centred over the Bumpkin.
+   */
+  private syncPlayerBadge(entity: BumpkinContainer) {
+    const nameTag = entity.getByName("nameTag") as
+      | Phaser.GameObjects.Text
+      | undefined;
+    if (!nameTag) return;
+
+    const badge = entity.getByName("playerBadge") as
+      | Phaser.GameObjects.Image
+      | undefined;
+
+    if (!badge) {
+      if (nameTag.x !== 0) nameTag.setX(0);
+      return;
+    }
+
+    const scale = nameTag.scaleX;
+    if (badge.scaleX !== scale) badge.setScale(scale);
+    if (badge.visible !== nameTag.visible) badge.setVisible(nameTag.visible);
+
+    const gap = PLAYER_BADGE_GAP_PX * scale;
+    const badgeWidth = badge.displayWidth;
+    const nameX = (badgeWidth + gap) / 2;
+    const badgeX = nameX - nameTag.displayWidth / 2 - gap - badgeWidth / 2;
+    if (nameTag.x !== nameX) nameTag.setX(nameX);
+    if (badge.x !== badgeX) badge.setX(badgeX);
+    if (badge.y !== nameTag.y) badge.setY(nameTag.y);
   }
 
   /**
@@ -2796,6 +2957,21 @@ export abstract class BaseScene extends Phaser.Scene {
     });
   }
 
+  /** Polling pass for scenes without the roster (the community games). */
+  private updateBadges() {
+    const server = this.mmoServer;
+    if (!server) return;
+
+    server.state.players.forEach((player, sessionId) => {
+      const entity = this.playerEntities[sessionId];
+      const badge = player.badge || undefined;
+      if (entity && entity.badge !== badge) {
+        entity.badge = badge;
+        this.setPlayerBadge(entity, badge);
+      }
+    });
+  }
+
   public addPet(
     sessionId: string,
     petId: number,
@@ -3077,6 +3253,7 @@ export abstract class BaseScene extends Phaser.Scene {
         farmId: player.farmId,
         username: player.username,
         faction: player.faction,
+        badge: player.badge || undefined,
         clothing: player.clothing,
         isCurrentPlayer: false,
         npc: player.npc,
@@ -3088,6 +3265,7 @@ export abstract class BaseScene extends Phaser.Scene {
         ...newDrawState(start.x, start.y),
         username: player.username,
         faction: player.faction,
+        badge: player.badge,
         clothing: player.clothing,
         clothingUpdatedAt: player.clothing?.updatedAt,
       });
@@ -3128,6 +3306,12 @@ export abstract class BaseScene extends Phaser.Scene {
             FACTION_NAME_COLORS[player.faction as FactionName],
           );
         }
+      }
+
+      if (player.badge !== state.badge) {
+        state.badge = player.badge;
+        entity.badge = player.badge || undefined;
+        this.setPlayerBadge(entity, entity.badge);
       }
     });
 
@@ -3496,8 +3680,19 @@ export abstract class BaseScene extends Phaser.Scene {
       const nameTag = entity.getByName("nameTag") as
         | Phaser.GameObjects.Text
         | undefined;
-      const width = nameTag?.displayWidth ?? 0;
-      const height = nameTag?.displayHeight ?? 0;
+      // A badge widens the tag: badge, gap and name centred together
+      // [syncPlayerBadge]
+      const badge = entity.getByName("playerBadge") as
+        | Phaser.GameObjects.Image
+        | undefined;
+      const nameWidth = nameTag?.displayWidth ?? 0;
+      const width = badge
+        ? nameWidth + badge.displayWidth + PLAYER_BADGE_GAP_PX * badge.scaleX
+        : nameWidth;
+      const height = Math.max(
+        nameTag?.displayHeight ?? 0,
+        badge?.displayHeight ?? 0,
+      );
       candidates.push({
         id: sessionId,
         distance,
