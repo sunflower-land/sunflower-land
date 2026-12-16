@@ -18,6 +18,7 @@ import { loadSession } from "features/game/actions/loadSession";
 import { loadGameStateForVisit } from "features/game/actions/loadGameStateForVisit";
 import { ERRORS } from "lib/errors";
 import { postEffect } from "features/game/actions/effect";
+import { autosave } from "features/game/actions/autosave";
 import { TRANSACTION_SIGNATURES } from "features/game/types/transactions";
 import { getToastChanges } from "features/game/toast/toastChanges";
 import type { GameState } from "features/game/types/game";
@@ -492,9 +493,10 @@ describe("authoritative farm replacement after rejected replay", () => {
 });
 
 describe("recovery after an unconfirmed flower planting", () => {
-  function startWithUnconfirmedBed() {
+  function startWithUnconfirmedBed(queued = false) {
     const farm = prepareFarm("Obsidian");
     const local = farm.read();
+    const planting = [...farm.remainingActions()];
     farm.confirmPlanting();
     const saved = farm.read();
     const machine = startGame({ user: { rawToken: "test" } } as Parameters<
@@ -506,8 +508,8 @@ describe("recovery after an unconfirmed flower planting", () => {
         context: {
           ...createActor(machine).getSnapshot().context,
           state: local,
-          actions: [],
-          unconfirmedFlowerBeds: new Set(["1"]),
+          actions: queued ? planting : [],
+          unconfirmedFlowerBeds: queued ? undefined : new Set(["1"]),
         },
       }),
     }).start();
@@ -631,4 +633,71 @@ describe("recovery after an unconfirmed flower planting", () => {
       transaction.mockRestore();
     }
   });
+  it.each(["visit", "transaction"] as const)(
+    "reloads a newly autosaved planting if the following %s fails",
+    async (operation) => {
+      const { actor, local, saved, harvest } = startWithUnconfirmedBed(true);
+      const save = jest.mocked(autosave).mockResolvedValueOnce({
+        farm: saved,
+        verified: true,
+        changeset: undefined,
+        announcements: {},
+      });
+      const load = jest
+        .mocked(loadGameStateForVisit)
+        .mockRejectedValueOnce(new Error("Farm not found"));
+      const transaction = jest
+        .spyOn(TRANSACTION_SIGNATURES, "transaction.itemsWithdrawn")
+        .mockRejectedValueOnce(new Error(ERRORS.REJECTED_TRANSACTION));
+
+      try {
+        expect(
+          actor.getSnapshot().context.unconfirmedFlowerBeds,
+        ).toBeUndefined();
+        if (operation === "visit") {
+          actor.send({ type: "VISIT", landId: 123 });
+          await waitFor(
+            actor,
+            (snapshot) => snapshot.matches("landToVisitNotFound"),
+            { timeout: 1500 },
+          );
+          actor.send({ type: "END_VISIT" });
+        } else {
+          actor.send({
+            type: "TRANSACT",
+            transaction: "transaction.itemsWithdrawn",
+            request: {},
+          });
+          await waitFor(actor, (snapshot) => snapshot.matches("playing"), {
+            timeout: 1500,
+          });
+        }
+
+        expect(save).toHaveBeenCalledWith(
+          expect.objectContaining({
+            actions: expect.arrayContaining([
+              expect.objectContaining({ type: "flower.planted", id: "1" }),
+            ]),
+          }),
+        );
+        expect(actor.getSnapshot().context.actions).toHaveLength(0);
+        expect(actor.getSnapshot().context.state).toBe(local);
+        const states: unknown[] = [];
+        const sub = actor.subscribe((state) => states.push(state.value));
+        await harvest();
+        sub.unsubscribe();
+        expect(states).toContain("loading");
+        expect(save).toHaveBeenCalledTimes(1);
+        expect(
+          actor.getSnapshot().context.state.inventory[flowerName]?.toNumber() ??
+            0,
+        ).toBe(0);
+      } finally {
+        actor.stop();
+        save.mockReset();
+        load.mockReset();
+        transaction.mockRestore();
+      }
+    },
+  );
 });

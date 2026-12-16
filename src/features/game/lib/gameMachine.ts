@@ -1228,6 +1228,24 @@ const replayRecentActions = (context: Context, save: any) =>
     farmId: context.farmId,
   });
 
+/**
+ * A preceding autosave drained this queue, but the operation did not install
+ * its server farm. Keep these plantings unconfirmed while showing local state.
+ */
+const clearActionsWithoutSavedFarm = (context: Context) => {
+  let beds: Set<string> | undefined;
+  for (const action of context.actions) {
+    if (action.type === "flower.planted") {
+      beds ??= new Set(context.unconfirmedFlowerBeds);
+      beds.add(action.id);
+    }
+  }
+  return {
+    actions: [],
+    unconfirmedFlowerBeds: beds ?? context.unconfirmedFlowerBeds,
+  };
+};
+
 /** `save` is what `saveGame` resolved with. */
 const handleSuccessfulSave = (context: Context, save: any) => {
   const isVisiting = !!context.visitorId;
@@ -1607,7 +1625,7 @@ export function startGame(authContext: AuthContext) {
                   state: EMPTY,
                   // loadLandToVisit already autosaved these; a second VISIT
                   // from here must not send them again.
-                  actions: [],
+                  ...clearActionsWithoutSavedFarm(context),
                 },
           ),
           on: {
@@ -2509,9 +2527,9 @@ export function startGame(authContext: AuthContext) {
                 target: "playing",
                 guard: ({ event }) =>
                   (event.error as any).message === ERRORS.REJECTED_TRANSACTION,
-                actions: assign(() => ({
-                  actions: [],
-                })),
+                actions: assign(({ context }) =>
+                  clearActionsWithoutSavedFarm(context),
+                ),
               },
               {
                 target: "error",
