@@ -764,6 +764,12 @@ export abstract class BaseScene extends Phaser.Scene {
       // After physics has moved the player this frame, so the arrow
       // doesn't trail a frame behind while walking
       this.events.on("postupdate", this.updateDeliveryArrow, this);
+      // Badges in their own pass: scenes that replace update() or
+      // updatePlayer() (the beach's dig area, the giveaway games) still get them
+      this.events.on("postupdate", this.updatePlayerBadges, this);
+      this.events.once("shutdown", () =>
+        this.events.off("postupdate", this.updatePlayerBadges, this),
+      );
 
       const endNavigationInThisScene = () => {
         this.events.off("postupdate", this.updateDeliveryArrow, this);
@@ -2509,9 +2515,38 @@ export abstract class BaseScene extends Phaser.Scene {
     if (!this.roster) {
       this.updateUsernames();
       this.updateFactions();
-      this.updateBadges();
     }
     this.updatePets();
+  }
+
+  /**
+   * Once a frame, after the scene's own update: the local player's badge
+   * (re-read so a lapsed VIP drops it, and sent to the room), other players'
+   * badges in scenes without the roster, then every badge placed beside its
+   * name.
+   */
+  private updatePlayerBadges() {
+    if (this.currentPlayer) {
+      const badge = getPlayerBadgeKey({
+        game: this.gameState,
+        now: Date.now(),
+      });
+      if (this.currentPlayer.badge !== badge) {
+        this.currentPlayer.badge = badge;
+        this.setPlayerBadge(this.currentPlayer, badge);
+      }
+      // Tell each room (a reconnect is a new one) once it is there to hear
+      if (
+        this.mmoServer &&
+        (this.badgeSentTo !== this.mmoServer || this.badgeSent !== badge)
+      ) {
+        this.mmoServer.send(0, { badge: badge ?? "" });
+        this.badgeSentTo = this.mmoServer;
+        this.badgeSent = badge;
+      }
+    }
+
+    if (!this.roster) this.updateBadges();
     this.syncPlayerBadges();
   }
 
@@ -2718,22 +2753,6 @@ export abstract class BaseScene extends Phaser.Scene {
       );
     }
 
-    // The picked badge, re-read each frame so a lapsed VIP drops it
-    const badge = getPlayerBadgeKey({ game: this.gameState, now: Date.now() });
-    if (this.currentPlayer.badge !== badge) {
-      this.currentPlayer.badge = badge;
-      this.setPlayerBadge(this.currentPlayer, badge);
-    }
-    // Tell each room (a reconnect is a new one) once it is there to hear
-    if (
-      this.mmoServer &&
-      (this.badgeSentTo !== this.mmoServer || this.badgeSent !== badge)
-    ) {
-      this.mmoServer.send(0, { badge: badge ?? "" });
-      this.badgeSentTo = this.mmoServer;
-      this.badgeSent = badge;
-    }
-
     // joystick is active if force is greater than zero
     this.movementAngle = this.joystick?.force
       ? this.joystick?.angle
@@ -2937,7 +2956,7 @@ export abstract class BaseScene extends Phaser.Scene {
   }
 
   /** Polling pass for scenes without the roster (the community games). */
-  updateBadges() {
+  private updateBadges() {
     const server = this.mmoServer;
     if (!server) return;
 
@@ -3659,8 +3678,19 @@ export abstract class BaseScene extends Phaser.Scene {
       const nameTag = entity.getByName("nameTag") as
         | Phaser.GameObjects.Text
         | undefined;
-      const width = nameTag?.displayWidth ?? 0;
-      const height = nameTag?.displayHeight ?? 0;
+      // A badge widens the tag: badge, gap and name centred together
+      // [syncPlayerBadge]
+      const badge = entity.getByName("playerBadge") as
+        | Phaser.GameObjects.Image
+        | undefined;
+      const nameWidth = nameTag?.displayWidth ?? 0;
+      const width = badge
+        ? nameWidth + badge.displayWidth + PLAYER_BADGE_GAP_PX * badge.scaleX
+        : nameWidth;
+      const height = Math.max(
+        nameTag?.displayHeight ?? 0,
+        badge?.displayHeight ?? 0,
+      );
       candidates.push({
         id: sessionId,
         distance,

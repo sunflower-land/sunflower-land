@@ -1,8 +1,10 @@
-import React, { useContext } from "react";
+import React, { useContext, useState } from "react";
 import { useSelector } from "@xstate/react";
 
 import { Box } from "components/ui/Box";
 import { InnerPanel } from "components/ui/Panel";
+import { Label } from "components/ui/Label";
+import { PRE_ACTION_TICK_MS } from "features/game/lib/timerDisplay";
 import { Context } from "features/game/GameProvider";
 import type { MachineState } from "features/game/lib/gameMachine";
 import { hasVipAccess } from "features/game/lib/vipAccess";
@@ -15,7 +17,6 @@ import {
 import type { PlayerBadge } from "features/game/types/playerBadges";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { useNow } from "lib/utils/hooks/useNow";
-import { SUNNYSIDE } from "assets/sunnyside";
 
 import goblinEmblem from "assets/icons/goblin_emblem.webp";
 import bumpkinEmblem from "assets/icons/bumpkin_emblem.webp";
@@ -59,7 +60,7 @@ const _inventory = (state: MachineState) => state.context.state.inventory;
 
 /**
  * Pick the badge shown beside your name in the world [playerBadges.ts].
- * Nothing shows until one is picked.
+ * Nothing shows until one is picked; tapping the picked one hides it again.
  */
 export const PlayerBadgePicker: React.FC = () => {
   const { t } = useAppTranslation();
@@ -70,14 +71,24 @@ export const PlayerBadgePicker: React.FC = () => {
   const island = useSelector(gameService, _island);
   const vip = useSelector(gameService, _vip);
   const inventory = useSelector(gameService, _inventory);
-  const now = useNow({ live: true, intervalMs: 60_000 });
+  // Live, so VIP running out locks its slot before it is tapped
+  const now = useNow({ live: true, intervalMs: PRE_ACTION_TICK_MS });
+  const [failed, setFailed] = useState(false);
 
   // VIP reads only these two fields [hasVipAccess]
   const isVip = hasVipAccess({ game: { vip, inventory } as GameState, now });
 
-  const select = (badge?: PlayerBadge) => {
-    if (badge === selected) return;
-    gameService.send({ type: "badge.selected", badge });
+  const toggle = (badge: PlayerBadge) => {
+    try {
+      gameService.send({
+        type: "badge.selected",
+        badge: badge === selected ? undefined : badge,
+      });
+      setFailed(false);
+    } catch {
+      // Not unlocked any more (VIP ran out between clock ticks)
+      setFailed(true);
+    }
   };
 
   return (
@@ -85,17 +96,11 @@ export const PlayerBadgePicker: React.FC = () => {
       <p className="text-sm mb-0.5">{t("playerBadge.title")}</p>
       <p className="text-xs mb-1">{t("playerBadge.description")}</p>
       <div className="flex flex-wrap">
-        <Box
-          image={SUNNYSIDE.icons.cancel}
-          isSelected={!selected}
-          onClick={() => select(undefined)}
-          tooltip={t("playerBadge.none")}
-        />
         {faction && (
           <Box
             image={FACTION_EMBLEM_IMAGES[faction]}
             isSelected={selected === "faction"}
-            onClick={() => select("faction")}
+            onClick={() => toggle("faction")}
             tooltip={t("playerBadge.faction")}
           />
         )}
@@ -103,16 +108,21 @@ export const PlayerBadgePicker: React.FC = () => {
           image={vipIcon}
           isSelected={selected === "vip"}
           locked={!isVip}
-          onClick={() => select("vip")}
+          onClick={() => toggle("vip")}
           tooltip={isVip ? t("vip") : t("playerBadge.locked.vip")}
         />
         <Box
           image={ISLAND_IMAGES[island]}
           isSelected={selected === "island"}
-          onClick={() => select("island")}
+          onClick={() => toggle("island")}
           tooltip={getIslandName(island)}
         />
       </div>
+      {failed && (
+        <Label type="danger" className="mt-1">
+          {t("playerBadge.error")}
+        </Label>
+      )}
     </InnerPanel>
   );
 };
