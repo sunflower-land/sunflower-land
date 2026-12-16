@@ -8,11 +8,17 @@ import {
   getRequiredFeedAmount,
 } from "features/game/events/pets/feedPet";
 import { Context } from "features/game/GameProvider";
+import { getKeys } from "lib/object";
 import type { CookableName } from "features/game/types/consumables";
 import {
+  PET_CATEGORIES,
+  type Pet,
+  type PetNFT,
   type PetName,
   type PetResourceName,
+  type PetType,
   getPetLevel,
+  getPetType,
   isPetNapping,
   isPetNeglected,
 } from "features/game/types/pets";
@@ -26,7 +32,6 @@ import { planBulkFetch, type BulkFetchPlan } from "./planBulkFetch";
 import { isWearableActive } from "features/game/lib/wearables";
 import * as Auth from "features/auth/lib/Provider";
 import type { AuthMachineState } from "features/auth/lib/authMachine";
-import { sortActivePets, type ActivePet } from "./sortActivePets";
 
 const _authToken = (state: AuthMachineState) =>
   state.context.user.rawToken as string;
@@ -44,10 +49,8 @@ const EMPTY_BULK_FETCH_PLAN: BulkFetchPlan = {
 const PET_STATE_REFRESH_MS = 30_000;
 
 type Props = {
-  activePets: ActivePet[];
+  activePets: [PetName | number, Pet | PetNFT | undefined][];
   tabDisplay?: "feeding" | "fetching";
-  sortedPets?: ActivePet[];
-  sortControl?: React.ReactNode;
   isResettingRequests?: boolean;
   onResetRequestsStarted?: (transactionId: string) => void;
 };
@@ -55,8 +58,6 @@ type Props = {
 export const ManagePets: React.FC<Props> = ({
   activePets,
   tabDisplay,
-  sortedPets,
-  sortControl,
   isResettingRequests,
   onResetRequestsStarted,
 }) => {
@@ -262,8 +263,37 @@ export const ManagePets: React.FC<Props> = ({
     setIsBulkFeed(false);
   };
 
-  const displayedPets =
-    sortedPets ?? sortActivePets(activePets, "default", now);
+  // Pet type order map (static data - React Compiler will optimize)
+  const petTypeOrder = getKeys(PET_CATEGORIES).reduce(
+    (acc, petType, index) => {
+      acc[petType] = index;
+      return acc;
+    },
+    {} as Record<PetType, number>,
+  );
+
+  const activePetsSortedByType = [...activePets].sort(([, petA], [, petB]) => {
+    if (!petA || !petB) return 0;
+
+    if (isPetNapping(petA, now) && !isPetNapping(petB, now)) return -1;
+    if (!isPetNapping(petA, now) && isPetNapping(petB, now)) return 1;
+
+    if (isPetNeglected(petA, now) && !isPetNeglected(petB, now)) return -1;
+    if (!isPetNeglected(petA, now) && isPetNeglected(petB, now)) return 1;
+
+    // Find the pet types for both pets
+    const petTypeA = getPetType(petA);
+    const petTypeB = getPetType(petB);
+
+    if (!petTypeA || !petTypeB) return 0;
+
+    // Sort by pet type order first
+    const typeComparison = petTypeOrder[petTypeA] - petTypeOrder[petTypeB];
+    if (typeComparison !== 0) return typeComparison;
+
+    // If same type, sort by experience (highest first)
+    return petB.experience - petA.experience;
+  });
 
   const nappingPets = activePets.filter(([, pet]) => isPetNapping(pet, now));
   const neglectedPets = activePets.filter(([, pet]) =>
@@ -386,7 +416,6 @@ export const ManagePets: React.FC<Props> = ({
               </Label>
             )}
           </div>
-          {sortControl}
         </div>
         {!tabDisplay && (
           <div className="flex flex-row gap-1 w-full">
@@ -482,7 +511,7 @@ export const ManagePets: React.FC<Props> = ({
         />
       )}
       <div className="flex flex-col gap-1">
-        {displayedPets.map(([petName, pet]) => {
+        {activePetsSortedByType.map(([petName, pet]) => {
           if (!pet) return null;
           return (
             <PetInfo key={petName} petData={pet} nftPets={state.pets?.nfts}>
