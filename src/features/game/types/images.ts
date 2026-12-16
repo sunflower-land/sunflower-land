@@ -1211,6 +1211,26 @@ import devilCrow from "assets/sfts/little_devil_crow.webp";
 import pharaohCrow from "assets/sfts/pharaoh_crow.webp";
 import cultistCrow from "assets/sfts/cultist_crow.webp";
 
+// Christmas 2026 event
+import cookiePenguin from "assets/sfts/cookie_penguin.webp";
+import hotDogPenguin from "assets/sfts/hot_dog_penguin.webp";
+import santaGnome from "assets/sfts/santa_gnome.webp";
+import penguinOrnament from "assets/sfts/penguin_ornament.webp";
+import pinePenguin from "assets/sfts/pine_penguin.webp";
+import reindeerPenguin from "assets/sfts/reindeer_penguin.webp";
+import candyCanePenguin from "assets/sfts/candy_cane_penguin.webp";
+import visorPenguin from "assets/sfts/visor_penguin.webp";
+import santaFigurine from "assets/sfts/santa_figurine.webp";
+import santasGiftMachine from "assets/sfts/santas_gift_machine.webp";
+import dancingSnowman from "assets/sfts/dancing_snowman.webp";
+import elfAndReindeer from "assets/sfts/elf_and_reindeer.webp";
+import goldenPenguinTrophy from "assets/sfts/golden_penguin_trophy.webp";
+import silverPenguinTrophy from "assets/sfts/silver_penguin_trophy.webp";
+import bronzePenguinTrophy from "assets/sfts/bronze_penguin_trophy.webp";
+import snowGlobeLamppost from "assets/sfts/snow_globe_lamppost.webp";
+import holidayToken2026 from "assets/icons/holiday_token_2026.webp";
+import holidayTicket2026 from "assets/icons/holiday_ticket_2026.webp";
+
 import bigTable from "assets/decorations/big_table.webp";
 import crate from "assets/decorations/crate.webp";
 import emptyPot from "assets/decorations/empty_pot.webp";
@@ -8640,6 +8660,70 @@ export const ITEM_DETAILS: Items = {
     image: cultistCrow,
     description: translate("description.cultistCrow"),
   },
+  "Cookie Penguin": {
+    image: cookiePenguin,
+    description: translate("description.cookiePenguin"),
+  },
+  "Hot Dog Penguin": {
+    image: hotDogPenguin,
+    description: translate("description.hotDogPenguin"),
+  },
+  "Santa Gnome": {
+    image: santaGnome,
+    description: translate("description.santaGnome"),
+  },
+  "Penguin Ornament": {
+    image: penguinOrnament,
+    description: translate("description.penguinOrnament"),
+  },
+  "Pine Penguin": {
+    image: pinePenguin,
+    description: translate("description.pinePenguin"),
+  },
+  "Reindeer Penguin": {
+    image: reindeerPenguin,
+    description: translate("description.reindeerPenguin"),
+  },
+  "Candy Cane Penguin": {
+    image: candyCanePenguin,
+    description: translate("description.candyCanePenguin"),
+  },
+  "Visor Penguin": {
+    image: visorPenguin,
+    description: translate("description.visorPenguin"),
+  },
+  "Santa Figurine": {
+    image: santaFigurine,
+    description: translate("description.santaFigurine"),
+  },
+  "Santa's Gift Machine": {
+    image: santasGiftMachine,
+    description: translate("description.santasGiftMachine"),
+  },
+  "Dancing Snowman": {
+    image: dancingSnowman,
+    description: translate("description.dancingSnowman"),
+  },
+  "Elf and Reindeer": {
+    image: elfAndReindeer,
+    description: translate("description.elfAndReindeer"),
+  },
+  "Golden Penguin Trophy": {
+    image: goldenPenguinTrophy,
+    description: translate("description.goldenPenguinTrophy"),
+  },
+  "Silver Penguin Trophy": {
+    image: silverPenguinTrophy,
+    description: translate("description.silverPenguinTrophy"),
+  },
+  "Bronze Penguin Trophy": {
+    image: bronzePenguinTrophy,
+    description: translate("description.bronzePenguinTrophy"),
+  },
+  "Snow Globe Lamppost": {
+    image: snowGlobeLamppost,
+    description: translate("description.snowGlobeLamppost"),
+  },
   "Halloween Token 2026": {
     image: halloweenToken2026,
     description: translate("description.halloweenToken2025"),
@@ -8647,5 +8731,13 @@ export const ITEM_DETAILS: Items = {
   "Halloween Ticket 2026": {
     image: halloweenTicket2026,
     description: translate("description.halloweenTicket2025"),
+  },
+  "Holiday Token 2026": {
+    image: holidayToken2026,
+    description: translate("description.holidayToken2026"),
+  },
+  "Holiday Ticket 2026": {
+    image: holidayTicket2026,
+    description: translate("description.holidayTicket2026"),
   },
 };

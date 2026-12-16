@@ -516,6 +516,7 @@ export const KNOWN_IDS: Record<InventoryItemName, number> = {
   "Skill Reset Ticket": 775,
   "Colors Token 2026": 776,
   "Halloween Token 2026": 777,
+  "Holiday Token 2026": 778,
 
   "Australian Flag": 801,
   "Belgian Flag": 802,
@@ -1712,6 +1713,25 @@ export const KNOWN_IDS: Record<InventoryItemName, number> = {
   "Shade Cloth": 3283,
   "Wildflower Lure": 3284,
   "Community Bin": 3285,
+
+  // Christmas 2026 event
+  "Cookie Penguin": 3286,
+  "Hot Dog Penguin": 3287,
+  "Santa Gnome": 3288,
+  "Penguin Ornament": 3289,
+  "Pine Penguin": 3290,
+  "Reindeer Penguin": 3291,
+  "Candy Cane Penguin": 3292,
+  "Visor Penguin": 3293,
+  "Santa Figurine": 3294,
+  "Santa's Gift Machine": 3295,
+  "Dancing Snowman": 3296,
+  "Elf and Reindeer": 3297,
+  "Holiday Ticket 2026": 3298,
+  "Snow Globe Lamppost": 3299,
+  "Golden Penguin Trophy": 3300,
+  "Silver Penguin Trophy": 3301,
+  "Bronze Penguin Trophy": 3302,
 };
 
 // The reverse of above

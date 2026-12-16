@@ -51,6 +51,7 @@ import { InfernosScene } from "./scenes/InferniaScene";
 import { PlayerSelectionList } from "./ui/PlayerSelectionList";
 import { StreamScene } from "./scenes/StreamScene";
 import { LoveIslandScene } from "./scenes/LoveIslandScene";
+import { HolidayIsland2026Scene } from "./scenes/HolidayIsland2026Scene";
 import { hasFeatureAccess } from "lib/flags";
 import { WorldHud } from "features/island/hud/WorldHud";
 import { PlayerModal } from "features/social/PlayerModal";
@@ -135,6 +136,7 @@ export const PhaserComponent: React.FC<Props> = ({ mmoService, route }) => {
     InfernosScene,
     StreamScene,
     LoveIslandScene,
+    HolidayIsland2026Scene,
   ];
 
   useEffect(() => {
