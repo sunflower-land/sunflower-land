@@ -43,6 +43,8 @@ import {
   meetsLevelRequirement,
 } from "features/game/lib/level";
 import { getActiveFloatingIsland } from "features/game/types/floatingIsland";
+import { getPlayerBadgeKey } from "features/game/types/playerBadges";
+import { useNow } from "lib/utils/hooks/useNow";
 import { hasPlazaAccess } from "features/island/delivery/lib/onboarding";
 import { adminFeatureFlag } from "lib/flags";
 import { useVisiting } from "lib/utils/visitUtils";
@@ -174,6 +176,7 @@ export const MMO: React.FC<MMOProps> = ({ isCommunity }) => {
   const location = useLocation();
   const { isVisiting } = useVisiting();
   const holiday2026 = useTimeBasedFeatureAccess("HOLIDAY_2026_EVENT_FLAG");
+  const joinedAt = useNow();
 
   const mmoService = useActorRef(mmoMachine, {
     input: {
@@ -182,6 +185,7 @@ export const MMO: React.FC<MMOProps> = ({ isCommunity }) => {
       bumpkin: initialGame.state.bumpkin,
       pets: initialGame.state.pets,
       faction: initialGame.state.faction?.name,
+      badge: getPlayerBadgeKey({ game: initialGame.state, now: joinedAt }),
       sceneId: (name ?? "plaza") as SceneId,
       experience: initialGame.state.bumpkin?.experience ?? 0,
       isCommunity,

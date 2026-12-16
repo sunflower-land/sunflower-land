@@ -9299,5 +9299,10 @@
   "yearInReview.share.button": "Share on X",
   "yearInReview.share.copy": "Copy post",
   "yearInReview.tap": "Tap to continue",
-  "yearInReview.done": "Done"
+  "yearInReview.done": "Done",
+  "playerBadge.title": "Name badge",
+  "playerBadge.description": "Pick a badge to show beside your name in the world.",
+  "playerBadge.none": "No badge",
+  "playerBadge.faction": "Faction emblem",
+  "playerBadge.locked.vip": "Become a VIP to unlock"
 }
