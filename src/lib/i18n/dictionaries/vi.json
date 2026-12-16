@@ -9295,5 +9295,6 @@
   "rewardBox.prize": "{{amount}}x {{name}}",
   "rewardBox.xp": "{{amount}} XP",
   "rewardBox.buff": "Hiệu ứng {{name}}",
-  "season.hasStarted": "{{season}} đã bắt đầu"
+  "season.hasStarted": "{{season}} đã bắt đầu",
+  "petGuide.feed.description2.perFood": "Mỗi món cho lượng XP và năng lượng riêng: món dễ {{easyMin}}–{{easyMax}}, món vừa {{mediumMin}}–{{mediumMax}}, món khó {{hardMin}}–{{hardMax}}. Dùng món khó trước khi đi tha về để có thêm năng lượng."
 }

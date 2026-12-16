@@ -9295,5 +9295,6 @@
   "rewardBox.prize": "{{amount}}x {{name}}",
   "rewardBox.xp": "{{amount}} XP",
   "rewardBox.buff": "Bonus {{name}}",
-  "season.hasStarted": "La saison {{season}} a commencé"
+  "season.hasStarted": "La saison {{season}} a commencé",
+  "petGuide.feed.description2.perFood": "Chaque repas donne ses propres XP et énergie : facile {{easyMin}}–{{easyMax}}, moyen {{mediumMin}}–{{mediumMax}}, difficile {{hardMin}}–{{hardMax}}. Sers des repas plus difficiles avant de les envoyer rapporter pour plus d'énergie."
 }

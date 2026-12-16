@@ -9295,5 +9295,6 @@
   "rewardBox.prize": "{{amount}}x {{name}}",
   "rewardBox.xp": "{{amount}} XP",
   "rewardBox.buff": "Усиление «{{name}}»",
-  "season.hasStarted": "Сезон «{{season}}» начался"
+  "season.hasStarted": "Сезон «{{season}}» начался",
+  "petGuide.feed.description2.perFood": "Каждое блюдо даёт разное количество XP и энергии: лёгкое — {{easyMin}}–{{easyMax}}, среднее — {{mediumMin}}–{{mediumMax}}, сложное — {{hardMin}}–{{hardMax}}. Используй сложные блюда перед добычей, чтобы получить больше энергии."
 }

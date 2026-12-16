@@ -9295,5 +9295,6 @@
   "rewardBox.prize": "{{amount}}x {{name}}",
   "rewardBox.xp": "{{amount}} XP",
   "rewardBox.buff": "Buff {{name}}",
-  "season.hasStarted": "{{season}} telah dimulai"
+  "season.hasStarted": "{{season}} telah dimulai",
+  "petGuide.feed.description2.perFood": "Setiap makanan memberi XP dan energi berbeda: mudah {{easyMin}}–{{easyMax}}, sedang {{mediumMin}}–{{mediumMax}}, sulit {{hardMin}}–{{hardMax}}. Pakai makanan lebih sulit sebelum mengambil sumber daya agar energinya lebih banyak."
 }

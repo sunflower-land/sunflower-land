@@ -9295,5 +9295,6 @@
   "rewardBox.prize": "{{amount}}x {{name}}",
   "rewardBox.xp": "{{amount}} XP",
   "rewardBox.buff": "{{name}}-Bonus",
-  "season.hasStarted": "{{season}} hat begonnen"
+  "season.hasStarted": "{{season}} hat begonnen",
+  "petGuide.feed.description2.perFood": "Jedes Gericht gibt unterschiedlich viel XP und Energie: leicht {{easyMin}}–{{easyMax}}, mittel {{mediumMin}}–{{mediumMax}}, schwer {{hardMin}}–{{hardMax}}. Nutze schwerere Gerichte vor dem Holen für mehr Energie."
 }

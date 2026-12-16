@@ -9295,5 +9295,6 @@
   "rewardBox.prize": "{{amount}}x {{name}}",
   "rewardBox.xp": "{{amount}} 经验值",
   "rewardBox.buff": "{{name}}增益",
-  "season.hasStarted": "{{season}}已开始"
+  "season.hasStarted": "{{season}}已开始",
+  "petGuide.feed.description2.perFood": "每份餐点提供不同的 XP 和能量：简单 {{easyMin}}–{{easyMax}}，中等 {{mediumMin}}–{{mediumMax}}，困难 {{hardMin}}–{{hardMax}}。进行拾取前喂食更高级的餐点，可获得更多能量。"
 }

@@ -9295,5 +9295,6 @@
   "rewardBox.prize": "{{amount}}x {{name}}",
   "rewardBox.xp": "{{amount}} XP",
   "rewardBox.buff": "{{name}} güçlendirmesi",
-  "season.hasStarted": "{{season}} başladı"
+  "season.hasStarted": "{{season}} başladı",
+  "petGuide.feed.description2.perFood": "Her yemek farklı XP ve enerji verir: kolay {{easyMin}}–{{easyMax}}, orta {{mediumMin}}–{{mediumMax}}, zor {{hardMin}}–{{hardMax}}. Daha fazla enerji için getirme turlarından önce zor yemekleri kullan."
 }

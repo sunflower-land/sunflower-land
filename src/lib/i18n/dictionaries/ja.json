@@ -9295,5 +9295,6 @@
   "rewardBox.prize": "{{amount}}x {{name}}",
   "rewardBox.xp": "{{amount}} XP",
   "rewardBox.buff": "{{name}}バフ",
-  "season.hasStarted": "{{season}}が始まりました"
+  "season.hasStarted": "{{season}}が始まりました",
+  "petGuide.feed.description2.perFood": "食事ごとにもらえるXPとエネルギー：かんたん {{easyMin}}～{{easyMax}}、ふつう {{mediumMin}}～{{mediumMax}}、むずかしい {{hardMin}}～{{hardMax}}。取ってこいの前にはむずかしい食事でエネルギーを多めに。"
 }
