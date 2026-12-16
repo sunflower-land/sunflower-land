@@ -400,8 +400,9 @@ export class EventBannerScene extends Phaser.Scene {
   shake(pixels: number, duration = 180) {
     const { width, height } = this.screen;
     const reach = pixels * this.root.scaleX;
+    // The camera keeps its own clock, which the style's speed doesn't reach.
     this.cameras.main.shake(
-      duration,
+      duration / this.tweens.timeScale,
       new Phaser.Math.Vector2(reach / width, reach / height),
     );
   }
