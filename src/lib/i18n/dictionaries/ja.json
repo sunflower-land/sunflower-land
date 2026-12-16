@@ -9294,5 +9294,9 @@
   "npc.Modal.santa.two": "楽しいホリデーを！今年をこんなに特別な年にしてくれてありがとう。君だけにちょっとしたものを持ってきたぞ…",
   "holiday2026.gift.claimed": "ホッホッホ！プレゼントを楽しんで、すてきなホリデーを過ごすんだぞ！",
   "holiday2026.store.epic.requirements": "異なるイベントアイテムを11種類購入するとエピックアイテムが解放されます。",
-  "holiday2026.store.mega.requirements": "異なるイベントアイテムを14種類購入するとメガアイテムが解放されます。"
+  "holiday2026.store.mega.requirements": "異なるイベントアイテムを14種類購入するとメガアイテムが解放されます。",
+  "rewardBox.tapToCollect": "タップして受け取る",
+  "rewardBox.prize": "{{amount}}x {{name}}",
+  "rewardBox.xp": "{{amount}} XP",
+  "rewardBox.buff": "{{name}}バフ"
 }

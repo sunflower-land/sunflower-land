@@ -9294,5 +9294,9 @@
   "npc.Modal.santa.two": "Mutlu tatiller! Bu yılı bu kadar özel kıldığın için teşekkürler. Sadece senin için küçük bir şey getirdim...",
   "holiday2026.gift.claimed": "Ho ho ho! Hediyenin tadını çıkar ve harika bir tatil dönemi geçir!",
   "holiday2026.store.epic.requirements": "Destansı eşyaları açmak için 11 farklı etkinlik eşyası satın al.",
-  "holiday2026.store.mega.requirements": "Mega eşyaları açmak için 14 farklı etkinlik eşyası satın al."
+  "holiday2026.store.mega.requirements": "Mega eşyaları açmak için 14 farklı etkinlik eşyası satın al.",
+  "rewardBox.tapToCollect": "Toplamak için dokun",
+  "rewardBox.prize": "{{amount}}x {{name}}",
+  "rewardBox.xp": "{{amount}} XP",
+  "rewardBox.buff": "{{name}} güçlendirmesi"
 }

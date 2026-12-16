@@ -9294,5 +9294,9 @@
   "npc.Modal.santa.two": "¡Felices fiestas! Gracias por hacer que este año sea tan especial. He traído una cosita solo para ti...",
   "holiday2026.gift.claimed": "¡Jo, jo, jo! ¡Disfruta de tu regalo y que pases unas fiestas maravillosas!",
   "holiday2026.store.epic.requirements": "Compra 11 objetos únicos del evento para desbloquear los objetos épicos.",
-  "holiday2026.store.mega.requirements": "Compra 14 objetos únicos del evento para desbloquear los objetos mega."
+  "holiday2026.store.mega.requirements": "Compra 14 objetos únicos del evento para desbloquear los objetos mega.",
+  "rewardBox.tapToCollect": "Toca para recoger",
+  "rewardBox.prize": "{{amount}}x {{name}}",
+  "rewardBox.xp": "{{amount}} XP",
+  "rewardBox.buff": "Mejora de {{name}}"
 }

@@ -9294,5 +9294,9 @@
   "npc.Modal.santa.two": "Frohe Festtage! Danke, dass du dieses Jahr so besonders gemacht hast. Ich habe eine Kleinigkeit nur für dich mitgebracht ...",
   "holiday2026.gift.claimed": "Ho ho ho! Viel Freude mit deinem Geschenk und eine wunderschöne Festzeit!",
   "holiday2026.store.epic.requirements": "Kaufe 11 verschiedene Event-Gegenstände, um epische Gegenstände freizuschalten.",
-  "holiday2026.store.mega.requirements": "Kaufe 14 verschiedene Event-Gegenstände, um Mega-Gegenstände freizuschalten."
+  "holiday2026.store.mega.requirements": "Kaufe 14 verschiedene Event-Gegenstände, um Mega-Gegenstände freizuschalten.",
+  "rewardBox.tapToCollect": "Zum Einsammeln tippen",
+  "rewardBox.prize": "{{amount}}x {{name}}",
+  "rewardBox.xp": "{{amount}} XP",
+  "rewardBox.buff": "{{name}}-Bonus"
 }

@@ -9294,5 +9294,9 @@
   "npc.Modal.santa.two": "Chúc mùa lễ hội vui vẻ! Cảm ơn bạn đã khiến năm nay thật đặc biệt. Ta mang một món quà nhỏ dành riêng cho bạn...",
   "holiday2026.gift.claimed": "Hô hô hô! Hãy tận hưởng món quà và có một mùa lễ hội tuyệt vời nhé!",
   "holiday2026.store.epic.requirements": "Mua 11 vật phẩm sự kiện khác nhau để mở khóa vật phẩm sử thi.",
-  "holiday2026.store.mega.requirements": "Mua 14 vật phẩm sự kiện khác nhau để mở khóa vật phẩm siêu cấp."
+  "holiday2026.store.mega.requirements": "Mua 14 vật phẩm sự kiện khác nhau để mở khóa vật phẩm siêu cấp.",
+  "rewardBox.tapToCollect": "Chạm để nhận",
+  "rewardBox.prize": "{{amount}}x {{name}}",
+  "rewardBox.xp": "{{amount}} XP",
+  "rewardBox.buff": "Hiệu ứng {{name}}"
 }

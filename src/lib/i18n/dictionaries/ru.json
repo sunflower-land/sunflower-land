@@ -9294,5 +9294,9 @@
   "npc.Modal.santa.two": "С праздниками! Спасибо, что сделал этот год таким особенным. Я принёс кое-что специально для тебя...",
   "holiday2026.gift.claimed": "Хо-хо-хо! Наслаждайся подарком и чудесных тебе праздников!",
   "holiday2026.store.epic.requirements": "Купи 11 разных предметов события, чтобы открыть эпические предметы.",
-  "holiday2026.store.mega.requirements": "Купи 14 разных предметов события, чтобы открыть мега-предметы."
+  "holiday2026.store.mega.requirements": "Купи 14 разных предметов события, чтобы открыть мега-предметы.",
+  "rewardBox.tapToCollect": "Нажми, чтобы забрать",
+  "rewardBox.prize": "{{amount}}x {{name}}",
+  "rewardBox.xp": "{{amount}} XP",
+  "rewardBox.buff": "Усиление «{{name}}»"
 }

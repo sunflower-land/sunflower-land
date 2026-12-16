@@ -9294,5 +9294,9 @@
   "npc.Modal.santa.two": "节日快乐！谢谢你让今年如此特别。我专门为你带了点小礼物……",
   "holiday2026.gift.claimed": "吼吼吼！好好享受礼物，祝你度过一个美好的节日季！",
   "holiday2026.store.epic.requirements": "购买 11 种不同的活动物品以解锁史诗物品。",
-  "holiday2026.store.mega.requirements": "购买 14 种不同的活动物品以解锁超级物品。"
+  "holiday2026.store.mega.requirements": "购买 14 种不同的活动物品以解锁超级物品。",
+  "rewardBox.tapToCollect": "单击领取",
+  "rewardBox.prize": "{{amount}}x {{name}}",
+  "rewardBox.xp": "{{amount}} 经验值",
+  "rewardBox.buff": "{{name}}增益"
 }

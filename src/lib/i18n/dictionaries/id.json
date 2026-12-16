@@ -9294,5 +9294,9 @@
   "npc.Modal.santa.two": "Selamat berlibur! Terima kasih sudah membuat tahun ini begitu istimewa. Aku membawa sesuatu khusus untukmu...",
   "holiday2026.gift.claimed": "Ho ho ho! Nikmati hadiahmu dan semoga musim liburanmu menyenangkan!",
   "holiday2026.store.epic.requirements": "Beli 11 item event unik untuk membuka item epik.",
-  "holiday2026.store.mega.requirements": "Beli 14 item event unik untuk membuka item mega."
+  "holiday2026.store.mega.requirements": "Beli 14 item event unik untuk membuka item mega.",
+  "rewardBox.tapToCollect": "Ketuk untuk mengambil",
+  "rewardBox.prize": "{{amount}}x {{name}}",
+  "rewardBox.xp": "{{amount}} XP",
+  "rewardBox.buff": "Buff {{name}}"
 }
