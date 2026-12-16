@@ -32,6 +32,8 @@ export type BannerStyle = {
   maxScale?: number;
   /** Where the title sits on a screen `height` CSS px tall. */
   anchorY?: (height: number) => number;
+  /** Plays the whole show this many times faster. 1 if unset. */
+  speed?: number;
   /** Runs the show, and calls `scene.finish()` once it has left. */
   play: (scene: EventBannerScene) => void;
 };

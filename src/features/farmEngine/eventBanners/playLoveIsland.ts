@@ -36,6 +36,8 @@ export function loveIslandStyle(): BannerStyle {
     maxScale: MAX_SCALE,
     reach: { above: BALLOON_AIRBORNE.height + 17, below: CHARM_Y + 27 },
     anchorY: (height) => Math.min(Math.max(height * 0.53, 350), 460),
+    // Over in 70% of the time.
+    speed: 1 / 0.7,
     play: (scene) => playLoveIsland(scene, { title, caption, charm }),
   };
 }

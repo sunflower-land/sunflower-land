@@ -67,6 +67,8 @@ export function weatherStyle(
       below: 18 + (effect ? 30 : 0) + (verdict ? 84 : 0),
     },
     anchorY: (height) => Math.min(Math.max(height * 0.36, 230), 340),
+    // Over in 70% of the time.
+    speed: 1 / 0.7,
     play: (scene) =>
       playWeather(scene, { weather, title, effect, emblem, verdict }),
   };
