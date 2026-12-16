@@ -10,18 +10,13 @@ import { WeatherForecast } from "./WeatherForecast";
 
 interface Props {
   onClose: () => void;
-  /** Replaces the forecast step, for callers that show the week themselves. */
-  onAcknowledge?: () => void;
 }
 
 /**
  * Bailey's weather intro for players new to the spring island, then this
  * week's forecast. Replaces Pete's seasons intro while weather is on.
  */
-export const WeatherIntroduction: React.FC<Props> = ({
-  onClose,
-  onAcknowledge,
-}) => {
+export const WeatherIntroduction: React.FC<Props> = ({ onClose }) => {
   const { t } = useAppTranslation();
   const [showForecast, setShowForecast] = useState(false);
   const now = useNow({ live: showForecast, intervalMs: PRE_ACTION_TICK_MS });
@@ -43,8 +38,7 @@ export const WeatherIntroduction: React.FC<Props> = ({
               text: t("temperateSeason.acknowledge"),
               cb: () => {
                 setHasReadTemperateSeasonTutorial();
-                if (onAcknowledge) onAcknowledge();
-                else setShowForecast(true);
+                setShowForecast(true);
               },
             },
           ],

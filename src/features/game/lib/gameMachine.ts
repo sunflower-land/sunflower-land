@@ -133,7 +133,6 @@ import {
   type TransactionName,
 } from "../types/transactions";
 import { getKeys } from "lib/object";
-import { getLastTemperateSeasonStartedAt } from "./temperateSeason";
 import { hasLifetimeFarmerBanner, hasVipAccess } from "./vipAccess";
 import {
   getWithdrawCooldownItems,
@@ -1105,7 +1104,6 @@ export type BlockchainState = {
     | "refundAuction"
     | "blacklisted"
     | "somethingArrived"
-    | "seasonChanged"
     | "dailyReset"
     | "dailyResetting"
     | "randomising"
@@ -1748,19 +1746,6 @@ export function startGame(authContext: AuthContext) {
             },
 
             {
-              target: "seasonChanged",
-              guard: ({ context }) => {
-                return (
-                  context.state.island.type !== "basic" &&
-                  (context.state.island.upgradedAt ?? 0) <
-                    context.state.season.startedAt &&
-                  context.state.season.startedAt !==
-                    getLastTemperateSeasonStartedAt()
-                );
-              },
-            },
-
-            {
               target: "calendarEvent",
               guard: ({ context }) => {
                 const game = context.state;
@@ -1936,13 +1921,6 @@ export function startGame(authContext: AuthContext) {
               actions: assign(() => ({
                 revealed: undefined,
               })),
-            },
-          },
-        },
-        seasonChanged: {
-          on: {
-            ACKNOWLEDGE: {
-              target: "notifying",
             },
           },
         },
@@ -2344,21 +2322,6 @@ export function startGame(authContext: AuthContext) {
                 guard: ({ context, event }) =>
                   !context.visitorId &&
                   replayRecentActions(context, event.output).rejected,
-                actions: assign(({ context, event }) =>
-                  handleSuccessfulSave(context, event.output),
-                ),
-              },
-              {
-                target: "seasonChanged",
-                guard: ({ context, event }) => {
-                  return (
-                    context.state.island.type !== "basic" &&
-                    (context.state.island.upgradedAt ?? 0) <
-                      event.output.farm.seasonStartedAt &&
-                    event.output.farm.season.startedAt !==
-                      getLastTemperateSeasonStartedAt()
-                  );
-                },
                 actions: assign(({ context, event }) =>
                   handleSuccessfulSave(context, event.output),
                 ),

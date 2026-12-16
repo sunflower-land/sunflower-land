@@ -72,7 +72,6 @@ import { Ocean } from "features/world/ui/Ocean";
 import { OffersAcceptedPopup } from "./components/OffersAcceptedPopup";
 import { Marketplace } from "features/marketplace/Marketplace";
 import { CompetitionModal } from "features/competition/CompetitionBoard";
-import { SeasonChanged } from "./components/temperateSeason/SeasonChanged";
 import { CalendarEvent } from "./components/temperateSeason/CalendarEvent";
 import { WeatherEventPopup } from "./components/temperateSeason/WeatherEventPopup";
 import { DailyReset } from "../components/DailyReset";
@@ -242,7 +241,6 @@ const SHOW_MODAL: Record<StateValues, boolean> = {
   portalling: true,
   sellMarketResource: false,
   somethingArrived: true,
-  seasonChanged: false,
   dailyReset: false,
   dailyResetting: false,
   jinAirdrop: true,
@@ -331,7 +329,6 @@ const hasMarketplaceSales = (state: MachineState) =>
   state.matches("marketplaceSale");
 const isTradesCleared = (state: MachineState) => state.matches("tradesCleared");
 const isCompetition = (state: MachineState) => state.matches("competition");
-const isSeasonChanged = (state: MachineState) => state.matches("seasonChanged");
 const isCalendarEvent = (state: MachineState) => state.matches("calendarEvent");
 const isWeatherEvent = (state: MachineState) => state.matches("weatherEvent");
 
@@ -549,7 +546,6 @@ export const GameWrapper: React.FC<React.PropsWithChildren> = ({
   const effectFailed = useSelector(gameService, isEffectFailed);
   const showSales = useSelector(gameService, hasMarketplaceSales);
   const competition = useSelector(gameService, isCompetition);
-  const seasonChanged = useSelector(gameService, isSeasonChanged);
   const calendarEvent = useSelector(gameService, isCalendarEvent);
   const weatherEvent = useSelector(gameService, isWeatherEvent);
   const jinAirdrop = useSelector(gameService, isJinAirdrop);
@@ -741,7 +737,6 @@ export const GameWrapper: React.FC<React.PropsWithChildren> = ({
         {claimingAuction && <ClaimAuction />}
         {refundAuction && <RefundAuction />}
         {onChainRaffleAcknowledgment && <OnChainRaffleRewardModal />}
-        {seasonChanged && <SeasonChanged />}
         {roninMigration && <RoninWaypointLoginModal />}
         {calendarEvent && <CalendarEvent />}
         {weatherEvent && <WeatherEventPopup />}
