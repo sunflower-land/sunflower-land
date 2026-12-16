@@ -9234,10 +9234,6 @@
   "landscape.tapToPaint": "Chạm vào ô để tô hoặc xóa",
   "bumpkinItemBuff.green.amulet.boost": "Tỉ lệ 10% nhận 10x sản lượng cây trồng",
   "playerSearch.depositAddress": "Địa chỉ nạp ({{network}}):",
-  "weather.starter.popup.flood": "Lũ lụt đã ập đến nông trại của bạn! Hãy đến Cửa hàng thời tiết của tôi ở Quảng trường, tôi sẽ tặng bạn một Bao cát.",
-  "weather.starter.popup.insectPlague": "Dịch côn trùng đã ập đến nông trại của bạn! Hãy đến Cửa hàng thời tiết của tôi ở Quảng trường, tôi sẽ tặng bạn một Máy xông khói diệt sâu.",
-  "weather.starter.popup.tornado": "Lốc xoáy đã ập đến nông trại của bạn! Hãy đến Cửa hàng thời tiết của tôi ở Quảng trường, tôi sẽ tặng bạn một Thanh xà.",
-  "weather.starter.popup.greatFreeze": "Băng giá đã ập đến nông trại của bạn! Hãy đến Cửa hàng thời tiết của tôi ở Quảng trường, tôi sẽ tặng bạn một Đá tan băng.",
   "weather.starter.findBailey": "Tìm Bailey",
   "weather.starter.mayorToBailey": "Bailey đang đợi bạn ở Cửa hàng thời tiết. Đi theo tôi, tôi sẽ dẫn bạn đến đó!",
   "weather.starter.leadTheWay": "Dẫn đường đi",
@@ -9301,5 +9297,12 @@
   "playerBadge.description": "Chọn huy hiệu để hiện cạnh tên của bạn. Nhấn lại để ẩn.",
   "playerBadge.error": "Huy hiệu đó chưa được mở khóa.",
   "playerBadge.faction": "Biểu tượng phe",
-  "playerBadge.locked.vip": "Trở thành VIP để mở khóa"
+  "playerBadge.locked.vip": "Trở thành VIP để mở khóa",
+  "chapter.hasBegun": "Chương mới bắt đầu!",
+  "loveIsland.isOpen": "Đảo Tình Yêu đã mở cửa!",
+  "loveIsland.catchBalloon": "Bắt bóng bay nào!",
+  "weather.banner.doubleDelivery": "Gấp 2 phần thưởng giao hàng",
+  "weather.banner.fullMoon": "Hạt giống hiếm & mảnh bản đồ xuất hiện",
+  "weather.banner.protected": "{{item}} đã bảo vệ bạn!",
+  "weather.banner.unprotected": "Bạn phải đặt {{item}} để tránh các hiệu ứng này"
 }

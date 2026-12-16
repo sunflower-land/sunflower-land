@@ -9234,10 +9234,6 @@
   "landscape.tapToPaint": "Нажимай на клетки, чтобы закрасить или стереть",
   "bumpkinItemBuff.green.amulet.boost": "10% шанс получить 10x урожай",
   "playerSearch.depositAddress": "Адрес депозита ({{network}}):",
-  "weather.starter.popup.flood": "До твоей фермы добралось наводнение! Приходи в мою Погодную лавку на Плазе, и я дам тебе мешок с песком.",
-  "weather.starter.popup.insectPlague": "До твоей фермы добралось нашествие саранчи! Приходи в мою Погодную лавку на Плазе, и я дам тебе дымарь от вредителей.",
-  "weather.starter.popup.tornado": "До твоей фермы добралось торнадо! Приходи в мою Погодную лавку на Плазе, и я дам тебе балку.",
-  "weather.starter.popup.greatFreeze": "До твоей фермы добрались Великие морозы! Приходи в мою Погодную лавку на Плазе, и я дам тебе камень оттепели.",
   "weather.starter.findBailey": "Найти Бейли",
   "weather.starter.mayorToBailey": "Бейли ждёт тебя в Погодной лавке. Иди за мной, я провожу!",
   "weather.starter.leadTheWay": "Веди меня",
@@ -9301,5 +9297,12 @@
   "playerBadge.description": "Выберите значок рядом с вашим именем. Нажмите ещё раз, чтобы скрыть.",
   "playerBadge.error": "Этот значок не разблокирован.",
   "playerBadge.faction": "Эмблема фракции",
-  "playerBadge.locked.vip": "Станьте VIP, чтобы разблокировать"
+  "playerBadge.locked.vip": "Станьте VIP, чтобы разблокировать",
+  "chapter.hasBegun": "Новая глава начинается!",
+  "loveIsland.isOpen": "Остров любви открыт!",
+  "loveIsland.catchBalloon": "Поймай воздушный шарик!",
+  "weather.banner.doubleDelivery": "2x награды за доставки",
+  "weather.banner.fullMoon": "Появляются редкие семена и части карты",
+  "weather.banner.protected": "Предмет «{{item}}» защитил вас!",
+  "weather.banner.unprotected": "Чтобы избежать этих эффектов, разместите предмет «{{item}}»"
 }

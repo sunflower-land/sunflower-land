@@ -9234,10 +9234,6 @@
   "landscape.tapToPaint": "Toca las casillas para pintar o borrar",
   "bumpkinItemBuff.green.amulet.boost": "10% de prob. de obtener 10x cultivos",
   "playerSearch.depositAddress": "Depósito ({{network}}):",
-  "weather.starter.popup.flood": "¡Una inundación ha llegado a tu granja! Ven a mi Tienda del clima en la Plaza y te daré un saco de arena.",
-  "weather.starter.popup.insectPlague": "¡Una plaga de insectos ha llegado a tu granja! Ven a mi Tienda del clima en la Plaza y te daré un ahumador antiplagas.",
-  "weather.starter.popup.tornado": "¡Un tornado ha llegado a tu granja! Ven a mi Tienda del clima en la Plaza y te daré una viga.",
-  "weather.starter.popup.greatFreeze": "¡Una gran helada ha llegado a tu granja! Ven a mi Tienda del clima en la Plaza y te daré una piedra de deshielo.",
   "weather.starter.findBailey": "Busca a Bailey",
   "weather.starter.mayorToBailey": "Bailey te espera en la Tienda del clima. ¡Sígueme y te llevaré hasta allí!",
   "weather.starter.leadTheWay": "Guíame",
@@ -9301,5 +9297,12 @@
   "playerBadge.description": "Elige una insignia para mostrar junto a tu nombre. Tócala de nuevo para ocultarla.",
   "playerBadge.error": "Esa insignia no está desbloqueada.",
   "playerBadge.faction": "Emblema de facción",
-  "playerBadge.locked.vip": "Hazte VIP para desbloquearla"
+  "playerBadge.locked.vip": "Hazte VIP para desbloquearla",
+  "chapter.hasBegun": "¡Comienza un nuevo capítulo!",
+  "loveIsland.isOpen": "¡La Isla del Amor está abierta!",
+  "loveIsland.catchBalloon": "¡Atrapa el globo!",
+  "weather.banner.doubleDelivery": "2x recompensas por entregas",
+  "weather.banner.fullMoon": "Aparecen semillas raras y trozos de mapa",
+  "weather.banner.protected": "¡{{item}} te ha protegido!",
+  "weather.banner.unprotected": "Debes colocar {{item}} para evitar estos efectos"
 }

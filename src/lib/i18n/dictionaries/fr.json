@@ -9234,10 +9234,6 @@
   "landscape.tapToPaint": "Touche les cases pour peindre ou effacer",
   "bumpkinItemBuff.green.amulet.boost": "10 % de chance d’obtenir 10x le rendement des cultures",
   "playerSearch.depositAddress": "Dépôt ({{network}}) :",
-  "weather.starter.popup.flood": "Une inondation a frappé ta ferme ! Viens dans ma boutique météo sur la Place et je te donnerai un sac de sable.",
-  "weather.starter.popup.insectPlague": "Une invasion d'insectes a frappé ta ferme ! Viens dans ma boutique météo sur la Place et je te donnerai un enfumoir anti-nuisibles.",
-  "weather.starter.popup.tornado": "Une tornade a frappé ta ferme ! Viens dans ma boutique météo sur la Place et je te donnerai une poutre.",
-  "weather.starter.popup.greatFreeze": "Un grand gel a frappé ta ferme ! Viens dans ma boutique météo sur la Place et je te donnerai une pierre de dégel.",
   "weather.starter.findBailey": "Trouve Bailey",
   "weather.starter.mayorToBailey": "Bailey t'attend à la boutique météo. Suis-moi, je vais t'y conduire !",
   "weather.starter.leadTheWay": "Je te suis",
@@ -9301,5 +9297,12 @@
   "playerBadge.description": "Choisis un badge à afficher près de ton nom. Appuie à nouveau dessus pour le masquer.",
   "playerBadge.error": "Ce badge n'est pas débloqué.",
   "playerBadge.faction": "Emblème de faction",
-  "playerBadge.locked.vip": "Deviens VIP pour le débloquer"
+  "playerBadge.locked.vip": "Deviens VIP pour le débloquer",
+  "chapter.hasBegun": "Un nouveau chapitre commence !",
+  "loveIsland.isOpen": "L'île de l'amour est ouverte !",
+  "loveIsland.catchBalloon": "Attrape le ballon !",
+  "weather.banner.doubleDelivery": "Récompenses de livraison x2",
+  "weather.banner.fullMoon": "Des graines rares et morceaux de carte apparaissent",
+  "weather.banner.protected": "Ton {{item}} t'a protégé !",
+  "weather.banner.unprotected": "Place un {{item}} pour éviter ces effets"
 }

@@ -9234,10 +9234,6 @@
   "landscape.tapToPaint": "Tippe zum Malen oder Löschen auf Felder",
   "bumpkinItemBuff.green.amulet.boost": "10 % Chance auf 10x Pflanzenertrag",
   "playerSearch.depositAddress": "Einzahlungsadresse ({{network}}):",
-  "weather.starter.popup.flood": "Eine Flut hat deinen Hof erreicht! Komm zu meinem Wetterladen auf der Plaza, dann gebe ich dir einen Sandsack.",
-  "weather.starter.popup.insectPlague": "Eine Insektenplage hat deinen Hof erreicht! Komm zu meinem Wetterladen auf der Plaza, dann gebe ich dir einen Schädlingsräucherer.",
-  "weather.starter.popup.tornado": "Ein Tornado hat deinen Hof erreicht! Komm zu meinem Wetterladen auf der Plaza, dann gebe ich dir einen Balken.",
-  "weather.starter.popup.greatFreeze": "Der Große Frost hat deinen Hof erreicht! Komm zu meinem Wetterladen auf der Plaza, dann gebe ich dir einen Taustein.",
   "weather.starter.findBailey": "Finde Bailey",
   "weather.starter.mayorToBailey": "Bailey wartet beim Wetterladen auf dich. Folge mir, ich bringe dich hin!",
   "weather.starter.leadTheWay": "Geh voran",
@@ -9301,5 +9297,12 @@
   "playerBadge.description": "Wähle ein Abzeichen, das neben deinem Namen angezeigt wird. Tippe erneut darauf, um es auszublenden.",
   "playerBadge.error": "Dieses Abzeichen ist nicht freigeschaltet.",
   "playerBadge.faction": "Fraktionsemblem",
-  "playerBadge.locked.vip": "Werde VIP, um es freizuschalten"
+  "playerBadge.locked.vip": "Werde VIP, um es freizuschalten",
+  "chapter.hasBegun": "Ein neues Kapitel beginnt!",
+  "loveIsland.isOpen": "Die Liebesinsel ist geöffnet!",
+  "loveIsland.catchBalloon": "Fang den Ballon!",
+  "weather.banner.doubleDelivery": "2x Belohnungen für Lieferungen",
+  "weather.banner.fullMoon": "Seltene Samen & Kartenteile erscheinen",
+  "weather.banner.protected": "Dank {{item}} bist du geschützt!",
+  "weather.banner.unprotected": "Platziere {{item}}, um diese Effekte zu vermeiden"
 }

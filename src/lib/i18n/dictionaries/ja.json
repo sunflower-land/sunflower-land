@@ -9234,10 +9234,6 @@
   "landscape.tapToPaint": "タイルをタップして塗る／消す",
   "bumpkinItemBuff.green.amulet.boost": "10%の確率で作物の収穫量が10倍",
   "playerSearch.depositAddress": "入金先（{{network}}）:",
-  "weather.starter.popup.flood": "農場に洪水が押し寄せてきたよ！広場の天気ショップに来て。土のうをあげるよ。",
-  "weather.starter.popup.insectPlague": "農場で虫害が発生したよ！広場の天気ショップに来て。害虫燻煙器をあげるよ。",
-  "weather.starter.popup.tornado": "農場に竜巻が迫っているよ！広場の天気ショップに来て。防風材をあげるよ。",
-  "weather.starter.popup.greatFreeze": "農場に大寒波が来たよ！広場の天気ショップに来て。解凍石をあげるよ。",
   "weather.starter.findBailey": "ベイリーを探す",
   "weather.starter.mayorToBailey": "ベイリーが天気ショップで待っているよ。ついてきて、案内するよ！",
   "weather.starter.leadTheWay": "案内して",
@@ -9301,5 +9297,12 @@
   "playerBadge.description": "ワールドで名前の横に表示するバッジを選ぼう。もう一度タップすると非表示になります。",
   "playerBadge.error": "そのバッジは未解放です。",
   "playerBadge.faction": "派閥の紋章",
-  "playerBadge.locked.vip": "VIPになって解放"
+  "playerBadge.locked.vip": "VIPになって解放",
+  "chapter.hasBegun": "新しいチャプターが始まる！",
+  "loveIsland.isOpen": "ラブアイランドがオープン！",
+  "loveIsland.catchBalloon": "風船をつかまえよう！",
+  "weather.banner.doubleDelivery": "配達報酬が2倍",
+  "weather.banner.fullMoon": "レアな種と地図のかけらが出現",
+  "weather.banner.protected": "{{item}}が守ってくれた！",
+  "weather.banner.unprotected": "効果を避けるには{{item}}を設置しよう"
 }
