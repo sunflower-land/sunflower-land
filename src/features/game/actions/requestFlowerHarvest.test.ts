@@ -87,12 +87,16 @@ function prepareFarm(
     crossbreed: "Sunflower",
     createdAt: new Date(now - 1000),
   }));
-  const eventListeners = new Set<
-    (event: { type: string; id: string }) => void
-  >();
+  let inspect:
+    | ((event: {
+        type: "@xstate.snapshot";
+        actorRef: MachineInterpreter;
+        event: { type: "flower.harvested"; id: string };
+      }) => void)
+    | undefined;
   const sent = jest.fn((action: { type: "flower.harvested"; id: string }) => {
     game = harvestFlower({ state: game, action });
-    eventListeners.forEach((listener) => listener(action));
+    inspect?.({ type: "@xstate.snapshot", actorRef: service, event: action });
   });
   let phase = "playing";
   let saveQueued = false;
@@ -120,10 +124,17 @@ function prepareFarm(
     send: (
       action: { type: "SAVE" } | { type: "flower.harvested"; id: string },
     ) => (action.type === "SAVE" ? save() : sent(action)),
-    onEvent: (listener: (event: { type: string; id: string }) => void) =>
-      eventListeners.add(listener),
-    off: (listener: (event: { type: string; id: string }) => void) =>
-      eventListeners.delete(listener),
+    on: () => ({ unsubscribe: () => {} }),
+    system: {
+      inspect: (listener: typeof inspect) => {
+        inspect = listener;
+        return {
+          unsubscribe: () => {
+            inspect = undefined;
+          },
+        };
+      },
+    },
   } as unknown as MachineInterpreter;
 
   return {
