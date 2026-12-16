@@ -21,6 +21,8 @@ import { getUpcomingAuction } from "./upcomingAuction";
 const QUIET_MS = 700;
 /** A breather between two banners, when several things are on at once. */
 const BETWEEN_MS = 2500;
+/** In plain sight this long, the player has had the chance to read it. */
+const SEEN_AFTER_MS = 2200;
 /** How often to look whether something has just started. */
 const CHECK_MS = 1000;
 
@@ -43,6 +45,9 @@ const _isPlaying = (state: MachineState) =>
  */
 export class EventBannerController {
   private banner: EventBannerScene | undefined;
+  /** How long the banner has been up with no popup over it. */
+  private visibleMs = 0;
+  private acknowledge: (() => void) | undefined;
   private quietMs = 0;
   private sinceCheckMs = CHECK_MS;
   /** What has thrown, each logged once. Announcements in here are skipped. */
@@ -77,7 +82,14 @@ export class EventBannerController {
   }
 
   update(delta: number) {
-    if (this.banner) return;
+    if (this.banner) {
+      if (this.banner.showing && openModals.get() === 0) {
+        this.visibleMs += delta;
+      }
+      // One that spent its time under a popup plays again after it.
+      if (this.visibleMs >= SEEN_AFTER_MS) this.acknowledge?.();
+      return;
+    }
     const state = this.host.getState();
     const clear =
       this.host.isShown() && openModals.get() === 0 && _isPlaying(state);
@@ -118,6 +130,7 @@ export class EventBannerController {
     this.stop();
     const { game } = this.host;
     const acknowledge = () => {
+      this.acknowledge = undefined;
       if (!rehearsal) markSeen(announcement);
     };
     const banner = new EventBannerScene(
@@ -134,9 +147,6 @@ export class EventBannerController {
           return current && getBannerStyle(current);
         },
         onFailed: (error) => this.fail(occurrenceKey(announcement), error),
-        // Not before: one cut short by a hop plays again where they land.
-        // Nor under a popup: it plays again once that is closed.
-        onSeen: () => openModals.get() === 0 && acknowledge(),
         onDismissed: acknowledge,
         onDone: () => {
           if (this.banner === banner) this.stop();
@@ -144,6 +154,8 @@ export class EventBannerController {
       },
     );
     this.banner = banner;
+    this.visibleMs = 0;
+    this.acknowledge = acknowledge;
     // Added last, so it draws over the game's own scenes.
     game.scene.add(banner.sys.settings.key, banner, true);
   }
@@ -153,6 +165,8 @@ export class EventBannerController {
     const { banner } = this;
     if (!banner) return;
     this.banner = undefined;
+    // Cut short by a hop before it was seen, it plays again where they land.
+    this.acknowledge = undefined;
     this.quietMs = -BETWEEN_MS;
     banner.finish();
     // Deferred by the scene manager to the end of the frame.

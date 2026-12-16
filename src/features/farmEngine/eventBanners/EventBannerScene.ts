@@ -40,9 +40,6 @@ const STILL_REACH = { above: 54, below: 34 };
 /** Narrower than this, the HUD's side buttons reach in over the title. */
 const NARROW_SCREEN = 560;
 
-/** On screen this long, the player has had the chance to read it. */
-const SEEN_AFTER_MS = 2200;
-
 /** Captions wrap rather than drop below this many CSS px per art px. */
 const CAPTION_SCALE = 2;
 const CAPTION_LINE = 15;
@@ -86,8 +83,6 @@ export class EventBannerScene extends Phaser.Scene {
       refresh: () => BannerStyle | undefined;
       /** It couldn't be put on; `onDone` follows. */
       onFailed: (error: unknown) => void;
-      /** Up for long enough to read, if nothing covers it. */
-      onSeen: () => void;
       /** The player tapped it away, however soon. */
       onDismissed: () => void;
       onDone: () => void;
@@ -137,9 +132,13 @@ export class EventBannerScene extends Phaser.Scene {
     this.layout();
     this.scale.on(Phaser.Scale.Events.RESIZE, this.layout, this);
 
-    this.after(SEEN_AFTER_MS, this.options.onSeen);
     if (this.options.still) this.playStill();
     else style.play(this);
+  }
+
+  /** Its art has loaded and it is playing. */
+  get showing() {
+    return !!this.root && !this.finished;
   }
 
   /** The screen in CSS px. */
