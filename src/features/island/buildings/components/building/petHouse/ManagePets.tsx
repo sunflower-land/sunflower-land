@@ -32,9 +32,16 @@ import { planBulkFetch, type BulkFetchPlan } from "./planBulkFetch";
 import { isWearableActive } from "features/game/lib/wearables";
 import * as Auth from "features/auth/lib/Provider";
 import type { AuthMachineState } from "features/auth/lib/authMachine";
+import type { MachineState } from "features/game/lib/gameMachine";
+import {
+  feedSelectionKey,
+  getBulkFeedDeselections,
+  setBulkFeedDeselected,
+} from "./bulkFeedDeselections";
 
 const _authToken = (state: AuthMachineState) =>
   state.context.user.rawToken as string;
+const _farmId = (state: MachineState) => state.context.farmId;
 
 const EMPTY_BULK_FETCH_PLAN: BulkFetchPlan = {
   fetches: [],
@@ -59,6 +66,7 @@ export const ManagePets: React.FC<Props> = ({ activePets }) => {
   const { gameService } = useContext(Context);
   const { authService } = useContext(Auth.Context);
   const authToken = useSelector(authService, _authToken);
+  const farmId = useSelector(gameService, _farmId);
   const [selectedFeed, setSelectedFeed] = useState<
     {
       petId: PetName | number;
@@ -204,9 +212,13 @@ export const ManagePets: React.FC<Props> = ({ activePets }) => {
         }
       });
 
-      // Second pass: select food items based on available inventory
+      // Second pass: select food items based on available inventory. Pairs
+      // the player unticked before start unticked and take no food.
+      const deselected = getBulkFeedDeselections(farmId);
       const requiredFeedAmount = getRequiredFeedAmount(state);
       foodRequests.forEach(({ petId, food }) => {
+        if (deselected.has(feedSelectionKey(petId, food))) return;
+
         const availableFood = inventory[food] ?? new Decimal(0);
         const currentAllocation = foodAllocation[food] || 0;
 
@@ -242,6 +254,21 @@ export const ManagePets: React.FC<Props> = ({ activePets }) => {
         gameService.send({ type: "pet.neglected", petId: petName });
       }
     });
+  };
+
+  const handleToggleFeed = (petId: PetName | number, food: CookableName) => {
+    const isSelected = selectedFeed.some(
+      (item) => item.petId === petId && item.food === food,
+    );
+
+    setSelectedFeed(
+      isSelected
+        ? selectedFeed.filter(
+            (item) => !(item.petId === petId && item.food === food),
+          )
+        : [...selectedFeed, { petId, food }],
+    );
+    setBulkFeedDeselected(farmId, petId, food, isSelected);
   };
 
   const handleCancel = () => {
@@ -498,7 +525,7 @@ export const ManagePets: React.FC<Props> = ({ activePets }) => {
                 handlePetPet={handlePetPet}
                 isBulkFeed={isBulkFeed}
                 selectedFeed={selectedFeed}
-                setSelectedFeed={setSelectedFeed}
+                onToggleFeed={handleToggleFeed}
                 isBulkFetch={isBulkFetch}
                 selectedFetchKeys={selectedFetchKeys}
                 fetchPlanAmounts={fetchPlanAmounts}
