@@ -48,6 +48,7 @@ type Props = {
   tabDisplay?: "feeding" | "fetching";
   sortedPets?: ActivePet[];
   sortControl?: React.ReactNode;
+  isResettingRequests?: boolean;
 };
 
 export const ManagePets: React.FC<Props> = ({
@@ -55,10 +56,14 @@ export const ManagePets: React.FC<Props> = ({
   tabDisplay,
   sortedPets,
   sortControl,
+  isResettingRequests,
 }) => {
   const { t } = useAppTranslation();
   const now = useNow({ live: true, intervalMs: PET_STATE_REFRESH_MS });
   const [isBulkFeed, setIsBulkFeed] = useState(false);
+  const [resetRequestsPetId, setResetRequestsPetId] = useState<
+    PetName | number
+  >();
   const { gameService } = useContext(Context);
   const { authService } = useContext(Auth.Context);
   const authToken = useSelector(authService, _authToken);
@@ -488,6 +493,13 @@ export const ManagePets: React.FC<Props> = ({
                 selectedFetchKeys={selectedFetchKeys}
                 fetchPlanAmounts={fetchPlanAmounts}
                 onToggleFetch={handleToggleFetch}
+                showResetRequests={resetRequestsPetId === petName}
+                onOpenResetRequests={
+                  isResettingRequests
+                    ? undefined
+                    : () => setResetRequestsPetId(petName)
+                }
+                onCloseResetRequests={() => setResetRequestsPetId(undefined)}
                 handleResetRequests={() => handleResetRequests(petName)}
                 onAcknowledged={() => gameService.send({ type: "CONTINUE" })}
               />
