@@ -9,6 +9,8 @@ export type SubmitMinigameScoreAction = {
   type: "minigame.scoreSubmitted";
   id: MinigameName;
   score: number;
+  // Sent by portals with a free-play mode; false = free play, which doesn't count
+  ranked?: boolean;
 };
 
 type Options = {
@@ -29,6 +31,11 @@ export function submitMinigameScore({
 
     if (!Number.isFinite(action.score) || action.score < 0) {
       throw new Error("Invalid score");
+    }
+
+    // A free-play run doesn't count for the highscore or the prize
+    if (action.ranked === false) {
+      return game;
     }
 
     const minigames = (game.minigames ??

@@ -276,6 +276,10 @@ export const Portal: React.FC<Props> = ({
           type: "minigame.scoreSubmitted",
           score: event.data.score,
           id: portalName,
+          // Only portals with a free-play mode send it
+          ...(typeof event.data.ranked === "boolean" && {
+            ranked: event.data.ranked,
+          }),
         });
         gameService.send({ type: "SAVE" });
       }
