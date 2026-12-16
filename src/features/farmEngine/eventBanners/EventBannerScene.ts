@@ -78,14 +78,18 @@ export class EventBannerScene extends Phaser.Scene {
 
   constructor(
     key: string,
-    private readonly style: BannerStyle,
+    private style: BannerStyle,
     private readonly options: {
       /** [Settings > Animations] off: fade a still title in and out. */
       still: boolean;
-      isStillOn: () => boolean;
+      /** The banner as of now, or undefined once its event is over. */
+      refresh: () => BannerStyle | undefined;
       /** It couldn't be put on; `onDone` follows. */
       onFailed: (error: unknown) => void;
+      /** Up for long enough to read, if nothing covers it. */
       onSeen: () => void;
+      /** The player tapped it away, however soon. */
+      onDismissed: () => void;
       onDone: () => void;
     },
   ) {
@@ -111,17 +115,20 @@ export class EventBannerScene extends Phaser.Scene {
   }
 
   private async begin() {
-    const { title, captions, emblem, art, theme, play } = this.style;
+    const { title, captions, emblem, art, theme } = this.style;
     [emblem, ...art].forEach((url) => queueImage(this, url));
     await Promise.all([
       runLoader(this),
       loadLetteringFonts([title, ...captions, TAP_PROMPT()].join("")),
     ]);
     if (this.finished || !this.sys.isActive()) return;
-    if (!this.options.isStillOn()) {
+    // Its event may have ended, or the farm changed, while the art loaded.
+    const style = this.options.refresh();
+    if (!style) {
       this.finish();
       return;
     }
+    this.style = style;
 
     this.motes = THEMES[theme].motes.map((rows, index) =>
       bakePixels(this, `event-mote|${theme}|${index}`, rows),
@@ -132,7 +139,7 @@ export class EventBannerScene extends Phaser.Scene {
 
     this.after(SEEN_AFTER_MS, this.options.onSeen);
     if (this.options.still) this.playStill();
-    else play(this);
+    else style.play(this);
   }
 
   /** The screen in CSS px. */
@@ -414,6 +421,7 @@ export class EventBannerScene extends Phaser.Scene {
       cover.once("pointerup", () => {
         cover.destroy();
         this.input.enabled = false;
+        this.options.onDismissed();
         this.tweens.add({ targets: prompt, alpha: 0, duration: 160 });
         then();
       }),

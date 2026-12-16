@@ -117,20 +117,27 @@ export class EventBannerController {
   private play(announcement: Announcement, rehearsal = false) {
     this.stop();
     const { game } = this.host;
+    const acknowledge = () => {
+      if (!rehearsal) markSeen(announcement);
+    };
     const banner = new EventBannerScene(
       nextSceneKey("event-banner"),
       getBannerStyle(announcement),
       {
         still: !this.host.showAnimations(),
-        // It may have ended while the art loaded.
-        isStillOn: () =>
-          rehearsal ||
-          this.live().some(
-            (live) => occurrenceKey(live) === occurrenceKey(announcement),
-          ),
+        refresh: () => {
+          const current = rehearsal
+            ? announcement
+            : this.live().find(
+                (live) => occurrenceKey(live) === occurrenceKey(announcement),
+              );
+          return current && getBannerStyle(current);
+        },
         onFailed: (error) => this.fail(occurrenceKey(announcement), error),
         // Not before: one cut short by a hop plays again where they land.
-        onSeen: () => !rehearsal && markSeen(announcement),
+        // Nor under a popup: it plays again once that is closed.
+        onSeen: () => openModals.get() === 0 && acknowledge(),
+        onDismissed: acknowledge,
         onDone: () => {
           if (this.banner === banner) this.stop();
         },
