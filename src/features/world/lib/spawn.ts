@@ -68,6 +68,17 @@ export const PLAZA_STATUE_SPAWN_TILES: Coordinates[] = (() => {
   return tiles;
 })();
 
+/**
+ * The statue spawn block as Bumpkin positions, one tile of slack each side:
+ * a player standing in here has most likely not moved since they arrived.
+ */
+export const PLAZA_STATUE_SPAWN_AREA = {
+  left: (PLAZA_STATUE_TILE.x - PLAZA_SPAWN_TILE_RADIUS - 1) * TILE_SIZE,
+  top: (PLAZA_STATUE_TILE.y - PLAZA_SPAWN_TILE_RADIUS - 1) * TILE_SIZE,
+  right: (PLAZA_STATUE_TILE.x + PLAZA_SPAWN_TILE_RADIUS + 2) * TILE_SIZE,
+  bottom: (PLAZA_STATUE_TILE.y + PLAZA_SPAWN_TILE_RADIUS + 2) * TILE_SIZE,
+};
+
 // Picked once per session so every caller (the mmo machine's join payload and
 // the scene that actually creates the player) agrees on where we spawned.
 const randomPlazaStatueSpawn =
