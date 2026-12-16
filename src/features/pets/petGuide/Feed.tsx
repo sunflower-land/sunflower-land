@@ -43,10 +43,6 @@ export const Feed: React.FC<{ onBack: () => void }> = ({ onBack }) => {
           ...(hasPetFoodRebalance
             ? [
                 {
-                  text: t("petGuide.feed.description.cookable"),
-                  icon: SUNNYSIDE.icons.expression_confused,
-                },
-                {
                   text: t("petGuide.feed.description2.perFood", {
                     easyMin: EASY_XP.min,
                     easyMax: EASY_XP.max,
