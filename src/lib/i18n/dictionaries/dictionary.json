@@ -8553,6 +8553,8 @@
   "petGuide.feed.title": "Feed",
   "petGuide.feed.description": "Common pets begin with 2 requests and unlock a 3rd at level 10. NFT pets start with 3, then unlock a 4th at level 30 and a 5th at level 200.",
   "petGuide.feed.description2": "Easy, medium, and hard meals give 20, 100, and 300 XP and Energy. Use harder meals before fetch runs for more energy.",
+  "petGuide.feed.description2.perFood": "Each meal gives its own XP and Energy: easy {{easyMin}}–{{easyMax}}, medium {{mediumMin}}–{{mediumMax}}, hard {{hardMin}}–{{hardMax}}. Meals that give more Bumpkin XP give more. Use harder meals before fetch runs for more energy.",
+  "petGuide.feed.description.cookable": "Pets only request meals your Bumpkin is a high enough level to cook.",
   "petGuide.feed.description3": "Gem reroll shuffles the menu. It costs 50 Gems and rises by 2x each time, resetting daily at 00:00 UTC.",
   "petGuide.feed.description4": "Daily requests reset at 00:00 UTC. Finish cooking in time to feed your pets when they reset.",
   "petGuide.fetch.title": "Fetch",
