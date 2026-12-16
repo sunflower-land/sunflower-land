@@ -126,6 +126,11 @@ export function claimMinigamePrize({
     // Claim prize
     history.prizeClaimedAt = createdAt;
 
+    // A tiered prize pays each run once: the next claim needs a new run
+    if (prize.tiers) {
+      delete history.lastScore;
+    }
+
     // Claim coins
     if (reward.coins) {
       game.coins += reward.coins;
