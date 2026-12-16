@@ -106,6 +106,7 @@ export const OpeningCanvas: React.FC<Props> = ({
     let openedAt: number | undefined;
     let prizeAt: number | undefined;
     let hasRevealed = false;
+    let stillFrame: string | undefined;
 
     const tick = (time: number) => {
       request = requestAnimationFrame(tick);
@@ -116,6 +117,12 @@ export const OpeningCanvas: React.FC<Props> = ({
 
       if (isOpened) openedAt ??= now;
       if (openedAt !== undefined && sprites.current.prizes) prizeAt ??= now;
+
+      // With animations off, only draw again when there is something new to show.
+      const { box, prizes } = sprites.current;
+      const frame = [openedAt, prizeAt, !!box, prizes?.length].join("|");
+      if (isStill && frame === stillFrame) return;
+      stillFrame = isStill ? frame : undefined;
 
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
       ctx.clearRect(0, 0, STAGE.width, STAGE.height);
@@ -132,8 +139,8 @@ export const OpeningCanvas: React.FC<Props> = ({
         now: isStill ? (prizeAt ?? openedAt ?? 0) + STILL_MS : now,
         openedAt,
         prizeAt,
-        box: sprites.current.box,
-        prizes: sprites.current.prizes ?? [],
+        box,
+        prizes: prizes ?? [],
       });
 
       if (isRevealed && !hasRevealed) {

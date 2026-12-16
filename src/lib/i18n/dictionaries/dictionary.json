@@ -6698,6 +6698,7 @@
   "description.goldLoveBox": "A gold love box",
   "rewardBox.tapToOpen": "Tap to open",
   "rewardBox.tapToCollect": "Tap to collect",
+  "rewardBox.prize": "{{amount}} x {{name}}",
   "floatingIsland.isLive": "Mystery Island",
   "hotAirBalloon.readyToFly": "Ready to fly?",
   "hotAirBalloon.description": "Have you heard about the mysterious floating island? If you time it right, you can catch a ride with me.",

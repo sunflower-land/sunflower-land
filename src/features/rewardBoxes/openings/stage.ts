@@ -1,3 +1,4 @@
+import { LABEL_STYLES } from "components/ui/Label";
 import { PIXEL_SCALE } from "features/game/lib/constants";
 
 /**
@@ -20,12 +21,13 @@ const UNIT = PIXEL_SCALE;
 export const BOX_SCALE = UNIT * 2;
 const PRIZE_SIZE = 96;
 
-/** Colours the UI already uses (Label + tailwind config). */
+/** Colours the UI already uses. */
 const COLOURS = {
-  white: "#ffffff",
-  gold: "#f09100",
+  white: LABEL_STYLES.danger.textColour,
+  gold: LABEL_STYLES.warning.background,
+  // brown-100 in tailwind.config.js. A canvas can't use its class.
   cream: "#ead4aa",
-  ink: "#181425",
+  ink: LABEL_STYLES.default.textColour,
 };
 
 export type Sprite = HTMLImageElement;
@@ -157,20 +159,16 @@ export const drawPrizes = (
   );
 };
 
-/** Turning sunbeams made of chunky pixels that dither out at the edge. */
-export const drawRays = (
+const paintRays = (
   ctx: CanvasRenderingContext2D,
-  now: number,
+  step: number,
   strength: number,
-  y = CENTRE.y - 20,
+  y: number,
 ) => {
-  if (strength <= 0) return;
-
   const cell = UNIT * 2;
   const radius = 128 * strength;
   const cells = Math.ceil(radius / cell);
-  // Step the rotation so it reads as sprite animation, not a smooth spin.
-  const turn = Math.floor(now / 90) * 0.05;
+  const turn = step * 0.05;
 
   for (let row = -cells; row <= cells; row++) {
     for (let column = -cells; column <= cells; column++) {
@@ -196,6 +194,37 @@ export const drawRays = (
       );
     }
   }
+};
+
+let rays: { canvas: HTMLCanvasElement; key: string } | undefined;
+
+/** Turning sunbeams made of chunky pixels that dither out at the edge. */
+export const drawRays = (
+  ctx: CanvasRenderingContext2D,
+  now: number,
+  strength: number,
+  y = CENTRE.y - 20,
+) => {
+  if (strength <= 0) return;
+
+  // Step the rotation so it reads as sprite animation, not a smooth spin.
+  const step = Math.floor(now / 90);
+  const key = `${step}|${strength}|${y}`;
+
+  // The rays are thousands of cells and turn until the prize is collected, so
+  // only repaint them when they move. Other frames copy the last painting.
+  if (rays?.key !== key) {
+    const canvas = rays?.canvas ?? document.createElement("canvas");
+    canvas.width = STAGE.width;
+    canvas.height = STAGE.height;
+    const raysCtx = canvas.getContext("2d");
+    if (!raysCtx) return;
+
+    paintRays(raysCtx, step, strength, y);
+    rays = { canvas, key };
+  }
+
+  ctx.drawImage(rays.canvas, 0, 0);
 };
 
 /** A fountain of square sparks thrown from a point. */

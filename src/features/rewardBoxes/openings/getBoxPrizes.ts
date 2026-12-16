@@ -18,42 +18,54 @@ export type BoxPrize = { image: string; label: string };
 /** Everything in a reward, as the picture and text to show for it. */
 export const getBoxPrizes = (
   reward: Omit<RewardBoxReward, "weighting">,
-  t: (key: TranslationKeys) => string,
+  t: (key: TranslationKeys, args?: Record<string, string>) => string,
 ): BoxPrize[] => {
+  const getLabel = (amount: string, name: string) =>
+    t("rewardBox.prize", { amount, name });
+
   const prizes: BoxPrize[] = [];
 
   if (reward.flower) {
     prizes.push({
       image: flowerTokenIcon,
-      label: `${formatNumber(reward.flower, { decimalPlaces: 4 })} x ${t("flower")}`,
+      label: getLabel(
+        formatNumber(reward.flower, { decimalPlaces: 4 }),
+        t("flower"),
+      ),
     });
   }
 
   if (reward.coins) {
     prizes.push({
       image: coinsIcon,
-      label: `${formatNumber(reward.coins)} x ${t("coins")}`,
+      label: getLabel(formatNumber(reward.coins), t("coins")),
     });
   }
 
   if (reward.vipDays) {
     prizes.push({
       image: vipIcon,
-      label: `${formatNumber(reward.vipDays)} x ${t("vipDays")}`,
+      label: getLabel(formatNumber(reward.vipDays), t("vipDays")),
     });
   }
 
   getKeys(reward.items ?? {}).forEach((name) =>
     prizes.push({
       image: ITEM_DETAILS[name].image,
-      label: `${formatNumber(reward.items?.[name] ?? 1)} x ${getTranslatedItemName(name)}`,
+      label: getLabel(
+        formatNumber(reward.items?.[name] ?? 1),
+        getTranslatedItemName(name),
+      ),
     }),
   );
 
   getKeys(reward.wearables ?? {}).forEach((name) =>
     prizes.push({
       image: getImageUrl(ITEM_IDS[name]),
-      label: `${formatNumber(reward.wearables?.[name] ?? 1)} x ${getTranslatedItemName(name)}`,
+      label: getLabel(
+        formatNumber(reward.wearables?.[name] ?? 1),
+        getTranslatedItemName(name),
+      ),
     }),
   );
 
