@@ -9296,5 +9296,10 @@
   "rewardBox.xp": "{{amount}} XP",
   "rewardBox.buff": "{{name}} güçlendirmesi",
   "season.hasStarted": "{{season}} başladı",
-  "petGuide.feed.description2.perFood": "Her yemek farklı XP ve enerji verir: kolay {{easyMin}}–{{easyMax}}, orta {{mediumMin}}–{{mediumMax}}, zor {{hardMin}}–{{hardMax}}. Daha fazla enerji için getirme turlarından önce zor yemekleri kullan."
+  "petGuide.feed.description2.perFood": "Her yemek farklı XP ve enerji verir: kolay {{easyMin}}–{{easyMax}}, orta {{mediumMin}}–{{mediumMax}}, zor {{hardMin}}–{{hardMax}}. Daha fazla enerji için getirme turlarından önce zor yemekleri kullan.",
+  "playerBadge.title": "İsim rozeti",
+  "playerBadge.description": "Dünyada isminin yanında gösterilecek rozeti seç. Gizlemek için tekrar dokun.",
+  "playerBadge.error": "Bu rozetin kilidi açılmadı.",
+  "playerBadge.faction": "Grup amblemi",
+  "playerBadge.locked.vip": "Kilidi açmak için VIP ol"
 }

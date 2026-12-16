@@ -9296,5 +9296,10 @@
   "rewardBox.xp": "{{amount}} XP",
   "rewardBox.buff": "{{name}}バフ",
   "season.hasStarted": "{{season}}が始まりました",
-  "petGuide.feed.description2.perFood": "食事ごとにもらえるXPとエネルギー：かんたん {{easyMin}}～{{easyMax}}、ふつう {{mediumMin}}～{{mediumMax}}、むずかしい {{hardMin}}～{{hardMax}}。取ってこいの前にはむずかしい食事でエネルギーを多めに。"
+  "petGuide.feed.description2.perFood": "食事ごとにもらえるXPとエネルギー：かんたん {{easyMin}}～{{easyMax}}、ふつう {{mediumMin}}～{{mediumMax}}、むずかしい {{hardMin}}～{{hardMax}}。取ってこいの前にはむずかしい食事でエネルギーを多めに。",
+  "playerBadge.title": "ネームバッジ",
+  "playerBadge.description": "ワールドで名前の横に表示するバッジを選ぼう。もう一度タップすると非表示になります。",
+  "playerBadge.error": "そのバッジは未解放です。",
+  "playerBadge.faction": "派閥の紋章",
+  "playerBadge.locked.vip": "VIPになって解放"
 }

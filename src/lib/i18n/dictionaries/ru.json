@@ -9296,5 +9296,10 @@
   "rewardBox.xp": "{{amount}} XP",
   "rewardBox.buff": "Усиление «{{name}}»",
   "season.hasStarted": "Сезон «{{season}}» начался",
-  "petGuide.feed.description2.perFood": "Каждое блюдо даёт разное количество XP и энергии: лёгкое — {{easyMin}}–{{easyMax}}, среднее — {{mediumMin}}–{{mediumMax}}, сложное — {{hardMin}}–{{hardMax}}. Используй сложные блюда перед добычей, чтобы получить больше энергии."
+  "petGuide.feed.description2.perFood": "Каждое блюдо даёт разное количество XP и энергии: лёгкое — {{easyMin}}–{{easyMax}}, среднее — {{mediumMin}}–{{mediumMax}}, сложное — {{hardMin}}–{{hardMax}}. Используй сложные блюда перед добычей, чтобы получить больше энергии.",
+  "playerBadge.title": "Значок у имени",
+  "playerBadge.description": "Выберите значок рядом с вашим именем. Нажмите ещё раз, чтобы скрыть.",
+  "playerBadge.error": "Этот значок не разблокирован.",
+  "playerBadge.faction": "Эмблема фракции",
+  "playerBadge.locked.vip": "Станьте VIP, чтобы разблокировать"
 }

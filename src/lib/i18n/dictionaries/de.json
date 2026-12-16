@@ -9296,5 +9296,10 @@
   "rewardBox.xp": "{{amount}} XP",
   "rewardBox.buff": "{{name}}-Bonus",
   "season.hasStarted": "{{season}} hat begonnen",
-  "petGuide.feed.description2.perFood": "Jedes Gericht gibt unterschiedlich viel XP und Energie: leicht {{easyMin}}–{{easyMax}}, mittel {{mediumMin}}–{{mediumMax}}, schwer {{hardMin}}–{{hardMax}}. Nutze schwerere Gerichte vor dem Holen für mehr Energie."
+  "petGuide.feed.description2.perFood": "Jedes Gericht gibt unterschiedlich viel XP und Energie: leicht {{easyMin}}–{{easyMax}}, mittel {{mediumMin}}–{{mediumMax}}, schwer {{hardMin}}–{{hardMax}}. Nutze schwerere Gerichte vor dem Holen für mehr Energie.",
+  "playerBadge.title": "Namensabzeichen",
+  "playerBadge.description": "Wähle ein Abzeichen, das neben deinem Namen angezeigt wird. Tippe erneut darauf, um es auszublenden.",
+  "playerBadge.error": "Dieses Abzeichen ist nicht freigeschaltet.",
+  "playerBadge.faction": "Fraktionsemblem",
+  "playerBadge.locked.vip": "Werde VIP, um es freizuschalten"
 }

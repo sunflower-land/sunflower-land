@@ -9296,5 +9296,10 @@
   "rewardBox.xp": "{{amount}} 经验值",
   "rewardBox.buff": "{{name}}增益",
   "season.hasStarted": "{{season}}已开始",
-  "petGuide.feed.description2.perFood": "每份餐点提供不同的 XP 和能量：简单 {{easyMin}}–{{easyMax}}，中等 {{mediumMin}}–{{mediumMax}}，困难 {{hardMin}}–{{hardMax}}。进行拾取前喂食更高级的餐点，可获得更多能量。"
+  "petGuide.feed.description2.perFood": "每份餐点提供不同的 XP 和能量：简单 {{easyMin}}–{{easyMax}}，中等 {{mediumMin}}–{{mediumMax}}，困难 {{hardMin}}–{{hardMax}}。进行拾取前喂食更高级的餐点，可获得更多能量。",
+  "playerBadge.title": "名称徽章",
+  "playerBadge.description": "选择显示在世界中名称旁的徽章。再次点击即可隐藏。",
+  "playerBadge.error": "该徽章尚未解锁。",
+  "playerBadge.faction": "阵营徽记",
+  "playerBadge.locked.vip": "成为 VIP 会员即可解锁"
 }

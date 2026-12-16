@@ -9296,5 +9296,10 @@
   "rewardBox.xp": "{{amount}} XP",
   "rewardBox.buff": "Buff {{name}}",
   "season.hasStarted": "{{season}} telah dimulai",
-  "petGuide.feed.description2.perFood": "Setiap makanan memberi XP dan energi berbeda: mudah {{easyMin}}–{{easyMax}}, sedang {{mediumMin}}–{{mediumMax}}, sulit {{hardMin}}–{{hardMax}}. Pakai makanan lebih sulit sebelum mengambil sumber daya agar energinya lebih banyak."
+  "petGuide.feed.description2.perFood": "Setiap makanan memberi XP dan energi berbeda: mudah {{easyMin}}–{{easyMax}}, sedang {{mediumMin}}–{{mediumMax}}, sulit {{hardMin}}–{{hardMax}}. Pakai makanan lebih sulit sebelum mengambil sumber daya agar energinya lebih banyak.",
+  "playerBadge.title": "Lencana nama",
+  "playerBadge.description": "Pilih lencana untuk ditampilkan di samping namamu. Ketuk lagi untuk menyembunyikannya.",
+  "playerBadge.error": "Lencana itu belum terbuka.",
+  "playerBadge.faction": "Lambang faksi",
+  "playerBadge.locked.vip": "Jadilah VIP untuk membukanya"
 }

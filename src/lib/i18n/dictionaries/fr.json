@@ -9296,5 +9296,10 @@
   "rewardBox.xp": "{{amount}} XP",
   "rewardBox.buff": "Bonus {{name}}",
   "season.hasStarted": "La saison {{season}} a commencé",
-  "petGuide.feed.description2.perFood": "Chaque repas donne ses propres XP et énergie : facile {{easyMin}}–{{easyMax}}, moyen {{mediumMin}}–{{mediumMax}}, difficile {{hardMin}}–{{hardMax}}. Sers des repas plus difficiles avant de les envoyer rapporter pour plus d'énergie."
+  "petGuide.feed.description2.perFood": "Chaque repas donne ses propres XP et énergie : facile {{easyMin}}–{{easyMax}}, moyen {{mediumMin}}–{{mediumMax}}, difficile {{hardMin}}–{{hardMax}}. Sers des repas plus difficiles avant de les envoyer rapporter pour plus d'énergie.",
+  "playerBadge.title": "Badge de nom",
+  "playerBadge.description": "Choisis un badge à afficher près de ton nom. Appuie à nouveau dessus pour le masquer.",
+  "playerBadge.error": "Ce badge n'est pas débloqué.",
+  "playerBadge.faction": "Emblème de faction",
+  "playerBadge.locked.vip": "Deviens VIP pour le débloquer"
 }

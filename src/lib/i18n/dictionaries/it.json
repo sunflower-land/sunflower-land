@@ -9296,5 +9296,10 @@
   "rewardBox.xp": "{{amount}} XP",
   "rewardBox.buff": "Bonus {{name}}",
   "season.hasStarted": "È iniziata {{season}}",
-  "petGuide.feed.description2.perFood": "Ogni pasto dà XP ed energia specifici: facile {{easyMin}}–{{easyMax}}, medio {{mediumMin}}–{{mediumMax}}, difficile {{hardMin}}–{{hardMax}}. Usa i pasti più difficili prima di mandarli a riportare per avere più energia."
+  "petGuide.feed.description2.perFood": "Ogni pasto dà XP ed energia specifici: facile {{easyMin}}–{{easyMax}}, medio {{mediumMin}}–{{mediumMax}}, difficile {{hardMin}}–{{hardMax}}. Usa i pasti più difficili prima di mandarli a riportare per avere più energia.",
+  "playerBadge.title": "Badge del nome",
+  "playerBadge.description": "Scegli un badge da mostrare accanto al tuo nome. Toccalo di nuovo per nasconderlo.",
+  "playerBadge.error": "Quel badge non è sbloccato.",
+  "playerBadge.faction": "Emblema della fazione",
+  "playerBadge.locked.vip": "Diventa VIP per sbloccarlo"
 }

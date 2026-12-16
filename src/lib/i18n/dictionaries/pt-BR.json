@@ -9296,5 +9296,10 @@
   "rewardBox.xp": "{{amount}} XP",
   "rewardBox.buff": "Bônus de {{name}}",
   "season.hasStarted": "{{season}} começou",
-  "petGuide.feed.description2.perFood": "Cada refeição dá uma quantidade própria de XP e energia: fácil {{easyMin}}–{{easyMax}}, média {{mediumMin}}–{{mediumMax}}, difícil {{hardMin}}–{{hardMax}}. Use refeições mais difíceis antes das buscas para ter mais energia."
+  "petGuide.feed.description2.perFood": "Cada refeição dá uma quantidade própria de XP e energia: fácil {{easyMin}}–{{easyMax}}, média {{mediumMin}}–{{mediumMax}}, difícil {{hardMin}}–{{hardMax}}. Use refeições mais difíceis antes das buscas para ter mais energia.",
+  "playerBadge.title": "Emblema do nome",
+  "playerBadge.description": "Escolha um emblema para exibir ao lado do seu nome no mundo. Toque nele de novo para ocultá-lo.",
+  "playerBadge.error": "Esse emblema não foi desbloqueado.",
+  "playerBadge.faction": "Emblema da facção",
+  "playerBadge.locked.vip": "Torne-se VIP para desbloquear"
 }
