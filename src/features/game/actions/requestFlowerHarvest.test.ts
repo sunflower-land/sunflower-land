@@ -8,17 +8,37 @@ import { harvestFlower } from "features/game/events/landExpansion/harvestFlower"
 import { instaGrowFlower } from "features/game/events/landExpansion/instaGrowFlower";
 import { skillUse } from "features/game/events/landExpansion/skillUsed";
 import { INITIAL_FARM } from "features/game/lib/constants";
-import type {
-  MachineInterpreter,
-  MachineState,
-  PastAction,
+import {
+  startGame,
+  type MachineInterpreter,
+  type MachineState,
+  type PastAction,
 } from "features/game/lib/gameMachine";
+import { postEffect } from "features/game/actions/effect";
+import { TRANSACTION_SIGNATURES } from "features/game/types/transactions";
 import { getToastChanges } from "features/game/toast/toastChanges";
 import type { GameState } from "features/game/types/game";
 import { produce } from "immer";
+import { createActor, waitFor } from "xstate";
 import { requestFlowerHarvest } from "./requestFlowerHarvest";
 
 jest.mock("features/auth/lib/authMachine", () => ({ ART_MODE: false }));
+jest.mock("lib/blockchain/wallet", () => ({ wallet: {} }));
+jest.mock("@wagmi/core", () => ({}));
+jest.mock("features/wallet/WalletProvider", () => ({}));
+jest.mock("features/game/actions/buySFL", () => ({}));
+jest.mock("features/game/actions/buyGems", () => ({}));
+jest.mock("lib/blockchain/Deposit", () => ({}));
+jest.mock("features/game/types/transactions", () => ({
+  TRANSACTION_SIGNATURES: { "transaction.itemsWithdrawn": jest.fn() },
+}));
+jest.mock("features/game/lib/preview/previewState", () => ({}));
+jest.mock("lib/onboardingAnalytics", () => ({ onboardingAnalytics: {} }));
+jest.mock("features/game/actions/autosave", () => ({ autosave: jest.fn() }));
+jest.mock("features/game/actions/effect", () => ({
+  ...jest.requireActual("features/game/actions/effect"),
+  postEffect: jest.fn(),
+}));
 jest.mock("features/farmEngine/components/YieldFloat", () => ({
   playYieldFloat: jest.fn(),
 }));
@@ -376,4 +396,94 @@ describe("shared flower confirmation", () => {
       subscribe.mockRestore();
     }
   });
+});
+
+describe("authoritative farm replacement after rejected replay", () => {
+  it.each(["effect", "transaction"] as const)(
+    "releases the bed after a successful %s installs the server farm",
+    async (operation) => {
+      const farm = prepareFarm("Obsidian");
+      const local = farm.read();
+      farm.confirmPlanting();
+      const saved = farm.read();
+
+      const machine = startGame({ user: { rawToken: "test" } } as Parameters<
+        typeof startGame
+      >[0]);
+      const context = createActor(machine).getSnapshot().context;
+      const actor = createActor(machine, {
+        snapshot: machine.resolveState({
+          value: "playing",
+          context: {
+            ...context,
+            state: local,
+            actions: [],
+            unconfirmedFlowerBeds: new Set(["1"]),
+          },
+        }),
+      }).start();
+      // The application exposes this actor through its wider service type.
+      const gameService = actor as unknown as MachineInterpreter;
+
+      const effect = jest.mocked(postEffect).mockResolvedValue({
+        gameState: saved,
+        data: {},
+      });
+      const transaction = jest
+        .spyOn(TRANSACTION_SIGNATURES, "transaction.itemsWithdrawn")
+        .mockResolvedValue({ gameState: saved });
+
+      try {
+        await requestFlowerHarvest(
+          gameService,
+          "1",
+          jest.fn(),
+          new AbortController().signal,
+        );
+        expect(actor.getSnapshot().context.state).toBe(local);
+
+        if (operation === "effect") {
+          const changeUsername = {
+            type: "username.changed" as const,
+            effect: { type: "username.changed", username: "sunflower" },
+            authToken: "test",
+          };
+          actor.send(changeUsername);
+        } else {
+          actor.send({
+            type: "TRANSACT",
+            transaction: "transaction.itemsWithdrawn",
+            request: {},
+          });
+        }
+        await waitFor(actor, (snapshot) => snapshot.context.state === saved, {
+          timeout: 1500,
+        });
+        expect(
+          actor.getSnapshot().context.unconfirmedFlowerBeds,
+        ).toBeUndefined();
+
+        if (operation === "effect") {
+          expect(effect).toHaveBeenCalledWith(
+            expect.objectContaining({ state: undefined }),
+          );
+        }
+        if (operation === "transaction") {
+          await requestFlowerHarvest(
+            gameService,
+            "1",
+            jest.fn(),
+            new AbortController().signal,
+          );
+          expect(
+            actor.getSnapshot().context.state.inventory[flowerName]?.toNumber(),
+          ).toBe(3);
+        }
+      } finally {
+        actor.stop();
+        transaction.mockRestore();
+        effect.mockReset();
+      }
+    },
+  );
 });
