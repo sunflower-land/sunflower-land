@@ -184,6 +184,8 @@ export interface Context {
   state: GameState;
   farmAddress?: string;
   actions: PastAction[];
+  /** Saved plantings whose server state has not been applied locally. */
+  unconfirmedFlowerBeds?: ReadonlySet<string>;
   /**
    * Landscaping sandbox (farm only). While landscaping, `state` is the draft:
    * placement edits are applied locally and logged in `draftActions`, never
@@ -1216,16 +1218,38 @@ const handleSuccessfulSave = (context: Context, save: any) => {
       visitorState: context.visitorState,
       saveQueued: false,
       actions: [],
+      unconfirmedFlowerBeds: save.skipped
+        ? context.unconfirmedFlowerBeds
+        : undefined,
       announcements: save.announcements,
     };
   }
 
-  const { state, visitorState, actions } = replayRecentActions(context, save);
+  const { state, visitorState, actions, rejected } = replayRecentActions(
+    context,
+    save,
+  );
+  let unconfirmedFlowerBeds = context.unconfirmedFlowerBeds;
+  if (!save.skipped && !rejected) {
+    unconfirmedFlowerBeds = undefined;
+  } else if (rejected) {
+    const beds = new Set(unconfirmedFlowerBeds);
+    for (const action of context.actions) {
+      if (
+        action.type === "flower.planted" &&
+        action.createdAt.getTime() <= save.saveAt.getTime()
+      ) {
+        beds.add(action.id);
+      }
+    }
+    unconfirmedFlowerBeds = beds;
+  }
 
   return {
     state,
     visitorState,
     actions,
+    unconfirmedFlowerBeds,
     saveQueued: false,
     announcements: save.announcements,
   };
@@ -3338,6 +3362,7 @@ export function startGame(authContext: AuthContext) {
             getWithdrawCooldownItems(getEventError(event)),
         }),
         assignGame: assign({
+          unconfirmedFlowerBeds: undefined,
           farmId: ({ event }) => getEventOutput(event).farmId,
           state: ({ event }) => getEventOutput(event).state,
           sessionId: ({ event }) => getEventOutput(event).sessionId,

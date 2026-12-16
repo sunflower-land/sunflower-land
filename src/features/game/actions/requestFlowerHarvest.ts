@@ -16,9 +16,11 @@ const canHarvest = (state: MachineState) =>
 
 async function waitForSavedPlanting(
   gameService: MachineInterpreter,
-  planting: PastAction,
+  id: string,
+  planting: PastAction | undefined,
   signal: AbortSignal,
 ) {
+  const initialBeds = gameService.getSnapshot().context.unconfirmedFlowerBeds;
   let subscription: ReturnType<MachineInterpreter["subscribe"]> | undefined;
   let cancel: () => void;
   return new Promise<boolean>((resolve) => {
@@ -26,8 +28,15 @@ async function waitForSavedPlanting(
     signal.addEventListener("abort", cancel);
     subscription = gameService.subscribe({
       next: (state) => {
-        if (!canHarvest(state)) cancel();
-        else if (!state.context.actions.includes(planting)) resolve(true);
+        if (!canHarvest(state)) {
+          cancel();
+          return;
+        }
+        if (planting && state.context.actions.includes(planting)) return;
+
+        const beds = state.context.unconfirmedFlowerBeds;
+        if (!beds?.has(id)) resolve(true);
+        else if (beds !== initialBeds) cancel();
       },
       complete: cancel,
     });
@@ -75,6 +84,7 @@ export async function requestFlowerHarvest(
   const readyFlower = () => {
     const snapshot = gameService.getSnapshot();
     if (signal.aborted || !canHarvest(snapshot)) return;
+    if (!ART_MODE && snapshot.context.unconfirmedFlowerBeds?.has(id)) return;
     const game = snapshot.context.state;
     const bed = game.flowers.flowerBeds[id];
     if (
@@ -97,11 +107,18 @@ export async function requestFlowerHarvest(
     const planting = initial.context.actions.find(
       (action) => action.type === "flower.planted" && action.id === id,
     );
+    if (
+      !ART_MODE &&
+      initial.context.unconfirmedFlowerBeds?.has(id) &&
+      initial.context.actions.length === 0
+    ) {
+      return;
+    }
     // Only the save that carries this bed's planting is needed for its yield.
     if (
       !ART_MODE &&
-      planting &&
-      !(await waitForSavedPlanting(gameService, planting, signal))
+      (planting || initial.context.unconfirmedFlowerBeds?.has(id)) &&
+      !(await waitForSavedPlanting(gameService, id, planting, signal))
     ) {
       return;
     }

@@ -96,9 +96,10 @@ function prepareFarm(
   });
   let phase = "playing";
   let saveQueued = false;
+  let unconfirmedFlowerBeds: ReadonlySet<string> | undefined;
   const getSnapshot = () =>
     ({
-      context: { state: game, actions, saveQueued },
+      context: { state: game, actions, saveQueued, unconfirmedFlowerBeds },
       matches: (key: string) => key === phase,
     }) as MachineState;
   const listeners = new Set<{ next: (state: MachineState) => void }>();
@@ -136,7 +137,17 @@ function prepareFarm(
       phase = "error";
       emit();
     },
+    rejectReplay: (id: string) => {
+      actions = actions.filter(
+        (action) => action.type !== "flower.planted" || action.id !== id,
+      );
+      unconfirmedFlowerBeds = new Set([id]);
+      phase = "playing";
+      saveQueued = false;
+      emit();
+    },
     confirmPlanting: (confirmed = ids) => {
+      unconfirmedFlowerBeds = undefined;
       game = produce(game, (draft) => {
         confirmed.forEach((id) => {
           const flower = draft.flowers.flowerBeds[id].flower;
@@ -254,6 +265,21 @@ it("harvests after the selected planting is saved while other actions are still 
   expect(farm.sent).toHaveBeenCalledWith({ type: "flower.harvested", id: "1" });
   expect(farm.remainingActions()).toHaveLength(3);
   expect(farm.save).toHaveBeenCalledTimes(2);
+});
+
+it("waits for a usable saved farm before harvesting a retired planting", async () => {
+  const farm = prepareFarm("Petal Blessed");
+  const signal = new AbortController().signal;
+  const harvest = requestFlowerHarvest(farm.service, "1", jest.fn(), signal);
+  farm.rejectReplay("1");
+  await harvest;
+  expect(farm.sent).not.toHaveBeenCalled();
+
+  const retry = requestFlowerHarvest(farm.service, "1", jest.fn(), signal);
+  expect(farm.sent).not.toHaveBeenCalled();
+  farm.confirmPlanting(["1"]);
+  await retry;
+  expect(farm.read().inventory[flowerName]?.toNumber()).toBe(3);
 });
 
 it("drops the pending harvest on a save error so another tap can retry", async () => {
