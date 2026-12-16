@@ -58,6 +58,48 @@ describe("getWeatherOverlays", () => {
   });
 });
 
+describe("Double Delivery and the Full Moon as events of the forecast", () => {
+  // From Monday 2027-01-11 on the server sends them with the other events.
+  const game: GameState = {
+    ...INITIAL_FARM,
+    island: { type: "desert" },
+    weather: {
+      forecast: [
+        {
+          name: "flood",
+          startAt: Date.UTC(2027, 0, 14),
+          endAt: Date.UTC(2027, 0, 15),
+        },
+        {
+          name: "doubleDelivery",
+          startAt: Date.UTC(2027, 0, 15),
+          endAt: Date.UTC(2027, 0, 16),
+        },
+        {
+          name: "fullMoon",
+          startAt: Date.UTC(2027, 0, 22),
+          endAt: Date.UTC(2027, 0, 23),
+        },
+      ],
+      overlays: [],
+    },
+  };
+  const isOn = (name: ScheduledWeatherOverlay["name"], now: number) =>
+    isWeatherOverlayActive({
+      game,
+      name,
+      overlays: getWeatherOverlays(game),
+      now,
+    });
+
+  it("count for their own day only", () => {
+    expect(isOn("doubleDelivery", Date.UTC(2027, 0, 15, 12))).toBe(true);
+    expect(isOn("doubleDelivery", Date.UTC(2027, 0, 14, 12))).toBe(false);
+    expect(isOn("doubleDelivery", Date.UTC(2027, 0, 22, 12))).toBe(false);
+    expect(isOn("fullMoon", Date.UTC(2027, 0, 22, 12))).toBe(true);
+  });
+});
+
 describe("isWeatherOverlayActive", () => {
   const game: GameState = { ...INITIAL_FARM };
 

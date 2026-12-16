@@ -4876,12 +4876,10 @@ export type UpgradeableSkillName = {
 // and `satisfies Record<UpgradeableSkillName, ...>` forces every upgradeable
 // skill to be listed here, so the two can never drift.
 /**
- * Frenzied Fish with the Weather flag, scaled to the weather Fish Frenzy (a 40%
- * chance of one more fish instead of the calendar's guaranteed one): the same
- * multiples of the frenzy's fish as SKILL_RANKS' calendar ranks, in whole fish.
- *
- * When the Weather flag is deleted, move these into Frenzied Fish's skill
- * effect (so SKILL_RANKS["Frenzied Fish"] holds them) and delete this constant.
+ * Frenzied Fish in a weather Fish Frenzy before ONE_DAY_WEATHER_FROM, which
+ * gives a 40% chance of one more fish: the same multiples of the frenzy's fish
+ * as SKILL_RANKS' ranks, in whole fish. From then on SKILL_RANKS applies.
+ * Delete once nothing reads those events.
  */
 export const FRENZIED_FISH_WEATHER_RANKS = {
   /** Guaranteed extra fish per catch. */

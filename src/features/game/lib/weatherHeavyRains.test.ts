@@ -14,20 +14,19 @@ import { getHeavyRainsCropYield } from "./weatherHeavyRains";
 
 const HOUR = 60 * 60 * 1000;
 
-// The spring week of 2026-12-14 closes with a four-day Heavy Rains, and the
-// spring week of 2027-02-08 with the next one.
+// The one-day Heavy Rains of two spring weeks, one after the other.
 const RAINS: ScheduledWeatherEvent = {
   name: "heavyRains",
-  startAt: Date.UTC(2026, 11, 17),
-  endAt: Date.UTC(2026, 11, 21),
+  startAt: Date.UTC(2027, 2, 8),
+  endAt: Date.UTC(2027, 2, 9),
 };
 const NEXT_RAINS: ScheduledWeatherEvent = {
   name: "heavyRains",
-  startAt: Date.UTC(2027, 1, 11),
-  endAt: Date.UTC(2027, 1, 15),
+  startAt: Date.UTC(2027, 3, 10),
+  endAt: Date.UTC(2027, 3, 11),
 };
-const MID = RAINS.startAt + 24 * HOUR;
-// One four weeks earlier, before Weather's go-live (Mon 7 Dec 2026).
+const MID = RAINS.startAt + 12 * HOUR;
+// One before Weather's go-live (Mon 7 Dec 2026).
 const EARLY_RAINS: ScheduledWeatherEvent = {
   name: "heavyRains",
   startAt: Date.UTC(2026, 10, 19),
@@ -135,15 +134,15 @@ describe("getHeavyRainsCropYield", () => {
     expect(change(farm(), RAINS.endAt).amount).toBe(0);
   });
 
-  it("takes 0.2 without the Merino Wool Insulation", () => {
-    expect(change(farm())).toEqual({ amount: -0.2, boostsUsed: [] });
-    expect(change(farm(), RAINS.startAt).amount).toBe(-0.2);
-    expect(change(farm(), RAINS.endAt - 1).amount).toBe(-0.2);
+  it("takes 0.5 without the Merino Wool Insulation", () => {
+    expect(change(farm())).toEqual({ amount: -0.5, boostsUsed: [] });
+    expect(change(farm(), RAINS.startAt).amount).toBe(-0.5);
+    expect(change(farm(), RAINS.endAt - 1).amount).toBe(-0.5);
   });
 
-  it("adds 0.2 with the Merino Wool Insulation placed", () => {
+  it("adds 0.5 with the Merino Wool Insulation placed", () => {
     expect(change(farm(INSULATION()))).toEqual({
-      amount: 0.2,
+      amount: 0.5,
       boostsUsed: ["Merino Wool Insulation"],
     });
   });
@@ -155,9 +154,9 @@ describe("getHeavyRainsCropYield", () => {
     });
   });
 
-  it("adds 0.3 with both: the item stacks with the Guardian", () => {
+  it("adds 1 with both: the item stacks with the Guardian", () => {
     expect(change(farm({ ...INSULATION(), ...GUARDIAN() }))).toEqual({
-      amount: 0.3,
+      amount: 1,
       boostsUsed: ["Spring Guardian", "Merino Wool Insulation"],
     });
   });
@@ -167,13 +166,13 @@ describe("getHeavyRainsCropYield", () => {
       "Summer Guardian": [placed({ id: "g", placedAt: RAINS.startAt - HOUR })],
     });
 
-    expect(change(game).amount).toBe(-0.2);
+    expect(change(game).amount).toBe(-0.5);
   });
 
   it("covers from the moment the item is placed until it's lifted", () => {
     const placedMid = move(farm(), "Merino Wool Insulation", "placed", MID);
-    expect(change(placedMid, MID - HOUR).amount).toBe(-0.2);
-    expect(change(placedMid, MID + HOUR).amount).toBe(0.2);
+    expect(change(placedMid, MID - HOUR).amount).toBe(-0.5);
+    expect(change(placedMid, MID + HOUR).amount).toBe(0.5);
 
     const lifted = move(
       placedMid,
@@ -181,12 +180,12 @@ describe("getHeavyRainsCropYield", () => {
       "removed",
       MID + 2 * HOUR,
     );
-    expect(change(lifted, MID + 3 * HOUR).amount).toBe(-0.2);
+    expect(change(lifted, MID + 3 * HOUR).amount).toBe(-0.5);
   });
 
   it("counts the Guardian from the moment it's placed until it's lifted", () => {
     const placedMid = move(farm(), "Spring Guardian", "placed", MID);
-    expect(change(placedMid, MID - HOUR).amount).toBe(-0.2);
+    expect(change(placedMid, MID - HOUR).amount).toBe(-0.5);
     expect(change(placedMid, MID + HOUR).amount).toBe(0);
 
     const lifted = move(
@@ -195,13 +194,13 @@ describe("getHeavyRainsCropYield", () => {
       "removed",
       MID + 2 * HOUR,
     );
-    expect(change(lifted, MID + 3 * HOUR).amount).toBe(-0.2);
+    expect(change(lifted, MID + 3 * HOUR).amount).toBe(-0.5);
   });
 
   it("is used up on its Heavy Rains: it doesn't cover the next one", () => {
     const at = NEXT_RAINS.startAt + HOUR;
 
-    expect(change(farm(INSULATION()), at).amount).toBe(-0.2);
+    expect(change(farm(INSULATION()), at).amount).toBe(-0.5);
     // Used even with the Guardian out, since Heavy Rains is a positive event.
     expect(change(farm({ ...INSULATION(), ...GUARDIAN() }), at).amount).toBe(0);
   });
@@ -240,52 +239,117 @@ describe("getHeavyRainsCropYield", () => {
   });
 });
 
+// Delete with the multi-day values.
+describe("Heavy Rains before the one-day events", () => {
+  // The last one, in the autumn week of 2026-11-30 (before Weather's go-live
+  // on mainnet, but jest runs on testnet).
+  const LONG_RAINS: ScheduledWeatherEvent = {
+    name: "heavyRains",
+    startAt: Date.UTC(2026, 10, 30),
+    endAt: Date.UTC(2026, 11, 3),
+  };
+  const placedAt = LONG_RAINS.startAt - HOUR;
+  const guardian = { "Autumn Guardian": [placed({ id: "g", placedAt })] };
+  const during = (collectibles: GameState["collectibles"]) =>
+    change(
+      {
+        ...farm(collectibles),
+        weather: { forecast: [LONG_RAINS], overlays: [] },
+      },
+      LONG_RAINS.startAt + 24 * HOUR,
+    ).amount;
+
+  it("keeps -0.2, 0.2 with the item, 0 with the Guardian and 0.3 with both", () => {
+    expect(during({})).toBe(-0.2);
+    expect(during(INSULATION({ placedAt }))).toBe(0.2);
+    expect(during(guardian)).toBe(0);
+    expect(during({ ...INSULATION({ placedAt }), ...guardian })).toBe(0.3);
+  });
+});
+
 describe("crop harvests during Heavy Rains", () => {
   it("leaves crops alone outside the event", () => {
     expect(harvest(farm(), RAINS.endAt + HOUR).amount).toBe(1);
   });
 
-  it("takes 0.2 from each crop harvest without the item", () => {
-    expect(harvest(farm()).amount).toBe(0.8);
+  it("takes 0.5 from each crop harvest without the item", () => {
+    expect(harvest(farm()).amount).toBe(0.5);
   });
 
-  it("adds 0.2 with the item and records it", () => {
+  it("adds 0.5 with the item and records it", () => {
     const { amount, boostsUsed } = harvest(farm(INSULATION()));
 
-    expect(amount).toBe(1.2);
+    expect(amount).toBe(1.5);
     expect(boostsUsed).toContainEqual({
       name: "Merino Wool Insulation",
-      value: "+0.2",
+      value: "+0.5",
     });
   });
 
-  it("adds 0.3 with the item and the Guardian, and records both", () => {
+  it("adds 1 with the item and the Guardian, and records both", () => {
     const { amount, boostsUsed } = harvest(
       farm({ ...INSULATION(), ...GUARDIAN() }),
     );
 
-    expect(amount).toBe(1.3);
+    expect(amount).toBe(2);
     expect(boostsUsed).toContainEqual({
       name: "Spring Guardian",
-      value: "+0.3",
+      value: "+1",
     });
     expect(boostsUsed).toContainEqual({
       name: "Merino Wool Insulation",
-      value: "+0.3",
+      value: "+1",
     });
   });
 
   it("lands with the flat bonuses", () => {
-    // Onion 1 + Giant Onion 3 - Heavy Rains 0.2 = 3.8.
+    // Onion 1 + Giant Onion 3 - Heavy Rains 0.5 = 3.5.
     const giantOnion = { "Giant Onion": [placed({ id: "o" })] };
-    expect(harvest(farm(giantOnion), MID, "Onion").amount).toBe(3.8);
+    expect(harvest(farm(giantOnion), MID, "Onion").amount).toBe(3.5);
   });
 
   it("comes after the multipliers", () => {
-    // Cauliflower 1 × Golden Cauliflower 2 - Heavy Rains 0.2 = 1.8 (not
-    // (1 - 0.2) × 2 = 1.6).
+    // Cauliflower 1 × Golden Cauliflower 2 - Heavy Rains 0.5 = 1.5 (not
+    // (1 - 0.5) × 2 = 1).
     const golden = { "Golden Cauliflower": [placed({ id: "c" })] };
-    expect(harvest(farm(golden), MID, "Cauliflower").amount).toBe(1.8);
+    expect(harvest(farm(golden), MID, "Cauliflower").amount).toBe(1.5);
+  });
+
+  describe("on a crop that yields less than the penalty", () => {
+    // Acre Farm II: Sunflower 1 - 0.6 = 0.4 before the weather.
+    const acreFarm = (collectibles: GameState["collectibles"] = {}) => {
+      const game = farm(collectibles);
+      return {
+        ...game,
+        bumpkin: { ...game.bumpkin, skills: { "Acre Farm": 2 } },
+      };
+    };
+
+    it("takes the harvest down to 0, not below", () => {
+      // 0.4 - 0.5 would be -0.1.
+      expect(harvest(acreFarm()).amount).toBe(0);
+    });
+
+    it("keeps the item's bonus", () => {
+      // 0.4 + 0.5 = 0.9.
+      expect(harvest(acreFarm(INSULATION())).amount).toBe(0.9);
+    });
+
+    it("takes no crops from a Crop Machine pack", () => {
+      const { amount } = getPackYieldAmount({
+        state: acreFarm(),
+        pack: {
+          crop: "Sunflower",
+          seeds: 10,
+          growTimeRemaining: 0,
+          totalGrowTime: 0,
+        },
+        createdAt: MID,
+        prngArgs: { farmId: 1, initialCounter: 0 },
+      });
+
+      expect(amount).toBe(0);
+    });
   });
 
   it("changes each seed of a Crop Machine pack", () => {
@@ -302,7 +366,7 @@ describe("crop harvests during Heavy Rains", () => {
     });
 
     // The pack sums each seed's yield in floats, as for every flat bonus.
-    expect(amount).toBeCloseTo(12, 10);
+    expect(amount).toBeCloseTo(15, 10);
   });
 
   it("changes Greenhouse crops", () => {
@@ -313,7 +377,7 @@ describe("crop harvests during Heavy Rains", () => {
       prngArgs: { farmId: 1, counter: 0 },
     });
 
-    expect(amount).toBe(0.8);
+    expect(amount).toBe(0.5);
   });
 
   describe("without the Weather flag", () => {

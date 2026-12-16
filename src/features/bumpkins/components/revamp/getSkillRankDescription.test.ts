@@ -69,7 +69,7 @@ describe("getSkillRankDescription — Healthy Livestock", () => {
 });
 
 describe("getSkillRankDescription — Frenzied Fish", () => {
-  it("keeps the calendar ranks without the Weather flag", () => {
+  it("shows its own ranks by default", () => {
     expect(
       [1, 2, 3].map((rank) =>
         getSkillRankDescription("Frenzied Fish", rank, t),
@@ -81,7 +81,7 @@ describe("getSkillRankDescription — Frenzied Fish", () => {
     ]);
   });
 
-  it("shows the weather ranks with the Weather flag", () => {
+  it("shows the ranks of the weather before the one-day events", () => {
     expect(
       [1, 2, 3].map((rank) =>
         getSkillRankDescription("Frenzied Fish", rank, t, { weather: true }),

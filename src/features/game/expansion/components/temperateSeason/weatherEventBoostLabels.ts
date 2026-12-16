@@ -5,39 +5,40 @@ import type { BoostRow } from "components/ui/layouts/BoostsDisplay";
 import {
   FRENZIED_FISH_WEATHER_RANKS,
   getSkillLevel,
+  SKILL_RANKS,
 } from "features/game/types/bumpkinSkills";
 import type { BoostName, GameState } from "features/game/types/game";
-import type {
-  ScheduledWeatherEvent,
-  WeatherEventName,
+import {
+  isOneDayWeather,
+  type ScheduledWeatherEvent,
 } from "features/game/types/weather";
 import {
+  getBaseWindfallBonus,
   getUnprotectedThreat,
   getWindfallBonus,
-  WINDFALL_BONUS,
   type WeatherEvents,
 } from "features/game/lib/weatherItemCover";
 import {
   FLOOD_SPEED,
   getGuardianPlacedPeriods,
   getSeasonGuardian,
+  getSunShowerSpeeds,
   getWeatherSunShowerWindows,
-  SUN_SHOWER_SPEED,
 } from "features/game/lib/boostWindows";
 import {
   GUARDIAN_BOOST,
   type SeasonGuardianName,
 } from "features/game/lib/getActiveGuardian";
 import {
-  BEE_MIGRATION_HONEY,
   FLOOD_HONEY_FACTOR,
+  getBeeMigrationHoney,
   getLureHoneyBonus,
   getWeatherHoneyBonus,
 } from "features/game/lib/weatherHoney";
 import type { LureTier } from "features/game/types/weatherItems";
 import {
   getHeavyRainsCropYield,
-  HEAVY_RAINS_CROP_YIELD,
+  getHeavyRainsCropYields,
 } from "features/game/lib/weatherHeavyRains";
 import { TORNADO_DISABLED_SHARE } from "features/game/lib/weatherTornado";
 import { GREAT_FREEZE_PLOT_SHARE } from "features/game/lib/weatherGreatFreeze";
@@ -268,6 +269,11 @@ export const getWeatherEventBoosts = ({
         : NONE;
     }
 
+    // Their own line says it all.
+    case "doubleDelivery":
+    case "fullMoon":
+      return NONE;
+
     case "fishFrenzy": {
       const { amount, guardian } = getWindfallBonus({
         game,
@@ -277,11 +283,28 @@ export const getWeatherEventBoosts = ({
       });
       if (amount <= 0) return NONE;
 
-      const base = WINDFALL_BONUS.fishFrenzy;
+      const oneDay = isOneDayWeather(event.startAt, game);
+      const base = getBaseWindfallBonus("fishFrenzy", event.startAt, game);
       const fromGuardian = new Decimal(amount).sub(base).toNumber();
       const rank = getSkillLevel(game.bumpkin.skills, "Frenzied Fish");
 
-      // The frenzy on its own is a single roll, so its chance says it exactly.
+      if (!rank && oneDay) {
+        return {
+          labels: [
+            gain(
+              translate("weather.boost.fish", { amount }),
+              guardian && {
+                base: { value: `+${base}`, icon: fishFrenzyIcon },
+                rows: [{ name: guardian, value: `+${fromGuardian}` }],
+              },
+            ),
+          ],
+          guardian,
+        };
+      }
+
+      // Before the one-day events the frenzy on its own is a single roll, so
+      // its chance says it exactly.
       if (!rank) {
         return {
           labels: [
@@ -301,17 +324,23 @@ export const getWeatherEventBoosts = ({
 
       // Frenzied Fish adds whole fish and a roll of its own, and separate
       // rolls don't add up to one chance. Their average catches do.
-      const fromSkill = new Decimal(FRENZIED_FISH_WEATHER_RANKS.crit[rank - 1])
+      const { flat, crit } = oneDay
+        ? SKILL_RANKS["Frenzied Fish"]
+        : FRENZIED_FISH_WEATHER_RANKS;
+      const fromSkill = new Decimal(crit[rank - 1])
         .div(100)
-        .add(FRENZIED_FISH_WEATHER_RANKS.flat[rank - 1])
+        .add(flat[rank - 1])
         .toNumber();
+      // With no roll left in it the total is exact, not an average.
+      const isExact = oneDay && crit[rank - 1] === 0;
 
       return {
         labels: [
           gain(
-            translate("weather.boost.fishAverage", {
-              amount: new Decimal(amount).add(fromSkill).toNumber(),
-            }),
+            translate(
+              isExact ? "weather.boost.fish" : "weather.boost.fishAverage",
+              { amount: new Decimal(amount).add(fromSkill).toNumber() },
+            ),
             {
               base: { value: `+${base}`, icon: fishFrenzyIcon },
               rows: [
@@ -330,55 +359,70 @@ export const getWeatherEventBoosts = ({
 };
 
 /**
- * What `name` gives the farm with or without its item and the season's
+ * What `event` gives the farm with or without its item and the season's
  * Guardian, for the hints that say what placing one would change: Heavy
  * Rains' crop yield, the Sun Shower's growth speed, Bee Migration's honey
  * rate and a windfall's bonus (which has no item). Undefined for a threat,
  * which an item or the Guardian just covers. `lureTier` is the farm's
- * Wildflower Lure's (see `getLureTier`).
+ * Wildflower Lure's (see `getLureTier`). `game` decides which values apply
+ * (see `isOneDayWeather`).
  */
 export const getWeatherEventPayoff = ({
-  name,
+  event: { name, startAt },
   item,
   guardian,
   lureTier = 1,
+  game,
 }: {
-  name: WeatherEventName;
+  event: Pick<ScheduledWeatherEvent, "name" | "startAt">;
   item: boolean;
   guardian: boolean;
   lureTier?: LureTier;
+  game: GameState;
 }): number | undefined => {
   switch (name) {
-    case "heavyRains":
+    case "heavyRains": {
+      const yields = getHeavyRainsCropYields(startAt, game);
       return item
         ? guardian
-          ? HEAVY_RAINS_CROP_YIELD.itemBlessed
-          : HEAVY_RAINS_CROP_YIELD.item
+          ? yields.itemBlessed
+          : yields.item
         : guardian
-          ? HEAVY_RAINS_CROP_YIELD.eventBlessed
-          : HEAVY_RAINS_CROP_YIELD.event;
+          ? yields.eventBlessed
+          : yields.event;
+    }
 
-    case "sunshower":
+    case "sunshower": {
+      const speeds = getSunShowerSpeeds(startAt, game);
       return item && guardian
-        ? SUN_SHOWER_SPEED.both
+        ? speeds.both
         : item || guardian
-          ? SUN_SHOWER_SPEED.boosted
-          : SUN_SHOWER_SPEED.base;
+          ? speeds.boosted
+          : speeds.base;
+    }
 
     case "beeMigration": {
-      const amount = new Decimal(
-        guardian ? BEE_MIGRATION_HONEY.eventBlessed : BEE_MIGRATION_HONEY.event,
-      );
+      const honey = getBeeMigrationHoney(startAt, game);
+      const amount = new Decimal(guardian ? honey.eventBlessed : honey.event);
       return item
         ? amount
-            .add(getLureHoneyBonus({ tier: lureTier, blessed: guardian }))
+            .add(
+              getLureHoneyBonus({
+                tier: lureTier,
+                blessed: guardian,
+                startAt,
+                game,
+              }),
+            )
             .toNumber()
         : amount.toNumber();
     }
 
     case "bountifulHarvest":
-    case "fishFrenzy":
-      return guardian ? WINDFALL_BONUS[name] * 2 : WINDFALL_BONUS[name];
+    case "fishFrenzy": {
+      const amount = getBaseWindfallBonus(name, startAt, game);
+      return guardian ? amount * 2 : amount;
+    }
 
     default:
       return undefined;
@@ -387,28 +431,37 @@ export const getWeatherEventPayoff = ({
 
 /**
  * What placing the item or the Guardian (`add`) adds on top of what's out, so
- * a hint's number adds to the event's label: e.g. +0.1 Crop Yield for the
- * Guardian during Heavy Rains with the Insulation out (+0.2 → +0.3).
+ * a hint's number adds to the event's label: e.g. +0.5 Crop Yield for the
+ * Guardian during Heavy Rains with the Insulation out (+0.5 → +1).
  */
 export const getWeatherEventGain = ({
-  name,
+  event,
   item,
   guardian,
   add,
   lureTier = 1,
+  game,
 }: {
-  name: WeatherEventName;
+  event: Pick<ScheduledWeatherEvent, "name" | "startAt">;
   item: boolean;
   guardian: boolean;
   add: "item" | "guardian";
   lureTier?: LureTier;
+  game: GameState;
 }): number | undefined => {
-  const current = getWeatherEventPayoff({ name, item, guardian, lureTier });
+  const current = getWeatherEventPayoff({
+    event,
+    item,
+    guardian,
+    lureTier,
+    game,
+  });
   const next = getWeatherEventPayoff({
-    name,
+    event,
     item: item || add === "item",
     guardian: guardian || add === "guardian",
     lureTier,
+    game,
   });
   if (current === undefined || next === undefined) return undefined;
 

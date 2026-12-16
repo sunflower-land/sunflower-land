@@ -1,6 +1,7 @@
 import { COLLECTIBLE_BUFF_LABELS } from "./collectibleItemBuffs";
 import { INITIAL_FARM } from "../lib/constants";
 import type { GameState } from "./game";
+import type { ScheduledWeatherEvent } from "./weather";
 
 const gameWithSkills = (skills: GameState["bumpkin"]["skills"]): GameState => ({
   ...INITIAL_FARM,
@@ -33,5 +34,73 @@ describe("Bale collectible buff label", () => {
     expect(descriptions).toEqual(
       expect.arrayContaining(["+0.3 Egg", "+0.3 Milk", "+0.3 Wool"]),
     );
+  });
+});
+
+describe("weather item buff labels", () => {
+  const labels = (
+    item: "Merino Wool Insulation" | "Shade Cloth" | "Wildflower Lure",
+    event: ScheduledWeatherEvent,
+  ) =>
+    COLLECTIBLE_BUFF_LABELS[item]?.({
+      ...INITIAL_FARM,
+      island: { type: "desert" },
+      weather: { forecast: [event], overlays: [] },
+    })?.map(({ shortDescription }) => shortDescription);
+
+  beforeEach(() => {
+    jest.useFakeTimers({ now: Date.UTC(2026, 11, 15) });
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  // Delete with the multi-day values.
+  it("shows the next event's own values before the one-day events", () => {
+    expect(
+      labels("Merino Wool Insulation", {
+        name: "heavyRains",
+        startAt: Date.UTC(2026, 11, 17),
+        endAt: Date.UTC(2026, 11, 21),
+      }),
+    ).toEqual([
+      "+0.2 Crop Yield during Heavy Rains",
+      "+0.1 more Crop Yield with the Guardian",
+    ]);
+  });
+
+  it("shows the one-day events' values", () => {
+    const day = {
+      startAt: Date.UTC(2027, 0, 12),
+      endAt: Date.UTC(2027, 0, 13),
+    };
+
+    expect(
+      labels("Merino Wool Insulation", { name: "heavyRains", ...day }),
+    ).toEqual([
+      "+0.5 Crop Yield during Heavy Rains",
+      "+0.5 more Crop Yield with the Guardian",
+    ]);
+    expect(labels("Shade Cloth", { name: "sunshower", ...day })).toEqual([
+      "3x Crop Growth Speed during Sun Shower",
+      "+1x more Crop Growth Speed with the Guardian",
+    ]);
+    // 0.5 + 1.25 = 1.75, and 1 + 2.5 = 3.5 with the Guardian.
+    expect(labels("Wildflower Lure", { name: "beeMigration", ...day })).toEqual(
+      [
+        "+1.75 Honey Production Speed during Bee Migration",
+        "+1.75 more Honey Production Speed with the Guardian",
+      ],
+    );
+  });
+
+  it("shows the one-day values once the last longer event has ended", () => {
+    expect(
+      labels("Shade Cloth", {
+        name: "sunshower",
+        startAt: Date.UTC(2026, 11, 10),
+        endAt: Date.UTC(2026, 11, 14),
+      })?.[0],
+    ).toBe("3x Crop Growth Speed during Sun Shower");
   });
 });
