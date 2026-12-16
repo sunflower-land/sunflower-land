@@ -1455,6 +1455,7 @@ export const NPC_WEARABLES: Record<NPCName, Equipped> = {
     shirt: "Nutcracker Jacket",
     pants: "Nutcracker Pants",
     shoes: "Nutcracker Boots",
+    wings: "Evergreen Cape",
     aura: "Festive Lights Aura",
   },
   gloomwick: {

@@ -3370,28 +3370,6 @@
           "y": 580
         },
         {
-          "height": 30,
-          "id": 285,
-          "name": "",
-          "rotation": 0,
-          "type": "",
-          "visible": true,
-          "width": 8,
-          "x": 292,
-          "y": 420
-        },
-        {
-          "height": 6,
-          "id": 286,
-          "name": "",
-          "rotation": 0,
-          "type": "",
-          "visible": true,
-          "width": 16,
-          "x": 300,
-          "y": 444
-        },
-        {
           "height": 4,
           "id": 287,
           "name": "",
