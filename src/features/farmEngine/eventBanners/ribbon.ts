@@ -20,26 +20,28 @@ export function makeRibbon(scene: EventBannerScene, title: string, y = 0) {
     const frame = scene.textures.exists(ribbonArt)
       ? scene.textures.getFrame(ribbonArt)
       : undefined;
-    const key = bakeCanvas(
-      scene,
-      `event-ribbon|${part}`,
-      width,
-      RIBBON.height,
-      (context) => {
-        if (!frame) return;
-        context.drawImage(
-          frame.source.image as CanvasImageSource,
-          frame.cutX + x,
-          frame.cutY,
+    // Art that failed to load leaves Phaser's blank texture, not a blank
+    // slice every later ribbon would reuse.
+    const key = !frame
+      ? "__DEFAULT"
+      : bakeCanvas(
+          scene,
+          `event-ribbon|${part}`,
           width,
           RIBBON.height,
-          0,
-          0,
-          width,
-          RIBBON.height,
+          (context) =>
+            context.drawImage(
+              frame.source.image as CanvasImageSource,
+              frame.cutX + x,
+              frame.cutY,
+              width,
+              RIBBON.height,
+              0,
+              0,
+              width,
+              RIBBON.height,
+            ),
         );
-      },
-    );
     const image = scene.add
       .image(0, y, key)
       .setOrigin(0.5, PLANK_CENTRE / RIBBON.height)

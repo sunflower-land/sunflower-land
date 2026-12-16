@@ -20,6 +20,11 @@ export type BannerStyle = {
   emblemSize?: number;
   /** Everything else `play` draws. */
   art: string[];
+  /**
+   * How far it spreads above and below the title's centre once settled, in
+   * art px, so it stays whole on a short screen.
+   */
+  reach: { above: number; below: number };
   /** CSS px per art px, at most. The farm's own scale if unset. */
   maxScale?: number;
   /** Where the title sits on a screen `height` CSS px tall. */

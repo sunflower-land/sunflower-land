@@ -33,6 +33,8 @@ export function weatherStyle(
     emblem,
     art: [RIBBON_ART, ...(WEATHER_SKIES[weather].art ?? [])],
     maxScale: MAX_SCALE,
+    // The moon stands much taller than an icon.
+    reach: { above: weather === "fullMoon" ? 64 : 30, below: effect ? 48 : 18 },
     anchorY: (height) => Math.min(Math.max(height * 0.36, 230), 340),
     play: (scene) => playWeather(scene, { weather, title, effect, emblem }),
   };
@@ -54,8 +56,6 @@ function playWeather(
 ) {
   const { tweens } = scene;
 
-  const clearSky = WEATHER_SKIES[weather].play(scene);
-
   // The full moon itself rises where its icon would sit.
   const icon =
     weather !== "fullMoon" && scene.textures.exists(emblem)
@@ -64,6 +64,8 @@ function playWeather(
   const ribbon = makeRibbon(scene, title);
   const caption = effect ? scene.caption(effect, 25).setAlpha(0) : undefined;
   scene.fit(Math.max(ribbon.width, caption?.width ?? 0));
+  // Once the banner has its place: the moon rises to just above it.
+  const clearSky = WEATHER_SKIES[weather].play(scene);
 
   scene.after(UNROLL_AT, () => {
     ribbon.unroll();

@@ -1,10 +1,6 @@
 import type { Auction } from "features/game/lib/auctionMachine";
 import type { GameState, TemperateSeasonName } from "features/game/types/game";
-import {
-  CHAPTERS,
-  type ChapterName,
-  getCurrentChapter,
-} from "features/game/types/chapters";
+import { CHAPTERS, type ChapterName } from "features/game/types/chapters";
 import { getWeatherEventBoosts } from "features/game/expansion/components/temperateSeason/weatherEventBoostLabels";
 import {
   getActiveWeather,
@@ -14,6 +10,7 @@ import {
 } from "features/game/types/weather";
 import { getWeatherEvents } from "features/game/lib/weatherItemCover";
 import { translate } from "lib/i18n/translate";
+import { getKeys } from "lib/object";
 import { hasTimeBasedFeatureAccess } from "lib/flags";
 import { getStream } from "features/game/components/modal/components/Streams";
 import {
@@ -38,6 +35,15 @@ export type AnnouncementKind = Announcement["kind"];
 
 /** A chapter is news until its tasks begin: one week, unless it says. */
 const CHAPTER_NEWS_MS = 7 * 24 * 60 * 60 * 1000;
+
+/** The chapter that has just begun. None, if the calendar has run out. */
+const getNewChapter = (now: number): ChapterName | undefined =>
+  getKeys(CHAPTERS).find((chapter) => {
+    const { startDate, tasksBegin } = CHAPTERS[chapter];
+    const startAt = startDate.getTime();
+    const endAt = tasksBegin?.getTime() ?? startAt + CHAPTER_NEWS_MS;
+    return isOn({ startAt, endAt })(now);
+  });
 
 const isOn = ({ startAt, endAt }: { startAt: number; endAt: number }) => {
   return (now: number) => now >= startAt && now < endAt;
@@ -106,13 +112,8 @@ export function getLiveAnnouncements({
 
   const live: Announcement[] = [];
 
-  const chapter = getCurrentChapter(now);
-  const { startDate, tasksBegin } = CHAPTERS[chapter];
-  const startAt = startDate.getTime();
-  const endAt = tasksBegin?.getTime() ?? startAt + CHAPTER_NEWS_MS;
-  if (isOn({ startAt, endAt })(now)) {
-    live.push({ kind: "chapter", id: chapter, chapter });
-  }
+  const chapter = getNewChapter(now);
+  if (chapter) live.push({ kind: "chapter", id: chapter, chapter });
 
   if (auction && isOn(auction)(now)) {
     live.push({ kind: "auction", id: auction.auctionId, auction });
@@ -142,6 +143,11 @@ const storageKey = (announcement: Announcement) =>
   announcement.kind === "weather"
     ? `eventBanner.weather.${announcement.weather}`
     : `eventBanner.${announcement.kind}`;
+
+/** The same occurrence of the same event. */
+export const isSameAnnouncement = (a: Announcement, b: Announcement) =>
+  storageKey(a) === storageKey(b) && a.id === b.id;
+
 /** Also kept in memory, for browsers that block storage. */
 const seen = new Map<string, string>();
 
@@ -159,10 +165,10 @@ export function markSeen(announcement: Announcement) {
   const { kind, id } = announcement;
   const key = storageKey(announcement);
   seen.set(key, id);
+  // The season keeps the marker it had before the other events joined it.
+  if (kind === "season") setLastTemperateSeasonStartedAt(Number(id));
   try {
     localStorage.setItem(key, id);
-    // The season keeps the marker it had before the other events joined it.
-    if (kind === "season") setLastTemperateSeasonStartedAt(Number(id));
   } catch {
     // Remembered for this session only.
   }

@@ -54,6 +54,7 @@ export function chapterStyle(chapter: ChapterName): BannerStyle {
     emblem: flag,
     art: [RIBBON_ART, ...(logo ? [logo] : []), ...items],
     maxScale: MAX_SCALE,
+    reach: { above: 52, below: 62 },
     anchorY: (height) => Math.round(height * 0.44),
     play: (scene) => playChapter(scene, { title, chapter, logo, items }),
   };

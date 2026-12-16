@@ -32,6 +32,7 @@ export function streamStyle(): BannerStyle {
     emblem: promoteIcon,
     art: [],
     maxScale: MAX_SCALE,
+    reach: { above: 32, below: 24 },
     play: (scene) => playStream(scene, title),
   };
 }

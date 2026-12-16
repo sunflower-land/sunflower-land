@@ -38,6 +38,7 @@ export function auctionStyle(auction: Auction): BannerStyle {
     emblemSize: LOT_SIZE,
     art: [RIBBON_ART],
     maxScale: MAX_SCALE,
+    reach: { above: 64, below: 34 },
     anchorY: (height) => Math.min(Math.max(height * 0.42, 260), 400),
     play: (scene) => playAuction(scene, { title, lot, caption }),
   };

@@ -28,6 +28,12 @@ export type Letter = Phaser.GameObjects.Image & { homeX: number };
 /** Space kept clear at the screen's sides, in CSS px. */
 const SIDE_MARGIN = 10;
 
+/** And at its top and bottom. */
+const EDGE_MARGIN = 6;
+
+/** [BannerStyle.reach] of the still title under its emblem. */
+const STILL_REACH = { above: 54, below: 12 };
+
 /** Narrower than this, the HUD's side buttons reach in over the title. */
 const NARROW_SCREEN = 560;
 
@@ -73,6 +79,7 @@ export class EventBannerScene extends Phaser.Scene {
     private readonly options: {
       /** [Settings > Animations] off: fade a still title in and out. */
       still: boolean;
+      isStillOn: () => boolean;
       onSeen: () => void;
       onDone: () => void;
     },
@@ -103,6 +110,10 @@ export class EventBannerScene extends Phaser.Scene {
       loadLetteringFonts([title, ...captions].join("")),
     ]);
     if (this.finished || !this.sys.isActive()) return;
+    if (!this.options.isStillOn()) {
+      this.finish();
+      return;
+    }
 
     this.motes = THEMES[theme].motes.map((rows, index) =>
       bakePixels(this, `event-mote|${theme}|${index}`, rows),
@@ -126,13 +137,20 @@ export class EventBannerScene extends Phaser.Scene {
     const { still } = this.options;
     const anchor = still ? undefined : this.style.anchorY;
     const maxScale = (still ? undefined : this.style.maxScale) ?? PIXEL_SCALE;
-    this.root.setPosition(
-      Math.round(width / 2),
-      anchor ? Math.round(anchor(height)) : anchorY(width, height),
+    const { above, below } = still ? STILL_REACH : this.style.reach;
+    const scale = Math.min(
+      maxScale,
+      (width - SIDE_MARGIN * 2) / this.artWidth,
+      (height - EDGE_MARGIN * 2) / (above + below),
     );
-    this.root.setScale(
-      Math.min(maxScale, (width - SIDE_MARGIN * 2) / this.artWidth),
+    // A short screen (a phone on its side) pulls it in from either edge.
+    const y = Phaser.Math.Clamp(
+      anchor ? anchor(height) : anchorY(width, height),
+      EDGE_MARGIN + above * scale,
+      height - EDGE_MARGIN - below * scale,
     );
+    this.root.setPosition(Math.round(width / 2), Math.round(y));
+    this.root.setScale(scale);
     this.shade?.setSize(width + BLEED * 2, height + BLEED * 2);
   }
 

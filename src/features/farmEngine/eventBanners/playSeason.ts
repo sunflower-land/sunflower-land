@@ -38,6 +38,7 @@ export function seasonStyle(season: TemperateSeasonName): BannerStyle {
     captions: [caption],
     emblem,
     art: [RIBBON_ART, ...items],
+    reach: { above: 28, below: 50 },
     play: (scene) => playSeason(scene, { title, caption, emblem, items }),
   };
 }

@@ -34,6 +34,7 @@ export function loveIslandStyle(): BannerStyle {
     art: [RIBBON_ART, BALLOON],
     // Room for the whole balloon over the ribbon.
     maxScale: MAX_SCALE,
+    reach: { above: BALLOON_AIRBORNE.height + 17, below: CHARM_Y + 27 },
     anchorY: (height) => Math.min(Math.max(height * 0.53, 350), 460),
     play: (scene) => playLoveIsland(scene, { title, caption, charm }),
   };

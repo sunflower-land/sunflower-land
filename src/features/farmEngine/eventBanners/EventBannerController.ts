@@ -5,6 +5,7 @@ import { devHooksEnabled, nextSceneKey } from "../core/engineHost";
 import {
   getLiveAnnouncements,
   hasSeen,
+  isSameAnnouncement,
   markSeen,
   type Announcement,
 } from "./announcements";
@@ -44,6 +45,8 @@ export class EventBannerController {
   private banner: EventBannerScene | undefined;
   private quietMs = 0;
   private sinceCheckMs = CHECK_MS;
+  /** A check has thrown (logged once). */
+  private failed = false;
   private readonly devHook: DevHooks["__eventBanner"];
 
   constructor(
@@ -83,12 +86,24 @@ export class EventBannerController {
     if (this.quietMs < QUIET_MS || this.sinceCheckMs < CHECK_MS) return;
 
     this.sinceCheckMs = 0;
-    const next = getLiveAnnouncements({
-      game: state.context.state,
+    // Runs inside the game's own frame: a banner that can't be worked out
+    // must not take the farm or the world down with it.
+    try {
+      const next = this.live().find((announcement) => !hasSeen(announcement));
+      if (next) this.play(next);
+    } catch (error) {
+      // eslint-disable-next-line no-console
+      if (!this.failed) console.error("[eventBanners] check failed", error);
+      this.failed = true;
+    }
+  }
+
+  private live() {
+    return getLiveAnnouncements({
+      game: this.host.getState().context.state,
       auction: getUpcomingAuction(),
       now: Date.now(),
-    }).find((announcement) => !hasSeen(announcement));
-    if (next) this.play(next);
+    });
   }
 
   private play(announcement: Announcement, rehearsal = false) {
@@ -99,6 +114,10 @@ export class EventBannerController {
       getBannerStyle(announcement),
       {
         still: !this.host.showAnimations(),
+        // It may have ended while the art loaded.
+        isStillOn: () =>
+          rehearsal ||
+          this.live().some((live) => isSameAnnouncement(live, announcement)),
         // Not before: one cut short by a hop plays again where they land.
         onSeen: () => !rehearsal && markSeen(announcement),
         onDone: () => {
