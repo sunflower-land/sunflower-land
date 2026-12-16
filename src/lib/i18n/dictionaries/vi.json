@@ -5874,7 +5874,6 @@
   "dinoEggTrophy.boost.description": "Tăng tốc bằng xu thay cho đá quý (50 xu/đá quý, tối đa 20,000 xu/ngày).",
   "mayor": "Thị trưởng",
   "mayor.plaza.shortIntro": "Chào Bumpkin, tôi là thị trưởng của thị trấn này và ",
-  "temperateSeason.enterSeason": "Vào {{season}}",
   "temperateSeason.introduction.one": "Chào nhà nông! Cứ mỗi 7 ngày ngoài đời thực, mùa ở Sunflower Land sẽ thay đổi!",
   "temperateSeason.introduction.two": "Mỗi mùa mang đến những cơ hội khác nhau. Một số cây trồng chỉ mọc vào mùa nhất định. Hãy để ý các sự kiện theo mùa có thể ảnh hưởng đến nông trại.",
   "temperateSeason.introduction.three": "Hãy bảo vệ cây trồng và sẵn sàng cho mọi tình huống!",
@@ -6142,10 +6141,7 @@
   "lavaPit.guide.recipes": "Công thức theo mùa",
   "lavaPit.guide.current": "Hiện tại",
   "island.required": "Nâng cấp lên {{island}}",
-  "season.hasBegun": "{{name}} đã bắt đầu!",
   "season.newCrops": "Cây trồng & cá mới",
-  "season.7daysOfSeason": "7 ngày {{name}}",
-  "season.begun.description": "{{name}} đã bắt đầu ở Sunflower Land. Xem các sự kiện tuần này nhé.",
   "solarForge.intro.greeting": "Chà, không ngờ bạn đến được tận đây!",
   "solarForge.intro.gunter": "Tôi là Gunter, thợ rèn của Infernos.",
   "solarForge.intro.forge": "Tôi đang chế tạo một loại lò rèn mới giúp bạn chế tạo tài nguyên bằng sức mạnh mặt trời.",
@@ -9298,5 +9294,6 @@
   "rewardBox.tapToCollect": "Chạm để nhận",
   "rewardBox.prize": "{{amount}}x {{name}}",
   "rewardBox.xp": "{{amount}} XP",
-  "rewardBox.buff": "Hiệu ứng {{name}}"
+  "rewardBox.buff": "Hiệu ứng {{name}}",
+  "season.hasStarted": "{{season}} đã bắt đầu"
 }

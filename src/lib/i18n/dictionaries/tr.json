@@ -3150,7 +3150,6 @@
   "marketplace.myProfile": "Profilim",
   "marketplace.budNfts": "Bud NFT'leri",
   "description.golden.cow.boost": "İnekleri ücretsiz besle!",
-  "temperateSeason.enterSeason": "{{season}} mevsimine geç",
   "temperateSeason.introduction.one": "Selam çiftçi! Gerçek dünyada her 7 günde bir Sunflower Land'de mevsim değişir!",
   "temperateSeason.introduction.two": "Her mevsim farklı fırsatlar getirir. Bazı ekinler yalnızca belirli mevsimlerde yetişir. Çiftliğini etkileyebilecek mevsimsel etkinliklere göz kulak ol.",
   "temperateSeason.introduction.three": "Ekinlerini korumayı unutma ve her şeye hazırlıklı ol!",
@@ -3409,10 +3408,7 @@
   "season.summerDay": "Yaz günü",
   "season.autumnDay": "Sonbahar günü",
   "season.winterDay": "Kış günü",
-  "season.hasBegun": "{{name}} başladı!",
   "season.newCrops": "Yeni ürünler ve balıklar",
-  "season.7daysOfSeason": "{{name}}: 7 gün",
-  "season.begun.description": "Sunflower Land'de {{name}} başladı. Bu haftanın etkinliklerine göz at.",
   "description.edelweiss.seed": "Bir edelweiss tohumu",
   "description.gladiolus.seed": "Bir glayöl tohumu",
   "description.lavender.seed": "Bir lavanta tohumu",
@@ -9298,5 +9294,6 @@
   "rewardBox.tapToCollect": "Toplamak için dokun",
   "rewardBox.prize": "{{amount}}x {{name}}",
   "rewardBox.xp": "{{amount}} XP",
-  "rewardBox.buff": "{{name}} güçlendirmesi"
+  "rewardBox.buff": "{{name}} güçlendirmesi",
+  "season.hasStarted": "{{season}} başladı"
 }

@@ -3150,7 +3150,6 @@
   "marketplace.myProfile": "Il mio profilo",
   "marketplace.budNfts": "NFT Bud",
   "description.golden.cow.boost": "Nutri le mucche gratis!",
-  "temperateSeason.enterSeason": "Entra in {{season}}",
   "temperateSeason.introduction.one": "Ciao, contadino! Ogni 7 giorni reali la stagione di Sunflower Land cambierà!",
   "temperateSeason.introduction.two": "Ogni stagione offre opportunità diverse. Alcune colture crescono solo in certe stagioni. Tieni d'occhio gli eventi stagionali che potrebbero colpire la tua fattoria.",
   "temperateSeason.introduction.three": "Proteggi i tuoi raccolti e preparati a tutto!",
@@ -3409,10 +3408,7 @@
   "season.summerDay": "Giorno d'estate",
   "season.autumnDay": "Giorno d'autunno",
   "season.winterDay": "Giorno d'inverno",
-  "season.hasBegun": "È iniziato: {{name}}!",
   "season.newCrops": "Nuovi raccolti e pesci",
-  "season.7daysOfSeason": "7 giorni di {{name}}",
-  "season.begun.description": "{{name}} è iniziata a Sunflower Land. Scopri gli eventi di questa settimana.",
   "description.edelweiss.seed": "Un seme di stella alpina",
   "description.gladiolus.seed": "Un seme di gladiolo",
   "description.lavender.seed": "Un seme di lavanda",
@@ -9298,5 +9294,6 @@
   "rewardBox.tapToCollect": "Tocca per raccogliere",
   "rewardBox.prize": "{{amount}}x {{name}}",
   "rewardBox.xp": "{{amount}} XP",
-  "rewardBox.buff": "Bonus {{name}}"
+  "rewardBox.buff": "Bonus {{name}}",
+  "season.hasStarted": "È iniziata {{season}}"
 }

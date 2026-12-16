@@ -3150,7 +3150,6 @@
   "marketplace.myProfile": "プロフィール",
   "marketplace.budNfts": "Bud NFT",
   "description.golden.cow.boost": "牛のエサが無料！",
-  "temperateSeason.enterSeason": "{{season}}へ進む",
   "temperateSeason.introduction.one": "やあ、農家さん！現実の7日ごとに、Sunflower Landの季節が変わるんだ！",
   "temperateSeason.introduction.two": "季節ごとにチャンスはいろいろ。特定の季節にしか育たない作物もあるよ。農場に影響する季節のイベントにも気をつけてね。",
   "temperateSeason.introduction.three": "作物をしっかり守って、何が起きても大丈夫なように備えておこう！",
@@ -3409,10 +3408,7 @@
   "season.summerDay": "夏の日",
   "season.autumnDay": "秋の日",
   "season.winterDay": "冬の日",
-  "season.hasBegun": "{{name}}が始まった！",
   "season.newCrops": "新しい作物と魚",
-  "season.7daysOfSeason": "{{name}}の7日間",
-  "season.begun.description": "Sunflower Landに{{name}}が来ました。今週のイベントをチェックしよう。",
   "description.edelweiss.seed": "エーデルワイスの種",
   "description.gladiolus.seed": "グラジオラスの種",
   "description.lavender.seed": "ラベンダーの種",
@@ -9298,5 +9294,6 @@
   "rewardBox.tapToCollect": "タップして受け取る",
   "rewardBox.prize": "{{amount}}x {{name}}",
   "rewardBox.xp": "{{amount}} XP",
-  "rewardBox.buff": "{{name}}バフ"
+  "rewardBox.buff": "{{name}}バフ",
+  "season.hasStarted": "{{season}}が始まりました"
 }
