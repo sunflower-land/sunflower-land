@@ -129,8 +129,15 @@ export const TreasureChest: React.FC<Props> = ({
   };
 
   const isRevealed = gameState.matches("revealed");
+  const isInReveal = isRevealed || gameState.matches("revealing");
 
-  if (isOpening && (isRevealed || gameState.matches("revealing"))) {
+  // A failed open never names a prize, so let go of the modal here instead.
+  const hasFailed = isOpening && !isInReveal;
+  useEffect(() => {
+    if (hasFailed) setIsLoading?.(false);
+  }, [hasFailed, setIsLoading]);
+
+  if (isOpening && isInReveal) {
     const { revealed } = gameState.context;
 
     return (
