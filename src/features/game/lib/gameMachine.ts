@@ -1554,6 +1554,9 @@ export function startGame(authContext: AuthContext) {
                 farmId: ({ event }) => event.output.farmId,
                 visitorId: ({ event }) => event.output.visitorId,
                 visitorState: ({ event }) => event.output.visitorState,
+                // This visit response includes a fresh copy of the player's
+                // farm. A failed visit only stashes local state; keep its marker.
+                unconfirmedFlowerBeds: () => undefined,
                 nftId: ({ event }) => event.output.visitedFarmNftId,
                 visitorNftId: ({ context }) => context.nftId,
                 // Stash the visitor's own socialDetails so the UI on the

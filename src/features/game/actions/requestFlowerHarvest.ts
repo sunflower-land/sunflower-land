@@ -112,6 +112,11 @@ export async function requestFlowerHarvest(
       initial.context.unconfirmedFlowerBeds?.has(id) &&
       initial.context.actions.length === 0
     ) {
+      // An empty SAVE is skipped. Reload the player's farm rather than
+      // harvesting from stale local state or waiting for an unrelated action.
+      if (initial.matches("playing") && !initial.context.visitorId) {
+        gameService.send({ type: "REFRESH" });
+      }
       return;
     }
     // Only the save that carries this bed's planting is needed for its yield.
