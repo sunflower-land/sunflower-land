@@ -18,6 +18,9 @@ export type BannerStyle = {
   emblem: string;
   /** Shrink the emblem to this many art px; its own size if unset. */
   emblemSize?: number;
+  /** It stays up until the player taps, so they can take it in (or a
+   *  screenshot of it). Everything else leaves by itself. */
+  waitsForTap?: boolean;
   /** Everything else `play` draws. */
   art: string[];
   /**

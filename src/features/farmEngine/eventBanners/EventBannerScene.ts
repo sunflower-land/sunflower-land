@@ -1,5 +1,6 @@
 import Phaser from "phaser";
 import { PIXEL_SCALE } from "features/game/lib/constants";
+import { translate } from "lib/i18n/translate";
 import { queueImage, runLoader } from "../core/assets";
 import { DPR } from "../core/rendering";
 import { outlinedTexture } from "../core/pixelArt";
@@ -20,7 +21,7 @@ import { bakeCard, bakePixels } from "./pixelSprites";
  * It is its own scene on whichever game is running (the farm's or the
  * world's) rather than objects in theirs, so it holds still on screen while
  * the player moves underneath, and it takes no input: every tap goes to the
- * game.
+ * game. The exception is a banner that waits to be tapped away [waitForTap].
  */
 
 export type Letter = Phaser.GameObjects.Image & { homeX: number };
@@ -28,11 +29,13 @@ export type Letter = Phaser.GameObjects.Image & { homeX: number };
 /** Space kept clear at the screen's sides, in CSS px. */
 const SIDE_MARGIN = 10;
 
+const TAP_PROMPT = () => translate("statements.tapCont");
+
 /** And at its top and bottom. */
 const EDGE_MARGIN = 6;
 
 /** [BannerStyle.reach] of the still title under its emblem. */
-const STILL_REACH = { above: 54, below: 12 };
+const STILL_REACH = { above: 54, below: 34 };
 
 /** Narrower than this, the HUD's side buttons reach in over the title. */
 const NARROW_SCREEN = 560;
@@ -112,7 +115,7 @@ export class EventBannerScene extends Phaser.Scene {
     [emblem, ...art].forEach((url) => queueImage(this, url));
     await Promise.all([
       runLoader(this),
-      loadLetteringFonts([title, ...captions].join("")),
+      loadLetteringFonts([title, ...captions, TAP_PROMPT()].join("")),
     ]);
     if (this.finished || !this.sys.isActive()) return;
     if (!this.options.isStillOn()) {
@@ -390,8 +393,35 @@ export class EventBannerScene extends Phaser.Scene {
     this.tweens.addCounter({ delay: ms, duration: 1, onComplete: then });
   }
 
+  /**
+   * Hold here, asking for a tap at `y`, then run `then`. From the moment it
+   * asks, a tap belongs to the banner and not to the game under it.
+   */
+  waitForTap(y: number, then: () => void) {
+    // Mid-drag, the game still needs to hear the finger lift.
+    if (this.input.manager.pointers.some((pointer) => pointer.isDown)) {
+      this.after(100, () => this.waitForTap(y, then));
+      return;
+    }
+    const prompt = this.caption(TAP_PROMPT(), y).setAlpha(0);
+    this.tweens.add({ targets: prompt, alpha: 1, duration: 300 });
+
+    this.input.enabled = true;
+    // Bigger than any screen, so a resize or a turned phone stays covered.
+    const cover = this.add.zone(0, 0, 10000, 10000).setOrigin(0, 0);
+    cover.setInteractive();
+    cover.once("pointerdown", () =>
+      cover.once("pointerup", () => {
+        cover.destroy();
+        this.input.enabled = false;
+        this.tweens.add({ targets: prompt, alpha: 0, duration: 160 });
+        then();
+      }),
+    );
+  }
+
   private playStill() {
-    const { title, emblem, emblemSize } = this.style;
+    const { title, emblem, emblemSize, waitsForTap } = this.style;
     const { width } = this.letters(title, 0);
     this.fit(width + 8);
     if (this.textures.exists(emblem)) {
@@ -399,13 +429,17 @@ export class EventBannerScene extends Phaser.Scene {
       image.setY(-10 - image.displayHeight / 2);
     }
     this.root.setAlpha(0);
-    this.tweens.add({
-      targets: this.root,
-      alpha: 1,
-      duration: 300,
-      hold: 3000,
-      yoyo: true,
-      onComplete: () => this.finish(),
+    const fade = (alpha: number, onComplete: () => void) =>
+      void this.tweens.add({
+        targets: this.root,
+        alpha,
+        duration: 300,
+        onComplete,
+      });
+    const leave = () => fade(0, () => this.finish());
+    fade(1, () => {
+      if (waitsForTap) this.waitForTap(24, leave);
+      else this.after(3000, leave);
     });
   }
 
