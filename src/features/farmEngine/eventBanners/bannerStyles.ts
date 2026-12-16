@@ -49,6 +49,6 @@ export function getBannerStyle(announcement: Announcement): BannerStyle {
     case "season":
       return seasonStyle(announcement.season);
     case "weather":
-      return weatherStyle(announcement.weather, announcement.effect);
+      return weatherStyle(announcement.weather, announcement);
   }
 }

@@ -5,7 +5,7 @@ import {
   type WeatherEventName,
 } from "features/game/types/weather";
 import {
-  getWeatherEffect,
+  getWeatherImpact,
   type Announcement,
   type AnnouncementKind,
 } from "./announcements";
@@ -22,25 +22,29 @@ const isWeather = (name: SampleName): name is WeatherEventName =>
 /** For the `__eventBanner` dev hook: an event as if it had just started. */
 export function sampleAnnouncement(
   kind: SampleName,
-  { game, now }: { game: GameState; now: number },
+  {
+    game,
+    now,
+    isProtected,
+  }: { game: GameState; now: number; isProtected?: boolean },
 ): Announcement {
   const id = "sample";
   if (isWeather(kind)) {
     const event = { name: kind, startAt: now, endAt: now + 1000 };
-    return {
-      kind: "weather",
-      id,
-      weather: kind,
-      // Read as if the forecast had it running now.
-      effect: getWeatherEffect(
-        {
-          ...game,
-          weather: { overlays: [], ...game.weather, forecast: [event] },
-        },
-        event,
-        now,
-      ),
-    };
+    // Read as if the forecast had it running now.
+    const impact = getWeatherImpact(
+      {
+        ...game,
+        weather: { overlays: [], ...game.weather, forecast: [event] },
+      },
+      event,
+      now,
+    );
+    if (impact.protection && isProtected) {
+      impact.protection = { ...impact.protection, isProtected };
+      impact.effect = undefined;
+    }
+    return { kind: "weather", id, weather: kind, ...impact };
   }
   switch (kind) {
     case "chapter":

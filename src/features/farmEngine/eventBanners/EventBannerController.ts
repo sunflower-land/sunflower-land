@@ -27,7 +27,7 @@ const SEEN_AFTER_MS = 2200;
 const CHECK_MS = 1000;
 
 type DevHooks = {
-  __eventBanner?: (name?: SampleName) => void;
+  __eventBanner?: (name?: SampleName, isProtected?: boolean) => void;
 };
 
 /** Nothing else is being announced or edited: the player is just playing. */
@@ -65,11 +65,13 @@ export class EventBannerController {
   ) {
     if (devHooksEnabled()) {
       // __eventBanner("auction") or ("flood") in the console plays any.
-      this.devHook = (kind = "chapter") =>
+      // __eventBanner("flood", true) shows a farm that is protected.
+      this.devHook = (kind = "chapter", isProtected) =>
         this.play(
           sampleAnnouncement(kind, {
             game: host.getState().context.state,
             now: Date.now(),
+            isProtected,
           }),
           true,
         );

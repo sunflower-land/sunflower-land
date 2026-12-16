@@ -8,7 +8,17 @@ import {
   WEATHER_EVENTS,
   type WeatherEventName,
 } from "features/game/types/weather";
-import { getWeatherEvents } from "features/game/lib/weatherItemCover";
+import {
+  getWeatherEvents,
+  getWeatherItemCover,
+  isCoveredByGuardian,
+} from "features/game/lib/weatherItemCover";
+import { getSeasonGuardian } from "features/game/lib/boostWindows";
+import type { SeasonGuardianName } from "features/game/lib/getActiveGuardian";
+import {
+  WEATHER_ITEM_EVENTS,
+  type WeatherItemName,
+} from "features/game/types/weatherItems";
 import { translate } from "lib/i18n/translate";
 import { getKeys } from "lib/object";
 import { hasTimeBasedFeatureAccess } from "lib/flags";
@@ -28,8 +38,19 @@ export type Announcement = { id: string } & (
   | { kind: "loveIsland" }
   | { kind: "stream" }
   | { kind: "season"; season: TemperateSeasonName }
-  | { kind: "weather"; weather: WeatherEventName; effect?: string }
+  | ({ kind: "weather"; weather: WeatherEventName } & WeatherImpact)
 );
+
+/** What a weather event means for this farm. */
+export type WeatherImpact = {
+  /** What it does, in a few words. Nothing when the farm is spared. */
+  effect?: string;
+  /** For weather that does harm: what spared the farm, or would have. */
+  protection?: {
+    name: WeatherItemName | SeasonGuardianName;
+    isProtected: boolean;
+  };
+};
 
 export type AnnouncementKind = Announcement["kind"];
 
@@ -66,32 +87,49 @@ function getLiveWeather(game: GameState, now: number): Announcement[] {
     kind: "weather",
     id: `${event.startAt}`,
     weather: event.name,
-    effect: getWeatherEffect(game, event, now),
+    ...getWeatherImpact(game, event, now),
   }));
 }
 
-/** What the weather does to this farm, in a few words. */
-export function getWeatherEffect(
+export function getWeatherImpact(
   game: GameState,
   event: ScheduledWeatherEvent,
   now: number,
-): string | undefined {
-  const { labels } = getWeatherEventBoosts({
-    game,
-    event,
-    events: getWeatherEvents(game),
-    now,
-  });
-  if (labels.length) return labels[0].shortDescription;
+): WeatherImpact {
   // The same for every farm, so they have no boost label to borrow.
   if (event.name === "doubleDelivery") {
-    return translate("weather.banner.doubleDelivery");
+    return { effect: translate("weather.banner.doubleDelivery") };
   }
-  if (event.name === "fullMoon") return translate("weather.banner.fullMoon");
-  // A threat with nothing to say is one the farm is covered against.
-  return WEATHER_EVENTS[event.name].kind === "threat"
-    ? translate("weather.protected")
-    : undefined;
+  if (event.name === "fullMoon") {
+    return { effect: translate("weather.banner.fullMoon") };
+  }
+
+  const events = getWeatherEvents(game);
+  const [label] = getWeatherEventBoosts({ game, event, events, now }).labels;
+  const effect = label?.shortDescription;
+
+  // Heavy Rains is a positive event that still costs crops without its item.
+  const isHarmful =
+    WEATHER_EVENTS[event.name].kind === "threat" || event.name === "heavyRains";
+  const item = getKeys(WEATHER_ITEM_EVENTS).find(
+    (item) => WEATHER_ITEM_EVENTS[item] === event.name,
+  );
+  if (!isHarmful || !item) return { effect };
+
+  if (label?.labelType === "danger") {
+    return { effect, protection: { name: item, isProtected: false } };
+  }
+  const byItem =
+    !isCoveredByGuardian(game, event) &&
+    !!getWeatherItemCover({ game, item, events, now });
+  const guardian = getSeasonGuardian(event.startAt);
+  return {
+    effect,
+    protection: {
+      name: byItem || !guardian ? item : guardian,
+      isProtected: true,
+    },
+  };
 }
 
 /**

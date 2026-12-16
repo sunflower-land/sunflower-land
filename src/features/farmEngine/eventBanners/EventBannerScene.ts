@@ -35,13 +35,15 @@ const TAP_PROMPT = () => translate("statements.tapCont");
 const EDGE_MARGIN = 6;
 
 /** [BannerStyle.reach] of the still title under its emblem. */
-const STILL_REACH = { above: 54, below: 34 };
+const STILL_REACH = { above: 54, below: 92 };
 
 /** Narrower than this, the HUD's side buttons reach in over the title. */
 const NARROW_SCREEN = 560;
 
 /** Captions wrap rather than drop below this many CSS px per art px. */
 const CAPTION_SCALE = 2;
+/** Nor run on across a wide screen, in art px. */
+const CAPTION_ROOM = 300;
 const CAPTION_LINE = 15;
 
 const SUNBURST_STEP_MS = 90;
@@ -231,10 +233,14 @@ export class EventBannerScene extends Phaser.Scene {
   /**
    * A caption in its own container, so it moves and fades as one. Wrapped
    * where a phone would have to shrink the whole banner to fit it on a line;
-   * it can still be wider than the title, so count its `width` in [fit].
+   * it can still be wider than the title, so count its `width` in [fit]. Its
+   * `height` is how far down the next line goes.
    */
   caption(text: string, y: number): Phaser.GameObjects.Container {
-    const room = (this.screen.width - SIDE_MARGIN * 2) / CAPTION_SCALE;
+    const room = Math.min(
+      (this.screen.width - SIDE_MARGIN * 2) / CAPTION_SCALE,
+      CAPTION_ROOM,
+    );
     const lines = this.wrap(text, room).map((line, index) =>
       this.letters(line, index * CAPTION_LINE, "caption"),
     );
@@ -244,7 +250,10 @@ export class EventBannerScene extends Phaser.Scene {
         y,
         lines.flatMap(({ letters }) => letters),
       )
-      .setSize(Math.max(...lines.map(({ width }) => width)), 0);
+      .setSize(
+        Math.max(0, ...lines.map(({ width }) => width)),
+        lines.length * CAPTION_LINE,
+      );
     this.root.add(container);
     return container;
   }
@@ -428,9 +437,15 @@ export class EventBannerScene extends Phaser.Scene {
   }
 
   private playStill() {
-    const { title, emblem, emblemSize, waitsForTap } = this.style;
+    const { title, captions, emblem, emblemSize, waitsForTap } = this.style;
     const { width } = this.letters(title, 0);
-    this.fit(width + 8);
+    let nextY = 24;
+    const widths = captions.map((text) => {
+      const caption = this.caption(text, nextY);
+      nextY += caption.height + 4;
+      return caption.width;
+    });
+    this.fit(Math.max(width + 8, ...widths));
     if (this.textures.exists(emblem)) {
       const image = this.rimmed(emblem, 0, 0, emblemSize);
       image.setY(-10 - image.displayHeight / 2);
@@ -445,7 +460,7 @@ export class EventBannerScene extends Phaser.Scene {
       });
     const leave = () => fade(0, () => this.finish());
     fade(1, () => {
-      if (waitsForTap) this.waitForTap(24, leave);
+      if (waitsForTap) this.waitForTap(nextY, leave);
       else this.after(3000, leave);
     });
   }
