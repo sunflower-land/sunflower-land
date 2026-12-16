@@ -1,7 +1,7 @@
 import React, { useContext, useState } from "react";
 import classNames from "classnames";
 
-import { Label } from "components/ui/Label";
+import { Label, type LabelType } from "components/ui/Label";
 import { Context } from "features/game/GameProvider";
 import type { InventoryItemName } from "features/game/types/game";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
@@ -10,9 +10,11 @@ import vipIcon from "assets/icons/vip.webp";
 
 import { OpeningCanvas } from "./openings/OpeningCanvas";
 import type { BoxPrize } from "./openings/getBoxPrizes";
+import type { OpeningScene } from "./openings/stage";
 
 interface Props {
   title?: string;
+  titleType?: LabelType;
   image: string;
   /** Pictures of what the box can contain, to load ahead of the prize. */
   pool: string[];
@@ -20,20 +22,27 @@ interface Props {
   prizes?: BoxPrize[];
   vipGiftItem?: InventoryItemName;
   isOpened: boolean;
+  /** How it opens. Bursts apart unless told otherwise. */
+  scene?: OpeningScene;
   /** Leave out when the box opens by itself. */
   onOpen?: () => void;
+  /** The prize has been named and can be collected. */
+  onRevealed?: () => void;
   onCollect: () => void;
 }
 
 /** A box on screen: opens, names what was inside, then a tap collects it. */
 export const BoxOpening: React.FC<Props> = ({
   title,
+  titleType = "vibrant",
   image,
   pool,
   prizes,
   vipGiftItem,
   isOpened,
+  scene,
   onOpen,
+  onRevealed,
   onCollect,
 }) => {
   const { showAnimations } = useContext(Context);
@@ -49,14 +58,18 @@ export const BoxOpening: React.FC<Props> = ({
         else if (!isOpened) onOpen?.();
       }}
     >
-      {title && <Label type="vibrant">{title}</Label>}
+      {title && <Label type={titleType}>{title}</Label>}
       <OpeningCanvas
         box={image}
         pool={pool}
         prizes={prizes?.map(({ image }) => image)}
         isOpened={isOpened}
         isStill={!showAnimations}
-        onRevealed={() => setIsRevealed(true)}
+        scene={scene}
+        onRevealed={() => {
+          setIsRevealed(true);
+          onRevealed?.();
+        }}
       />
       {/* Fixed height so the prize doesn't move when its name appears */}
       <div className="min-h-16 flex flex-col items-center gap-2">

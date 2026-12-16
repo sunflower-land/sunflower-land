@@ -30,6 +30,25 @@ const COLOURS = {
   ink: LABEL_STYLES.default.textColour,
 };
 
+/** The two colours of the light that comes out with a prize. */
+export type Glow = { inner: string; outer: string };
+
+const GOLD_GLOW: Glow = { inner: COLOURS.cream, outer: COLOURS.gold };
+
+/** One colour per key chest, matching the trim on that chest's own art. */
+export const CHEST_GLOWS = {
+  silver: {
+    inner: COLOURS.white,
+    outer: LABEL_STYLES.default.background,
+  },
+  green: {
+    // The light green in tailwind.config.js. A canvas can't use its class.
+    inner: "#63c74d",
+    outer: LABEL_STYLES.success.background,
+  },
+  gold: GOLD_GLOW,
+} satisfies Record<string, Glow>;
+
 export type Sprite = HTMLImageElement;
 
 export type Frame = {
@@ -66,6 +85,88 @@ const snap = (value: number) => Math.round(value / UNIT) * UNIT;
 export const noise = (seed: number) => {
   const value = Math.sin(seed * 127.1 + 311.7) * 43758.5453;
   return value - Math.floor(value);
+};
+
+/** Draws rows `from` to `to` of a sprite, turned around their centre. */
+export const drawRows = (
+  ctx: CanvasRenderingContext2D,
+  sprite: CanvasImageSource & { width: number; height: number },
+  {
+    from,
+    to,
+    x = CENTRE.x,
+    bottom,
+    scaleX = 1,
+    scaleY = 1,
+    angle = 0,
+  }: {
+    from: number;
+    to: number;
+    x?: number;
+    bottom: number;
+    scaleX?: number;
+    scaleY?: number;
+    angle?: number;
+  },
+) => {
+  const width = sprite.width * BOX_SCALE * scaleX;
+  const height = (to - from) * BOX_SCALE * scaleY;
+
+  ctx.save();
+  ctx.translate(x, bottom - height / 2);
+  ctx.rotate(angle);
+  ctx.drawImage(
+    sprite,
+    0,
+    from,
+    sprite.width,
+    to - from,
+    -width / 2,
+    -height / 2,
+    width,
+    height,
+  );
+  ctx.restore();
+};
+
+/** The light inside a chest. The rim is its back edge, once the lid is off. */
+export const drawOpening = (
+  ctx: CanvasRenderingContext2D,
+  {
+    x = CENTRE.x,
+    bottom,
+    width,
+    height,
+    hasRim,
+    glow,
+  }: {
+    x?: number;
+    bottom: number;
+    width: number;
+    height: number;
+    hasRim: boolean;
+    glow: Glow;
+  },
+) => {
+  if (height <= 0) return;
+
+  const rim = hasRim ? BOX_SCALE : 0;
+  ctx.fillStyle = COLOURS.ink;
+  ctx.fillRect(x - width / 2, bottom - height, width, height);
+  ctx.fillStyle = glow.outer;
+  ctx.fillRect(
+    x - width / 2 + BOX_SCALE,
+    bottom - height + rim,
+    width - BOX_SCALE * 2,
+    height - rim,
+  );
+  ctx.fillStyle = glow.inner;
+  ctx.fillRect(
+    x - width / 2 + BOX_SCALE * 3,
+    bottom - height + rim,
+    width - BOX_SCALE * 6,
+    height - rim,
+  );
 };
 
 const pixel = (
@@ -138,6 +239,23 @@ const drawFitted = (
   ctx.imageSmoothingEnabled = false;
 };
 
+/** One prize fills the stage. More share it, in rows of up to four. */
+const getPrizeLayout = (count: number) => {
+  const columns = Math.min(count, count <= 4 ? 2 : count <= 9 ? 3 : 4);
+  const rows = Math.ceil(count / columns);
+  const size = PRIZE_SIZE * ([1, 0.7, 0.55, 0.45][columns - 1] ?? 0.45);
+
+  return { columns, rows, size };
+};
+
+/** How tall the prizes are together, for standing them on something. */
+export const getPrizesHeight = (count: number) => {
+  if (!count) return 0;
+
+  const { rows, size } = getPrizeLayout(count);
+  return size + (rows - 1) * size * 1.2;
+};
+
 export const drawPrizes = (
   ctx: CanvasRenderingContext2D,
   prizes: Sprite[],
@@ -145,13 +263,7 @@ export const drawPrizes = (
 ) => {
   if (scale <= 0) return;
 
-  // One prize fills the stage. More share it, in rows of up to four.
-  const columns = Math.min(
-    prizes.length,
-    prizes.length <= 4 ? 2 : prizes.length <= 9 ? 3 : 4,
-  );
-  const rows = Math.ceil(prizes.length / columns);
-  const size = PRIZE_SIZE * ([1, 0.7, 0.55, 0.45][columns - 1] ?? 0.45);
+  const { columns, rows, size } = getPrizeLayout(prizes.length);
   const gap = size * 1.2 * scale;
 
   prizes.forEach((prize, index) => {
@@ -173,6 +285,7 @@ const paintRays = (
   step: number,
   strength: number,
   y: number,
+  glow: Glow,
 ) => {
   const cell = UNIT * 2;
   const radius = 128 * strength;
@@ -191,7 +304,7 @@ const paintRays = (
       if (distance > 0.72 && !isEven) continue;
       if (distance > 0.88 && row % 2 !== 0) continue;
 
-      ctx.fillStyle = distance < 0.45 ? COLOURS.cream : COLOURS.gold;
+      ctx.fillStyle = distance < 0.45 ? glow.inner : glow.outer;
       // Whole pixels, or neighbouring cells leave hairline seams.
       const left = Math.round(CENTRE.x + column * cell);
       const top = Math.round(y + row * cell);
@@ -213,12 +326,13 @@ export const drawRays = (
   now: number,
   strength: number,
   y = CENTRE.y - 20,
+  glow: Glow = GOLD_GLOW,
 ) => {
   if (strength <= 0) return;
 
   // Step the rotation so it reads as sprite animation, not a smooth spin.
   const step = Math.floor(now / 90);
-  const key = `${step}|${strength}|${y}`;
+  const key = `${step}|${strength}|${y}|${glow.inner}|${glow.outer}`;
 
   // The rays are thousands of cells and turn until the prize is collected, so
   // only repaint them when they move. Other frames copy the last painting.
@@ -229,7 +343,7 @@ export const drawRays = (
     const raysCtx = canvas.getContext("2d");
     if (!raysCtx) return;
 
-    paintRays(raysCtx, step, strength, y);
+    paintRays(raysCtx, step, strength, y, glow);
     rays = { canvas, key };
   }
 
@@ -240,12 +354,16 @@ export const drawRays = (
 export const drawSparks = (
   ctx: CanvasRenderingContext2D,
   age: number,
-  { y, count = 26 }: { y: number; count?: number },
+  {
+    y,
+    count = 26,
+    glow = GOLD_GLOW,
+  }: { y: number; count?: number; glow?: Glow },
 ) => {
   const life = 620;
   if (age < 0 || age > life) return;
 
-  const colours = [COLOURS.white, COLOURS.cream, COLOURS.gold];
+  const colours = [COLOURS.white, glow.inner, glow.outer];
   const seconds = age / 1000;
 
   for (let index = 0; index < count; index++) {
