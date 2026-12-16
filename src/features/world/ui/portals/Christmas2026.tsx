@@ -59,6 +59,7 @@ export const Christmas2026: React.FC<Props> = ({ onClose }) => {
   const isComplete = isMinigameComplete({
     minigames,
     name: "christmas-2026",
+    now: new Date(now),
   });
 
   if (isComplete && !dailyAttempt.prizeClaimedAt && prize) {

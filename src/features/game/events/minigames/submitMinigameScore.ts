@@ -72,6 +72,11 @@ export function submitMinigameScore({
       delete minigames.games[action.id]?.history[todayKey].prizeClaimedAt;
     }
 
+    // The Christmas 2026 prize pays every run: a new run can be claimed again
+    if (prize && action.id === "christmas-2026") {
+      delete minigames.games[action.id]?.history[todayKey].prizeClaimedAt;
+    }
+
     // Tiered prizes pay out on the latest run, not today's best
     if (prize?.tiers) {
       minigames.games[action.id]!.history[todayKey].lastScore = action.score;

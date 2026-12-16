@@ -94,4 +94,14 @@ describe("claimBonus", () => {
       }),
     ).toThrow("Bonus already claimed");
   });
+
+  it("stops giving the Holiday 2026 gift when the event ends", () => {
+    expect(() =>
+      claimBonus({
+        state: { ...TEST_FARM, inventory: {} },
+        action: { type: "bonus.claimed", name: "holiday-2026-gift" },
+        createdAt: new Date("2027-01-04T00:00:01Z").getTime(),
+      }),
+    ).toThrow("Bonus has expired");
+  });
 });

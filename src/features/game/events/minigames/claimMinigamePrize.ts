@@ -118,18 +118,13 @@ export function claimMinigamePrize({
       throw new Error(`Score ${score} is less than ${prize.score}`);
     }
 
-    // Has already claimed (the Christmas 2026 prize pays every run)
-    if (history.prizeClaimedAt && action.id !== "christmas-2026") {
+    // Has already claimed
+    if (history.prizeClaimedAt) {
       throw new Error(`Already claimed ${action.id} prize`);
     }
 
     // Claim prize
     history.prizeClaimedAt = createdAt;
-
-    // A tiered prize pays each run once: the next claim needs a new run
-    if (prize.tiers) {
-      delete history.lastScore;
-    }
 
     // Claim coins
     if (reward.coins) {

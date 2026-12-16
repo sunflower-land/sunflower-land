@@ -81,6 +81,7 @@ export const BONUSES: Record<BonusName, Bonus> = {
     },
   },
   "holiday-2026-gift": {
+    expiresAt: new Date("2027-01-04T00:00:00Z").getTime(),
     isClaimed: (game) => !!game.farmActivity["holiday-2026-gift Bonus Claimed"],
     reward: {
       wearables: {},
