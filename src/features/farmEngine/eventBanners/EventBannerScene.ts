@@ -135,7 +135,14 @@ export class EventBannerScene extends Phaser.Scene {
     this.scale.on(Phaser.Scale.Events.RESIZE, this.layout, this);
 
     if (this.options.still) this.playStill();
-    else style.play(this);
+    else {
+      // Tweens and timers run every part of the show, so this speeds up all
+      // of it together.
+      const speed = style.speed ?? 1;
+      this.tweens.timeScale = speed;
+      this.time.timeScale = speed;
+      style.play(this);
+    }
   }
 
   /** Its art has loaded and it is playing. */
@@ -393,8 +400,9 @@ export class EventBannerScene extends Phaser.Scene {
   shake(pixels: number, duration = 180) {
     const { width, height } = this.screen;
     const reach = pixels * this.root.scaleX;
+    // The camera keeps its own clock, which the style's speed doesn't reach.
     this.cameras.main.shake(
-      duration,
+      duration / this.tweens.timeScale,
       new Phaser.Math.Vector2(reach / width, reach / height),
     );
   }
