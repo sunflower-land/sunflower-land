@@ -37,6 +37,7 @@ import {
   stopScene,
 } from "./core/engineHost";
 import { FarmScene } from "./scenes/FarmScene";
+import { useUpcomingAuctionFeed } from "./eventBanners/upcomingAuction";
 import {
   HOME_RENDERERS,
   PET_HOUSE_RENDERERS,
@@ -240,6 +241,7 @@ const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
   // The camera owns pinch zoom here; the DOM pinch would only rescale the
   // hidden board underneath on every frame of the gesture.
   useSuspendDomPinch();
+  useUpcomingAuctionFeed();
 
   const containerRef = useRef<HTMLDivElement>(null);
 

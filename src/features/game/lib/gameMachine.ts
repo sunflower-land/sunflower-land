@@ -142,7 +142,6 @@ import {
   getActiveCalendarEvent,
   type SeasonalEventName,
 } from "../types/calendar";
-import { getUnacknowledgedWeather } from "./weatherEventPopup";
 import { hasAcknowledgedTcs } from "../events/landExpansion/acknowledgeTcs";
 import { getConnection, getChainId } from "@wagmi/core";
 import { config } from "features/wallet/WalletProvider";
@@ -1074,7 +1073,6 @@ export type BlockchainState = {
     | "autosaving"
     | "buyingSFL"
     | "calendarEvent"
-    | "weatherEvent"
     | "revealing"
     | "revealed"
     | "genieRevealed"
@@ -1765,16 +1763,6 @@ export function startGame(authContext: AuthContext) {
             },
 
             {
-              target: "weatherEvent",
-              guard: ({ context }) =>
-                !context.visitorState &&
-                !!getUnacknowledgedWeather({
-                  game: context.state,
-                  now: Date.now(),
-                }),
-            },
-
-            {
               target: "competition",
               guard: () => false,
             },
@@ -1972,16 +1960,6 @@ export function startGame(authContext: AuthContext) {
             },
             CONTINUE: {
               target: "autosaving",
-            },
-          },
-        },
-        weatherEvent: {
-          on: {
-            "weather.acknowledged": (GAME_EVENT_HANDLERS as any)[
-              "weather.acknowledged"
-            ],
-            ACKNOWLEDGE: {
-              target: "notifying",
             },
           },
         },
@@ -2344,18 +2322,6 @@ export function startGame(authContext: AuthContext) {
 
                   return !isAcknowledged;
                 },
-                actions: assign(({ context, event }) =>
-                  handleSuccessfulSave(context, event.output),
-                ),
-              },
-              {
-                target: "weatherEvent",
-                guard: ({ context, event }) =>
-                  !context.visitorState &&
-                  !!getUnacknowledgedWeather({
-                    game: event.output.farm,
-                    now: Date.now(),
-                  }),
                 actions: assign(({ context, event }) =>
                   handleSuccessfulSave(context, event.output),
                 ),

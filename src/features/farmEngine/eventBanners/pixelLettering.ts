@@ -180,7 +180,7 @@ export function bakeLettering(
     prefix += grapheme;
     if (!grapheme.trim()) return [];
     const advance = Math.ceil(measure.measureText(grapheme).width);
-    const key = `season-letter|${font}|${toneKey}|${grapheme}`;
+    const key = `event-letter|${font}|${toneKey}|${grapheme}`;
     if (!scene.textures.exists(key)) {
       if (!bakeGlyph(scene, key, grapheme, font, advance, tones)) return [];
       bakedKeys.add(key);
