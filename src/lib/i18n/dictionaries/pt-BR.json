@@ -9253,5 +9253,14 @@
   "weather.starter.shop.greatFreeze": "O primeiro é por minha conta: aqui está uma pedra de degelo para o grande congelamento.",
   "weather.starter.goHome": "Agora leve isso para casa e coloque em qualquer lugar da sua fazenda.",
   "weather.boost.fishAverage": "+{{amount}} peixes por captura (média)",
-  "transfer.ronin.migrate.guide": "Usa o Ronin Waypoint? Leia o guia de migração do Waypoint da Ronin"
+  "transfer.ronin.migrate.guide": "Usa o Ronin Waypoint? Leia o guia de migração do Waypoint da Ronin",
+  "fishermanModal.bonusFishMany": "Corra, você ganhará {{amount}} peixes extras a cada pesca!",
+  "weather.noEvents": "Nenhum evento neste dia.",
+  "weather.hint.guardianPlaceFish": "Mantenha-o na sua terra quando o evento começar para ganhar +{{amount}} peixes por pesca.",
+  "weather.events.doubleDelivery": "Entrega dupla",
+  "weather.events.fullMoon": "Lua cheia",
+  "weather.effects.doubleDelivery": "Um evento especial em que você ganha recompensas em dobro nas entregas.",
+  "weather.effects.fullMoon": "Um evento raro em que aparecem pedaços de mapa e plantações exóticas.",
+  "weather.boost.fish": "+{{amount}} peixes por pesca",
+  "weather.guide.fishFrenzy": "+{{amount}} peixes por pesca"
 }

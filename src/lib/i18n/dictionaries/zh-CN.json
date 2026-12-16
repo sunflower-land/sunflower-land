@@ -9253,5 +9253,14 @@
   "weather.starter.shop.greatFreeze": "第一个免费送你：这是抵御霜冻的解冻石。",
   "weather.starter.goHome": "现在把它带回农场，放在任意位置吧。",
   "weather.boost.fishAverage": "每次平均多钓 +{{amount}} 条鱼",
-  "transfer.ronin.migrate.guide": "正在使用 Ronin Waypoint？请阅读 Ronin 的 Waypoint 迁移指南"
+  "transfer.ronin.migrate.guide": "正在使用 Ronin Waypoint？请阅读 Ronin 的 Waypoint 迁移指南",
+  "fishermanModal.bonusFishMany": "快！每次钓鱼可额外获得{{amount}}条鱼！",
+  "weather.noEvents": "当天无事件。",
+  "weather.hint.guardianPlaceFish": "活动开始时将它放在农场上，每次钓鱼可多获得{{amount}}条鱼。",
+  "weather.events.doubleDelivery": "双酬送货",
+  "weather.events.fullMoon": "满月",
+  "weather.effects.doubleDelivery": "特殊事件：送货可获得双倍奖励。",
+  "weather.effects.fullMoon": "稀有事件：地图碎片和奇异作物将会出现。",
+  "weather.boost.fish": "每次钓鱼 +{{amount}} 条鱼",
+  "weather.guide.fishFrenzy": "每次钓鱼 +{{amount}} 条鱼"
 }

@@ -9253,5 +9253,14 @@
   "weather.starter.shop.greatFreeze": "İlki benden: Büyük Don için bir Buz Çözücü Taş.",
   "weather.starter.goHome": "Şimdi onu eve götürüp çiftliğinde istediğin yere yerleştir.",
   "weather.boost.fishAverage": "Av başına ort. +{{amount}} balık",
-  "transfer.ronin.migrate.guide": "Ronin Waypoint mı kullanıyorsun? Ronin'in Waypoint aktarım rehberini oku"
+  "transfer.ronin.migrate.guide": "Ronin Waypoint mı kullanıyorsun? Ronin'in Waypoint aktarım rehberini oku",
+  "fishermanModal.bonusFishMany": "Acele et, her yakalayışta {{amount}} bonus balık kazanacaksın!",
+  "weather.noEvents": "Bugün etkinlik yok.",
+  "weather.hint.guardianPlaceFish": "Her yakalayışta +{{amount}} balık için etkinlik başladığında yerleştirilmiş olsun.",
+  "weather.events.doubleDelivery": "Çifte Teslimat",
+  "weather.events.fullMoon": "Dolunay",
+  "weather.effects.doubleDelivery": "Teslimatlardan iki kat ödül kazanabileceğin özel bir etkinlik.",
+  "weather.effects.fullMoon": "Harita parçalarının ve egzotik ekinlerin ortaya çıktığı nadir bir etkinlik.",
+  "weather.boost.fish": "Her yakalayışta +{{amount}} balık",
+  "weather.guide.fishFrenzy": "Her yakalayışta +{{amount}} balık"
 }

@@ -9253,5 +9253,14 @@
   "weather.starter.shop.greatFreeze": "La prima protezione te la offro io: ecco una pietra del disgelo per il grande gelo.",
   "weather.starter.goHome": "Ora porta questa protezione a casa e mettila dove vuoi nella tua fattoria.",
   "weather.boost.fishAverage": "+{{amount}} pesci per cattura (media)",
-  "transfer.ronin.migrate.guide": "Usi Ronin Waypoint? Leggi la guida di Ronin alla migrazione di Waypoint"
+  "transfer.ronin.migrate.guide": "Usi Ronin Waypoint? Leggi la guida di Ronin alla migrazione di Waypoint",
+  "fishermanModal.bonusFishMany": "Presto, otterrai {{amount}} pesci bonus a ogni cattura!",
+  "weather.noEvents": "Nessun evento oggi.",
+  "weather.hint.guardianPlaceFish": "Tienilo sulla tua terra all'inizio dell'evento per +{{amount}} pesci a cattura.",
+  "weather.events.doubleDelivery": "Doppia consegna",
+  "weather.events.fullMoon": "Luna piena",
+  "weather.effects.doubleDelivery": "Un evento speciale in cui puoi ottenere ricompense doppie dalle consegne.",
+  "weather.effects.fullMoon": "Un evento raro in cui compaiono pezzi di mappa e colture esotiche.",
+  "weather.boost.fish": "+{{amount}} pesci a cattura",
+  "weather.guide.fishFrenzy": "+{{amount}} pesci a cattura"
 }

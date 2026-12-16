@@ -9253,5 +9253,14 @@
   "weather.starter.shop.greatFreeze": "Der erste geht auf mich: Hier ist ein Taustein gegen den Großen Frost.",
   "weather.starter.goHome": "Nimm ihn jetzt mit nach Hause und platziere ihn irgendwo auf deinem Hof.",
   "weather.boost.fishAverage": "+{{amount}} Fisch pro Fang (Ø)",
-  "transfer.ronin.migrate.guide": "Du nutzt Ronin Waypoint? Lies Ronins Waypoint-Migrationsleitfaden"
+  "transfer.ronin.migrate.guide": "Du nutzt Ronin Waypoint? Lies Ronins Waypoint-Migrationsleitfaden",
+  "fishermanModal.bonusFishMany": "Schnell, du bekommst bei jedem Fang {{amount}} Bonusfische!",
+  "weather.noEvents": "Heute keine Events.",
+  "weather.hint.guardianPlaceFish": "Stelle ihn bei Eventbeginn auf, um pro Fang +{{amount}} Fische zu erhalten.",
+  "weather.events.doubleDelivery": "Doppelte Lieferung",
+  "weather.events.fullMoon": "Vollmond",
+  "weather.effects.doubleDelivery": "Ein besonderes Event, bei dem du doppelte Belohnungen für Lieferungen erhältst.",
+  "weather.effects.fullMoon": "Ein seltenes Event, bei dem Kartenteile und exotische Feldfrüchte erscheinen.",
+  "weather.boost.fish": "+{{amount}} Fische pro Fang",
+  "weather.guide.fishFrenzy": "+{{amount}} Fische pro Fang"
 }

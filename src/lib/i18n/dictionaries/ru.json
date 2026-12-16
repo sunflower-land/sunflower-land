@@ -9253,5 +9253,14 @@
   "weather.starter.shop.greatFreeze": "Первый за мой счёт: держи камень оттепели от Великих морозов.",
   "weather.starter.goHome": "А теперь отнеси это домой и поставь в любом месте на ферме.",
   "weather.boost.fishAverage": "+{{amount}} рыбы за улов (в среднем)",
-  "transfer.ronin.migrate.guide": "Используешь Ronin Waypoint? Прочитай руководство Ronin по переносу Waypoint"
+  "transfer.ronin.migrate.guide": "Используешь Ronin Waypoint? Прочитай руководство Ronin по переносу Waypoint",
+  "fishermanModal.bonusFishMany": "Спеши! За каждый улов ты получишь бонус: +{{amount}} рыбы!",
+  "weather.noEvents": "В этот день событий нет.",
+  "weather.hint.guardianPlaceFish": "Размести его до начала события, чтобы получать ещё +{{amount}} рыбы за улов.",
+  "weather.events.doubleDelivery": "Двойная доставка",
+  "weather.events.fullMoon": "Полнолуние",
+  "weather.effects.doubleDelivery": "Особое событие, в котором можно получить двойные награды за доставку.",
+  "weather.effects.fullMoon": "Редкое событие, во время которого появляются фрагменты карты и экзотические культуры.",
+  "weather.boost.fish": "+{{amount}} рыбы за улов",
+  "weather.guide.fishFrenzy": "+{{amount}} рыбы за улов"
 }

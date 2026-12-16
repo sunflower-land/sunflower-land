@@ -9253,5 +9253,14 @@
   "weather.starter.shop.greatFreeze": "Yang pertama gratis: ini Batu pencair untuk menghadapi Pembekuan besar.",
   "weather.starter.goHome": "Sekarang bawa pulang dan letakkan di mana saja di pertanianmu.",
   "weather.boost.fishAverage": "+{{amount}} ikan per tangkapan (rata-rata)",
-  "transfer.ronin.migrate.guide": "Pakai Ronin Waypoint? Baca panduan migrasi Waypoint dari Ronin"
+  "transfer.ronin.migrate.guide": "Pakai Ronin Waypoint? Baca panduan migrasi Waypoint dari Ronin",
+  "fishermanModal.bonusFishMany": "Cepat, kamu akan mendapat {{amount}} ikan bonus setiap kali menangkap!",
+  "weather.noEvents": "Tidak ada event hari ini.",
+  "weather.hint.guardianPlaceFish": "Tempatkan saat event dimulai untuk +{{amount}} Ikan per tangkapan.",
+  "weather.events.doubleDelivery": "Pengiriman ganda",
+  "weather.events.fullMoon": "Bulan purnama",
+  "weather.effects.doubleDelivery": "Event spesial dengan hadiah pengiriman dua kali lipat.",
+  "weather.effects.fullMoon": "Event langka saat potongan peta dan tanaman eksotis muncul.",
+  "weather.boost.fish": "+{{amount}} Ikan per tangkapan",
+  "weather.guide.fishFrenzy": "+{{amount}} ikan per tangkapan"
 }

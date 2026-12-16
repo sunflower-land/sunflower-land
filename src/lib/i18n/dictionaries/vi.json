@@ -9253,5 +9253,14 @@
   "weather.starter.shop.greatFreeze": "Món đầu tiên miễn phí nhé: đây là Đá tan băng để chống Băng giá.",
   "weather.starter.goHome": "Giờ hãy mang nó về và đặt ở bất cứ đâu trong nông trại của bạn.",
   "weather.boost.fishAverage": "+{{amount}} cá mỗi lần câu (trung bình)",
-  "transfer.ronin.migrate.guide": "Đang dùng Ronin Waypoint? Xem hướng dẫn chuyển đổi Waypoint của Ronin"
+  "transfer.ronin.migrate.guide": "Đang dùng Ronin Waypoint? Xem hướng dẫn chuyển đổi Waypoint của Ronin",
+  "fishermanModal.bonusFishMany": "Nhanh lên, mỗi lần câu bạn sẽ nhận thêm {{amount}} cá!",
+  "weather.noEvents": "Hôm nay không có sự kiện.",
+  "weather.hint.guardianPlaceFish": "Đặt nó trước khi sự kiện bắt đầu để nhận thêm +{{amount}} cá mỗi lần câu.",
+  "weather.events.doubleDelivery": "Giao hàng nhân đôi",
+  "weather.events.fullMoon": "Trăng tròn",
+  "weather.effects.doubleDelivery": "Sự kiện đặc biệt cho phép bạn nhận gấp đôi phần thưởng giao hàng.",
+  "weather.effects.fullMoon": "Sự kiện hiếm có mảnh bản đồ và cây trồng ngoại lai xuất hiện.",
+  "weather.boost.fish": "+{{amount}} cá mỗi lần câu",
+  "weather.guide.fishFrenzy": "+{{amount}} cá mỗi lần câu"
 }

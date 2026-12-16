@@ -9253,5 +9253,14 @@
   "weather.starter.shop.greatFreeze": "La première est offerte : voici une pierre de dégel contre le grand gel.",
   "weather.starter.goHome": "Maintenant, rapporte-le chez toi et place-le où tu veux dans ta ferme.",
   "weather.boost.fishAverage": "+{{amount}} poisson par prise (moy.)",
-  "transfer.ronin.migrate.guide": "Tu utilises Ronin Waypoint ? Consulte le guide de migration Waypoint de Ronin"
+  "transfer.ronin.migrate.guide": "Tu utilises Ronin Waypoint ? Consulte le guide de migration Waypoint de Ronin",
+  "fishermanModal.bonusFishMany": "Vite, tu obtiendras {{amount}} poissons bonus à chaque prise !",
+  "weather.noEvents": "Aucun événement ce jour-là.",
+  "weather.hint.guardianPlaceFish": "Place-le avant le début de l'événement pour obtenir +{{amount}} poissons par prise.",
+  "weather.events.doubleDelivery": "Double livraison",
+  "weather.events.fullMoon": "Pleine lune",
+  "weather.effects.doubleDelivery": "Un événement spécial où les livraisons rapportent deux fois plus de récompenses.",
+  "weather.effects.fullMoon": "Un événement rare où apparaissent des morceaux de carte et des cultures exotiques.",
+  "weather.boost.fish": "+{{amount}} poissons par prise",
+  "weather.guide.fishFrenzy": "+{{amount}} poissons par prise"
 }

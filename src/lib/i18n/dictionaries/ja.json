@@ -9253,5 +9253,14 @@
   "weather.starter.shop.greatFreeze": "最初の1個はサービス！大寒波用の解凍石だよ。",
   "weather.starter.goHome": "農場に持ち帰って、好きな場所に置いてね。",
   "weather.boost.fishAverage": "1回あたり平均+{{amount}}匹",
-  "transfer.ronin.migrate.guide": "Ronin Waypointをお使いですか？RoninのWaypoint移行ガイドを読む"
+  "transfer.ronin.migrate.guide": "Ronin Waypointをお使いですか？RoninのWaypoint移行ガイドを読む",
+  "fishermanModal.bonusFishMany": "急いで！釣るたびに魚を追加で{{amount}}匹ゲットできるよ！",
+  "weather.noEvents": "この日はイベントなし。",
+  "weather.hint.guardianPlaceFish": "イベント開始時に設置しておくと、釣るたびに魚 +{{amount}}匹。",
+  "weather.events.doubleDelivery": "ダブル配達",
+  "weather.events.fullMoon": "満月",
+  "weather.effects.doubleDelivery": "配達報酬が2倍になる特別イベント。",
+  "weather.effects.fullMoon": "地図のかけらや珍しい作物が出現するレアイベント。",
+  "weather.boost.fish": "1回の釣りで魚 +{{amount}}匹",
+  "weather.guide.fishFrenzy": "1回の釣りで魚 +{{amount}}匹"
 }
