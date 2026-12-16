@@ -225,7 +225,7 @@ export class HolidayIsland2026Scene extends BaseScene {
     const portalLabel = new Label(this, "PLAY");
     this.add.existing(portalLabel);
     portalLabel.setPosition(portal.x + 24, portal.y - 6);
-    portalLabel.setDepth(1000000);
+    portalLabel.setDepth(1000002);
 
     this.initialiseNPCs(BUMPKINS);
     // Jim and Joe stand by tiles of the decorations layer (depth 1000000),
