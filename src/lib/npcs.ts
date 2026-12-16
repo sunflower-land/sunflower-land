@@ -124,6 +124,8 @@ export type NPCName =
   | "Slime Joe" // Colors event NPC
   | "Vampire Jim" // Halloween event NPC
   | "Skelly Joe" // Halloween event NPC
+  | "Frosty Jim" // Holiday 2026 event NPC
+  | "Nutcracker Joe" // Holiday 2026 event NPC
   | "gloomwick"; // Goblin Cave Merchant (Chapter 16)
 
 export const NPC_WEARABLES: Record<NPCName, Equipped> = {
@@ -1433,6 +1435,27 @@ export const NPC_WEARABLES: Record<NPCName, Equipped> = {
     tool: "Hook and Chain",
     wings: "Sky Tearer Wings",
     aura: "Bat Aura",
+  },
+  "Frosty Jim": {
+    hair: "Basic Hair",
+    hat: "Frosty Earmuffs",
+    body: "Beige Farmer Potion",
+    shirt: "Frosty Jacket",
+    pants: "Frosty Shorts",
+    shoes: "Frosty Boots",
+    eyes: "Fun Eyes",
+    mouth: "Big Smile",
+    aura: "Festive Lights Aura",
+  },
+  "Nutcracker Joe": {
+    background: "Silent Night Background",
+    hair: "Basic Hair",
+    hat: "Nutcracker Hat",
+    body: "Light Brown Farmer Potion",
+    shirt: "Nutcracker Jacket",
+    pants: "Nutcracker Pants",
+    shoes: "Nutcracker Boots",
+    aura: "Festive Lights Aura",
   },
   gloomwick: {
     body: "Goblin Potion",

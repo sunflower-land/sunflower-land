@@ -1,3 +1,5 @@
+import Decimal from "decimal.js-light";
+import { CONFIG } from "lib/config";
 import { INITIAL_FARM } from "./constants";
 import type { GameState, PlacedItem } from "../types/game";
 import type { ScheduledWeatherEvent } from "../types/weather";
@@ -537,6 +539,60 @@ describe("weather item cover", () => {
       });
 
       expect(getWindfallBonus({ ...args, game })).toEqual({ amount: 0.4 });
+    });
+  });
+
+  describe("for beta testers from 21 December", () => {
+    const network = CONFIG.NETWORK;
+    beforeEach(() => {
+      CONFIG.NETWORK = "mainnet";
+    });
+    afterEach(() => {
+      CONFIG.NETWORK = network;
+    });
+
+    // The spring island's forecast the server sends each of them for the
+    // week of 21 December.
+    const ONE_DAY_HARVEST: ScheduledWeatherEvent = {
+      name: "bountifulHarvest",
+      startAt: Date.UTC(2026, 11, 25),
+      endAt: Date.UTC(2026, 11, 26),
+    };
+    const FOUR_DAY_HARVEST: ScheduledWeatherEvent = {
+      name: "bountifulHarvest",
+      startAt: Date.UTC(2026, 11, 21),
+      endAt: Date.UTC(2026, 11, 25),
+    };
+    const windfall = (game: GameState, now: number) =>
+      getWindfallBonus({
+        game,
+        name: "bountifulHarvest",
+        events: getWeatherEvents(game),
+        now,
+      });
+
+    it("runs the one-day Bountiful Harvest of Friday 25 December at +1", () => {
+      const betaTester = farm({
+        island: { type: "spring" },
+        inventory: { "Beta Pass": new Decimal(1) },
+        weather: { forecast: [ONE_DAY_HARVEST], overlays: [] },
+      });
+
+      expect(windfall(betaTester, Date.UTC(2026, 11, 25, 12))).toEqual({
+        amount: 1,
+      });
+    });
+
+    it("keeps everyone else on that week's four-day Bountiful Harvest at +0.4", () => {
+      const player = farm({
+        island: { type: "spring" },
+        inventory: {},
+        weather: { forecast: [FOUR_DAY_HARVEST], overlays: [] },
+      });
+
+      expect(windfall(player, Date.UTC(2026, 11, 22, 12))).toEqual({
+        amount: 0.4,
+      });
     });
   });
 });

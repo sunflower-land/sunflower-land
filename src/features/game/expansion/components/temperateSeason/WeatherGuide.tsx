@@ -1,5 +1,9 @@
 import { NoticeboardItems } from "features/world/ui/kingdom/KingdomNoticeboard";
-import React from "react";
+import React, { useContext } from "react";
+import { useSelector } from "@xstate/react";
+import { Context } from "features/game/GameProvider";
+import type { MachineState } from "features/game/lib/gameMachine";
+import type { GameState } from "features/game/types/game";
 
 import lightingIcon from "assets/icons/lightning.png";
 import page from "public/world/page.png";
@@ -20,6 +24,8 @@ import { Label } from "components/ui/Label";
 import type { BuffLabel } from "features/game/types";
 import { useTimeBasedFeatureAccess } from "lib/utils/hooks/useTimeBasedFeatureAccess";
 import {
+  getOneDayWeatherFrom,
+  isOneDayWeather,
   WEATHER_EVENTS,
   type WeatherEventName,
 } from "features/game/types/weather";
@@ -28,7 +34,7 @@ import {
   type WeatherItemName,
 } from "features/game/types/weatherItems";
 import {
-  WINDFALL_BONUS,
+  getBaseWindfallBonus,
   type WindfallName,
 } from "features/game/lib/weatherItemCover";
 import {
@@ -36,6 +42,12 @@ import {
   ITEM_DETAILS,
 } from "features/game/types/images";
 import { WEATHER_EVENT_ICONS } from "./WeatherForecast";
+import { useNow } from "lib/utils/hooks/useNow";
+import { PRE_ACTION_TICK_MS } from "features/game/lib/timerDisplay";
+
+// The whole state: beta testers get the one-day events earlier, behind a
+// feature flag that may read any of it (see `getOneDayWeatherFrom`).
+const _game = (state: MachineState) => state.context.state;
 
 export const CALEDNAR_EVENT_INFORMATION: Partial<
   Record<
@@ -145,6 +157,15 @@ export const CALEDNAR_EVENT_INFORMATION: Partial<
 export const WeatherGuide: React.FC = () => {
   const { t } = useAppTranslation();
   const weatherOn = useTimeBasedFeatureAccess("WEATHER");
+  const { gameService } = useContext(Context);
+  const game = useSelector(gameService, _game);
+  // Live until the one-day events start, so an open guide switches over.
+  const now = useNow({
+    live: true,
+    intervalMs: PRE_ACTION_TICK_MS,
+    autoEndAt: getOneDayWeatherFrom(game),
+  });
+  const oneDayEvents = isOneDayWeather(now, game);
 
   return (
     <div className="max-h-[300px] overflow-y-auto scrollable pr-0.5">
@@ -164,9 +185,10 @@ export const WeatherGuide: React.FC = () => {
           },
           {
             icon: SUNNYSIDE.icons.stopwatch,
-            text: weatherOn
-              ? t("weather.guide.duration")
-              : t("season.weatherEventsCanLastUpTo24Hours"),
+            text:
+              weatherOn && !oneDayEvents
+                ? t("weather.guide.duration")
+                : t("season.weatherEventsCanLastUpTo24Hours"),
           },
         ]}
       />
@@ -232,18 +254,23 @@ const WEATHER_EVENT_ITEMS = getKeys(WEATHER_ITEM_EVENTS).reduce(
 /** What a windfall gives, before the Guardian doubles it. */
 const windfallLabel = (
   name: WindfallName,
+  now: number,
+  game: GameState,
   t: ReturnType<typeof useAppTranslation>["t"],
-) =>
-  name === "fishFrenzy"
-    ? t("weather.guide.fishFrenzyChance", {
-        chance: Math.round(WINDFALL_BONUS.fishFrenzy * 100),
-      })
-    : t("weather.guide.bountifulHarvest", {
-        amount: WINDFALL_BONUS.bountifulHarvest,
-      });
+) => {
+  const amount = getBaseWindfallBonus(name, now, game);
+
+  if (name === "bountifulHarvest") {
+    return t("weather.guide.bountifulHarvest", { amount });
+  }
+
+  return isOneDayWeather(now, game)
+    ? t("weather.guide.fishFrenzy", { amount })
+    : t("weather.guide.fishFrenzyChance", { chance: Math.round(amount * 100) });
+};
 
 const isWindfall = (name: WeatherEventName): name is WindfallName =>
-  name in WINDFALL_BONUS;
+  name === "bountifulHarvest" || name === "fishFrenzy";
 
 /** The weather events, with the item that covers each and what it does. */
 export const WeatherEvents: React.FC<{
@@ -252,6 +279,14 @@ export const WeatherEvents: React.FC<{
   showItems?: boolean;
 }> = ({ names, showItems = true }) => {
   const { t } = useAppTranslation();
+  const { gameService } = useContext(Context);
+  const game = useSelector(gameService, _game);
+  // Live until the one-day events start, so an open guide switches over.
+  const now = useNow({
+    live: true,
+    intervalMs: PRE_ACTION_TICK_MS,
+    autoEndAt: getOneDayWeatherFrom(game),
+  });
 
   return (
     <>
@@ -281,7 +316,7 @@ export const WeatherEvents: React.FC<{
             {isWindfall(name) && (
               <div className="flex flex-col items-start mt-1">
                 <Label type="success" icon={SUNNYSIDE.icons.heart}>
-                  {windfallLabel(name, t)}
+                  {windfallLabel(name, now, game, t)}
                 </Label>
                 <p className="text-xxs mt-0.5">
                   {t("weather.guide.guardianDoubles")}

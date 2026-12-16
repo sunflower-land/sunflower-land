@@ -159,7 +159,7 @@ export const LetterBoxModals: React.FC<{
           )}
           {tab === "dailyGift" && (
             <InnerPanel>
-              <DailyRewardClaim />
+              <DailyRewardClaim onClaimed={close} />
             </InnerPanel>
           )}
           {tab === "community" && (

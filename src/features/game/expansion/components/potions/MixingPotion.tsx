@@ -7,7 +7,7 @@ import potionMasterStartMixingSheet from "assets/npcs/potion_master_sheet_start_
 import potionMasterLoopMixingSheet from "assets/npcs/potion_master_sheet_loop_mixing.png";
 import potionMasterBombSheet from "assets/npcs/potion_master_sheet_bomb.png";
 import potionMasterSuccessSheet from "assets/npcs/potion_master_sheet_success.png";
-import { SpringValue } from "react-spring";
+import { SpringValue } from "@react-spring/web";
 import type { PotionHouseMachineInterpreter } from "./lib/potionHouseMachine";
 import { useSelector } from "@xstate/react";
 import { Context } from "features/game/GameProvider";

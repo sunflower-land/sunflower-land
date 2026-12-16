@@ -22,9 +22,11 @@ import { BED_FARMHAND_COUNT } from "./beds";
 import { isCollectibleBuilt, EXPIRY_COOLDOWNS } from "../lib/collectibleBuilt";
 import { SKILL_RANKS, getSkillLevel } from "./bumpkinSkills";
 import { FRUITFUL_BLEND_YIELD } from "./fertilisers";
-import { HEAVY_RAINS_CROP_YIELD } from "../lib/weatherHeavyRains";
-import { SUN_SHOWER_SPEED } from "../lib/boostWindows";
-import { BEE_MIGRATION_HONEY, getLureHoneyBonus } from "../lib/weatherHoney";
+import { getOneDayWeatherFrom, type WeatherEventName } from "./weather";
+import { getWeatherEvents } from "../lib/weatherItemCover";
+import { getHeavyRainsCropYields } from "../lib/weatherHeavyRains";
+import { getSunShowerSpeeds } from "../lib/boostWindows";
+import { getBeeMigrationHoney, getLureHoneyBonus } from "../lib/weatherHoney";
 import { getLureTier } from "./weatherItems";
 import floodIcon from "assets/icons/flood.webp";
 import tornadoIcon from "assets/icons/tornado.webp";
@@ -184,6 +186,19 @@ const getTotemBuffLabels = (): BuffLabel[] => {
     },
   ];
 };
+
+/**
+ * The start of the event a weather item is for: the one running or the next in
+ * the forecast, or a one-day event when the forecast has none left. Decides
+ * which values the item's labels show.
+ */
+const getNextWeatherEventStart = (
+  game: GameState,
+  name: WeatherEventName,
+): number =>
+  getWeatherEvents(game).find(
+    (event) => event.name === name && event.endAt > Date.now(),
+  )?.startAt ?? getOneDayWeatherFrom(game);
 
 export const COLLECTIBLE_BUFF_LABELS: Partial<
   Record<InventoryItemName, (game: GameState) => BuffLabel[]>
@@ -2669,62 +2684,82 @@ export const COLLECTIBLE_BUFF_LABELS: Partial<
       boostTypeIcon: greatFreezeIcon,
     },
   ],
-  "Merino Wool Insulation": () => [
-    {
-      shortDescription: translate("weather.item.cropYield", {
-        amount: HEAVY_RAINS_CROP_YIELD.item,
-        event: translate("weather.events.heavyRains"),
-      }),
-      labelType: "success",
-      boostTypeIcon: powerup,
-      boostedItemIcon: SUNNYSIDE.icons.water,
-    },
-    {
-      // What the Guardian adds on top of the line above.
-      shortDescription: translate("weather.item.guardianExtraCropYield", {
-        amount: new Decimal(HEAVY_RAINS_CROP_YIELD.itemBlessed)
-          .sub(HEAVY_RAINS_CROP_YIELD.item)
-          .toNumber(),
-      }),
-      labelType: "success",
-      boostTypeIcon: powerup,
-      boostedItemIcon: SUNNYSIDE.icons.water,
-    },
-  ],
-  "Shade Cloth": () => [
-    {
-      shortDescription: translate("weather.item.cropGrowthSpeed", {
-        speed: SUN_SHOWER_SPEED.boosted,
-        event: translate("weather.events.sunshower"),
-      }),
-      labelType: "info",
-      boostTypeIcon: SUNNYSIDE.icons.stopwatch,
-      boostedItemIcon: sunshowerIcon,
-    },
-    {
-      // What the Guardian adds on top of the line above.
-      shortDescription: translate("weather.item.guardianExtraCropGrowthSpeed", {
-        speed: new Decimal(SUN_SHOWER_SPEED.both)
-          .sub(SUN_SHOWER_SPEED.boosted)
-          .toNumber(),
-      }),
-      labelType: "info",
-      boostTypeIcon: SUNNYSIDE.icons.stopwatch,
-      boostedItemIcon: sunshowerIcon,
-    },
-  ],
+  "Merino Wool Insulation": (game) => {
+    const yields = getHeavyRainsCropYields(
+      getNextWeatherEventStart(game, "heavyRains"),
+      game,
+    );
+
+    return [
+      {
+        shortDescription: translate("weather.item.cropYield", {
+          amount: yields.item,
+          event: translate("weather.events.heavyRains"),
+        }),
+        labelType: "success",
+        boostTypeIcon: powerup,
+        boostedItemIcon: SUNNYSIDE.icons.water,
+      },
+      {
+        // What the Guardian adds on top of the line above.
+        shortDescription: translate("weather.item.guardianExtraCropYield", {
+          amount: new Decimal(yields.itemBlessed).sub(yields.item).toNumber(),
+        }),
+        labelType: "success",
+        boostTypeIcon: powerup,
+        boostedItemIcon: SUNNYSIDE.icons.water,
+      },
+    ];
+  },
+  "Shade Cloth": (game) => {
+    const speeds = getSunShowerSpeeds(
+      getNextWeatherEventStart(game, "sunshower"),
+      game,
+    );
+
+    return [
+      {
+        shortDescription: translate("weather.item.cropGrowthSpeed", {
+          speed: speeds.boosted,
+          event: translate("weather.events.sunshower"),
+        }),
+        labelType: "info",
+        boostTypeIcon: SUNNYSIDE.icons.stopwatch,
+        boostedItemIcon: sunshowerIcon,
+      },
+      {
+        // What the Guardian adds on top of the line above.
+        shortDescription: translate(
+          "weather.item.guardianExtraCropGrowthSpeed",
+          {
+            speed: new Decimal(speeds.both).sub(speeds.boosted).toNumber(),
+          },
+        ),
+        labelType: "info",
+        boostTypeIcon: SUNNYSIDE.icons.stopwatch,
+        boostedItemIcon: sunshowerIcon,
+      },
+    ];
+  },
   "Wildflower Lure": (game) => {
     // This farm's Lure, by the flower it was made with.
     const tier = getLureTier(game);
-    const lure = getLureHoneyBonus({ tier, blessed: false });
-    const lureBlessed = getLureHoneyBonus({ tier, blessed: true });
+    const startAt = getNextWeatherEventStart(game, "beeMigration");
+    const honey = getBeeMigrationHoney(startAt, game);
+    const lure = getLureHoneyBonus({ tier, blessed: false, startAt, game });
+    const lureBlessed = getLureHoneyBonus({
+      tier,
+      blessed: true,
+      startAt,
+      game,
+    });
 
     return [
       {
         // Totals during the event (Bee Migration's own bonus plus the
         // Lure's), as the forecast's event label shows them.
         shortDescription: translate("weather.item.honeyRate", {
-          amount: new Decimal(BEE_MIGRATION_HONEY.event).add(lure).toNumber(),
+          amount: new Decimal(honey.event).add(lure).toNumber(),
           event: translate("weather.events.beeMigration"),
         }),
         labelType: "success",
@@ -2734,9 +2769,9 @@ export const COLLECTIBLE_BUFF_LABELS: Partial<
       {
         // What the Guardian adds on top of the line above.
         shortDescription: translate("weather.item.guardianExtraHoneyRate", {
-          amount: new Decimal(BEE_MIGRATION_HONEY.eventBlessed)
+          amount: new Decimal(honey.eventBlessed)
             .add(lureBlessed)
-            .sub(BEE_MIGRATION_HONEY.event)
+            .sub(honey.event)
             .sub(lure)
             .toNumber(),
         }),

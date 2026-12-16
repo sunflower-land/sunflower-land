@@ -135,7 +135,7 @@ export const WEATHER_ITEM_RECIPES: Record<WeatherItemName, WeatherItemRecipe> =
       ingredients: { "Pig Bristles": 25, "Merino Wool": 10 },
     },
     "Wildflower Lure": {
-      ingredients: { Honey: 5, "Green Beetle": 5 },
+      ingredients: { Honey: 2, "Green Beetle": 2 },
       choice: LURE_FLOWERS,
     },
   };
