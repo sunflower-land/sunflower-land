@@ -39,9 +39,11 @@ const _petHousePets = (state: MachineState) =>
   state.context.state.petHouse?.pets;
 const _hasTabsAccess = (state: MachineState) =>
   betaFeatureFlag(state.context.state);
-const _isResettingRequests = (state: MachineState) =>
+const _resetTransactionId = (state: MachineState) =>
   state.matches("resettingPetRequests") ||
-  state.matches("resettingPetRequestsSuccess");
+  state.matches("resettingPetRequestsSuccess")
+    ? state.context.transactionId
+    : undefined;
 
 export const PetHouseModal: React.FC<Props> = ({ show, onClose }) => {
   const { t } = useAppTranslation();
@@ -51,7 +53,10 @@ export const PetHouseModal: React.FC<Props> = ({ show, onClose }) => {
   const pets = useSelector(gameService, _pets);
   const petHousePets = useSelector(gameService, _petHousePets);
   const hasTabsAccess = useSelector(gameService, _hasTabsAccess);
-  const isResettingRequests = useSelector(gameService, _isResettingRequests);
+  const resetTransactionId = useSelector(gameService, _resetTransactionId);
+  const [submittedResetId, setSubmittedResetId] = useState<string>();
+  const isHouseReset =
+    resetTransactionId !== undefined && resetTransactionId === submittedResetId;
   const now = useNow({ live: hasTabsAccess, intervalMs: 30_000 });
   const [sort, setSort] = useLocalStorage<PetSort>(
     "petHouse.petSort",
@@ -117,7 +122,7 @@ export const PetHouseModal: React.FC<Props> = ({ show, onClose }) => {
     });
 
     // The reset panel owns Continue until the successful reset is acknowledged.
-    const close = isResettingRequests ? undefined : onClose;
+    const close = isHouseReset ? undefined : onClose;
 
     return (
       <Modal show={show} onHide={close} size="lg">
@@ -130,19 +135,19 @@ export const PetHouseModal: React.FC<Props> = ({ show, onClose }) => {
               id: "pets",
               icon: ITEM_DETAILS.Barkley.image,
               name: t("pets"),
-              disabled: isResettingRequests && betaTab !== "pets",
+              disabled: isHouseReset && betaTab !== "pets",
             },
             {
               id: "feed",
               icon: foodIcon,
               name: t("pets.feed"),
-              disabled: isResettingRequests && betaTab !== "feed",
+              disabled: isHouseReset && betaTab !== "feed",
             },
             {
               id: "guides",
               icon: SUNNYSIDE.icons.expression_confused,
               name: t("pets.tabGuides"),
-              disabled: isResettingRequests && betaTab !== "guides",
+              disabled: isHouseReset && betaTab !== "guides",
             },
           ]}
           container={OuterPanel}
@@ -154,7 +159,8 @@ export const PetHouseModal: React.FC<Props> = ({ show, onClose }) => {
               key={betaTab}
               activePets={activePets}
               sortedPets={sortedPets}
-              isResettingRequests={isResettingRequests}
+              isResettingRequests={resetTransactionId !== undefined}
+              onResetRequestsStarted={setSubmittedResetId}
               tabDisplay={betaTab === "pets" ? "fetching" : "feeding"}
               sortControl={
                 activePets.length > 1 && (

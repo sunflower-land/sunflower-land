@@ -49,6 +49,7 @@ type Props = {
   sortedPets?: ActivePet[];
   sortControl?: React.ReactNode;
   isResettingRequests?: boolean;
+  onResetRequestsStarted?: (transactionId: string) => void;
 };
 
 export const ManagePets: React.FC<Props> = ({
@@ -57,6 +58,7 @@ export const ManagePets: React.FC<Props> = ({
   sortedPets,
   sortControl,
   isResettingRequests,
+  onResetRequestsStarted,
 }) => {
   const { t } = useAppTranslation();
   const now = useNow({ live: true, intervalMs: PET_STATE_REFRESH_MS });
@@ -347,11 +349,19 @@ export const ManagePets: React.FC<Props> = ({
   };
 
   const handleResetRequests = (petId: PetName | number) => {
-    gameService.send({
+    const event = {
       type: "reset.petRequests",
       effect: { type: "reset.petRequests", petId },
       authToken,
-    });
+    } as const;
+
+    if (!gameService.getSnapshot().can(event)) return;
+
+    gameService.send(event);
+    const reset = gameService.getSnapshot();
+    if (reset.matches("resettingPetRequests") && reset.context.transactionId) {
+      onResetRequestsStarted?.(reset.context.transactionId);
+    }
   };
   return (
     <>
