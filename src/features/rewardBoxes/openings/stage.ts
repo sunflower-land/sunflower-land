@@ -145,18 +145,27 @@ export const drawPrizes = (
 ) => {
   if (scale <= 0) return;
 
-  const size = prizes.length > 1 ? PRIZE_SIZE * 0.7 : PRIZE_SIZE;
-  const gap = size * 1.15 * scale;
+  // One prize fills the stage. More share it, in rows of up to four.
+  const columns = Math.min(
+    prizes.length,
+    prizes.length <= 4 ? 2 : prizes.length <= 9 ? 3 : 4,
+  );
+  const rows = Math.ceil(prizes.length / columns);
+  const size = PRIZE_SIZE * ([1, 0.7, 0.55, 0.45][columns - 1] ?? 0.45);
+  const gap = size * 1.2 * scale;
 
-  prizes.forEach((prize, index) =>
+  prizes.forEach((prize, index) => {
+    const row = Math.floor(index / columns);
+    const inRow = Math.min(columns, prizes.length - row * columns);
+
     drawFitted(
       ctx,
       prize,
-      x + (index - (prizes.length - 1) / 2) * gap,
-      y,
+      x + ((index % columns) - (inRow - 1) / 2) * gap,
+      y + (row - (rows - 1) / 2) * gap,
       size * scale,
-    ),
-  );
+    );
+  });
 };
 
 const paintRays = (
