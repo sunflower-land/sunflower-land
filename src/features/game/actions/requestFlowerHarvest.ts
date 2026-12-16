@@ -42,7 +42,8 @@ async function waitForSavedPlanting(
     });
 
     // SAVE also schedules a follow-up when a different save is already running.
-    if (!gameService.getSnapshot().context.saveQueued) {
+    const snapshot = gameService.getSnapshot();
+    if (!snapshot.matches("autosaving") || !snapshot.context.saveQueued) {
       gameService.send({ type: "SAVE" });
     }
   }).finally(() => {

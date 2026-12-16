@@ -180,6 +180,10 @@ function prepareFarm(
       phase = "error";
       emit();
     },
+    continuePlaying: () => {
+      phase = "playing";
+      emit();
+    },
     rejectReplay: (id: string) => {
       actions = actions.filter(
         (action) => action.type !== "flower.planted" || action.id !== id,
@@ -308,6 +312,30 @@ it("harvests after the selected planting is saved while other actions are still 
   expect(farm.sent).toHaveBeenCalledWith({ type: "flower.harvested", id: "1" });
   expect(farm.remainingActions()).toHaveLength(3);
   expect(farm.save).toHaveBeenCalledTimes(2);
+});
+
+it("starts a save after Continue even if a failed save left a queued flag", async () => {
+  const farm = prepareFarm("Obsidian");
+  farm.save();
+  farm.save();
+  farm.failSave();
+  farm.continuePlaying();
+  expect(farm.service.getSnapshot().context.saveQueued).toBe(true);
+
+  const harvest = requestFlowerHarvest(
+    farm.service,
+    "1",
+    jest.fn(),
+    new AbortController().signal,
+  );
+  const saveCalls = farm.save.mock.calls.length;
+  const prematureHarvest = farm.sent.mock.calls.length;
+  farm.confirmPlanting();
+  await harvest;
+
+  expect(saveCalls).toBe(3);
+  expect(prematureHarvest).toBe(0);
+  expect(farm.read().inventory[flowerName]?.toNumber()).toBe(3);
 });
 
 it("waits for a usable saved farm before harvesting a retired planting", async () => {
