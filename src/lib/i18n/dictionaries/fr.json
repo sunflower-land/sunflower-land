@@ -3150,7 +3150,6 @@
   "marketplace.myProfile": "Mon profil",
   "marketplace.budNfts": "NFT Bud",
   "description.golden.cow.boost": "Nourris les vaches gratuitement !",
-  "temperateSeason.enterSeason": "Entrer : {{season}}",
   "temperateSeason.introduction.one": "Salut fermier ! Tous les 7 jours dans le monde réel, la saison change à Sunflower Land !",
   "temperateSeason.introduction.two": "Chaque saison apporte de nouvelles opportunités. Certaines cultures ne poussent qu'à certaines saisons. Garde un œil sur les événements saisonniers qui pourraient affecter ta ferme.",
   "temperateSeason.introduction.three": "Pense à protéger tes cultures et prépare-toi à tout !",
@@ -3409,10 +3408,7 @@
   "season.summerDay": "Jour d'été",
   "season.autumnDay": "Jour d'automne",
   "season.winterDay": "Jour d'hiver",
-  "season.hasBegun": "{{name}} a commencé !",
   "season.newCrops": "Nouvelles cultures et poissons",
-  "season.7daysOfSeason": "7 jours de {{name}}",
-  "season.begun.description": "{{name}} a commencé dans Sunflower Land. Découvre les événements de la semaine.",
   "description.edelweiss.seed": "Une graine d'edelweiss",
   "description.gladiolus.seed": "Une graine de glaïeul",
   "description.lavender.seed": "Une graine de lavande",
@@ -9298,5 +9294,7 @@
   "rewardBox.tapToCollect": "Touche pour récupérer",
   "rewardBox.prize": "{{amount}}x {{name}}",
   "rewardBox.xp": "{{amount}} XP",
-  "rewardBox.buff": "Bonus {{name}}"
+  "rewardBox.buff": "Bonus {{name}}",
+  "season.hasStarted": "La saison {{season}} a commencé",
+  "petGuide.feed.description2.perFood": "Chaque repas donne ses propres XP et énergie : facile {{easyMin}}–{{easyMax}}, moyen {{mediumMin}}–{{mediumMax}}, difficile {{hardMin}}–{{hardMax}}. Sers des repas plus difficiles avant de les envoyer rapporter pour plus d'énergie."
 }

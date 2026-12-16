@@ -3150,7 +3150,6 @@
   "marketplace.myProfile": "Profilku",
   "marketplace.budNfts": "NFT Bud",
   "description.golden.cow.boost": "Beri makan sapi gratis!",
-  "temperateSeason.enterSeason": "Masuki {{season}}",
   "temperateSeason.introduction.one": "Halo, Petani! Setiap 7 hari di dunia nyata, musim di Sunflower Land akan berganti!",
   "temperateSeason.introduction.two": "Setiap musim membawa peluang berbeda. Tanaman tertentu hanya bisa tumbuh di musim tertentu. Waspadai acara musiman yang bisa memengaruhi lahanmu.",
   "temperateSeason.introduction.three": "Pastikan kamu melindungi tanamanmu dan bersiap untuk apa pun!",
@@ -3409,10 +3408,7 @@
   "season.summerDay": "Hari musim panas",
   "season.autumnDay": "Hari musim gugur",
   "season.winterDay": "Hari musim dingin",
-  "season.hasBegun": "{{name}} telah dimulai!",
   "season.newCrops": "Tanaman & ikan baru",
-  "season.7daysOfSeason": "7 hari {{name}}",
-  "season.begun.description": "{{name}} telah dimulai di Sunflower Land. Lihat acara minggu ini.",
   "description.edelweiss.seed": "Benih edelweis",
   "description.gladiolus.seed": "Benih gladiol",
   "description.lavender.seed": "Benih lavender",
@@ -9298,5 +9294,7 @@
   "rewardBox.tapToCollect": "Ketuk untuk mengambil",
   "rewardBox.prize": "{{amount}}x {{name}}",
   "rewardBox.xp": "{{amount}} XP",
-  "rewardBox.buff": "Buff {{name}}"
+  "rewardBox.buff": "Buff {{name}}",
+  "season.hasStarted": "{{season}} telah dimulai",
+  "petGuide.feed.description2.perFood": "Setiap makanan memberi XP dan energi berbeda: mudah {{easyMin}}–{{easyMax}}, sedang {{mediumMin}}–{{mediumMax}}, sulit {{hardMin}}–{{hardMax}}. Pakai makanan lebih sulit sebelum mengambil sumber daya agar energinya lebih banyak."
 }

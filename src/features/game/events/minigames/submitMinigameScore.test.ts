@@ -1,5 +1,6 @@
 import { TEST_FARM } from "features/game/lib/constants";
 import { submitMinigameScore } from "./submitMinigameScore";
+import { claimMinigamePrize } from "./claimMinigamePrize";
 
 describe("minigame.scoreSubmitted", () => {
   it("requires minigame exists", () => {
@@ -241,12 +242,38 @@ describe("minigame.scoreSubmitted", () => {
       expect(game.history[dateKey].highscore).toEqual(60);
     });
 
-    it("does not let a free-play score set the prize run", () => {
-      const state = submit(300, false);
+    it("pays out on a free-play run", () => {
+      const state = submit(135, false);
 
       const history = state.minigames.games["christmas-2026"]!.history[dateKey];
-      expect(history.lastScore).toEqual(60);
-      expect(history.prizeClaimedAt).toEqual(createdAt - 500);
+      expect(history.lastScore).toEqual(135);
+      expect(history.prizeClaimedAt).toBeUndefined();
+    });
+
+    it("lets a free-play run be claimed when it is the first run today", () => {
+      const state = submitMinigameScore({
+        state: { ...farm, minigames: { ...farm.minigames, games: {} } },
+        action: {
+          id: "christmas-2026",
+          score: 95,
+          ranked: false,
+          type: "minigame.scoreSubmitted",
+        },
+        createdAt,
+      });
+
+      const game = state.minigames.games["christmas-2026"]!;
+      expect(game.highscore).toEqual(0);
+      expect(game.history[dateKey].highscore).toEqual(0);
+
+      const claimed = claimMinigamePrize({
+        state,
+        action: { id: "christmas-2026", type: "minigame.prizeClaimed" },
+        createdAt,
+      });
+
+      // 95 reaches the 90 tier: 100 tokens
+      expect(claimed.inventory["Holiday Token 2026"]?.toNumber()).toEqual(100);
     });
 
     it("counts a ranked score", () => {

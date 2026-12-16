@@ -3150,7 +3150,6 @@
   "marketplace.myProfile": "Mein Profil",
   "marketplace.budNfts": "Bud-NFTs",
   "description.golden.cow.boost": "Füttere Kühe gratis!",
-  "temperateSeason.enterSeason": "Zum {{season}}",
   "temperateSeason.introduction.one": "Hallo, Farmer! Alle 7 Tage in der echten Welt wechselt die Jahreszeit in Sunflower Land!",
   "temperateSeason.introduction.two": "Jede Jahreszeit bringt andere Möglichkeiten. Manche Feldfrüchte wachsen nur in bestimmten Jahreszeiten. Achte auf saisonale Events, die deine Farm beeinflussen können.",
   "temperateSeason.introduction.three": "Schütze deine Feldfrüchte und sei auf alles vorbereitet!",
@@ -3409,10 +3408,7 @@
   "season.summerDay": "Sommertag",
   "season.autumnDay": "Herbsttag",
   "season.winterDay": "Wintertag",
-  "season.hasBegun": "{{name}} hat begonnen!",
   "season.newCrops": "Neue Pflanzen & Fische",
-  "season.7daysOfSeason": "7 Tage {{name}}",
-  "season.begun.description": "{{name}} hat in Sunflower Land begonnen. Schau dir die Ereignisse dieser Woche an.",
   "description.edelweiss.seed": "Ein Edelweißsamen",
   "description.gladiolus.seed": "Ein Gladiolensamen",
   "description.lavender.seed": "Ein Lavendelsamen",
@@ -9298,5 +9294,7 @@
   "rewardBox.tapToCollect": "Zum Einsammeln tippen",
   "rewardBox.prize": "{{amount}}x {{name}}",
   "rewardBox.xp": "{{amount}} XP",
-  "rewardBox.buff": "{{name}}-Bonus"
+  "rewardBox.buff": "{{name}}-Bonus",
+  "season.hasStarted": "{{season}} hat begonnen",
+  "petGuide.feed.description2.perFood": "Jedes Gericht gibt unterschiedlich viel XP und Energie: leicht {{easyMin}}–{{easyMax}}, mittel {{mediumMin}}–{{mediumMax}}, schwer {{hardMin}}–{{hardMax}}. Nutze schwerere Gerichte vor dem Holen für mehr Energie."
 }

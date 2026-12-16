@@ -4238,7 +4238,6 @@
   "instantCook.finish": "Приготовить",
   "mayor": "Мэр",
   "mayor.plaza.shortIntro": "Привет, Бампкин, я мэр этого города и",
-  "temperateSeason.enterSeason": "Шагнуть в {{season}}",
   "temperateSeason.introduction.one": "Привет, фермер! Каждые 7 дней в реальном мире, сезон в Sunflower Land будет меняться!",
   "temperateSeason.introduction.two": "Каждый сезон приносит разные возможности. Некоторые культуры могут расти только в определенные сезоны. Следите за сезонными событиями, которые могут повлиять на вашу ферму.",
   "temperateSeason.introduction.three": "Обязательно защищайте свой урожай и будьте готовы ко всему!",
@@ -4451,10 +4450,7 @@
   "lavaPit.throw": "Закинуть ресурсы в яму",
   "lavaPit.description": "Лавовая яма превращает ресурсы в обсидиан. Требования меняются каждый сезон.",
   "island.required": "Обновить до {{island}}",
-  "season.hasBegun": "{{name}} началось!",
   "season.newCrops": "Новые культуры и рыба",
-  "season.7daysOfSeason": "7 дней {{name}}",
-  "season.begun.description": "{{name}} началось в Sunflowers Land. Ознакомьтесь с событиями этой недели.",
   "solarForge.intro.greeting": "Ух ты, я удивлен, что ты зашел так далеко!",
   "solarForge.intro.gunter": "Я Гюнтер, кузнец из «Инферноса».",
   "solarForge.intro.forge": "Я работаю над новым типом кузницы, которая поможет вам создавать ресурсы с помощью энергии солнца.",
@@ -9298,5 +9294,7 @@
   "rewardBox.tapToCollect": "Нажми, чтобы забрать",
   "rewardBox.prize": "{{amount}}x {{name}}",
   "rewardBox.xp": "{{amount}} XP",
-  "rewardBox.buff": "Усиление «{{name}}»"
+  "rewardBox.buff": "Усиление «{{name}}»",
+  "season.hasStarted": "Сезон «{{season}}» начался",
+  "petGuide.feed.description2.perFood": "Каждое блюдо даёт разное количество XP и энергии: лёгкое — {{easyMin}}–{{easyMax}}, среднее — {{mediumMin}}–{{mediumMax}}, сложное — {{hardMin}}–{{hardMax}}. Используй сложные блюда перед добычей, чтобы получить больше энергии."
 }

@@ -3150,7 +3150,6 @@
   "marketplace.myProfile": "我的个人页面",
   "marketplace.budNfts": "蕾芽 NFT",
   "description.golden.cow.boost": "免费喂奶牛！",
-  "temperateSeason.enterSeason": "进入 {{season}}",
   "temperateSeason.introduction.one": "哈喽喂，农夫！每隔现实世界 7 天，Sunflower Land 的时季就会改变！",
   "temperateSeason.introduction.two": "每个时季都会带来不同机遇。某些庄稼只能在特定季节生长。留意可能影响您农场的季节性事件。",
   "temperateSeason.introduction.three": "谨记保护好您的庄稼并准备好面对任何情况！",
@@ -3409,10 +3408,7 @@
   "season.summerDay": "夏季",
   "season.autumnDay": "秋季",
   "season.winterDay": "冬季",
-  "season.hasBegun": "{{name}} 已经开始了！",
   "season.newCrops": "新庄稼和鱼类",
-  "season.7daysOfSeason": "{{name}} 的 7 天",
-  "season.begun.description": "{{name}} 已经在 Sunflower Land 开始了。查看本周的活动。",
   "description.edelweiss.seed": "一颗雪绒花种子",
   "description.gladiolus.seed": "剑兰种子",
   "description.lavender.seed": "薰衣草种子",
@@ -9298,5 +9294,7 @@
   "rewardBox.tapToCollect": "单击领取",
   "rewardBox.prize": "{{amount}}x {{name}}",
   "rewardBox.xp": "{{amount}} 经验值",
-  "rewardBox.buff": "{{name}}增益"
+  "rewardBox.buff": "{{name}}增益",
+  "season.hasStarted": "{{season}}已开始",
+  "petGuide.feed.description2.perFood": "每份餐点提供不同的 XP 和能量：简单 {{easyMin}}–{{easyMax}}，中等 {{mediumMin}}–{{mediumMax}}，困难 {{hardMin}}–{{hardMax}}。进行拾取前喂食更高级的餐点，可获得更多能量。"
 }
