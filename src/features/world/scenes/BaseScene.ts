@@ -2064,6 +2064,8 @@ export abstract class BaseScene extends Phaser.Scene {
     ) => {
       if (!server) return;
       initialiseReactions(server);
+      // A new room starts this player at the spawn: send where they really are
+      this.serverPosition = { x: 0, y: 0 };
     };
     this.registry.events.on("changedata-mmoServer", onServerChange);
     // The registry outlives the scene: without this every visit to the

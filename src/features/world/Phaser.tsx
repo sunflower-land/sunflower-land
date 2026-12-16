@@ -116,6 +116,7 @@ export const PhaserComponent: React.FC<Props> = ({ mmoService, route }) => {
   const game = useRef<Game>(undefined);
 
   const mmoState = useSelector(mmoService, _roomState);
+  const isConnecting = mmoState === "connecting" || mmoState === "reconnecting";
   const scene = useSelector(mmoService, _scene);
   const server = useSelector(mmoService, _server);
   const rawToken = useSelector(authService, _rawToken);
@@ -360,11 +361,9 @@ export const PhaserComponent: React.FC<Props> = ({ mmoService, route }) => {
       <HudContainer>
         <CommunityToasts />
         <PlayerInteractionMenu />
-        <LoveButtonsHud
-          lower={mmoState === "connecting" || mmoState === "error"}
-        />
+        <LoveButtonsHud lower={isConnecting || mmoState === "error"} />
 
-        {mmoState === "connecting" && (
+        {isConnecting && (
           <Label
             type="chill"
             icon={SUNNYSIDE.icons.worldIcon}
