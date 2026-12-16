@@ -133,7 +133,11 @@ import {
   type TransactionName,
 } from "../types/transactions";
 import { getKeys } from "lib/object";
-import { getLastTemperateSeasonStartedAt } from "./temperateSeason";
+import {
+  getHasReadTemperateSeasonTutorial,
+  getLastTemperateSeasonStartedAt,
+  isNewTemperateSeason,
+} from "./temperateSeason";
 import { hasLifetimeFarmerBanner, hasVipAccess } from "./vipAccess";
 import {
   getWithdrawCooldownItems,
@@ -1748,16 +1752,12 @@ export function startGame(authContext: AuthContext) {
             },
 
             {
+              // Only the first time, for the intro: after that the farm
+              // announces the season itself [SeasonBannerController.ts].
               target: "seasonChanged",
-              guard: ({ context }) => {
-                return (
-                  context.state.island.type !== "basic" &&
-                  (context.state.island.upgradedAt ?? 0) <
-                    context.state.season.startedAt &&
-                  context.state.season.startedAt !==
-                    getLastTemperateSeasonStartedAt()
-                );
-              },
+              guard: ({ context }) =>
+                !getHasReadTemperateSeasonTutorial() &&
+                isNewTemperateSeason(context.state),
             },
 
             {
@@ -2352,6 +2352,7 @@ export function startGame(authContext: AuthContext) {
                 target: "seasonChanged",
                 guard: ({ context, event }) => {
                   return (
+                    !getHasReadTemperateSeasonTutorial() &&
                     context.state.island.type !== "basic" &&
                     (context.state.island.upgradedAt ?? 0) <
                       event.output.farm.seasonStartedAt &&
