@@ -33,7 +33,9 @@ async function waitForSavedPlanting(
     });
 
     // SAVE also schedules a follow-up when a different save is already running.
-    if (!gameService.getSnapshot().context.saveQueued) gameService.send("SAVE");
+    if (!gameService.getSnapshot().context.saveQueued) {
+      gameService.send({ type: "SAVE" });
+    }
   }).finally(() => {
     subscription?.unsubscribe();
     signal.removeEventListener("abort", cancel);

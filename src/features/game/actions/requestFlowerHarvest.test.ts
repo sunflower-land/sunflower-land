@@ -116,8 +116,9 @@ function prepareFarm(
       listener.next(getSnapshot());
       return { unsubscribe: () => listeners.delete(listener) };
     },
-    send: (action: "SAVE" | { type: "flower.harvested"; id: string }) =>
-      action === "SAVE" ? save() : sent(action),
+    send: (
+      action: { type: "SAVE" } | { type: "flower.harvested"; id: string },
+    ) => (action.type === "SAVE" ? save() : sent(action)),
     onEvent: (listener: (event: { type: string; id: string }) => void) =>
       eventListeners.add(listener),
     off: (listener: (event: { type: string; id: string }) => void) =>
