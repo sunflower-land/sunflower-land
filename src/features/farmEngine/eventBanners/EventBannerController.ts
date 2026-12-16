@@ -1,0 +1,130 @@
+import type Phaser from "phaser";
+import type { MachineState } from "features/game/lib/gameMachine";
+import { openModals } from "components/ui/openModals";
+import { devHooksEnabled, nextSceneKey } from "../core/engineHost";
+import {
+  getLiveAnnouncements,
+  hasSeen,
+  markSeen,
+  type Announcement,
+} from "./announcements";
+import { getBannerStyle } from "./bannerStyles";
+import { sampleAnnouncement, type SampleName } from "./sampleAnnouncement";
+import { EventBannerScene } from "./EventBannerScene";
+import { getUpcomingAuction } from "./upcomingAuction";
+
+/**
+ * The game must have been in the player's hands for this long first, so a
+ * banner never lands between two of the boot's announcement modals.
+ */
+const QUIET_MS = 700;
+/** A breather between two banners, when several things are on at once. */
+const BETWEEN_MS = 2500;
+/** How often to look whether something has just started. */
+const CHECK_MS = 1000;
+
+type DevHooks = {
+  __eventBanner?: (name?: SampleName) => void;
+};
+
+/** Nothing else is being announced or edited: the player is just playing. */
+const _isPlaying = (state: MachineState) =>
+  state.context.visitorId === undefined &&
+  (state.matches("playing") || state.matches("autosaving"));
+
+/**
+ * Plays each live event's banner over a game, once per event, as soon as the
+ * player has the game to themselves: on arrival for what is already on, or
+ * the moment it starts for a player who is online.
+ *
+ * The farm's surfaces and the world each run one, so a banner shows wherever
+ * the player is.
+ */
+export class EventBannerController {
+  private banner: EventBannerScene | undefined;
+  private quietMs = 0;
+  private sinceCheckMs = CHECK_MS;
+  private readonly devHook: DevHooks["__eventBanner"];
+
+  constructor(
+    private readonly host: {
+      game: Phaser.Game;
+      getState: () => MachineState;
+      /** The game is on screen, with nothing of its own covering it. */
+      isShown: () => boolean;
+      showAnimations: () => boolean;
+    },
+  ) {
+    if (devHooksEnabled()) {
+      // __eventBanner("auction") or ("flood") in the console plays any.
+      this.devHook = (kind = "chapter") =>
+        this.play(
+          sampleAnnouncement(kind, {
+            game: host.getState().context.state,
+            now: Date.now(),
+          }),
+          true,
+        );
+      (window as DevHooks).__eventBanner = this.devHook;
+    }
+  }
+
+  get playing() {
+    return !!this.banner;
+  }
+
+  update(delta: number) {
+    if (this.banner) return;
+    const state = this.host.getState();
+    const clear =
+      this.host.isShown() && openModals.get() === 0 && _isPlaying(state);
+    this.quietMs = clear ? this.quietMs + delta : Math.min(this.quietMs, 0);
+    this.sinceCheckMs += delta;
+    if (this.quietMs < QUIET_MS || this.sinceCheckMs < CHECK_MS) return;
+
+    this.sinceCheckMs = 0;
+    const next = getLiveAnnouncements({
+      game: state.context.state,
+      auction: getUpcomingAuction(),
+      now: Date.now(),
+    }).find((announcement) => !hasSeen(announcement));
+    if (next) this.play(next);
+  }
+
+  private play(announcement: Announcement, rehearsal = false) {
+    this.stop();
+    const { game } = this.host;
+    const banner = new EventBannerScene(
+      nextSceneKey("event-banner"),
+      getBannerStyle(announcement),
+      {
+        still: !this.host.showAnimations(),
+        // Not before: one cut short by a hop plays again where they land.
+        onSeen: () => !rehearsal && markSeen(announcement),
+        onDone: () => {
+          if (this.banner === banner) this.stop();
+        },
+      },
+    );
+    this.banner = banner;
+    // Added last, so it draws over the game's own scenes.
+    game.scene.add(banner.sys.settings.key, banner, true);
+  }
+
+  /** Take the banner off the screen now (it ended, or the game is leaving). */
+  stop() {
+    const { banner } = this;
+    if (!banner) return;
+    this.banner = undefined;
+    this.quietMs = -BETWEEN_MS;
+    banner.finish();
+    // Deferred by the scene manager to the end of the frame.
+    this.host.game.scene.remove(banner.sys.settings.key);
+  }
+
+  destroy() {
+    this.stop();
+    const hooks = window as DevHooks;
+    if (hooks.__eventBanner === this.devHook) delete hooks.__eventBanner;
+  }
+}

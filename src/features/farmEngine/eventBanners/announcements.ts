@@ -1,0 +1,169 @@
+import type { Auction } from "features/game/lib/auctionMachine";
+import type { GameState, TemperateSeasonName } from "features/game/types/game";
+import {
+  CHAPTERS,
+  type ChapterName,
+  getCurrentChapter,
+} from "features/game/types/chapters";
+import { getWeatherEventBoosts } from "features/game/expansion/components/temperateSeason/weatherEventBoostLabels";
+import {
+  getActiveWeather,
+  type ScheduledWeatherEvent,
+  WEATHER_EVENTS,
+  type WeatherEventName,
+} from "features/game/types/weather";
+import { getWeatherEvents } from "features/game/lib/weatherItemCover";
+import { translate } from "lib/i18n/translate";
+import { hasTimeBasedFeatureAccess } from "lib/flags";
+import { getStream } from "features/game/components/modal/components/Streams";
+import {
+  isNewTemperateSeason,
+  setLastTemperateSeasonStartedAt,
+} from "features/game/lib/temperateSeason";
+
+/**
+ * The live moments that get a banner. `id` names one occurrence: each is
+ * announced once on this device, and only while it is on.
+ */
+export type Announcement = { id: string } & (
+  | { kind: "chapter"; chapter: ChapterName }
+  | { kind: "auction"; auction: Auction }
+  | { kind: "loveIsland" }
+  | { kind: "stream" }
+  | { kind: "season"; season: TemperateSeasonName }
+  | { kind: "weather"; weather: WeatherEventName; effect?: string }
+);
+
+export type AnnouncementKind = Announcement["kind"];
+
+/** A chapter is news until its tasks begin: one week, unless it says. */
+const CHAPTER_NEWS_MS = 7 * 24 * 60 * 60 * 1000;
+
+const isOn = ({ startAt, endAt }: { startAt: number; endAt: number }) => {
+  return (now: number) => now >= startAt && now < endAt;
+};
+
+/**
+ * The weather, and before ONE_DAY_WEATHER_FROM the Double Delivery or Full
+ * Moon on top of it. Each is one run from its start to its end, however many
+ * days that is, so a three day Flood is announced once.
+ */
+function getLiveWeather(game: GameState, now: number): Announcement[] {
+  if (!hasTimeBasedFeatureAccess({ featureName: "WEATHER", game, now })) {
+    return [];
+  }
+  const running = getActiveWeather({ weather: game.weather, now });
+  const overlays = (game.weather?.overlays ?? []).filter((overlay) =>
+    isOn(overlay)(now),
+  );
+  return [...(running ? [running] : []), ...overlays].map((event) => ({
+    kind: "weather",
+    id: `${event.startAt}`,
+    weather: event.name,
+    effect: getWeatherEffect(game, event, now),
+  }));
+}
+
+/** What the weather does to this farm, in a few words. */
+export function getWeatherEffect(
+  game: GameState,
+  event: ScheduledWeatherEvent,
+  now: number,
+): string | undefined {
+  const { labels } = getWeatherEventBoosts({
+    game,
+    event,
+    events: getWeatherEvents(game),
+    now,
+  });
+  if (labels.length) return labels[0].shortDescription;
+  // The same for every farm, so they have no boost label to borrow.
+  if (event.name === "doubleDelivery") {
+    return translate("weather.banner.doubleDelivery");
+  }
+  if (event.name === "fullMoon") return translate("weather.banner.fullMoon");
+  // A threat with nothing to say is one the farm is covered against.
+  return WEATHER_EVENTS[event.name].kind === "threat"
+    ? translate("weather.protected")
+    : undefined;
+}
+
+/**
+ * Everything happening right now, the biggest news first. Something that has
+ * already ended is never in here, so it is never announced late.
+ */
+export function getLiveAnnouncements({
+  game,
+  auction,
+  now,
+}: {
+  game: GameState;
+  auction: Auction | undefined;
+  now: number;
+}): Announcement[] {
+  // Still on the tutorial island: none of this is open to them yet.
+  if (game.island.type === "basic") return [];
+
+  const live: Announcement[] = [];
+
+  const chapter = getCurrentChapter(now);
+  const { startDate, tasksBegin } = CHAPTERS[chapter];
+  const startAt = startDate.getTime();
+  const endAt = tasksBegin?.getTime() ?? startAt + CHAPTER_NEWS_MS;
+  if (isOn({ startAt, endAt })(now)) {
+    live.push({ kind: "chapter", id: chapter, chapter });
+  }
+
+  if (auction && isOn(auction)(now)) {
+    live.push({ kind: "auction", id: auction.auctionId, auction });
+  }
+
+  const island = game.floatingIsland.schedule.find((visit) => isOn(visit)(now));
+  if (island) live.push({ kind: "loveIsland", id: `${island.startAt}` });
+
+  const stream = getStream();
+  if (stream && isOn(stream)(now)) {
+    live.push({ kind: "stream", id: `${stream.startAt}` });
+  }
+
+  const { season, startedAt } = game.season;
+  if (isNewTemperateSeason(game)) {
+    live.push({ kind: "season", id: `${startedAt}`, season });
+  }
+
+  // After the season: a week's first weather starts along with it.
+  live.push(...getLiveWeather(game, now));
+
+  return live;
+}
+
+/** Weather is remembered by name: two kinds of it can be on at once. */
+const storageKey = (announcement: Announcement) =>
+  announcement.kind === "weather"
+    ? `eventBanner.weather.${announcement.weather}`
+    : `eventBanner.${announcement.kind}`;
+/** Also kept in memory, for browsers that block storage. */
+const seen = new Map<string, string>();
+
+export function hasSeen(announcement: Announcement): boolean {
+  const key = storageKey(announcement);
+  if (seen.get(key) === announcement.id) return true;
+  try {
+    return localStorage.getItem(key) === announcement.id;
+  } catch {
+    return false;
+  }
+}
+
+export function markSeen(announcement: Announcement) {
+  const { kind, id } = announcement;
+  const key = storageKey(announcement);
+  seen.set(key, id);
+  try {
+    localStorage.setItem(key, id);
+    // The season keeps the marker it had before the other events joined it.
+    if (kind === "season") setLastTemperateSeasonStartedAt(Number(id));
+  } catch {
+    // Remembered for this session only.
+  }
+}

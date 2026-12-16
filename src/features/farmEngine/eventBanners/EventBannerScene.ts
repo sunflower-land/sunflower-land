@@ -1,0 +1,395 @@
+import Phaser from "phaser";
+import { PIXEL_SCALE } from "features/game/lib/constants";
+import { queueImage, runLoader } from "../core/assets";
+import { DPR } from "../core/rendering";
+import { outlinedTexture } from "../core/pixelArt";
+import {
+  GLYPH_ORIGIN_Y,
+  bakeLettering,
+  loadLetteringFonts,
+  type LetteringWeight,
+} from "./pixelLettering";
+import type { BannerStyle } from "./bannerStyles";
+import { CAPTION_TONES, THEMES } from "./bannerTheme";
+import { bakeCard, bakePixels } from "./pixelSprites";
+
+/**
+ * The "Spring has started", "Auction is live!" announcements: a few seconds
+ * of animation over the game that plays itself out and leaves.
+ *
+ * It is its own scene on whichever game is running (the farm's or the
+ * world's) rather than objects in theirs, so it holds still on screen while
+ * the player moves underneath, and it takes no input: every tap goes to the
+ * game.
+ */
+
+export type Letter = Phaser.GameObjects.Image & { homeX: number };
+
+/** Space kept clear at the screen's sides, in CSS px. */
+const SIDE_MARGIN = 10;
+
+/** Narrower than this, the HUD's side buttons reach in over the title. */
+const NARROW_SCREEN = 560;
+
+/** On screen this long, the player has had the chance to read it. */
+const SEEN_AFTER_MS = 2200;
+
+/** Captions wrap rather than drop below this many CSS px per art px. */
+const CAPTION_SCALE = 2;
+const CAPTION_LINE = 15;
+
+const SUNBURST_STEP_MS = 90;
+
+/** Art wider than this is an exported picture, not a sprite. */
+const LARGEST_SPRITE = 256;
+
+/** The backdrop runs this far past the screen, so a shake shows no edge. */
+const BLEED = 60;
+
+/**
+ * How far down the screen the title sits, in CSS px: between the HUD's top
+ * corners, or below them on a phone held upright.
+ */
+const anchorY = (width: number, height: number) =>
+  Math.round(
+    width < NARROW_SCREEN
+      ? Math.min(275, height * 0.45)
+      : Math.min(Math.max(height * 0.22, 150), 210),
+  );
+
+export class EventBannerScene extends Phaser.Scene {
+  /** Everything drawn, in art px around the title's centre. */
+  root!: Phaser.GameObjects.Container;
+  private motes: string[] = [];
+  private shade: Phaser.GameObjects.Rectangle | undefined;
+
+  private readonly bakedKeys = new Set<string>();
+  private finished = false;
+  private artWidth = 1;
+
+  constructor(
+    key: string,
+    private readonly style: BannerStyle,
+    private readonly options: {
+      /** [Settings > Animations] off: fade a still title in and out. */
+      still: boolean;
+      onSeen: () => void;
+      onDone: () => void;
+    },
+  ) {
+    super({ key });
+  }
+
+  create() {
+    this.input.enabled = false;
+    // Objects are laid out in CSS px, drawn at the canvas's resolution.
+    this.cameras.main.setOrigin(0, 0).setZoom(DPR);
+    // Stopped by someone else: let the controller go, or it would wait on
+    // this banner for good.
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.finish());
+    // Removing a running scene destroys it without a SHUTDOWN.
+    this.events.once(Phaser.Scenes.Events.DESTROY, () => {
+      this.scale.off(Phaser.Scale.Events.RESIZE, this.layout, this);
+      this.bakedKeys.forEach((baked) => this.textures.remove(baked));
+    });
+    void this.begin();
+  }
+
+  private async begin() {
+    const { title, captions, emblem, art, theme, play } = this.style;
+    [emblem, ...art].forEach((url) => queueImage(this, url));
+    await Promise.all([
+      runLoader(this),
+      loadLetteringFonts([title, ...captions].join("")),
+    ]);
+    if (this.finished || !this.sys.isActive()) return;
+
+    this.motes = THEMES[theme].motes.map((rows, index) =>
+      bakePixels(this, `event-mote|${theme}|${index}`, rows),
+    );
+    this.root = this.add.container(0, 0);
+    this.layout();
+    this.scale.on(Phaser.Scale.Events.RESIZE, this.layout, this);
+
+    this.after(SEEN_AFTER_MS, this.options.onSeen);
+    if (this.options.still) this.playStill();
+    else play(this);
+  }
+
+  /** The screen in CSS px. */
+  get screen() {
+    return { width: this.scale.width / DPR, height: this.scale.height / DPR };
+  }
+
+  private layout() {
+    const { width, height } = this.screen;
+    const { still } = this.options;
+    const anchor = still ? undefined : this.style.anchorY;
+    const maxScale = (still ? undefined : this.style.maxScale) ?? PIXEL_SCALE;
+    this.root.setPosition(
+      Math.round(width / 2),
+      anchor ? Math.round(anchor(height)) : anchorY(width, height),
+    );
+    this.root.setScale(
+      Math.min(maxScale, (width - SIDE_MARGIN * 2) / this.artWidth),
+    );
+    this.shade?.setSize(width + BLEED * 2, height + BLEED * 2);
+  }
+
+  /**
+   * Say how wide the banner is, in art px, so it shrinks to fit a screen it
+   * would overflow (long translations on a phone).
+   */
+  fit(artWidth: number) {
+    this.artWidth = artWidth;
+    this.layout();
+  }
+
+  /** A sheet of colour over the whole game, behind the banner. Starts clear. */
+  backdrop(color: number): Phaser.GameObjects.Rectangle {
+    this.shade = this.add
+      .rectangle(-BLEED, -BLEED, 1, 1, color)
+      .setOrigin(0, 0)
+      .setAlpha(0);
+    this.layout();
+    this.children.sendToBack(this.shade);
+    return this.shade;
+  }
+
+  /**
+   * The sky between the backdrop and the banner, for art that fills the
+   * screen: laid out from the screen's top left in the farm's art px, whatever
+   * size the banner is. `width` and `height` are the screen's, in those px.
+   */
+  sky() {
+    const { width, height } = this.screen;
+    const layer = this.add.container(0, 0).setScale(PIXEL_SCALE);
+    this.children.moveBelow(layer, this.root);
+    return {
+      layer,
+      width: Math.ceil(width / PIXEL_SCALE),
+      height: Math.ceil(height / PIXEL_SCALE),
+    };
+  }
+
+  /** A line of lettering centred on `y`, one image per letter. */
+  letters(
+    text: string,
+    y: number,
+    weight: LetteringWeight = "display",
+  ): { letters: Letter[]; width: number } {
+    const { glyphs, width } = bakeLettering(
+      this,
+      text,
+      weight,
+      weight === "display" ? THEMES[this.style.theme].title : CAPTION_TONES,
+      this.bakedKeys,
+    );
+    const letters = glyphs.map(({ key, x }) => {
+      const letter = this.add
+        .image(x, y, key)
+        .setOrigin(0.5, GLYPH_ORIGIN_Y) as Letter;
+      letter.homeX = x;
+      this.root.add(letter);
+      return letter;
+    });
+    return { letters, width };
+  }
+
+  /**
+   * A caption in its own container, so it moves and fades as one. Wrapped
+   * where a phone would have to shrink the whole banner to fit it on a line;
+   * it can still be wider than the title, so count its `width` in [fit].
+   */
+  caption(text: string, y: number): Phaser.GameObjects.Container {
+    const room = (this.screen.width - SIDE_MARGIN * 2) / CAPTION_SCALE;
+    const lines = this.wrap(text, room).map((line, index) =>
+      this.letters(line, index * CAPTION_LINE, "caption"),
+    );
+    const container = this.add
+      .container(
+        0,
+        y,
+        lines.flatMap(({ letters }) => letters),
+      )
+      .setSize(Math.max(...lines.map(({ width }) => width)), 0);
+    this.root.add(container);
+    return container;
+  }
+
+  /** Break `text` between words into lines up to `room` art px wide. */
+  private wrap(text: string, room: number): string[] {
+    const widthOf = (line: string) =>
+      bakeLettering(this, line, "caption", CAPTION_TONES, this.bakedKeys).width;
+    return text.split(" ").reduce<string[]>((lines, word) => {
+      const last = lines[lines.length - 1];
+      const longer = last ? `${last} ${word}` : word;
+      return last && widthOf(longer) > room
+        ? [...lines, word]
+        : [...lines.slice(0, -1), longer];
+    }, []);
+  }
+
+  /**
+   * Art with a white rim, so it reads over whatever ground is below. Drawn
+   * at its own pixel size, or shrunk until neither side is over `maxSize`.
+   */
+  rimmed(
+    art: string,
+    x: number,
+    y: number,
+    maxSize = Infinity,
+  ): Phaser.GameObjects.Image {
+    const isPicture =
+      maxSize !== Infinity &&
+      this.textures.exists(art) &&
+      this.textures.getFrame(art).width > LARGEST_SPRITE;
+    const rimmed = isPicture
+      ? bakeCard(this, art, maxSize)
+      : outlinedTexture(this, art, 1);
+    const image = this.add.image(x, y, rimmed?.key ?? art);
+    image.setScale(rimmed?.scale ?? 1);
+    const size = Math.max(image.displayWidth, image.displayHeight);
+    if (size > maxSize) image.setScale((image.scale * maxSize) / size);
+    this.root.add(image);
+    return image;
+  }
+
+  /** Turning rays [pixelSprites.ts bakeSunburst], hidden until shown. */
+  sunburst(
+    frames: string[],
+    x: number,
+    y: number,
+    alpha = 0.7,
+    parent = this.root,
+  ) {
+    const rays = this.add.image(x, y, frames[0]).setScale(0).setAlpha(alpha);
+    parent.add(rays);
+    let frame = 0;
+    this.time.addEvent({
+      delay: SUNBURST_STEP_MS,
+      loop: true,
+      callback: () => rays.setTexture(frames[++frame % frames.length]),
+    });
+    const scaleTo = (scale: number, duration: number, ease: string) =>
+      this.tweens.add({ targets: rays, scale, duration, ease });
+    return {
+      show: () => scaleTo(1, 420, "Back.out"),
+      hide: () => scaleTo(0, 280, "Back.in"),
+    };
+  }
+
+  /** A puff of the theme's motes out of a point. */
+  puff(x: number, y: number, count: number, reach = 26) {
+    for (let index = 0; index < count; index++) {
+      const angle = (index / count) * Math.PI * 2 + Math.random() * 0.4;
+      const distance = reach * (0.6 + Math.random() * 0.4);
+      const mote = this.mote(x, y);
+      this.tweens.add({
+        targets: mote,
+        x: x + Math.cos(angle) * distance,
+        y: { value: y + Math.sin(angle) * distance * 0.7, ease: "Quad.out" },
+        duration: 420 + Math.random() * 260,
+        ease: "Cubic.out",
+        onComplete: () =>
+          this.tweens.add({
+            targets: mote,
+            y: "+=8",
+            alpha: 0,
+            duration: 380,
+            ease: "Sine.in",
+            onComplete: () => mote.destroy(),
+          }),
+      });
+    }
+  }
+
+  /** One mote let go into the air: it wanders up and fades. */
+  drift(x: number, y: number) {
+    const mote = this.mote(x, y).setScale(0);
+    const duration = 1100 + Math.random() * 500;
+    this.tweens.add({ targets: mote, scale: 1, duration: 160 });
+    this.tweens.add({
+      targets: mote,
+      x: x + (Math.random() - 0.5) * 24,
+      duration,
+      ease: "Sine.inOut",
+    });
+    this.tweens.add({
+      targets: mote,
+      y: y - 26 - Math.random() * 18,
+      alpha: { value: 0, ease: "Expo.in" },
+      duration,
+      ease: "Sine.out",
+      onComplete: () => mote.destroy(),
+    });
+  }
+
+  /** One of the theme's motes, at random. */
+  moteKey() {
+    return this.motes[Math.floor(Math.random() * this.motes.length)];
+  }
+
+  private mote(x: number, y: number) {
+    const mote = this.add.image(x, y, this.moteKey());
+    this.root.add(mote);
+    return mote;
+  }
+
+  /** Rock gently between here and `y` until its tweens are killed. */
+  bob(target: Phaser.GameObjects.Image, y: number, duration = 700) {
+    this.tweens.add({
+      targets: target,
+      y,
+      duration,
+      yoyo: true,
+      repeat: -1,
+      ease: "Sine.inOut",
+    });
+  }
+
+  /** Jolt the banner (never the game under it) by up to `pixels` art px. */
+  shake(pixels: number, duration = 180) {
+    const { width, height } = this.screen;
+    const reach = pixels * this.root.scaleX;
+    this.cameras.main.shake(
+      duration,
+      new Phaser.Math.Vector2(reach / width, reach / height),
+    );
+  }
+
+  /**
+   * Run `then` after `ms` on the tweens' clock. The scene's timers count
+   * capped frame deltas while tweens follow the wall clock, so mixing the two
+   * pulls the choreography apart whenever frames drop.
+   */
+  after(ms: number, then: () => void) {
+    this.tweens.addCounter({ delay: ms, duration: 1, onComplete: then });
+  }
+
+  private playStill() {
+    const { title, emblem, emblemSize } = this.style;
+    const { width } = this.letters(title, 0);
+    this.fit(width + 8);
+    if (this.textures.exists(emblem)) {
+      const image = this.rimmed(emblem, 0, 0, emblemSize);
+      image.setY(-10 - image.displayHeight / 2);
+    }
+    this.root.setAlpha(0);
+    this.tweens.add({
+      targets: this.root,
+      alpha: 1,
+      duration: 300,
+      hold: 3000,
+      yoyo: true,
+      onComplete: () => this.finish(),
+    });
+  }
+
+  /** The banner has left the screen (or is being cut short). */
+  finish() {
+    if (this.finished) return;
+    this.finished = true;
+    this.options.onDone();
+  }
+}

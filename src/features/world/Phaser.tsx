@@ -69,6 +69,9 @@ import {
 } from "features/farmEngine/core/gameConfig";
 import { clearWorldDevHooks, exposeWorldDevHooks } from "./dev/worldDevHooks";
 import { installWorldFramePacer } from "./lib/worldFramePacer";
+import { installWorldEventBanners } from "./lib/worldEventBanners";
+import { EventBannerScene } from "features/farmEngine/eventBanners/EventBannerScene";
+import { useUpcomingAuctionFeed } from "features/farmEngine/eventBanners/upcomingAuction";
 import { subscribeSelector } from "features/farmEngine/bridge/subscriptions";
 
 const _roomState = (state: MachineState) => state.value;
@@ -121,6 +124,7 @@ export const PhaserComponent: React.FC<Props> = ({ mmoService, route }) => {
   const scene = useSelector(mmoService, _scene);
   const server = useSelector(mmoService, _server);
   const rawToken = useSelector(authService, _rawToken);
+  useUpcomingAuctionFeed();
 
   const scenes = [
     Preloader,
@@ -195,6 +199,7 @@ export const PhaserComponent: React.FC<Props> = ({ mmoService, route }) => {
     game.current = new Game({ ...config, parent: "game-content" });
     // Before the loop starts: it binds game.step when it does.
     const stopPacer = installWorldFramePacer(game.current);
+    const stopBanners = installWorldEventBanners(game.current, gameService);
     // All world art is pixel art; the canvas follows the window.
     const stopCanvas = installPixelArtCanvas(game.current);
     // Art-mode builds only: lets measurement scripts reach the game.
@@ -251,6 +256,7 @@ export const PhaserComponent: React.FC<Props> = ({ mmoService, route }) => {
 
     return () => {
       stopGameState();
+      stopBanners();
       stopPacer();
       stopCanvas();
       if (game.current) clearWorldDevHooks(game.current);
@@ -277,8 +283,13 @@ export const PhaserComponent: React.FC<Props> = ({ mmoService, route }) => {
   useEffect(() => {
     if (!loaded || !route) return;
 
-    const activeScene = game.current?.scene
-      .getScenes(false)
+    // The event banner plays over these scenes; it is never one of them.
+    const places = (isActive: boolean) =>
+      (game.current?.scene.getScenes(isActive) ?? []).filter(
+        (s) => !(s instanceof EventBannerScene),
+      );
+
+    const activeScene = places(false)
       // Corn maze pauses when game is over so we need to filter for active and paused scenes.
       .filter((s) => s.scene.isActive() || s.scene.isPaused())[0];
 
@@ -286,7 +297,7 @@ export const PhaserComponent: React.FC<Props> = ({ mmoService, route }) => {
     // as the SPAWNS lookup key (when no override is supplied) and as the
     // value sent to the mmo machine on SWITCH_SCENE.
     const autoDerivedPreviousSceneId =
-      (game.current?.scene.getScenes(true)[0]?.scene.key as SceneId) ?? scene;
+      (places(true)[0]?.scene.key as SceneId) ?? scene;
     // The spawn-lookup key may be a non-scene sentinel like "digging" or
     // "default" supplied via location.state.
     const spawnFromKey = previousSceneOverride ?? autoDerivedPreviousSceneId;
