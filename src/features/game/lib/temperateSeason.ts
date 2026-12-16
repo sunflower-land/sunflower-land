@@ -3,12 +3,15 @@ import type { GameState } from "../types/game";
 const host = window.location.host.replace(/^www\./, "");
 const LOCAL_STORAGE_KEY = `season.${host}-${window.location.pathname}`;
 const SEASON_TUTORIAL_KEY = `season-tutorial.${host}-${window.location.pathname}`;
-/** For this session, in browsers that block storage. */
+/** For this session, where storage can't be read or a write to it failed. */
 let lastStartedAt = 0;
 
 export const getLastTemperateSeasonStartedAt = () => {
   try {
-    return Number(localStorage.getItem(LOCAL_STORAGE_KEY));
+    return Math.max(
+      Number(localStorage.getItem(LOCAL_STORAGE_KEY)),
+      lastStartedAt,
+    );
   } catch {
     return lastStartedAt;
   }
