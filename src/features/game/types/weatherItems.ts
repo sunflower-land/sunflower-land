@@ -126,13 +126,13 @@ export const WEATHER_ITEM_RECIPES: Record<WeatherItemName, WeatherItemRecipe> =
       choice: PEST_SMOKER_BEETLES,
     },
     "Thaw Stone": {
-      ingredients: { "Pig Bristles": 25, Stone: 5, "Merino Wool": 10 },
+      ingredients: { "Pig Bristles": 8, Stone: 5, "Merino Wool": 10 },
     },
     "Merino Wool Insulation": {
-      ingredients: { "Pig Bristles": 25, "Merino Wool": 10 },
+      ingredients: { "Pig Bristles": 8, "Merino Wool": 10 },
     },
     "Shade Cloth": {
-      ingredients: { "Pig Bristles": 25, "Merino Wool": 10 },
+      ingredients: { "Pig Bristles": 8, "Merino Wool": 10 },
     },
     "Wildflower Lure": {
       ingredients: { Honey: 2, "Green Beetle": 2 },
