@@ -16,11 +16,16 @@ import { CONFIG } from "lib/config";
 /** The API lists an auction an hour ahead: this always sees it coming. */
 const REFRESH_MS = 30 * 60 * 1000;
 const CHECK_MS = 60 * 1000;
+/** After a failure: soon enough for the next opening, gentle on a 429. */
+const RETRY_MS = 5 * 60 * 1000;
 /** Spreads players out when one auction's end sends them all for the next. */
 const JITTER_MS = Math.random() * 2 * CHECK_MS;
 
 let auction: Auction | undefined;
+/** When the answer we hold was asked for: failures leave it alone. */
 let loadedAt = 0;
+let loading = false;
+let retryAt = 0;
 
 export const getUpcomingAuction = () => auction;
 
@@ -31,13 +36,18 @@ function isStale(now: number) {
 }
 
 async function refresh(token: string, transactionId: string) {
-  if (!CONFIG.API_URL || !token || !isStale(Date.now())) return;
-  // Claimed up front, so a slow or failing request isn't piled on.
-  loadedAt = Date.now();
+  const now = Date.now();
+  if (!CONFIG.API_URL || !token) return;
+  if (loading || now < retryAt || !isStale(now)) return;
+
+  loading = true;
   try {
     auction = await loadUpcomingAuction({ token, transactionId });
+    loadedAt = now;
   } catch {
-    // Only a banner depends on it: try again at the next refresh.
+    retryAt = Date.now() + RETRY_MS;
+  } finally {
+    loading = false;
   }
 }
 
