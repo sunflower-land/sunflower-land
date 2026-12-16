@@ -80,6 +80,8 @@ export class EventBannerScene extends Phaser.Scene {
       /** [Settings > Animations] off: fade a still title in and out. */
       still: boolean;
       isStillOn: () => boolean;
+      /** It couldn't be put on; `onDone` follows. */
+      onFailed: (error: unknown) => void;
       onSeen: () => void;
       onDone: () => void;
     },
@@ -99,7 +101,10 @@ export class EventBannerScene extends Phaser.Scene {
       this.scale.off(Phaser.Scale.Events.RESIZE, this.layout, this);
       this.bakedKeys.forEach((baked) => this.textures.remove(baked));
     });
-    void this.begin();
+    this.begin().catch((error) => {
+      this.options.onFailed(error);
+      this.finish();
+    });
   }
 
   private async begin() {

@@ -144,9 +144,9 @@ const storageKey = (announcement: Announcement) =>
     ? `eventBanner.weather.${announcement.weather}`
     : `eventBanner.${announcement.kind}`;
 
-/** The same occurrence of the same event. */
-export const isSameAnnouncement = (a: Announcement, b: Announcement) =>
-  storageKey(a) === storageKey(b) && a.id === b.id;
+/** One occurrence of one event. */
+export const occurrenceKey = (announcement: Announcement) =>
+  `${storageKey(announcement)}|${announcement.id}`;
 
 /** Also kept in memory, for browsers that block storage. */
 const seen = new Map<string, string>();

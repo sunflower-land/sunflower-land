@@ -5,8 +5,8 @@ import { devHooksEnabled, nextSceneKey } from "../core/engineHost";
 import {
   getLiveAnnouncements,
   hasSeen,
-  isSameAnnouncement,
   markSeen,
+  occurrenceKey,
   type Announcement,
 } from "./announcements";
 import { getBannerStyle } from "./bannerStyles";
@@ -45,8 +45,8 @@ export class EventBannerController {
   private banner: EventBannerScene | undefined;
   private quietMs = 0;
   private sinceCheckMs = CHECK_MS;
-  /** A check has thrown (logged once). */
-  private failed = false;
+  /** What has thrown, each logged once. Announcements in here are skipped. */
+  private readonly failed = new Set<string>();
   private readonly devHook: DevHooks["__eventBanner"];
 
   constructor(
@@ -88,14 +88,22 @@ export class EventBannerController {
     this.sinceCheckMs = 0;
     // Runs inside the game's own frame: a banner that can't be worked out
     // must not take the farm or the world down with it.
+    let next: Announcement | undefined;
     try {
-      const next = this.live().find((announcement) => !hasSeen(announcement));
+      next = this.live().find(
+        (live) => !hasSeen(live) && !this.failed.has(occurrenceKey(live)),
+      );
       if (next) this.play(next);
     } catch (error) {
-      // eslint-disable-next-line no-console
-      if (!this.failed) console.error("[eventBanners] check failed", error);
-      this.failed = true;
+      this.fail(next ? occurrenceKey(next) : "check", error);
     }
+  }
+
+  private fail(what: string, error: unknown) {
+    if (this.failed.has(what)) return;
+    this.failed.add(what);
+    // eslint-disable-next-line no-console
+    console.error(`[eventBanners] ${what} failed`, error);
   }
 
   private live() {
@@ -117,7 +125,10 @@ export class EventBannerController {
         // It may have ended while the art loaded.
         isStillOn: () =>
           rehearsal ||
-          this.live().some((live) => isSameAnnouncement(live, announcement)),
+          this.live().some(
+            (live) => occurrenceKey(live) === occurrenceKey(announcement),
+          ),
+        onFailed: (error) => this.fail(occurrenceKey(announcement), error),
         // Not before: one cut short by a hop plays again where they land.
         onSeen: () => !rehearsal && markSeen(announcement),
         onDone: () => {
