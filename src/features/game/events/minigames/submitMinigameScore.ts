@@ -10,6 +10,7 @@ export type SubmitMinigameScoreAction = {
   id: MinigameName;
   score: number;
   // Sent by portals with a free-play mode; false = free play, which doesn't count
+  // for the highscore
   ranked?: boolean;
 };
 
@@ -33,11 +34,6 @@ export function submitMinigameScore({
       throw new Error("Invalid score");
     }
 
-    // A free-play run doesn't count for the highscore or the prize
-    if (action.ranked === false) {
-      return game;
-    }
-
     const minigames = (game.minigames ??
       {}) as Required<GameState>["minigames"];
 
@@ -53,16 +49,23 @@ export function submitMinigameScore({
       highscore: 0,
     };
 
+    // A free-play run doesn't count for the highscore, but still pays the prize
+    const ranked = action.ranked !== false;
+
     minigames.games[action.id] = {
       ...minigame,
       history: {
         ...minigame.history,
         [todayKey]: {
           ...daily,
-          highscore: Math.max(daily.highscore, action.score),
+          highscore: ranked
+            ? Math.max(daily.highscore, action.score)
+            : daily.highscore,
         },
       },
-      highscore: Math.max(daily.highscore, action.score),
+      highscore: ranked
+        ? Math.max(daily.highscore, action.score)
+        : minigame.highscore,
     };
 
     const { prizes } = minigames;
@@ -73,6 +76,7 @@ export function submitMinigameScore({
     // If higher than highscore on easter, clear prize claimed
     if (
       prize &&
+      ranked &&
       action.id === "easter-eggstravaganza" &&
       action.score > prize.score
     ) {
