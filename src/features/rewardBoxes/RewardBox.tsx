@@ -122,7 +122,11 @@ const OpeningBox: React.FC<{
         {!isOpened && <Label type="warning">{t("rewardBox.tapToOpen")}</Label>}
         {isRevealed &&
           prizes?.map(({ label }) => (
-            <Label key={label} type="warning" className="animate-bump">
+            <Label
+              key={label}
+              type="warning"
+              className={showAnimations ? "animate-bump" : undefined}
+            >
               {label}
             </Label>
           ))}
