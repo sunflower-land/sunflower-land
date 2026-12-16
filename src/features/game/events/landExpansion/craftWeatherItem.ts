@@ -59,6 +59,7 @@ export function craftWeatherItem({
     const ingredients = getWeatherItemIngredients(
       action.item,
       action.ingredient,
+      game,
     );
 
     if (!ingredients) {
