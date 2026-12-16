@@ -50,9 +50,10 @@ const PET_STATE_REFRESH_MS = 30_000;
 
 type Props = {
   activePets: [PetName | number, Pet | PetNFT | undefined][];
+  tabDisplay?: "feeding" | "fetching";
 };
 
-export const ManagePets: React.FC<Props> = ({ activePets }) => {
+export const ManagePets: React.FC<Props> = ({ activePets, tabDisplay }) => {
   const { t } = useAppTranslation();
   const now = useNow({ live: true, intervalMs: PET_STATE_REFRESH_MS });
   const [isBulkFeed, setIsBulkFeed] = useState(false);
@@ -65,7 +66,10 @@ export const ManagePets: React.FC<Props> = ({ activePets }) => {
       food: CookableName;
     }[]
   >([]);
-  const [display, setDisplay] = useState<"feeding" | "fetching">("feeding");
+  const [legacyDisplay, setDisplay] = useState<"feeding" | "fetching">(
+    "feeding",
+  );
+  const display = tabDisplay ?? legacyDisplay;
   const [hasViewedFetching, setHasViewedFetching] = useState(false);
   const [isBulkFetch, setIsBulkFetch] = useState(false);
   // Quantities typed in bulk fetch mode, and the plan entries the player has
@@ -395,32 +399,34 @@ export const ManagePets: React.FC<Props> = ({ activePets }) => {
             )}
           </div>
         </div>
-        <div className="flex flex-row gap-1 w-full">
-          <Button
-            className="flex-1 min-w-0"
-            disabled={display === "feeding"}
-            onClick={() => {
-              setDisplay("feeding");
-              resetBulkFetch();
-            }}
-          >
-            {t("pets.feed")}
-          </Button>
-          <Button
-            className="flex-1 min-w-0"
-            disabled={display === "fetching"}
-            onClick={() => {
-              setDisplay("fetching");
-              setHasViewedFetching(true);
-            }}
-          >
-            {t("pets.fetch")}
-          </Button>
-        </div>
+        {!tabDisplay && (
+          <div className="flex flex-row gap-1 w-full">
+            <Button
+              className="flex-1 min-w-0"
+              disabled={display === "feeding"}
+              onClick={() => {
+                setDisplay("feeding");
+                resetBulkFetch();
+              }}
+            >
+              {t("pets.feed")}
+            </Button>
+            <Button
+              className="flex-1 min-w-0"
+              disabled={display === "fetching"}
+              onClick={() => {
+                setDisplay("fetching");
+                setHasViewedFetching(true);
+              }}
+            >
+              {t("pets.fetch")}
+            </Button>
+          </div>
+        )}
         <div className="flex flex-row gap-1 w-full">
           {areSomePetsNeglected && !isBulkFeed && !isBulkFetch && (
             <Button className="flex-1 min-w-0" onClick={handleBulkNeglect}>
-              {`Cheer All`}
+              {t("pets.cheerAll")}
             </Button>
           )}
           {areSomePetsNapping &&
@@ -428,7 +434,7 @@ export const ManagePets: React.FC<Props> = ({ activePets }) => {
             !isBulkFeed &&
             !isBulkFetch && (
               <Button className="flex-1 min-w-0" onClick={handleBulkPet}>
-                {`Pet All`}
+                {t("pets.petAll")}
               </Button>
             )}
           {!areAllPetsNapping && display === "feeding" && (
@@ -473,6 +479,11 @@ export const ManagePets: React.FC<Props> = ({ activePets }) => {
           )}
         </div>
       </InnerPanel>
+      {tabDisplay && activePets.length === 0 && (
+        <InnerPanel className="text-xs p-2">
+          {t("pets.noPetsInHouse")}
+        </InnerPanel>
+      )}
       {display === "fetching" && isBulkFetch && (
         <BulkFetchInputs
           activePets={activePets}

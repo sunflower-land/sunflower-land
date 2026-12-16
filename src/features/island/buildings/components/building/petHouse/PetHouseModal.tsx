@@ -10,6 +10,10 @@ import { ManagePets } from "./ManagePets";
 import { OuterPanel } from "components/ui/Panel";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { PetGuide, PetGuideButton } from "features/pets/petGuide/PetGuide";
+import { SUNNYSIDE } from "assets/sunnyside";
+import foodIcon from "assets/food/chicken_drumstick.png";
+import { betaFeatureFlag } from "lib/flags";
+import type { MachineState } from "features/game/lib/gameMachine";
 
 interface Props {
   show: boolean;
@@ -17,16 +21,22 @@ interface Props {
 }
 
 type PetHouseTab = "pets" | "guide";
+type BetaPetHouseTab = "pets" | "feed" | "guides";
+
+const _pets = (state: MachineState) => state.context.state.pets;
+const _petHousePets = (state: MachineState) =>
+  state.context.state.petHouse?.pets;
+const _hasTabsAccess = (state: MachineState) =>
+  betaFeatureFlag(state.context.state);
 
 export const PetHouseModal: React.FC<Props> = ({ show, onClose }) => {
   const { t } = useAppTranslation();
   const { gameService } = useContext(Context);
   const [tab, setTab] = useState<PetHouseTab>("pets");
-  const pets = useSelector(gameService, (state) => state.context.state.pets);
-  const petHousePets = useSelector(
-    gameService,
-    (state) => state.context.state.petHouse?.pets ?? {},
-  );
+  const [betaTab, setBetaTab] = useState<BetaPetHouseTab>("pets");
+  const pets = useSelector(gameService, _pets);
+  const petHousePets = useSelector(gameService, _petHousePets);
+  const hasTabsAccess = useSelector(gameService, _hasTabsAccess);
 
   if (!pets) {
     return null;
@@ -37,7 +47,7 @@ export const PetHouseModal: React.FC<Props> = ({ show, onClose }) => {
   // Get common pets placed in pet house
   const activeCommonPets = getObjectEntries(common).filter(([petName, pet]) => {
     if (!pet) return false;
-    const placedInPetHouse = petHousePets[petName]?.some(
+    const placedInPetHouse = petHousePets?.[petName]?.some(
       (item) => !!item.coordinates,
     );
     return placedInPetHouse;
@@ -55,6 +65,38 @@ export const PetHouseModal: React.FC<Props> = ({ show, onClose }) => {
     ...activeCommonPets,
     ...activeNFTPets,
   ];
+
+  if (hasTabsAccess) {
+    return (
+      <Modal show={show} onHide={onClose} size="lg">
+        <CloseButtonPanel
+          onClose={onClose}
+          currentTab={betaTab}
+          setCurrentTab={setBetaTab}
+          tabs={[
+            { id: "pets", icon: ITEM_DETAILS.Barkley.image, name: t("pets") },
+            { id: "feed", icon: foodIcon, name: t("pets.feed") },
+            {
+              id: "guides",
+              icon: SUNNYSIDE.icons.expression_confused,
+              name: t("pets.tabGuides"),
+            },
+          ]}
+          container={OuterPanel}
+        >
+          {betaTab === "guides" ? (
+            <PetGuide />
+          ) : (
+            <ManagePets
+              key={betaTab}
+              activePets={activePets}
+              tabDisplay={betaTab === "pets" ? "fetching" : "feeding"}
+            />
+          )}
+        </CloseButtonPanel>
+      </Modal>
+    );
+  }
 
   return (
     <Modal show={show} onHide={onClose} size="lg">
