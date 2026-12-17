@@ -45,8 +45,6 @@ type AnimatedProp = {
   solid?: boolean;
   /** Height of the solid body when it differs from the frame */
   bodyHeight?: number;
-  /** Fixed depth, overrides the default y-based sorting */
-  depth?: number;
 };
 
 const PROPS: AnimatedProp[] = [
@@ -59,7 +57,6 @@ const PROPS: AnimatedProp[] = [
     frameRate: 7,
     x: 333,
     y: 117,
-    depth: 1000001,
   },
   {
     key: "portal_entrance",
@@ -225,7 +222,7 @@ export class HolidayIsland2026Scene extends BaseScene {
     const portalLabel = new Label(this, "PLAY");
     this.add.existing(portalLabel);
     portalLabel.setPosition(portal.x + 24, portal.y - 6);
-    portalLabel.setDepth(1000002);
+    portalLabel.setDepth(1000000);
 
     this.initialiseNPCs(BUMPKINS);
     // Jim and Joe stand by tiles of the decorations layer (depth 1000000),
@@ -271,7 +268,6 @@ export class HolidayIsland2026Scene extends BaseScene {
     frameRate,
     x,
     y,
-    depth,
     flipX,
     solid,
     bodyHeight,
@@ -280,7 +276,7 @@ export class HolidayIsland2026Scene extends BaseScene {
       .sprite(x, y, key)
       .setOrigin(0, 0)
       .setFlipX(!!flipX)
-      .setDepth(depth ?? y + frameHeight);
+      .setDepth(y + frameHeight);
 
     this.anims.create({
       key: `${key}_animation`,
