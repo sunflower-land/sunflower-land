@@ -100,6 +100,8 @@ import { ProgressBarSprite } from "../../components/ProgressBarSprite";
 import { EntityRenderer } from "../EntityRenderer";
 import {
   BUILDING_BASE_ART,
+  GREENHOUSE_SEASON_OVERLAY,
+  GREENHOUSE_WINDOWS,
   READONLY_BUILDING_ART,
   COOKING_LAYOUT,
   composterBase,
@@ -497,6 +499,14 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
         const layout = COOKING_LAYOUT[name];
         queueArt(this.scene, layout.npcIdle.texture);
         queueArt(this.scene, layout.npcDoing.texture);
+      }
+      if (name === "Greenhouse") {
+        Object.values(GREENHOUSE_WINDOWS).forEach(({ lit, empty }) => {
+          queueArt(this.scene, lit);
+          queueArt(this.scene, empty);
+        });
+        const overlay = GREENHOUSE_SEASON_OVERLAY[ctx.season];
+        if (overlay) queueArt(this.scene, overlay);
       }
       if (name in COMPOSTER_IMAGES) {
         const images = COMPOSTER_IMAGES[name as keyof typeof COMPOSTER_IMAGES];
@@ -1067,15 +1077,31 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
     if (name === "Greenhouse") {
       const pots = Object.values(slice.greenhousePots ?? {});
       const hasActive = pots.some((pot) => pot.plant);
-      // [Greenhouse.tsx] pots are only recorded once planted, so the empties
-      // are counted by id; an empty pot shows the standard ready alert.
+      const game = this.game();
+      // Each pot lights its own window instead of an alert over the
+      // building: dark while empty, lit while growing, plain once ready.
+      // Pots are only recorded once planted, so they are walked by id.
       const potsById = slice.greenhousePots ?? {};
-      const hasEmptyPot = Array.from(
-        { length: MAX_POTS },
-        (_, i) => !potsById[i + 1]?.plant,
-      ).some(Boolean);
-      // [Greenhouse.tsx] `ready={isBuilt && hasEmptyPot}`.
-      if (this.pass.built && hasEmptyPot) this.addReadyAlert(objects, depth);
+      if (this.pass.built) {
+        for (let id = 1; id <= MAX_POTS; id++) {
+          const pot = potsById[id];
+          const windowArt = GREENHOUSE_WINDOWS[id];
+          if (!pot?.plant) {
+            this.addBaseOverlay(
+              objects,
+              `window-${id}`,
+              windowArt.empty,
+              depth,
+            );
+          } else if (!isGreenhouseReady(now, pot, game)) {
+            this.addBaseOverlay(objects, `window-${id}`, windowArt.lit, depth);
+          }
+        }
+      }
+      const seasonOverlay = GREENHOUSE_SEASON_OVERLAY[slice.season];
+      if (seasonOverlay) {
+        this.addBaseOverlay(objects, "season", seasonOverlay, depth + 0.2);
+      }
       if (hasActive) {
         this.addExtra(objects, "smoke", SUNNYSIDE.building.smoke, {
           x: box.x + 26 - 50 / PIXEL_SCALE,
@@ -1086,7 +1112,6 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
           depth: depth + 1,
         });
       }
-      const game = this.game();
       const readyPlants = pots.filter(
         (pot) => pot.plant && isGreenhouseReady(now, pot, game),
       );
@@ -1891,6 +1916,34 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
       onClick,
       visitClickable: true,
     });
+  }
+
+  /**
+   * Art drawn on the base's own canvas (same size and anchor), just above
+   * it: the greenhouse's window and season overlays.
+   */
+  private addBaseOverlay(
+    objects: BuildingObjects,
+    key: string,
+    texture: string,
+    depth: number,
+  ) {
+    const { base } = objects;
+    if (!base || !this.scene.textures.exists(artTexture(texture))) return;
+    const image = resolveArtObject(
+      this.scene,
+      objects.extras.get(key),
+      texture,
+    );
+    if (!image) return;
+    image
+      .setOrigin(0, 1)
+      .setScale(base.scaleX, base.scaleY)
+      .setPosition(base.x, base.y)
+      .setDepth(depth + 0.1)
+      .setAlpha(this.pass.alpha);
+    objects.extras.set(key, image);
+    this.claimedExtras.add(key);
   }
 
   private addExtra(
