@@ -160,7 +160,7 @@ export function getLiveAnnouncements({
   const island = game.floatingIsland.schedule.find((visit) => isOn(visit)(now));
   if (island) live.push({ kind: "loveIsland", id: `${island.startAt}` });
 
-  const stream = getStream();
+  const stream = getStream(now);
   if (stream && isOn(stream)(now)) {
     live.push({ kind: "stream", id: `${stream.startAt}` });
   }
