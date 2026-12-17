@@ -83,7 +83,9 @@ const isMaintenanceResponse = async (response: Response): Promise<boolean> => {
 };
 
 const host = window.location.host.replace(/^www\./, "");
-const LOCAL_STORAGE_KEY = `sb_wiz.zpc.minigame.${host}-${storagePathname}`;
+// v2: portal tokens cached by earlier releases are no longer accepted by the
+// API. A new key drops them all, so every portal logs in again once.
+const LOCAL_STORAGE_KEY = `sb_wiz.zpc.minigame.v2.${host}-${storagePathname}`;
 
 type MinigameSessions = Partial<Record<string, string>>;
 
