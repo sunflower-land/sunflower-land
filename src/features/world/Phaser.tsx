@@ -64,6 +64,11 @@ import { PlayerInteractionMenu } from "./ui/player/PlayerInteractionMenu";
 import { LoveButtonsHud } from "./ui/LoveButtonsHud";
 import { releaseFarmEngineNow } from "features/farmEngine/core/engineHost";
 import {
+  destroyGameAndContext,
+  watchContextLoss,
+} from "features/farmEngine/core/webglContext";
+import { GraphicsLostPrompt } from "features/farmEngine/overlay/GraphicsLostPrompt";
+import {
   crispGameConfig,
   installPixelArtCanvas,
 } from "features/farmEngine/core/gameConfig";
@@ -199,6 +204,7 @@ export const PhaserComponent: React.FC<Props> = ({ mmoService, route }) => {
     game.current = new Game({ ...config, parent: "game-content" });
     // Before the loop starts: it binds game.step when it does.
     const stopPacer = installWorldFramePacer(game.current);
+    watchContextLoss(game.current);
     const stopBanners = installWorldEventBanners(game.current, gameService);
     // All world art is pixel art; the canvas follows the window.
     const stopCanvas = installPixelArtCanvas(game.current);
@@ -259,8 +265,12 @@ export const PhaserComponent: React.FC<Props> = ({ mmoService, route }) => {
       stopBanners();
       stopPacer();
       stopCanvas();
-      if (game.current) clearWorldDevHooks(game.current);
-      game.current?.destroy(true);
+      if (game.current) {
+        clearWorldDevHooks(game.current);
+        // Synchronously, with its context: the pacer is already stopped.
+        destroyGameAndContext(game.current, true);
+        game.current = undefined;
+      }
       removeListener();
     };
   }, []);
@@ -424,6 +434,7 @@ export const PhaserComponent: React.FC<Props> = ({ mmoService, route }) => {
           <Loading />
         </Panel>
       </Modal>
+      <GraphicsLostPrompt />
     </div>
   );
 };

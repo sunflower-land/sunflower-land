@@ -70,6 +70,7 @@ import { PetHouseUI } from "./overlay/PetHouseUI";
 import { SftPopoverUI } from "./overlay/SftPopoverUI";
 import { FarmLoading } from "./overlay/FarmLoading";
 import { HardwareAccelerationTip } from "./overlay/HardwareAccelerationTip";
+import { GraphicsLostPrompt } from "./overlay/GraphicsLostPrompt";
 
 /**
  * React mount for the Phaser farm — the only place React and the engine meet.
@@ -572,6 +573,7 @@ const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
       {/* Boot cover — above the HUD until the engine's first loads settle */}
       <FarmLoading scene={mounted.scene} warm={mounted.warm} />
       <HardwareAccelerationTip revealed={mounted.scene?.revealed} />
+      <GraphicsLostPrompt />
     </div>,
     document.body,
   );
