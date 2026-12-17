@@ -1,6 +1,6 @@
 import type Phaser from "phaser";
 import { animatedArtFor, type AnimatedArt } from "./animatedArt";
-import { addCanvasSheet, queueImage, queueSpritesheet } from "./assets";
+import { addPixelSheet, queueImage, queueSpritesheet } from "./assets";
 import { runtimeAnimatedArtFor } from "./runtimeAnimatedArt";
 
 /**
@@ -36,7 +36,7 @@ const usableAnimatedArtFor = (
   const runtime = animatedArtFor(url) ? undefined : runtimeAnimatedArtFor(url);
   if (runtime) {
     if (!scene) return runtime;
-    addCanvasSheet(scene, runtime.sheet, runtime.canvas, {
+    addPixelSheet(scene, runtime.sheet, runtime.pixels, {
       frameWidth: runtime.frameWidth,
       frameHeight: runtime.frameHeight,
     });

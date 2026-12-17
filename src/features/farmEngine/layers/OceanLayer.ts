@@ -5,6 +5,7 @@ import type { IslandType } from "features/game/types/game";
 import type { TemperateSeasonName } from "features/game/types/game";
 import { hasRequiredIslandExpansion } from "features/game/lib/hasRequiredIslandExpansion";
 import { queueImage, runLoader } from "../core/assets";
+import { keepPainted } from "../core/bakedTextures";
 import { getGameboardWorldBounds } from "../core/coordinates";
 import { DEPTHS } from "../core/depths";
 import { EntityRenderer } from "../entities/EntityRenderer";
@@ -77,24 +78,28 @@ export class OceanLayer extends EntityRenderer<OceanSlice> {
     const tileKey = `ocean-tile:${texture}`;
     if (!this.scene.textures.exists(tileKey)) {
       const source = this.scene.textures.get(texture).get();
+      const art = source.source.image as CanvasImageSource;
       const canvas = document.createElement("canvas");
       canvas.width = OCEAN_TILE_SOURCE_PX;
       canvas.height = OCEAN_TILE_SOURCE_PX;
       const ctx = canvas.getContext("2d");
       if (!ctx) return;
-      ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(
-        source.source.image as CanvasImageSource,
-        source.cutX,
-        source.cutY,
-        source.cutWidth,
-        source.cutHeight,
-        0,
-        0,
-        OCEAN_TILE_SOURCE_PX,
-        OCEAN_TILE_SOURCE_PX,
-      );
-      this.scene.textures.addCanvas(tileKey, canvas);
+      const paint = () => {
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(
+          art,
+          source.cutX,
+          source.cutY,
+          source.cutWidth,
+          source.cutHeight,
+          0,
+          0,
+          OCEAN_TILE_SOURCE_PX,
+          OCEAN_TILE_SOURCE_PX,
+        );
+      };
+      paint();
+      keepPainted(this.scene.textures.addCanvas(tileKey, canvas), ctx, paint);
       this.scene.textures
         .get(tileKey)
         .setFilter(Phaser.Textures.FilterMode.NEAREST);

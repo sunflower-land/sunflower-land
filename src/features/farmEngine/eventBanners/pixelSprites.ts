@@ -1,4 +1,5 @@
 import type Phaser from "phaser";
+import { keepPainted } from "../core/bakedTextures";
 
 /**
  * Small art the banners draw for themselves, written as rows of characters:
@@ -30,7 +31,10 @@ const COLORS: Record<string, string> = {
 
 const NEAREST = 1;
 
-/** Draw a texture once; returns its key, or undefined without a canvas. */
+/**
+ * Draw a texture once; returns its key. `draw` runs again after a lost WebGL
+ * context, so it must not read textures that may be gone by then.
+ */
 export function bakeCanvas(
   scene: Phaser.Scene,
   key: string,
@@ -44,7 +48,9 @@ export function bakeCanvas(
   canvas.height = height;
   const context = canvas.getContext("2d");
   if (context) draw(context);
-  scene.textures.addCanvas(key, canvas)?.setFilter(NEAREST);
+  const texture = scene.textures.addCanvas(key, canvas);
+  texture?.setFilter(NEAREST);
+  if (context) keepPainted(texture, context, () => draw(context));
   return key;
 }
 
@@ -115,6 +121,7 @@ export function bakeCard(
   const rim = Math.round(CARD_TEXELS / size);
   const side = CARD_TEXELS + rim * 2;
   const frame = scene.textures.getFrame(art);
+  const source = frame.source.image as CanvasImageSource;
   const key = bakeCanvas(
     scene,
     `event-card|${size}|${art}`,
@@ -125,7 +132,7 @@ export function bakeCard(
       context.fillStyle = "#ffffff";
       context.fillRect(0, 0, side, side);
       context.drawImage(
-        frame.source.image as CanvasImageSource,
+        source,
         frame.cutX,
         frame.cutY,
         frame.cutWidth,

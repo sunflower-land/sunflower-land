@@ -20,6 +20,7 @@ export function makeRibbon(scene: EventBannerScene, title: string, y = 0) {
     const frame = scene.textures.exists(ribbonArt)
       ? scene.textures.getFrame(ribbonArt)
       : undefined;
+    const source = frame?.source.image as CanvasImageSource;
     // Art that failed to load leaves Phaser's blank texture, not a blank
     // slice every later ribbon would reuse.
     const key = !frame
@@ -31,7 +32,7 @@ export function makeRibbon(scene: EventBannerScene, title: string, y = 0) {
           RIBBON.height,
           (context) =>
             context.drawImage(
-              frame.source.image as CanvasImageSource,
+              source,
               frame.cutX + x,
               frame.cutY,
               width,
