@@ -4084,6 +4084,7 @@
   "marketplace.withdrawCooldown.notice": "There is a 90-day withdrawal cooldown on non-VIP purchases to protect the economy. VIP members can withdraw straight away.",
   "withdraw.pet.notRevealed": "Pet will be revealed on {{date}}",
   "withdraw.pet.withdrawableFrom": "Withdrawable from {{date}}",
+  "world.afk": "AFK",
   "world.lvl.requirement": "Lvl {{lvl}}",
   "world.factionMembersOnly": "Faction members only",
   "world.infernos": "Infernos",

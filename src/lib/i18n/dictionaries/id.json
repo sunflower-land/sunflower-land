@@ -9304,5 +9304,6 @@
   "weather.banner.doubleDelivery": "2x hadiah pengiriman",
   "weather.banner.fullMoon": "Benih langka & potongan peta muncul",
   "weather.banner.protected": "{{item}}-mu telah melindungimu!",
-  "weather.banner.unprotected": "Letakkan {{item}} untuk menghindari efek ini"
+  "weather.banner.unprotected": "Letakkan {{item}} untuk menghindari efek ini",
+  "world.afk": "AFK"
 }

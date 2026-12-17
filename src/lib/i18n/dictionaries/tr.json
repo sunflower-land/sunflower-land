@@ -9304,5 +9304,6 @@
   "weather.banner.doubleDelivery": "Teslimatlarda 2x ödül",
   "weather.banner.fullMoon": "Nadir tohumlar ve harita parçaları ortaya çıkar",
   "weather.banner.protected": "{{item}} seni korudu!",
-  "weather.banner.unprotected": "Bu etkilerden kaçınmak için bir {{item}} yerleştirmelisin"
+  "weather.banner.unprotected": "Bu etkilerden kaçınmak için bir {{item}} yerleştirmelisin",
+  "world.afk": "AFK"
 }

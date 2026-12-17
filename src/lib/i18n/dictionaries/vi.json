@@ -9304,5 +9304,6 @@
   "weather.banner.doubleDelivery": "Gấp 2 phần thưởng giao hàng",
   "weather.banner.fullMoon": "Hạt giống hiếm & mảnh bản đồ xuất hiện",
   "weather.banner.protected": "{{item}} đã bảo vệ bạn!",
-  "weather.banner.unprotected": "Bạn phải đặt {{item}} để tránh các hiệu ứng này"
+  "weather.banner.unprotected": "Bạn phải đặt {{item}} để tránh các hiệu ứng này",
+  "world.afk": "AFK"
 }

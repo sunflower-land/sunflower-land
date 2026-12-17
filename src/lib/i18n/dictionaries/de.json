@@ -9304,5 +9304,6 @@
   "weather.banner.doubleDelivery": "2x Belohnungen für Lieferungen",
   "weather.banner.fullMoon": "Seltene Samen & Kartenteile erscheinen",
   "weather.banner.protected": "Dank {{item}} bist du geschützt!",
-  "weather.banner.unprotected": "Platziere {{item}}, um diese Effekte zu vermeiden"
+  "weather.banner.unprotected": "Platziere {{item}}, um diese Effekte zu vermeiden",
+  "world.afk": "AFK"
 }

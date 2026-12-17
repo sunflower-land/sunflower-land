@@ -9304,5 +9304,6 @@
   "weather.banner.doubleDelivery": "2x награды за доставки",
   "weather.banner.fullMoon": "Появляются редкие семена и части карты",
   "weather.banner.protected": "Предмет «{{item}}» защитил вас!",
-  "weather.banner.unprotected": "Чтобы избежать этих эффектов, разместите предмет «{{item}}»"
+  "weather.banner.unprotected": "Чтобы избежать этих эффектов, разместите предмет «{{item}}»",
+  "world.afk": "АФК"
 }

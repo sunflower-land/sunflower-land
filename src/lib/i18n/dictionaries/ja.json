@@ -9304,5 +9304,6 @@
   "weather.banner.doubleDelivery": "配達報酬が2倍",
   "weather.banner.fullMoon": "レアな種と地図のかけらが出現",
   "weather.banner.protected": "{{item}}が守ってくれた！",
-  "weather.banner.unprotected": "効果を避けるには{{item}}を設置しよう"
+  "weather.banner.unprotected": "効果を避けるには{{item}}を設置しよう",
+  "world.afk": "離席中"
 }

@@ -9304,5 +9304,6 @@
   "weather.banner.doubleDelivery": "交付奖励翻倍",
   "weather.banner.fullMoon": "稀有种子和地图碎片出现",
   "weather.banner.protected": "你的{{item}}保护了你！",
-  "weather.banner.unprotected": "必须放置{{item}}才能免受这些影响"
+  "weather.banner.unprotected": "必须放置{{item}}才能免受这些影响",
+  "world.afk": "离开"
 }

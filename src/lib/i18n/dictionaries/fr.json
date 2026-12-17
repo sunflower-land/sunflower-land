@@ -9304,5 +9304,6 @@
   "weather.banner.doubleDelivery": "Récompenses de livraison x2",
   "weather.banner.fullMoon": "Des graines rares et morceaux de carte apparaissent",
   "weather.banner.protected": "Ton {{item}} t'a protégé !",
-  "weather.banner.unprotected": "Place un {{item}} pour éviter ces effets"
+  "weather.banner.unprotected": "Place un {{item}} pour éviter ces effets",
+  "world.afk": "AFK"
 }
