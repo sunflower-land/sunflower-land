@@ -167,23 +167,33 @@ export function layeredTexture(
   canvas.height = bottom.cutHeight;
   const context = canvas.getContext("2d");
   if (!context) return undefined;
-  context.imageSmoothingEnabled = false;
-  layers.forEach((layer) => {
+  const art = layers.map((layer) => {
     const texture = scene.textures.get(layer);
-    const frame = texture.get();
-    context.drawImage(
-      texture.getSourceImage() as CanvasImageSource,
-      frame.cutX,
-      frame.cutY,
-      frame.cutWidth,
-      frame.cutHeight,
-      0,
-      0,
-      frame.cutWidth,
-      frame.cutHeight,
-    );
+    return {
+      frame: texture.get(),
+      source: texture.getSourceImage() as CanvasImageSource,
+    };
   });
-  scene.textures.addCanvas(key, canvas)?.setFilter(NEAREST_FILTER);
+  const paint = () => {
+    context.imageSmoothingEnabled = false;
+    art.forEach(({ frame, source }) =>
+      context.drawImage(
+        source,
+        frame.cutX,
+        frame.cutY,
+        frame.cutWidth,
+        frame.cutHeight,
+        0,
+        0,
+        frame.cutWidth,
+        frame.cutHeight,
+      ),
+    );
+  };
+  paint();
+  const added = scene.textures.addCanvas(key, canvas);
+  added?.setFilter(NEAREST_FILTER);
+  keepPainted(added, context, paint);
   return key;
 }
 

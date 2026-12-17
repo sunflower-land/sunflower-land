@@ -39,6 +39,10 @@ export function keepPainted(
 const isLost = (context: CanvasRenderingContext2D) =>
   context.isContextLost?.() ?? false;
 
+/** Uploading a canvas resets it to smooth sampling: put its own filter back. */
+const restoreFilter = (source: Phaser.Textures.TextureSource) =>
+  source.setFilter(source.scaleMode);
+
 type Repaint = (context: CanvasRenderingContext2D, draw: () => void) => void;
 
 /** Text and TileSprites draw themselves from a private canvas of their own. */
@@ -51,7 +55,10 @@ const repaintObjects = (
       repaintObjects((object as Phaser.GameObjects.Container).list, repaint);
     } else if (object.type === "Text") {
       const text = object as Phaser.GameObjects.Text;
-      repaint(text.context, () => text.updateText());
+      repaint(text.context, () => {
+        text.updateText();
+        restoreFilter(text.frame.source);
+      });
     } else if (object.type === "TileSprite") {
       // Phaser's typings leave updateTileTexture out.
       const tiled = object as Phaser.GameObjects.TileSprite & {
@@ -99,7 +106,10 @@ export function repaintBakedTextures(game: Phaser.Game): () => void {
         const { width } = canvas;
         canvas.width = width;
         baked.paint();
-        texture.source.forEach((source) => source.update());
+        texture.source.forEach((source) => {
+          source.update();
+          restoreFilter(source);
+        });
       });
     });
 
