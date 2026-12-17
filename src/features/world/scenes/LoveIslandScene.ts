@@ -128,6 +128,7 @@ import {
   type LoveKrakenPrize,
   type LoveKrakenRound,
 } from "../lib/loveKraken";
+import { playSceneSound } from "../lib/AudioController";
 
 const BUMPKINS: NPCBumpkin[] = [];
 
@@ -1625,7 +1626,7 @@ export class LoveIslandScene extends BaseScene {
       onUpdate: () => sprite.setDepth(sprite.y),
       onComplete: () => sprite.setDepth(base),
     });
-    this.sound.play("dig", { volume: 0.05 });
+    playSceneSound(this, "dig", { volume: 0.05 });
 
     const spot = this.pushColliderSpot(to);
     collider.setPosition(spot.x, spot.y);
@@ -1645,7 +1646,7 @@ export class LoveIslandScene extends BaseScene {
     const sprite = this.pushBoulders[boulder];
     if (!sprite) return;
 
-    this.sound.play("dig", { volume: 0.1 });
+    playSceneSound(this, "dig", { volume: 0.1 });
     this.tweens.killTweensOf(sprite);
     this.explode(sprite.x, sprite.y - LOVE_ISLAND_TILE_PX / 2);
     sprite.setTint(LOSE_COLOUR);
@@ -1716,7 +1717,7 @@ export class LoveIslandScene extends BaseScene {
     const sprite = this.pushBoulders[boulder];
     if (!sprite) return;
 
-    this.sound.play("reveal", { volume: 0.06 });
+    playSceneSound(this, "reveal", { volume: 0.06 });
     this.time.delayedCall(LOVE_PUSH_MOVE_MS, () => {
       sprite.setScale(1.3);
       this.tweens.add({
@@ -2028,7 +2029,7 @@ export class LoveIslandScene extends BaseScene {
     const player = this.currentPlayer;
 
     if (animate) {
-      this.sound.play("reveal", { volume: 0.1 });
+      playSceneSound(this, "reveal", { volume: 0.1 });
       this.tweens.add({
         targets: this.pushBoulders,
         alpha: 0.3,
@@ -2205,7 +2206,7 @@ export class LoveIslandScene extends BaseScene {
     this.myButton = button;
     this.lastStandSentAt = now;
     if (changed && button !== LOVE_BUTTONS_NONE) {
-      this.sound.play("dig", { volume: 0.05 });
+      playSceneSound(this, "dig", { volume: 0.05 });
     }
     // The one we just stepped off stays down for us until the room says so
     if (changed && previous !== LOVE_BUTTONS_NONE) {
@@ -2462,7 +2463,7 @@ export class LoveIslandScene extends BaseScene {
     const player = this.currentPlayer;
 
     if (animate) {
-      this.sound.play("reveal", { volume: 0.1 });
+      playSceneSound(this, "reveal", { volume: 0.1 });
       // Every button on the island flashes together
       this.tweens.add({
         targets: this.loveButtons,
@@ -2749,7 +2750,7 @@ export class LoveIslandScene extends BaseScene {
 
     this.spawnRubble(3, 10);
     this.boulderHealthFlashUntil = Date.now() + HEALTH_BAR_FLASH_MS;
-    this.sound.play("dig", { volume: 0.05 });
+    playSceneSound(this, "dig", { volume: 0.05 });
   }
 
   /** Pixel chips flying off the boulder. */
@@ -2913,7 +2914,7 @@ export class LoveIslandScene extends BaseScene {
 
     if (boulder && animate) {
       this.spawnRubble(14, 22);
-      this.sound.play("reveal", { volume: 0.1 });
+      playSceneSound(this, "reveal", { volume: 0.1 });
       this.tweens.add({
         targets: boulder,
         alpha: 0,
@@ -3388,7 +3389,7 @@ export class LoveIslandScene extends BaseScene {
     this.flashKrakenMarker(KRAKEN_MARKER_HIT);
     this.splashKraken(4, 12);
     // Only your own reel is heard - the bank would be a racket otherwise
-    this.sound.play("dig", { volume: 0.04 });
+    playSceneSound(this, "dig", { volume: 0.04 });
   }
 
   /** The marker blinks green on a landed reel and red on a missed one. */
@@ -3712,7 +3713,7 @@ export class LoveIslandScene extends BaseScene {
 
     if (animate) {
       this.splashKraken(18, 26);
-      this.sound.play("reveal", { volume: 0.1 });
+      playSceneSound(this, "reveal", { volume: 0.1 });
       this.tweens.add({
         targets: parts,
         alpha: 0,

@@ -59,6 +59,7 @@ import { IdleStrolls } from "../lib/idleStroll";
 import { PLAZA_STATUE_SPAWN_AREA } from "../lib/spawn";
 import { remoteInAnyArea } from "../lib/hiddenAreas";
 import { getStarterWeatherItem } from "features/game/lib/weatherStarterItem";
+import { hasSceneSound } from "../lib/AudioController";
 
 const CHAPTER_BANNERS: Record<ChapterName, string | undefined> = {
   "Solar Flare": undefined,
@@ -401,7 +402,7 @@ export class PlazaScene extends BaseScene {
     super.preload();
 
     // Ambience SFX
-    if (!this.sound.get("nature_1")) {
+    if (!this.sound.get("nature_1") && hasSceneSound(this, "nature_1")) {
       const nature1 = this.sound.add("nature_1");
       nature1.play({ loop: true, volume: 0.02 });
     }

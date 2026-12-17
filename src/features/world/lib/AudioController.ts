@@ -83,3 +83,20 @@ export class AudioController {
     }
   }
 }
+
+/**
+ * Whether a preloaded sound made it into the cache. A browser that can't
+ * decode the file, or a file that isn't served, leaves the key out, and
+ * Phaser throws on a key it doesn't have.
+ */
+export const hasSceneSound = (scene: Phaser.Scene, key: string) =>
+  scene.cache.audio.exists(key);
+
+/** Plays a preloaded sound if it loaded, and does nothing otherwise. */
+export const playSceneSound = (
+  scene: Phaser.Scene,
+  key: string,
+  config?: Phaser.Types.Sound.SoundConfig,
+) => {
+  if (hasSceneSound(scene, key)) scene.sound.play(key, config);
+};

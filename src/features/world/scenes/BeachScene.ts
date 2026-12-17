@@ -31,6 +31,7 @@ import { hasReadDigbyIntro } from "../ui/beach/Digby";
 import { isWearableActive } from "features/game/lib/wearables";
 import { onGameEvent } from "features/game/lib/gameService";
 import type { EventObject } from "xstate";
+import { hasSceneSound, playSceneSound } from "../lib/AudioController";
 
 const convertToSnakeCase = (str: string) => {
   return str.replaceAll(" ", "_").toLowerCase();
@@ -390,9 +391,9 @@ export class BeachScene extends BaseScene {
       }
     });
 
-    this.sound.add("drill");
-    this.sound.add("dig");
-    this.sound.add("reveal");
+    (["drill", "dig", "reveal"] as const).forEach((key) => {
+      if (hasSceneSound(this, key)) this.sound.add(key);
+    });
 
     this.setUpDigSite();
 
@@ -1504,7 +1505,7 @@ export class BeachScene extends BaseScene {
     const sfx = this.selectedItem === "Sand Drill" ? "drill" : "dig";
 
     if (!this.digSoundsCooldown) {
-      this.sound.play(sfx, { volume: 0.1 });
+      playSceneSound(this, sfx, { volume: 0.1 });
       this.digSoundsCooldown = true;
       this.time.addEvent({
         delay: 500,
@@ -1517,7 +1518,7 @@ export class BeachScene extends BaseScene {
 
   public handleRevealSFX() {
     if (!this.digSoundsCooldown) {
-      this.sound.play("reveal", { volume: 0.1 });
+      playSceneSound(this, "reveal", { volume: 0.1 });
       this.digSoundsCooldown = true;
       this.time.addEvent({
         delay: 1000,
@@ -1601,14 +1602,10 @@ export class BeachScene extends BaseScene {
       console.error("audioController is undefined");
     }
 
-    if (this.walkAudioController) {
-      this.walkAudioController.handleWalkSound(
-        isMoving || this.isPlayerTweening,
-      );
-    } else {
-      // eslint-disable-next-line no-console
-      console.error("walkAudioController is undefined");
-    }
+    // Unset when the footstep sound didn't load.
+    this.walkAudioController?.handleWalkSound(
+      isMoving || this.isPlayerTweening,
+    );
 
     if (isMoving || this.isPlayerTweening) {
       this.currentPlayer.walk();
