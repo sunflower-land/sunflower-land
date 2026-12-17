@@ -83,7 +83,12 @@ import {
   type ArtObject,
 } from "../../core/animated";
 import { makeClickable } from "../../core/clickable";
-import { fitWidth, nativeScale, outlinedTexture } from "../../core/pixelArt";
+import {
+  fitWidth,
+  layeredTexture,
+  nativeScale,
+  outlinedTexture,
+} from "../../core/pixelArt";
 import {
   fadeOpacity,
   floatBob,
@@ -101,6 +106,7 @@ import { EntityRenderer } from "../EntityRenderer";
 import {
   BUILDING_BASE_ART,
   GREENHOUSE_SEASON_OVERLAY,
+  GREENHOUSE_SUMMER_ART,
   GREENHOUSE_WINDOWS,
   READONLY_BUILDING_ART,
   COOKING_LAYOUT,
@@ -501,6 +507,7 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
         queueArt(this.scene, layout.npcDoing.texture);
       }
       if (name === "Greenhouse") {
+        queueArt(this.scene, GREENHOUSE_SUMMER_ART);
         Object.values(GREENHOUSE_WINDOWS).forEach(({ lit, empty }) => {
           queueArt(this.scene, lit);
           queueArt(this.scene, empty);
@@ -656,6 +663,18 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
       this.scene.textures.exists(artTexture(craftingBoxAnimation))
     ) {
       art = { ...art, texture: craftingBoxAnimation };
+    }
+    // A built greenhouse shows each pot's state in its window. Still being
+    // built, destroyed or in landscaping, it keeps the plain seasonal art.
+    if (
+      art &&
+      name === "Greenhouse" &&
+      !constructing &&
+      !destroyedBy &&
+      !landscapingBuilt
+    ) {
+      const composite = this.greenhouseTexture(slice, now);
+      if (composite) art = { ...art, texture: composite };
     }
     if (!art || !this.scene.textures.exists(artTexture(art.texture))) return;
 
@@ -1078,30 +1097,6 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
       const pots = Object.values(slice.greenhousePots ?? {});
       const hasActive = pots.some((pot) => pot.plant);
       const game = this.game();
-      // Each pot lights its own window instead of an alert over the
-      // building: dark while empty, lit while growing, plain once ready.
-      // Pots are only recorded once planted, so they are walked by id.
-      const potsById = slice.greenhousePots ?? {};
-      if (this.pass.built) {
-        for (let id = 1; id <= MAX_POTS; id++) {
-          const pot = potsById[id];
-          const windowArt = GREENHOUSE_WINDOWS[id];
-          if (!pot?.plant) {
-            this.addBaseOverlay(
-              objects,
-              `window-${id}`,
-              windowArt.empty,
-              depth,
-            );
-          } else if (!isGreenhouseReady(now, pot, game)) {
-            this.addBaseOverlay(objects, `window-${id}`, windowArt.lit, depth);
-          }
-        }
-      }
-      const seasonOverlay = GREENHOUSE_SEASON_OVERLAY[slice.season];
-      if (seasonOverlay) {
-        this.addBaseOverlay(objects, "season", seasonOverlay, depth + 0.2);
-      }
       if (hasActive) {
         this.addExtra(objects, "smoke", SUNNYSIDE.building.smoke, {
           x: box.x + 26 - 50 / PIXEL_SCALE,
@@ -1919,31 +1914,25 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
   }
 
   /**
-   * Art drawn on the base's own canvas (same size and anchor), just above
-   * it: the greenhouse's window and season overlays.
+   * The greenhouse's art with each pot's window over the summer art, then
+   * the season's overlay, baked into one texture [layeredTexture]: dark
+   * while a pot is empty, lit while it grows, plain once it is ready. Pots
+   * are only recorded once planted, so they are walked by id.
    */
-  private addBaseOverlay(
-    objects: BuildingObjects,
-    key: string,
-    texture: string,
-    depth: number,
-  ) {
-    const { base } = objects;
-    if (!base || !this.scene.textures.exists(artTexture(texture))) return;
-    const image = resolveArtObject(
-      this.scene,
-      objects.extras.get(key),
-      texture,
-    );
-    if (!image) return;
-    image
-      .setOrigin(0, 1)
-      .setScale(base.scaleX, base.scaleY)
-      .setPosition(base.x, base.y)
-      .setDepth(depth + 0.1)
-      .setAlpha(this.pass.alpha);
-    objects.extras.set(key, image);
-    this.claimedExtras.add(key);
+  private greenhouseTexture(slice: Slice, now: number): string | undefined {
+    const game = this.game();
+    const pots = slice.greenhousePots ?? {};
+    const layers = [GREENHOUSE_SUMMER_ART];
+    for (let id = 1; id <= MAX_POTS; id++) {
+      const pot = pots[id];
+      if (!pot?.plant) layers.push(GREENHOUSE_WINDOWS[id].empty);
+      else if (!isGreenhouseReady(now, pot, game)) {
+        layers.push(GREENHOUSE_WINDOWS[id].lit);
+      }
+    }
+    const seasonOverlay = GREENHOUSE_SEASON_OVERLAY[slice.season];
+    if (seasonOverlay) layers.push(seasonOverlay);
+    return layeredTexture(this.scene, layers);
   }
 
   private addExtra(
