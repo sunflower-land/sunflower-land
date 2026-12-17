@@ -24,7 +24,8 @@ export type EventCollectibleName =
   | "Santa Gnome"
   | "Super Totem"
   | "Santa's Gift Machine"
-  | "Dancing Snowman";
+  | "Dancing Snowman"
+  | "Festive Tree";
 
 export type EventWearableName = Extract<
   BumpkinItem,
@@ -88,9 +89,9 @@ export type EventStoreTier = keyof EventStore;
 /**
  * Holiday 2026 (christmas-2026) store tiers. A tier opens once the player has
  * bought `requirement` different items from the store. Epic and mega need
- * exactly the token-priced items below them (11 and 14), so they can be
+ * exactly the token-priced items below them (12 and 15), so they can be
  * reached without SFL, but not on free-run tokens alone. The extra tier needs
- * every other item (27).
+ * every other item (28).
  */
 export const HOLIDAY_2026_EVENT_ITEMS: EventStore = {
   basic: {
@@ -131,6 +132,10 @@ export const HOLIDAY_2026_EVENT_ITEMS: EventStore = {
         wearable: "Nutcracker Boots",
         cost: HOLIDAY_2026_STORE["Nutcracker Boots"].cost,
       },
+      {
+        collectible: "Festive Tree",
+        cost: HOLIDAY_2026_STORE["Festive Tree"].cost,
+      },
     ],
   },
   rare: {
@@ -168,7 +173,7 @@ export const HOLIDAY_2026_EVENT_ITEMS: EventStore = {
         cost: HOLIDAY_2026_STORE["Frosty Boots"].cost,
       },
     ],
-    requirement: 6,
+    requirement: 7,
   },
   epic: {
     items: [
@@ -193,7 +198,7 @@ export const HOLIDAY_2026_EVENT_ITEMS: EventStore = {
         cost: HOLIDAY_2026_STORE["Santa's Gift Machine"].cost,
       },
     ],
-    requirement: 11,
+    requirement: 12,
   },
   mega: {
     items: [
@@ -218,7 +223,7 @@ export const HOLIDAY_2026_EVENT_ITEMS: EventStore = {
         cost: HOLIDAY_2026_STORE["Silent Night Background"].cost,
       },
     ],
-    requirement: 14,
+    requirement: 15,
   },
   extra: {
     items: [
@@ -227,6 +232,6 @@ export const HOLIDAY_2026_EVENT_ITEMS: EventStore = {
         cost: HOLIDAY_2026_STORE["Cookie Man Necklace"].cost,
       },
     ],
-    requirement: 27,
+    requirement: 28,
   },
 };
