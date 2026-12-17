@@ -116,6 +116,7 @@ import {
   stepWalker,
 } from "../lib/remoteWalker";
 import { type Area, inAnyArea, remoteInAnyArea } from "../lib/hiddenAreas";
+import type { IdleStrolls } from "../lib/idleStroll";
 import { worldFramePacer } from "../lib/worldFramePacer";
 import { type DetailCandidate, assignCrowdDetail } from "../lib/crowdDetail";
 import { pickOutfits } from "../lib/outfitLedger";
@@ -184,6 +185,16 @@ type DrawState = {
 
 /** Reused for every player's sample each frame. */
 const SAMPLE: Sample = { x: 0, y: 0, moving: false };
+/** An away player's stroll [idleStroll.ts], kept apart from SAMPLE. */
+const STROLL_SAMPLE: Sample = { x: 0, y: 0, moving: false };
+
+/** How far behind a strolling owner their pet trots, in world px. */
+const STROLL_PET_OFFSET_X = 13;
+/** Space between a name and the AFK tag under it, in CSS px. */
+const AFK_TAG_GAP_PX = 1;
+/** Space between the sleep icon and "AFK", in CSS px. */
+const AFK_ICON_GAP_PX = 2;
+export const AFK_SLEEPING_TEXTURE = "afk_sleeping";
 
 type BaseSceneOptions = {
   name: SceneId;
@@ -377,6 +388,11 @@ export abstract class BaseScene extends Phaser.Scene {
   private badgeSentTo: Room<PlazaRoomState> | undefined;
   private badgeSent: string | undefined;
   private petDrawStates = new Map<string, DrawState>();
+  /**
+   * Away players strolling on this client [idleStroll.ts]. Set by scenes
+   * that have them (the Plaza).
+   */
+  protected idleStrolls?: IdleStrolls;
   /** Players whose new outfit waits for their current one to load. */
   private pendingClothing = new Set<string>();
   private localClothingPending = false;
@@ -2550,6 +2566,99 @@ export abstract class BaseScene extends Phaser.Scene {
 
     if (!this.roster) this.updateBadges();
     this.syncPlayerBadges();
+    this.syncAfkTags();
+  }
+
+  /**
+   * An away, strolling player shows "AFK" and the sleep icon under their
+   * name while they are hovered or tapped [idleStroll.ts].
+   */
+  private syncAfkTags() {
+    const strolls = this.idleStrolls;
+    if (!strolls) return;
+
+    const now = performance.now();
+    for (const sessionId in this.playerEntities) {
+      const entity = this.playerEntities[sessionId];
+      const existing = entity.getByName("afkTag") as
+        | Phaser.GameObjects.Container
+        | undefined;
+      const nameTag = entity.getByName("nameTag") as
+        | Phaser.GameObjects.Text
+        | undefined;
+      const picked =
+        this.hoveredPlayer === sessionId ||
+        (this.revealedPlayer?.sessionId === sessionId &&
+          this.revealedPlayer.until > now);
+      const show = !!nameTag?.visible && picked && strolls.isAway(sessionId);
+
+      if (!show) {
+        if (existing?.visible) existing.setVisible(false);
+        continue;
+      }
+
+      const tag = existing ?? this.createAfkTag(entity);
+      if (!tag.visible) tag.setVisible(true);
+      this.placeAfkTag(tag, nameTag as Phaser.GameObjects.Text);
+    }
+  }
+
+  private createAfkTag(entity: BumpkinContainer) {
+    const tag = this.add.container(0, 0);
+    tag.name = "afkTag";
+
+    const text = this.createPlayerText({
+      x: 0,
+      y: 0,
+      text: translate("world.afk"),
+    });
+    text.name = "afkText";
+    this.fitNameTag(text);
+    tag.add(text);
+
+    if (this.textures.exists(AFK_SLEEPING_TEXTURE)) {
+      const icon = this.add.image(0, 0, AFK_SLEEPING_TEXTURE);
+      icon.name = "afkIcon";
+      icon.texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
+      tag.add(icon);
+    }
+
+    entity.add(tag);
+    return tag;
+  }
+
+  /** Under the name, the icon and "AFK" centred together, at the name's size. */
+  private placeAfkTag(
+    tag: Phaser.GameObjects.Container,
+    nameTag: Phaser.GameObjects.Text,
+  ) {
+    const text = tag.getByName("afkText") as Phaser.GameObjects.Text;
+    const icon = tag.getByName("afkIcon") as
+      | Phaser.GameObjects.Image
+      | undefined;
+
+    const scale = nameTag.scaleX;
+    if (text.scaleX !== scale) this.fitNameTag(text);
+    if (icon && icon.scaleX !== scale) icon.setScale(scale);
+
+    const gap = AFK_ICON_GAP_PX * scale;
+    const iconWidth = icon ? icon.displayWidth + gap : 0;
+    const textX = iconWidth / 2;
+    if (text.x !== textX) text.setX(textX);
+    if (icon) {
+      const iconX = textX - text.displayWidth / 2 - gap - icon.displayWidth / 2;
+      if (icon.x !== iconX) icon.setX(iconX);
+      if (icon.y !== text.y) icon.setY(text.y);
+    }
+
+    const height = Math.max(text.displayHeight, icon?.displayHeight ?? 0);
+    const y =
+      nameTag.y -
+      text.y +
+      nameTag.displayHeight / 2 +
+      AFK_TAG_GAP_PX * scale +
+      height / 2;
+    if (tag.y !== y) tag.setY(y);
   }
 
   /**
@@ -3025,12 +3134,24 @@ export abstract class BaseScene extends Phaser.Scene {
         return;
       }
 
-      const sample = this.sampleEntry(
-        entry.snapshots,
-        petContainer,
-        state,
-        dtMs,
-      );
+      // A strolling owner's pet trots after where they are drawn
+      const owner = this.idleStrolls?.drawnAt(sessionId);
+      const sample = owner
+        ? stepWalker(
+            state.walker,
+            {
+              x:
+                owner.x +
+                (owner.facing === "left"
+                  ? STROLL_PET_OFFSET_X
+                  : -STROLL_PET_OFFSET_X),
+              y: owner.y,
+            },
+            dtMs,
+            WALKING_SPEED,
+            STROLL_SAMPLE,
+          )
+        : this.sampleEntry(entry.snapshots, petContainer, state, dtMs);
       this.placeFromSample(petContainer, state, sample, dtMs);
       const { x, y } = state;
 
@@ -3215,6 +3336,7 @@ export abstract class BaseScene extends Phaser.Scene {
     Object.keys(this.pets).forEach((sessionId) => this.removePet(sessionId));
     this.drawStates.clear();
     this.petDrawStates.clear();
+    this.idleStrolls?.clear();
     this.pendingClothing.clear();
     this.localClothingPending = false;
     this.streamers.clear();
@@ -3236,6 +3358,7 @@ export abstract class BaseScene extends Phaser.Scene {
     removed.forEach((sessionId) => {
       this.destroyPlayer(sessionId);
       this.drawStates.delete(sessionId);
+      this.idleStrolls?.forget(sessionId);
       this.pendingClothing.delete(sessionId);
       this.streamers.delete(sessionId);
     });
@@ -3443,7 +3566,7 @@ export abstract class BaseScene extends Phaser.Scene {
   }
 
   /** Boxes of the map's "Hidden" areas, from their colliders. */
-  private getHiddenAreas(): Area[] {
+  protected getHiddenAreas(): Area[] {
     if (this.hiddenAreas) return this.hiddenAreas;
 
     this.hiddenAreas = (this.hiddenColliders?.getChildren() ?? []).flatMap(
@@ -3523,7 +3646,22 @@ export abstract class BaseScene extends Phaser.Scene {
         return;
       }
 
-      const sample = this.sampleEntry(entry.snapshots, entity, state, dtMs);
+      // Away players stroll [idleStroll.ts]; the walker follows the
+      // drawing so it walks on from there when the stroll ends.
+      const latest = entry.snapshots[entry.snapshots.length - 1];
+      const strolled =
+        latest &&
+        this.idleStrolls?.step(
+          sessionId,
+          latest,
+          state.walker,
+          dtMs,
+          WALKING_SPEED,
+          STROLL_SAMPLE,
+        );
+      if (strolled) placeWalker(state.walker, strolled.x, strolled.y);
+      const sample =
+        strolled ?? this.sampleEntry(entry.snapshots, entity, state, dtMs);
       const previousX = state.x;
       const previousY = state.y;
       this.placeFromSample(entity, state, sample, dtMs);
