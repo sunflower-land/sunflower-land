@@ -9276,5 +9276,7 @@
   "weather.banner.fullMoon": "Benih langka & potongan peta muncul",
   "weather.banner.protected": "{{item}}-mu telah melindungimu!",
   "weather.banner.unprotected": "Letakkan {{item}} untuk menghindari efek ini",
-  "world.afk": "AFK"
+  "world.afk": "AFK",
+  "graphicsLost.title": "Game berhenti menampilkan grafis",
+  "graphicsLost.description": "Browser-mu mereset grafis, sehingga game tidak bisa menampilkan apa pun lagi. Muat ulang untuk melanjutkan."
 }

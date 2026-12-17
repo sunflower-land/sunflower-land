@@ -9276,5 +9276,7 @@
   "weather.banner.fullMoon": "Nadir tohumlar ve harita parçaları ortaya çıkar",
   "weather.banner.protected": "{{item}} seni korudu!",
   "weather.banner.unprotected": "Bu etkilerden kaçınmak için bir {{item}} yerleştirmelisin",
-  "world.afk": "AFK"
+  "world.afk": "AFK",
+  "graphicsLost.title": "Oyun görüntü vermeyi durdurdu",
+  "graphicsLost.description": "Tarayıcınız grafikleri sıfırladığı için oyun artık görüntü veremiyor. Devam etmek için yeniden yükleyin."
 }

@@ -9276,5 +9276,7 @@
   "weather.banner.fullMoon": "Seltene Samen & Kartenteile erscheinen",
   "weather.banner.protected": "Dank {{item}} bist du geschützt!",
   "weather.banner.unprotected": "Platziere {{item}}, um diese Effekte zu vermeiden",
-  "world.afk": "AFK"
+  "world.afk": "AFK",
+  "graphicsLost.title": "Das Spiel zeigt nichts mehr an",
+  "graphicsLost.description": "Dein Browser hat die Grafik zurückgesetzt, daher kann das Spiel nichts mehr anzeigen. Lade es neu, um weiterzuspielen."
 }

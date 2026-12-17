@@ -9276,5 +9276,7 @@
   "weather.banner.fullMoon": "レアな種と地図のかけらが出現",
   "weather.banner.protected": "{{item}}が守ってくれた！",
   "weather.banner.unprotected": "効果を避けるには{{item}}を設置しよう",
-  "world.afk": "離席中"
+  "world.afk": "離席中",
+  "graphicsLost.title": "ゲームの描画が停止しました",
+  "graphicsLost.description": "ブラウザのグラフィック機能がリセットされたため、ゲームを描画できません。再読み込みして続けてください。"
 }

@@ -9276,5 +9276,7 @@
   "weather.banner.fullMoon": "Hạt giống hiếm & mảnh bản đồ xuất hiện",
   "weather.banner.protected": "{{item}} đã bảo vệ bạn!",
   "weather.banner.unprotected": "Bạn phải đặt {{item}} để tránh các hiệu ứng này",
-  "world.afk": "AFK"
+  "world.afk": "AFK",
+  "graphicsLost.title": "Game đã ngừng hiển thị",
+  "graphicsLost.description": "Trình duyệt đã đặt lại đồ họa nên game không thể tiếp tục hiển thị. Hãy tải lại để chơi tiếp."
 }

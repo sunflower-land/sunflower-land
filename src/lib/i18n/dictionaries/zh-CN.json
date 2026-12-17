@@ -9276,5 +9276,7 @@
   "weather.banner.fullMoon": "稀有种子和地图碎片出现",
   "weather.banner.protected": "你的{{item}}保护了你！",
   "weather.banner.unprotected": "必须放置{{item}}才能免受这些影响",
-  "world.afk": "离开"
+  "world.afk": "离开",
+  "graphicsLost.title": "游戏画面已停止渲染",
+  "graphicsLost.description": "浏览器重置了图形功能，游戏无法继续渲染。请重新加载以继续。"
 }

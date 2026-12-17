@@ -9276,5 +9276,7 @@
   "weather.banner.fullMoon": "Compaiono semi rari e pezzi di mappa",
   "weather.banner.protected": "{{item}} ti ha protetto!",
   "weather.banner.unprotected": "Devi posizionare {{item}} per evitare questi effetti",
-  "world.afk": "AFK"
+  "world.afk": "AFK",
+  "graphicsLost.title": "Il gioco ha smesso di visualizzare la grafica",
+  "graphicsLost.description": "Il browser ha reimpostato la grafica, quindi il gioco non può più visualizzarla. Ricarica per continuare."
 }

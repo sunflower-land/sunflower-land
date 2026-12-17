@@ -9276,5 +9276,7 @@
   "weather.banner.fullMoon": "Des graines rares et morceaux de carte apparaissent",
   "weather.banner.protected": "Ton {{item}} t'a protégé !",
   "weather.banner.unprotected": "Place un {{item}} pour éviter ces effets",
-  "world.afk": "AFK"
+  "world.afk": "AFK",
+  "graphicsLost.title": "Le jeu ne s’affiche plus",
+  "graphicsLost.description": "Votre navigateur a réinitialisé l’affichage graphique. Le jeu ne peut donc plus s’afficher. Rechargez la page pour continuer."
 }

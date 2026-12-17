@@ -9276,5 +9276,7 @@
   "weather.banner.fullMoon": "Sementes raras e pedaços de mapa aparecem",
   "weather.banner.protected": "{{item}} protegeu você!",
   "weather.banner.unprotected": "Coloque {{item}} para evitar esses efeitos",
-  "world.afk": "Ausente"
+  "world.afk": "Ausente",
+  "graphicsLost.title": "O jogo parou de exibir os gráficos",
+  "graphicsLost.description": "Seu navegador reiniciou os gráficos, então o jogo não consegue mais exibi-los. Recarregue para continuar."
 }

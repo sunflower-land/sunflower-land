@@ -2343,6 +2343,8 @@
   "gift": "Gift",
   "go.home": "Go Home",
   "gotIt": "Got it",
+  "graphicsLost.title": "The game stopped drawing",
+  "graphicsLost.description": "Your browser reset its graphics, so the game can't draw any more. Reload to carry on.",
   "hardwareAcceleration.off.title": "Hardware acceleration is off",
   "hardwareAcceleration.off.description": "Your browser is drawing the game without your graphics card, so it runs slower and uses more of your processor. Turn on hardware acceleration (sometimes called graphics acceleration) in your browser settings, then restart your browser.",
   "greenhouse": "Greenhouse",
