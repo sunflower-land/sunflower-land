@@ -9278,5 +9278,7 @@
   "weather.banner.unprotected": "Bu etkilerden kaçınmak için bir {{item}} yerleştirmelisin",
   "world.afk": "AFK",
   "graphicsLost.title": "Oyun görüntü vermeyi durdurdu",
-  "graphicsLost.description": "Tarayıcınız grafikleri sıfırladığı için oyun artık görüntü veremiyor. Devam etmek için yeniden yükleyin."
+  "graphicsLost.description": "Tarayıcınız grafikleri sıfırladığı için oyun artık görüntü veremiyor. Devam etmek için yeniden yükleyin.",
+  "weather.starter.shop.heavyRains": "İlki benden: Sağanak Yağmurlar için bir Merinos Yünü Yalıtımı.",
+  "weather.guide.threatDuration": "Tehditler iki veya üç gün, diğer hava olayları ise bir gün sürer. Yaklaşanları görmek için takvime bak."
 }

@@ -9278,5 +9278,7 @@
   "weather.banner.unprotected": "効果を避けるには{{item}}を設置しよう",
   "world.afk": "離席中",
   "graphicsLost.title": "ゲームの描画が停止しました",
-  "graphicsLost.description": "ブラウザのグラフィック機能がリセットされたため、ゲームを描画できません。再読み込みして続けてください。"
+  "graphicsLost.description": "ブラウザのグラフィック機能がリセットされたため、ゲームを描画できません。再読み込みして続けてください。",
+  "weather.starter.shop.heavyRains": "最初の1個はサービス！大雨用のメリノウール断熱材だよ。",
+  "weather.guide.threatDuration": "脅威は2～3日間、その他の天候イベントは1日間続きます。今後の予定はカレンダーで確認できます。"
 }

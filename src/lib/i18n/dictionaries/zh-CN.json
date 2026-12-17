@@ -9278,5 +9278,7 @@
   "weather.banner.unprotected": "必须放置{{item}}才能免受这些影响",
   "world.afk": "离开",
   "graphicsLost.title": "游戏画面已停止渲染",
-  "graphicsLost.description": "浏览器重置了图形功能，游戏无法继续渲染。请重新加载以继续。"
+  "graphicsLost.description": "浏览器重置了图形功能，游戏无法继续渲染。请重新加载以继续。",
+  "weather.starter.shop.heavyRains": "第一个免费送你：这是抵御暴雨的美利奴羊毛保温层。",
+  "weather.guide.threatDuration": "威胁会持续两到三天，其他天气事件则持续一天。查看日历了解即将到来的天气。"
 }

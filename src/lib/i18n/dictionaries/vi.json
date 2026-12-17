@@ -9278,5 +9278,7 @@
   "weather.banner.unprotected": "Bạn phải đặt {{item}} để tránh các hiệu ứng này",
   "world.afk": "AFK",
   "graphicsLost.title": "Game đã ngừng hiển thị",
-  "graphicsLost.description": "Trình duyệt đã đặt lại đồ họa nên game không thể tiếp tục hiển thị. Hãy tải lại để chơi tiếp."
+  "graphicsLost.description": "Trình duyệt đã đặt lại đồ họa nên game không thể tiếp tục hiển thị. Hãy tải lại để chơi tiếp.",
+  "weather.starter.shop.heavyRains": "Món đầu tiên miễn phí nhé: đây là Lớp cách nhiệt bằng len Merino để chống Mưa lớn.",
+  "weather.guide.threatDuration": "Hiểm họa kéo dài hai hoặc ba ngày, còn các sự kiện thời tiết khác kéo dài một ngày. Xem lịch để biết sự kiện sắp tới."
 }

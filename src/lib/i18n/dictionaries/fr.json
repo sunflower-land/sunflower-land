@@ -9278,5 +9278,7 @@
   "weather.banner.unprotected": "Place un {{item}} pour éviter ces effets",
   "world.afk": "AFK",
   "graphicsLost.title": "Le jeu ne s’affiche plus",
-  "graphicsLost.description": "Votre navigateur a réinitialisé l’affichage graphique. Le jeu ne peut donc plus s’afficher. Rechargez la page pour continuer."
+  "graphicsLost.description": "Votre navigateur a réinitialisé l’affichage graphique. Le jeu ne peut donc plus s’afficher. Rechargez la page pour continuer.",
+  "weather.starter.shop.heavyRains": "La première est offerte : voici une isolation en laine mérinos contre les pluies diluviennes.",
+  "weather.guide.threatDuration": "Les menaces durent deux ou trois jours, et les autres événements météo un jour. Consultez le calendrier pour voir les prochains."
 }

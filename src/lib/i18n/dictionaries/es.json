@@ -9278,5 +9278,7 @@
   "weather.banner.unprotected": "Debes colocar {{item}} para evitar estos efectos",
   "world.afk": "Ausente",
   "graphicsLost.title": "El juego dejó de mostrar gráficos",
-  "graphicsLost.description": "Tu navegador reinició los gráficos, así que el juego ya no puede mostrarlos. Recarga para continuar."
+  "graphicsLost.description": "Tu navegador reinició los gráficos, así que el juego ya no puede mostrarlos. Recarga para continuar.",
+  "weather.starter.shop.heavyRains": "El primero corre por mi cuenta: aquí tienes un aislante de lana merina para las lluvias intensas.",
+  "weather.guide.threatDuration": "Las amenazas duran dos o tres días, y los demás eventos meteorológicos duran un día. Consulta el calendario para ver los próximos."
 }
