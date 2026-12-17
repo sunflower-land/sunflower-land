@@ -85,7 +85,8 @@ export function repaintBakedTextures(game: Phaser.Game): () => void {
     timer = undefined;
     let waiting = false;
     const repaint: Repaint = (context, draw) => {
-      if (done.has(context)) return;
+      // Anything later may be drawn from one still waiting: wait with it.
+      if (waiting || done.has(context)) return;
       if (isLost(context) || draw() === false) waiting = true;
       else done.add(context);
     };
