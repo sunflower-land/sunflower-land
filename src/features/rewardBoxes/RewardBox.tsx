@@ -15,6 +15,7 @@ import type {
 } from "features/game/lib/gameMachine";
 import { getKeys } from "lib/object";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
+import { playActionSound } from "lib/utils/actionSounds";
 
 import { BoxOpening } from "./BoxOpening";
 import { getBoxPrizes } from "./openings/getBoxPrizes";
@@ -35,10 +36,11 @@ const _canOpen = (state: MachineState) =>
 const openBox = (gameService: MachineInterpreter, name: RewardBoxName) => {
   // Read the latest state: a second tap must not spend a second box.
   const { state } = gameService.getSnapshot().context;
-  if (state.rewardBoxes?.[name]?.spunAt) return;
+  if (state.rewardBoxes?.[name]?.spunAt) return false;
 
   gameService.send({ type: "rewardBox.opened", name });
   gameService.send({ type: "SAVE" });
+  return true;
 };
 
 const collectBox = (gameService: MachineInterpreter, name: RewardBoxName) => {
@@ -128,9 +130,14 @@ const InventoryBox: React.FC<{
     <BoxOpening
       {...useBoxPrizes(name)}
       image={ITEM_DETAILS[name].image}
-      onOpen={() => openBox(gameService, name)}
+      onOpen={() => {
+        if (openBox(gameService, name)) playActionSound("chest_open");
+      }}
       onCollect={() => {
-        if (collectBox(gameService, name)) onCollected();
+        if (collectBox(gameService, name)) {
+          playActionSound("pickup_item");
+          onCollected();
+        }
       }}
     />
   );
@@ -164,7 +171,10 @@ const DailyRewardBox: React.FC<DailyRewardOpening> = ({
     // Ask for the prize straight away, so the pause hides some of the save.
     if (box) openBox(gameService, box);
 
-    const timeout = setTimeout(() => setIsOpened(true), DAILY_REWARD_PAUSE_MS);
+    const timeout = setTimeout(() => {
+      setIsOpened(true);
+      playActionSound("chest_open");
+    }, DAILY_REWARD_PAUSE_MS);
     return () => clearTimeout(timeout);
   }, [box, gameService]);
 
@@ -183,6 +193,7 @@ const DailyRewardBox: React.FC<DailyRewardOpening> = ({
       isOpened={isOpened}
       onCollect={() => {
         if (box) collectBox(gameService, box);
+        playActionSound("pickup_item");
         setDailyRewardOpening(undefined);
       }}
     />

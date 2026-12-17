@@ -18,6 +18,7 @@ import { CLUTTER, type ClutterName } from "features/game/types/clutter";
 import { ShopSellDetails } from "components/ui/layouts/ShopSellDetails";
 import { getWearableImage } from "features/game/lib/getWearableImage";
 import type { MachineState } from "features/game/lib/gameMachine";
+import { playActionSound } from "lib/utils/actionSounds";
 
 const _gameMachineState = (state: MachineState) => state;
 
@@ -37,6 +38,7 @@ export const Incinerator: React.FC = () => {
 
   const burn = (amount = 1) => {
     gameService.send({ type: "clutter.burned", item: selectedName, amount });
+    playActionSound("poof");
   };
 
   return (

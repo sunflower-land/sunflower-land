@@ -4,6 +4,7 @@ import { PAN_DEAD_ZONE_CSS_PX } from "./camera";
 import { DPR } from "./rendering";
 import { applyHoverGlow, clearHoverGlow, type GlowTarget } from "./hoverGlow";
 import { press } from "./juice";
+import { playActionSound } from "lib/utils/actionSounds";
 
 /**
  * The engine's clickable affordance: hand cursor + click + hover callback +
@@ -315,6 +316,7 @@ export function makeClickable(
     try {
       onClick();
     } catch (error) {
+      playActionSound("refuse");
       // eslint-disable-next-line no-console
       console.error("[farmEngine] click handler failed", error);
     }

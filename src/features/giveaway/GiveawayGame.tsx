@@ -44,6 +44,7 @@ import type { TriviaControls } from "./lib/triviaControls";
 import type { PopControls } from "./lib/popControls";
 import { scoreUnit } from "./lib/gameScore";
 import { syncServerClock, resetServerClock } from "./lib/serverClock";
+import { playActionSound } from "lib/utils/actionSounds";
 
 export const GiveawayGame: React.FC<{ minigame?: MinigameType }> = ({
   minigame = DEFAULT_MINIGAME,
@@ -256,18 +257,21 @@ export const GiveawayGame: React.FC<{ minigame?: MinigameType }> = ({
 
   useEffect(() => {
     if (claimSuccess || claimFailed) {
+      playActionSound(claimSuccess ? "claim_reward" : "refuse");
       // Return the machine to `playing`; the prize airdrop (added to gameState by
       // the effect) surfaces through the standard airdrop-claim UI.
       gameService.send({ type: "CONTINUE" });
     }
   }, [claimSuccess, claimFailed, gameService]);
 
-  const finishEvent = () =>
+  const finishEvent = () => {
     gameService.send({
       type: "giveaway.ended",
       effect: { type: "giveaway.ended", giveawayId: id },
       authToken: token,
     });
+    playActionSound("confirm");
+  };
 
   const claim = () => {
     setClaimed(true);

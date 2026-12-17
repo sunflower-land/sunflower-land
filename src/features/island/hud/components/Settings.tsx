@@ -1,27 +1,30 @@
-import React, { useRef, useState } from "react";
+import React, { useContext, useRef, useState } from "react";
+import { useSelector } from "@xstate/react";
 
 import { PIXEL_SCALE } from "features/game/lib/constants";
 import { AudioControlsProvider } from "features/game/components/AudioControlsContext";
-import {
-  getFarmingSong,
-  getFarmingSongCount,
-  getGoblinSong,
-  getGoblinSongCount,
-} from "assets/songs/playlist";
+import { Context } from "features/game/GameProvider";
+import type { MachineState } from "features/game/lib/gameMachine";
+import { getSong, getStartingSong } from "assets/songs/playlist";
 import settings from "assets/icons/settings.png";
 import { GameOptionsModal } from "./settings-menu/GameOptions";
 import { useSound } from "lib/utils/hooks/useSound";
+import { useNow } from "lib/utils/hooks/useNow";
+import { useIsMusicPaused } from "lib/utils/hooks/useIsMusicPaused";
 import { RoundButton } from "components/ui/RoundButton";
 import { useVisiting } from "lib/utils/visitUtils";
 
 const buttonWidth = PIXEL_SCALE * 22;
 const buttonHeight = PIXEL_SCALE * 23;
 
+const _season = (state: MachineState) => state.context.state.season.season;
+
 interface Props {
   isFarming: boolean;
 }
 
 export const Settings: React.FC<Props> = ({ isFarming }) => {
+  const { gameService } = useContext(Context);
   const [openSettingsMenu, setOpenSettingsMenu] = useState(false);
   const { isVisiting } = useVisiting();
 
@@ -29,32 +32,16 @@ export const Settings: React.FC<Props> = ({ isFarming }) => {
 
   // music controls
 
-  const [songIndex, setSongIndex] = useState<number>(0);
+  const season = useSelector(gameService, _season);
+  const now = useNow();
+  const [songNumber, setSongNumber] = useState(() => getStartingSong(now));
+  const { isMusicPaused } = useIsMusicPaused();
   const musicPlayer = useRef<HTMLAudioElement>(null);
 
-  const getSongCount = () => {
-    return isFarming ? getFarmingSongCount() : getGoblinSongCount();
-  };
+  const handlePreviousSong = () => setSongNumber((current) => current - 1);
+  const handleNextSong = () => setSongNumber((current) => current + 1);
 
-  const handlePreviousSong = () => {
-    const songCount = getSongCount();
-    if (songIndex === 0) {
-      setSongIndex(songCount - 1);
-    } else {
-      setSongIndex(songIndex - 1);
-    }
-  };
-
-  const handleNextSong = () => {
-    const songCount = getSongCount();
-    if (songCount === songIndex + 1) {
-      setSongIndex(0);
-    } else {
-      setSongIndex(songIndex + 1);
-    }
-  };
-
-  const song = isFarming ? getFarmingSong(songIndex) : getGoblinSong(songIndex);
+  const song = getSong(isFarming ? season : "village", songNumber);
 
   if (isVisiting) {
     return null;
@@ -74,7 +61,8 @@ export const Settings: React.FC<Props> = ({ isFarming }) => {
         crossOrigin="anonymous"
         src={song.path}
         className="hidden"
-        autoPlay
+        // A change of song must not start music the player has paused
+        autoPlay={!isMusicPaused}
         muted={true}
         controls
       />

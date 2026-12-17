@@ -29,6 +29,7 @@ import { useGame } from "features/game/GameProvider";
 import { isCollectibleBuilt } from "features/game/lib/collectibleBuilt";
 import { BoostsDisplay } from "components/ui/layouts/BoostsDisplay";
 import type { BoostName, GameState } from "features/game/types/game";
+import { playActionSound } from "lib/utils/actionSounds";
 
 const wrong = SUNNYSIDE.icons.cancel;
 const PUZZLE_STARTED_KEY = "fishing-puzzle-started";
@@ -137,6 +138,7 @@ export const FishermanPuzzle: React.FC<{
 
   const retry = () => {
     onRetry();
+    playActionSound("buy");
     setAttemptLimit((prev) => prev + 3);
     setShowRetry(false);
   };
@@ -381,6 +383,7 @@ const FishingPuzzle: React.FC<FishingMinigameProps> = ({
     setProgress(nextProgress);
     if (nextProgress === path.length) {
       setIsComplete(true);
+      playActionSound("confirm");
     }
   };
 
@@ -391,6 +394,7 @@ const FishingPuzzle: React.FC<FishingMinigameProps> = ({
 
     setMistakeTile({ row, col });
     setIsResolvingMistake(true);
+    playActionSound("refuse");
     setAttempts((prev) => prev + 1);
     setTemporaryReveals(
       new Set(getSurroundingTiles(row, col, dimensions.rows, dimensions.cols)),

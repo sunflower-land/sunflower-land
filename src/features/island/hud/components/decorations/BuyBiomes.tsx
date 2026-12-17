@@ -14,6 +14,7 @@ import { Label } from "components/ui/Label";
 import { hasRequiredIslandExpansion } from "features/game/lib/hasRequiredIslandExpansion";
 import type { IslandType } from "features/game/types/game";
 import { getIslandName } from "features/game/types/game";
+import { playActionSound } from "lib/utils/actionSounds";
 
 export const BuyBiomes: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const { gameService } = useContext(Context);
@@ -41,6 +42,7 @@ export const BuyBiomes: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const buyBiome = () => {
     gameService.send({ type: "biome.bought", biome: selected });
     gameService.send({ type: "biome.applied", biome: selected });
+    playActionSound("buy");
     onClose();
   };
   const biomeCount = state.inventory[selected] ?? new Decimal(0);

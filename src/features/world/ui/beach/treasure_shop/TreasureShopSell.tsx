@@ -28,6 +28,7 @@ import {
 import { getCurrentChapter } from "features/game/types/chapters";
 import { useNow } from "lib/utils/hooks/useNow";
 import type { MachineState } from "features/game/lib/gameMachine";
+import { playActionSound } from "lib/utils/actionSounds";
 
 const _gameMachineState = (state: MachineState) => state;
 
@@ -82,6 +83,7 @@ export const TreasureShopSell: React.FC = () => {
 
   const sell = (amount = 1) => {
     gameService.send({ type: "treasure.sold", item: selectedName, amount });
+    playActionSound("sell");
   };
   const isValuable = selectedName === currentSeasonalArtefact || price > 1000;
   const handleSellOne = () => {

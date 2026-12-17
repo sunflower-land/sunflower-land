@@ -206,7 +206,7 @@ const HudComponent: React.FC<{
 
       <div className="absolute bottom-0 p-2 right-0 flex flex-col space-y-2.5">
         <Save />
-        <Settings isFarming={false} />
+        <Settings isFarming />
       </div>
 
       <DepositGameItemsModal

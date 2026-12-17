@@ -46,6 +46,7 @@ import {
 } from "features/game/types/chapterCropWeek";
 import { useNow } from "lib/utils/hooks/useNow";
 import { SpecialEventPanel } from "../SpecialEventPanel";
+import { playActionSound } from "lib/utils/actionSounds";
 
 const _state = (state: MachineState) => state.context.state;
 
@@ -127,6 +128,7 @@ export const SeasonalCrops: React.FC = () => {
         });
       }
     }
+    playActionSound("sell");
   };
 
   const displaySellPrice = (

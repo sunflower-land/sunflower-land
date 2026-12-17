@@ -54,6 +54,7 @@ import { useCountdown } from "lib/utils/hooks/useCountdown";
 import { useNow } from "lib/utils/hooks/useNow";
 import { getChapterTaskPoints } from "features/game/types/tracks";
 import { ANIMALS } from "features/game/types/animals";
+import { playActionSound } from "lib/utils/actionSounds";
 
 export const MegaBountyBoard: React.FC<{ onClose: () => void }> = ({
   onClose,
@@ -274,6 +275,7 @@ export const MegaBountyBoardContent: React.FC<{ readonly?: boolean }> = ({
     }
 
     gameService.send({ type: "claim.bountyBoardBonus" });
+    playActionSound("claim_reward");
     if (showAnimations) confetti();
   };
 
@@ -351,6 +353,7 @@ export const MegaBountyBoardContent: React.FC<{ readonly?: boolean }> = ({
     }
 
     gameService.send({ type: "bounty.bulkSold", requestIds: validSells });
+    playActionSound("deliver");
     if (showAnimations) confetti();
     setSelectedSells([]);
     setIsBulkSell(false);
@@ -656,6 +659,7 @@ const Deal: React.FC<{
 
   const sell = () => {
     gameService.send({ type: "bounty.sold", requestId: bounty.id });
+    playActionSound("deliver");
     if (showAnimations) confetti();
     setConfirmExchange(false);
 

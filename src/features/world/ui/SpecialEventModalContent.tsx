@@ -29,6 +29,7 @@ import { ITEM_DETAILS } from "features/game/types/images";
 import { useNow } from "lib/utils/hooks/useNow";
 import { useCountdown } from "lib/utils/hooks/useCountdown";
 import type { MachineState } from "features/game/lib/gameMachine";
+import { playActionSound } from "lib/utils/actionSounds";
 
 const _gameMachineState = (state: MachineState) => state;
 
@@ -123,6 +124,7 @@ export const SpecialEventModalContent: React.FC<{
       event: eventName,
       task: day,
     });
+    playActionSound("claim_reward");
     setReward({
       items: task.current.reward.items,
       sfl: task.current.reward.sfl,

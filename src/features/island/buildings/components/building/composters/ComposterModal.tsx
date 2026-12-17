@@ -51,6 +51,7 @@ import { useNow } from "lib/utils/hooks/useNow";
 import { useCountdown } from "lib/utils/hooks/useCountdown";
 import { BoostsDisplay } from "components/ui/layouts/BoostsDisplay";
 import { getFertiliserBuffLabels } from "features/game/types/collectibleItemBuffs";
+import { playActionSound } from "lib/utils/actionSounds";
 
 export const COMPOSTER_IMAGES: Record<
   ComposterName,
@@ -229,6 +230,7 @@ const ComposterModalContent: React.FC<{
 
   const accelerate = () => {
     gameService.send({ type: "compost.accelerated", building: composterName });
+    playActionSound("fertilise");
     onBoost();
   };
 

@@ -112,6 +112,7 @@ import {
   CHAPTER_CROP_WEEK_SEED,
   hasChapterCropWeekAccess,
 } from "features/game/types/chapterCropWeek";
+import { playActionSound } from "lib/utils/actionSounds";
 
 export const SEASON_ICONS: Record<TemperateSeasonName, string> = {
   spring: springIcon,
@@ -224,6 +225,7 @@ export const SeasonalSeeds: React.FC = () => {
       !before.farmActivity?.["Sunflower Seed Bought"];
 
     gameService.send({ type: "seed.bought", item: selectedName, amount });
+    playActionSound("buy");
 
     shortcutItem(selectedName);
 
@@ -590,6 +592,7 @@ export const SeasonalSeeds: React.FC = () => {
       }
     });
 
+    if (failures.length < buyAllPlan.purchases.length) playActionSound("buy");
     setBuyAllFailures(failures);
     showConfirmBuyAllModal(false);
 

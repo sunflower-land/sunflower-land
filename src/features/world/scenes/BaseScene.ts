@@ -1,3 +1,4 @@
+import { playActionSound } from "lib/utils/actionSounds";
 import Phaser, { type Physics } from "phaser";
 import VirtualJoystick from "phaser3-rex-plugins/plugins/virtualjoystick.js";
 
@@ -36,6 +37,7 @@ import { SPAWNS, type SpawnFromId } from "../lib/spawn";
 import {
   type AudioController,
   WalkAudioController,
+  hasSceneSound,
 } from "../lib/AudioController";
 import { createErrorLogger } from "lib/errorLogger";
 import type { Coordinates } from "features/game/expansion/components/MapPlacement";
@@ -929,6 +931,7 @@ export abstract class BaseScene extends Phaser.Scene {
 
           if (distance > 50) {
             this.currentPlayer?.speak(translate("base.far.away"));
+            playActionSound("refuse");
             return;
           }
 
@@ -965,6 +968,7 @@ export abstract class BaseScene extends Phaser.Scene {
 
         if (closestDistance > 50) {
           this.currentPlayer?.speak(translate("base.far.away"));
+          playActionSound("refuse");
           return;
         }
 
@@ -1527,6 +1531,7 @@ export abstract class BaseScene extends Phaser.Scene {
       switch (interaction) {
         case "wave_ack": {
           sender.speak(translate("microInteraction.great.to.see.you"));
+          playActionSound("cheer");
           receiver.speak(translate("microInteraction.hey.there"));
 
           // Determine the other participant for wave tracking
@@ -1628,6 +1633,7 @@ export abstract class BaseScene extends Phaser.Scene {
         }
         case "cheer_ack":
           sender.speak(translate("microInteraction.here.s.a.cheer.for.you"));
+          playActionSound("cheer");
           setTimeout(() => {
             receiver.speak(translate("microInteraction.thanks"));
           }, 1000);
@@ -1804,6 +1810,7 @@ export abstract class BaseScene extends Phaser.Scene {
 
               if (distance > 50) {
                 this.currentPlayer?.speak(translate("base.iam.far.away"));
+                playActionSound("refuse");
                 return;
               }
 
@@ -2147,8 +2154,11 @@ export abstract class BaseScene extends Phaser.Scene {
   }
 
   public initialiseSounds() {
+    const { walk_key } = this.options.audio.fx;
+    // A footstep sound that didn't load leaves the scene silent, not broken.
+    if (!hasSceneSound(this, walk_key)) return;
     this.walkAudioController = new WalkAudioController(
-      this.sound.add(this.options.audio.fx.walk_key),
+      this.sound.add(walk_key),
     );
   }
 
@@ -2358,6 +2368,7 @@ export abstract class BaseScene extends Phaser.Scene {
 
       if (distance > 50) {
         entity.speak(translate("base.far.away"));
+        playActionSound("refuse");
         return;
       }
 
@@ -2444,6 +2455,7 @@ export abstract class BaseScene extends Phaser.Scene {
           const warpTo = (obj2 as any).data?.list?.warp;
           if (warpTo && !this.isCameraFading) {
             this.changeScene(warpTo);
+            playActionSound("portal");
           }
 
           const interactable = (obj2 as any).data?.list?.open;
@@ -2931,12 +2943,8 @@ export abstract class BaseScene extends Phaser.Scene {
       console.error("audioController is undefined");
     }
 
-    if (this.walkAudioController) {
-      this.walkAudioController.handleWalkSound(isMoving && !isInteracting);
-    } else {
-      // eslint-disable-next-line no-console
-      console.error("walkAudioController is undefined");
-    }
+    // Unset when the footstep sound didn't load.
+    this.walkAudioController?.handleWalkSound(isMoving && !isInteracting);
 
     if (!isInteracting) {
       if (isMoving) {
@@ -4026,6 +4034,7 @@ export abstract class BaseScene extends Phaser.Scene {
 
         if (distance > 50) {
           container.speak(translate("base.far.away"));
+          playActionSound("refuse");
           return;
         }
         npcModalManager.open(bumpkin.npc);

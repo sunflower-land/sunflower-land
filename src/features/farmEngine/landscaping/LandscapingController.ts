@@ -1,4 +1,5 @@
 import { burst, settle } from "../core/juice";
+import { playActionSound } from "lib/utils/actionSounds";
 import { SUNNYSIDE } from "assets/sunnyside";
 import { getAOEExtent } from "features/game/expansion/placeable/lib/collisionDetection";
 import Phaser from "phaser";
@@ -2234,6 +2235,7 @@ export class LandscapingController {
       requirements: { coins: 0, ingredients: {} },
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } as any);
+    playActionSound("pickup_item");
   }
 
   private releaseTap(pointer: Phaser.Input.Pointer) {
@@ -2352,6 +2354,7 @@ export class LandscapingController {
     }
 
     this.bridge.landscaping.send({ type: "MOVE", name: hit.name, id: hit.id });
+    playActionSound("pickup_item");
     this.select(hit);
     // The DOM starts the drag in the same mousedown that selects — arm it so
     // the first gesture moves the item instead of only selecting it. Not on
@@ -2421,6 +2424,7 @@ export class LandscapingController {
       name: placement.name as CollectibleName,
       location: this.location,
     });
+    playActionSound("pickup_item");
   }
 
   /** The placed collectible record on this surface, for remove/flip gates. */
@@ -2751,9 +2755,13 @@ export class LandscapingController {
     if (colliding) {
       this.setTarget(placement.coordinates.x, placement.coordinates.y);
       if (pixelDelta.x === 0 && pixelDelta.y === 0) this.hidePreview();
+      if (thud) playActionSound("refuse");
       return false;
     }
-    if (thud) this.thud(target, placement.dims);
+    if (thud) {
+      this.thud(target, placement.dims);
+      playActionSound("place_item");
+    }
     this.dispatchMove(target, pixelDelta);
     this.hidePreview();
     return true;

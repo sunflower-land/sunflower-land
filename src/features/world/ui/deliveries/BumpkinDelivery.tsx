@@ -90,6 +90,7 @@ import chapterPointsIcon from "assets/icons/red_medal_short.webp";
 import { hasTimeBasedFeatureAccess } from "lib/flags";
 import { SoftBan } from "features/retreat/components/personhood/SoftBan";
 import type { MachineState } from "features/game/lib/gameMachine";
+import { playActionSound } from "lib/utils/actionSounds";
 
 const _gameMachineState = (state: MachineState) => state;
 
@@ -535,6 +536,7 @@ export const Gifts: React.FC<{
       bumpkin: name,
       flower: selected,
     });
+    playActionSound("gift");
     const state = gameService.getSnapshot();
 
     const difference =
@@ -975,6 +977,7 @@ export const BumpkinDelivery: React.FC<Props> = ({ onClose, npc }) => {
     setIsSkipping(true);
     gameService.send({ type: "order.skipped", id });
     gameService.send({ type: "SAVE" });
+    playActionSound("confirm");
   };
 
   const { holiday } = getBumpkinHoliday({ now });
@@ -991,6 +994,7 @@ export const BumpkinDelivery: React.FC<Props> = ({ onClose, npc }) => {
       id: delivery?.id,
       friendship: true,
     });
+    playActionSound("deliver");
 
     if (isFirstDelivery) {
       gameAnalytics.trackMilestone({

@@ -41,6 +41,7 @@ import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { ModalContext } from "features/game/components/modal/ModalProvider";
 import { NaturalImage } from "components/ui/NaturalImage";
 import { gameAnalytics } from "lib/gameAnalytics";
+import { playActionSound } from "lib/utils/actionSounds";
 
 type TrackProgress = {
   points: number;
@@ -550,6 +551,7 @@ export const MilestoneDetails: React.FC<{
               type: "trackMilestone.claimed",
               track: details.track,
             });
+            playActionSound("claim_reward");
             confetti();
             onClose();
           }}

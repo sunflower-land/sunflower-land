@@ -23,6 +23,7 @@ import { getKeys } from "lib/object";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { SUNNYSIDE } from "assets/sunnyside";
 import { formatNumber } from "lib/utils/formatNumber";
+import { playActionSound } from "lib/utils/actionSounds";
 
 const DEFAULT_INCREMENT = new Decimal(5);
 const MACHINE_OIL_CAPACITY = new Decimal(100);
@@ -75,6 +76,7 @@ export const GreenhouseOilModal: React.FC<Props> = ({ show, onHide }) => {
 
   const confirm = () => {
     gameService.send({ type: "greenhouse.oiled", amount: addedOil.toNumber() });
+    playActionSound("oil");
 
     close();
   };

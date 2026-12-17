@@ -20,6 +20,7 @@ import { ITEM_DETAILS } from "features/game/types/images";
 import { Label } from "components/ui/Label";
 import { SUNNYSIDE } from "assets/sunnyside";
 import type { MachineState } from "features/game/lib/gameMachine";
+import { playActionSound } from "lib/utils/actionSounds";
 
 const _gameMachineState = (state: MachineState) => state;
 
@@ -109,6 +110,7 @@ export const HalloweenNPC: React.FC<Props> = ({ onClose }) => {
   const sacrifice = () => {
     // Place the purchase function here
     gameService.send({ type: "bear.sacrificed", bears: selectedItems });
+    playActionSound("poof");
 
     onClose();
   };
