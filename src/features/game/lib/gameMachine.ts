@@ -1229,8 +1229,8 @@ const replayRecentActions = (context: Context, save: any) =>
   });
 
 /**
- * A preceding autosave drained this queue, but the operation did not install
- * its server farm. Keep these plantings unconfirmed while showing local state.
+ * When retiring actions without installing a server farm, keep the affected
+ * plantings unconfirmed: the local state cannot establish their saved yield.
  */
 const clearActionsWithoutSavedFarm = (context: Context) => {
   let beds: Set<string> | undefined;
@@ -3374,13 +3374,13 @@ export function startGame(authContext: AuthContext) {
           //   );
           // }
         },
-        assignErrorMessage: assign({
-          errorCode: ({ event }) => getEventError(event).message,
+        assignErrorMessage: assign(({ context, event }) => ({
+          errorCode: getEventError(event).message,
           // Only `EffectError` carries `data`; everything else clears it so a
           // stale `availableAt` never leaks into an unrelated error screen.
-          errorDetails: ({ event }) => getEventError(event)?.data ?? undefined,
-          actions: [],
-        }),
+          errorDetails: getEventError(event)?.data ?? undefined,
+          ...clearActionsWithoutSavedFarm(context),
+        })),
         assignWithdrawCooldowns: assign({
           withdrawCooldowns: ({ context, event }) => ({
             ...context.withdrawCooldowns,

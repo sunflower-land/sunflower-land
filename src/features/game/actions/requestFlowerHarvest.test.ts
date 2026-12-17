@@ -523,10 +523,16 @@ describe("authoritative farm replacement after rejected replay", () => {
 describe("recovery after an unconfirmed flower planting", () => {
   function startWithUnconfirmedBed(queued = false) {
     const farm = prepareFarm("Obsidian");
-    const local = farm.read();
+    const returningPlayer = (state: GameState) =>
+      produce(state, (draft) => {
+        draft.tcsAcknowledged = Date.now();
+        draft.createdAt = Date.UTC(2025, 0, 1);
+        draft.bumpkin.experience = 1;
+      });
+    const local = returningPlayer(farm.read());
     const planting = [...farm.remainingActions()];
     farm.confirmPlanting();
-    const saved = farm.read();
+    const saved = returningPlayer(farm.read());
     const machine = startGame({ user: { rawToken: "test" } } as Parameters<
       typeof startGame
     >[0]);
@@ -661,7 +667,12 @@ describe("recovery after an unconfirmed flower planting", () => {
       transaction.mockRestore();
     }
   });
-  it.each(["visit", "transaction"] as const)(
+  it.each([
+    "visit",
+    "transaction",
+    "effect",
+    "unexpected transaction",
+  ] as const)(
     "reloads a newly autosaved planting if the following %s fails",
     async (operation) => {
       const { actor, local, saved, harvest } = startWithUnconfirmedBed(true);
@@ -676,7 +687,16 @@ describe("recovery after an unconfirmed flower planting", () => {
         .mockRejectedValueOnce(new Error("Farm not found"));
       const transaction = jest
         .spyOn(TRANSACTION_SIGNATURES, "transaction.itemsWithdrawn")
-        .mockRejectedValueOnce(new Error(ERRORS.REJECTED_TRANSACTION));
+        .mockRejectedValueOnce(
+          new Error(
+            operation === "transaction"
+              ? ERRORS.REJECTED_TRANSACTION
+              : "Server error",
+          ),
+        );
+      const effect = jest
+        .mocked(postEffect)
+        .mockRejectedValueOnce(new Error("Effect error"));
 
       try {
         expect(
@@ -690,12 +710,34 @@ describe("recovery after an unconfirmed flower planting", () => {
             { timeout: 1500 },
           );
           actor.send({ type: "END_VISIT" });
+        } else if (operation === "effect") {
+          actor.send({
+            type: "username.changed",
+            effect: { type: "username.changed", username: "sunflower" },
+            authToken: "test",
+          });
+          await waitFor(
+            actor,
+            (snapshot) => snapshot.value === "changingUsernameFailed",
+            {
+              timeout: 1500,
+            },
+          );
+          expect(effect).toHaveBeenCalledTimes(1);
+          actor.send({ type: "CONTINUE" });
+          expect(actor.getSnapshot().value).toBe("playing");
         } else {
           actor.send({
             type: "TRANSACT",
             transaction: "transaction.itemsWithdrawn",
             request: {},
           });
+          if (operation === "unexpected transaction") {
+            await waitFor(actor, (snapshot) => snapshot.matches("error"), {
+              timeout: 1500,
+            });
+            actor.send({ type: "CONTINUE" });
+          }
           await waitFor(actor, (snapshot) => snapshot.matches("playing"), {
             timeout: 1500,
           });
@@ -710,6 +752,9 @@ describe("recovery after an unconfirmed flower planting", () => {
         );
         expect(actor.getSnapshot().context.actions).toHaveLength(0);
         expect(actor.getSnapshot().context.state).toBe(local);
+        expect(
+          actor.getSnapshot().context.unconfirmedFlowerBeds?.has("1"),
+        ).toBe(true);
         const states: unknown[] = [];
         const sub = actor.subscribe((state) => states.push(state.value));
         await harvest();
@@ -724,6 +769,7 @@ describe("recovery after an unconfirmed flower planting", () => {
         actor.stop();
         save.mockReset();
         load.mockReset();
+        effect.mockReset();
         transaction.mockRestore();
       }
     },
