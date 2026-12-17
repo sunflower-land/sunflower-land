@@ -136,6 +136,50 @@ export function outlinedTexture(
 }
 
 /**
+ * Same-sized art stacked into one texture, bottom layer first. Art that is
+ * really one picture (a base plus overlays) then fades, glows and sorts as a
+ * single object: separate images would blend through each other at partial
+ * alpha and only one of them could carry the hover glow. Baked once per
+ * combination. Returns undefined until every layer has loaded.
+ */
+export function layeredTexture(
+  scene: Phaser.Scene,
+  layers: readonly string[],
+): string | undefined {
+  const key = `layered:${layers.join("|")}`;
+  if (scene.textures.exists(key)) return key;
+  if (!layers.length || !layers.every((layer) => scene.textures.exists(layer)))
+    return undefined;
+
+  // Sized from the frame, not getSourceImage(): an atlas alias's source is
+  // the whole page [assets.ts].
+  const bottom = scene.textures.get(layers[0]).get();
+  const canvas = document.createElement("canvas");
+  canvas.width = bottom.cutWidth;
+  canvas.height = bottom.cutHeight;
+  const context = canvas.getContext("2d");
+  if (!context) return undefined;
+  context.imageSmoothingEnabled = false;
+  layers.forEach((layer) => {
+    const texture = scene.textures.get(layer);
+    const frame = texture.get();
+    context.drawImage(
+      texture.getSourceImage() as CanvasImageSource,
+      frame.cutX,
+      frame.cutY,
+      frame.cutWidth,
+      frame.cutHeight,
+      0,
+      0,
+      frame.cutWidth,
+      frame.cutHeight,
+    );
+  });
+  scene.textures.addCanvas(key, canvas)?.setFilter(NEAREST_FILTER);
+  return key;
+}
+
+/**
  * CSS `grayscale(100%)` [Filter Effects spec luminance weights] baked into a
  * texture once per source, so expired art draws in the normal batch instead
  * of through a per-object preFX pass every frame. Undefined when the source

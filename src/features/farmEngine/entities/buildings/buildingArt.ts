@@ -227,10 +227,10 @@ export const BUILDING_BASE_ART: Partial<
     left: -1,
     containerWidth: 50,
   }),
-  // The summer art in every season: the window overlays sit on it, and the
-  // season's overlay goes on top of them [GREENHOUSE_SEASON_OVERLAY].
-  Greenhouse: () => ({
-    texture: SUNNYSIDE.building.greenhouse,
+  // A built greenhouse swaps this for its composite with the pot windows
+  // [BuildingRenderer greenhouseTexture].
+  Greenhouse: ({ season }) => ({
+    texture: GREENHOUSE_VARIANTS[season],
     width: 78,
     bottom: 2,
     left: 0,
@@ -275,11 +275,6 @@ export const READONLY_BUILDING_ART: Partial<
   Record<BuildingName, (ctx: BuildingArtContext) => BuildingBaseArt>
 > = {
   "Fire Pit": (ctx) => BUILDING_BASE_ART["Fire Pit"]!(ctx),
-  // Landscaping shows the plain seasonal art, without the pot windows.
-  Greenhouse: (ctx) => ({
-    ...BUILDING_BASE_ART.Greenhouse!(ctx),
-    texture: GREENHOUSE_VARIANTS[ctx.season],
-  }),
   Kitchen: (ctx) => BUILDING_BASE_ART.Kitchen!(ctx),
   // `relative` img, bottom 4: its top sits 4px above the box top.
   Workbench: (ctx) => ({ ...BUILDING_BASE_ART.Workbench!(ctx), top: -4 }),
@@ -340,9 +335,10 @@ export const READONLY_BUILDING_ART: Partial<
 /**
  * The greenhouse's windows, one quadrant per pot (pots 1/2 on the left, 1/3
  * at the back of the room [GreenhousePotRenderer POT_LAYOUT]). Each overlay
- * is the full 62x60 canvas of the base art: `lit` shows a steady light while the
- * pot is growing, `empty` darkens the window of a pot with nothing planted,
- * and a pot ready to harvest shows the plain window.
+ * is the full 62x60 canvas of the summer art [GREENHOUSE_SUMMER_ART]: `lit`
+ * shows a steady light while the pot is growing, `empty` darkens the window
+ * of a pot with nothing planted, and a pot ready to harvest shows the plain
+ * window.
  */
 export const GREENHOUSE_WINDOWS: Record<
   number,
@@ -353,6 +349,9 @@ export const GREENHOUSE_WINDOWS: Record<
   3: { lit: greenhouseLitTopRight, empty: greenhouseEmptyTopRight },
   4: { lit: greenhouseLitBottomRight, empty: greenhouseEmptyBottomRight },
 };
+
+/** The art the window and season overlays are drawn on. */
+export const GREENHOUSE_SUMMER_ART = SUNNYSIDE.building.greenhouse;
 
 /** Drawn over the window overlays; summer has none. */
 export const GREENHOUSE_SEASON_OVERLAY: Partial<
