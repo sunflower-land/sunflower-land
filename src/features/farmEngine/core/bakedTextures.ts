@@ -20,7 +20,6 @@ type BakedData = { baked?: Baked };
 
 /** How often to look for canvases whose own 2D context isn't back yet. */
 const RETRY_MS = 250;
-const MAX_RETRIES = 40;
 
 /**
  * Draw `context`'s canvas again with `paint` after a context loss. `paint`
@@ -75,14 +74,14 @@ const repaintObjects = (
 
 /**
  * Draw every registered canvas, text and TileSprite again. The 2D contexts come
- * back on their own schedule, so any still lost are retried. Returns a
- * function that stops the retries.
+ * back on their own schedule, so any still lost are retried until they are
+ * drawn. Returns a function that stops the retries.
  */
 export function repaintBakedTextures(game: Phaser.Game): () => void {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const done = new Set<CanvasRenderingContext2D>();
 
-  const pass = (retriesLeft: number) => {
+  const pass = () => {
     timer = undefined;
     let waiting = false;
     const repaint: Repaint = (context, draw) => {
@@ -115,11 +114,9 @@ export function repaintBakedTextures(game: Phaser.Game): () => void {
       .getScenes(false)
       .forEach((scene) => repaintObjects(scene.children?.list ?? [], repaint));
 
-    if (waiting && retriesLeft > 0) {
-      timer = setTimeout(() => pass(retriesLeft - 1), RETRY_MS);
-    }
+    if (waiting) timer = setTimeout(pass, RETRY_MS);
   };
-  pass(MAX_RETRIES);
+  pass();
 
   return () => {
     if (timer !== undefined) clearTimeout(timer);

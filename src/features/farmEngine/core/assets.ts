@@ -418,26 +418,27 @@ export function addPixelSheet(
   frameSize: FrameSize,
 ) {
   if (scene.textures.exists(key)) return;
-  const toCanvas = () => {
+  const drawSheet = () => {
     const canvas = document.createElement("canvas");
     canvas.width = pixels.width;
     canvas.height = pixels.height;
     const context = canvas.getContext("2d");
-    if (!context) return undefined;
-    context.putImageData(pixels, 0, 0);
-    return canvas;
+    context?.putImageData(pixels, 0, 0);
+    return context;
   };
-  const canvas = toCanvas();
-  if (!canvas) return;
+  const sheet = drawSheet();
+  if (!sheet) return;
   // TextureManager.create accepts a canvas; the typings only say image.
   const texture = scene.textures.addSpriteSheet(
     key,
-    canvas as unknown as HTMLImageElement,
+    sheet.canvas as unknown as HTMLImageElement,
     frameSize,
   );
   if (!texture) return;
   texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
-  extrudeFrames(scene, key, frameSize, toCanvas);
+  // Still the one in use if the padded copy below can't be made.
+  keepPainted(texture, sheet, () => sheet.putImageData(pixels, 0, 0));
+  extrudeFrames(scene, key, frameSize, () => drawSheet()?.canvas);
 }
 
 /**
