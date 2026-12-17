@@ -170,11 +170,12 @@ describe("getWeatherEventPayoff", () => {
   };
 
   it("gives the one-day events their own values", () => {
+    // Heavy Rains runs two or three days, so it keeps the longer values.
     expect(payoffs("heavyRains", ONE_DAY)).toEqual({
-      none: -0.5,
-      item: 0.5,
+      none: -0.2,
+      item: 0.2,
       guardian: 0,
-      both: 1,
+      both: 0.3,
     });
     expect(payoffs("sunshower", ONE_DAY)).toEqual({
       none: 2,
@@ -335,9 +336,9 @@ describe("getWeatherEventGain", () => {
   });
 
   it("adds the one-day events' own values on top of what's out", () => {
-    // -0.5 → +0.5, +0.5 → +1.
-    expect(gain("heavyRains", NONE, "item", ONE_DAY)).toBe(1);
-    expect(gain("heavyRains", ITEM, "guardian", ONE_DAY)).toBe(0.5);
+    // Heavy Rains keeps the longer values: -0.2 → +0.2, +0.2 → +0.3.
+    expect(gain("heavyRains", NONE, "item", ONE_DAY)).toBe(0.4);
+    expect(gain("heavyRains", ITEM, "guardian", ONE_DAY)).toBe(0.1);
     // 2x → 3x, 3x → 4x.
     expect(gain("sunshower", NONE, "item", ONE_DAY)).toBe(1);
     expect(gain("sunshower", ITEM, "guardian", ONE_DAY)).toBe(1);

@@ -284,46 +284,22 @@ describe("craftWeatherItem", () => {
     });
   });
 
-  describe("Pig Bristles", () => {
-    const withBristles = (game: GameState): GameState => ({
-      ...game,
-      inventory: {
-        ...game.inventory,
-        "Pig Bristles": new Decimal(30),
-        "Merino Wool": new Decimal(10),
-      },
-    });
-    const bristlesLeft = (game: GameState) =>
+  it("takes 15 Pig Bristles for a Thaw Stone and 8 for a Shade Cloth", () => {
+    const bristlesLeft = (item: "Thaw Stone" | "Shade Cloth") =>
       craftWeatherItem({
-        state: withBristles(game),
-        action: { type: "weatherItem.crafted", item: "Shade Cloth" },
+        state: {
+          ...GAME,
+          inventory: {
+            ...GAME.inventory,
+            "Pig Bristles": new Decimal(30),
+            "Merino Wool": new Decimal(10),
+            Stone: new Decimal(5),
+          },
+        },
+        action: { type: "weatherItem.crafted", item },
       }).inventory["Pig Bristles"];
 
-    it("takes 8 from a beta tester (every farm on testnet)", () => {
-      expect(bristlesLeft(GAME)).toEqual(new Decimal(22));
-    });
-
-    describe("on mainnet", () => {
-      const originalNetwork = CONFIG.NETWORK;
-      beforeAll(() => {
-        CONFIG.NETWORK = "mainnet";
-      });
-      afterAll(() => {
-        CONFIG.NETWORK = originalNetwork;
-      });
-
-      it("takes 25 without a Beta Pass", () => {
-        expect(bristlesLeft(GAME)).toEqual(new Decimal(5));
-      });
-
-      it("takes 8 with a Beta Pass", () => {
-        expect(
-          bristlesLeft({
-            ...GAME,
-            inventory: { ...GAME.inventory, "Beta Pass": new Decimal(1) },
-          }),
-        ).toEqual(new Decimal(22));
-      });
-    });
+    expect(bristlesLeft("Thaw Stone")).toEqual(new Decimal(15));
+    expect(bristlesLeft("Shade Cloth")).toEqual(new Decimal(22));
   });
 });

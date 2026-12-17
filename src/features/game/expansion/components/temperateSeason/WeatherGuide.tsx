@@ -26,6 +26,7 @@ import { useTimeBasedFeatureAccess } from "lib/utils/hooks/useTimeBasedFeatureAc
 import {
   getOneDayWeatherFrom,
   isOneDayWeather,
+  isProtectionThreat,
   WEATHER_EVENTS,
   type WeatherEventName,
 } from "features/game/types/weather";
@@ -185,10 +186,11 @@ export const WeatherGuide: React.FC = () => {
           },
           {
             icon: SUNNYSIDE.icons.stopwatch,
-            text:
-              weatherOn && !oneDayEvents
-                ? t("weather.guide.duration")
-                : t("season.weatherEventsCanLastUpTo24Hours"),
+            text: !weatherOn
+              ? t("season.weatherEventsCanLastUpTo24Hours")
+              : oneDayEvents
+                ? t("weather.guide.threatDuration")
+                : t("weather.guide.duration"),
           },
         ]}
       />
@@ -293,7 +295,7 @@ export const WeatherEvents: React.FC<{
       {names.map((name, index) => {
         const item = WEATHER_EVENT_ITEMS[name];
         const itemName = item ? getTranslatedItemName(item) : "";
-        const isThreat = WEATHER_EVENTS[name].kind === "threat";
+        const isThreat = isProtectionThreat(name);
         // Same hints as the forecast: Heavy Rains shrinks harvests without
         // its item, so it reads like a threat.
         const itemHint =

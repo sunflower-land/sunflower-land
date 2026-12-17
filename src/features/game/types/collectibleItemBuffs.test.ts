@@ -78,8 +78,9 @@ describe("weather item buff labels", () => {
     expect(
       labels("Merino Wool Insulation", { name: "heavyRains", ...day }),
     ).toEqual([
-      "+0.5 Crop Yield during Heavy Rains",
-      "+0.5 more Crop Yield with the Guardian",
+      // Heavy Rains runs two or three days, so it keeps the longer values.
+      "+0.2 Crop Yield during Heavy Rains",
+      "+0.1 more Crop Yield with the Guardian",
     ]);
     expect(labels("Shade Cloth", { name: "sunshower", ...day })).toEqual([
       "3x Crop Growth Speed during Sun Shower",

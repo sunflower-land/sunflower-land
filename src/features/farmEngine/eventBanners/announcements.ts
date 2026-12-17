@@ -108,9 +108,7 @@ export function getWeatherImpact(
   const [label] = getWeatherEventBoosts({ game, event, events, now }).labels;
   const effect = label?.shortDescription;
 
-  // Heavy Rains is a positive event that still costs crops without its item.
-  const isHarmful =
-    WEATHER_EVENTS[event.name].kind === "threat" || event.name === "heavyRains";
+  const isHarmful = WEATHER_EVENTS[event.name].kind === "threat";
   const item = getKeys(WEATHER_ITEM_EVENTS).find(
     (item) => WEATHER_ITEM_EVENTS[item] === event.name,
   );

@@ -1,11 +1,6 @@
-import Decimal from "decimal.js-light";
-import { CONFIG } from "lib/config";
-import { INITIAL_FARM } from "../lib/constants";
-import type { GameState } from "./game";
 import {
   getLureTier,
   getWeatherItemIngredients,
-  getWeatherItemRecipe,
   isWeatherItemName,
   LURE_FLOWER_TIERS,
   WEATHER_ITEM_EVENTS,
@@ -29,16 +24,16 @@ describe("WEATHER_ITEM_RECIPES", () => {
       Feather: 30,
     });
     expect(WEATHER_ITEM_RECIPES["Thaw Stone"].ingredients).toEqual({
-      "Pig Bristles": 25,
+      "Pig Bristles": 15,
       Stone: 5,
       "Merino Wool": 10,
     });
     expect(WEATHER_ITEM_RECIPES["Merino Wool Insulation"].ingredients).toEqual({
-      "Pig Bristles": 25,
+      "Pig Bristles": 15,
       "Merino Wool": 10,
     });
     expect(WEATHER_ITEM_RECIPES["Shade Cloth"].ingredients).toEqual({
-      "Pig Bristles": 25,
+      "Pig Bristles": 8,
       "Merino Wool": 10,
     });
     expect(WEATHER_ITEM_RECIPES["Wildflower Lure"].ingredients).toEqual({
@@ -210,74 +205,6 @@ describe("WEATHER_ITEM_EVENTS", () => {
       "Merino Wool Insulation": "heavyRains",
       "Shade Cloth": "sunshower",
       "Wildflower Lure": "beeMigration",
-    });
-  });
-});
-
-describe("getWeatherItemRecipe", () => {
-  // Jest runs on testnet, where every farm is a beta tester.
-  const farm: GameState = { ...INITIAL_FARM };
-
-  it("gives beta testers 8 Pig Bristles instead of 25", () => {
-    expect(getWeatherItemRecipe("Thaw Stone", farm).ingredients).toEqual({
-      "Pig Bristles": 8,
-      Stone: 5,
-      "Merino Wool": 10,
-    });
-    expect(
-      getWeatherItemRecipe("Merino Wool Insulation", farm).ingredients,
-    ).toEqual({ "Pig Bristles": 8, "Merino Wool": 10 });
-    expect(getWeatherItemRecipe("Shade Cloth", farm).ingredients).toEqual({
-      "Pig Bristles": 8,
-      "Merino Wool": 10,
-    });
-  });
-
-  it("leaves the other items as they are", () => {
-    expect(getWeatherItemRecipe("Sandbag", farm)).toEqual(
-      WEATHER_ITEM_RECIPES.Sandbag,
-    );
-    expect(getWeatherItemRecipe("Wildflower Lure", farm)).toEqual(
-      WEATHER_ITEM_RECIPES["Wildflower Lure"],
-    );
-  });
-
-  it("charges beta testers the cheaper recipe", () => {
-    expect(getWeatherItemIngredients("Shade Cloth", undefined, farm)).toEqual({
-      "Pig Bristles": 8,
-      "Merino Wool": 10,
-    });
-  });
-
-  describe("without the beta flag", () => {
-    const network = CONFIG.NETWORK;
-    beforeAll(() => {
-      CONFIG.NETWORK = "mainnet";
-    });
-    afterAll(() => {
-      CONFIG.NETWORK = network;
-    });
-
-    it("keeps 25 Pig Bristles", () => {
-      expect(getWeatherItemRecipe("Shade Cloth", farm).ingredients).toEqual({
-        "Pig Bristles": 25,
-        "Merino Wool": 10,
-      });
-      expect(getWeatherItemIngredients("Shade Cloth", undefined, farm)).toEqual(
-        { "Pig Bristles": 25, "Merino Wool": 10 },
-      );
-    });
-
-    it("gives a Beta Pass holder 8", () => {
-      const beta: GameState = {
-        ...farm,
-        inventory: { ...farm.inventory, "Beta Pass": new Decimal(1) },
-      };
-
-      expect(getWeatherItemRecipe("Shade Cloth", beta).ingredients).toEqual({
-        "Pig Bristles": 8,
-        "Merino Wool": 10,
-      });
     });
   });
 });

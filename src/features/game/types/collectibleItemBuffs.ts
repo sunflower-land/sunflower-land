@@ -24,7 +24,7 @@ import { SKILL_RANKS, getSkillLevel } from "./bumpkinSkills";
 import { FRUITFUL_BLEND_YIELD } from "./fertilisers";
 import { getOneDayWeatherFrom, type WeatherEventName } from "./weather";
 import { getWeatherEvents } from "../lib/weatherItemCover";
-import { getHeavyRainsCropYields } from "../lib/weatherHeavyRains";
+import { HEAVY_RAINS_CROP_YIELD } from "../lib/weatherHeavyRains";
 import { getSunShowerSpeeds } from "../lib/boostWindows";
 import { getBeeMigrationHoney, getLureHoneyBonus } from "../lib/weatherHoney";
 import { getLureTier } from "./weatherItems";
@@ -2684,11 +2684,8 @@ export const COLLECTIBLE_BUFF_LABELS: Partial<
       boostTypeIcon: greatFreezeIcon,
     },
   ],
-  "Merino Wool Insulation": (game) => {
-    const yields = getHeavyRainsCropYields(
-      getNextWeatherEventStart(game, "heavyRains"),
-      game,
-    );
+  "Merino Wool Insulation": () => {
+    const yields = HEAVY_RAINS_CROP_YIELD;
 
     return [
       {
