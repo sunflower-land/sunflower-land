@@ -63,6 +63,7 @@ export type FarmModalName =
   | "lavaPit"
   | "flowerBed"
   | "flowerInstaGrow"
+  | "flowerHarvest"
   | "flowerCongratulations"
   | "beehiveLevel"
   | "beehiveSwarm"
@@ -509,7 +510,6 @@ export function createGameBridge({
   const farmModalCloseListeners = new Set<
     (modal: FarmModalName, matches?: (data: unknown) => boolean) => void
   >();
-
   const bridge: GameBridge = {
     dispatch: (event) => {
       gameService.send(event);

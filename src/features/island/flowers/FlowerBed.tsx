@@ -43,6 +43,7 @@ import {
   getFlowerBoostWindows,
 } from "features/game/lib/boostWindows";
 import { useNodeTimer } from "features/game/lib/useNodeTimer";
+import { requestFlowerHarvest } from "features/game/actions/requestFlowerHarvest";
 
 interface Props {
   id: string;
@@ -146,8 +147,13 @@ const Flower: React.FC<{ flower: PlantedFlower; id: string }> = ({
   const { gameService, showTimers } = useContext(Context);
   const { t } = useAppTranslation();
 
-  const [showCongratulationsModal, setShowCongratulationsModal] =
-    useState(false);
+  const [confirmHarvest, setConfirmHarvest] = useState<() => void>();
+  const harvestLifetime = useRef<AbortController>(undefined);
+  useEffect(() => {
+    const controller = new AbortController();
+    harvestLifetime.current = controller;
+    return () => controller.abort();
+  }, []);
   const [showPopover, setShowPopover] = useState(false);
   const [showInstaGrowModal, setShowInstaGrowModal] = useState(false);
 
@@ -224,7 +230,6 @@ const Flower: React.FC<{ flower: PlantedFlower; id: string }> = ({
   const stage = getGrowthStage(growPercentage, !!flower.dirty);
 
   const hasHarvestedBefore = !!farmActivity[`${flower.name} Harvested`];
-  const reward = flower.reward;
 
   const handlePlotClick = () => {
     if (isGrowing) {
@@ -232,24 +237,19 @@ const Flower: React.FC<{ flower: PlantedFlower; id: string }> = ({
       return;
     }
 
-    if (!hasHarvestedBefore || !!reward) {
-      setShowCongratulationsModal(true);
-      return;
-    }
-
-    gameService.send({
-      type: "flower.harvested",
+    const lifetime = harvestLifetime.current;
+    if (!lifetime) return;
+    void requestFlowerHarvest(
+      gameService,
       id,
-    });
+      (confirm) => setConfirmHarvest(() => confirm),
+      lifetime.signal,
+    );
   };
 
   const handleCongratulationsClose = () => {
-    setShowCongratulationsModal(false);
-
-    gameService.send({
-      type: "flower.harvested",
-      id,
-    });
+    setConfirmHarvest(undefined);
+    confirmHarvest?.();
   };
 
   const closeInstaGrowModal = () => setShowInstaGrowModal(false);
@@ -313,7 +313,7 @@ const Flower: React.FC<{ flower: PlantedFlower; id: string }> = ({
         )}
       </div>
 
-      <Modal show={showCongratulationsModal}>
+      <Modal show={!!confirmHarvest}>
         <FlowerCongratulationsPanel
           flower={flower}
           onClose={handleCongratulationsClose}

@@ -285,14 +285,7 @@ export class FlowerBedRenderer extends ResourceNodeRenderer<FlowerBedNode> {
       return;
     }
 
-    const hasHarvestedBefore =
-      (game.farmActivity[`${flower.name} Harvested`] ?? 0) > 0;
-    if (!hasHarvestedBefore || flower.reward) {
-      this.bridge.farmModal.open("flowerCongratulations", id);
-      return;
-    }
-
-    this.bridge.dispatch({ type: "flower.harvested", id });
+    this.bridge.farmModal.open("flowerHarvest", id);
   }
 
   /** [MovableComponent] the bar moves with the dragged node. */
