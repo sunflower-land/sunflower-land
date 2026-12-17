@@ -163,7 +163,8 @@ function swarm(
     const y = between(height * 0.08, height * 0.85);
     const bug = scene.rimmed(art, from, y);
     layer.add(bug);
-    if (towards < 0) bug.setFlipX(true);
+    // The insect art faces left, so mirror it when it flies right.
+    if (towards > 0) bug.setFlipX(true);
     const duration = between(1500, 2400);
     scene.tweens.add({
       targets: bug,
