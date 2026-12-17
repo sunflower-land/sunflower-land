@@ -68,7 +68,7 @@ function renewWeatherItem(
     throw new Error("Collectible is not used");
   }
 
-  const ingredients = getWeatherItemIngredients(name, ingredient, game);
+  const ingredients = getWeatherItemIngredients(name, ingredient);
   if (!ingredients) {
     throw new Error("Invalid ingredient");
   }

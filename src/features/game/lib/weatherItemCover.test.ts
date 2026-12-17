@@ -282,6 +282,32 @@ describe("weather item cover", () => {
       ).toBe(true);
     });
 
+    it("still uses Merino Wool Insulation, which stacks with the Guardian on Heavy Rains", () => {
+      // Heavy Rains is a threat, but its item adds to the Guardian's cover.
+      const RAINS: ScheduledWeatherEvent = {
+        name: "heavyRains",
+        startAt: Date.UTC(2026, 10, 19),
+        endAt: Date.UTC(2026, 10, 21),
+      };
+      const insulation = copy({ placedAt: RAINS.startAt - HOUR });
+      const game = farm({
+        collectibles: {
+          "Merino Wool Insulation": [insulation],
+          "Spring Guardian": [copy({ placedAt: RAINS.startAt - HOUR })],
+        },
+      });
+
+      expect(
+        isWeatherItemGreyed({
+          game,
+          item: "Merino Wool Insulation",
+          placement: insulation,
+          events: [RAINS],
+          now: RAINS.endAt,
+        }),
+      ).toBe(true);
+    });
+
     it("still uses a positive-event item", () => {
       const lure = copy({ placedAt: BEES_1.startAt - HOUR });
       const game = farm({

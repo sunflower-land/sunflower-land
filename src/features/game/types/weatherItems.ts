@@ -3,7 +3,6 @@ import type { GameState, InventoryItemName } from "./game";
 import type { BeetleName } from "./beetles";
 import { FLOWERS, type FlowerName } from "./flowers";
 import type { WeatherEventName } from "./weather";
-import { hasFeatureAccess } from "lib/flags";
 
 export type WeatherItemName =
   | "Sandbag"
@@ -127,44 +126,19 @@ export const WEATHER_ITEM_RECIPES: Record<WeatherItemName, WeatherItemRecipe> =
       choice: PEST_SMOKER_BEETLES,
     },
     "Thaw Stone": {
-      ingredients: { "Pig Bristles": 25, Stone: 5, "Merino Wool": 10 },
+      ingredients: { "Pig Bristles": 15, Stone: 5, "Merino Wool": 10 },
     },
     "Merino Wool Insulation": {
-      ingredients: { "Pig Bristles": 25, "Merino Wool": 10 },
+      ingredients: { "Pig Bristles": 15, "Merino Wool": 10 },
     },
     "Shade Cloth": {
-      ingredients: { "Pig Bristles": 25, "Merino Wool": 10 },
+      ingredients: { "Pig Bristles": 8, "Merino Wool": 10 },
     },
     "Wildflower Lure": {
       ingredients: { Honey: 2, "Green Beetle": 2 },
       choice: LURE_FLOWERS,
     },
   };
-
-/**
- * Beta testers' ingredients (ONE_DAY_WEATHER_EARLY_ACCESS): fewer Pig Bristles,
- * as each item covers a one-day event.
- */
-const BETA_WEATHER_ITEM_INGREDIENTS: Partial<
-  Record<WeatherItemName, Ingredients>
-> = {
-  "Thaw Stone": { "Pig Bristles": 8, Stone: 5, "Merino Wool": 10 },
-  "Merino Wool Insulation": { "Pig Bristles": 8, "Merino Wool": 10 },
-  "Shade Cloth": { "Pig Bristles": 8, "Merino Wool": 10 },
-};
-
-/** `item`'s recipe for `game`: beta testers get the cheaper ingredients. */
-export function getWeatherItemRecipe(
-  item: WeatherItemName,
-  game: GameState,
-): WeatherItemRecipe {
-  const recipe = WEATHER_ITEM_RECIPES[item];
-  const beta = BETA_WEATHER_ITEM_INGREDIENTS[item];
-
-  return beta && hasFeatureAccess(game, "ONE_DAY_WEATHER_EARLY_ACCESS")
-    ? { ...recipe, ingredients: beta }
-    : recipe;
-}
 
 /** The event each item covers while it is placed. */
 export const WEATHER_ITEM_EVENTS: Record<WeatherItemName, WeatherEventName> = {
@@ -183,17 +157,13 @@ export const isWeatherItemName = (name: string): name is WeatherItemName =>
 /**
  * Everything one craft of `item` costs. `ingredient` is the player's pick for
  * a recipe with a choice; returns undefined when it's missing, not on offer,
- * or given for a recipe without a choice. With `game`, beta testers get their
- * cheaper recipe (getWeatherItemRecipe).
+ * or given for a recipe without a choice.
  */
 export function getWeatherItemIngredients(
   item: WeatherItemName,
   ingredient?: InventoryItemName,
-  game?: GameState,
 ): Ingredients | undefined {
-  const { ingredients, choice } = game
-    ? getWeatherItemRecipe(item, game)
-    : WEATHER_ITEM_RECIPES[item];
+  const { ingredients, choice } = WEATHER_ITEM_RECIPES[item];
 
   if (!choice) return ingredient === undefined ? ingredients : undefined;
 

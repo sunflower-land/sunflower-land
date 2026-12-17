@@ -6291,6 +6291,7 @@
   "weather.item.guardianExtraCropGrowthSpeed": "+{{speed}}x more Crop Growth Speed with the Guardian",
   "weather.item.guardianExtraHoneyRate": "+{{amount}} more Honey Production Speed with the Guardian",
   "weather.guide.duration": "Weather events last a few days. Check the calendar to see what's coming.",
+  "weather.guide.threatDuration": "Threats last two or three days, and other weather events last one day. Check the calendar to see what's coming.",
   "weather.guide.bountifulHarvest": "+{{amount}} crops & fruit",
   "weather.guide.fishFrenzy": "+{{amount}} fish per catch",
   "weather.guide.fishFrenzyChance": "{{chance}}% chance of +1 fish",

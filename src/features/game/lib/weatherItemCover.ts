@@ -72,7 +72,9 @@ const isGuardianOutAt = (game: Game, startAt: number) =>
 
 /**
  * A threat item isn't used on an event its season's Guardian already covered
- * from the start. Positive-event items stack with the Guardian, so they are.
+ * from the start. Positive-event items stack with the Guardian, so they are,
+ * and so is Merino Wool Insulation: Heavy Rains is a threat, but its item and
+ * the Guardian add up.
  */
 export function isCoveredByGuardian(
   game: Game,
@@ -80,6 +82,7 @@ export function isCoveredByGuardian(
 ): boolean {
   return (
     WEATHER_EVENTS[event.name].kind === "threat" &&
+    event.name !== "heavyRains" &&
     isGuardianOutAt(game, event.startAt)
   );
 }

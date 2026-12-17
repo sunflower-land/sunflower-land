@@ -14,7 +14,6 @@ import {
 } from "features/game/types/images";
 import {
   getWeatherItemIngredients,
-  getWeatherItemRecipe,
   LURE_FLOWER_TIERS,
   type LureTier,
   WEATHER_ITEM_RECIPES,
@@ -103,7 +102,7 @@ export const withLureFlower = (
 
 /** Whether the player can pay for `item` with at least one of its options. */
 export const canAffordItem = (game: GameState, item: WeatherItemName) => {
-  const { ingredients, choice } = getWeatherItemRecipe(item, game);
+  const { ingredients, choice } = WEATHER_ITEM_RECIPES[item];
   const fixed = getKeys(ingredients).every((name) =>
     available(game, name).gte(ingredients[name] ?? 0),
   );
@@ -146,8 +145,8 @@ export function useWeatherItemPick(
   // With nothing pickable, still show the fixed ingredients; canPay stays
   // false because the recipe needs a pick.
   const ingredients: Ingredients =
-    getWeatherItemIngredients(item, ingredient, game) ??
-    getWeatherItemRecipe(item, game).ingredients;
+    getWeatherItemIngredients(item, ingredient) ??
+    WEATHER_ITEM_RECIPES[item].ingredients;
 
   const canPay =
     (!WEATHER_ITEM_RECIPES[item].choice || !!ingredient) &&
