@@ -1,4 +1,5 @@
 import type Phaser from "phaser";
+import { keepPainted } from "../core/bakedTextures";
 import { uiFontFamily } from "../core/uiFont";
 
 /**
@@ -150,8 +151,11 @@ function bakeGlyph(
       }
     }
   }
-  context.putImageData(out, 0, 0);
-  scene.textures.addCanvas(key, canvas)?.setFilter(1 /* NEAREST */);
+  const draw = () => context.putImageData(out, 0, 0);
+  draw();
+  const texture = scene.textures.addCanvas(key, canvas);
+  texture?.setFilter(1 /* NEAREST */);
+  keepPainted(texture, context, draw);
   return true;
 }
 

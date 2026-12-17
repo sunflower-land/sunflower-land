@@ -19,8 +19,11 @@ import { decodeGif, type DecodedGif } from "./gifDecoder";
 const MAX_SHEET_DIM = 4096;
 
 export type RuntimeAnimatedArt = AnimatedArt & {
-  /** The decoded frames, laid out row-major, unpadded. */
-  canvas: HTMLCanvasElement;
+  /**
+   * The decoded frames, laid out row-major, unpadded. Pixel data rather than
+   * a canvas: the browser wipes canvases with a lost WebGL context.
+   */
+  pixels: ImageData;
 };
 
 const decoded = new Map<string, RuntimeAnimatedArt>();
@@ -147,7 +150,7 @@ function sheetFromGif(
   const canvas = document.createElement("canvas");
   canvas.width = cols * frameWidth;
   canvas.height = rows * frameHeight;
-  const ctx = canvas.getContext("2d");
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
   if (!ctx) return undefined;
   frames.forEach((frame, index) => {
     ctx.putImageData(
@@ -166,7 +169,7 @@ function sheetFromGif(
     frames: frames.length,
     fps: 1000 / nominal,
     delays: uniform ? delays.map(() => nominal) : delays,
-    canvas,
+    pixels: ctx.getImageData(0, 0, canvas.width, canvas.height),
   };
 }
 
@@ -258,7 +261,7 @@ async function decode(url: string): Promise<RuntimeAnimatedArt | undefined> {
       fps: 1000 / nominal,
       // Uniform art plays at its exact delay too: an integer fps would drift.
       delays: uniform ? delays.map(() => nominal) : delays,
-      canvas,
+      pixels: ctx.getImageData(0, 0, canvas.width, canvas.height),
     };
   } finally {
     decoder.close();

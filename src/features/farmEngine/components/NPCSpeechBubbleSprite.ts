@@ -3,6 +3,7 @@ import { SUNNYSIDE } from "assets/sunnyside";
 import { PIXEL_SCALE } from "features/game/lib/constants";
 import { isAsciiText } from "lib/utils/textSupport";
 import { queueImage } from "../core/assets";
+import { addNineSlice } from "./nineSlice";
 import { DPR } from "../core/rendering";
 import { uiFontFamily, uiFontPx } from "../core/uiFont";
 
@@ -93,20 +94,7 @@ export class NPCSpeechBubbleSprite {
     const borderTexture = SUNNYSIDE.ui.speechBorder;
     if (scene.textures.exists(borderTexture)) {
       children.push(
-        scene.add
-          .nineslice(
-            0,
-            0,
-            borderTexture,
-            undefined,
-            this.width,
-            this.height,
-            BORDER.left,
-            BORDER.right,
-            BORDER.top,
-            BORDER.bottom,
-          )
-          .setOrigin(0, 0)
+        addNineSlice(scene, borderTexture, this.width, this.height, BORDER)
           .setPosition(mirrored ? this.width : 0, 0)
           .setScale(mirrored ? -1 : 1, 1),
       );

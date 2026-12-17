@@ -1,4 +1,5 @@
 import type Phaser from "phaser";
+import { keepPainted } from "./bakedTextures";
 
 /**
  * Pixel-art sizing rule: world art renders at its texture's NATIVE size, one
@@ -86,11 +87,10 @@ export function outlinedTexture(
     const canvas = document.createElement("canvas");
     canvas.width = width + rim * 2;
     canvas.height = height + rim * 2;
-    const context = canvas.getContext("2d");
-    if (context) context.imageSmoothingEnabled = false;
-    return { canvas, context };
+    return { canvas, context: canvas.getContext("2d") };
   };
-  const drawArt = (context: CanvasRenderingContext2D) =>
+  const drawArt = (context: CanvasRenderingContext2D) => {
+    context.imageSmoothingEnabled = false;
     context.drawImage(
       source,
       frame.cutX,
@@ -102,36 +102,44 @@ export function outlinedTexture(
       width,
       height,
     );
+  };
 
-  const silhouette = makeCanvas();
   const out = makeCanvas();
-  if (!silhouette.context || !out.context) return undefined;
-  drawArt(silhouette.context);
-  silhouette.context.globalCompositeOperation = "source-in";
-  silhouette.context.fillStyle = "#ffffff";
-  silhouette.context.fillRect(
-    0,
-    0,
-    silhouette.canvas.width,
-    silhouette.canvas.height,
-  );
+  const outContext = out.context;
+  if (!outContext) return undefined;
 
-  // drop-shadow(1 1) -> (-1 0) -> (0 -1), each shadowing the result so far.
-  const OFFSETS = [
-    [1, 1],
-    [1, 0],
-    [0, 1],
-    [0, -1],
-    [-1, 0],
-    [-1, -1],
-  ];
-  OFFSETS.forEach(([dx, dy]) =>
-    out.context!.drawImage(silhouette.canvas, dx * rim, dy * rim),
-  );
-  drawArt(out.context);
+  const paint = () => {
+    const silhouette = makeCanvas();
+    if (!silhouette.context) return false;
+    drawArt(silhouette.context);
+    silhouette.context.globalCompositeOperation = "source-in";
+    silhouette.context.fillStyle = "#ffffff";
+    silhouette.context.fillRect(
+      0,
+      0,
+      silhouette.canvas.width,
+      silhouette.canvas.height,
+    );
+
+    // drop-shadow(1 1) -> (-1 0) -> (0 -1), each shadowing the result so far.
+    const OFFSETS = [
+      [1, 1],
+      [1, 0],
+      [0, 1],
+      [0, -1],
+      [-1, 0],
+      [-1, -1],
+    ];
+    OFFSETS.forEach(([dx, dy]) =>
+      outContext.drawImage(silhouette.canvas, dx * rim, dy * rim),
+    );
+    drawArt(outContext);
+  };
+  if (paint() === false) return undefined;
 
   const added = scene.textures.addCanvas(outKey, out.canvas);
   added?.setFilter(NEAREST_FILTER);
+  keepPainted(added, outContext, paint, [source]);
   return result;
 }
 
@@ -159,23 +167,38 @@ export function layeredTexture(
   canvas.height = bottom.cutHeight;
   const context = canvas.getContext("2d");
   if (!context) return undefined;
-  context.imageSmoothingEnabled = false;
-  layers.forEach((layer) => {
+  const art = layers.map((layer) => {
     const texture = scene.textures.get(layer);
-    const frame = texture.get();
-    context.drawImage(
-      texture.getSourceImage() as CanvasImageSource,
-      frame.cutX,
-      frame.cutY,
-      frame.cutWidth,
-      frame.cutHeight,
-      0,
-      0,
-      frame.cutWidth,
-      frame.cutHeight,
-    );
+    return {
+      frame: texture.get(),
+      source: texture.getSourceImage() as CanvasImageSource,
+    };
   });
-  scene.textures.addCanvas(key, canvas)?.setFilter(NEAREST_FILTER);
+  const paint = () => {
+    context.imageSmoothingEnabled = false;
+    art.forEach(({ frame, source }) =>
+      context.drawImage(
+        source,
+        frame.cutX,
+        frame.cutY,
+        frame.cutWidth,
+        frame.cutHeight,
+        0,
+        0,
+        frame.cutWidth,
+        frame.cutHeight,
+      ),
+    );
+  };
+  paint();
+  const added = scene.textures.addCanvas(key, canvas);
+  added?.setFilter(NEAREST_FILTER);
+  keepPainted(
+    added,
+    context,
+    paint,
+    art.map(({ source }) => source),
+  );
   return key;
 }
 
@@ -201,18 +224,18 @@ export function grayscaleTexture(
   canvas.height = frame.cutHeight;
   const context = canvas.getContext("2d", { willReadFrequently: true });
   if (!context) return undefined;
-  context.drawImage(
-    source,
-    frame.cutX,
-    frame.cutY,
-    frame.cutWidth,
-    frame.cutHeight,
-    0,
-    0,
-    frame.cutWidth,
-    frame.cutHeight,
-  );
-  try {
+  const paint = () => {
+    context.drawImage(
+      source,
+      frame.cutX,
+      frame.cutY,
+      frame.cutWidth,
+      frame.cutHeight,
+      0,
+      0,
+      frame.cutWidth,
+      frame.cutHeight,
+    );
     const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
     const data = pixels.data;
     for (let i = 0; i < data.length; i += 4) {
@@ -221,12 +244,17 @@ export function grayscaleTexture(
       data[i] = data[i + 1] = data[i + 2] = luma;
     }
     context.putImageData(pixels, 0, 0);
+  };
+  try {
+    paint();
   } catch {
     // A tainted (cross-origin) source can't be read back.
     return undefined;
   }
   // Pixel art: NEAREST like its source, or the grey copy draws smoothed
   // (the "out of focus" expired shrines).
-  scene.textures.addCanvas(outKey, canvas)?.setFilter(NEAREST_FILTER);
+  const added = scene.textures.addCanvas(outKey, canvas);
+  added?.setFilter(NEAREST_FILTER);
+  keepPainted(added, context, paint, [source]);
   return outKey;
 }
