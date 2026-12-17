@@ -51,67 +51,72 @@ export const BoxOpening: React.FC<Props> = ({
   const isLongList = (prizes?.length ?? 0) > 6;
 
   return (
-    <div
-      className="flex flex-col items-center cursor-pointer select-none"
-      onClick={() => {
-        if (isRevealed) onCollect();
-        else if (!isOpened) onOpen?.();
-      }}
-    >
-      {title && <Label type={titleType}>{title}</Label>}
-      <OpeningCanvas
-        box={image}
-        pool={pool}
-        prizes={prizes?.map(({ image }) => image)}
-        isOpened={isOpened}
-        isStill={!showAnimations}
-        scene={scene}
-        onRevealed={() => {
-          setIsRevealed(true);
-          onRevealed?.();
+    <>
+      {/* On top of the modal's own backdrop. There is no panel behind the
+          prize, so it gets lost against clouds and sand without this. */}
+      <div className="fixed inset-0 bg-black/60 pointer-events-none" />
+      <div
+        className="relative flex flex-col items-center cursor-pointer select-none"
+        onClick={() => {
+          if (isRevealed) onCollect();
+          else if (!isOpened) onOpen?.();
         }}
-      />
-      {/* Fixed height so the prize doesn't move when its name appears */}
-      <div className="min-h-16 flex flex-col items-center gap-2">
-        {!isOpened && onOpen && (
-          <Label type="warning">{t("rewardBox.tapToOpen")}</Label>
-        )}
-        {isRevealed && (
-          <>
-            <div
-              className={classNames("grid gap-x-3 gap-y-2", {
-                "grid-cols-2": isLongList,
-              })}
-            >
-              {prizes?.map(({ image, label, item }, index) => (
-                <div key={index} className="flex items-center gap-2">
-                  <img
-                    src={image}
-                    alt=""
-                    className="w-8 h-8 object-contain shrink-0"
-                  />
-                  <span
-                    className={classNames(
-                      "map-text",
-                      isLongList
-                        ? "text-xs sm:text-sm"
-                        : "text-sm sm:text-base",
+      >
+        {title && <Label type={titleType}>{title}</Label>}
+        <OpeningCanvas
+          box={image}
+          pool={pool}
+          prizes={prizes?.map(({ image }) => image)}
+          isOpened={isOpened}
+          isStill={!showAnimations}
+          scene={scene}
+          onRevealed={() => {
+            setIsRevealed(true);
+            onRevealed?.();
+          }}
+        />
+        {/* Fixed height so the prize doesn't move when its name appears */}
+        <div className="min-h-16 flex flex-col items-center gap-2">
+          {!isOpened && onOpen && (
+            <Label type="warning">{t("rewardBox.tapToOpen")}</Label>
+          )}
+          {isRevealed && (
+            <>
+              <div
+                className={classNames("grid gap-x-3 gap-y-2", {
+                  "grid-cols-2": isLongList,
+                })}
+              >
+                {prizes?.map(({ image, label, item }, index) => (
+                  <div key={index} className="flex items-center gap-2">
+                    <img
+                      src={image}
+                      alt=""
+                      className="w-8 h-8 object-contain shrink-0"
+                    />
+                    <span
+                      className={classNames(
+                        "map-text",
+                        isLongList
+                          ? "text-xs sm:text-sm"
+                          : "text-sm sm:text-base",
+                      )}
+                    >
+                      {label}
+                    </span>
+                    {item && item === vipGiftItem && (
+                      <img src={vipIcon} alt="" className="w-5 shrink-0" />
                     )}
-                  >
-                    {label}
-                  </span>
-                  {item && item === vipGiftItem && (
-                    <img src={vipIcon} alt="" className="w-5 shrink-0" />
-                  )}
-                </div>
-              ))}
-            </div>
-            <span className="text-xs text-white">
-              {t("rewardBox.tapToCollect")}
-            </span>
-          </>
-        )}
+                  </div>
+                ))}
+              </div>
+              <span className="map-text text-xs sm:text-sm">
+                {t("rewardBox.tapToCollect")}
+              </span>
+            </>
+          )}
+        </div>
       </div>
-    </div>
+    </>
   );
 };
