@@ -317,7 +317,7 @@ function extrudeFrames(
    * Makes the unpadded sheet again after a lost WebGL context. Needed when
    * the registered source is a canvas, which the context takes with it.
    */
-  redrawSource?: () => CanvasImageSource,
+  redrawSource?: () => CanvasImageSource | undefined,
 ) {
   const textures = scene.textures;
   const loaded = textures.get(key);
@@ -399,7 +399,11 @@ function extrudeFrames(
   );
   if (!padded) return;
   (padded.customData as { extruded?: boolean }).extruded = true;
-  keepPainted(padded, ctx, () => paint(redrawSource?.() ?? source));
+  keepPainted(padded, ctx, () => {
+    const art = redrawSource ? redrawSource() : source;
+    if (!art) return false;
+    paint(art);
+  });
   padded.setFilter(Phaser.Textures.FilterMode.NEAREST);
 }
 
@@ -418,10 +422,13 @@ export function addPixelSheet(
     const canvas = document.createElement("canvas");
     canvas.width = pixels.width;
     canvas.height = pixels.height;
-    canvas.getContext("2d")?.putImageData(pixels, 0, 0);
+    const context = canvas.getContext("2d");
+    if (!context) return undefined;
+    context.putImageData(pixels, 0, 0);
     return canvas;
   };
   const canvas = toCanvas();
+  if (!canvas) return;
   // TextureManager.create accepts a canvas; the typings only say image.
   const texture = scene.textures.addSpriteSheet(
     key,

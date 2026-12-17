@@ -13,7 +13,9 @@ import type Phaser from "phaser";
  * all drawn again once the context is back.
  */
 
-type Baked = { context: CanvasRenderingContext2D; paint: () => void };
+/** Draws a canvas; `false` when it couldn't, to be tried again. */
+type Paint = () => void | false;
+type Baked = { context: CanvasRenderingContext2D; paint: Paint };
 type BakedData = { baked?: Baked };
 
 /** How often to look for canvases whose own 2D context isn't back yet. */
@@ -29,7 +31,7 @@ const MAX_RETRIES = 40;
 export function keepPainted(
   texture: Phaser.Textures.Texture | null | undefined,
   context: CanvasRenderingContext2D,
-  paint: () => void,
+  paint: Paint,
 ) {
   if (!texture) return;
   (texture.customData as BakedData).baked = { context, paint };
@@ -43,7 +45,7 @@ const isLost = (context: CanvasRenderingContext2D) =>
 const restoreFilter = (source: Phaser.Textures.TextureSource) =>
   source.setFilter(source.scaleMode);
 
-type Repaint = (context: CanvasRenderingContext2D, draw: () => void) => void;
+type Repaint = (context: CanvasRenderingContext2D, draw: Paint) => void;
 
 /** Text and TileSprites draw themselves from a private canvas of their own. */
 const repaintObjects = (
@@ -85,12 +87,8 @@ export function repaintBakedTextures(game: Phaser.Game): () => void {
     let waiting = false;
     const repaint: Repaint = (context, draw) => {
       if (done.has(context)) return;
-      if (isLost(context)) {
-        waiting = true;
-        return;
-      }
-      done.add(context);
-      draw();
+      if (isLost(context) || draw() === false) waiting = true;
+      else done.add(context);
     };
 
     // In the order they were added, so a texture drawn from another baked
@@ -105,7 +103,7 @@ export function repaintBakedTextures(game: Phaser.Game): () => void {
         const { canvas } = baked.context;
         const { width } = canvas;
         canvas.width = width;
-        baked.paint();
+        if (baked.paint() === false) return false;
         texture.source.forEach((source) => {
           source.update();
           restoreFilter(source);

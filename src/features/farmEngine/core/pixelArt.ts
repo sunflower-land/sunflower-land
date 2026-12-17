@@ -110,7 +110,7 @@ export function outlinedTexture(
 
   const paint = () => {
     const silhouette = makeCanvas();
-    if (!silhouette.context) return;
+    if (!silhouette.context) return false;
     drawArt(silhouette.context);
     silhouette.context.globalCompositeOperation = "source-in";
     silhouette.context.fillStyle = "#ffffff";
@@ -135,7 +135,7 @@ export function outlinedTexture(
     );
     drawArt(outContext);
   };
-  paint();
+  if (paint() === false) return undefined;
 
   const added = scene.textures.addCanvas(outKey, out.canvas);
   added?.setFilter(NEAREST_FILTER);
