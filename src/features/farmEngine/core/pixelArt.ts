@@ -139,7 +139,7 @@ export function outlinedTexture(
 
   const added = scene.textures.addCanvas(outKey, out.canvas);
   added?.setFilter(NEAREST_FILTER);
-  keepPainted(added, outContext, paint);
+  keepPainted(added, outContext, paint, [source]);
   return result;
 }
 
@@ -193,7 +193,12 @@ export function layeredTexture(
   paint();
   const added = scene.textures.addCanvas(key, canvas);
   added?.setFilter(NEAREST_FILTER);
-  keepPainted(added, context, paint);
+  keepPainted(
+    added,
+    context,
+    paint,
+    art.map(({ source }) => source),
+  );
   return key;
 }
 
@@ -250,6 +255,6 @@ export function grayscaleTexture(
   // (the "out of focus" expired shrines).
   const added = scene.textures.addCanvas(outKey, canvas);
   added?.setFilter(NEAREST_FILTER);
-  keepPainted(added, context, paint);
+  keepPainted(added, context, paint, [source]);
   return outKey;
 }

@@ -15,7 +15,11 @@ import type Phaser from "phaser";
 
 /** Draws a canvas; `false` when it couldn't, to be tried again. */
 type Paint = () => void | false;
-type Baked = { context: CanvasRenderingContext2D; paint: Paint };
+type Baked = {
+  context: CanvasRenderingContext2D;
+  paint: Paint;
+  sources: readonly unknown[];
+};
 type BakedData = { baked?: Baked };
 
 /** How often to look for canvases whose own 2D context isn't back yet. */
@@ -25,15 +29,17 @@ const RETRY_MS = 250;
  * Draw `context`'s canvas again with `paint` after a context loss. `paint`
  * starts from a cleared canvas with default state, and must only read
  * sources that survive one: loaded images, pixel data, or canvases whose
- * textures were registered earlier.
+ * textures were registered earlier. Pass any art that may be such a canvas
+ * as `sources`: it has to be painted again before this one.
  */
 export function keepPainted(
   texture: Phaser.Textures.Texture | null | undefined,
   context: CanvasRenderingContext2D,
   paint: Paint,
+  sources: readonly unknown[] = [],
 ) {
   if (!texture) return;
-  (texture.customData as BakedData).baked = { context, paint };
+  (texture.customData as BakedData).baked = { context, paint, sources };
 }
 
 /** Browsers without 2D context loss events have no `isContextLost`. */
@@ -44,7 +50,11 @@ const isLost = (context: CanvasRenderingContext2D) =>
 const restoreFilter = (source: Phaser.Textures.TextureSource) =>
   source.setFilter(source.scaleMode);
 
-type Repaint = (context: CanvasRenderingContext2D, draw: Paint) => void;
+type Repaint = (
+  context: CanvasRenderingContext2D,
+  draw: Paint,
+  sources?: readonly unknown[],
+) => void;
 
 /** Text and TileSprites draw themselves from a private canvas of their own. */
 const repaintObjects = (
@@ -61,14 +71,19 @@ const repaintObjects = (
         restoreFilter(text.frame.source);
       });
     } else if (object.type === "TileSprite") {
-      // Phaser's typings leave updateTileTexture out.
+      // Phaser's typings leave these two out.
       const tiled = object as Phaser.GameObjects.TileSprite & {
+        displayFrame: Phaser.Textures.Frame;
         updateTileTexture(): void;
       };
-      repaint(tiled.fillContext, () => {
-        tiled.dirty = true;
-        tiled.updateTileTexture();
-      });
+      repaint(
+        tiled.fillContext,
+        () => {
+          tiled.dirty = true;
+          tiled.updateTileTexture();
+        },
+        [tiled.displayFrame.source.image],
+      );
     }
   });
 
@@ -83,12 +98,17 @@ export function repaintBakedTextures(game: Phaser.Game): () => void {
 
   const pass = () => {
     timer = undefined;
-    let waiting = false;
-    const repaint: Repaint = (context, draw) => {
-      // Anything later may be drawn from one still waiting: wait with it.
-      if (waiting || done.has(context)) return;
-      if (isLost(context) || draw() === false) waiting = true;
-      else done.add(context);
+    // Canvases still blank after this pass.
+    const pending = new Set<unknown>();
+    const repaint: Repaint = (context, draw, sources = []) => {
+      if (done.has(context)) return;
+      if (
+        isLost(context) ||
+        sources.some((source) => pending.has(source)) ||
+        draw() === false
+      ) {
+        pending.add(context.canvas);
+      } else done.add(context);
     };
 
     // In the order they were added, so a texture drawn from another baked
@@ -98,24 +118,28 @@ export function repaintBakedTextures(game: Phaser.Game): () => void {
     ).forEach((texture) => {
       const baked = (texture.customData as BakedData).baked;
       if (!baked) return;
-      repaint(baked.context, () => {
-        // Assigning the width clears the pixels and resets the state.
-        const { canvas } = baked.context;
-        const { width } = canvas;
-        canvas.width = width;
-        if (baked.paint() === false) return false;
-        texture.source.forEach((source) => {
-          source.update();
-          restoreFilter(source);
-        });
-      });
+      repaint(
+        baked.context,
+        () => {
+          // Assigning the width clears the pixels and resets the state.
+          const { canvas } = baked.context;
+          const { width } = canvas;
+          canvas.width = width;
+          if (baked.paint() === false) return false;
+          texture.source.forEach((source) => {
+            source.update();
+            restoreFilter(source);
+          });
+        },
+        baked.sources,
+      );
     });
 
     game.scene
       .getScenes(false)
       .forEach((scene) => repaintObjects(scene.children?.list ?? [], repaint));
 
-    if (waiting) timer = setTimeout(pass, RETRY_MS);
+    if (pending.size) timer = setTimeout(pass, RETRY_MS);
   };
   pass();
 

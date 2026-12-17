@@ -41,6 +41,8 @@ export function bakeCanvas(
   width: number,
   height: number,
   draw: (context: CanvasRenderingContext2D) => void,
+  /** Art it draws that may itself be a canvas [keepPainted]. */
+  sources?: readonly unknown[],
 ): string {
   if (scene.textures.exists(key)) return key;
   const canvas = document.createElement("canvas");
@@ -50,7 +52,7 @@ export function bakeCanvas(
   if (context) draw(context);
   const texture = scene.textures.addCanvas(key, canvas);
   texture?.setFilter(NEAREST);
-  if (context) keepPainted(texture, context, () => draw(context));
+  if (context) keepPainted(texture, context, () => draw(context), sources);
   return key;
 }
 
@@ -143,6 +145,7 @@ export function bakeCard(
         CARD_TEXELS,
       );
     },
+    [source],
   );
   return { key, scale: size / side };
 }
