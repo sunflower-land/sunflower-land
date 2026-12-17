@@ -99,7 +99,6 @@ describe("portal", () => {
     });
 
     it("logs in again instead of reusing a token cached by an earlier release", async () => {
-      // Tokens cached by earlier releases are no longer accepted by the API.
       const host = window.location.host.replace(/^www\./, "");
       localStorage.setItem(
         `sb_wiz.zpc.minigame.${host}-${storagePathname}`,
