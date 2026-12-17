@@ -24,6 +24,17 @@ import {
 import { BARN_IMAGES } from "features/island/buildings/components/building/barn/Barn";
 import { PIGPEN_IMAGES } from "features/island/buildings/components/building/pigpen/Pigpen";
 import { COMPOSTER_IMAGES } from "features/island/buildings/components/building/composters/ComposterModal";
+import greenhouseLitTopLeft from "assets/buildings/greenhouse/lit_top_left.webp";
+import greenhouseLitTopRight from "assets/buildings/greenhouse/lit_top_right.webp";
+import greenhouseLitBottomLeft from "assets/buildings/greenhouse/lit_bottom_left.webp";
+import greenhouseLitBottomRight from "assets/buildings/greenhouse/lit_bottom_right.webp";
+import greenhouseEmptyTopLeft from "assets/buildings/greenhouse/empty_top_left.webp";
+import greenhouseEmptyTopRight from "assets/buildings/greenhouse/empty_top_right.webp";
+import greenhouseEmptyBottomLeft from "assets/buildings/greenhouse/empty_bottom_left.webp";
+import greenhouseEmptyBottomRight from "assets/buildings/greenhouse/empty_bottom_right.webp";
+import greenhouseSpringOverlay from "assets/buildings/greenhouse/spring_overlay.webp";
+import greenhouseAutumnOverlay from "assets/buildings/greenhouse/autumn_overlay.webp";
+import greenhouseWinterOverlay from "assets/buildings/greenhouse/winter_overlay.webp";
 
 /**
  * Base art per building — the DOM components' art selection + placement,
@@ -216,8 +227,10 @@ export const BUILDING_BASE_ART: Partial<
     left: -1,
     containerWidth: 50,
   }),
-  Greenhouse: ({ season }) => ({
-    texture: GREENHOUSE_VARIANTS[season],
+  // The summer art in every season: the window overlays sit on it, and the
+  // season's overlay goes on top of them [GREENHOUSE_SEASON_OVERLAY].
+  Greenhouse: () => ({
+    texture: SUNNYSIDE.building.greenhouse,
     width: 78,
     bottom: 2,
     left: 0,
@@ -262,6 +275,11 @@ export const READONLY_BUILDING_ART: Partial<
   Record<BuildingName, (ctx: BuildingArtContext) => BuildingBaseArt>
 > = {
   "Fire Pit": (ctx) => BUILDING_BASE_ART["Fire Pit"]!(ctx),
+  // Landscaping shows the plain seasonal art, without the pot windows.
+  Greenhouse: (ctx) => ({
+    ...BUILDING_BASE_ART.Greenhouse!(ctx),
+    texture: GREENHOUSE_VARIANTS[ctx.season],
+  }),
   Kitchen: (ctx) => BUILDING_BASE_ART.Kitchen!(ctx),
   // `relative` img, bottom 4: its top sits 4px above the box top.
   Workbench: (ctx) => ({ ...BUILDING_BASE_ART.Workbench!(ctx), top: -4 }),
@@ -317,6 +335,32 @@ export const READONLY_BUILDING_ART: Partial<
     bottom: 0,
     left: 0,
   }),
+};
+
+/**
+ * The greenhouse's windows, one quadrant per pot (pots 1/2 on the left, 1/3
+ * at the back of the room [GreenhousePotRenderer POT_LAYOUT]). Each overlay
+ * is the full 62x60 canvas of the base art: `lit` shows a steady light while the
+ * pot is growing, `empty` darkens the window of a pot with nothing planted,
+ * and a pot ready to harvest shows the plain window.
+ */
+export const GREENHOUSE_WINDOWS: Record<
+  number,
+  { lit: string; empty: string }
+> = {
+  1: { lit: greenhouseLitTopLeft, empty: greenhouseEmptyTopLeft },
+  2: { lit: greenhouseLitBottomLeft, empty: greenhouseEmptyBottomLeft },
+  3: { lit: greenhouseLitTopRight, empty: greenhouseEmptyTopRight },
+  4: { lit: greenhouseLitBottomRight, empty: greenhouseEmptyBottomRight },
+};
+
+/** Drawn over the window overlays; summer has none. */
+export const GREENHOUSE_SEASON_OVERLAY: Partial<
+  Record<TemperateSeasonName, string>
+> = {
+  spring: greenhouseSpringOverlay,
+  autumn: greenhouseAutumnOverlay,
+  winter: greenhouseWinterOverlay,
 };
 
 /** Landscaping art for a built building: READONLY when it has one. */
