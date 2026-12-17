@@ -8,17 +8,11 @@ import {
   getRequiredFeedAmount,
 } from "features/game/events/pets/feedPet";
 import { Context } from "features/game/GameProvider";
-import { getKeys } from "lib/object";
 import type { CookableName } from "features/game/types/consumables";
 import {
-  PET_CATEGORIES,
-  type Pet,
-  type PetNFT,
   type PetName,
   type PetResourceName,
-  type PetType,
   getPetLevel,
-  getPetType,
   isPetNapping,
   isPetNeglected,
 } from "features/game/types/pets";
@@ -32,6 +26,7 @@ import { planBulkFetch, type BulkFetchPlan } from "./planBulkFetch";
 import { isWearableActive } from "features/game/lib/wearables";
 import * as Auth from "features/auth/lib/Provider";
 import type { AuthMachineState } from "features/auth/lib/authMachine";
+import { sortActivePets, type ActivePet } from "./sortActivePets";
 
 const _authToken = (state: AuthMachineState) =>
   state.context.user.rawToken as string;
@@ -49,13 +44,28 @@ const EMPTY_BULK_FETCH_PLAN: BulkFetchPlan = {
 const PET_STATE_REFRESH_MS = 30_000;
 
 type Props = {
-  activePets: [PetName | number, Pet | PetNFT | undefined][];
+  activePets: ActivePet[];
+  tabDisplay?: "feeding" | "fetching";
+  sortedPets?: ActivePet[];
+  sortControl?: React.ReactNode;
+  isResettingRequests?: boolean;
+  onResetRequestsStarted?: (transactionId: string) => void;
 };
 
-export const ManagePets: React.FC<Props> = ({ activePets }) => {
+export const ManagePets: React.FC<Props> = ({
+  activePets,
+  tabDisplay,
+  sortedPets,
+  sortControl,
+  isResettingRequests,
+  onResetRequestsStarted,
+}) => {
   const { t } = useAppTranslation();
   const now = useNow({ live: true, intervalMs: PET_STATE_REFRESH_MS });
   const [isBulkFeed, setIsBulkFeed] = useState(false);
+  const [resetRequestsPetId, setResetRequestsPetId] = useState<
+    PetName | number
+  >();
   const { gameService } = useContext(Context);
   const { authService } = useContext(Auth.Context);
   const authToken = useSelector(authService, _authToken);
@@ -65,7 +75,10 @@ export const ManagePets: React.FC<Props> = ({ activePets }) => {
       food: CookableName;
     }[]
   >([]);
-  const [display, setDisplay] = useState<"feeding" | "fetching">("feeding");
+  const [legacyDisplay, setDisplay] = useState<"feeding" | "fetching">(
+    "feeding",
+  );
+  const display = tabDisplay ?? legacyDisplay;
   const [hasViewedFetching, setHasViewedFetching] = useState(false);
   const [isBulkFetch, setIsBulkFetch] = useState(false);
   // Quantities typed in bulk fetch mode, and the plan entries the player has
@@ -249,37 +262,8 @@ export const ManagePets: React.FC<Props> = ({ activePets }) => {
     setIsBulkFeed(false);
   };
 
-  // Pet type order map (static data - React Compiler will optimize)
-  const petTypeOrder = getKeys(PET_CATEGORIES).reduce(
-    (acc, petType, index) => {
-      acc[petType] = index;
-      return acc;
-    },
-    {} as Record<PetType, number>,
-  );
-
-  const activePetsSortedByType = [...activePets].sort(([, petA], [, petB]) => {
-    if (!petA || !petB) return 0;
-
-    if (isPetNapping(petA, now) && !isPetNapping(petB, now)) return -1;
-    if (!isPetNapping(petA, now) && isPetNapping(petB, now)) return 1;
-
-    if (isPetNeglected(petA, now) && !isPetNeglected(petB, now)) return -1;
-    if (!isPetNeglected(petA, now) && isPetNeglected(petB, now)) return 1;
-
-    // Find the pet types for both pets
-    const petTypeA = getPetType(petA);
-    const petTypeB = getPetType(petB);
-
-    if (!petTypeA || !petTypeB) return 0;
-
-    // Sort by pet type order first
-    const typeComparison = petTypeOrder[petTypeA] - petTypeOrder[petTypeB];
-    if (typeComparison !== 0) return typeComparison;
-
-    // If same type, sort by experience (highest first)
-    return petB.experience - petA.experience;
-  });
+  const displayedPets =
+    sortedPets ?? sortActivePets(activePets, "default", now);
 
   const nappingPets = activePets.filter(([, pet]) => isPetNapping(pet, now));
   const neglectedPets = activePets.filter(([, pet]) =>
@@ -365,11 +349,19 @@ export const ManagePets: React.FC<Props> = ({ activePets }) => {
   };
 
   const handleResetRequests = (petId: PetName | number) => {
-    gameService.send({
+    const event = {
       type: "reset.petRequests",
       effect: { type: "reset.petRequests", petId },
       authToken,
-    });
+    } as const;
+
+    if (!gameService.getSnapshot().can(event)) return;
+
+    gameService.send(event);
+    const reset = gameService.getSnapshot();
+    if (reset.matches("resettingPetRequests") && reset.context.transactionId) {
+      onResetRequestsStarted?.(reset.context.transactionId);
+    }
   };
   return (
     <>
@@ -394,33 +386,36 @@ export const ManagePets: React.FC<Props> = ({ activePets }) => {
               </Label>
             )}
           </div>
+          {sortControl}
         </div>
-        <div className="flex flex-row gap-1 w-full">
-          <Button
-            className="flex-1 min-w-0"
-            disabled={display === "feeding"}
-            onClick={() => {
-              setDisplay("feeding");
-              resetBulkFetch();
-            }}
-          >
-            {t("pets.feed")}
-          </Button>
-          <Button
-            className="flex-1 min-w-0"
-            disabled={display === "fetching"}
-            onClick={() => {
-              setDisplay("fetching");
-              setHasViewedFetching(true);
-            }}
-          >
-            {t("pets.fetch")}
-          </Button>
-        </div>
+        {!tabDisplay && (
+          <div className="flex flex-row gap-1 w-full">
+            <Button
+              className="flex-1 min-w-0"
+              disabled={display === "feeding"}
+              onClick={() => {
+                setDisplay("feeding");
+                resetBulkFetch();
+              }}
+            >
+              {t("pets.feed")}
+            </Button>
+            <Button
+              className="flex-1 min-w-0"
+              disabled={display === "fetching"}
+              onClick={() => {
+                setDisplay("fetching");
+                setHasViewedFetching(true);
+              }}
+            >
+              {t("pets.fetch")}
+            </Button>
+          </div>
+        )}
         <div className="flex flex-row gap-1 w-full">
           {areSomePetsNeglected && !isBulkFeed && !isBulkFetch && (
             <Button className="flex-1 min-w-0" onClick={handleBulkNeglect}>
-              {`Cheer All`}
+              {t("pets.cheerAll")}
             </Button>
           )}
           {areSomePetsNapping &&
@@ -428,7 +423,7 @@ export const ManagePets: React.FC<Props> = ({ activePets }) => {
             !isBulkFeed &&
             !isBulkFetch && (
               <Button className="flex-1 min-w-0" onClick={handleBulkPet}>
-                {`Pet All`}
+                {t("pets.petAll")}
               </Button>
             )}
           {!areAllPetsNapping && display === "feeding" && (
@@ -473,6 +468,11 @@ export const ManagePets: React.FC<Props> = ({ activePets }) => {
           )}
         </div>
       </InnerPanel>
+      {tabDisplay && activePets.length === 0 && (
+        <InnerPanel className="text-xs p-2">
+          {t("pets.noPetsInHouse")}
+        </InnerPanel>
+      )}
       {display === "fetching" && isBulkFetch && (
         <BulkFetchInputs
           activePets={activePets}
@@ -482,7 +482,7 @@ export const ManagePets: React.FC<Props> = ({ activePets }) => {
         />
       )}
       <div className="flex flex-col gap-1">
-        {activePetsSortedByType.map(([petName, pet]) => {
+        {displayedPets.map(([petName, pet]) => {
           if (!pet) return null;
           return (
             <PetInfo key={petName} petData={pet} nftPets={state.pets?.nfts}>
@@ -503,6 +503,13 @@ export const ManagePets: React.FC<Props> = ({ activePets }) => {
                 selectedFetchKeys={selectedFetchKeys}
                 fetchPlanAmounts={fetchPlanAmounts}
                 onToggleFetch={handleToggleFetch}
+                showResetRequests={resetRequestsPetId === petName}
+                onOpenResetRequests={
+                  isResettingRequests
+                    ? undefined
+                    : () => setResetRequestsPetId(petName)
+                }
+                onCloseResetRequests={() => setResetRequestsPetId(undefined)}
                 handleResetRequests={() => handleResetRequests(petName)}
                 onAcknowledged={() => gameService.send({ type: "CONTINUE" })}
               />
