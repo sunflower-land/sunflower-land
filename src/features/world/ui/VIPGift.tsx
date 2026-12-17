@@ -12,6 +12,7 @@ import { Revealed } from "features/game/components/Revealed";
 import { Loading } from "features/auth/components";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import type { MachineState } from "features/game/lib/gameMachine";
+import { playActionSound } from "lib/utils/actionSounds";
 
 const _gameMachineState = (state: MachineState) => state;
 
@@ -56,6 +57,7 @@ export const VIPGiftContent: React.FC<Props> = ({ onClose }) => {
 
   const open = async () => {
     setIsPicking(true);
+    playActionSound("chest_open");
 
     await new Promise((resolve) => setTimeout(resolve, 5000));
 

@@ -3,6 +3,7 @@ import type { SceneId } from "../mmoMachine";
 import { BaseScene, type NPCBumpkin } from "./BaseScene";
 import { interactableModalManager } from "../ui/InteractableModals";
 import { translate } from "lib/i18n/translate";
+import { playActionSound } from "lib/utils/actionSounds";
 import { Label } from "../containers/Label";
 
 const ASSETS = "world/holiday_island_2026_assets";
@@ -311,6 +312,7 @@ export class HolidayIsland2026Scene extends BaseScene {
         onOpen();
       } else {
         this.currentPlayer?.speak(translate("base.iam.far.away"));
+        playActionSound("refuse");
       }
     });
   }

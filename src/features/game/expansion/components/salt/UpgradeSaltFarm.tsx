@@ -17,6 +17,7 @@ import { SUNNYSIDE } from "assets/sunnyside";
 import { InlineDialogue } from "features/world/ui/TypingMessage";
 import powerup from "assets/icons/level_up.png";
 import Decimal from "decimal.js-light";
+import { playActionSound } from "lib/utils/actionSounds";
 
 const _state = (state: MachineState) => state.context.state;
 
@@ -50,6 +51,7 @@ export const UpgradeSaltFarm: React.FC = () => {
 
   const upgrade = () => {
     gameService.send({ type: "saltFarm.upgraded" });
+    playActionSound("upgrade");
   };
 
   if (isMaxLevel || !requirements) {

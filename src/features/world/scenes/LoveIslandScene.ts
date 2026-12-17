@@ -1,3 +1,4 @@
+import { playActionSound } from "lib/utils/actionSounds";
 import loveIslandJSON from "assets/map/love_island_map.json";
 import loveIslandTileset from "assets/map/love_island_tileset.json";
 import loveCharmSmall from "assets/icons/love_charm_small.webp";
@@ -718,6 +719,7 @@ export class LoveIslandScene extends BaseScene {
         interactableModalManager.open("floating_island_shop");
       } else {
         this.currentPlayer?.speak(translate("base.iam.far.away"));
+        playActionSound("refuse");
       }
     });
 
@@ -742,6 +744,7 @@ export class LoveIslandScene extends BaseScene {
         interactableModalManager.open("flower_exchange");
       } else {
         this.currentPlayer?.speak(translate("base.iam.far.away"));
+        playActionSound("refuse");
       }
     });
 
@@ -937,12 +940,18 @@ export class LoveIslandScene extends BaseScene {
 
     if (round.phase !== "choose") {
       this.currentPlayer?.speak(translate("loveDilemma.waitForNextRound"));
+      playActionSound("refuse");
       return;
     }
 
     if (getLoveDilemmaAttemptsLeft({ state: this.freshState, now }) <= 0) {
       this.currentPlayer?.speak(translate("loveDilemma.noAttemptsLeft"));
+      playActionSound("refuse");
       return;
+    }
+
+    if (this.localChoices[round.roundId] !== platform) {
+      playActionSound("confirm");
     }
 
     this.selectedRoundId = round.roundId;
@@ -1218,8 +1227,10 @@ export class LoveIslandScene extends BaseScene {
 
     if (won) {
       this.showWinnings(amount);
+      playActionSound("coins_gain");
     } else {
       this.currentPlayer?.speak(translate("loveDilemma.lost"));
+      playActionSound("refuse");
     }
   }
 
@@ -2054,6 +2065,10 @@ export class LoveIslandScene extends BaseScene {
     });
 
     this.celebrate(player);
+    // Let the solve's "reveal" sting finish before the reward cue
+    if (animate)
+      this.time.delayedCall(400, () => playActionSound("claim_reward"));
+    else playActionSound("claim_reward");
     player.speak(translate("lovePush.prize"));
   }
 
@@ -2501,6 +2516,10 @@ export class LoveIslandScene extends BaseScene {
     });
 
     this.celebrate(player);
+    // Let the solve's "reveal" sting finish before the reward cue
+    if (animate)
+      this.time.delayedCall(400, () => playActionSound("claim_reward"));
+    else playActionSound("claim_reward");
     player.speak(translate("loveButtons.prize"));
   }
 
@@ -2683,6 +2702,7 @@ export class LoveIslandScene extends BaseScene {
 
     if (!this.checkDistanceToSprite(this.boulder, BOULDER_REACH)) {
       player.speak(translate("base.iam.far.away"));
+      playActionSound("refuse");
       return;
     }
 
@@ -2916,6 +2936,7 @@ export class LoveIslandScene extends BaseScene {
 
     if (!this.checkDistanceToSprite(this.boulder, BOULDER_REACH)) {
       player.speak(translate("base.iam.far.away"));
+      playActionSound("refuse");
       return;
     }
 
@@ -2930,6 +2951,7 @@ export class LoveIslandScene extends BaseScene {
     if (!canClaimLoveBoulder({ state, myHits, roundId: round.roundId, now })) {
       if (hasClaimedLoveBoulderToday({ state, now })) {
         player.speak(translate("loveBoulder.alreadyClaimed"));
+        playActionSound("refuse");
       }
       return;
     }
@@ -2949,6 +2971,7 @@ export class LoveIslandScene extends BaseScene {
 
     const { prize } = round;
     player.cheer();
+    playActionSound("claim_reward");
     player.speak(
       prize.type === "coins"
         ? translate("loveBoulder.prizeCoins", { amount: prize.amount })
@@ -3234,6 +3257,7 @@ export class LoveIslandScene extends BaseScene {
 
     if (!route) {
       player.speak(translate("base.iam.far.away"));
+      playActionSound("refuse");
       return;
     }
 
@@ -3306,6 +3330,7 @@ export class LoveIslandScene extends BaseScene {
 
     if (!this.checkDistanceToSprite(this.kraken, LOVE_KRAKEN_REACH)) {
       player.speak(translate("base.iam.far.away"));
+      playActionSound("refuse");
       return;
     }
 
@@ -3343,6 +3368,7 @@ export class LoveIslandScene extends BaseScene {
 
     if (!landed) {
       this.flashKrakenMarker(KRAKEN_MARKER_MISS);
+      playActionSound("fish_escape");
       return;
     }
 
@@ -3726,7 +3752,10 @@ export class LoveIslandScene extends BaseScene {
     if (this.claimedKrakenRoundId === round.roundId) return;
 
     if (!this.checkDistanceToSprite(this.kraken, LOVE_KRAKEN_REACH)) {
-      if (!automatic) player.speak(translate("base.iam.far.away"));
+      if (!automatic) {
+        player.speak(translate("base.iam.far.away"));
+        playActionSound("refuse");
+      }
       return;
     }
 
@@ -3741,6 +3770,7 @@ export class LoveIslandScene extends BaseScene {
     if (!canClaimLoveKraken({ state, myReels, roundId: round.roundId, now })) {
       if (!automatic && hasClaimedLoveKrakenToday({ state, now })) {
         player.speak(translate("loveKraken.alreadyClaimed"));
+        playActionSound("refuse");
       }
       // Nothing more is coming this round either way
       this.claimedKrakenRoundId = round.roundId;
@@ -3762,6 +3792,7 @@ export class LoveIslandScene extends BaseScene {
 
     const { prize } = round;
     player.cheer();
+    if (!automatic) playActionSound("claim_reward");
     player.speak(
       prize.type === "coins"
         ? translate("loveKraken.prizeCoins", { amount: prize.amount })

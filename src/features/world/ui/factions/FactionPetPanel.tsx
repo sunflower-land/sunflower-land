@@ -55,6 +55,7 @@ import nightshadeEmblem from "assets/icons/nightshade_emblem.webp";
 import xpIcon from "assets/icons/xp.png";
 import { useNow } from "lib/utils/hooks/useNow";
 import { useCountdown } from "lib/utils/hooks/useCountdown";
+import { playActionSound } from "lib/utils/actionSounds";
 
 const FACTION_EMBLEM_ICONS: Record<FactionName, string> = {
   goblins: goblinEmblem,
@@ -300,6 +301,7 @@ const FactionPetContent: React.FC<{
       requestIndex: selectedRequestIdx,
       amount,
     });
+    playActionSound("feed");
     if (!autosaving) gameService.send({ type: "SAVE" });
 
     const totalXP = getTotalXPForRequest(

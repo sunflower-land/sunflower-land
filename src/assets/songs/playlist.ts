@@ -1,5 +1,10 @@
-import { SOUNDS } from "assets/sound-effects/soundEffects";
-// Playlist hardcoded, but eventually it will be fetched from the server
+import {
+  SONG_NAMES,
+  SONG_SECONDS,
+  trackFileName,
+  type ThemeName,
+} from "features/music/tracks";
+import { CONFIG } from "lib/config";
 
 export interface Song {
   artist: string;
@@ -7,44 +12,27 @@ export interface Song {
   path: string;
 }
 
-const farming_songs: Song[] = [
-  {
-    artist: "Romy",
-    name: "Willow Tree",
-    path: SOUNDS.songs.willow_tree,
-  },
-  {
-    artist: "Romy & Rick",
-    name: "Mountain Escape",
-    path: SOUNDS.songs.mountain_escape,
-  },
-  // {
-  //   artist: "Romy & Rick",
-  //   name: "Harvesting",
-  //   path: harvesting,
-  // },
-];
+/** The farm plays its season; the plaza and the rest of the world share one. */
+export type PlaylistName = ThemeName;
 
-const goblin_songs = [
-  {
-    artist: "Romy & Rick",
-    name: "Mountain Escape",
-    path: SOUNDS.songs.mountain_escape,
-  },
-];
+export const getPlaylist = (playlist: PlaylistName): Song[] =>
+  SONG_NAMES[playlist].map((name, index) => ({
+    artist: "Sunflower Land",
+    name,
+    path: `${CONFIG.PROTECTED_IMAGE_URL}/songs/farm/${trackFileName(playlist, index + 1)}`,
+  }));
 
-export const getFarmingSong = (index: number) => {
-  return farming_songs[index];
-};
+/**
+ * The song a visit starts on. It is read off the clock, so players who arrive
+ * together hear the same one and a later visit opens on another.
+ */
+export const getStartingSong = (now: number): number =>
+  Math.floor(now / (SONG_SECONDS * 1000));
 
-export const getFarmingSongCount = () => {
-  return farming_songs.length;
-};
+/** Song numbers count on in either direction and wrap round the playlist. */
+export const getSong = (playlist: PlaylistName, songNumber: number): Song => {
+  const songs = getPlaylist(playlist);
+  const index = ((songNumber % songs.length) + songs.length) % songs.length;
 
-export const getGoblinSong = (index: number) => {
-  return goblin_songs[index];
-};
-
-export const getGoblinSongCount = () => {
-  return goblin_songs.length;
+  return songs[index];
 };

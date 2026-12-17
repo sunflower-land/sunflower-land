@@ -40,6 +40,7 @@ import { InfoPopover } from "features/island/common/InfoPopover";
 import { PIXEL_SCALE } from "features/game/lib/constants";
 import { useNow } from "lib/utils/hooks/useNow";
 import { getValues } from "lib/object";
+import { playActionSound } from "lib/utils/actionSounds";
 import type { AnimalDealState, GameBridge } from "../bridge/GameBridge";
 import { useWorldAnchor } from "../bridge/useWorldAnchor";
 import {
@@ -362,6 +363,7 @@ export const AnimalHouseUI: React.FC<{
           !animal.reward?.items?.[0]?.name
         ) {
           sale.select(clickedDeal.id, animalId);
+          playActionSound("confirm");
           return publishSale(bridge, { ...rest, deal: undefined });
         }
 

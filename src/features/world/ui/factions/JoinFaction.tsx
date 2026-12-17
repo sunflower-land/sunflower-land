@@ -14,7 +14,6 @@ import {
   SFL_COST,
 } from "features/game/events/landExpansion/joinFaction";
 import { ClaimReward } from "features/game/expansion/components/ClaimReward";
-import { useSound } from "lib/utils/hooks/useSound";
 import { InlineDialogue } from "../TypingMessage";
 import type { NPCName } from "lib/npcs";
 import { FACTION_BANNERS, getPreviousWeek } from "features/game/lib/factions";
@@ -54,9 +53,6 @@ export const JoinFaction: React.FC<Props> = ({ faction, onClose }) => {
   const joinedFaction = useSelector(gameService, _joinedFaction);
   const farmId = useSelector(gameService, _farmId);
 
-  const recruiterVoice = useSound(FACTION_RECRUITERS[faction] as any);
-
-  const sameFaction = joinedFaction && joinedFaction.name === faction;
   const hasSFL = gameService.getSnapshot().context.state.balance.gte(cost);
   const previousFaction =
     gameService.getSnapshot().context.state.previousFaction;
@@ -103,15 +99,8 @@ export const JoinFaction: React.FC<Props> = ({ faction, onClose }) => {
     load();
   }, []);
 
-  useEffect(() => {
-    if (sameFaction) {
-      recruiterVoice.play();
-    }
-  }, [joinedFaction]);
-
   const handlePledge = () => {
     gameService.send({ type: "faction.joined", faction, sfl: cost });
-    recruiterVoice.play();
   };
 
   const intro = `${t("faction.restrited.area", {

@@ -22,6 +22,7 @@ import {
 } from "features/game/lib/level";
 import { getKeys } from "lib/object";
 import { formatNumber } from "lib/utils/formatNumber";
+import { playActionSound } from "lib/utils/actionSounds";
 import { translate } from "lib/i18n/translate";
 import { queueImage, runLoader } from "../core/assets";
 import { fitWidth, nativeScale } from "../core/pixelArt";
@@ -384,6 +385,7 @@ export class UpcomingExpansionRenderer extends EntityRenderer<Slice> {
     );
     this.bridge.dispatch({ type: "land.revealed" });
     this.bridge.dispatch({ type: "SAVE" });
+    playActionSound("expand_land");
 
     if (this.bridge.ui.get().showAnimations) confetti();
 

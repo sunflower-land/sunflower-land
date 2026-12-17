@@ -96,6 +96,7 @@ import { gridRectToWorld, type WorldRect } from "../../core/coordinates";
 import { registerMovableArt } from "../../core/movableArt";
 import { DEPTHS, rowDepth } from "../../core/depths";
 import { playSound } from "../../core/sounds";
+import { playActionSound } from "lib/utils/actionSounds";
 import { ProgressBarSprite } from "../../components/ProgressBarSprite";
 import { EntityRenderer } from "../EntityRenderer";
 import {
@@ -2181,6 +2182,7 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
             totalHelpedToday: machine.context.totalHelpedToday ?? 0,
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
           } as any);
+          playActionSound("pet");
           if (isHelpComplete({ game: this.game() })) {
             this.bridge.farmModal.open("farmHelped");
           }
@@ -2222,6 +2224,7 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
           building: name,
           buildingId: id,
         });
+        playActionSound("cook_collect");
         // [FirePit.tsx handleCollect] tutorial: first tart in hand, Bruce
         // tells the player to eat it.
         if (
@@ -2271,6 +2274,7 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
             buildingId: id,
             buildingName: "Fish Market",
           });
+          playActionSound("craft_collect");
           return;
         }
         this.bridge.farmModal.open("fishMarket", { buildingId: id });

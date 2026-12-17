@@ -28,6 +28,7 @@ import {
 } from "features/game/lib/gameMachine";
 import { LastUpdatedAt } from "components/LastUpdatedAt";
 import { useNow } from "lib/utils/hooks/useNow";
+import { playActionSound } from "lib/utils/actionSounds";
 
 export const MARKET_BUNDLES: Record<TradeableName, number> = {
   // Crops
@@ -100,12 +101,16 @@ export const SalesPanel: React.FC<{
 
   const confirmSell = (pricePerUnit: number) => {
     setConfirm(false);
-    if (accountTradedRecently) return;
+    if (accountTradedRecently) {
+      playActionSound("refuse");
+      return;
+    }
     gameService.send({
       type: "SELL_MARKET_RESOURCE",
       item: selected,
       pricePerUnit: pricePerUnit,
     });
+    playActionSound("sell");
   };
 
   const now = useNow();

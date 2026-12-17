@@ -19,6 +19,7 @@ import { CloseButtonPanel } from "features/game/components/CloseablePanel";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import type { GameState } from "features/game/types/game";
 import { useSelector } from "@xstate/react";
+import { playActionSound } from "lib/utils/actionSounds";
 
 const CONTENT_HEIGHT = 350;
 interface Props {
@@ -59,6 +60,7 @@ export const Achievements: React.FC<Props> = ({ onBack, readonly }) => {
 
   const claim = () => {
     gameService.send({ type: "achievement.claimed", achievement: selected });
+    playActionSound("claim_reward");
   };
 
   return (

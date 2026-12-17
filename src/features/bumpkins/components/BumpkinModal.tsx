@@ -53,6 +53,7 @@ import {
 import { getSkillCooldown } from "features/game/events/landExpansion/skillUsed";
 import { getAvailableBumpkinSkillPoints } from "features/game/events/landExpansion/choseSkill";
 import { useNow } from "lib/utils/hooks/useNow";
+import { playActionSound } from "lib/utils/actionSounds";
 
 export type ViewState =
   | "home"
@@ -198,6 +199,14 @@ export const BumpkinModal: React.FC<Props> = ({
     useState(currentBumpkinLevel);
   const hasLeveledUp = currentBumpkinLevel > acknowledgedLevel;
   const acknowledgeLevelUp = () => setAcknowledgedLevel(currentBumpkinLevel);
+
+  // Play the level-up sound once per new level here, not from LevelUp's mount,
+  // which re-runs whenever the player switches tabs back to Feed.
+  const lastLevelRef = useRef(currentBumpkinLevel);
+  useEffect(() => {
+    if (currentBumpkinLevel > lastLevelRef.current) playActionSound("level_up");
+    lastLevelRef.current = currentBumpkinLevel;
+  }, [currentBumpkinLevel]);
 
   // The LevelUp screen fully unmounts Feed and replaces it, so Feed's own
   // scrollable content panel (the one inside its SplitScreenView, not this

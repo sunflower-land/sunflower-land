@@ -34,6 +34,7 @@ import { queueImage, runLoader } from "../../core/assets";
 import { makeClickable } from "../../core/clickable";
 import { EntityRenderer } from "../EntityRenderer";
 import { NPCSprite } from "../npc/NPCSprite";
+import { playActionSound } from "lib/utils/actionSounds";
 import {
   CAVE_DEPTHS,
   caveTileRect,
@@ -548,6 +549,7 @@ export class CaveRoomRenderer extends EntityRenderer<Slice> {
     const construction = cave.construction;
     if (construction && construction.readyAt <= now) {
       this.bridge.dispatch({ type: "cave.expansionCompleted" });
+      playActionSound("expand_land");
     } else {
       openCaveModal(this.bridge, { name: "expansion" });
     }

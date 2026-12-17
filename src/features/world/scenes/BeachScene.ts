@@ -1,3 +1,4 @@
+import { playActionSound } from "lib/utils/actionSounds";
 import mapJSON from "assets/map/beach.json";
 
 import type { SceneId } from "../mmoMachine";
@@ -353,6 +354,7 @@ export class BeachScene extends BaseScene {
         interactableModalManager.open("rare_chest");
       } else {
         this.currentPlayer?.speak(translate("base.iam.far.away"));
+        playActionSound("refuse");
       }
     });
 
@@ -384,6 +386,7 @@ export class BeachScene extends BaseScene {
         interactableModalManager.open("pirate_chest");
       } else {
         this.currentPlayer?.speak(translate("base.iam.far.away"));
+        playActionSound("refuse");
       }
     });
 
@@ -445,6 +448,7 @@ export class BeachScene extends BaseScene {
         npcModalManager.open("jafar");
       } else {
         this.currentPlayer?.speak(translate("base.iam.far.away"));
+        playActionSound("refuse");
       }
     });
 
@@ -1111,6 +1115,7 @@ export class BeachScene extends BaseScene {
       this.noToolHoverBox
         ?.setPosition(x + this.cellSize - 4, y + this.cellSize - 4)
         .setVisible(true);
+      playActionSound("refuse");
       return;
     }
 
@@ -1125,7 +1130,10 @@ export class BeachScene extends BaseScene {
       this.cannotDig({ rectX, rectY, col: x, row: y }),
     );
 
-    if (noAvailableSpots) return;
+    if (noAvailableSpots) {
+      playActionSound("refuse");
+      return;
+    }
 
     // check if this rectangle is currently the selected one
     if (this.drillConfirmBox?.x === x && this.drillConfirmBox?.y === y) {
@@ -1155,7 +1163,10 @@ export class BeachScene extends BaseScene {
     row: number;
     col: number;
   }) => {
-    if (this.cannotDig({ rectX, rectY, row, col })) return;
+    if (this.cannotDig({ rectX, rectY, row, col })) {
+      playActionSound("refuse");
+      return;
+    }
 
     // check if this rectangle is currently the selected one
     if (this.confirmBox?.x === rectX && this.confirmBox?.y === rectY) {

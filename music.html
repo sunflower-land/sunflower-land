@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- The soundtrack's lab, at /music on the dev server. It is not a build
+         input, so no deployed site serves it. -->
+    <meta name="robots" content="noindex,nofollow" />
+    <title>Music lab - Sunflower Land</title>
+    <style>
+      body {
+        margin: 0;
+        background: #1c1917;
+        color: #e7e5e4;
+        font-family: ui-monospace, Menlo, monospace;
+        font-size: 13px;
+      }
+      #music-root {
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: 24px 16px;
+      }
+      h1 {
+        font-size: 20px;
+        margin: 0 0 16px;
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px 18px;
+        align-items: center;
+        margin-bottom: 14px;
+      }
+      .themes,
+      .performances {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+        gap: 8px;
+        margin-bottom: 14px;
+      }
+      .themes button,
+      .performances button {
+        text-align: left;
+      }
+      .themes strong,
+      .performances strong {
+        display: block;
+        margin-bottom: 4px;
+        text-transform: capitalize;
+      }
+      label {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: #a8a29e;
+      }
+      button {
+        font: inherit;
+        padding: 8px 14px;
+        border: 1px solid #44403c;
+        background: #292524;
+        color: #e7e5e4;
+        cursor: pointer;
+      }
+      button:hover {
+        border-color: #a8a29e;
+      }
+      button.primary {
+        background: #fde047;
+        border-color: #fde047;
+        color: #1c1917;
+        min-width: 76px;
+      }
+      button[aria-pressed="true"] {
+        background: #e7e5e4;
+        color: #1c1917;
+      }
+      input[type="number"] {
+        font: inherit;
+        width: 110px;
+        padding: 7px 8px;
+        border: 1px solid #44403c;
+        background: #0c0a09;
+        color: #e7e5e4;
+      }
+      #status {
+        min-height: 32px;
+        margin: 0 0 8px;
+      }
+      canvas {
+        display: block;
+        width: 100%;
+        height: 380px;
+      }
+      #legend span::before {
+        content: "";
+        display: inline-block;
+        width: 10px;
+        height: 10px;
+        margin-right: 6px;
+        background: var(--chip);
+      }
+    </style>
+  </head>
+  <body>
+    <div id="music-root">
+      <h1>Music lab</h1>
+      <div class="themes" id="themes"></div>
+      <div class="performances" id="performances"></div>
+      <div class="row">
+        <button id="play" class="primary">Play</button>
+        <button id="previous">Previous song</button>
+        <button id="next">Next song</button>
+        <label>Song seed <input id="seed" type="number" min="0" /></label>
+        <button id="random">Random seed</button>
+        <label>
+          Intensity
+          <input id="intensity" type="range" min="0" max="1" step="0.01" />
+        </label>
+        <label>
+          Volume <input id="volume" type="range" min="0" max="1" step="0.01" />
+        </label>
+      </div>
+      <p id="status">Stopped</p>
+      <canvas id="roll"></canvas>
+      <p class="row" id="legend"></p>
+    </div>
+    <script type="module" src="/src/features/music/lab/main.ts"></script>
+  </body>
+</html>

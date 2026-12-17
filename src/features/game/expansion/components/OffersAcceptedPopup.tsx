@@ -21,6 +21,7 @@ import { isTradeResource } from "features/game/actions/tradeLimits";
 import { KNOWN_ITEMS } from "features/game/types";
 import { fallbackDisplayNameForMinigameCurrencyKey } from "features/marketplace/lib/minigameMarketplaceCopy";
 import type { MachineState } from "features/game/lib/gameMachine";
+import { playActionSound } from "lib/utils/actionSounds";
 
 const _gameMachineState = (state: MachineState) => state;
 
@@ -42,6 +43,7 @@ export const OffersAcceptedPopup: React.FC = () => {
 
   const claimAll = () => {
     gameService.send({ type: "offer.claimed", tradeIds: offersAcceptedIds });
+    playActionSound("confirm");
 
     if (offersAcceptedIds.some((id) => trades.offers?.[id].signature)) {
       gameService.send({ type: "RESET" });

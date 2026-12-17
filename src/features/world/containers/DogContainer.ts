@@ -1,6 +1,7 @@
 import debounce from "lodash.debounce";
 import { SpeechBubble } from "./SpeechBubble";
 import type { Label } from "./Label";
+import { playActionSound } from "lib/utils/actionSounds";
 
 export class DogContainer extends Phaser.GameObjects.Container {
   public sprite: Phaser.GameObjects.Sprite | undefined;
@@ -81,6 +82,7 @@ export class DogContainer extends Phaser.GameObjects.Container {
 
       // Emit reaction event to scene
       onPatted();
+      playActionSound("pet");
     });
 
     // Walking animation

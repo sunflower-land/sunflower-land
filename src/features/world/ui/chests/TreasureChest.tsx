@@ -23,6 +23,7 @@ import rareChest from "public/world/wooden_chest.png";
 import luxuryChest from "public/world/luxury_chest.png";
 import { formatNumber } from "lib/utils/formatNumber";
 import type { MachineState } from "features/game/lib/gameMachine";
+import { playActionSound } from "lib/utils/actionSounds";
 
 const _gameMachineState = (state: MachineState) => state;
 
@@ -86,6 +87,7 @@ export const TreasureChest: React.FC<Props> = ({
   const open = async () => {
     setIsLoading && setIsLoading(true);
     setIsPicking(true);
+    playActionSound("chest_open");
 
     await new Promise((resolve) => setTimeout(resolve, 5000));
 

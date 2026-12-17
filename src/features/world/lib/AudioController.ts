@@ -6,6 +6,10 @@ export type Sound =
   | Phaser.Sound.WebAudioSound
   | Phaser.Sound.NoAudioSound;
 
+// The wooden floor file is the louder recording of the two.
+const WALK_VOLUME = 0.09;
+const WOOD_WALK_VOLUME = 0.02;
+
 export class WalkAudioController {
   // private music: Sound;
   private walkSound: Sound;
@@ -18,7 +22,13 @@ export class WalkAudioController {
   handleWalkSound(isWalking: boolean): void {
     if (isWalking) {
       if (!this.walkSound.isPlaying) {
-        this.walkSound.play({ loop: true, volume: 0.07, rate: 0.62 });
+        this.walkSound.play({
+          loop: true,
+          volume:
+            this.walkSound.key === "wood_footstep"
+              ? WOOD_WALK_VOLUME
+              : WALK_VOLUME,
+        });
       }
     } else {
       if (this.walkSound.isPlaying) {

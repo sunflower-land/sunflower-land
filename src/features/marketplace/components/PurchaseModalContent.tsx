@@ -18,6 +18,7 @@ import {
   useIsLocked,
 } from "features/retreat/components/personhood/Locked";
 import { WithdrawCooldownNotice } from "./WithdrawCooldownNotice";
+import { playActionSound } from "lib/utils/actionSounds";
 
 type PurchaseModalContentProps = {
   authToken: string;
@@ -57,6 +58,11 @@ export const PurchaseModalContent: React.FC<PurchaseModalContentProps> = ({
         id: listingId,
       },
       authToken,
+    });
+    const sub = gameService.subscribe((state) => {
+      if (state.matches("marketplacePurchasing")) return;
+      sub.unsubscribe();
+      if (state.matches("marketplacePurchasingSuccess")) playActionSound("buy");
     });
 
     onClose();

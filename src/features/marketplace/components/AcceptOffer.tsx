@@ -43,6 +43,7 @@ import {
   Locked,
   useIsLocked,
 } from "features/retreat/components/personhood/Locked";
+import { playActionSound } from "lib/utils/actionSounds";
 
 const AcceptOfferContent: React.FC<{
   onClose: () => void;
@@ -100,6 +101,11 @@ const AcceptOfferContent: React.FC<{
         id: offer.tradeId,
       },
       authToken,
+    });
+    const sub = gameService.subscribe((state) => {
+      if (state.matches("marketplaceAccepting")) return;
+      sub.unsubscribe();
+      if (state.matches("marketplaceAcceptingSuccess")) playActionSound("sell");
     });
 
     onClose();

@@ -9,6 +9,7 @@ import React, { useState } from "react";
 import { SpeakingModal } from "features/game/components/SpeakingModal";
 import { NPC_WEARABLES } from "lib/npcs";
 import { OBSIDIAN_PRICE } from "features/game/events/landExpansion/exchangeObsidian";
+import { playActionSound } from "lib/utils/actionSounds";
 
 export const ObsidianExchange: React.FC<{ onClose: () => void }> = ({
   onClose,
@@ -23,7 +24,10 @@ export const ObsidianExchange: React.FC<{ onClose: () => void }> = ({
 
   const { t } = useAppTranslation();
 
-  const buy = () => gameService.send({ type: "obsidian.exchanged" });
+  const buy = () => {
+    gameService.send({ type: "obsidian.exchanged" });
+    playActionSound("confirm");
+  };
 
   if (showIntro) {
     return (
