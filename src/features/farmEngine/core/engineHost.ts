@@ -15,6 +15,7 @@ import {
   type FramePacer,
 } from "./framePacer";
 import { trimUnusedRenderTargets } from "./renderTargets";
+import { destroyGameAndContext, watchContextLoss } from "./webglContext";
 import {
   registerEngineDiagnostics,
   trackSessionHealth,
@@ -192,6 +193,7 @@ function createHost(parent: HTMLElement): Host {
   });
   // Before boot: the loop binds game.step when it starts.
   const pacer = installFramePacer(game);
+  watchContextLoss(game);
   // Any Modal primitive (HUD modals: inventory, codex, settings...) dims the
   // world behind it; farm-launched modals also come in via setModalCovering.
   const applyModalFloor = (count: number) =>
@@ -359,24 +361,7 @@ function destroyHost(now = false) {
   const hooks = window as DevHooks;
   if (hooks.__farmGame === game) delete hooks.__farmGame;
   delete hooks.__farmScene;
-  // Phaser deletes its GL objects but never loses the context, so the
-  // context and its drawing buffer live until the detached canvas is
-  // collected. Lose it once Phaser's own teardown is done.
-  const gl = (game.renderer as { gl?: WebGLRenderingContext } | null)?.gl;
-  const loseContext = gl?.getExtension("WEBGL_lose_context");
-  game.destroy(true);
-  if (now) {
-    // runDestroy is what Phaser's step calls for a pending destroy; it also
-    // stops the loop, so no later step runs it again.
-    (game as Phaser.Game & { runDestroy(): void }).runDestroy();
-    loseContext?.loseContext();
-    return;
-  }
-  if (loseContext) {
-    game.events.once(Phaser.Core.Events.DESTROY, () =>
-      setTimeout(() => loseContext.loseContext(), 0),
-    );
-  }
+  destroyGameAndContext(game, now);
 }
 
 /**
