@@ -42,13 +42,27 @@ export async function loadMinigameDashboard(
   }
 
   try {
-    const { token: portalJwt } = await portal({
-      portalId: slug,
-      token: creds.userToken,
-      farmId: creds.farmId,
-    });
+    const login = (skipCache: boolean) =>
+      portal({
+        portalId: slug,
+        token: creds.userToken,
+        farmId: creds.farmId,
+        ...(skipCache ? { skipCache } : {}),
+      });
 
-    const raw = await getMinigameSession(slug, portalJwt, creds.farmId);
+    const { token: portalJwt } = await login(false);
+
+    let raw: MinigameSessionApiPayload;
+    try {
+      raw = await getMinigameSession(slug, portalJwt, creds.farmId);
+    } catch (e) {
+      // The API no longer accepts the cached portal token: log in to the
+      // portal again, once.
+      if ((e as { status?: unknown })?.status !== 401) throw e;
+
+      const { token: freshJwt } = await login(true);
+      raw = await getMinigameSession(slug, freshJwt, creds.farmId);
+    }
     assertChickenRescueSession(raw);
 
     const pe = raw.playerEconomy;

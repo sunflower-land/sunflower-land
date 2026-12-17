@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import { CONFIG } from "lib/config";
 import { ATLAS_FRAMES, ATLAS_PAGES } from "./atlasManifest";
+import { keepPainted } from "./bakedTextures";
 import { corsUrl } from "./corsUrl";
 
 /**
@@ -312,6 +313,11 @@ function extrudeFrames(
   scene: Phaser.Scene,
   key: string,
   { frameWidth: w, frameHeight: h }: FrameSize,
+  /**
+   * Makes the unpadded sheet again after a lost WebGL context. Needed when
+   * the registered source is a canvas, which the context takes with it.
+   */
+  redrawSource?: () => CanvasImageSource | undefined,
 ) {
   const textures = scene.textures;
   const loaded = textures.get(key);
@@ -338,41 +344,44 @@ function extrudeFrames(
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
 
-  for (let i = 0; i < total; i++) {
-    const sx = (i % cols) * w;
-    const sy = Math.floor(i / cols) * h;
-    const dx = (i % outCols) * cellW + 1;
-    const dy = Math.floor(i / outCols) * cellH + 1;
-    // Copy a rect of this frame to its cell, offset by (ox, oy).
-    const blit = (
-      x: number,
-      y: number,
-      bw: number,
-      bh: number,
-      ox = 0,
-      oy = 0,
-    ) =>
-      ctx.drawImage(
-        source,
-        sx + x,
-        sy + y,
-        bw,
-        bh,
-        dx + x + ox,
-        dy + y + oy,
-        bw,
-        bh,
-      );
-    blit(0, 0, w, h);
-    blit(0, 0, w, 1, 0, -1); // top edge
-    blit(0, h - 1, w, 1, 0, 1); // bottom edge
-    blit(0, 0, 1, h, -1, 0); // left edge
-    blit(w - 1, 0, 1, h, 1, 0); // right edge
-    blit(0, 0, 1, 1, -1, -1); // corners
-    blit(w - 1, 0, 1, 1, 1, -1);
-    blit(0, h - 1, 1, 1, -1, 1);
-    blit(w - 1, h - 1, 1, 1, 1, 1);
-  }
+  const paint = (art: CanvasImageSource) => {
+    for (let i = 0; i < total; i++) {
+      const sx = (i % cols) * w;
+      const sy = Math.floor(i / cols) * h;
+      const dx = (i % outCols) * cellW + 1;
+      const dy = Math.floor(i / outCols) * cellH + 1;
+      // Copy a rect of this frame to its cell, offset by (ox, oy).
+      const blit = (
+        x: number,
+        y: number,
+        bw: number,
+        bh: number,
+        ox = 0,
+        oy = 0,
+      ) =>
+        ctx.drawImage(
+          art,
+          sx + x,
+          sy + y,
+          bw,
+          bh,
+          dx + x + ox,
+          dy + y + oy,
+          bw,
+          bh,
+        );
+      blit(0, 0, w, h);
+      blit(0, 0, w, 1, 0, -1); // top edge
+      blit(0, h - 1, w, 1, 0, 1); // bottom edge
+      blit(0, 0, 1, h, -1, 0); // left edge
+      blit(w - 1, 0, 1, h, 1, 0); // right edge
+      blit(0, 0, 1, 1, -1, -1); // corners
+      blit(w - 1, 0, 1, 1, 1, -1);
+      blit(0, h - 1, 1, 1, -1, 1);
+      blit(w - 1, h - 1, 1, 1, 1, 1);
+    }
+  };
+  paint(source);
 
   textures.remove(key);
   // TextureManager.create accepts a canvas; the typings only say image.
@@ -390,29 +399,46 @@ function extrudeFrames(
   );
   if (!padded) return;
   (padded.customData as { extruded?: boolean }).extruded = true;
+  keepPainted(padded, ctx, () => {
+    const art = redrawSource ? redrawSource() : source;
+    if (!art) return false;
+    paint(art);
+  });
   padded.setFilter(Phaser.Textures.FilterMode.NEAREST);
 }
 
 /**
- * Register a sheet drawn in memory (runtime-decoded animated art
+ * Register a sheet decoded in memory (runtime-decoded animated art
  * [core/runtimeAnimatedArt.ts]) under `key`, padded like a loaded sheet.
  */
-export function addCanvasSheet(
+export function addPixelSheet(
   scene: Phaser.Scene,
   key: string,
-  canvas: HTMLCanvasElement,
+  pixels: ImageData,
   frameSize: FrameSize,
 ) {
   if (scene.textures.exists(key)) return;
+  const drawSheet = () => {
+    const canvas = document.createElement("canvas");
+    canvas.width = pixels.width;
+    canvas.height = pixels.height;
+    const context = canvas.getContext("2d");
+    context?.putImageData(pixels, 0, 0);
+    return context;
+  };
+  const sheet = drawSheet();
+  if (!sheet) return;
   // TextureManager.create accepts a canvas; the typings only say image.
   const texture = scene.textures.addSpriteSheet(
     key,
-    canvas as unknown as HTMLImageElement,
+    sheet.canvas as unknown as HTMLImageElement,
     frameSize,
   );
   if (!texture) return;
   texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
-  extrudeFrames(scene, key, frameSize);
+  // Still the one in use if the padded copy below can't be made.
+  keepPainted(texture, sheet, () => sheet.putImageData(pixels, 0, 0));
+  extrudeFrames(scene, key, frameSize, () => drawSheet()?.canvas);
 }
 
 /**

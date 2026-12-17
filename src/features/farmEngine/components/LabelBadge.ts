@@ -2,6 +2,7 @@ import type Phaser from "phaser";
 import { SUNNYSIDE } from "assets/sunnyside";
 import { PIXEL_SCALE } from "features/game/lib/constants";
 import { queueImage } from "../core/assets";
+import { addNineSlice } from "./nineSlice";
 import { pixelText } from "./pixelText";
 import {
   trackUiText,
@@ -157,20 +158,12 @@ export class LabelBadge {
       const source = scene.textures.get(borderTexture).get();
       const slice = Math.max(1, Math.round(source.width * 0.2));
       children.push(
-        scene.add
-          .nineslice(
-            0,
-            0,
-            borderTexture,
-            undefined,
-            this.width,
-            this.height,
-            slice,
-            slice,
-            slice,
-            slice,
-          )
-          .setOrigin(0, 0),
+        addNineSlice(scene, borderTexture, this.width, this.height, {
+          left: slice,
+          right: slice,
+          top: slice,
+          bottom: slice,
+        }),
       );
     }
 

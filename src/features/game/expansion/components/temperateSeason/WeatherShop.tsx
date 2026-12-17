@@ -40,6 +40,7 @@ const STARTER_LINES: Partial<Record<WeatherEventName, TranslationKeys>> = {
   insectPlague: "weather.starter.shop.insectPlague",
   tornado: "weather.starter.shop.tornado",
   greatFreeze: "weather.starter.shop.greatFreeze",
+  heavyRains: "weather.starter.shop.heavyRains",
 };
 
 interface Props {

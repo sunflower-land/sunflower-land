@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from "react";
 
 import { pop } from "./pop";
-import { type Sprite, STAGE } from "./stage";
+import { type OpeningScene, type Sprite, STAGE } from "./stage";
 
 /** Never hold a prize back for art that is slow to load. */
 const IMAGE_TIMEOUT_MS = 800;
@@ -46,6 +46,8 @@ interface Props {
   isOpened: boolean;
   /** Skip the motion and show the prize as soon as it is known. */
   isStill: boolean;
+  /** How it opens. */
+  scene?: OpeningScene;
   onRevealed: () => void;
 }
 
@@ -59,15 +61,16 @@ export const OpeningCanvas: React.FC<Props> = ({
   prizes,
   isOpened,
   isStill,
+  scene = pop,
   onRevealed,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const sprites = useRef<{ box?: Sprite; prizes?: Sprite[] }>({});
-  const latest = useRef({ isOpened, isStill, onRevealed });
+  const latest = useRef({ isOpened, isStill, scene, onRevealed });
 
   useEffect(() => {
-    latest.current = { isOpened, isStill, onRevealed };
-  }, [isOpened, isStill, onRevealed]);
+    latest.current = { isOpened, isStill, scene, onRevealed };
+  }, [isOpened, isStill, scene, onRevealed]);
 
   const poolKey = pool.join("|");
   useEffect(() => {
@@ -113,7 +116,7 @@ export const OpeningCanvas: React.FC<Props> = ({
 
       startedAt ??= time;
       const now = time - startedAt;
-      const { isOpened, isStill, onRevealed } = latest.current;
+      const { isOpened, isStill, scene, onRevealed } = latest.current;
 
       if (isOpened) openedAt ??= now;
       if (openedAt !== undefined && sprites.current.prizes) prizeAt ??= now;
@@ -131,9 +134,9 @@ export const OpeningCanvas: React.FC<Props> = ({
       const isRevealed =
         openedAt !== undefined &&
         prizeAt !== undefined &&
-        (isStill || now >= pop.revealedAt(openedAt, prizeAt));
+        (isStill || now >= scene.revealedAt(openedAt, prizeAt));
 
-      pop.draw({
+      scene.draw({
         ctx,
         // One fixed moment, long after the last beat has finished.
         now: isStill ? (prizeAt ?? openedAt ?? 0) + STILL_MS : now,

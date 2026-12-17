@@ -27,13 +27,12 @@ import { gameAnalytics } from "lib/gameAnalytics";
 import { getCurrentBiome } from "features/island/biomes/biomes";
 import { queueImage } from "../../core/assets";
 import { nativeScale } from "../../core/pixelArt";
-import { pulsate } from "../../core/juice";
+import { hitFlash, pulsate, settle } from "../../core/juice";
 import { DEPTHS } from "../../core/depths";
 import { playSound } from "../../core/sounds";
 import { playActionSound } from "lib/utils/actionSounds";
 import { playYieldFloat } from "../../components/YieldFloat";
 import {
-  RESTAMP_HOLD_MS,
   ResourceNodeRenderer,
   type NodeObjects,
   type NodeSlice,
@@ -76,6 +75,14 @@ type TreeSlice = NodeSlice<TreeNode> & {
 };
 
 const HELPER_KEY = "helper";
+
+/**
+ * How long the stump shows after an instant regrow (Tree Turnaround) before
+ * the tree pops back. 1.9s made players walk away from a ready tree; 0.1s
+ * hid the regrow under the cursor or finger, so the free chop went unnoticed.
+ * This is long enough to see the stump, short enough to keep chopping.
+ */
+export const TREE_REGROW_HOLD_MS = 600;
 
 export class TreeRenderer extends ResourceNodeRenderer<TreeNode> {
   protected readonly rowKind = "trees" as const;
@@ -259,19 +266,24 @@ export class TreeRenderer extends ResourceNodeRenderer<TreeNode> {
     ctx: RenderContext,
   ) {
     // [Tree.tsx isRecentlyChopped] any choppedAt change holds the stump for
-    // RESTAMP_HOLD_MS, then flashes lightning if the tree is ready. Only a
-    // change that leaves the tree (about to be) recovered can show either, so
-    // skip the wake-up otherwise (an ordinary chop).
+    // TREE_REGROW_HOLD_MS, then flashes lightning and pops the tree back if
+    // it is ready. Only a change that leaves the tree (about to be) recovered
+    // can show either, so skip the wake-up otherwise (an ordinary chop).
     const prev = this.prevNodes[id];
     if (
       prev &&
       prev.wood.choppedAt !== node.wood.choppedAt &&
-      this.readyAt(node, this.game()) <= Date.now() + RESTAMP_HOLD_MS
+      this.readyAt(node, this.game()) <= Date.now() + TREE_REGROW_HOLD_MS
     ) {
-      this.holdThenFlash(id, () => {
-        const fresh = this.game().trees[id];
-        return !!fresh && Date.now() > this.readyAt(fresh, this.game());
-      });
+      this.holdThenFlash(
+        id,
+        () => {
+          const fresh = this.game().trees[id];
+          return !!fresh && Date.now() > this.readyAt(fresh, this.game());
+        },
+        TREE_REGROW_HOLD_MS,
+        () => this.popRegrown(id),
+      );
     }
     this.recoveryTimers.get(id)?.();
     this.recoveryTimers.delete(id);
@@ -508,6 +520,19 @@ export class TreeRenderer extends ResourceNodeRenderer<TreeNode> {
       if (showAnimations) setTimeout(track, 3000);
       else track();
     }
+  }
+
+  /**
+   * An instantly regrown tree drops back into place with a white flash, so
+   * the free chop reads as a moment. Cosmetic; honours the animations
+   * preference.
+   */
+  private popRegrown(id: string) {
+    if (!this.bridge.ui.get().showAnimations) return;
+    const art = this.nodes.get(id)?.art;
+    if (!art) return;
+    hitFlash(this.scene, art, 80);
+    settle(this.scene, art);
   }
 
   protected onNodeRemoved(id: string) {

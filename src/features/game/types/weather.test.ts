@@ -99,7 +99,8 @@ describe("getActiveWeather", () => {
 describe("WEATHER_EVENTS", () => {
   // The season table is the rule the schedule is checked against, so each row
   // is pinned by hand rather than derived.
-  it("has one threat per season", () => {
+  // Spring and autumn have two threats; a week gets one of them.
+  it("lists the seasons each threat can fall in", () => {
     expect(WEATHER_EVENTS.flood).toEqual({
       kind: "threat",
       seasons: ["spring"],
@@ -116,16 +117,16 @@ describe("WEATHER_EVENTS", () => {
       kind: "threat",
       seasons: ["winter"],
     });
+    expect(WEATHER_EVENTS.heavyRains).toEqual({
+      kind: "threat",
+      seasons: ["spring", "autumn"],
+    });
   });
 
   it("lists the seasons each positive event can fall in", () => {
     expect(WEATHER_EVENTS.beeMigration).toEqual({
       kind: "positive",
       seasons: ["spring", "summer", "autumn"],
-    });
-    expect(WEATHER_EVENTS.heavyRains).toEqual({
-      kind: "positive",
-      seasons: ["spring", "autumn"],
     });
     expect(WEATHER_EVENTS.sunshower).toEqual({
       kind: "positive",

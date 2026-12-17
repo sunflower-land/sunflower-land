@@ -24,6 +24,12 @@ import type { Coordinates } from "features/game/expansion/components/MapPlacemen
 import { mfScreen, mfSetScene } from "lib/moonforgeAnalytics";
 import { createSyntheticCrowdRoom } from "./dev/fakeRoom";
 import { attachMovementChannel, movementJoinOptions } from "./lib/movementRoom";
+import {
+  MAX_RECONNECT_ATTEMPTS,
+  reconnectDelayMs,
+  shouldReconnect,
+  STABLE_CONNECTION_MS,
+} from "./lib/reconnect";
 
 function trackSceneChange(sceneId: string): void {
   mfScreen(sceneId);
@@ -69,8 +75,9 @@ export function saveDefaultServer(serverId: ServerId) {
   localStorage.setItem("mmo_server", serverId);
 }
 
-function pickServer(servers: Server[]) {
-  const defaultServer = getDefaultServer();
+function pickServer(servers: Server[], previousServer?: ServerId) {
+  // Reconnecting players go back to the server they were on
+  const defaultServer = previousServer ?? getDefaultServer();
 
   if (defaultServer) {
     const server = servers.find((server) => server.id === defaultServer);
@@ -170,6 +177,8 @@ export interface MMOContext {
   pets?: Pets;
   client?: Client;
   faction?: FactionName;
+  /** The badge beside the player's name [getPlayerBadgeKey]. */
+  badge?: string;
   availableServers: Server[];
   server?: Room<PlazaRoomState> | undefined;
   serverId: ServerId;
@@ -184,6 +193,10 @@ export interface MMOContext {
   createdAt: number;
   islandType: IslandType;
   playerCoordinates?: Coordinates;
+  /** The connection dropped and hasn't been replaced yet. */
+  isDisconnected: boolean;
+  /** Automatic attempts since the connection was last stable. */
+  reconnectAttempts: number;
 }
 
 export type MMOState = {
@@ -223,7 +236,7 @@ export type SwitchScene = {
 export type MMOEvent =
   | PickServer
   | { type: "CONTINUE"; username?: string }
-  | { type: "DISCONNECTED" }
+  | { type: "DISCONNECTED"; code: number; sessionId: string }
   | { type: "RETRY" }
   | { type: "CHANGE_SERVER"; serverId: ServerId }
   | ConnectEvent
@@ -238,6 +251,34 @@ type InvokeInput = {
 
 type JoiningInput = InvokeInput & {
   parent: { send: (event: MMOEvent) => void };
+};
+
+/** After a drop, failed attempts are retried. A failed first join is not. */
+const canRetryConnection = ({ context }: { context: MMOContext }) =>
+  context.isDisconnected && context.reconnectAttempts < MAX_RECONNECT_ATTEMPTS;
+
+/** Without a connection, a server change only picks where to reconnect. */
+const changeServerOffline = {
+  actions: assign<
+    MMOContext,
+    Extract<MMOEvent, { type: "CHANGE_SERVER" }>,
+    undefined,
+    MMOEvent,
+    never
+  >({ serverId: ({ event }) => event.serverId }),
+};
+
+/** Without a connection, a scene change only records where the player is. */
+const switchSceneOffline = {
+  actions: [
+    assign<MMOContext, SwitchScene, undefined, MMOEvent, never>({
+      sceneId: ({ event }) => event.sceneId,
+      previousSceneId: ({ context, event }) =>
+        event.previousSceneId ?? context.previousSceneId,
+      playerCoordinates: ({ event }) => event.playerCoordinates,
+    }),
+    ({ event }: { event: SwitchScene }) => trackSceneChange(event.sceneId),
+  ],
 };
 
 export const mmoMachine = createMachine({
@@ -264,6 +305,8 @@ export const mmoMachine = createMachine({
     createdAt: 0,
     islandType: "basic",
     playerCoordinates: undefined,
+    isDisconnected: false,
+    reconnectAttempts: 0,
     ...input,
   }),
   states: {
@@ -340,7 +383,10 @@ export const mmoMachine = createMachine({
             return { client, serverId: "sunflorea_party_games", servers };
           }
 
-          const server = pickServer(servers);
+          const server = pickServer(
+            servers,
+            context.isDisconnected ? context.serverId : undefined,
+          );
 
           return { client, servers, serverId: server };
         }),
@@ -375,9 +421,10 @@ export const mmoMachine = createMachine({
             }),
           },
         ],
-        onError: {
-          target: "error",
-        },
+        onError: [
+          { target: "reconnecting", guard: canRetryConnection },
+          { target: "error" },
+        ],
       },
     },
 
@@ -402,6 +449,7 @@ export const mmoMachine = createMachine({
             experience: context.experience,
             username: context.username,
             faction: context.faction,
+            badge: context.badge,
             totalDeliveries: context.totalDeliveries,
             dailyStreak: context.dailyStreak,
             isVip: context.isVip,
@@ -463,6 +511,7 @@ export const mmoMachine = createMachine({
               farmId: context.farmId,
               username: context.username,
               faction: context.faction,
+              badge: context.badge,
               x: SPAWNS(context.experience).plaza.default.x,
               y: SPAWNS(context.experience).plaza.default.y,
               sceneId: context.sceneId,
@@ -480,8 +529,12 @@ export const mmoMachine = createMachine({
             attachMovementChannel(server);
           }
 
-          server?.onLeave((client) => {
-            parent.send({ type: "DISCONNECTED" });
+          server?.onLeave((code) => {
+            parent.send({
+              type: "DISCONNECTED",
+              code,
+              sessionId: server.sessionId,
+            });
           });
 
           return { server };
@@ -496,18 +549,25 @@ export const mmoMachine = createMachine({
             target: "joined",
             actions: assign({
               server: ({ event }) => event.output.server,
+              isDisconnected: false,
             }),
           },
         ],
-        onError: {
-          target: "error",
-        },
+        onError: [
+          { target: "reconnecting", guard: canRetryConnection },
+          { target: "error" },
+        ],
       },
     },
     joined: {
       always: [
         { target: "introduction", guard: ({ context }) => !context.username },
       ],
+      after: {
+        [STABLE_CONNECTION_MS]: {
+          actions: assign({ reconnectAttempts: 0 }),
+        },
+      },
       on: {
         CHANGE_SERVER: {
           target: "connecting",
@@ -517,9 +577,24 @@ export const mmoMachine = createMachine({
             }),
           ],
         },
-        DISCONNECTED: {
-          target: "error",
-        },
+        DISCONNECTED: [
+          {
+            // A late close from a room we already left
+            guard: ({ context, event }) =>
+              event.sessionId !== context.server?.sessionId,
+          },
+          {
+            target: "reconnecting",
+            guard: ({ context, event }) =>
+              shouldReconnect(event.code) &&
+              context.reconnectAttempts < MAX_RECONNECT_ATTEMPTS,
+            actions: assign({ isDisconnected: true }),
+          },
+          {
+            target: "error",
+            actions: assign({ isDisconnected: true }),
+          },
+        ],
       },
     },
     introduction: {
@@ -542,26 +617,39 @@ export const mmoMachine = createMachine({
     },
     kicked: {},
     reconnecting: {
-      always: [
-        {
-          target: "connecting",
-        },
-      ],
+      entry: assign({
+        reconnectAttempts: ({ context }) => context.reconnectAttempts + 1,
+      }),
+      after: {
+        reconnectDelay: { target: "connecting" },
+      },
+      on: {
+        CHANGE_SERVER: changeServerOffline,
+        SWITCH_SCENE: switchSceneOffline,
+      },
     },
     error: {
       on: {
         RETRY: {
-          target: "reconnecting",
+          target: "connecting",
+          actions: assign({ reconnectAttempts: 0 }),
         },
+        CHANGE_SERVER: changeServerOffline,
+        SWITCH_SCENE: switchSceneOffline,
       },
     },
   },
   on: {
     SWITCH_SCENE: [
       {
-        // If coming or going from stream scene, we need to reload the server
+        // If coming or going from stream scene, we need to reload the server.
+        // Moving mid-reconnect restarts it, so it joins with the new scene.
         guard: ({ context, event }) => {
-          return context.sceneId === "stream" || event.sceneId === "stream";
+          return (
+            context.isDisconnected ||
+            context.sceneId === "stream" ||
+            event.sceneId === "stream"
+          );
         },
         actions: [
           assign({
@@ -601,6 +689,11 @@ export const mmoMachine = createMachine({
         target: ".joined",
       },
     ],
+  },
+}).provide({
+  delays: {
+    reconnectDelay: ({ context }) =>
+      reconnectDelayMs(context.reconnectAttempts),
   },
 });
 

@@ -46,6 +46,8 @@ type AnimatedProp = {
   solid?: boolean;
   /** Height of the solid body when it differs from the frame */
   bodyHeight?: number;
+  /** Map y the prop sorts at, when that isn't the bottom of its frame */
+  sortY?: number;
 };
 
 const PROPS: AnimatedProp[] = [
@@ -58,6 +60,9 @@ const PROPS: AnimatedProp[] = [
     frameRate: 7,
     x: 333,
     y: 117,
+    // Players can stand just below the penguins at the tree's base, which end
+    // above the frame's bottom, and should draw in front of them
+    sortY: 295,
   },
   {
     key: "portal_entrance",
@@ -272,12 +277,13 @@ export class HolidayIsland2026Scene extends BaseScene {
     flipX,
     solid,
     bodyHeight,
+    sortY,
   }: AnimatedProp) {
     const sprite = this.add
       .sprite(x, y, key)
       .setOrigin(0, 0)
       .setFlipX(!!flipX)
-      .setDepth(y + frameHeight);
+      .setDepth(sortY ?? y + frameHeight);
 
     this.anims.create({
       key: `${key}_animation`,

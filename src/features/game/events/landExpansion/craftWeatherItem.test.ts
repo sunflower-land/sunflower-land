@@ -283,4 +283,23 @@ describe("craftWeatherItem", () => {
       ).toThrow("Weather items are not available");
     });
   });
+
+  it("takes 15 Pig Bristles for a Thaw Stone and 8 for a Shade Cloth", () => {
+    const bristlesLeft = (item: "Thaw Stone" | "Shade Cloth") =>
+      craftWeatherItem({
+        state: {
+          ...GAME,
+          inventory: {
+            ...GAME.inventory,
+            "Pig Bristles": new Decimal(30),
+            "Merino Wool": new Decimal(10),
+            Stone: new Decimal(5),
+          },
+        },
+        action: { type: "weatherItem.crafted", item },
+      }).inventory["Pig Bristles"];
+
+    expect(bristlesLeft("Thaw Stone")).toEqual(new Decimal(15));
+    expect(bristlesLeft("Shade Cloth")).toEqual(new Decimal(22));
+  });
 });

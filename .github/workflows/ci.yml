@@ -3,8 +3,10 @@ on:
   pull_request:
     branches:
       - main
+# Typecheck, tests and lint are independent, so they run as parallel jobs
+# instead of one after another.
 jobs:
-  build:
+  typecheck:
     runs-on: ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@v4
@@ -18,9 +20,35 @@ jobs:
         run: yarn
       - name: Typescript check
         run: yarn tsc
+
+  test:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Install modules
+        run: yarn
       - name: Run tests
         run: yarn test
         env:
           VITE_NETWORK: amoy
+
+  lint:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Install modules
+        run: yarn
       - name: Run lint
         run: yarn lint

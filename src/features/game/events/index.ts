@@ -674,6 +674,10 @@ import {
   type ExperimentToggledAction,
 } from "./updateExperiment";
 import {
+  selectPlayerBadge,
+  type SelectPlayerBadgeAction,
+} from "./selectPlayerBadge";
+import {
   updateToolShopSettings,
   type UpdateToolShopSettingsAction,
 } from "./updateToolShopSettings";
@@ -1068,6 +1072,7 @@ export type PlayingEvent =
   | EconomiesEnabledAction
   | InteriorsEnabledAction
   | ExperimentToggledAction
+  | SelectPlayerBadgeAction
   | UpdateToolShopSettingsAction
   | BuyMinigameItemAction
   | AcknowledgeRewardBoxAction
@@ -1393,6 +1398,7 @@ export const PLAYING_EVENTS: Handlers<PlayingEvent> = {
   "economies.enabled": updateEconomiesEnabled,
   "interiors.enabled": updateInteriorsEnabled,
   "experiment.toggled": updateExperiment,
+  "badge.selected": selectPlayerBadge,
   "toolShop.settingsUpdated": updateToolShopSettings,
   "minigameItem.bought": buyEventShopItem,
   "rewardBox.acknowledged": acknowledgeRewardBox,

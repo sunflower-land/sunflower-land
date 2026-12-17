@@ -133,7 +133,6 @@ import {
   type TransactionName,
 } from "../types/transactions";
 import { getKeys } from "lib/object";
-import { getLastTemperateSeasonStartedAt } from "./temperateSeason";
 import { hasLifetimeFarmerBanner, hasVipAccess } from "./vipAccess";
 import {
   getWithdrawCooldownItems,
@@ -143,7 +142,6 @@ import {
   getActiveCalendarEvent,
   type SeasonalEventName,
 } from "../types/calendar";
-import { getUnacknowledgedWeather } from "./weatherEventPopup";
 import { hasAcknowledgedTcs } from "../events/landExpansion/acknowledgeTcs";
 import { getConnection, getChainId } from "@wagmi/core";
 import { config } from "features/wallet/WalletProvider";
@@ -1075,7 +1073,6 @@ export type BlockchainState = {
     | "autosaving"
     | "buyingSFL"
     | "calendarEvent"
-    | "weatherEvent"
     | "revealing"
     | "revealed"
     | "genieRevealed"
@@ -1105,7 +1102,6 @@ export type BlockchainState = {
     | "refundAuction"
     | "blacklisted"
     | "somethingArrived"
-    | "seasonChanged"
     | "dailyReset"
     | "dailyResetting"
     | "randomising"
@@ -1748,19 +1744,6 @@ export function startGame(authContext: AuthContext) {
             },
 
             {
-              target: "seasonChanged",
-              guard: ({ context }) => {
-                return (
-                  context.state.island.type !== "basic" &&
-                  (context.state.island.upgradedAt ?? 0) <
-                    context.state.season.startedAt &&
-                  context.state.season.startedAt !==
-                    getLastTemperateSeasonStartedAt()
-                );
-              },
-            },
-
-            {
               target: "calendarEvent",
               guard: ({ context }) => {
                 const game = context.state;
@@ -1777,16 +1760,6 @@ export function startGame(authContext: AuthContext) {
 
                 return !isAcknowledged;
               },
-            },
-
-            {
-              target: "weatherEvent",
-              guard: ({ context }) =>
-                !context.visitorState &&
-                !!getUnacknowledgedWeather({
-                  game: context.state,
-                  now: Date.now(),
-                }),
             },
 
             {
@@ -1939,13 +1912,6 @@ export function startGame(authContext: AuthContext) {
             },
           },
         },
-        seasonChanged: {
-          on: {
-            ACKNOWLEDGE: {
-              target: "notifying",
-            },
-          },
-        },
         dailyReset: {
           on: {
             "daily.reset": (GAME_EVENT_HANDLERS as any)["daily.reset"],
@@ -1994,16 +1960,6 @@ export function startGame(authContext: AuthContext) {
             },
             CONTINUE: {
               target: "autosaving",
-            },
-          },
-        },
-        weatherEvent: {
-          on: {
-            "weather.acknowledged": (GAME_EVENT_HANDLERS as any)[
-              "weather.acknowledged"
-            ],
-            ACKNOWLEDGE: {
-              target: "notifying",
             },
           },
         },
@@ -2349,21 +2305,6 @@ export function startGame(authContext: AuthContext) {
                 ),
               },
               {
-                target: "seasonChanged",
-                guard: ({ context, event }) => {
-                  return (
-                    context.state.island.type !== "basic" &&
-                    (context.state.island.upgradedAt ?? 0) <
-                      event.output.farm.seasonStartedAt &&
-                    event.output.farm.season.startedAt !==
-                      getLastTemperateSeasonStartedAt()
-                  );
-                },
-                actions: assign(({ context, event }) =>
-                  handleSuccessfulSave(context, event.output),
-                ),
-              },
-              {
                 target: "calendarEvent",
                 guard: ({ context, event }) => {
                   if (context.visitorState) return false;
@@ -2381,18 +2322,6 @@ export function startGame(authContext: AuthContext) {
 
                   return !isAcknowledged;
                 },
-                actions: assign(({ context, event }) =>
-                  handleSuccessfulSave(context, event.output),
-                ),
-              },
-              {
-                target: "weatherEvent",
-                guard: ({ context, event }) =>
-                  !context.visitorState &&
-                  !!getUnacknowledgedWeather({
-                    game: event.output.farm,
-                    now: Date.now(),
-                  }),
                 actions: assign(({ context, event }) =>
                   handleSuccessfulSave(context, event.output),
                 ),

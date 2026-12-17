@@ -25,8 +25,9 @@ export type WeatherEventKind = "threat" | "positive" | "special";
 
 /**
  * Whether each event is a threat or a positive event, and the seasons it may
- * be scheduled in. Every season has exactly one threat. The server decides what
- * a week holds and sends it as the forecast.
+ * be scheduled in. Every season has a threat; spring and autumn have two, and a
+ * week gets one of them. The server decides what a week holds and sends it as
+ * the forecast.
  */
 export const WEATHER_EVENTS: Record<
   WeatherEventName,
@@ -37,7 +38,7 @@ export const WEATHER_EVENTS: Record<
   tornado: { kind: "threat", seasons: ["autumn"] },
   greatFreeze: { kind: "threat", seasons: ["winter"] },
   beeMigration: { kind: "positive", seasons: ["spring", "summer", "autumn"] },
-  heavyRains: { kind: "positive", seasons: ["spring", "autumn"] },
+  heavyRains: { kind: "threat", seasons: ["spring", "autumn"] },
   sunshower: { kind: "positive", seasons: ["spring", "winter"] },
   bountifulHarvest: {
     kind: "positive",
@@ -79,6 +80,13 @@ export const getOneDayWeatherFrom = (game: GameState) =>
   hasFeatureAccess(game, "ONE_DAY_WEATHER_EARLY_ACCESS")
     ? BETA_ONE_DAY_WEATHER_FROM
     : ONE_DAY_WEATHER_FROM;
+
+/**
+ * Threats whose item only protects. Heavy Rains is a threat too, but its item
+ * and the Guardian add to harvests, so screens show it like a boost event.
+ */
+export const isProtectionThreat = (name: WeatherEventName) =>
+  WEATHER_EVENTS[name].kind === "threat" && name !== "heavyRains";
 
 /** Whether `game`'s event starting at `startAt` is a one-day event. */
 export const isOneDayWeather = (startAt: number, game: GameState) =>
