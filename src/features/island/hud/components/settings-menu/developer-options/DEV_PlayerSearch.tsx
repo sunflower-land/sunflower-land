@@ -13,6 +13,7 @@ import { useGame } from "features/game/GameProvider";
 import { Label } from "components/ui/Label";
 import { TextInput } from "components/ui/TextInput";
 import { MANAGER_IDS } from "lib/access";
+import { networkOptions } from "features/wallet/Wallet";
 
 export const DEV_PlayerSearch: React.FC<ContentComponentProps> = () => {
   const { t } = useAppTranslation();
@@ -23,9 +24,13 @@ export const DEV_PlayerSearch: React.FC<ContentComponentProps> = () => {
   const [discordId, setDiscordId] = useState<string>("");
   const [wallet, setWallet] = useState<string>("");
   const [depositAddress, setDepositAddress] = useState<string>("");
-  const [farm, setFarm] = useState<(VisitGameState & { id: number }) | null>(
-    null,
-  );
+  const [farm, setFarm] = useState<
+    | (VisitGameState & {
+        id: number;
+        depositAddresses: { chainId: number; address: string | null }[];
+      })
+    | null
+  >(null);
   const { authState } = useAuth();
   const { gameState, gameService } = useGame();
 
@@ -33,7 +38,11 @@ export const DEV_PlayerSearch: React.FC<ContentComponentProps> = () => {
     setState("loading");
 
     try {
-      const { visitedFarmState: farm, id } = await loadGameStateForAdmin({
+      const {
+        visitedFarmState: farm,
+        id,
+        depositAddresses,
+      } = await loadGameStateForAdmin({
         adminId: gameState.context.farmId,
         farmId,
         token: authState.context.user.rawToken as string,
@@ -46,6 +55,7 @@ export const DEV_PlayerSearch: React.FC<ContentComponentProps> = () => {
       setFarm({
         ...farm,
         id,
+        depositAddresses,
       });
     } finally {
       setState("loaded");
@@ -77,6 +87,18 @@ export const DEV_PlayerSearch: React.FC<ContentComponentProps> = () => {
             <CopyAddress address={farm.moderator?.wallet} />
           )}
         </div>
+        {farm.depositAddresses.map(({ chainId, address }) => (
+          <div key={chainId} className="flex items-center">
+            <p className="mr-2">
+              {t("playerSearch.depositAddress", {
+                network:
+                  networkOptions.find((network) => network.chainId === chainId)
+                    ?.value ?? chainId,
+              })}
+            </p>
+            {address && <CopyAddress address={address} />}
+          </div>
+        ))}
         <p>{`NFT ID: ${farm.moderator?.nftId}`}</p>
         <div className="flex items-center">
           <p className="mr-2">{`Discord ID:`}</p>
@@ -90,7 +112,8 @@ export const DEV_PlayerSearch: React.FC<ContentComponentProps> = () => {
         {isManager && !farm.moderator?.nftId && (
           <Button
             onClick={() => {
-              gameService.send("admin.NFTAssigned", {
+              gameService.send({
+                type: "admin.NFTAssigned",
                 effect: { type: "admin.NFTAssigned", farmId: farm.id },
                 authToken: authState.context.user.rawToken as string,
               });

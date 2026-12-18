@@ -6,12 +6,8 @@ import React, {
 } from "react";
 import { Modal } from "components/ui/Modal";
 
-import { PIXEL_SCALE } from "features/game/lib/constants";
-import mailboxImg from "assets/decorations/mailbox.png";
 import newsIcon from "assets/icons/chapter_icon_2.webp";
 import speakerIcon from "assets/icons/speaker.webp";
-
-import classNames from "classnames";
 
 import { CloseButtonPanel } from "features/game/components/CloseablePanel";
 import { InnerPanel, OuterPanel } from "components/ui/Panel";
@@ -163,7 +159,7 @@ export const LetterBoxModals: React.FC<{
           )}
           {tab === "dailyGift" && (
             <InnerPanel>
-              <DailyRewardClaim />
+              <DailyRewardClaim onClaimed={close} />
             </InnerPanel>
           )}
           {tab === "community" && (
@@ -190,53 +186,6 @@ export const LetterBoxModals: React.FC<{
           setFeedKey((key) => key + 1);
         }}
       />
-    </>
-  );
-};
-
-export const LetterBox: React.FC = () => {
-  const { showAnimations } = useContext(Context);
-  const [isOpen, setIsOpen] = useState(false);
-  useDiscordNewsPreload();
-  const shouldShowNewsAlert = useDiscordNewsAlert();
-
-  return (
-    <>
-      <div
-        className="absolute cursor-pointer hover:img-highlight group"
-        id="letterbox"
-        onClick={() => setIsOpen(true)}
-        style={{
-          width: `${PIXEL_SCALE * 16}px`,
-          height: `${PIXEL_SCALE * 16}px`,
-        }}
-      >
-        {shouldShowNewsAlert && (
-          <img
-            src={newsIcon}
-            className={
-              "absolute z-20 cursor-pointer group-hover:img-highlight" +
-              (showAnimations ? " animate-pulsate" : "")
-            }
-            style={{
-              width: `${PIXEL_SCALE * 13}px`,
-              top: `${PIXEL_SCALE * -13}px`,
-              left: `${PIXEL_SCALE * 1.8}px`,
-            }}
-          />
-        )}
-
-        <img
-          src={mailboxImg}
-          className={classNames("absolute pointer-events-none")}
-          style={{
-            width: `${PIXEL_SCALE * 8}px`,
-            top: `${PIXEL_SCALE * 0}px`,
-            left: `${PIXEL_SCALE * 4}px`,
-          }}
-        />
-      </div>
-      <LetterBoxModals isOpen={isOpen} onClose={() => setIsOpen(false)} />
     </>
   );
 };

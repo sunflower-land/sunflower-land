@@ -1007,7 +1007,9 @@ export function getCropYieldAmount({
       events: getWeatherEvents(game),
       at: createdAt,
     });
-    amount = new Decimal(amount).add(rains.amount).toNumber();
+    // It takes at most what the harvest has, so a harvest never goes below 0.
+    const rainsChange = Math.max(rains.amount, -Math.max(amount, 0));
+    amount = new Decimal(amount).add(rainsChange).toNumber();
     rains.boostsUsed.forEach((name) =>
       boostsUsed.push({ name, value: `+${rains.amount}` }),
     );

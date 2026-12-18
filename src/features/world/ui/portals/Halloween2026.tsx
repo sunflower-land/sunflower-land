@@ -49,7 +49,10 @@ export const Halloween2026: React.FC<Props> = ({ onClose }) => {
   }
 
   const onClaim = () => {
-    gameService.send("minigame.prizeClaimed", { id: "halloween-2026-game-2" });
+    gameService.send({
+      type: "minigame.prizeClaimed",
+      id: "halloween-2026-game-2",
+    });
 
     onClose();
   };

@@ -1,4 +1,4 @@
-import { useActor } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import { SUNNYSIDE } from "assets/sunnyside";
 import { Label } from "components/ui/Label";
 import { Context } from "features/game/GameProvider";
@@ -18,6 +18,9 @@ import { Modal } from "components/ui/Modal";
 import { ChestRewardsList } from "components/ui/ChestRewardsList";
 import rewardsIcon from "assets/icons/stock.webp";
 import type { PanelTabs } from "features/game/components/CloseablePanel";
+import type { MachineState } from "features/game/lib/gameMachine";
+
+const _gameMachineState = (state: MachineState) => state;
 
 interface PirateChestContentProps {
   setIsLoading?: (isLoading: boolean) => void;
@@ -35,7 +38,7 @@ const PirateChestContent: React.FC<PirateChestContentProps> = ({
 }) => {
   const { t } = useAppTranslation();
   const { gameService } = useContext(Context);
-  const [gameState] = useActor(gameService);
+  const gameState = useSelector(gameService, _gameMachineState);
   const { state } = gameState.context;
 
   const piratePotionEquipped = isWearableActive({
@@ -55,7 +58,8 @@ const PirateChestContent: React.FC<PirateChestContentProps> = ({
 
     await new Promise((resolve) => setTimeout(resolve, 5000));
 
-    gameService.send("REVEAL", {
+    gameService.send({
+      type: "REVEAL",
       event: {
         type: "pirateChest.opened",
         createdAt: new Date(),
@@ -177,7 +181,7 @@ export const PirateChestModal: React.FC<Props> = ({
   const [isPicking, setIsPicking] = useState(false);
   const [isRevealing, setIsRevealing] = useState(false);
   const { gameService } = useContext(Context);
-  const [gameState] = useActor(gameService);
+  const gameState = useSelector(gameService, _gameMachineState);
 
   const isClaimRewardFlowActive =
     isPicking ||

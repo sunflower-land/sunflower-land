@@ -1,4 +1,3 @@
-import type { HourglassType } from "features/island/collectibles/components/Hourglass";
 import type { CollectibleName } from "../types/craftables";
 import { getKeys } from "lib/object";
 import type { GameState, InventoryItemName, PlacedItem } from "../types/game";
@@ -7,6 +6,15 @@ import { isPetCollectible } from "../events/landExpansion/placeCollectible";
 import { getCollectiblesAcrossLocations } from "./getCollectiblesAcrossLocations";
 
 export { getCollectiblesAcrossLocations };
+
+export type HourglassType =
+  | "Gourmet Hourglass"
+  | "Harvest Hourglass"
+  | "Timber Hourglass"
+  | "Orchard Hourglass"
+  | "Blossom Hourglass"
+  | "Fisher's Hourglass"
+  | "Ore Hourglass";
 
 export function isCollectibleBuilt({
   name,

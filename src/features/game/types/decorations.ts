@@ -270,7 +270,23 @@ export type EventDecorationName =
   | "King Crow"
   | "Devil Crow"
   | "Pharaoh Crow"
-  | "Cultist Crow";
+  | "Cultist Crow"
+  | "Cookie Penguin"
+  | "Hot Dog Penguin"
+  | "Santa Gnome"
+  | "Penguin Ornament"
+  | "Pine Penguin"
+  | "Reindeer Penguin"
+  | "Candy Cane Penguin"
+  | "Visor Penguin"
+  | "Santa Figurine"
+  | "Santa's Gift Machine"
+  | "Dancing Snowman"
+  | "Elf and Reindeer"
+  | "Snow Globe Lamppost"
+  | "Golden Penguin Trophy"
+  | "Silver Penguin Trophy"
+  | "Bronze Penguin Trophy";
 
 export type TileName =
   | "Black Tile"
@@ -2076,6 +2092,70 @@ export const DECORATION_DIMENSIONS: Record<DecorationName, Dimensions> = {
     height: 1,
   },
   "Cultist Crow": {
+    width: 1,
+    height: 1,
+  },
+  "Cookie Penguin": {
+    width: 1,
+    height: 1,
+  },
+  "Hot Dog Penguin": {
+    width: 1,
+    height: 1,
+  },
+  "Santa Gnome": {
+    width: 1,
+    height: 1,
+  },
+  "Penguin Ornament": {
+    width: 1,
+    height: 1,
+  },
+  "Pine Penguin": {
+    width: 1,
+    height: 1,
+  },
+  "Reindeer Penguin": {
+    width: 1,
+    height: 1,
+  },
+  "Candy Cane Penguin": {
+    width: 1,
+    height: 1,
+  },
+  "Visor Penguin": {
+    width: 1,
+    height: 1,
+  },
+  "Santa Figurine": {
+    width: 1,
+    height: 1,
+  },
+  "Santa's Gift Machine": {
+    width: 2,
+    height: 2,
+  },
+  "Dancing Snowman": {
+    width: 2,
+    height: 2,
+  },
+  "Elf and Reindeer": {
+    width: 2,
+    height: 2,
+  },
+  "Snow Globe Lamppost": {
+    width: 1,
+    height: 2,
+  },
+  "Golden Penguin Trophy": {
+    width: 1,
+    height: 1,
+  },
+  "Silver Penguin Trophy": {
+    width: 1,
+    height: 1,
+  },
+  "Bronze Penguin Trophy": {
     width: 1,
     height: 1,
   },

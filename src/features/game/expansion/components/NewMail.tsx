@@ -1,5 +1,5 @@
 import React, { useContext } from "react";
-import { useActor, useSelector } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import { Modal } from "components/ui/Modal";
 import { Panel } from "components/ui/Panel";
 import { Context } from "features/game/GameProvider";
@@ -13,12 +13,13 @@ import { CloseButtonPanel } from "features/game/components/CloseablePanel";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import type { MachineState } from "features/game/lib/gameMachine";
 
+const _gameMachineState = (state: MachineState) => state;
 const _announcements = (state: MachineState) => state.context.announcements;
 const _mailbox = (state: MachineState) => state.context.state.mailbox;
 
 export const NewMail: React.FC = () => {
   const { gameService } = useContext(Context);
-  const [gameState, send] = useActor(gameService);
+  const gameState = useSelector(gameService, _gameMachineState);
 
   const announcements = useSelector(gameService, _announcements);
   const mailbox = useSelector(gameService, _mailbox);
@@ -38,7 +39,7 @@ export const NewMail: React.FC = () => {
   return (
     <Modal
       show={gameState.matches("mailbox")}
-      onHide={() => send("ACKNOWLEDGE")}
+      onHide={() => gameService.send({ type: "ACKNOWLEDGE" })}
     >
       {details ? (
         <Panel bumpkinParts={NPC_WEARABLES[details.from]}>
@@ -47,7 +48,7 @@ export const NewMail: React.FC = () => {
             <img
               src={SUNNYSIDE.icons.close}
               className="h-6 mr-2 cursor-pointer"
-              onClick={() => send("ACKNOWLEDGE")}
+              onClick={() => gameService.send({ type: "ACKNOWLEDGE" })}
             />
           </div>
 
@@ -55,12 +56,14 @@ export const NewMail: React.FC = () => {
             message={announcements[newestMailId as ConversationName]}
             conversationId={newestMailId as ConversationName}
             read={!!mailbox.read.find((item) => item.id === newestMailId)}
-            onAcknowledge={() => send("ACKNOWLEDGE")}
-            onClose={() => send("ACKNOWLEDGE")}
+            onAcknowledge={() => gameService.send({ type: "ACKNOWLEDGE" })}
+            onClose={() => gameService.send({ type: "ACKNOWLEDGE" })}
           />
         </Panel>
       ) : (
-        <CloseButtonPanel onClose={() => send("ACKNOWLEDGE")}>
+        <CloseButtonPanel
+          onClose={() => gameService.send({ type: "ACKNOWLEDGE" })}
+        >
           <div>{t("no.mail")}</div>
         </CloseButtonPanel>
       )}

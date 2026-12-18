@@ -17,7 +17,7 @@ import {
 } from "features/game/events/landExpansion/chop";
 import {
   getTreeBoostWindows,
-  type BoostWindow,
+  areBoostWindowsEqual,
 } from "features/game/lib/boostWindows";
 import { useNodeTimer } from "features/game/lib/useNodeTimer";
 import { useNow } from "lib/utils/hooks/useNow";
@@ -75,19 +75,6 @@ const selectFarmId = (state: MachineState) => state.context.farmId;
 const compareResource = (prev: TreeType, next: TreeType) => {
   return JSON.stringify(prev) === JSON.stringify(next);
 };
-// Field comparator for the tree boost windows so the selector skips re-renders
-// without allocating JSON strings per tree on every service update.
-const areBoostWindowsEqual = (a: BoostWindow[], b: BoostWindow[]) =>
-  a.length === b.length &&
-  a.every((window, index) => {
-    const other = b[index];
-    return (
-      other !== undefined &&
-      window.from === other.from &&
-      window.to === other.to &&
-      window.speed === other.speed
-    );
-  });
 const compareGame = (prev: GameState, next: GameState) =>
   isCollectibleBuilt({ name: "Foreman Beaver", game: prev }) ===
     isCollectibleBuilt({ name: "Foreman Beaver", game: next }) &&
@@ -266,10 +253,12 @@ export const Tree: React.FC<Props> = ({ id }) => {
         now: liveNow,
       }).amount;
 
-    const newState = gameService.send("timber.chopped", {
+    gameService.send({
+      type: "timber.chopped",
       index: id,
       item: "Axe",
     });
+    const newState = gameService.getSnapshot();
 
     const treesChopped =
       newState.context.state.farmActivity["Tree Chopped"] ?? 0;

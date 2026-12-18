@@ -1,6 +1,7 @@
 import { useContext, useEffect, useRef, useState } from "react";
 
 import { Context } from "features/game/GameProvider";
+import type { MachineState } from "features/game/lib/gameMachine";
 import { ERRORS } from "lib/errors";
 import type { TranslationKeys } from "lib/i18n/dictionaries/types";
 
@@ -40,7 +41,7 @@ export function useBoostClaim(): BoostClaim {
   const [result, setResult] = useState<BoostResult>();
 
   useEffect(() => {
-    const subscription = gameService.subscribe((snapshot) => {
+    const onSnapshot = (snapshot: MachineState) => {
       const succeeded = snapshot.matches("boostingTwitterSuccess");
       const failed = snapshot.matches("boostingTwitterFailed");
       if (!succeeded && !failed) return;
@@ -64,8 +65,12 @@ export function useBoostClaim(): BoostClaim {
       }
 
       // Always release the machine, even for a claim we lost track of.
-      gameService.send("CONTINUE");
-    });
+      gameService.send({ type: "CONTINUE" });
+    };
+
+    // A claim can already have settled by the time this mounts.
+    onSnapshot(gameService.getSnapshot());
+    const subscription = gameService.subscribe(onSnapshot);
 
     return () => subscription.unsubscribe();
   }, [gameService]);

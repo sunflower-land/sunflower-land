@@ -5,14 +5,17 @@ import { useAppTranslation } from "lib/i18n/useAppTranslations";
 
 import { Context } from "features/auth/lib/Provider";
 import { isAddress } from "viem";
-import { useActor } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import { ClaimAccount } from "./NoAccount";
 import { Label } from "components/ui/Label";
 import { removeJWT } from "../actions/social";
+import type { AuthMachineState } from "features/auth/lib/authMachine";
+
+const _authMachineState = (state: AuthMachineState) => state;
 
 export const WalletInUse: React.FC = () => {
   const { authService } = useContext(Context);
-  const [authState] = useActor(authService);
+  const authState = useSelector(authService, _authMachineState);
 
   const { t } = useAppTranslation();
 
@@ -22,7 +25,7 @@ export const WalletInUse: React.FC = () => {
     return (
       <ClaimAccount
         onBack={() => setShowClaimAccount(false)}
-        onClaim={(id) => authService.send("CLAIM", { id })}
+        onClaim={(id) => authService.send({ type: "CLAIM", id })}
       />
     );
   }
@@ -53,7 +56,7 @@ export const WalletInUse: React.FC = () => {
         <Button
           onClick={() => {
             removeJWT();
-            authService.send("BACK");
+            authService.send({ type: "BACK" });
           }}
         >
           {t("error.walletInUse.three")}

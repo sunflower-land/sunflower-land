@@ -105,13 +105,14 @@ export const StreamReward: React.FC<{ streamerId: number }> = ({
   const hasReachedLimit = !isNewDay && (dailyCount ?? 0) >= 10;
 
   const claimReward = () => {
-    gameService.send("streamReward.claimed", {
+    gameService.send({
+      type: "streamReward.claimed",
       effect: { type: "streamReward.claimed", streamerId },
       authToken: authService.getSnapshot().context.user.rawToken as string,
     });
   };
 
-  const acknowledge = () => gameService.send("CONTINUE");
+  const acknowledge = () => gameService.send({ type: "CONTINUE" });
 
   const rewardHeaderProps: RewardHeaderProps = {
     timeToNextClaim,

@@ -50,7 +50,8 @@ export const PurchaseModalContent: React.FC<PurchaseModalContentProps> = ({
   });
 
   const confirm = async () => {
-    gameService.send("marketplace.listingPurchased", {
+    gameService.send({
+      type: "marketplace.listingPurchased",
       effect: {
         type: "marketplace.listingPurchased",
         id: listingId,

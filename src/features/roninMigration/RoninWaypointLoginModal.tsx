@@ -36,7 +36,7 @@ export const RoninWaypointLoginModal: React.FC = () => {
     // those guards are computed, so writing it from a machine action would lose
     // the race and require a second click to dismiss.
     setRoninWaypointPopupShown();
-    gameService.send("ACKNOWLEDGE");
+    gameService.send({ type: "ACKNOWLEDGE" });
   };
 
   return (

@@ -12,7 +12,7 @@ import type {
 import { PIXEL_SCALE } from "features/game/lib/constants";
 import type { BumpkinParts } from "lib/utils/tokenUriBuilder";
 import { ZoomContext } from "components/ZoomProvider";
-import { SpringValue } from "react-spring";
+import { SpringValue } from "@react-spring/web";
 import { ITEM_IDS } from "features/game/types/bumpkin";
 import { CONFIG } from "lib/config";
 import {
@@ -37,7 +37,7 @@ export type NPCParts = Omit<
   aura?: BumpkinAura;
 };
 
-export interface NPCProps {
+interface NPCProps {
   parts: Partial<NPCParts>;
   width?: number;
   // Set to true if an NPC is manually placed on the island (e.g. Bumpkin or FarmHand)

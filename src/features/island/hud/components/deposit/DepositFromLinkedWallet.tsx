@@ -68,7 +68,8 @@ export const DepositFromLinkedWallet: React.FC<{
   };
 
   const handleDeposit = async () => {
-    gameService.send("DEPOSIT_FLOWER_FROM_LINKED_WALLET", {
+    gameService.send({
+      type: "DEPOSIT_FLOWER_FROM_LINKED_WALLET",
       amount: BigInt(parseEther(amount.toString())),
       depositAddress: depositAddress as `0x${string}`,
       selectedNetwork,

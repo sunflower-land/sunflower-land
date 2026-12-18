@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import { CONFIG } from "lib/config";
 import { ATLAS_FRAMES, ATLAS_PAGES } from "./atlasManifest";
+import { keepPainted } from "./bakedTextures";
 import { corsUrl } from "./corsUrl";
 
 /**
@@ -260,6 +261,37 @@ export function queueImage(scene: Phaser.Scene, url: string): string {
 type FrameSize = { frameWidth: number; frameHeight: number };
 
 /**
+ * Largest texture side every device we support can upload. Many phone GPUs
+ * stop at 4096; past it WebGL draws the texture black.
+ */
+const MAX_TEXTURE_SIDE = 4096;
+
+/**
+ * Grid for a padded sheet of `total` frames. Keeps the source's columns when
+ * they fit; a sheet that would outgrow the GPU's texture limit (the 63-frame
+ * goblin_swimming strip pads to 4158px tall) wraps into more columns instead.
+ */
+function paddedGrid(
+  scene: Phaser.Scene,
+  total: number,
+  sourceCols: number,
+  cellW: number,
+  cellH: number,
+) {
+  const renderer = scene.renderer;
+  const limit =
+    renderer instanceof Phaser.Renderer.WebGL.WebGLRenderer
+      ? Math.min(MAX_TEXTURE_SIDE, renderer.getMaxTextureSize())
+      : MAX_TEXTURE_SIDE;
+  for (let cols = Math.max(1, sourceCols); cols <= total; cols++) {
+    const rows = Math.ceil(total / cols);
+    if (cols * cellW > limit) break;
+    if (rows * cellH <= limit) return { cols, rows };
+  }
+  return { cols: sourceCols, rows: Math.ceil(total / sourceCols) };
+}
+
+/**
  * Re-lay a loaded sheet with every frame padded by a 1px copy of its own
  * edge, then re-register it under the same key. Frame indices are unchanged.
  *
@@ -281,6 +313,11 @@ function extrudeFrames(
   scene: Phaser.Scene,
   key: string,
   { frameWidth: w, frameHeight: h }: FrameSize,
+  /**
+   * Makes the unpadded sheet again after a lost WebGL context. Needed when
+   * the registered source is a canvas, which the context takes with it.
+   */
+  redrawSource?: () => CanvasImageSource | undefined,
 ) {
   const textures = scene.textures;
   const loaded = textures.get(key);
@@ -290,20 +327,29 @@ function extrudeFrames(
   const source = loaded.getSourceImage() as HTMLImageElement;
   const cols = Math.floor(source.width / w);
   const rows = Math.floor(source.height / h);
+  const total = cols * rows;
+  if (total <= 1) return; // a lone frame has nothing to bleed
   const cellW = w + 2;
   const cellH = h + 2;
+  const { cols: outCols, rows: outRows } = paddedGrid(
+    scene,
+    total,
+    cols,
+    cellW,
+    cellH,
+  );
   const canvas = document.createElement("canvas");
-  canvas.width = cols * cellW;
-  canvas.height = rows * cellH;
+  canvas.width = outCols * cellW;
+  canvas.height = outRows * cellH;
   const ctx = canvas.getContext("2d");
-  if (!ctx || cols * rows <= 1) return; // a lone frame has nothing to bleed
+  if (!ctx) return;
 
-  for (let row = 0; row < rows; row++) {
-    for (let col = 0; col < cols; col++) {
-      const sx = col * w;
-      const sy = row * h;
-      const dx = col * cellW + 1;
-      const dy = row * cellH + 1;
+  const paint = (art: CanvasImageSource) => {
+    for (let i = 0; i < total; i++) {
+      const sx = (i % cols) * w;
+      const sy = Math.floor(i / cols) * h;
+      const dx = (i % outCols) * cellW + 1;
+      const dy = Math.floor(i / outCols) * cellH + 1;
       // Copy a rect of this frame to its cell, offset by (ox, oy).
       const blit = (
         x: number,
@@ -314,7 +360,7 @@ function extrudeFrames(
         oy = 0,
       ) =>
         ctx.drawImage(
-          source,
+          art,
           sx + x,
           sy + y,
           bw,
@@ -334,40 +380,65 @@ function extrudeFrames(
       blit(0, h - 1, 1, 1, -1, 1);
       blit(w - 1, h - 1, 1, 1, 1, 1);
     }
-  }
+  };
+  paint(source);
 
   textures.remove(key);
   // TextureManager.create accepts a canvas; the typings only say image.
   const padded = textures.addSpriteSheet(
     key,
     canvas as unknown as HTMLImageElement,
-    { frameWidth: w, frameHeight: h, margin: 1, spacing: 2 },
+    {
+      frameWidth: w,
+      frameHeight: h,
+      margin: 1,
+      spacing: 2,
+      // A re-laid grid can end on empty cells: they are not frames.
+      endFrame: total - 1,
+    },
   );
   if (!padded) return;
   (padded.customData as { extruded?: boolean }).extruded = true;
+  keepPainted(padded, ctx, () => {
+    const art = redrawSource ? redrawSource() : source;
+    if (!art) return false;
+    paint(art);
+  });
   padded.setFilter(Phaser.Textures.FilterMode.NEAREST);
 }
 
 /**
- * Register a sheet drawn in memory (runtime-decoded animated art
+ * Register a sheet decoded in memory (runtime-decoded animated art
  * [core/runtimeAnimatedArt.ts]) under `key`, padded like a loaded sheet.
  */
-export function addCanvasSheet(
+export function addPixelSheet(
   scene: Phaser.Scene,
   key: string,
-  canvas: HTMLCanvasElement,
+  pixels: ImageData,
   frameSize: FrameSize,
 ) {
   if (scene.textures.exists(key)) return;
+  const drawSheet = () => {
+    const canvas = document.createElement("canvas");
+    canvas.width = pixels.width;
+    canvas.height = pixels.height;
+    const context = canvas.getContext("2d");
+    context?.putImageData(pixels, 0, 0);
+    return context;
+  };
+  const sheet = drawSheet();
+  if (!sheet) return;
   // TextureManager.create accepts a canvas; the typings only say image.
   const texture = scene.textures.addSpriteSheet(
     key,
-    canvas as unknown as HTMLImageElement,
+    sheet.canvas as unknown as HTMLImageElement,
     frameSize,
   );
   if (!texture) return;
   texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
-  extrudeFrames(scene, key, frameSize);
+  // Still the one in use if the padded copy below can't be made.
+  keepPainted(texture, sheet, () => sheet.putImageData(pixels, 0, 0));
+  extrudeFrames(scene, key, frameSize, () => drawSheet()?.canvas);
 }
 
 /**

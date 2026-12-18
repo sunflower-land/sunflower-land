@@ -1,6 +1,6 @@
 /* eslint-disable react-hooks/exhaustive-deps */
 import React, { useContext, useEffect, useRef, useState } from "react";
-import { Game, AUTO } from "phaser";
+import { AUTO, Game } from "phaser";
 import { useSelector } from "@xstate/react";
 import NinePatch2Plugin from "phaser3-rex-plugins/plugins/ninepatch2-plugin.js";
 import VirtualJoystickPlugin from "phaser3-rex-plugins/plugins/virtualjoystick-plugin.js";
@@ -31,8 +31,8 @@ import { useLocation, useNavigate } from "react-router";
 import { prepareAPI } from "features/community/lib/CommunitySDK";
 
 import type { UpdateUsernameEvent } from "features/game/lib/gameMachine";
+import { onGameEvent } from "features/game/lib/gameService";
 import { BeachScene } from "./scenes/BeachScene";
-import type { Inventory } from "features/game/types/game";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { HudContainer } from "components/ui/HudContainer";
 import { RetreatScene } from "./scenes/RetreatScene";
@@ -51,6 +51,7 @@ import { InfernosScene } from "./scenes/InferniaScene";
 import { PlayerSelectionList } from "./ui/PlayerSelectionList";
 import { StreamScene } from "./scenes/StreamScene";
 import { LoveIslandScene } from "./scenes/LoveIslandScene";
+import { HolidayIsland2026Scene } from "./scenes/HolidayIsland2026Scene";
 import { hasFeatureAccess } from "lib/flags";
 import { WorldHud } from "features/island/hud/WorldHud";
 import { PlayerModal } from "features/social/PlayerModal";
@@ -62,9 +63,25 @@ import { SPAWNS, type SpawnFromId } from "./lib/spawn";
 import { PlayerInteractionMenu } from "./ui/player/PlayerInteractionMenu";
 import { LoveButtonsHud } from "./ui/LoveButtonsHud";
 import { releaseFarmEngineNow } from "features/farmEngine/core/engineHost";
+import {
+  destroyGameAndContext,
+  watchContextLoss,
+} from "features/farmEngine/core/webglContext";
+import { GraphicsLostPrompt } from "features/farmEngine/overlay/GraphicsLostPrompt";
+import {
+  crispGameConfig,
+  installPixelArtCanvas,
+} from "features/farmEngine/core/gameConfig";
+import { clearWorldDevHooks, exposeWorldDevHooks } from "./dev/worldDevHooks";
+import { installWorldFramePacer } from "./lib/worldFramePacer";
+import { installWorldEventBanners } from "./lib/worldEventBanners";
+import { EventBannerScene } from "features/farmEngine/eventBanners/EventBannerScene";
+import { useUpcomingAuctionFeed } from "features/farmEngine/eventBanners/upcomingAuction";
+import { subscribeSelector } from "features/farmEngine/bridge/subscriptions";
 
 const _roomState = (state: MachineState) => state.value;
 const _scene = (state: MachineState) => state.context.sceneId;
+const _server = (state: MachineState) => state.context.server;
 
 const _rawToken = (state: AuthMachineState) =>
   state.context.user.rawToken ?? "";
@@ -81,13 +98,14 @@ export type Message = {
 interface Props {
   isCommunity: boolean;
   mmoService: MachineInterpreter;
-  inventory: Inventory;
   route: SceneId;
 }
 
 const _loggedInFarmId = (state: GameMachineState) =>
   state.context.visitorId ? state.context.visitorId : state.context.farmId;
 const _state = (state: GameMachineState) => state.context.state;
+const _hasAirdropAccess = (state: GameMachineState) =>
+  hasFeatureAccess(state.context.state, "AIRDROP_PLAYER");
 
 export const PhaserComponent: React.FC<Props> = ({ mmoService, route }) => {
   const { t } = useAppTranslation();
@@ -97,7 +115,7 @@ export const PhaserComponent: React.FC<Props> = ({ mmoService, route }) => {
   const { toastsList } = useContext(ToastContext);
 
   const loggedInFarmId = useSelector(gameService, _loggedInFarmId);
-  const state = useSelector(gameService, _state);
+  const hasAirdropAccess = useSelector(gameService, _hasAirdropAccess);
 
   const [loaded, setLoaded] = useState(false);
 
@@ -107,8 +125,11 @@ export const PhaserComponent: React.FC<Props> = ({ mmoService, route }) => {
   const game = useRef<Game>(undefined);
 
   const mmoState = useSelector(mmoService, _roomState);
+  const isConnecting = mmoState === "connecting" || mmoState === "reconnecting";
   const scene = useSelector(mmoService, _scene);
+  const server = useSelector(mmoService, _server);
   const rawToken = useSelector(authService, _rawToken);
+  useUpcomingAuctionFeed();
 
   const scenes = [
     Preloader,
@@ -125,6 +146,7 @@ export const PhaserComponent: React.FC<Props> = ({ mmoService, route }) => {
     InfernosScene,
     StreamScene,
     LoveIslandScene,
+    HolidayIsland2026Scene,
   ];
 
   useEffect(() => {
@@ -139,12 +161,18 @@ export const PhaserComponent: React.FC<Props> = ({ mmoService, route }) => {
 
   useEffect(() => {
     const config: Phaser.Types.Core.GameConfig = {
+      // Device-resolution canvas shared with the farm engine; the scenes'
+      // cameras zoom by its DPR [BaseScene.zoom].
+      ...crispGameConfig(),
+      // Always WebGL when available, as before: the farm's config falls back
+      // to Canvas when GPU acceleration is off, which drops tints and the
+      // night shader these scenes rely on.
       type: AUTO,
-      fps: { target: 30, smoothStep: true },
+      // `fps.target` only seeds Phaser's delta smoothing; it never capped the
+      // frame rate. The frame pacer does [worldFramePacer.ts].
+      fps: { smoothStep: true },
       backgroundColor: "#000000",
       parent: "phaser-example",
-      autoRound: true,
-      pixelArt: true,
       plugins: {
         global: [
           { key: "rexNinePatch2Plugin", plugin: NinePatch2Plugin, start: true },
@@ -163,11 +191,9 @@ export const PhaserComponent: React.FC<Props> = ({ mmoService, route }) => {
           },
         ],
       },
-      width: window.innerWidth,
-      height: window.innerHeight,
       physics: {
         default: "arcade",
-        arcade: { debug: true, gravity: { x: 0, y: 0 } },
+        arcade: { debug: false, gravity: { x: 0, y: 0 } },
       },
       scene: scenes,
       loader: { crossOrigin: "anonymous" },
@@ -176,9 +202,28 @@ export const PhaserComponent: React.FC<Props> = ({ mmoService, route }) => {
     // The farm engine may still be in its release grace: free it first.
     releaseFarmEngineNow();
     game.current = new Game({ ...config, parent: "game-content" });
+    // Before the loop starts: it binds game.step when it does.
+    const stopPacer = installWorldFramePacer(game.current);
+    watchContextLoss(game.current);
+    const stopBanners = installWorldEventBanners(game.current, gameService);
+    // All world art is pixel art; the canvas follows the window.
+    const stopCanvas = installPixelArtCanvas(game.current);
+    // Art-mode builds only: lets measurement scripts reach the game.
+    exposeWorldDevHooks(game.current);
 
     game.current.registry.set("mmoService", mmoService); // LEGACY
-    game.current.registry.set("gameState", state);
+    game.current.registry.set(
+      "gameState",
+      gameService.getSnapshot().context.state,
+    );
+    // Scenes read game state from the registry. Keep it current from the
+    // machine directly, so this component doesn't re-render on every change
+    // (e.g. after completing a delivery).
+    const stopGameState = subscribeSelector(gameService, _state, (state) => {
+      if (!game.current) return;
+      game.current.registry.set("gameState", state);
+      game.current.events.emit("gameStateUpdated");
+    });
     game.current.registry.set("authService", authService);
     game.current.registry.set("gameService", gameService);
     game.current.registry.set("id", loggedInFarmId);
@@ -211,30 +256,29 @@ export const PhaserComponent: React.FC<Props> = ({ mmoService, route }) => {
       }
     };
 
-    gameService.onEvent(listener);
+    const removeListener = onGameEvent(gameService, listener);
 
     setLoaded(true);
 
     return () => {
-      game.current?.destroy(true);
-      gameService.off(listener);
+      stopGameState();
+      stopBanners();
+      stopPacer();
+      stopCanvas();
+      if (game.current) {
+        clearWorldDevHooks(game.current);
+        // Synchronously, with its context: the pacer is already stopped.
+        destroyGameAndContext(game.current, true);
+        game.current = undefined;
+      }
+      removeListener();
     };
   }, []);
 
-  // Keep game state in sync with React state (e.g. after completing a delivery)
-  useEffect(() => {
-    if (!game.current) return;
-    game.current.registry.set("gameState", state);
-    game.current.events.emit("gameStateUpdated");
-  }, [state]);
-
   // When server changes, update game registry
   useEffect(() => {
-    game.current?.registry.set(
-      "mmoServer",
-      mmoService.getSnapshot().context.server,
-    );
-  }, [mmoService.getSnapshot().context.server]);
+    game.current?.registry.set("mmoServer", server);
+  }, [server]);
 
   // When selected item changes in context, update game registry
   useEffect(() => {
@@ -249,8 +293,13 @@ export const PhaserComponent: React.FC<Props> = ({ mmoService, route }) => {
   useEffect(() => {
     if (!loaded || !route) return;
 
-    const activeScene = game.current?.scene
-      .getScenes(false)
+    // The event banner plays over these scenes; it is never one of them.
+    const places = (isActive: boolean) =>
+      (game.current?.scene.getScenes(isActive) ?? []).filter(
+        (s) => !(s instanceof EventBannerScene),
+      );
+
+    const activeScene = places(false)
       // Corn maze pauses when game is over so we need to filter for active and paused scenes.
       .filter((s) => s.scene.isActive() || s.scene.isPaused())[0];
 
@@ -258,11 +307,13 @@ export const PhaserComponent: React.FC<Props> = ({ mmoService, route }) => {
     // as the SPAWNS lookup key (when no override is supplied) and as the
     // value sent to the mmo machine on SWITCH_SCENE.
     const autoDerivedPreviousSceneId =
-      (game.current?.scene.getScenes(true)[0]?.scene.key as SceneId) ?? scene;
+      (places(true)[0]?.scene.key as SceneId) ?? scene;
     // The spawn-lookup key may be a non-scene sentinel like "digging" or
     // "default" supplied via location.state.
     const spawnFromKey = previousSceneOverride ?? autoDerivedPreviousSceneId;
-    const spawns = SPAWNS(state.bumpkin?.experience);
+    const spawns = SPAWNS(
+      gameService.getSnapshot().context.state.bumpkin?.experience,
+    );
     const spawn = spawns[route][spawnFromKey] ?? spawns[route].default;
 
     if (activeScene && activeScene.scene.key !== route) {
@@ -279,7 +330,8 @@ export const PhaserComponent: React.FC<Props> = ({ mmoService, route }) => {
       }
 
       activeScene.scene.start(route);
-      mmoService.send("SWITCH_SCENE", {
+      mmoService.send({
+        type: "SWITCH_SCENE",
         sceneId: route,
         previousSceneId: autoDerivedPreviousSceneId,
         playerCoordinates: {
@@ -306,7 +358,7 @@ export const PhaserComponent: React.FC<Props> = ({ mmoService, route }) => {
     mmoBus.listen((message) => {
       mmoService.getSnapshot().context.server?.send(0, message);
     });
-  }, [mmoService.getSnapshot().context.server]);
+  }, [server]);
 
   useEffect(() => {
     const item = toastsList[0];
@@ -325,21 +377,16 @@ export const PhaserComponent: React.FC<Props> = ({ mmoService, route }) => {
 
   return (
     <div>
-      <WorldHud
-        scene={scene}
-        server={mmoService.getSnapshot().context.server?.name}
-      />
+      <WorldHud scene={scene} server={server?.name} />
       <div id="game-content" ref={ref} />
 
       {/* Hud Components should all be inside here. - ie. components positioned absolutely to the window */}
       <HudContainer>
         <CommunityToasts />
         <PlayerInteractionMenu />
-        <LoveButtonsHud
-          lower={mmoState === "connecting" || mmoState === "error"}
-        />
+        <LoveButtonsHud lower={isConnecting || mmoState === "error"} />
 
-        {mmoState === "connecting" && (
+        {isConnecting && (
           <Label
             type="chill"
             icon={SUNNYSIDE.icons.worldIcon}
@@ -353,7 +400,7 @@ export const PhaserComponent: React.FC<Props> = ({ mmoService, route }) => {
             type="danger"
             icon={SUNNYSIDE.icons.cancel}
             className="fixed z-10 top-2 left-1/2 -translate-x-1/2 flex items-center cursor-pointer"
-            onClick={() => mmoService.send("RETRY")}
+            onClick={() => mmoService.send({ type: "RETRY" })}
           >
             {t("mmo.connectionFailed")}
           </Label>
@@ -366,7 +413,7 @@ export const PhaserComponent: React.FC<Props> = ({ mmoService, route }) => {
       <PlayerModal
         loggedInFarmId={loggedInFarmId}
         token={rawToken}
-        hasAirdropAccess={hasFeatureAccess(state, "AIRDROP_PLAYER")}
+        hasAirdropAccess={hasAirdropAccess}
       />
       <Discovery />
       <RewardModal />
@@ -387,6 +434,7 @@ export const PhaserComponent: React.FC<Props> = ({ mmoService, route }) => {
           <Loading />
         </Panel>
       </Modal>
+      <GraphicsLostPrompt />
     </div>
   );
 };

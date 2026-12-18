@@ -42,7 +42,8 @@ export const LandscapingDecorations: React.FC<Props> = ({ onClose }) => {
     .landscaping as MachineInterpreter;
 
   const buy = () => {
-    landscapingMachine.send("SELECT", {
+    landscapingMachine.send({
+      type: "SELECT",
       action: "decoration.bought",
       placeable: { id: "temp", name: selected.name },
       requirements: { coins: price, ingredients: selected.ingredients },

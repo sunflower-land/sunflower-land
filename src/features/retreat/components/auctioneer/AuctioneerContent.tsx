@@ -1,6 +1,6 @@
 import React, { useContext, useState } from "react";
 
-import { useActor, useSelector } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import { Button } from "components/ui/Button";
 import { Label } from "components/ui/Label";
 import { ButtonPanel } from "components/ui/Panel";
@@ -48,7 +48,7 @@ export const AuctioneerContent: React.FC<Props> = ({
   setShowLinkWallet,
 }) => {
   const { t } = useAppTranslation();
-  const [auctioneerState, send] = useActor(auctionService);
+  const auctioneerState = useSelector(auctionService, (s) => s);
   const { gameService } = useContext(Context);
   const linkedWallet = useSelector(gameService, _linkedWallet);
 
@@ -75,7 +75,9 @@ export const AuctioneerContent: React.FC<Props> = ({
             {t("read.more")}
           </a>
         </div>
-        <Button onClick={() => send("CONTINUE")}>{t("continue")}</Button>
+        <Button onClick={() => auctionService.send({ type: "CONTINUE" })}>
+          {t("continue")}
+        </Button>
       </>
     );
   }
@@ -84,7 +86,7 @@ export const AuctioneerContent: React.FC<Props> = ({
     return (
       <div className="p-2">
         <p className="mb-2">{t("error.wentWrong")}</p>
-        <Button onClick={() => auctionService.send("REFRESH")}>
+        <Button onClick={() => auctionService.send({ type: "REFRESH" })}>
           {t("retry")}
         </Button>
       </div>
@@ -125,9 +127,13 @@ export const AuctioneerContent: React.FC<Props> = ({
         gameState={gameState}
         auction={auction}
         onBid={(tickets: number) => {
-          auctionService.send("BID", { auctionId: auction.auctionId, tickets });
+          auctionService.send({
+            type: "BID",
+            auctionId: auction.auctionId,
+            tickets,
+          });
         }}
-        onBack={() => auctionService.send("CANCEL")}
+        onBack={() => auctionService.send({ type: "CANCEL" })}
       />
     );
   }
@@ -174,7 +180,7 @@ export const AuctioneerContent: React.FC<Props> = ({
     return (
       <Loser
         farmId={auctioneerState.context.farmId}
-        onRefund={() => auctionService.send("REFUND")}
+        onRefund={() => auctionService.send({ type: "REFUND" })}
         results={auctioneerState.context.results as AuctionResults}
       />
     );
@@ -236,7 +242,7 @@ export const AuctioneerContent: React.FC<Props> = ({
               return;
             }
 
-            auctionService.send("DRAFT_BID");
+            auctionService.send({ type: "DRAFT_BID" });
           }}
           isUpcomingItem={false}
           onBack={() => setSelectedAuctionId(undefined)}

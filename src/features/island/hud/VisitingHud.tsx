@@ -1,7 +1,7 @@
 import React, { useContext, useEffect, useState } from "react";
 
 import { Balances } from "components/Balances";
-import { useActor, useSelector } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import { Context } from "features/game/GameProvider";
 
 import { InnerPanel, OuterPanel } from "components/ui/Panel";
@@ -39,6 +39,8 @@ import { QuickCheerButton } from "features/social/components/QuickCheerButton";
 import classNames from "classnames";
 import { isMobile } from "mobile-device-detect";
 
+const _gameMachineState = (state: MachineState) => state;
+
 /**
  * `fromRoute` is wherever the player was standing when they started the visit.
  * Most of those are fine to return to, but the farm-interior surfaces are not:
@@ -72,7 +74,7 @@ const _autosaving = (state: MachineState) => state.matches("autosaving");
  */
 export const VisitingHud: React.FC = () => {
   const { gameService, fromRoute } = useContext(Context);
-  const [gameState] = useActor(gameService);
+  const gameState = useSelector(gameService, _gameMachineState);
 
   const helpRequired = getHelpRequired({
     game: gameState.context.state,
@@ -118,7 +120,7 @@ export const VisitingHud: React.FC = () => {
   const isInsideVisitedHouse = /\/(interior|level_one)\/?$/.test(pathname);
 
   const handleEndVisit = () => {
-    gameService.send("END_VISIT");
+    gameService.send({ type: "END_VISIT" });
 
     const target = ENDS_ON_OWN_FARM.some((route) => fromRoute?.includes(route))
       ? "/"
@@ -134,7 +136,7 @@ export const VisitingHud: React.FC = () => {
     // Store acknowledgment in local storage
     localStorage.setItem("visitorGuideAcknowledged", "true");
     setShowVisitorGuide(false);
-    gameService.send("SAVE");
+    gameService.send({ type: "SAVE" });
   };
 
   useEffect(() => {
@@ -254,7 +256,7 @@ export const VisitingHud: React.FC = () => {
           onClick={(e) => {
             e.stopPropagation();
             e.preventDefault();
-            gameService.send("SAVE");
+            gameService.send({ type: "SAVE" });
           }}
         >
           {saving ? (

@@ -23,7 +23,8 @@ export const BulkRemoveTrades: React.FC<Props> = ({
 
   const confirm = () => {
     if (type === "listings") {
-      gameService.send("marketplace.bulkListingsCancelled", {
+      gameService.send({
+        type: "marketplace.bulkListingsCancelled",
         effect: {
           type: "marketplace.bulkListingsCancelled",
           ids,
@@ -31,7 +32,8 @@ export const BulkRemoveTrades: React.FC<Props> = ({
         authToken,
       });
     } else {
-      gameService.send("marketplace.bulkOffersCancelled", {
+      gameService.send({
+        type: "marketplace.bulkOffersCancelled",
         effect: {
           type: "marketplace.bulkOffersCancelled",
           ids,

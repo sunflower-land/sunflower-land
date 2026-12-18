@@ -1,13 +1,14 @@
 import { INITIAL_FARM, SQUARE_WIDTH } from "features/game/lib/constants";
 import { SpeechBubble } from "./SpeechBubble";
-import { buildNPCSheets } from "features/bumpkins/actions/buildNPCSheets";
-import { tokenUriBuilder } from "lib/utils/tokenUriBuilder";
+import { type BumpkinParts, tokenUriBuilder } from "lib/utils/tokenUriBuilder";
 import { Label } from "./Label";
 import debounce from "lodash.debounce";
 import type { Player } from "../types/Room";
 import { type NPCName, acknowledgedNPCs } from "lib/npcs";
 import type { ReactionName } from "features/pumpkinPlaza/components/Reactions";
 import { getAnimationUrl } from "../lib/animations";
+import { type OutfitSheets, outfitSheets } from "../lib/outfitSheets";
+import { genericOutfitFor } from "../lib/genericOutfits";
 import type {
   FactionName,
   GameState,
@@ -29,6 +30,57 @@ export const NAME_ALIASES: Partial<Record<NPCName, string>> = {
 const DELIVERY_ICON_DEPTH = 1000001;
 export const NPCS_WITH_ALERTS: Partial<Record<NPCName, boolean>> = {};
 
+/**
+ * Frame ranges per sheet. Each sheet is one row of 96 x 64 frames, the
+ * named animations back to back in the order they were asked for.
+ *   base  ("")   idle, walking           - loaded up front
+ *   "-2"         wave, jump              - on first wave or cheer
+ *   "-3"         casting, waiting, reeling [FISHING_FRAMES]
+ *   "-4"         dance                     [DANCE]
+ *   "-5"         dig, drilling           - on first dig or drill
+ * Bumpkins that aren't other players in a crowd (the local player, NPCs,
+ * minigame Bumpkins) load "-2" straight after the base sheet, and all but
+ * NPCs "-5" too. The rest fetch them on first use [withExtraSheet].
+ */
+
+/**
+ * An extra sheet that landed after its outfit was freed [outfitSheets.ts]
+ * has nothing left to free it: remove it. Kept when the outfit is loaded
+ * again (someone else wears it), to be freed with it.
+ */
+function dropOrphanedSheet(scene: Phaser.Scene, base: string, key: string) {
+  if (scene.textures.exists(base)) return false;
+  if (scene.textures.exists(key)) scene.textures.remove(key);
+  return true;
+}
+
+const BASE_FRAMES = {
+  idle: { start: 0, end: 8 },
+  walking: { start: 9, end: 16 },
+};
+const WAVE_FRAMES = {
+  wave: { start: 0, end: 13 },
+  cheer: { start: 14, end: 18 },
+};
+const DIG_FRAMES = {
+  dig: { start: 0, end: 12 },
+  drilling: { start: 13, end: 21 },
+};
+type ExtraSheet = "wave" | "dig";
+
+/**
+ * Create an animation unless one with its key exists. Outfits, auras and
+ * effects are shared by many Bumpkins, and Phaser warns on (and ignores)
+ * every duplicate `create`.
+ */
+function createAnimOnce(
+  anims: Phaser.Animations.AnimationManager,
+  config: Phaser.Types.Animations.Animation,
+) {
+  if (config.key && anims.exists(config.key)) return;
+  anims.create(config);
+}
+
 export class BumpkinContainer extends Phaser.GameObjects.Container {
   public sprite: Phaser.GameObjects.Sprite | undefined;
   public shadow: Phaser.GameObjects.Sprite | undefined;
@@ -37,7 +89,8 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
   public skull: Phaser.GameObjects.Sprite | undefined;
 
   public speech: SpeechBubble | undefined;
-  public reaction: Phaser.GameObjects.Group;
+  /** What the current reaction drew (icon, "+N"); cleared with it. */
+  private reactionParts: Phaser.GameObjects.GameObject[] = [];
   public invincible = false;
 
   public icon: Phaser.GameObjects.Sprite | undefined;
@@ -57,6 +110,8 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
   public experience: number | undefined;
   public farmId: number | undefined;
   public faction: FactionName | undefined;
+  /** The badge beside the name [getPlayerBadgeKey]; set by the scene. */
+  public badge: string | undefined;
   public totalDeliveries: number | undefined;
   public dailyStreak: number | undefined;
   public isVip: boolean | undefined;
@@ -65,12 +120,35 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
 
   private ready = false;
 
+  /**
+   * Another player in a crowd: their outfit loads through the shared queue
+   * (nearest first), their extra sheets only when needed, and past the
+   * outfit cap they wear a generic look [setOutfitAllowed].
+   */
+  private managed: boolean;
+  /** Load the wave sheet straight after the base sheet. */
+  private eagerWaveSheet: boolean;
+  /** Load the dig sheet straight after the base sheet. */
+  private eagerDigSheet: boolean;
+  private outfitAllowed = true;
+  private sheets: OutfitSheets;
+  /** The outfit sheet drawn now, and the one being loaded; both held. */
+  private drawnKey: string | undefined;
+  private drawnParts: BumpkinParts | undefined;
+  private pendingKey: string | undefined;
+  private cancelPending?: () => void;
+  /** Extra sheets on their way, with what to do once they arrive. */
+  private extraSheetRequests = new Map<string, (() => void) | undefined>();
+  /** Name, aura and pet are drawn [BaseScene crowd detail]. */
+  private fullDetail = true;
+
   // Animation Keys
   private spriteKey: string | undefined;
   private spriteKey2: string | undefined;
   /** Fishing sheet - only loaded once a scene actually asks for a cast. */
   private spriteKey3: string | undefined;
   private spriteKey4: string | undefined;
+  private spriteKey5: string | undefined;
   private danceAnimationKey: string | undefined;
   private danceSheetRequested = false;
   /** An NPC the player can deliver to right now - it shows the delivery icon */
@@ -114,6 +192,9 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
     createdAt,
     islandType,
     showDeliveryIcon,
+    physics = true,
+    managed = false,
+    npc = false,
   }: {
     scene: Phaser.Scene;
     x: number;
@@ -133,12 +214,27 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
     createdAt?: number;
     islandType?: IslandType;
     showDeliveryIcon?: boolean;
+    /**
+     * Give the Bumpkin an Arcade body (default). Other players' Bumpkins
+     * don't need one: nothing collides with them [BaseScene.createPlayer].
+     */
+    physics?: boolean;
+    /** Another player in a crowd [managed field]. */
+    managed?: boolean;
+    /** An NPC: its dig sheet loads only if it plays it. */
+    npc?: boolean;
   }) {
     super(scene, x, y);
     this.scene = scene;
     this.clothing = clothing;
+    this.managed = managed;
+    // NPCs greet and celebrate from the wave sheet [greet, receive]
+    this.eagerWaveSheet = !managed;
+    this.eagerDigSheet = !managed && !npc;
+    this.farmId = farmId;
+    this.sheets = outfitSheets(scene.game);
     this.direction = direction ?? "right";
-    scene.physics.add.existing(this);
+    if (physics) scene.physics.add.existing(this);
 
     this.silhouette = scene.add.sprite(0, 0, "silhouette");
     this.add(this.silhouette);
@@ -152,8 +248,6 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
     this.loadSprites(scene);
 
     this.setSize(SQUARE_WIDTH, SQUARE_WIDTH);
-
-    this.reaction = this.scene.add.group();
 
     this.username = username;
     this.experience = experience;
@@ -244,6 +338,20 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
     this.showAura();
   }
 
+  /** Shows or hides the "!" over a named NPC. */
+  public setAlertVisible(visible: boolean) {
+    if (!visible) {
+      if (this.alert?.active) this.alert.destroy();
+      return;
+    }
+
+    if (this.alert?.active || !this.label) return;
+    if (!this.scene.textures.exists("alert")) return;
+
+    this.alert = this.scene.add.sprite(1, -23, "alert").setSize(4, 10);
+    this.add(this.alert);
+  }
+
   public teleport(x: number, y: number) {
     this.setPosition(x, y);
   }
@@ -267,133 +375,302 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
     this.label.setIconVisible(showDeliveryIcon);
   }
 
+  /** The outfit's sheets are loaded and it is drawn in them. */
+  get isReady() {
+    return this.ready;
+  }
+
   get directionFacing() {
     return this.direction;
   }
 
-  private async loadSprites(scene: Phaser.Scene) {
-    this.spriteKey = tokenUriBuilder(this.clothing);
-    this.spriteKey2 = `${this.spriteKey}-2`;
-    this.idleAnimationKey = `${this.spriteKey}-bumpkin-idle`;
-    this.walkingAnimationKey = `${this.spriteKey}-bumpkin-walking`;
-    this.digAnimationKey = `${this.spriteKey}-bumpkin-dig`;
-    this.drillAnimationKey = `${this.spriteKey}-bumpkin-drilling`;
-    this.waveAnimationKey = `${this.spriteKey}-bumpkin-wave`;
-    this.cheerAnimationKey = `${this.spriteKey}-bumpkin-cheer`; // Jump animation for now
-    this.spriteKey3 = `${this.spriteKey}-3`;
-    this.spriteKey4 = `${this.spriteKey}-4`;
-    this.danceAnimationKey = `${this.spriteKey}-bumpkin-dance`;
-    this.castingAnimationKey = `${this.spriteKey}-bumpkin-casting`;
-    this.waitingAnimationKey = `${this.spriteKey}-bumpkin-waiting`;
-    this.reelingAnimationKey = `${this.spriteKey}-bumpkin-reeling`;
+  /** The outfit drawn for this Bumpkin: theirs, or generic past the cap. */
+  private get lookParts(): BumpkinParts {
+    return this.managed && !this.outfitAllowed
+      ? genericOutfitFor(this.farmId)
+      : this.clothing;
+  }
 
-    await buildNPCSheets({
-      parts: this.clothing,
-    }); //Removing this causes Aura to not show onload
+  /** The key of the outfit this Bumpkin wears [outfitSheets.ts]. */
+  get outfitKey() {
+    if (this.outfitKeyFor !== this.clothing) {
+      this.outfitKeyFor = this.clothing;
+      this.cachedOutfitKey = tokenUriBuilder(this.clothing);
+    }
+    return this.cachedOutfitKey as string;
+  }
+  private outfitKeyFor: unknown;
+  private cachedOutfitKey: string | undefined;
 
-    if (scene.textures.exists(this.spriteKey)) {
-      // If we have idle sheet then we can create the idle animation and set the sprite up straight away
-      const idle = scene.add.sprite(0, 2, this.spriteKey).setOrigin(0.5);
-      this.add(idle);
-      if (this.clothing.aura !== undefined) {
-        this.moveTo(idle, 2);
-      } else if (this.clothing.aura === undefined && this.shadow?.active) {
-        this.moveTo(idle, 1);
-      }
-      this.sprite = idle;
+  /**
+   * Ask for the look's base sheet. Whatever is drawn now stays until it
+   * arrives [drawLook].
+   */
+  private loadSprites(scene: Phaser.Scene) {
+    const parts = this.lookParts;
+    const key = tokenUriBuilder(parts);
+    if (key === this.pendingKey) return;
 
-      if (this.direction === "left") {
-        this.faceLeft();
-      }
-
-      this.sprite.play(this.idleAnimationKey, true);
-
-      if (this.silhouette?.active) {
-        this.silhouette?.destroy();
-      }
-
-      this.ready = true;
-    } else {
-      // Set up base animations
-      const url = getAnimationUrl(this.clothing, [
-        "idle",
-        "walking",
-        "dig",
-        "drilling",
-      ]);
-      const idleLoader = scene.load.spritesheet(this.spriteKey, url, {
-        frameWidth: 96,
-        frameHeight: 64,
-      });
-
-      idleLoader.once(`filecomplete-spritesheet-${this.spriteKey}`, () => {
-        if (!scene.textures.exists(this.spriteKey as string) || this.ready) {
-          return;
-        }
-
-        const idle = scene.add
-          .sprite(0, 2, this.spriteKey as string)
-          .setOrigin(0.5);
-        this.add(idle);
-        if (this.clothing.aura !== undefined) {
-          this.moveTo(idle, 2);
-        } else if (this.clothing.aura === undefined && this.shadow?.active) {
-          this.moveTo(idle, 1);
-        }
-
-        this.sprite = idle;
-
-        if (this.direction === "left") {
-          this.faceLeft();
-        }
-
-        this.createIdleAnimation(0, 8);
-        this.createWalkingAnimation(9, 16);
-        this.createDigAnimation(17, 29);
-        this.createDrillAnimation(30, 38);
-        this.sprite.play(this.idleAnimationKey as string, true);
-
-        this.ready = true;
-        if (this.silhouette?.active) {
-          this.silhouette?.destroy();
-        }
-      });
-
-      // Load micro interactions animations
-      const url2 = getAnimationUrl(this.clothing, ["wave", "jump"]);
-      const secondaryLoader = scene.load.spritesheet(this.spriteKey2, url2, {
-        frameWidth: 96,
-        frameHeight: 64,
-      });
-
-      secondaryLoader.once(
-        `filecomplete-spritesheet-${this.spriteKey2}`,
-        () => {
-          if (!scene.textures.exists(this.spriteKey2 as string)) {
-            return;
-          }
-
-          // Ensure these animations exist once the secondary sheet is loaded
-          if (!this.scene?.anims.exists(this.waveAnimationKey as string)) {
-            this.createWaveAnimation(0, 13);
-          }
-
-          if (!this.scene?.anims.exists(this.cheerAnimationKey as string)) {
-            this.createCheerAnimation(14, 18);
-          }
-        },
-      );
+    // Hold the new look before letting go of a pending one, so a sheet
+    // they share isn't freed in between.
+    this.sheets.acquire(key);
+    this.dropPending();
+    if (key === this.drawnKey) {
+      // Back to what is drawn: nothing to load.
+      this.sheets.release(key);
+      return;
     }
 
+    this.pendingKey = key;
+    this.cancelPending = this.sheets.load(
+      key,
+      getAnimationUrl(parts, ["idle", "walking"]),
+      {
+        scene,
+        // The generic look is shared by everyone past the cap: never wait.
+        force: !this.managed || !this.outfitAllowed,
+        priority: () => this.outfitPriority(),
+        onReady: () => this.drawLook(key, parts),
+      },
+    );
+  }
+
+  /** Nearer the camera (which follows the local player) loads sooner. */
+  private outfitPriority() {
+    const camera = this.scene?.cameras?.main;
+    if (!camera) return Number.MAX_SAFE_INTEGER;
+    return Phaser.Math.Distance.Between(
+      this.x,
+      this.y,
+      camera.midPoint.x,
+      camera.midPoint.y,
+    );
+  }
+
+  private dropPending() {
+    this.cancelPending?.();
+    this.cancelPending = undefined;
+    if (this.pendingKey) this.sheets.release(this.pendingKey);
+    this.pendingKey = undefined;
+  }
+
+  private setSheetKeys(key: string) {
+    this.spriteKey = key;
+    this.spriteKey2 = `${key}-2`;
+    this.spriteKey3 = `${key}-3`;
+    this.spriteKey4 = `${key}-4`;
+    this.spriteKey5 = `${key}-5`;
+    this.idleAnimationKey = `${key}-bumpkin-idle`;
+    this.walkingAnimationKey = `${key}-bumpkin-walking`;
+    this.digAnimationKey = `${key}-bumpkin-dig`;
+    this.drillAnimationKey = `${key}-bumpkin-drilling`;
+    this.waveAnimationKey = `${key}-bumpkin-wave`;
+    this.cheerAnimationKey = `${key}-bumpkin-cheer`; // Jump animation for now
+    this.danceAnimationKey = `${key}-bumpkin-dance`;
+    this.castingAnimationKey = `${key}-bumpkin-casting`;
+    this.waitingAnimationKey = `${key}-bumpkin-waiting`;
+    this.reelingAnimationKey = `${key}-bumpkin-reeling`;
+  }
+
+  /** Swap in a look whose base sheet has arrived. */
+  private drawLook(key: string, parts: BumpkinParts) {
+    const scene = this.scene;
+    if (!scene || this.pendingKey !== key) return;
+    if (!scene.textures.exists(key)) return;
+
+    this.cancelPending = undefined;
+    this.pendingKey = undefined;
+    if (this.drawnKey && this.drawnKey !== key) {
+      this.sheets.release(this.drawnKey);
+    }
+    this.drawnKey = key;
+    this.drawnParts = parts;
+    this.extraSheetRequests.clear();
+    this.setSheetKeys(key);
+
+    const previous = this.sprite;
+    const wasWalking =
+      !!previous?.anims?.isPlaying &&
+      previous.anims.getName() === this.walkingAnimationKey;
+
+    const sprite = scene.add.sprite(0, 2, key).setOrigin(0.5);
+    this.add(sprite);
+    if (this.clothing.aura !== undefined) {
+      this.placeAt(sprite, 2);
+    } else if (this.shadow?.active) {
+      this.placeAt(sprite, 1);
+    }
+    this.sprite = sprite;
+
+    if (this.direction === "left") {
+      this.faceLeft();
+    }
+
+    this.createIdleAnimation(BASE_FRAMES.idle.start, BASE_FRAMES.idle.end);
+    this.createWalkingAnimation(
+      BASE_FRAMES.walking.start,
+      BASE_FRAMES.walking.end,
+    );
+    sprite.play(
+      (wasWalking ? this.walkingAnimationKey : this.idleAnimationKey) as string,
+      true,
+    );
+    if (this.culled) sprite.anims.pause();
+
+    if (previous && previous !== sprite && previous.active) {
+      previous.destroy();
+    }
+    if (this.silhouette?.active) {
+      this.silhouette.destroy();
+    }
+
+    this.ready = true;
+
+    if (this.eagerWaveSheet) this.withExtraSheet("wave");
+    if (this.eagerDigSheet) this.withExtraSheet("dig");
+  }
+
+  /**
+   * Run `onReady` once an extra sheet and its animations exist. Fetched at
+   * most once per look; a failed fetch leaves the Bumpkin as it is.
+   */
+  private withExtraSheet(sheet: ExtraSheet, onReady?: () => void) {
+    const scene = this.scene;
+    const base = this.drawnKey;
+    const parts = this.drawnParts;
+    if (!scene || !base || !parts) return;
+
+    const key = sheet === "wave" ? `${base}-2` : `${base}-5`;
+    const createAnimations = () => {
+      if (sheet === "wave") {
+        this.createWaveAnimation(WAVE_FRAMES.wave.start, WAVE_FRAMES.wave.end);
+        this.createCheerAnimation(
+          WAVE_FRAMES.cheer.start,
+          WAVE_FRAMES.cheer.end,
+        );
+      } else {
+        this.createDigAnimation(DIG_FRAMES.dig.start, DIG_FRAMES.dig.end);
+        this.createDrillAnimation(
+          DIG_FRAMES.drilling.start,
+          DIG_FRAMES.drilling.end,
+        );
+      }
+    };
+
+    if (scene.textures.exists(key)) {
+      createAnimations();
+      onReady?.();
+      return;
+    }
+
+    // Already on its way: the latest ask runs when it lands.
+    if (this.extraSheetRequests.has(key)) {
+      if (onReady) this.extraSheetRequests.set(key, onReady);
+      return;
+    }
+    this.extraSheetRequests.set(key, onReady);
+
+    const loader = scene.load.spritesheet(
+      key,
+      getAnimationUrl(
+        parts,
+        sheet === "wave" ? ["wave", "jump"] : ["dig", "drilling"],
+      ),
+      { frameWidth: 96, frameHeight: 64 },
+    );
+
+    const onLoad = () => {
+      stopListening();
+      const run = this.extraSheetRequests.get(key);
+      this.extraSheetRequests.delete(key);
+      if (dropOrphanedSheet(scene, base, key)) return;
+      // Gone, or wearing another look by now
+      if (!this.scene || this.drawnKey !== base) return;
+      if (!scene.textures.exists(key)) return;
+
+      createAnimations();
+      run?.();
+    };
+    const onError = (file: Phaser.Loader.File) => {
+      if (file.key !== key) return;
+      stopListening();
+      this.extraSheetRequests.delete(key);
+    };
+    const stopListening = () => {
+      loader.off(`filecomplete-spritesheet-${key}`, onLoad);
+      loader.off(Phaser.Loader.Events.FILE_LOAD_ERROR, onError);
+    };
+
+    loader.once(`filecomplete-spritesheet-${key}`, onLoad);
+    loader.on(Phaser.Loader.Events.FILE_LOAD_ERROR, onError);
     scene.load.start();
+  }
+
+  /**
+   * Past the outfit cap, another player wears a generic look until they
+   * are among the nearest again. What is drawn stays until the new look's
+   * sheet arrives.
+   */
+  public setOutfitAllowed(allowed: boolean) {
+    if (!this.managed || this.outfitAllowed === allowed) return;
+    this.outfitAllowed = allowed;
+    if (this.scene) this.loadSprites(this.scene);
+  }
+
+  /**
+   * Full detail (name, aura, pet, reactions) or the Bumpkin alone. The
+   * name is the scene's to show [BaseScene crowd detail].
+   */
+  public setDetail(full: boolean) {
+    if (this.fullDetail === full) return;
+    this.fullDetail = full;
+    this.updateEffects();
+  }
+
+  get hasFullDetail() {
+    return this.fullDetail;
+  }
+
+  /** Aura sprites and particles follow the detail level and culling. */
+  private updateEffects() {
+    const shown = this.fullDetail;
+    [this.frontfx, this.backfx].forEach((fx) => {
+      if (!fx?.active) return;
+      if (fx.visible !== shown) fx.setVisible(shown);
+      if (!shown || this.culled) fx.anims.pause();
+      else fx.anims.resume();
+    });
+
+    // Aura particles live outside the container (they follow it).
+    // A paused emitter is inactive [ParticleEmitter.pause]: only a destroyed
+    // one has no scene.
+    [this.frontParticles, this.backParticles].forEach((particles) => {
+      if (!particles?.scene) return;
+      const visible = shown && !this.culled;
+      particles.setVisible(visible);
+      if (visible) particles.resume();
+      else particles.pause();
+    });
+  }
+
+  /** Let go of the outfit sheets this Bumpkin holds. */
+  private releaseLooks() {
+    this.dropPending();
+    if (this.drawnKey) this.sheets.release(this.drawnKey);
+    this.drawnKey = undefined;
+  }
+
+  public destroy(fromScene?: boolean) {
+    this.releaseLooks();
+    super.destroy(fromScene);
   }
 
   private createDrillAnimation(start: number, end: number) {
     if (!this.scene || !this.scene.anims) return;
 
-    this.scene.anims.create({
+    createAnimOnce(this.scene.anims, {
       key: this.drillAnimationKey,
-      frames: this.scene.anims.generateFrameNumbers(this.spriteKey as string, {
+      frames: this.scene.anims.generateFrameNumbers(this.spriteKey5 as string, {
         start,
         end,
       }),
@@ -405,9 +682,9 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
   private createDigAnimation(start: number, end: number) {
     if (!this.scene || !this.scene.anims) return;
 
-    this.scene.anims.create({
+    createAnimOnce(this.scene.anims, {
       key: this.digAnimationKey,
-      frames: this.scene.anims.generateFrameNumbers(this.spriteKey as string, {
+      frames: this.scene.anims.generateFrameNumbers(this.spriteKey5 as string, {
         start,
         end,
       }),
@@ -419,7 +696,7 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
   private createIdleAnimation(start: number, end: number) {
     if (!this.scene || !this.scene.anims) return;
 
-    this.scene.anims.create({
+    createAnimOnce(this.scene.anims, {
       key: this.idleAnimationKey,
       frames: this.scene.anims.generateFrameNumbers(this.spriteKey as string, {
         start,
@@ -433,7 +710,7 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
   private createFrontAuraAnimation() {
     if (!this.scene || !this.scene.anims) return;
 
-    this.scene.anims.create({
+    createAnimOnce(this.scene.anims, {
       key: this.frontAuraAnimationKey,
       frames: this.scene.anims.generateFrameNumbers(
         this.frontAuraKey as string,
@@ -450,7 +727,7 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
   private createBackAuraAnimation() {
     if (!this.scene || !this.scene.anims) return;
 
-    this.scene.anims.create({
+    createAnimOnce(this.scene.anims, {
       key: this.backAuraAnimationKey,
       frames: this.scene.anims.generateFrameNumbers(
         this.backAuraKey as string,
@@ -467,7 +744,7 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
   private createWalkingAnimation(start: number, end: number) {
     if (!this.scene || !this.scene.anims) return;
 
-    this.scene.anims.create({
+    createAnimOnce(this.scene.anims, {
       key: this.walkingAnimationKey,
       frames: this.scene.anims.generateFrameNumbers(this.spriteKey as string, {
         start,
@@ -481,7 +758,7 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
   private createWaveAnimation(start: number, end: number) {
     if (!this.scene || !this.scene.anims) return;
 
-    this.scene.anims.create({
+    createAnimOnce(this.scene.anims, {
       key: this.waveAnimationKey,
       frames: this.scene.anims.generateFrameNumbers(this.spriteKey2 as string, {
         start,
@@ -495,7 +772,7 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
   private createCheerAnimation(start: number, end: number) {
     if (!this.scene || !this.scene.anims) return;
 
-    this.scene.anims.create({
+    createAnimOnce(this.scene.anims, {
       key: this.cheerAnimationKey,
       frames: this.scene.anims.generateFrameNumbers(this.spriteKey2 as string, {
         start,
@@ -521,6 +798,8 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
     if (this.sprite?.active) {
       this.sprite?.destroy();
     }
+    // The old outfit's sheets go with its sprite
+    this.releaseLooks();
 
     // Putting on Gift Giver
     if (
@@ -583,7 +862,7 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
       this.fx = this.scene.add.sprite(0, -8, "sparkle").setOrigin(0.5).setZ(10);
       this.add(this.fx);
 
-      this.scene.anims.create({
+      createAnimOnce(this.scene.anims, {
         key: `sparkel_anim`,
         frames: this.scene.anims.generateFrameNumbers("sparkle", {
           start: 0,
@@ -609,7 +888,7 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
       this.fx = this.scene.add.sprite(0, -8, "sparkle").setOrigin(0.5).setZ(10);
       this.add(this.fx);
 
-      this.scene.anims.create({
+      createAnimOnce(this.scene.anims, {
         key: `sparkel_anim`,
         frames: this.scene.anims.generateFrameNumbers("sparkle", {
           start: 0,
@@ -639,7 +918,8 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
 
   public showAura() {
     //If Bumpkin has an Aura equipped
-    if (this.frontfx && this.backfx) {
+    // Either half may be up while the other is still loading
+    if (this.frontfx || this.backfx) {
       this.removeAura();
     }
 
@@ -654,6 +934,8 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
       this.frontAuraAnimationKey = `${auraID}-bumpkin-aura-front`;
       this.backAuraKey = `${auraID}-bumpkin-aura-back-sheet`;
       this.backAuraAnimationKey = `${auraID}-bumpkin-aura-back`;
+      const backKey = this.backAuraKey;
+      const frontKey = this.frontAuraKey;
 
       //Back-Aura
       if (container.scene.textures.exists(this.backAuraKey)) {
@@ -661,7 +943,7 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
           .sprite(0, -3, this.backAuraKey)
           .setOrigin(0.5);
         this.add(backaura);
-        this.moveTo(backaura, 1);
+        this.placeAt(backaura, 1);
         this.backfx = backaura;
 
         this.createBackAuraAnimation();
@@ -680,6 +962,7 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
             emitting: false,
           },
         );
+        this.updateEffects();
       } else {
         const backauraLoader = container.scene.load.spritesheet(
           this.backAuraKey,
@@ -693,9 +976,14 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
         backauraLoader.once(
           `filecomplete-spritesheet-${this.backAuraKey}`,
           () => {
+            // Skip if the Bumpkin is gone, its aura changed meanwhile, or
+            // the aura is already drawn. Not gated on `ready`: the outfit
+            // sheet is often ready before the aura file arrives.
             if (
-              !container.scene.textures.exists(this.backAuraKey as string) ||
-              this.ready
+              !container.scene ||
+              this.backAuraKey !== backKey ||
+              this.backfx ||
+              !container.scene.textures.exists(backKey)
             ) {
               return;
             }
@@ -703,7 +991,7 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
               .sprite(0, -3, this.backAuraKey as string)
               .setOrigin(0.5);
             this.add(backaura);
-            this.moveTo(backaura, 1);
+            this.placeAt(backaura, 1);
             this.backfx = backaura;
 
             this.createBackAuraAnimation();
@@ -722,6 +1010,7 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
                 emitting: false,
               },
             );
+            this.updateEffects();
           },
         );
       }
@@ -731,7 +1020,7 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
           .sprite(0, 2, this.frontAuraKey)
           .setOrigin(0.5);
         this.add(frontaura);
-        this.moveTo(frontaura, 3);
+        this.placeAt(frontaura, 3);
         this.frontfx = frontaura;
 
         this.createFrontAuraAnimation();
@@ -749,6 +1038,7 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
             follow: container,
           },
         );
+        this.updateEffects();
       } else {
         const frontauraLoader = container.scene.load.spritesheet(
           this.frontAuraKey,
@@ -762,9 +1052,14 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
         frontauraLoader.once(
           `filecomplete-spritesheet-${this.frontAuraKey}`,
           () => {
+            // Skip if the Bumpkin is gone, its aura changed meanwhile, or
+            // the aura is already drawn. Not gated on `ready`: the outfit
+            // sheet is often ready before the aura file arrives.
             if (
-              !container.scene.textures.exists(this.frontAuraKey as string) ||
-              this.ready
+              !container.scene ||
+              this.frontAuraKey !== frontKey ||
+              this.frontfx ||
+              !container.scene.textures.exists(frontKey)
             ) {
               return;
             }
@@ -772,7 +1067,7 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
               .sprite(0, 2, this.frontAuraKey as string)
               .setOrigin(0.5);
             this.add(frontaura);
-            this.moveTo(frontaura, 3);
+            this.placeAt(frontaura, 3);
             this.frontfx = frontaura;
 
             this.createFrontAuraAnimation();
@@ -790,6 +1085,7 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
                 follow: container,
               },
             );
+            this.updateEffects();
           },
         );
       }
@@ -804,7 +1100,8 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
 
     this.frontfx = undefined;
 
-    if (this.frontParticles?.active) {
+    // Paused emitters are inactive but still need destroying [updateEffects]
+    if (this.frontParticles?.scene) {
       this.frontParticles.destroy();
     }
 
@@ -816,11 +1113,15 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
 
     this.backfx = undefined;
 
-    if (this.backParticles?.active) {
+    if (this.backParticles?.scene) {
       this.backParticles.destroy();
     }
 
     this.backParticles = undefined;
+
+    // An aura file still loading is no longer wanted [showAura]
+    this.frontAuraKey = undefined;
+    this.backAuraKey = undefined;
   }
 
   public faceRight() {
@@ -830,7 +1131,6 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
     this.sprite?.setScale(1, 1);
 
     if (this.speech) {
-      this.speech.setScale(1, 1);
       this.speech.changeDirection("right");
     }
   }
@@ -865,7 +1165,14 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
     // The scene may have shut down before the timeout fired
     if (!this.scene) return;
 
-    this.reaction.clear(true, true);
+    this.clearReaction();
+  }
+
+  private clearReaction() {
+    this.reactionParts.forEach((part) => {
+      if (part.active) part.destroy();
+    });
+    this.reactionParts = [];
   }
 
   public stopSpeaking() {
@@ -934,7 +1241,7 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
 
     this.stopSpeaking();
 
-    this.reaction.clear(true, true);
+    this.clearReaction();
 
     if (!this.scene.textures.exists(react)) {
       return;
@@ -957,7 +1264,7 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
       offsetReaction = true;
 
       this.add(label);
-      this.reaction.add(label);
+      this.reactionParts.push(label);
     }
 
     const reaction = this.scene.add.sprite(0, -14 - lift, react);
@@ -973,7 +1280,7 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
       reaction.setX(reaction.displayWidth / 2);
     }
     this.add(reaction);
-    this.reaction.add(reaction);
+    this.reactionParts.push(reaction);
 
     this.destroyReaction();
   }
@@ -1020,6 +1327,12 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
   }
 
   public dig() {
+    if (!this.hasAnimation(this.digAnimationKey)) {
+      // Fetch the sheet only: the scene asks again each frame while the
+      // dig lasts [BeachScene], and a late file must not start one after it
+      this.withExtraSheet("dig");
+      return;
+    }
     if (
       this.sprite?.anims &&
       this.scene?.anims.exists(this.digAnimationKey as string) &&
@@ -1036,6 +1349,11 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
   }
 
   public drill() {
+    if (!this.hasAnimation(this.drillAnimationKey)) {
+      // Fetch the sheet only, as for dig()
+      this.withExtraSheet("dig");
+      return;
+    }
     if (
       this.sprite?.anims &&
       this.scene?.anims.exists(this.drillAnimationKey as string) &&
@@ -1071,26 +1389,63 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
       }
     }
 
-    if (this.frontParticles?.active) {
+    if (this.frontParticles?.scene) {
       this.frontParticles.emitting = true;
     }
 
-    if (this.backParticles?.active) {
+    if (this.backParticles?.scene) {
       this.backParticles.emitting = true;
     }
   }
 
-  public isInteracting() {
-    const interactionAnimations = [
-      this.waveAnimationKey,
-      this.cheerAnimationKey,
-      this.danceAnimationKey,
-    ];
+  /**
+   * Move a child to a layer, or to the top when the container has fewer
+   * children (an aura can arrive before or after the Bumpkin's sheet).
+   */
+  private placeAt(child: Phaser.GameObjects.GameObject, index: number) {
+    this.moveTo(child, Math.min(index, this.list.length - 1));
+  }
 
+  private hasAnimation(key: string | undefined) {
+    return !!key && !!this.scene?.anims.exists(key);
+  }
+
+  public isInteracting() {
+    const anims = this.sprite?.anims;
+    if (!anims?.isPlaying) return false;
+
+    // Called for every Bumpkin every frame: no array per call.
+    const name = anims.getName();
     return (
-      this.sprite?.anims?.isPlaying &&
-      interactionAnimations.includes(this.sprite?.anims.getName() as string)
+      name === this.waveAnimationKey ||
+      name === this.cheerAnimationKey ||
+      name === this.danceAnimationKey
     );
+  }
+
+  private culled = false;
+
+  /**
+   * Off screen: its sprites and aura particles stop animating, and the
+   * particles (drawn outside the container) are hidden, until it is back in
+   * view [BaseScene.updateRoster]. The container's own visibility is the
+   * caller's.
+   */
+  public setCulled(culled: boolean) {
+    if (this.culled === culled) return;
+    this.culled = culled;
+
+    this.list.forEach((child) => {
+      if (!(child instanceof Phaser.GameObjects.Sprite)) return;
+      if (culled) child.anims.pause();
+      else child.anims.resume();
+    });
+
+    this.updateEffects();
+  }
+
+  get isCulled() {
+    return this.culled;
   }
 
   public idle() {
@@ -1110,17 +1465,25 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
       }
     }
 
-    if (this.frontParticles?.active) {
+    if (this.frontParticles?.scene) {
       this.frontParticles.emitting = false;
     }
 
-    if (this.backParticles?.active) {
+    if (this.backParticles?.scene) {
       this.backParticles.emitting = false;
     }
   }
 
   public wave() {
     if (!this.scene || !this.sprite) return;
+
+    if (!this.hasAnimation(this.waveAnimationKey)) {
+      // Only once it exists: a sheet without the frames must not loop
+      this.withExtraSheet("wave", () => {
+        if (this.hasAnimation(this.waveAnimationKey)) this.wave();
+      });
+      return;
+    }
 
     if (
       this.waveAnimationKey &&
@@ -1133,6 +1496,14 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
 
   public cheer() {
     if (!this.scene || !this.sprite) return;
+
+    if (!this.hasAnimation(this.cheerAnimationKey)) {
+      // Only once it exists: a sheet without the frames must not loop
+      this.withExtraSheet("wave", () => {
+        if (this.hasAnimation(this.cheerAnimationKey)) this.cheer();
+      });
+      return;
+    }
 
     if (
       this.cheerAnimationKey &&
@@ -1157,8 +1528,11 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
     const key = this.spriteKey4;
     const animation = this.danceAnimationKey;
 
-    if (!scene || !this.sprite || !key || !animation) return;
-    if (this.isInteracting()) return;
+    // Can't dance now (not drawn yet, or busy): let whatever waits on it go on
+    if (!scene || !this.sprite || !key || !animation || this.isInteracting()) {
+      onDone?.();
+      return;
+    }
 
     if (scene.anims.exists(animation)) {
       this.playDance(onDone);
@@ -1171,13 +1545,18 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
       return;
     }
 
-    // Already on its way - the request that started it will play the dance
-    if (this.danceSheetRequested) return;
+    // Already on its way - the request that started it plays its own dance,
+    // so this one is skipped rather than left waiting
+    if (this.danceSheetRequested) {
+      onDone?.();
+      return;
+    }
     this.danceSheetRequested = true;
+    const base = this.spriteKey;
 
     const loader = scene.load.spritesheet(
       key,
-      getAnimationUrl(this.clothing, ["dance"]),
+      getAnimationUrl(this.drawnParts ?? this.clothing, ["dance"]),
       { frameWidth: 96, frameHeight: 64 },
     );
 
@@ -1192,8 +1571,15 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
 
     const onLoad = () => {
       stopListening();
-      if (!this.scene || !this.sprite?.active) return;
-      if (!scene.textures.exists(key)) return;
+      if (
+        (base && dropOrphanedSheet(scene, base, key)) ||
+        !this.scene ||
+        !this.sprite?.active ||
+        !scene.textures.exists(key)
+      ) {
+        onDone?.();
+        return;
+      }
 
       this.createDanceAnimation();
       this.playDance(onDone);
@@ -1218,7 +1604,7 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
     if (!scene?.anims || !key || !animation) return;
     if (scene.anims.exists(animation)) return;
 
-    scene.anims.create({
+    createAnimOnce(scene.anims, {
       key: animation,
       frames: scene.anims.generateFrameNumbers(key, {
         start: BumpkinContainer.DANCE.start,
@@ -1230,7 +1616,7 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
   }
 
   private playDance(onDone?: () => void) {
-    this.playThenIdle(this.danceAnimationKey, onDone);
+    if (!this.playThenIdle(this.danceAnimationKey, onDone)) onDone?.();
   }
 
   /**
@@ -1275,11 +1661,15 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
    * once they are back in idle.
    */
   public receive(onDone?: () => void) {
-    if (!this.playThenIdle(this.cheerAnimationKey, onDone)) return;
+    // Can't celebrate now: let whatever waits on it go on
+    if (!this.playThenIdle(this.cheerAnimationKey, onDone)) {
+      onDone?.();
+      return;
+    }
 
     this.react("heart");
 
-    const [heart] = this.reaction.getChildren() as Phaser.GameObjects.Sprite[];
+    const [heart] = this.reactionParts as Phaser.GameObjects.Sprite[];
     if (!heart) return;
 
     // Where it comes to rest once clear of the name, and where it hides
@@ -1330,8 +1720,17 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
     const key = this.cheerAnimationKey;
     const sprite = this.sprite;
 
-    if (!this.scene || !sprite || !key || !this.scene.anims.exists(key)) return;
-    if (this.isInteracting()) return;
+    // Can't hop now: let whatever waits on it go on
+    if (
+      !this.scene ||
+      !sprite ||
+      !key ||
+      !this.scene.anims.exists(key) ||
+      this.isInteracting()
+    ) {
+      onDone?.();
+      return;
+    }
 
     const facing = this.direction;
     const events = Phaser.Animations.Events;
@@ -1496,7 +1895,8 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
     if (this.fishingSheetRequested) return;
     this.fishingSheetRequested = true;
 
-    const url = getAnimationUrl(this.clothing, [
+    const base = this.spriteKey;
+    const url = getAnimationUrl(this.drawnParts ?? this.clothing, [
       "casting",
       "waiting",
       "reeling",
@@ -1507,6 +1907,7 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
     });
 
     loader.once(`filecomplete-spritesheet-${key}`, () => {
+      if (base && dropOrphanedSheet(scene, base, key)) return;
       if (!scene.textures.exists(key)) return;
 
       this.createFishingAnimations();
@@ -1527,7 +1928,7 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
       this.castingAnimationKey &&
       !scene.anims.exists(this.castingAnimationKey)
     ) {
-      scene.anims.create({
+      createAnimOnce(scene.anims, {
         key: this.castingAnimationKey,
         frames: scene.anims.generateFrameNumbers(sheet, casting),
         frameRate: 14,
@@ -1539,7 +1940,7 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
       this.waitingAnimationKey &&
       !scene.anims.exists(this.waitingAnimationKey)
     ) {
-      scene.anims.create({
+      createAnimOnce(scene.anims, {
         key: this.waitingAnimationKey,
         frames: scene.anims.generateFrameNumbers(sheet, waiting),
         frameRate: 8,
@@ -1551,7 +1952,7 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
       this.reelingAnimationKey &&
       !scene.anims.exists(this.reelingAnimationKey)
     ) {
-      scene.anims.create({
+      createAnimOnce(scene.anims, {
         key: this.reelingAnimationKey,
         frames: scene.anims.generateFrameNumbers(sheet, reeling),
         frameRate: 16,
@@ -1642,7 +2043,7 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
     const poof = this.scene.add.sprite(0, 4, "poof").setOrigin(0.5);
     this.add(poof);
 
-    this.scene.anims.create({
+    createAnimOnce(this.scene.anims, {
       key: `poof_anim`,
       frames: this.scene.anims.generateFrameNumbers("poof", {
         start: 0,
@@ -1675,7 +2076,7 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
       this.add(poof);
       this.bringToTop(poof);
 
-      this.scene.anims.create({
+      createAnimOnce(this.scene.anims, {
         key: `smoke_anim`,
         frames: this.scene.anims.generateFrameNumbers("smoke", {
           start: 0,

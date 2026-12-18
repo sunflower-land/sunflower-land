@@ -152,7 +152,7 @@ export const CaveMixPicker: React.FC<Props> = ({
       crop: batchCrop,
     });
     // The server rolls the patch's board; fetch it straight away.
-    gameService.send("SAVE");
+    gameService.send({ type: "SAVE" });
     onStarted();
   };
 

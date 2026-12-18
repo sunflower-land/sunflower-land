@@ -1,10 +1,13 @@
-import { useActor } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import { Button } from "components/ui/Button";
 import { Context } from "features/game/GameProvider";
 import { CloseButtonPanel } from "features/game/components/CloseablePanel";
 import React, { useContext, useEffect } from "react";
 import { useNavigate } from "react-router";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
+import type { MachineState } from "features/game/lib/gameMachine";
+
+const _gameMachineState = (state: MachineState) => state;
 
 interface Props {
   isOpen: boolean;
@@ -14,13 +17,13 @@ interface Props {
 
 export const BoatModal: React.FC<Props> = ({ isOpen, closeModal, id }) => {
   const { gameService } = useContext(Context);
-  const [gameState] = useActor(gameService);
+  const gameState = useSelector(gameService, _gameMachineState);
   const { t } = useAppTranslation();
   const navigate = useNavigate();
 
   useEffect(() => {
     if (isOpen) {
-      gameService.send("SAVE");
+      gameService.send({ type: "SAVE" });
     }
   }, [isOpen]);
 

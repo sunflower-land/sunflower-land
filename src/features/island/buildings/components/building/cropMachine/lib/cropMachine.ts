@@ -2,10 +2,11 @@ import type { CropMachineQueueItem } from "features/game/types/game";
 import { useNow } from "lib/utils/hooks/useNow";
 import { useMemo } from "react";
 import {
-  type Interpreter,
-  type State as IState,
-  createMachine,
+  type ActorRefFrom,
+  type SnapshotFrom,
   assign,
+  fromCallback,
+  setup,
 } from "xstate";
 
 export interface Context {
@@ -35,15 +36,6 @@ type HarvestCropsEvent = {
 };
 
 type Event = SupplyMachineEvent | HarvestCropsEvent | { type: "TICK" };
-
-type State = {
-  value: "idle" | "running" | "paused";
-  context: Context;
-};
-
-export type CropMachineState = IState<Context, Event, State>;
-
-export type MachineInterpreter = Interpreter<Context, any, Event, State>;
 
 type GrowingQueueItem = CropMachineQueueItem & { startTime: number };
 
@@ -148,162 +140,169 @@ export function useCropMachineLiveNow(
   return useNow({ live, autoEndAt });
 }
 
-export const cropStateMachine = createMachine<Context, Event, State>(
-  {
-    id: "cropMachine",
-    preserveActionOrder: true,
-    predictableActionArguments: true,
-    initial: "idle",
-    states: {
-      idle: {
-        always: [
+export const cropStateMachine = setup({
+  types: {} as {
+    context: Context;
+    events: Event;
+    input: Context;
+  },
+  actors: {
+    startCropMachine: fromCallback(({ sendBack }) => {
+      sendBack({ type: "TICK" });
+      const interval = setInterval(() => {
+        sendBack({ type: "TICK" });
+      }, 1000);
+
+      return () => {
+        clearInterval(interval);
+      };
+    }),
+  },
+  actions: {
+    updateMachine: assign(({ context }) => {
+      const now = Date.now();
+      const cropPackIndex = findGrowingCropPackIndex(context.queue, now);
+      const cropPack =
+        cropPackIndex !== undefined ? context.queue[cropPackIndex] : undefined;
+
+      return {
+        ...context,
+        growingCropPackIndex: cropPackIndex,
+        growingCropPackStage: cropPack
+          ? getGrowingCropPackStage(cropPack as GrowingQueueItem, now)
+          : undefined,
+        canHarvest: hasReadyCrops(context.queue, now),
+      };
+    }),
+    supplyMachine: assign(({ event }) => {
+      const now = Date.now();
+      const { updatedQueue, updatedUnallocatedOilTime: updatedOilRemaining } =
+        event as SupplyMachineEvent;
+
+      return updateQueueAndUnallocatedOil(
+        updatedQueue,
+        updatedOilRemaining,
+        now,
+      );
+    }),
+    harvestMachine: assign(({ event }) => {
+      const now = Date.now();
+      const { updatedQueue, updatedUnallocatedOilTime: updatedOilRemaining } =
+        event as HarvestCropsEvent;
+
+      return updateQueueAndUnallocatedOil(
+        updatedQueue,
+        updatedOilRemaining,
+        now,
+      );
+    }),
+  },
+  guards: {
+    noPacksGrowing: ({ context }) => {
+      if (context.growingCropPackIndex === undefined) return true;
+      const now = Date.now();
+
+      const cropPackIndex = findGrowingCropPackIndex(context.queue, now);
+
+      return cropPackIndex === undefined;
+    },
+    areCropsGrowing: ({ context }) => {
+      if (context.growingCropPackIndex === undefined) return false;
+      const now = Date.now();
+
+      const cropPackIndex = findGrowingCropPackIndex(context.queue, now);
+
+      return cropPackIndex !== undefined;
+    },
+    needsOilToFinishPack: ({ context }) => {
+      const cropPackIndex = context.growingCropPackIndex;
+
+      if (cropPackIndex === undefined) return false;
+
+      const cropPack = context.queue[cropPackIndex];
+
+      if (cropPack.readyAt) return false;
+
+      return !!cropPack.growsUntil && cropPack.growsUntil <= Date.now();
+    },
+  },
+}).createMachine({
+  id: "cropMachine",
+  context: ({ input }) => ({ ...input }),
+  initial: "idle",
+  states: {
+    idle: {
+      always: [
+        {
+          target: "running",
+          guard: "areCropsGrowing",
+          actions: "updateMachine",
+        },
+      ],
+      on: {
+        SUPPLY_MACHINE: [
           {
             target: "running",
-            cond: "areCropsGrowing",
-            actions: "updateMachine",
-          },
-        ],
-        on: {
-          SUPPLY_MACHINE: [
-            {
-              target: "running",
-              actions: "supplyMachine",
-            },
-            {
-              actions: "supplyMachine",
-            },
-          ],
-        },
-      },
-      running: {
-        id: "running",
-        invoke: {
-          src: "startCropMachine",
-        },
-        entry: "updateMachine",
-        on: {
-          TICK: [
-            {
-              target: "idle",
-              cond: "noPacksGrowing",
-              actions: "updateMachine",
-            },
-            {
-              target: "paused",
-              cond: "needsOilToFinishPack",
-              actions: "updateMachine",
-            },
-            { actions: "updateMachine" },
-          ],
-          SUPPLY_MACHINE: {
             actions: "supplyMachine",
           },
-        },
+          {
+            actions: "supplyMachine",
+          },
+        ],
       },
-      paused: {
-        on: {
-          SUPPLY_MACHINE: [
-            {
-              target: "running",
-              cond: "areCropsGrowing",
-              actions: "supplyMachine",
-            },
-            {
-              target: "idle",
-              actions: "supplyMachine",
-            },
-          ],
+    },
+    running: {
+      id: "running",
+      invoke: {
+        src: "startCropMachine",
+      },
+      entry: "updateMachine",
+      on: {
+        TICK: [
+          {
+            target: "idle",
+            guard: "noPacksGrowing",
+            actions: "updateMachine",
+          },
+          {
+            target: "paused",
+            guard: "needsOilToFinishPack",
+            actions: "updateMachine",
+          },
+          { actions: "updateMachine" },
+        ],
+        SUPPLY_MACHINE: {
+          actions: "supplyMachine",
         },
       },
     },
-    on: {
-      HARVEST_CROPS: {
-        actions: "harvestMachine",
+    paused: {
+      on: {
+        SUPPLY_MACHINE: [
+          {
+            target: "running",
+            guard: "areCropsGrowing",
+            actions: "supplyMachine",
+          },
+          {
+            target: "idle",
+            actions: "supplyMachine",
+          },
+        ],
       },
     },
   },
-  {
-    services: {
-      startCropMachine: () => (cb) => {
-        cb("TICK");
-        const interval = setInterval(() => {
-          cb("TICK");
-        }, 1000);
-
-        return () => {
-          clearInterval(interval);
-        };
-      },
-    },
-    actions: {
-      updateMachine: assign((context) => {
-        const now = Date.now();
-        const cropPackIndex = findGrowingCropPackIndex(context.queue, now);
-        const cropPack =
-          cropPackIndex !== undefined
-            ? context.queue[cropPackIndex]
-            : undefined;
-
-        return {
-          ...context,
-          growingCropPackIndex: cropPackIndex,
-          growingCropPackStage: cropPack
-            ? getGrowingCropPackStage(cropPack as GrowingQueueItem, now)
-            : undefined,
-          canHarvest: hasReadyCrops(context.queue, now),
-        };
-      }),
-      supplyMachine: assign((_, event) => {
-        const now = Date.now();
-        const { updatedQueue, updatedUnallocatedOilTime: updatedOilRemaining } =
-          event as SupplyMachineEvent;
-
-        return updateQueueAndUnallocatedOil(
-          updatedQueue,
-          updatedOilRemaining,
-          now,
-        );
-      }),
-      harvestMachine: assign((_, event) => {
-        const now = Date.now();
-        const { updatedQueue, updatedUnallocatedOilTime: updatedOilRemaining } =
-          event as HarvestCropsEvent;
-
-        return updateQueueAndUnallocatedOil(
-          updatedQueue,
-          updatedOilRemaining,
-          now,
-        );
-      }),
-    },
-    guards: {
-      noPacksGrowing: (context) => {
-        if (context.growingCropPackIndex === undefined) return true;
-        const now = Date.now();
-
-        const cropPackIndex = findGrowingCropPackIndex(context.queue, now);
-
-        return cropPackIndex === undefined;
-      },
-      areCropsGrowing: (context) => {
-        if (context.growingCropPackIndex === undefined) return false;
-        const now = Date.now();
-
-        const cropPackIndex = findGrowingCropPackIndex(context.queue, now);
-
-        return cropPackIndex !== undefined;
-      },
-      needsOilToFinishPack: (context) => {
-        const cropPackIndex = context.growingCropPackIndex;
-
-        if (cropPackIndex === undefined) return false;
-
-        const cropPack = context.queue[cropPackIndex];
-
-        if (cropPack.readyAt) return false;
-
-        return !!cropPack.growsUntil && cropPack.growsUntil <= Date.now();
-      },
+  on: {
+    HARVEST_CROPS: {
+      actions: "harvestMachine",
     },
   },
-);
+});
+
+export type CropMachineState = SnapshotFrom<typeof cropStateMachine>;
+
+export type MachineInterpreter = ActorRefFrom<typeof cropStateMachine>;
+
+export const _running = (state: CropMachineState) => state.value === "running";
+export const _idle = (state: CropMachineState) => state.value === "idle";
+export const _paused = (state: CropMachineState) => state.value === "paused";

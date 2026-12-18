@@ -88,7 +88,8 @@ export const MakeOffer: React.FC<{
   };
 
   const confirm = async ({ signature }: { signature?: string }) => {
-    gameService.send("marketplace.offerMade", {
+    gameService.send({
+      type: "marketplace.offerMade",
       effect: {
         type: "marketplace.offerMade",
         id: itemId,

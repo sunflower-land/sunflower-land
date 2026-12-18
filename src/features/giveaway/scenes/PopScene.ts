@@ -148,10 +148,14 @@ type Grower = {
  */
 export class PopScene extends BaseScene {
   sceneId: SceneId = "giveaway_pop";
+  // No player zoom [BaseScene.userZoomEnabled]: it sets its own wider view of the patch.
+  protected userZoomEnabled = false;
 
   // The whole patch has to be readable at a glance for the pops to land, so
   // this scene pulls the camera back from the world's usual 3/4.
-  zoom = window.innerWidth < 500 ? 1.8 : 2.2;
+  protected pickWorldScale(cssWidth: number): number {
+    return cssWidth < 500 ? 1.8 : 2.2;
+  }
 
   /** Your plot. Kept separate from `growers` — you sit in the middle, and your
    * Bumpkin is BaseScene's `currentPlayer` rather than a container we own. */
@@ -262,9 +266,8 @@ export class PopScene extends BaseScene {
     // sits clear of the water button at the bottom of the screen. BaseScene
     // bounds the camera to the (hidden) tilemap, which would clamp that lift
     // away, so drop the bounds first.
-    this.cameras.main.stopFollow();
     this.cameras.main.removeBounds();
-    this.cameras.main.centerOn(player.x, player.y - CAMERA_LIFT);
+    this.pinCamera(player.x, player.y - CAMERA_LIFT);
 
     if (!this.anims.exists("pop_burst_anim")) {
       this.anims.create({

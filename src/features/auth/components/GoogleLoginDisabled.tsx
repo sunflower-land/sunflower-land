@@ -14,7 +14,7 @@ export const GoogleLoginDisabled: React.FC = () => {
 
   const tryAnother = () => {
     removeJWT();
-    authService.send("REFRESH");
+    authService.send({ type: "REFRESH" });
   };
 
   return (

@@ -1,6 +1,6 @@
 import React, { useContext, useEffect, useRef, useState } from "react";
 import { Modal } from "components/ui/Modal";
-import { useActor } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 
 import { BumpkinModal } from "features/bumpkins/components/BumpkinModal";
 import { DynamicNFT } from "features/bumpkins/components/DynamicNFT";
@@ -26,6 +26,9 @@ import {
 import { getSkillCooldown } from "features/game/events/landExpansion/skillUsed";
 import { Label } from "components/ui/Label";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
+import type { MachineState } from "features/game/lib/gameMachine";
+
+const _gameMachineState = (state: MachineState) => state;
 
 const DIMENSIONS = {
   original: 80,
@@ -234,7 +237,7 @@ export const BumpkinProfile: React.FC = () => {
   const profile = useSound("profile");
 
   const { gameService } = useContext(Context);
-  const [gameState] = useActor(gameService);
+  const gameState = useSelector(gameService, _gameMachineState);
   const {
     context: { state },
   } = gameState;

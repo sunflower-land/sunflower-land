@@ -237,10 +237,14 @@ export class FlowerBedRenderer extends ResourceNodeRenderer<FlowerBedNode> {
       timing.totalSeconds <= 0
         ? 100
         : Math.min(100 - (secondsLeft / timing.totalSeconds) * 100, 100);
+    // Weather that is forecast but has not begun is left out of the time
+    // shown [useNodeTimer countdownSeconds].
     const readyAt = computeReadyAt({
       startedAt: timing.startedAt,
       baseDurationMs: timing.baseDurationMs,
-      windows: getFlowerBoostWindows(game),
+      windows: getFlowerBoostWindows(game).filter(
+        (window) => window.from <= now,
+      ),
     });
     const displaySeconds = node.flower.dirty
       ? 0

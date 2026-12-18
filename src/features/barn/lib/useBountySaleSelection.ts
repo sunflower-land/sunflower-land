@@ -64,7 +64,7 @@ export const useBountySaleSelection = (buildingKey: AnimalBuildingKey) => {
     pairs
       .filter(([dealId, animalId]) => canSell(game, dealId, animalId))
       .forEach(([dealId, animalId]) => {
-        gameService.send("animal.sold", { requestId: dealId, animalId });
+        gameService.send({ type: "animal.sold", requestId: dealId, animalId });
       });
 
     setPending((prev) =>

@@ -1,5 +1,5 @@
 import React, { useContext } from "react";
-import { useActor } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 
 import { Context } from "features/game/GameProvider";
 
@@ -12,17 +12,18 @@ import {
   PRIZES,
 } from "features/game/types/competitions";
 import { getWearableImage } from "features/game/lib/getWearableImage";
+import type { MachineState } from "features/game/lib/gameMachine";
+
+const _gameMachineState = (state: MachineState) => state;
 
 type PrizeRow = CompetitionPrize & { from: number; to?: number };
 
 export const CompetitionPrizes: React.FC = () => {
   const { t } = useAppTranslation();
   const { gameService } = useContext(Context);
-  const [
-    {
-      context: { state },
-    },
-  ] = useActor(gameService);
+  const {
+    context: { state },
+  } = useSelector(gameService, _gameMachineState);
 
   // Group together rows that have the same prize
   const prizes: PrizeRow[] = [];

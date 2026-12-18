@@ -578,7 +578,7 @@ export const DepositWrapper: React.FC<{ onClose: () => void }> = ({
   const handleDeposit = (
     args: Pick<DepositArgs, "itemIds" | "itemAmounts">,
   ) => {
-    gameService.send("DEPOSIT", args);
+    gameService.send({ type: "DEPOSIT", ...args });
   };
 
   return (

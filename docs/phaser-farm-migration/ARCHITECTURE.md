@@ -83,6 +83,7 @@ src/features/farmEngine/
 │   ├── LandscapingController.ts  # enters/leaves edit mode from machine state, grid overlay, dim
 │   ├── GhostPlaceable.ts         # drag ghost, collision tint, keyboard nudge, multi-place
 │   └── MoveController.ts         # drag/flip/remove of placed entities (MovableComponent's replacement)
+├── eventBanners/             # "Auction is live!" and other live events: a screen-fixed scene over the farm or the world that takes no input
 ├── overlay/
 │   ├── FarmOverlay.tsx       # React portal layer above the canvas; renders anchored hover UI
 │   ├── FarmModals.tsx        # one React modal per FarmModalName — the UI half of in-world clicks

@@ -471,8 +471,10 @@ describe("feedPet", () => {
     ]);
     expect(BarkleyData?.requests.fedAt).toEqual(now);
     expect(state.inventory["Bumpkin Salad"]).toEqual(new Decimal(9));
-    expect(BarkleyData?.energy).toEqual(100);
-    expect(BarkleyData?.experience).toEqual(200);
+    // Bumpkin Salad gives 70 base pet XP and energy
+    expect(BarkleyData?.energy).toEqual(70);
+    // 100 starting XP + 70 (Bumpkin Salad)
+    expect(BarkleyData?.experience).toEqual(170);
   });
 
   it("feeds pet in the house", () => {
@@ -524,8 +526,10 @@ describe("feedPet", () => {
     ]);
     expect(BarkleyData?.requests.fedAt).toEqual(now);
     expect(state.inventory["Bumpkin Salad"]).toEqual(new Decimal(9));
-    expect(BarkleyData?.energy).toEqual(100);
-    expect(BarkleyData?.experience).toEqual(200);
+    // Bumpkin Salad gives 70 base pet XP and energy
+    expect(BarkleyData?.energy).toEqual(70);
+    // 100 starting XP + 70 (Bumpkin Salad)
+    expect(BarkleyData?.experience).toEqual(170);
   });
 
   it("feeds pet with nft", () => {
@@ -587,8 +591,9 @@ describe("feedPet", () => {
       "Bumpkin Salad",
     ]);
     expect(petData?.requests.fedAt).toEqual(now);
-    expect(petData?.energy).toEqual(200);
-    expect(petData?.experience).toEqual(100);
+    // 70 (Bumpkin Salad) + 100 NFT pet energy
+    expect(petData?.energy).toEqual(170);
+    expect(petData?.experience).toEqual(70);
   });
 
   it("gives an energy multiplier for nft pets with aura", () => {
@@ -646,7 +651,8 @@ describe("feedPet", () => {
     });
     const petData = state.pets?.nfts?.[1];
 
-    expect(petData?.energy).toEqual(250);
+    // 70 (Bumpkin Salad) x 1.5 aura + 100 NFT pet energy
+    expect(petData?.energy).toEqual(205);
   });
 
   it("gives an experience bonus for nft pets with bib", () => {
@@ -704,7 +710,8 @@ describe("feedPet", () => {
     });
     const petData = state.pets?.nfts?.[1];
 
-    expect(petData?.experience).toEqual(105);
+    // 70 (Bumpkin Salad) + 5 bib bonus
+    expect(petData?.experience).toEqual(75);
   });
 
   it("feeds pet with energy boost", () => {
@@ -749,8 +756,10 @@ describe("feedPet", () => {
     });
     const BarkleyData = state.pets?.common?.Barkley;
 
-    expect(BarkleyData?.energy).toEqual(105);
-    expect(BarkleyData?.experience).toEqual(1600);
+    // 70 (Bumpkin Salad) + 5
+    expect(BarkleyData?.energy).toEqual(75);
+    // 1,500 starting XP + 70 (Bumpkin Salad)
+    expect(BarkleyData?.experience).toEqual(1570);
     expect(state.boostsUsedAt ?? {}).toEqual({});
   });
 
@@ -797,8 +806,10 @@ describe("feedPet", () => {
     });
     const BarkleyData = state.pets?.common?.Barkley;
 
-    expect(BarkleyData?.energy).toEqual(105);
-    expect(BarkleyData?.experience).toEqual(1700);
+    // 70 (Bumpkin Salad) + 5
+    expect(BarkleyData?.energy).toEqual(75);
+    // 1,500 starting XP + 70 (Bumpkin Salad) + 100 Hound Shrine
+    expect(BarkleyData?.experience).toEqual(1670);
     expect(state.boostsUsedAt?.["Hound Shrine"]).toEqual(now);
   });
 
@@ -852,8 +863,10 @@ describe("feedPet", () => {
     });
     const BarkleyData = state.pets?.common?.Barkley;
 
-    expect(BarkleyData?.energy).toEqual(105);
-    expect(BarkleyData?.experience).toEqual(1610);
+    // 70 (Bumpkin Salad) + 5
+    expect(BarkleyData?.energy).toEqual(75);
+    // 1,500 starting XP + 70 (Bumpkin Salad) + 10 Pet Bowls
+    expect(BarkleyData?.experience).toEqual(1580);
     expect(state.boostsUsedAt?.["Pet Bowls"]).toEqual(now);
   });
 
@@ -905,7 +918,8 @@ describe("feedPet", () => {
     ]);
 
     expect(BarkleyData?.requests.fedAt).toEqual(now);
-    expect(BarkleyData?.experience).toEqual(level27XP + 100 * 1.1);
+    // Bumpkin Salad: 70 base pet XP
+    expect(BarkleyData?.experience).toEqual(level27XP + 70 * 1.1);
   });
 
   it("gives experience boost for level 40 for nft pets", () => {
@@ -955,7 +969,8 @@ describe("feedPet", () => {
     ]);
 
     expect(petData?.requests.fedAt).toEqual(now);
-    expect(petData?.experience).toEqual(level40XP + 100 * 1.25);
+    // Bumpkin Salad: 70 base pet XP
+    expect(petData?.experience).toEqual(level40XP + 70 * 1.25);
   });
 
   it("gives experience boost for level 85 for nft pets", () => {
@@ -1005,7 +1020,8 @@ describe("feedPet", () => {
     ]);
 
     expect(petData?.requests.fedAt).toEqual(now);
-    expect(petData?.experience).toEqual(level85XP + 100 * 1.5);
+    // Bumpkin Salad: 70 base pet XP
+    expect(petData?.experience).toEqual(level85XP + 70 * 1.5);
   });
 
   it("gives energy boost for vip during paw prints season", () => {
@@ -1058,7 +1074,8 @@ describe("feedPet", () => {
     });
     const BarkleyData = state.pets?.common?.Barkley;
 
-    expect(BarkleyData?.energy).toEqual(105);
+    // 70 (Bumpkin Salad) + 5
+    expect(BarkleyData?.energy).toEqual(75);
     expect(state.boostsUsedAt?.["VIP Access"]).toEqual(now);
   });
 
@@ -1115,7 +1132,8 @@ describe("feedPet", () => {
     });
     const BarkleyData = state.pets?.common?.Barkley;
 
-    expect(BarkleyData?.energy).toEqual(105);
+    // 70 (Bumpkin Salad) + 5
+    expect(BarkleyData?.energy).toEqual(75);
     expect(state.boostsUsedAt?.["Walrus Onesie"]).toEqual(now);
   });
 
@@ -1187,7 +1205,7 @@ describe("feedPet", () => {
             Barkley: {
               name: "Barkley",
               requests: {
-                food: ["Bumpkin Salad"],
+                food: ["Fried Tofu"],
                 foodFed: [],
                 fedAt: now,
               },
@@ -1208,19 +1226,74 @@ describe("feedPet", () => {
           ],
         },
         inventory: {
-          "Bumpkin Salad": new Decimal(1),
+          "Fried Tofu": new Decimal(1),
         },
       },
       action: {
         type: "pet.fed",
         petId: "Barkley",
-        food: "Bumpkin Salad",
+        food: "Fried Tofu",
       },
       createdAt: now,
     });
 
-    expect(state.pets?.common?.Barkley?.experience).toEqual(200);
+    // 85 (Fried Tofu) + 100 Beast Shoes on a medium request
+    expect(state.pets?.common?.Barkley?.experience).toEqual(185);
     expect(state.boostsUsedAt?.["Beast Shoes"]).toEqual(now);
+  });
+
+  it("adds Beast Shoes XP to medium food requests for level 27 pets", () => {
+    const state = feedPet({
+      state: {
+        ...INITIAL_FARM,
+        bumpkin: {
+          ...INITIAL_FARM.bumpkin,
+          equipped: {
+            ...INITIAL_FARM.bumpkin.equipped,
+            shoes: "Beast Shoes",
+          },
+        },
+        pets: {
+          common: {
+            Barkley: {
+              name: "Barkley",
+              requests: {
+                food: ["Fried Tofu"],
+                foodFed: [],
+                fedAt: now,
+              },
+              energy: 0,
+              experience: 35100,
+              pettedAt: now,
+            },
+          },
+        },
+        collectibles: {
+          Barkley: [
+            {
+              createdAt: now,
+              id: "1",
+              readyAt: now,
+              coordinates: { x: 1, y: 1 },
+            },
+          ],
+        },
+        inventory: {
+          "Fried Tofu": new Decimal(1),
+        },
+      },
+      action: {
+        type: "pet.fed",
+        petId: "Barkley",
+        food: "Fried Tofu",
+      },
+      createdAt: now,
+    });
+
+    // Fried Tofu: 85 base pet XP
+    expect(state.pets?.common?.Barkley?.experience).toEqual(
+      35100 + 85 * 1.1 + 100,
+    );
   });
 
   it("does not record Beast Shoes for easy food requests", () => {
@@ -1322,7 +1395,8 @@ describe("feedPet", () => {
       createdAt: now,
     });
 
-    expect(state.pets?.common?.Barkley?.experience).toEqual(6050);
+    // 5,500 + 275 (Antipasto) + 250 Beast Shoes on a hard request
+    expect(state.pets?.common?.Barkley?.experience).toEqual(6025);
     expect(state.boostsUsedAt?.["Beast Shoes"]).toEqual(now);
   });
 

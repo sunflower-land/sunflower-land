@@ -1,3 +1,4 @@
+import type Phaser from "phaser";
 import {
   BATTERY_POWER,
   DEEP_IDLE_AFTER_MS,
@@ -10,6 +11,7 @@ import {
   SOFTWARE_POWER,
   UNFOCUSED_STEP_MS,
   carryAfterStep,
+  installFramePacer,
   pickStepMs,
   shouldStep,
 } from "./framePacer";
@@ -176,5 +178,40 @@ describe("framePacer pickStepMs", () => {
     expect(
       pickStepMs({ ...software, active: true, floorMs: UNFOCUSED_STEP_MS }),
     ).toBe(UNFOCUSED_STEP_MS);
+  });
+});
+
+describe("installFramePacer", () => {
+  it("reports the whole step's time as the loop delta on a 120 Hz display", () => {
+    // Phaser sets `loop.delta` to the last display frame (8.33 ms at 120 Hz)
+    // before each call. At the 60 fps cap every other frame is skipped, so a
+    // step covers 16.67 ms: code that moves by `game.loop.delta` (the Mayor's
+    // tour, the giveaway games) ran at half speed.
+    const stepped: number[] = [];
+    const seen: number[] = [];
+    const game = {
+      loop: { delta: 0 },
+      pendingDestroy: false,
+      step: (_time: number, delta: number) => {
+        stepped.push(delta);
+        seen.push(game.loop.delta);
+      },
+    };
+    const pacer = installFramePacer(game as unknown as Phaser.Game);
+    // Keeps the full rate (60 fps cap) rather than idling
+    pacer.addActivitySource(() => true);
+
+    const frameMs = 1000 / 120;
+    for (let frame = 1; frame <= 120; frame++) {
+      game.loop.delta = frameMs;
+      game.step(frame * frameMs, frameMs);
+    }
+    pacer.dispose();
+
+    // 120 frames, 60 steps of two frames each
+    expect(stepped).toHaveLength(60);
+    const total = seen.reduce((sum, delta) => sum + delta, 0);
+    expect(total).toBeCloseTo(1000);
+    seen.forEach((delta, index) => expect(delta).toBe(stepped[index]));
   });
 });

@@ -14,7 +14,9 @@ const covers = (periods: Period[], at: number) =>
 
 /**
  * What Heavy Rains adds to each crop harvest: with or without the Merino Wool
- * Insulation placed, and with the season's Guardian placed ("Blessed").
+ * Insulation placed, and with the season's Guardian placed ("Blessed"). The
+ * same for every Heavy Rains: it runs two or three days from the one-day
+ * weather on, and three or four before.
  */
 export const HEAVY_RAINS_CROP_YIELD = {
   event: -0.2,
@@ -58,13 +60,14 @@ export function getHeavyRainsCropYield({
     at,
   );
 
+  const yields = HEAVY_RAINS_CROP_YIELD;
   const amount = item
     ? blessed
-      ? HEAVY_RAINS_CROP_YIELD.itemBlessed
-      : HEAVY_RAINS_CROP_YIELD.item
+      ? yields.itemBlessed
+      : yields.item
     : blessed
-      ? HEAVY_RAINS_CROP_YIELD.eventBlessed
-      : HEAVY_RAINS_CROP_YIELD.event;
+      ? yields.eventBlessed
+      : yields.event;
 
   return {
     amount,

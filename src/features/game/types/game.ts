@@ -19,6 +19,7 @@ import type {
   TreeName,
 } from "./resources";
 import type { LegacyBadgeName } from "./skills";
+import type { PlayerBadge } from "./playerBadges";
 import type { BuildingName } from "./buildings";
 import type { GameEvent } from "../events";
 import type { BumpkinItem, Equipped as BumpkinParts } from "./bumpkin";
@@ -359,6 +360,8 @@ export type Coupons =
   | "Colors Ticket 2026"
   | "Halloween Token 2026"
   | "Halloween Ticket 2026"
+  | "Holiday Token 2026"
+  | "Holiday Ticket 2026"
   | "Cheer"
   | "CluckCoin"
   | Keys
@@ -553,6 +556,12 @@ export const COUPONS: Record<Coupons, { description: string }> = {
   },
   "Halloween Ticket 2026": {
     description: translate("description.halloweenTicket2025"),
+  },
+  "Holiday Token 2026": {
+    description: translate("description.holidayToken2026"),
+  },
+  "Holiday Ticket 2026": {
+    description: translate("description.holidayTicket2026"),
   },
 };
 
@@ -2536,6 +2545,8 @@ export interface GameState {
     interiorsEnabled?: boolean;
     /** Opt-in experiments; unset falls back to EXPERIMENT_DEFAULTS. */
     experiments?: Partial<Record<ExperimentName, boolean>>;
+    /** The badge shown beside the player's name in the world [playerBadges.ts]. */
+    badge?: PlayerBadge;
     toolShop?: {
       buyAllEnabled?: boolean;
       buyAll?: Partial<

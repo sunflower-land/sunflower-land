@@ -5,7 +5,7 @@ import * as Auth from "features/auth/lib/Provider";
 
 import { Button } from "components/ui/Button";
 import { Context } from "features/game/GameProvider";
-import { useActor } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import { CONFIG } from "lib/config";
 import { createErrorLogger, isNetworkError } from "lib/errorLogger";
 import { ERRORS } from "lib/errors";
@@ -270,17 +270,15 @@ export const SomethingWentWrong: React.FC = () => {
 
   // If we get a connecting error before the game has loaded then try to connect again via the authService
   const service = gameService ?? authService;
-  const id = service.state?.context?.farmId;
+  const id = service.getSnapshot()?.context?.farmId;
 
-  const [
-    {
-      context: { transactionId, errorCode },
-    },
-  ] = useActor(service);
+  const {
+    context: { transactionId, errorCode },
+  } = useSelector(service, (s) => s);
 
   const onAcknowledge = () => {
     window.history.pushState({}, "", window.location.pathname);
-    service.send("REFRESH");
+    service.send({ type: "REFRESH" });
   };
 
   return (

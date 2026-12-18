@@ -93,7 +93,8 @@ export const ChapterRaffleResult: React.FC<{
                   onClose();
 
                   if (isActiveEntry) {
-                    gameService.send("auctionRaffle.claimed", {
+                    gameService.send({
+                      type: "auctionRaffle.claimed",
                       effect: {
                         type: "auctionRaffle.claimed",
                         raffleId: id,
@@ -144,7 +145,8 @@ export const ChapterRaffleResult: React.FC<{
       {canClaim && (
         <Button
           onClick={() => {
-            gameService.send("auctionRaffle.claimed", {
+            gameService.send({
+              type: "auctionRaffle.claimed",
               effect: {
                 type: "auctionRaffle.claimed",
                 raffleId: id,
@@ -162,7 +164,8 @@ export const ChapterRaffleResult: React.FC<{
       {canDismiss && (
         <Button
           onClick={() => {
-            gameService.send("auctionRaffle.claimed", {
+            gameService.send({
+              type: "auctionRaffle.claimed",
               effect: { type: "auctionRaffle.claimed", raffleId: id },
             });
             onClose?.();

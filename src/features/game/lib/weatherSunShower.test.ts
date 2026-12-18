@@ -21,11 +21,11 @@ const SUN: ScheduledWeatherEvent = {
   endAt: Date.UTC(2026, 11, 11),
 };
 const MID = SUN.startAt + 24 * HOUR;
-// The next one in the schedule.
+// A later, one-day one.
 const NEXT_SUN: ScheduledWeatherEvent = {
   name: "sunshower",
-  startAt: Date.UTC(2027, 1, 4),
-  endAt: Date.UTC(2027, 1, 8),
+  startAt: Date.UTC(2027, 3, 4),
+  endAt: Date.UTC(2027, 3, 5),
 };
 
 const placed = (fields: Partial<PlacedItem> = {}): PlacedItem => ({
@@ -204,7 +204,7 @@ describe("getWeatherSunShowerWindows", () => {
     expect(getWeatherSunShowerWindows(state)).toContainEqual({
       from: next.startAt,
       to: next.endAt,
-      speed: 1.3,
+      speed: 2,
     });
 
     // Lifted again during the next one, it still covered none of it.
@@ -213,12 +213,12 @@ describe("getWeatherSunShowerWindows", () => {
       "Shade Cloth",
       "1",
       "removed",
-      next.startAt + 24 * HOUR,
+      next.startAt + 12 * HOUR,
     );
     expect(getWeatherSunShowerWindows(relifted)).toContainEqual({
       from: next.startAt,
       to: next.endAt,
-      speed: 1.3,
+      speed: 2,
     });
   });
 
@@ -302,7 +302,7 @@ describe("getWeatherSunShowerWindows", () => {
     };
 
     // Placed an hour after planting, during the Sun Shower: the cell's stored
-    // time must match the crop's live ready time (1.3× then 1.6×).
+    // time must match the crop's live ready time (2× then 3×).
     const state = move(game, "Shade Cloth", "1", "placed", plantedAt + HOUR);
 
     expect(state.aoe["Basic Scarecrow"]?.[1]?.[0]).toBe(
@@ -379,7 +379,7 @@ describe("getWeatherSunShowerWindows", () => {
       "Pig Bristles": new Decimal(25),
       "Merino Wool": new Decimal(10),
     };
-    // Planted with the Shade Cloth greyed, so the cell holds the 1.3× ready time.
+    // Planted with the Shade Cloth greyed, so the cell holds the 2× ready time.
     const stale = computeReadyAt({
       startedAt: plantedAt,
       baseDurationMs: base,
@@ -390,7 +390,7 @@ describe("getWeatherSunShowerWindows", () => {
       aoe: { "Basic Scarecrow": { 1: { 0: stale } } },
     };
 
-    // Renewed an hour after planting: the rest of the grow runs at 1.6×, so the
+    // Renewed an hour after planting: the rest of the grow runs at 3×, so the
     // crop finishes sooner and the cell's stored time must follow it.
     const state = renewWeatherCollectible({
       state: game,
@@ -437,5 +437,64 @@ describe("getWeatherSunShowerWindows", () => {
 
       expect(getWeatherSunShowerWindows(game)).toEqual([]);
     });
+  });
+});
+
+describe("a one-day Sun Shower", () => {
+  // Sunday of the winter week of 2027-03-29.
+  const DAY_SUN = NEXT_SUN;
+  const placedAt = DAY_SUN.startAt - HOUR;
+  const windowsOf = (game: GameState) =>
+    getWeatherSunShowerWindows(game).filter(
+      ({ from, to }) => from >= DAY_SUN.startAt && to <= DAY_SUN.endAt,
+    );
+  const allDay = (speed: number) => [
+    { from: DAY_SUN.startAt, to: DAY_SUN.endAt, speed },
+  ];
+
+  it("speeds crops up 2×, 3× with the Shade Cloth or the Guardian, 4× with both", () => {
+    expect(windowsOf(farm())).toEqual(allDay(2));
+    expect(windowsOf(farm(CLOTH({ placedAt })))).toEqual(allDay(3));
+    expect(windowsOf(farm(GUARDIAN({ placedAt })))).toEqual(allDay(3));
+    expect(
+      windowsOf(farm({ ...CLOTH({ placedAt }), ...GUARDIAN({ placedAt }) })),
+    ).toEqual(allDay(4));
+  });
+
+  it("boosts from the moment the Shade Cloth is placed", () => {
+    const noon = DAY_SUN.startAt + 12 * HOUR;
+    const state = move(farm(), "Shade Cloth", "1", "placed", noon);
+
+    expect(windowsOf(state)).toEqual([
+      { from: DAY_SUN.startAt, to: noon, speed: 2 },
+      { from: noon, to: DAY_SUN.endAt, speed: 3 },
+    ]);
+  });
+
+  it("speeds up a crop planted before the first one-day event", () => {
+    // Planted Sun 2027-01-10 at 12:00, before Monday's Sun Shower: 12h at 1×,
+    // then the 12h left at 2× take 6h.
+    const monday = Date.UTC(2027, 0, 11);
+    const game: GameState = {
+      ...farm(),
+      weather: {
+        forecast: [
+          {
+            name: "sunshower",
+            startAt: monday,
+            endAt: Date.UTC(2027, 0, 12),
+          },
+        ],
+        overlays: [],
+      },
+    };
+
+    expect(
+      computeReadyAt({
+        startedAt: monday - 12 * HOUR,
+        baseDurationMs: 24 * HOUR,
+        windows: getCropPlotBoostWindows(game),
+      }),
+    ).toBe(monday + 6 * HOUR);
   });
 });

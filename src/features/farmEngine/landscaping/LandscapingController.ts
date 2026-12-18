@@ -535,6 +535,7 @@ export class LandscapingController {
       machine: child,
       unsubscribe: () => subscription.unsubscribe(),
     };
+    this.scheduleRefresh();
   }
 
   /**

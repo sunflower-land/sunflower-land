@@ -1,5 +1,7 @@
 import { TEST_FARM } from "features/game/lib/constants";
 import { claimMinigamePrize } from "./claimMinigamePrize";
+import { submitMinigameScore } from "./submitMinigameScore";
+import type { GameState } from "features/game/types/game";
 import Decimal from "decimal.js-light";
 
 describe("minigame.prizeClaimed", () => {
@@ -460,6 +462,116 @@ describe("minigame.prizeClaimed", () => {
       expect(() => claim({ highscore: 25000 })).toThrow(
         "Score 0 is less than 2000",
       );
+    });
+  });
+
+  describe("christmas-2026", () => {
+    const date = new Date("2026-12-22T12:00:00Z");
+    const createdAt = date.getTime();
+    const dateKey = date.toISOString().substring(0, 10);
+    const prize = {
+      coins: 0,
+      startAt: createdAt - 1000,
+      endAt: createdAt + 1000,
+      items: { "Holiday Token 2026": 50 },
+      wearables: {},
+      score: 45,
+      // The event's tiers: 45 → 50, 90 → 100, 135 → 150, 180 → 200 tokens
+      tiers: [
+        { score: 45, items: { "Holiday Token 2026": 50 } },
+        { score: 90, items: { "Holiday Token 2026": 100 } },
+        { score: 135, items: { "Holiday Token 2026": 150 } },
+        { score: 180, items: { "Holiday Token 2026": 200 } },
+      ],
+    };
+
+    // Already played a 60 run today and claimed its 50 tokens
+    const claimedEarlierRun: GameState = {
+      ...TEST_FARM,
+      inventory: { "Holiday Token 2026": new Decimal(50) },
+      minigames: {
+        games: {
+          "christmas-2026": {
+            highscore: 60,
+            history: {
+              [dateKey]: {
+                attempts: 1,
+                highscore: 60,
+                lastScore: 60,
+                prizeClaimedAt: createdAt - 500,
+              },
+            },
+          },
+        },
+        prizes: { "christmas-2026": prize },
+      },
+    };
+
+    const run = (state: GameState, score: number) =>
+      submitMinigameScore({
+        state,
+        action: {
+          id: "christmas-2026",
+          type: "minigame.scoreSubmitted",
+          score,
+        },
+        createdAt,
+      });
+
+    const claim = (state: GameState) =>
+      claimMinigamePrize({
+        state,
+        action: { id: "christmas-2026", type: "minigame.prizeClaimed" },
+        createdAt,
+      });
+
+    const claimAfterRun = (score: number) =>
+      claim(run(claimedEarlierRun, score));
+
+    it("pays every run, not only the first one of the day", () => {
+      const state = claimAfterRun(110);
+
+      // 50 from the earlier run + 100 for this 110 run (90 tier)
+      expect(state.inventory["Holiday Token 2026"]).toEqual(new Decimal(150));
+    });
+
+    it("pays the 135 tier for a run of 135", () => {
+      const state = claimAfterRun(135);
+
+      // 50 from the earlier run + 150 for this 135 run
+      expect(state.inventory["Holiday Token 2026"]).toEqual(new Decimal(200));
+    });
+
+    it("pays the top tier for a run of 180 or more", () => {
+      const state = claimAfterRun(200);
+
+      // 50 from the earlier run + 200 for this 200 run
+      expect(state.inventory["Holiday Token 2026"]).toEqual(new Decimal(250));
+    });
+
+    it("pays nothing for a run under 45", () => {
+      expect(() => claimAfterRun(44)).toThrow("Score 44 is less than 45");
+    });
+
+    it("refuses a claim before a new run", () => {
+      expect(() => claim(claimedEarlierRun)).toThrow(
+        "Already claimed christmas-2026 prize",
+      );
+    });
+
+    it("pays a run only once", () => {
+      const state = claimAfterRun(110);
+
+      expect(() => claim(state)).toThrow(
+        "Already claimed christmas-2026 prize",
+      );
+    });
+
+    it("pays again after the next run", () => {
+      const state = claim(run(claimAfterRun(110), 140));
+
+      // 50 + 100 for the 110 run + 150 for the 140 run
+      expect(state.inventory["Holiday Token 2026"]).toEqual(new Decimal(300));
     });
   });
 });

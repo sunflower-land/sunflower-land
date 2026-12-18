@@ -1,6 +1,6 @@
 import React, { useContext, useEffect, useState } from "react";
 
-import { useActor, useInterpret, useSelector } from "@xstate/react";
+import { useActorRef, useSelector } from "@xstate/react";
 import { SUNNYSIDE } from "assets/sunnyside";
 import {
   type Auction,
@@ -458,14 +458,14 @@ export const ChapterAuctions: React.FC<Props> = ({
     InventoryItemName | BumpkinItem | AuctionNFT
   >();
 
-  const auctionService = useInterpret(
+  const auctionService = useActorRef(
     createAuctioneerMachine({
       onUpdate: () => {
         // No op
       },
     }),
     {
-      context: {
+      input: {
         farmId: farmId,
         token: rawToken,
         bid: gameState.auctioneer.bid,
@@ -476,10 +476,10 @@ export const ChapterAuctions: React.FC<Props> = ({
     },
   ) as unknown as MachineInterpreter;
 
-  const [auctioneerState] = useActor(auctionService);
+  const auctioneerState = useSelector(auctionService, (s) => s);
 
   useEffect(() => {
-    auctionService.send("OPEN", { gameState });
+    auctionService.send({ type: "OPEN", gameState });
   }, []);
 
   if (auctioneerState.matches("idle")) {

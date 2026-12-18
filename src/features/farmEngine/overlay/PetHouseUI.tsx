@@ -79,7 +79,7 @@ export const PetHouseUI: React.FC<{ bridge: GameBridge }> = ({ bridge }) => {
 
   const handlePetAll = () => {
     nappingPetIds.forEach((petId) => {
-      bridge.dispatch("pet.pet", { petId });
+      bridge.dispatch({ type: "pet.pet", petId });
     });
   };
 

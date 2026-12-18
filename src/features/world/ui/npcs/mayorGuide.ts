@@ -13,6 +13,7 @@ export const getPlazaNPCLabel = (npc: NPCName) =>
 class MayorGuideManager {
   private listener?: (npc: NPCName) => void;
   private destinations: NPCName[] = [];
+  private subscribers = new Set<() => void>();
 
   /** NPCs the Mayor can lead the player to. Empty outside the plaza. */
   public get npcs() {
@@ -23,13 +24,31 @@ class MayorGuideManager {
   public listen(npcs: NPCName[], cb: (npc: NPCName) => void) {
     this.destinations = npcs;
     this.listener = cb;
+    this.notify();
 
     return () => {
       if (this.listener !== cb) return;
 
       this.listener = undefined;
       this.destinations = [];
+      this.notify();
     };
+  }
+
+  /**
+   * Called whenever the NPCs he can lead the player to change. For
+   * useSyncExternalStore. Returns a function to unsubscribe.
+   */
+  public subscribe = (cb: () => void) => {
+    this.subscribers.add(cb);
+
+    return () => {
+      this.subscribers.delete(cb);
+    };
+  };
+
+  private notify() {
+    this.subscribers.forEach((cb) => cb());
   }
 
   /** Ask the Mayor to walk the player to this NPC. */

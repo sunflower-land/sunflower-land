@@ -20,7 +20,7 @@ export const Account: React.FC<ContentComponentProps> = ({
 
   const onLogout = () => {
     removeJWT();
-    authService.send("LOGOUT");
+    authService.send({ type: "LOGOUT" });
   };
 
   const state = useSelector(gameService, (state) => state.context.state);

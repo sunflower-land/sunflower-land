@@ -4,9 +4,9 @@ import { shallowRecordEquals, subscribeSelector } from "./subscriptions";
 type Listener = (state: unknown) => void;
 
 /**
- * Minimal stand-in for the xstate interpreter surface subscribeSelector uses:
- * getSnapshot + subscribe (which, like xstate v4, immediately emits the
- * current state to a new listener).
+ * Minimal stand-in for the xstate actor surface subscribeSelector uses:
+ * getSnapshot + subscribe (which immediately emits the current state to a new
+ * listener, as xstate v4 did; v5 does not).
  */
 const createFakeService = (initialState: unknown) => {
   const listeners = new Set<Listener>();
@@ -29,7 +29,7 @@ const createFakeService = (initialState: unknown) => {
 };
 
 describe("subscribeSelector", () => {
-  it("does not fire on subscribe (xstate's immediate emit is swallowed)", () => {
+  it("does not fire on subscribe (an immediate emit is swallowed)", () => {
     const { service } = createFakeService({ crops: { "1": "a" } });
     const onChange = jest.fn();
 
@@ -85,8 +85,8 @@ describe("subscribeSelector", () => {
   });
 
   describe("subscriber isolation", () => {
-    // xstate v4's Interpreter.update() iterates its listeners in a loop that
-    // rethrows, so one renderer throwing inside sync() used to abort every
+    // xstate v4's Interpreter.update() iterated its listeners in a loop that
+    // rethrew, so one renderer throwing inside sync() used to abort every
     // listener behind it and propagate out of gameService.send(). The farm
     // kept painting and panning (rendering doesn't read subscriptions) while
     // nothing responded to state again — the "crashed behind the scenes"

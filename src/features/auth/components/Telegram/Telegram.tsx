@@ -4,7 +4,7 @@ import React, { useContext, useState } from "react";
 import TelegramLogin from "./TelegramLogin";
 import { useGame } from "features/game/GameProvider";
 import { Button } from "components/ui/Button";
-import { useActor } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import * as AuthProvider from "features/auth/lib/Provider";
 import { CONFIG } from "lib/config";
 import { ButtonPanel } from "components/ui/Panel";
@@ -15,6 +15,9 @@ import { Loading } from "..";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { SocialUnlinkGate } from "../SocialUnlink";
 import type { ContentComponentProps } from "features/island/hud/components/settings-menu/types";
+import type { AuthMachineState } from "features/auth/lib/authMachine";
+
+const _authMachineState = (state: AuthMachineState) => state;
 
 export const TelegramBody: React.FC<Partial<ContentComponentProps>> = ({
   onSubMenuClick,
@@ -86,7 +89,7 @@ export const Telegram: React.FC<{ onClose: () => void }> = ({ onClose }) => (
 const TelegramConnect: React.FC = () => {
   const { gameService, gameState } = useGame();
   const { authService } = useContext(AuthProvider.Context);
-  const [authState] = useActor(authService);
+  const authState = useSelector(authService, _authMachineState);
 
   const [startedBotAt, setStartedBotAt] = useState<number>(0);
 
@@ -137,8 +140,8 @@ const TelegramConnect: React.FC = () => {
             <Button
               onClick={() => {
                 // Trigger a no op save event to fetch API
-                gameService.send("kingdomChores.refreshed");
-                gameService.send("SAVE");
+                gameService.send({ type: "kingdomChores.refreshed" });
+                gameService.send({ type: "SAVE" });
               }}
             >
               {t("telegram.alreadyStarted")}
@@ -157,8 +160,8 @@ const TelegramConnect: React.FC = () => {
               setStartedBotAt(Date.now());
 
               // Trigger a no op save event to fetch API
-              gameService.send("kingdomChores.refreshed");
-              gameService.send("SAVE");
+              gameService.send({ type: "kingdomChores.refreshed" });
+              gameService.send({ type: "SAVE" });
             }}
           >
             {t("telegram.startBot")}

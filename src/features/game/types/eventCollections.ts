@@ -5,6 +5,7 @@ import { isEventShopCollectible, MINIGAME_SHOP_ITEMS } from "./minigameShop";
 import { getValues } from "lib/object";
 
 export type EventCollectionName =
+  | "Holiday 2026"
   | "Halloween 2026"
   | "Colors 2026"
   | "April Fools 2026"
@@ -41,6 +42,20 @@ const SHARED_SHOP_ITEMS: InventoryItemName[] = [
  * 2. Add an entry here with its token, ticket and any rewards given outside the shop.
  */
 export const EVENT_COLLECTIONS: Record<EventCollectionName, EventCollection> = {
+  "Holiday 2026": {
+    minigame: "christmas-2026",
+    token: "Holiday Token 2026",
+    ticket: "Holiday Ticket 2026",
+    extras: {
+      collectibles: [
+        "Santa Figurine",
+        "Elf and Reindeer",
+        "Golden Penguin Trophy",
+        "Silver Penguin Trophy",
+        "Bronze Penguin Trophy",
+      ],
+    },
+  },
   "Halloween 2026": {
     minigame: "halloween-2026-game-2",
     token: "Halloween Token 2026",

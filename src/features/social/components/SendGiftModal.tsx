@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useContext, useEffect, useState } from "react";
 import { Loading } from "features/auth/components/Loading";
 import { Button } from "components/ui/Button";
 import { ConfirmationModal } from "components/ui/ConfirmationModal";
@@ -9,6 +9,8 @@ import { TextInput } from "components/ui/TextInput";
 import { SUNNYSIDE } from "assets/sunnyside";
 import giftIcon from "assets/icons/gift.png";
 import { CloseButtonPanel } from "features/game/components/CloseablePanel";
+import { ModalContext } from "features/game/components/modal/ModalProvider";
+import { VIPAccess } from "features/game/components/VipAccess";
 import {
   GIFT_REWARD,
   getGiftDay,
@@ -28,6 +30,8 @@ import type {
 type Props = {
   gifts?: GiftsData;
   loadFailed: boolean;
+  /** Sending is a VIP perk: anyone else is told VIP is required when they try */
+  canSend: boolean;
   /** Who to pick to begin with, when sending a gift back */
   initialFarmId?: number;
   pending: boolean;
@@ -55,6 +59,7 @@ export const GIFT_REWARD_AIRDROP = {
 export const SendGiftModal: React.FC<Props> = ({
   gifts,
   loadFailed,
+  canSend,
   initialFarmId,
   pending,
   error,
@@ -64,7 +69,10 @@ export const SendGiftModal: React.FC<Props> = ({
   onClose,
 }) => {
   const { t } = useAppTranslation();
+  const { openModal } = useContext(ModalContext);
   const now = useNow({ live: true, intervalMs: 60_000 });
+  /** A player without VIP tried to send */
+  const [vipRequired, setVipRequired] = useState(false);
   const [picked, setPicked] = useState(initialFarmId);
   const [query, setQuery] = useState("");
   /** Picked from search results, rather than the "send one back" player */
@@ -250,10 +258,25 @@ export const SendGiftModal: React.FC<Props> = ({
           </>
         )}
         {error && <Label type="danger">{t(error)}</Label>}
+        {vipRequired && (
+          <div className="flex pl-2">
+            <VIPAccess
+              isVIP={false}
+              onUpgrade={() => {
+                onClose();
+                openModal("BUY_BANNER");
+              }}
+            />
+          </div>
+        )}
         <Button
-          disabled={selected === undefined || pending}
+          disabled={selected === undefined || pending || vipRequired}
           onClick={() => {
             if (selected === undefined) return;
+            if (!canSend) {
+              setVipRequired(true);
+              return;
+            }
             // "Send a gift back" already named them; a search pick is confirmed
             if (!pickedInSearch && selected === initialFarmId) {
               onSend(selected);

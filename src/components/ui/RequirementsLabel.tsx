@@ -28,7 +28,7 @@ import { KNOWN_IDS } from "features/game/types";
 import cheer from "assets/icons/cheer.webp";
 import { CLUTTER, type ClutterName } from "features/game/types/clutter";
 import { Context } from "features/game/GameProvider";
-import { useSelector } from "@xstate/react/lib/useSelector";
+import { useSelector } from "@xstate/react";
 
 /**
  * The props for FLOWER requirement label. Use this when the item costs FLOWER.

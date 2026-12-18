@@ -1,5 +1,5 @@
 import React, { useState, useContext, useCallback, useEffect } from "react";
-import { useActor, useSelector } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import { Context } from "features/game/GameProvider";
 import * as AuthProvider from "features/auth/lib/Provider";
 
@@ -21,6 +21,9 @@ import { ITEM_DETAILS } from "features/game/types/images";
 import { gameAnalytics } from "lib/gameAnalytics";
 import { useNow } from "lib/utils/hooks/useNow";
 import { getPlazaNPCLabel, mayorGuideManager } from "./mayorGuide";
+import type { AuthMachineState } from "features/auth/lib/authMachine";
+
+const _authMachineState = (state: AuthMachineState) => state;
 
 const COOLDOWN = 1000 * 60 * 60 * 24 * 30; // 30 days
 const gemCost = 250;
@@ -31,7 +34,7 @@ interface MayorProps {
 
 export const Mayor: React.FC<MayorProps> = ({ onClose }) => {
   const { authService } = useContext(AuthProvider.Context);
-  const [authState] = useActor(authService);
+  const authState = useSelector(authService, _authMachineState);
 
   const { gameService } = useContext(Context);
   const currentUsername = useSelector(
@@ -89,7 +92,8 @@ export const Mayor: React.FC<MayorProps> = ({ onClose }) => {
     setTab(1);
     setState("loading");
     try {
-      gameService.send("username.changed", {
+      gameService.send({
+        type: "username.changed",
         effect: { type: "username.changed", username: username as string },
         authToken: authState.context.user.rawToken as string,
       });
@@ -417,7 +421,7 @@ export const Mayor: React.FC<MayorProps> = ({ onClose }) => {
           <Button
             onClick={() => {
               onClose();
-              gameService.send("CONTINUE");
+              gameService.send({ type: "CONTINUE" });
             }}
           >
             {t("close")}

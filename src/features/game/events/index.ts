@@ -585,6 +585,10 @@ import {
   type AcknowledgeWeatherEventAction,
 } from "./landExpansion/acknowledgeWeatherEvent";
 import {
+  claimWeatherItem,
+  type ClaimWeatherItemAction,
+} from "./landExpansion/claimWeatherItem";
+import {
   acknowledgeTcs,
   type AcknowledgeTcsAction,
 } from "./landExpansion/acknowledgeTcs";
@@ -669,6 +673,10 @@ import {
   updateExperiment,
   type ExperimentToggledAction,
 } from "./updateExperiment";
+import {
+  selectPlayerBadge,
+  type SelectPlayerBadgeAction,
+} from "./selectPlayerBadge";
 import {
   updateToolShopSettings,
   type UpdateToolShopSettingsAction,
@@ -952,6 +960,7 @@ export type PlayingEvent =
   | ClaimAchievementAction
   | CraftToolAction
   | CraftWeatherItemAction
+  | ClaimWeatherItemAction
   | BuyDecorationAction
   | BuyMonumentAction
   | SellCropAction
@@ -1063,6 +1072,7 @@ export type PlayingEvent =
   | EconomiesEnabledAction
   | InteriorsEnabledAction
   | ExperimentToggledAction
+  | SelectPlayerBadgeAction
   | UpdateToolShopSettingsAction
   | BuyMinigameItemAction
   | AcknowledgeRewardBoxAction
@@ -1276,6 +1286,7 @@ export const PLAYING_EVENTS: Handlers<PlayingEvent> = {
   "achievement.claimed": claimAchievement,
   "tool.crafted": craftTool,
   "weatherItem.crafted": craftWeatherItem,
+  "weatherItem.claimed": claimWeatherItem,
   "decoration.bought": buyDecoration,
   "monument.bought": buyMonument,
   "crop.sold": sellCrop,
@@ -1387,6 +1398,7 @@ export const PLAYING_EVENTS: Handlers<PlayingEvent> = {
   "economies.enabled": updateEconomiesEnabled,
   "interiors.enabled": updateInteriorsEnabled,
   "experiment.toggled": updateExperiment,
+  "badge.selected": selectPlayerBadge,
   "toolShop.settingsUpdated": updateToolShopSettings,
   "minigameItem.bought": buyEventShopItem,
   "rewardBox.acknowledged": acknowledgeRewardBox,

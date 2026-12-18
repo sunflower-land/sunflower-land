@@ -1610,6 +1610,26 @@ export const ITEM_TRADE_TYPES: {
     "Pharaoh Crow": "instant",
     "Cultist Crow": "instant",
 
+    //Christmas 2026 event
+    "Holiday Token 2026": "instant",
+    "Holiday Ticket 2026": "instant",
+    "Cookie Penguin": "instant",
+    "Hot Dog Penguin": "instant",
+    "Santa Gnome": "instant",
+    "Penguin Ornament": "instant",
+    "Pine Penguin": "instant",
+    "Reindeer Penguin": "instant",
+    "Candy Cane Penguin": "instant",
+    "Visor Penguin": "instant",
+    "Santa Figurine": "instant",
+    "Santa's Gift Machine": "instant",
+    "Dancing Snowman": "instant",
+    "Elf and Reindeer": "instant",
+    "Snow Globe Lamppost": "instant",
+    "Golden Penguin Trophy": "instant",
+    "Silver Penguin Trophy": "instant",
+    "Bronze Penguin Trophy": "instant",
+
     "Champion Rarecrow": "instant",
     "OG Rarecrow": "instant",
     "Loyal Rarecrow": "instant",
@@ -2238,6 +2258,20 @@ export const ITEM_TRADE_TYPES: {
     "Hercules Beetle Hat": "onchain",
     "Pig Onesie": "instant",
     "Firefly Aura": "onchain",
+
+    //Holiday 2026 event
+    "Frosty Earmuffs": "instant",
+    "Frosty Jacket": "instant",
+    "Frosty Shorts": "instant",
+    "Frosty Boots": "instant",
+    "Nutcracker Hat": "instant",
+    "Nutcracker Jacket": "instant",
+    "Nutcracker Pants": "instant",
+    "Nutcracker Boots": "instant",
+    "Silent Night Background": "instant",
+    "Festive Lights Aura": "instant",
+    "Evergreen Cape": "instant",
+    "Cookie Man Necklace": "instant",
   },
 };
 

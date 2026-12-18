@@ -5,7 +5,13 @@ import {
   getCurrentSpeed,
 } from "features/game/lib/beehiveProduction";
 import type { Beehive, GameState } from "features/game/types/game";
-import { type Interpreter, type State, createMachine, assign } from "xstate";
+import {
+  type ActorRefFrom,
+  type SnapshotFrom,
+  assign,
+  fromCallback,
+  setup,
+} from "xstate";
 
 export type AttachedFlower = {
   id: string;
@@ -43,24 +49,6 @@ type BeehiveEvent =
   | HarvestHoney
   | BeeAnimationDone;
 
-type BeehiveState = {
-  value: "prepareHive" | "hiveBuzzing" | "showBeeAnimation" | "honeyReady";
-  context: BeehiveContext;
-};
-
-export type BeehiveMachineState = State<
-  BeehiveContext,
-  BeehiveEvent,
-  BeehiveState
->;
-
-export type MachineInterpreter = Interpreter<
-  BeehiveContext,
-  any,
-  BeehiveEvent,
-  BeehiveState
->;
-
 const isFlowerProducing = (attachedFlower?: AttachedFlower) => {
   if (!attachedFlower) return false;
   if (attachedFlower.attachedAt > Date.now()) return false;
@@ -81,154 +69,157 @@ const getSyncedHiveContext = (hive: Beehive) => {
   };
 };
 
-export const beehiveMachine = createMachine<
-  BeehiveContext,
-  BeehiveEvent,
-  BeehiveState
->(
-  {
-    predictableActionArguments: true,
-    id: "beehive",
-    preserveActionOrder: true,
-    initial: "prepareHive",
-    states: {
-      prepareHive: {
-        id: "prepareHive",
-        always: [
-          { target: "honeyReady", cond: "isFull" },
+export const beehiveMachine = setup({
+  types: {} as {
+    context: BeehiveContext;
+    events: BeehiveEvent;
+    input: BeehiveContext;
+  },
+  actors: {
+    startHive: fromCallback(({ sendBack }) => {
+      sendBack({ type: "BUZZ" });
+      const interval = setInterval(() => {
+        sendBack({ type: "BUZZ" });
+      }, 1000);
+
+      return () => {
+        clearInterval(interval);
+      };
+    }),
+  },
+  actions: {
+    checkAndUpdateHoney: assign({
+      honeyProduced: ({ context: { hive } }) => getCurrentHoneyProduced(hive),
+      currentSpeed: ({ context: { hive } }) => getCurrentSpeed(hive),
+      isProducing: ({ context: { attachedFlower } }) =>
+        isFlowerProducing(attachedFlower),
+    }),
+    updateActiveFlower: assign({
+      attachedFlower: ({ context: { hive } }) => getActiveFlower(hive),
+    }),
+    updateHive: assign(({ event }) =>
+      getSyncedHiveContext((event as UpdateHive).updatedHive),
+    ),
+    harvestHoney: assign(({ event }) =>
+      getSyncedHiveContext((event as HarvestHoney).updatedHive),
+    ),
+    removeActiveFlower: assign(() => ({
+      attachedFlower: undefined,
+    })),
+  },
+  guards: {
+    hasNewActiveFlower: ({ context: { attachedFlower, hive } }) => {
+      if (attachedFlower) return false;
+      const activeFlower = getActiveFlower(hive);
+
+      return !!activeFlower;
+    },
+    isFull: ({ context }) => {
+      return context.honeyProduced >= DEFAULT_HONEY_PRODUCTION_TIME;
+    },
+    isFlowerReady: ({ context: { attachedFlower } }) => {
+      if (!attachedFlower) return false;
+
+      return attachedFlower.attachedUntil < Date.now();
+    },
+  },
+}).createMachine({
+  id: "beehive",
+  context: ({ input }) => input,
+  initial: "prepareHive",
+  states: {
+    prepareHive: {
+      id: "prepareHive",
+      always: [
+        { target: "honeyReady", guard: "isFull" },
+        {
+          target: "showBeeAnimation",
+          guard: "hasNewActiveFlower",
+          actions: "updateActiveFlower",
+        },
+        {
+          target: "hiveBuzzing",
+        },
+      ],
+    },
+    hiveBuzzing: {
+      id: "hiveBuzzing",
+      invoke: {
+        src: "startHive",
+      },
+      on: {
+        BUZZ: [
+          {
+            target: "honeyReady",
+            guard: "isFull",
+            actions: "checkAndUpdateHoney",
+          },
+          {
+            guard: "isFlowerReady",
+            actions: ["checkAndUpdateHoney", "removeActiveFlower"],
+          },
           {
             target: "showBeeAnimation",
-            cond: "hasNewActiveFlower",
+            guard: "hasNewActiveFlower",
             actions: "updateActiveFlower",
           },
           {
-            target: "hiveBuzzing",
+            actions: "checkAndUpdateHoney",
           },
         ],
-      },
-      hiveBuzzing: {
-        id: "hiveBuzzing",
-        invoke: {
-          src: "startHive",
-        },
-        on: {
-          BUZZ: [
-            {
-              target: "honeyReady",
-              cond: "isFull",
-              actions: "checkAndUpdateHoney",
-            },
-            {
-              cond: "isFlowerReady",
-              actions: ["checkAndUpdateHoney", "removeActiveFlower"],
-            },
-            {
-              target: "showBeeAnimation",
-              cond: "hasNewActiveFlower",
-              actions: "updateActiveFlower",
-            },
-            {
-              actions: "checkAndUpdateHoney",
-            },
-          ],
-          UPDATE_HIVE: {
-            actions: "updateHive",
-          },
+        UPDATE_HIVE: {
+          actions: "updateHive",
         },
       },
-      showBeeAnimation: {
-        invoke: {
-          src: "startHive",
+    },
+    showBeeAnimation: {
+      invoke: {
+        src: "startHive",
+      },
+      on: {
+        BUZZ: [
+          {
+            target: "honeyReady",
+            guard: "isFull",
+            actions: "checkAndUpdateHoney",
+          },
+          {
+            guard: "isFlowerReady",
+            actions: ["checkAndUpdateHoney", "removeActiveFlower"],
+          },
+          {
+            target: "showBeeAnimation",
+            guard: "hasNewActiveFlower",
+            actions: "updateActiveFlower",
+            reenter: true,
+          },
+          {
+            actions: "checkAndUpdateHoney",
+          },
+        ],
+        BEE_ANIMATION_DONE: {
+          target: "hiveBuzzing",
         },
-        on: {
-          BUZZ: [
-            {
-              target: "honeyReady",
-              cond: "isFull",
-              actions: "checkAndUpdateHoney",
-            },
-            {
-              cond: "isFlowerReady",
-              actions: ["checkAndUpdateHoney", "removeActiveFlower"],
-            },
-            {
-              target: "showBeeAnimation",
-              cond: "hasNewActiveFlower",
-              actions: "updateActiveFlower",
-            },
-            {
-              actions: "checkAndUpdateHoney",
-            },
-          ],
-          BEE_ANIMATION_DONE: {
-            target: "hiveBuzzing",
-          },
-          UPDATE_HIVE: {
-            actions: "updateHive",
-          },
+        UPDATE_HIVE: {
+          actions: "updateHive",
         },
       },
-      honeyReady: {
-        on: {
-          UPDATE_HIVE: {
-            target: "prepareHive",
-            actions: "updateHive",
-          },
-          HARVEST_HONEY: {
-            target: "prepareHive",
-            actions: "harvestHoney",
-          },
+    },
+    honeyReady: {
+      on: {
+        UPDATE_HIVE: {
+          target: "prepareHive",
+          actions: "updateHive",
+        },
+        HARVEST_HONEY: {
+          target: "prepareHive",
+          actions: "harvestHoney",
         },
       },
     },
   },
-  {
-    services: {
-      startHive: () => (cb) => {
-        cb("BUZZ");
-        const interval = setInterval(() => {
-          cb("BUZZ");
-        }, 1000);
+});
 
-        return () => {
-          clearInterval(interval);
-        };
-      },
-    },
-    actions: {
-      checkAndUpdateHoney: assign({
-        honeyProduced: ({ hive }) => getCurrentHoneyProduced(hive),
-        currentSpeed: ({ hive }) => getCurrentSpeed(hive),
-        isProducing: ({ attachedFlower }) => isFlowerProducing(attachedFlower),
-      }),
-      updateActiveFlower: assign({
-        attachedFlower: ({ hive }) => getActiveFlower(hive),
-      }),
-      updateHive: assign((_, event) =>
-        getSyncedHiveContext((event as UpdateHive).updatedHive),
-      ),
-      harvestHoney: assign((_, event) =>
-        getSyncedHiveContext((event as HarvestHoney).updatedHive),
-      ),
-      removeActiveFlower: assign((_) => ({
-        attachedFlower: undefined,
-      })),
-    },
-    guards: {
-      hasNewActiveFlower: ({ attachedFlower, hive }) => {
-        if (attachedFlower) return false;
-        const activeFlower = getActiveFlower(hive);
+export type BeehiveMachineState = SnapshotFrom<typeof beehiveMachine>;
 
-        return !!activeFlower;
-      },
-      isFull: (context) => {
-        return context.honeyProduced >= DEFAULT_HONEY_PRODUCTION_TIME;
-      },
-      isFlowerReady: ({ attachedFlower }) => {
-        if (!attachedFlower) return false;
-
-        return attachedFlower.attachedUntil < Date.now();
-      },
-    },
-  },
-);
+export type MachineInterpreter = ActorRefFrom<typeof beehiveMachine>;

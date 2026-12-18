@@ -5,7 +5,7 @@ import {
 } from "features/game/types/marketplace";
 import React, { useContext, useState } from "react";
 import * as Auth from "features/auth/lib/Provider";
-import { useActor, useSelector } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import {
   useLocation,
   useNavigate,
@@ -42,7 +42,9 @@ import type { MachineState } from "features/game/lib/gameMachine";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { useNow } from "lib/utils/hooks/useNow";
 import { useMarketplaceFavorites } from "../lib/marketplaceFavorites";
+import type { AuthMachineState } from "features/auth/lib/authMachine";
 
+const _authMachineState = (state: AuthMachineState) => state;
 const _trades = (state: MachineState) => state.context.state.trades;
 const _farmId = (state: MachineState) => state.context.farmId;
 const _state = (state: MachineState) => state.context.state;
@@ -57,7 +59,7 @@ export const Tradeable: React.FC<{ hideLimited?: boolean }> = ({
 }) => {
   const { t } = useAppTranslation();
   const { authService } = useContext(Auth.Context);
-  const [authState] = useActor(authService);
+  const authState = useSelector(authService, _authMachineState);
   const { gameService } = useContext(Context);
   const location = useLocation();
 

@@ -6,7 +6,7 @@ import React, {
   useState,
 } from "react";
 import { useNavigate, useParams } from "react-router";
-import { useActor } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import Decimal from "decimal.js-light";
 import { Button } from "components/ui/Button";
 import { InnerPanel } from "components/ui/Panel";
@@ -68,6 +68,11 @@ import { formatNumber } from "lib/utils/formatNumber";
 import type { MinigameLoadError } from "./lib/minigameDashboardTypes";
 import { makeGame } from "features/game/lib/transforms";
 import type { GameState } from "features/game/types/game";
+import type { MachineState } from "features/game/lib/gameMachine";
+import type { AuthMachineState } from "features/auth/lib/authMachine";
+
+const _gameMachineState = (state: MachineState) => state;
+const _authMachineState = (state: AuthMachineState) => state;
 
 function runtimeAfterFlowerMint(
   runtime: PlayerEconomyRuntimeState,
@@ -102,9 +107,9 @@ export const MinigameDashboard: React.FC = () => {
   const { t } = useAppTranslation();
 
   const { gameService } = useContext(GameContext);
-  const [gameState] = useActor(gameService);
+  const gameState = useSelector(gameService, _gameMachineState);
   const { authService } = useContext(AuthProvider.Context);
-  const [authState] = useActor(authService);
+  const authState = useSelector(authService, _authMachineState);
   const farmId = gameState.context.farmId;
   const userToken = authState.context.user.rawToken as string | undefined;
   const [loading, setLoading] = useState(true);

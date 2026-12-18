@@ -474,7 +474,40 @@ function getShapleySavings({
 }
 
 /**
- * Boost-panel rows for the windowed boosts running right now, in the same
+ * The contributions that change when this task finishes, given all the others.
+ * Forecast weather has windows that start later, so a Sun Shower or Flood can
+ * begin only after the task (sped up by the other boosts) is already done.
+ */
+function getEffectiveContributions({
+  contributions,
+  seconds,
+  at,
+}: {
+  contributions: BoostContribution[];
+  seconds: number;
+  at: number;
+}): BoostContribution[] {
+  const secondsWith = (included: BoostContribution[]) =>
+    projectSeconds({
+      seconds,
+      windows: included.flatMap(({ windows }) => windows),
+      at,
+    });
+  const projected = secondsWith(contributions);
+
+  // Under a second is float noise from projecting through a window that
+  // doesn't cover the task (it would format as "+0secs").
+  return contributions.filter(
+    (contribution) =>
+      Math.abs(
+        secondsWith(contributions.filter((other) => other !== contribution)) -
+          projected,
+      ) >= 1,
+  );
+}
+
+/**
+ * Boost-panel rows for the windowed boosts that speed this task up, in the same
  * `{ name, value }` shape as the baked `boostsUsed` the panels already list.
  *
  * Each row is the boost's share of the time saved on THIS task, split so the
@@ -483,8 +516,9 @@ function getShapleySavings({
  * small saving even though its rate is unchanged, which is the whole point of
  * the projection.
  *
- * Boosts not covering `at` (expired, or only in `boostHistory`) are left out:
- * they do nothing for a task started now.
+ * A boost not running at `at` is not listed: a forecast Sun Shower or Flood
+ * shows only once it has begun, and an expired boost (or one only in
+ * `boostHistory`) does nothing for a task started now.
  */
 export function getBoostContributionEntries({
   contributions,
@@ -498,16 +532,19 @@ export function getBoostContributionEntries({
   /** How to render a duration — the caller's `secondsToString`. */
   formatSeconds: (seconds: number) => string;
 }): { name: BoostName; value: string }[] {
+  const effective = getEffectiveContributions({ contributions, seconds, at });
+
   const active = contributions.filter(
     (contribution): contribution is NamedContribution =>
       !isSlowdown(contribution) &&
-      getEffectiveSpeedAt({ at, windows: contribution.windows }) > 1,
+      (getEffectiveSpeedAt({ at, windows: contribution.windows }) > 1 ||
+        effective.includes(contribution)),
   );
   if (active.length === 0) return [];
 
   // The Flood runs whichever boosts do, so every saving is measured from the
   // Flood-slowed time.
-  const baseline = contributions
+  const baseline = effective
     .filter(isSlowdown)
     .flatMap(({ windows }) => windows);
 
@@ -532,7 +569,8 @@ export function getBoostContributionEntries({
  * the windowed boosters' savings, which are measured from the Flood-slowed
  * time — so the rows add up to the projected time beside them.
  *
- * A slowdown not covering the task adds nothing and is left out.
+ * A slowdown that doesn't make the task finish later, with the boosters
+ * running, is left out.
  */
 export function getSlowdownEntries({
   contributions,
@@ -546,11 +584,12 @@ export function getSlowdownEntries({
   /** How to render a duration — the caller's `secondsToString`. */
   formatSeconds: (seconds: number) => string;
 }): SlowdownEntry[] {
-  return contributions.filter(isSlowdown).flatMap(({ slowdown, windows }) => {
-    const added = projectSeconds({ seconds, windows, at }) - seconds;
-
-    // Under a second is float noise from projecting through a Flood window
-    // that doesn't cover the task (it would format as "+0secs").
-    return added >= 1 ? [{ slowdown, value: `+${formatSeconds(added)}` }] : [];
-  });
+  return getEffectiveContributions({ contributions, seconds, at })
+    .filter(isSlowdown)
+    .map(({ slowdown, windows }) => ({
+      slowdown,
+      value: `+${formatSeconds(
+        projectSeconds({ seconds, windows, at }) - seconds,
+      )}`,
+    }));
 }

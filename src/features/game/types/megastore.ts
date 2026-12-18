@@ -2,7 +2,7 @@ import type { FlowerBox } from "../events/landExpansion/buyChapterItem";
 import type { BumpkinItem } from "./bumpkin";
 import type { InventoryItemName } from "./game";
 import type { ChapterName } from "./chapters";
-import type { HourglassType } from "features/island/collectibles/components/Hourglass";
+import type { HourglassType } from "features/game/lib/collectibleBuilt";
 
 export type ChapterTierItemName =
   | ChapterCollectibleName

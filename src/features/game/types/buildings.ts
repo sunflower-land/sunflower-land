@@ -2,9 +2,7 @@ import Decimal from "decimal.js-light";
 import type { CollectibleName } from "./craftables";
 import type { Inventory, InventoryItemName, IslandType } from "./game";
 import type { ResourceName } from "./resources";
-import { getKeys } from "lib/object";
 import type { LevelRequirement } from "features/game/lib/level";
-import { meetsLevelRequirement } from "features/game/lib/level";
 
 export type Home = "Tent" | "House" | "Manor" | "Mansion";
 
@@ -362,23 +360,6 @@ export const BUILDINGS_DIMENSIONS: Record<BuildingName, Dimensions> = {
   "Pet House": { width: 3, height: 3 },
   "Aging Shed": { width: 3, height: 2 },
 };
-
-export function getUnlockedBuildings(
-  level: number,
-  ascension: number,
-): BuildingName[] {
-  return getKeys(BUILDINGS).filter((building) => {
-    const buildingBluePrint = BUILDINGS[building];
-
-    return (
-      buildingBluePrint.unlocksAtLevel.level === Infinity ||
-      meetsLevelRequirement(
-        { ascension, level },
-        buildingBluePrint.unlocksAtLevel,
-      )
-    );
-  });
-}
 
 export const FOOD_PROCESSING_BUILDINGS: ProcessingBuildingName[] = [
   "Fish Market",

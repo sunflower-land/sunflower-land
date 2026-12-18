@@ -68,6 +68,7 @@ import sftsCetusGif from "assets/sfts/cetus.webp";
 import sftsCluckulatorGif from "assets/sfts/cluckulator.webp";
 import sftsColorWheelGif from "assets/sfts/color_wheel.webp";
 import sftsCoolZombieTombstoneGif from "assets/sfts/cool_zombie_tombstone.webp";
+import sftsDancingSnowmanGif from "assets/sfts/dancing_snowman.webp";
 import sftsEasterEasterBunnyEggsGif from "assets/sfts/easter/easter_bunny_eggs.webp";
 import sftsEasterDonationEggGif from "assets/sfts/easter_donation_egg.webp";
 import sftsFarmCatGif from "assets/sfts/farm_cat.webp";
@@ -237,8 +238,11 @@ import sftsRaveyardGif from "assets/sfts/raveyard.webp";
 import sftsRedNoseReindeerGif from "assets/sfts/red_nose_reindeer.webp";
 import sftsRedSlimeBalloonGif from "assets/sfts/red_slime_balloon.webp";
 import sftsRockGolemGif from "assets/sfts/rock_golem.webp";
+import sftsSantaGnomeGif from "assets/sfts/santa_gnome.webp";
 import sftsSantaPenguinGif from "assets/sfts/santa_penguin.webp";
+import sftsSantasGiftMachineGif from "assets/sfts/santas_gift_machine.webp";
 import sftsSkillShrimpyGif from "assets/sfts/skill_shrimpy.webp";
+import sftsSnowGlobeLamppostGif from "assets/sfts/snow_globe_lamppost.webp";
 import sftsSpinningWheelGif from "assets/sfts/spinning_wheel.webp";
 import sftsSummerChickenGif from "assets/sfts/summer_chicken.webp";
 import sftsSunflowerMutantGif from "assets/sfts/sunflower_mutant.webp";
@@ -316,6 +320,7 @@ import sftsCetus from "assets/animations/sfts_cetus.png";
 import sftsCluckulator from "assets/animations/sfts_cluckulator.png";
 import sftsColorWheel from "assets/animations/sfts_color_wheel.png";
 import sftsCoolZombieTombstone from "assets/animations/sfts_cool_zombie_tombstone.png";
+import sftsDancingSnowman from "assets/animations/sfts_dancing_snowman.png";
 import sftsEasterEasterBunnyEggs from "assets/animations/sfts_easter_easter_bunny_eggs.png";
 import sftsEasterDonationEgg from "assets/animations/sfts_easter_donation_egg.png";
 import sftsFarmCat from "assets/animations/sfts_farm_cat.png";
@@ -485,8 +490,11 @@ import sftsRaveyard from "assets/animations/sfts_raveyard.png";
 import sftsRedNoseReindeer from "assets/animations/sfts_red_nose_reindeer.png";
 import sftsRedSlimeBalloon from "assets/animations/sfts_red_slime_balloon.png";
 import sftsRockGolem from "assets/animations/sfts_rock_golem.png";
+import sftsSantaGnome from "assets/animations/sfts_santa_gnome.png";
 import sftsSantaPenguin from "assets/animations/sfts_santa_penguin.png";
+import sftsSantasGiftMachine from "assets/animations/sfts_santas_gift_machine.png";
 import sftsSkillShrimpy from "assets/animations/sfts_skill_shrimpy.png";
+import sftsSnowGlobeLamppost from "assets/animations/sfts_snow_globe_lamppost.png";
 import sftsSpinningWheel from "assets/animations/sfts_spinning_wheel.png";
 import sftsSummerChicken from "assets/animations/sfts_summer_chicken.png";
 import sftsSunflowerMutant from "assets/animations/sfts_sunflower_mutant.png";
@@ -1204,6 +1212,16 @@ export const ANIMATED_ART: Record<string, AnimatedArt> = Object.fromEntries([
       frameHeight: 32,
       frames: 6,
       fps: 4,
+    },
+  ],
+  [
+    sftsDancingSnowmanGif,
+    {
+      sheet: sftsDancingSnowman,
+      frameWidth: 32,
+      frameHeight: 36,
+      frames: 9,
+      fps: 6.667,
     },
   ],
   [
@@ -2922,6 +2940,16 @@ export const ANIMATED_ART: Record<string, AnimatedArt> = Object.fromEntries([
     },
   ],
   [
+    sftsSantaGnomeGif,
+    {
+      sheet: sftsSantaGnome,
+      frameWidth: 16,
+      frameHeight: 16,
+      frames: 5,
+      fps: 6.667,
+    },
+  ],
+  [
     sftsSantaPenguinGif,
     {
       sheet: sftsSantaPenguin,
@@ -2933,6 +2961,16 @@ export const ANIMATED_ART: Record<string, AnimatedArt> = Object.fromEntries([
     },
   ],
   [
+    sftsSantasGiftMachineGif,
+    {
+      sheet: sftsSantasGiftMachine,
+      frameWidth: 32,
+      frameHeight: 32,
+      frames: 10,
+      fps: 8.333,
+    },
+  ],
+  [
     sftsSkillShrimpyGif,
     {
       sheet: sftsSkillShrimpy,
@@ -2941,6 +2979,20 @@ export const ANIMATED_ART: Record<string, AnimatedArt> = Object.fromEntries([
       frames: 4,
       fps: 4.762,
       delays: [70, 140, 210, 210],
+    },
+  ],
+  [
+    sftsSnowGlobeLamppostGif,
+    {
+      sheet: sftsSnowGlobeLamppost,
+      frameWidth: 32,
+      frameHeight: 32,
+      frames: 20,
+      fps: 10,
+      delays: [
+        100, 100, 100, 100, 100, 100, 100, 100, 500, 100, 100, 100, 100, 100,
+        100, 100, 100, 100, 100, 100,
+      ],
     },
   ],
   [

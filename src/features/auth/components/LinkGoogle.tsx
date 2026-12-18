@@ -70,7 +70,8 @@ export const LinkGoogle: React.FC<Partial<ContentComponentProps>> = ({
     const authToken = authService.getSnapshot().context.user.rawToken;
     if (!authToken) return;
 
-    gameService.send("social.linked", {
+    gameService.send({
+      type: "social.linked",
       effect: {
         type: "social.linked",
         provider: "google",
@@ -104,7 +105,7 @@ export const LinkGoogle: React.FC<Partial<ContentComponentProps>> = ({
         </p>
         <Button
           onClick={() => {
-            gameService.send("CONTINUE");
+            gameService.send({ type: "CONTINUE" });
             onSubMenuClick?.("linkedAccounts");
           }}
         >

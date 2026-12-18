@@ -1,5 +1,5 @@
 import React, { useContext } from "react";
-import { useActor } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 
 import { Button } from "components/ui/Button";
 
@@ -10,6 +10,9 @@ import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { ClaimReward } from "../expansion/components/ClaimReward";
 import Gift from "assets/icons/gift.png";
 import Lightning from "assets/icons/lightning.png";
+import type { MachineState } from "features/game/lib/gameMachine";
+
+const _gameMachineState = (state: MachineState) => state;
 
 export const Revealed: React.FC<{
   onAcknowledged?: () => void;
@@ -17,7 +20,7 @@ export const Revealed: React.FC<{
   streaks?: boolean;
 }> = ({ onAcknowledged, id, streaks = false }) => {
   const { gameService } = useContext(Context);
-  const [gameState] = useActor(gameService);
+  const gameState = useSelector(gameService, _gameMachineState);
   const { t } = useAppTranslation();
 
   const handleAcknowledge = () => {
