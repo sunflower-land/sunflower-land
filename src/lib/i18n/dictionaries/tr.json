@@ -6113,7 +6113,6 @@
   "petShop.title": "Evcil hayvan mağazası",
   "petGuide.feed.title": "Besle",
   "petGuide.feed.description": "Sıradan evcil hayvanlar 2 istekle başlar ve 10. levelde 3.'yü açar. NFT evcil hayvanlar 3 istekle başlar, 30. levelde 4.'yü ve 200. levelde 5.'yi açar.",
-  "petGuide.feed.description2": "Kolay, orta ve zor yemekler 20, 100 ve 300 XP ve enerji verir. Daha fazla enerji için getirme turlarından önce zor yemekleri kullan.",
   "petGuide.feed.description4": "Günlük istekler 00:00 UTC'de sıfırlanır. Sıfırlandığında evcil hayvanlarını besleyebilmek için yemeklerini zamanında pişir.",
   "petGuide.fetch.title": "Getir",
   "petGuide.fetch.description": "Evcil hayvanlarını kaynak toplamaya göndermek için enerji harca. Her kilit açılımı, evcil hayvanının kategorilerine ve leveline bağlıdır.",

@@ -6113,7 +6113,6 @@
   "petShop.title": "Animalerie",
   "petGuide.feed.title": "Nourrir",
   "petGuide.feed.description": "Les animaux communs commencent avec 2 demandes et en débloquent une 3e au niveau 10. Les animaux NFT commencent avec 3, puis débloquent une 4e au niveau 30 et une 5e au niveau 200.",
-  "petGuide.feed.description2": "Les repas faciles, moyens et difficiles donnent 20, 100 et 300 XP et énergie. Sers des repas plus difficiles avant de les envoyer rapporter pour plus d'énergie.",
   "petGuide.feed.description4": "Les demandes quotidiennes se réinitialisent à 00:00 UTC. Finis de cuisiner à temps pour nourrir tes animaux au moment de la réinitialisation.",
   "petGuide.fetch.title": "Rapporter",
   "petGuide.fetch.description": "Dépense de l'énergie pour envoyer tes animaux chercher des ressources. Chaque déblocage dépend des catégories et du niveau de ton animal.",

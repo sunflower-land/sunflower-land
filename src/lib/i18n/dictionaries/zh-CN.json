@@ -6113,7 +6113,6 @@
   "petShop.title": "宠物商店",
   "petGuide.feed.title": "喂食",
   "petGuide.feed.description": "普通宠物初始有 2 个需求，10 级时解锁第 3 个。NFT 宠物初始有 3 个，随后在 30 级解锁第 4 个，200 级解锁第 5 个。",
-  "petGuide.feed.description2": "简单、中等和困难餐点分别提供 20、100 和 300 点宠物 XP 与能量。在进行拾取前喂食更高级的餐点，可获得更多能量。",
   "petGuide.feed.description4": "每日食物请求于 00:00 UTC 重置。请及时完成烹饪，以便在重置时喂养你的宠物。",
   "petGuide.fetch.title": "拾取",
   "petGuide.fetch.description": "消耗能量派遣宠物进行资源拾取。解锁内容取决于你宠物的类别和等级。",

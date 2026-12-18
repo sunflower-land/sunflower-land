@@ -6113,7 +6113,6 @@
   "petShop.title": "Loja de pets",
   "petGuide.feed.title": "Alimentar",
   "petGuide.feed.description": "Pets comuns começam com 2 pedidos e liberam o 3º no level 10. Pets NFT começam com 3, liberam o 4º no level 30 e o 5º no level 200.",
-  "petGuide.feed.description2": "Refeições fáceis, médias e difíceis dão 20, 100 e 300 de XP e energia. Use refeições mais difíceis antes das buscas para ter mais energia.",
   "petGuide.feed.description4": "Os pedidos diários reiniciam às 00:00 UTC. Termine de cozinhar a tempo de alimentar seus pets quando reiniciarem.",
   "petGuide.fetch.title": "Buscar",
   "petGuide.fetch.description": "Gaste energia para mandar pets buscar recursos. Cada desbloqueio segue as categorias e o level do seu pet.",

@@ -6113,7 +6113,6 @@
   "petShop.title": "Haustier-Shop",
   "petGuide.feed.title": "Füttern",
   "petGuide.feed.description": "Gewöhnliche Haustiere starten mit 2 Wünschen und schalten auf Level 10 einen 3. frei. NFT-Haustiere starten mit 3 und schalten auf Level 30 einen 4. und auf Level 200 einen 5. frei.",
-  "petGuide.feed.description2": "Leichte, mittlere und schwere Gerichte geben 20, 100 und 300 XP und Energie. Nutze schwerere Gerichte vor dem Holen für mehr Energie.",
   "petGuide.feed.description4": "Tägliche Wünsche werden um 00:00 UTC zurückgesetzt. Koche rechtzeitig fertig, um deine Haustiere nach dem Reset zu füttern.",
   "petGuide.fetch.title": "Holen",
   "petGuide.fetch.description": "Nutze Energie, um Haustiere Ressourcen holen zu lassen. Freischaltungen richten sich nach den Kategorien und dem Level deines Haustiers.",

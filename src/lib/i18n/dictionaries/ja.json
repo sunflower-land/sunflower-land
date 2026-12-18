@@ -6113,7 +6113,6 @@
   "petShop.title": "ペットショップ",
   "petGuide.feed.title": "食事",
   "petGuide.feed.description": "コモンペットはリクエスト2つから始まり、レベル10で3つ目が解放されます。NFTペットは3つから始まり、レベル30で4つ目、レベル200で5つ目が解放されます。",
-  "petGuide.feed.description2": "かんたん・ふつう・むずかしい食事で、それぞれ20・100・300のXPとエネルギーがもらえます。取ってこいの前にはむずかしい食事でエネルギーを多めに。",
   "petGuide.feed.description4": "毎日のリクエストは00:00 UTCにリセットされます。リセットに合わせて料理を仕上げておこう。",
   "petGuide.fetch.title": "取ってこい",
   "petGuide.fetch.description": "エネルギーを使ってペットに資源を取りに行かせよう。解放内容はペットのカテゴリーとレベルで決まります。",

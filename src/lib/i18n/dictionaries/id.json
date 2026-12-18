@@ -6113,7 +6113,6 @@
   "petShop.title": "Toko peliharaan",
   "petGuide.feed.title": "Beri makan",
   "petGuide.feed.description": "Peliharaan biasa mulai dengan 2 permintaan dan membuka yang ke-3 di level 10. Peliharaan NFT mulai dengan 3, lalu membuka yang ke-4 di level 30 dan ke-5 di level 200.",
-  "petGuide.feed.description2": "Makanan mudah, sedang, dan sulit memberi 20, 100, dan 300 XP serta energi. Pakai makanan lebih sulit sebelum mengambil sumber daya agar energinya lebih banyak.",
   "petGuide.feed.description4": "Permintaan harian direset pukul 00:00 UTC. Selesaikan masakan tepat waktu agar bisa memberi makan peliharaan saat direset.",
   "petGuide.fetch.title": "Ambil",
   "petGuide.fetch.description": "Gunakan energi untuk menyuruh peliharaan mengambil sumber daya. Setiap yang terbuka sesuai kategori dan level peliharaanmu.",
