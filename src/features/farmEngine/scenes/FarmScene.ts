@@ -26,7 +26,7 @@ import { installCameraCulling } from "../core/culling";
 import { VISITING_CHANGED } from "../core/clickable";
 import { ACTIVE_HOLD_MS } from "../core/framePacer";
 import { devHooksEnabled } from "../core/engineHost";
-import { SeasonBannerController } from "../seasonBanner/SeasonBannerController";
+import { EventBannerController } from "../eventBanners/EventBannerController";
 
 /**
  * The farm scene is a thin conductor: it owns the camera, the clock, and the
@@ -114,7 +114,7 @@ export class FarmScene extends Phaser.Scene {
   private debugGrid: DebugGrid | undefined;
   private stressBumpkins: StressBumpkins | undefined;
   private landscaping: LandscapingController | undefined;
-  private seasonBanner: SeasonBannerController | undefined;
+  private eventBanners: EventBannerController | undefined;
 
   /** True while the game machine is in the landscaping state (edit mode). */
   landscapingActive = false;
@@ -338,9 +338,13 @@ export class FarmScene extends Phaser.Scene {
       reportFailure("landscaping failed to mount", error);
     }
 
-    if (this.location === "farm") {
-      this.seasonBanner = new SeasonBannerController(this, this.bridge);
-    }
+    this.eventBanners = new EventBannerController({
+      game: this.game,
+      getState: () => this.bridge.select((state) => state),
+      isShown: () =>
+        this.shown && !this.leaving && !this.bridge.modalOpen.get(),
+      showAnimations: () => this.bridge.ui.get().showAnimations,
+    });
 
     // Dev-only harness switches; storage can throw (sandboxed iframes,
     // blocked webview storage), and that must not stop the reveal.
@@ -521,7 +525,7 @@ export class FarmScene extends Phaser.Scene {
     if (!this.leaving && !this.tornDown && this.created) {
       this.leaving = true;
       this.input.enabled = false;
-      this.seasonBanner?.stop();
+      this.eventBanners?.stop();
     }
     then();
   }
@@ -541,7 +545,7 @@ export class FarmScene extends Phaser.Scene {
     if (!this.isRevealed || this.leaving) return true;
     if (this.cameras.main.fadeEffect.isRunning) return true;
     if (this.farmCamera.isMoving()) return true;
-    if (this.seasonBanner?.playing) return true;
+    if (this.eventBanners?.playing) return true;
     return performance.now() - this.lastChangeAt < ACTIVE_HOLD_MS;
   }
 
@@ -553,7 +557,7 @@ export class FarmScene extends Phaser.Scene {
 
   update(time: number, delta: number) {
     this.clock.tick(delta);
-    this.seasonBanner?.update(delta);
+    this.eventBanners?.update(delta);
     this.renderers.forEach((renderer, slot) => {
       if (this.pausedSlots.has(slot)) return;
       // A throw here would stop the frame for every renderer after it, every
@@ -588,8 +592,8 @@ export class FarmScene extends Phaser.Scene {
     if (!this.created) return;
     this.landscaping?.destroy();
     this.landscaping = undefined;
-    this.seasonBanner?.destroy();
-    this.seasonBanner = undefined;
+    this.eventBanners?.destroy();
+    this.eventBanners = undefined;
     this.renderers.forEach((renderer, slot) => {
       if (!this.pausedSlots.has(slot)) renderer.destroy();
     });

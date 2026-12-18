@@ -38,7 +38,7 @@ import {
 import type { LureTier } from "features/game/types/weatherItems";
 import {
   getHeavyRainsCropYield,
-  getHeavyRainsCropYields,
+  HEAVY_RAINS_CROP_YIELD,
 } from "features/game/lib/weatherHeavyRains";
 import { TORNADO_DISABLED_SHARE } from "features/game/lib/weatherTornado";
 import { GREAT_FREEZE_PLOT_SHARE } from "features/game/lib/weatherGreatFreeze";
@@ -382,7 +382,7 @@ export const getWeatherEventPayoff = ({
 }): number | undefined => {
   switch (name) {
     case "heavyRains": {
-      const yields = getHeavyRainsCropYields(startAt, game);
+      const yields = HEAVY_RAINS_CROP_YIELD;
       return item
         ? guardian
           ? yields.itemBlessed

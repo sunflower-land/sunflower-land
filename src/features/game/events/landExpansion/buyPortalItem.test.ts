@@ -567,7 +567,7 @@ describe("minigameItem.bought", () => {
       expect(state.inventory["Holiday Token 2026"]).toEqual(new Decimal(9600));
     });
 
-    it("locks a rare item until 6 different items are bought", () => {
+    it("locks a rare item until 7 different items are bought", () => {
       expect(() =>
         buy(
           game({
@@ -577,14 +577,14 @@ describe("minigameItem.bought", () => {
               "Cookie Penguin": 1,
               "Candy Cane Penguin": 1,
             },
-            wearables: { "Frosty Earmuffs": 1 },
+            wearables: { "Frosty Earmuffs": 1, "Nutcracker Boots": 1 },
           }),
           "Hot Dog Penguin",
         ),
       ).toThrow("rare tier is locked");
     });
 
-    it("sells a rare item once 6 different items are bought", () => {
+    it("sells a rare item once 7 different items are bought", () => {
       const state = buy(
         game({
           items: {
@@ -592,6 +592,7 @@ describe("minigameItem.bought", () => {
             "Holiday Ticket 2026": 40,
             "Cookie Penguin": 1,
             "Candy Cane Penguin": 1,
+            "Festive Tree": 1,
           },
           wearables: { "Frosty Earmuffs": 1, "Nutcracker Boots": 1 },
         }),
@@ -613,7 +614,7 @@ describe("minigameItem.bought", () => {
       ).toThrow("extra tier is locked");
     });
 
-    it("opens the extra tier once the other 27 items are bought", () => {
+    it("opens the extra tier once the other 28 items are bought", () => {
       const others = Object.values(HOLIDAY_2026_EVENT_ITEMS)
         .flatMap((tier) => tier.items)
         .filter(
@@ -629,7 +630,7 @@ describe("minigameItem.bought", () => {
 
       const state = buy(game({ items, wearables }), "Cookie Man Necklace");
 
-      expect(others).toHaveLength(27);
+      expect(others).toHaveLength(28);
       expect(state.wardrobe["Cookie Man Necklace"]).toEqual(1);
     });
 
@@ -685,6 +686,57 @@ describe("minigameItem.bought", () => {
         sfl: 0,
         items: { "Holiday Token 2026": 500 },
       });
+    });
+
+    it("sells the Festive Tree in the basic tier for 250 tokens", () => {
+      const basic = HOLIDAY_2026_EVENT_ITEMS.basic.items.map((item) =>
+        "wearable" in item ? item.wearable : item.collectible,
+      );
+
+      expect(basic).toContain("Festive Tree");
+      expect(HOLIDAY_2026_STORE).toHaveProperty("Festive Tree.max", 1);
+      expect(HOLIDAY_2026_STORE).toHaveProperty("Festive Tree.cost", {
+        sfl: 0,
+        items: { "Holiday Token 2026": 250 },
+      });
+    });
+
+    it("sells a Festive Tree to a player who bought one last Christmas", () => {
+      const state = buyEventShopItem({
+        state: {
+          ...game(),
+          inventory: {
+            "Holiday Token 2026": new Decimal(10000),
+            "Festive Tree": new Decimal(1),
+          },
+          minigames: {
+            prizes: {},
+            games: {
+              "holiday-puzzle-2025": {
+                highscore: 0,
+                history: {},
+                shop: { items: { "Festive Tree": 1 }, wearables: {} },
+              },
+            },
+          },
+        },
+        action: {
+          id: "christmas-2026",
+          name: "Festive Tree",
+          type: "minigameItem.bought",
+        },
+        createdAt: now,
+      });
+
+      expect(state.inventory["Festive Tree"]).toEqual(new Decimal(2));
+      // 10000 - 250 tokens
+      expect(state.inventory["Holiday Token 2026"]).toEqual(new Decimal(9750));
+    });
+
+    it("refuses a second Festive Tree this Christmas", () => {
+      expect(() =>
+        buy(game({ items: { "Festive Tree": 1 } }), "Festive Tree"),
+      ).toThrow("Item already purchased");
     });
 
     it("sells the Santa's Gift Machine in the epic tier", () => {
@@ -770,12 +822,12 @@ describe("minigameItem.bought", () => {
         return shop;
       };
 
-      it("opens epic with the 11 token items of basic and rare", () => {
+      it("opens epic with the 12 token items of basic and rare", () => {
         const items = tokenItems(["basic", "rare"]);
 
         const state = buy(game(bought(items)), "Luxury Key");
 
-        expect(items).toHaveLength(11);
+        expect(items).toHaveLength(12);
         expect(state.inventory["Luxury Key"]).toEqual(new Decimal(1));
       });
 
@@ -787,12 +839,12 @@ describe("minigameItem.bought", () => {
         );
       });
 
-      it("opens mega with the 14 token items of basic, rare and epic", () => {
+      it("opens mega with the 15 token items of basic, rare and epic", () => {
         const items = tokenItems(["basic", "rare", "epic"]);
 
         const state = buy(game(bought(items)), "Super Totem");
 
-        expect(items).toHaveLength(14);
+        expect(items).toHaveLength(15);
         expect(state.inventory["Super Totem"]).toEqual(new Decimal(1));
       });
 
@@ -813,20 +865,20 @@ describe("minigameItem.bought", () => {
             .reduce((sum, price) => sum + price, 0);
 
         // 14 event days x 200 tokens = 2800 at best without SFL
-        // epic: basic 1500 + rare 2700 = 4200
-        // mega: 4200 + epic 2100 = 6300
+        // epic: basic 1750 + rare 2700 = 4450
+        // mega: 4450 + epic 2100 = 6550
         expect(
           cheapest(
             ["basic", "rare"],
             HOLIDAY_2026_EVENT_ITEMS.epic.requirement,
           ),
-        ).toEqual(4200);
+        ).toEqual(4450);
         expect(
           cheapest(
             ["basic", "rare", "epic"],
             HOLIDAY_2026_EVENT_ITEMS.mega.requirement,
           ),
-        ).toEqual(6300);
+        ).toEqual(6550);
       });
     });
 
@@ -872,7 +924,7 @@ describe("minigameItem.bought", () => {
     });
 
     it("counts repeat penguins once toward opening a tier", () => {
-      // 5 different items (12 copies): rare needs 6 different
+      // 5 different items (12 copies): rare needs 7 different
       expect(() =>
         buy(
           game({
@@ -889,20 +941,20 @@ describe("minigameItem.bought", () => {
       ).toThrow("rare tier is locked");
     });
 
-    it("costs 9800 tokens to buy one of every item", () => {
+    it("costs 10050 tokens to buy one of every item", () => {
       const total = Object.values(HOLIDAY_2026_STORE).reduce(
         (sum, { cost }) => sum + (cost.items["Holiday Token 2026"] ?? 0),
         0,
       );
 
       // basic: Treasure Key 300 + ticket 100 + Candy Cane 400 + Ornament 300
-      //   + Reindeer 200 + Nutcracker Boots 200 = 1500
+      //   + Reindeer 200 + Nutcracker Boots 200 + Festive Tree 250 = 1750
       // rare: Rare Key 600 + Visor 600 + Snow Globe 700 + Frosty Shorts 300
       //   + Frosty Boots 500 = 2700
       // epic: Luxury Key 900 + Santa Gnome 600 + Santa's Gift Machine 600 = 2100
       // mega: Super Totem 2000 + Silent Night 1000 + Dancing Snowman 500 = 3500
-      // 1500 + 2700 + 2100 + 3500 = 9800
-      expect(total).toEqual(9800);
+      // 1750 + 2700 + 2100 + 3500 = 10050
+      expect(total).toEqual(10050);
     });
   });
 });

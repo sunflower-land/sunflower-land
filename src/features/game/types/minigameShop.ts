@@ -289,6 +289,7 @@ export type Holiday2026ShopCollectibleName = Extract<
   | "Super Totem"
   | "Santa's Gift Machine"
   | "Dancing Snowman"
+  | "Festive Tree"
 >;
 
 export type Holiday2026ShopWearableName = Extract<
@@ -1470,6 +1471,12 @@ export const HOLIDAY_2026_STORE: MinigameShop<Holiday2026ShopItemName> = {
     max: 1,
     type: "wearable",
     name: "Nutcracker Boots",
+  },
+  "Festive Tree": {
+    cost: { sfl: 0, items: { "Holiday Token 2026": 250 } },
+    max: 1,
+    type: "collectible",
+    name: "Festive Tree",
   },
   // rare
   "Rare Key": {

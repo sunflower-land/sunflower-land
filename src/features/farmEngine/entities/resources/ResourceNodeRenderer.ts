@@ -428,7 +428,7 @@ export abstract class ResourceNodeRenderer<
 
   /**
    * [Tree.tsx isRecentlyChopped / Gold.tsx + Crimstone.tsx isRecentlyMined]
-   * true for RESTAMP_HOLD_MS after the node's timestamp changed: the
+   * true for the hold after the node's timestamp changed: the
    * depleted view shows and strikes are ignored.
    */
   protected isRecentlyRestamped(id: string) {
@@ -438,17 +438,24 @@ export abstract class ResourceNodeRenderer<
   /**
    * [Tree.tsx / Gold.tsx / Crimstone.tsx] a node's recovery timestamp
    * changed (a chop, or a boost re-stamping it): hold the depleted view for
-   * RESTAMP_HOLD_MS (each change restarts it), then show the recovered node
-   * and, if it is ready, flash the lightning icon. The DOM's Transition is
-   * not gated on the animations setting.
+   * `holdMs` (each change restarts it), then show the recovered node and, if
+   * it is ready, flash the lightning icon and run `onReady`. The DOM's
+   * Transition is not gated on the animations setting.
    */
-  protected holdThenFlash(id: string, isReady: () => boolean) {
+  protected holdThenFlash(
+    id: string,
+    isReady: () => boolean,
+    holdMs = RESTAMP_HOLD_MS,
+    onReady?: () => void,
+  ) {
     this.recentHolds.get(id)?.remove();
-    const timer = this.scene.time.delayedCall(RESTAMP_HOLD_MS, () => {
+    const timer = this.scene.time.delayedCall(holdMs, () => {
       this.recentHolds.delete(id);
       if (!this.nodes.has(id)) return;
       this.rerender(id);
-      if (isReady()) this.flashLightning(id);
+      if (!isReady()) return;
+      this.flashLightning(id);
+      onReady?.();
     });
     this.recentHolds.set(id, timer);
   }

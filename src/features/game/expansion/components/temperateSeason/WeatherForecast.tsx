@@ -22,6 +22,7 @@ import {
 } from "features/game/lib/getActiveGuardian";
 import {
   isOneDayWeather,
+  isProtectionThreat,
   WEATHER_EVENTS,
   type ScheduledWeatherEvent,
   type ScheduledWeatherOverlay,
@@ -157,7 +158,7 @@ const getForecastState = (game: GameState, now: number): ForecastState => {
     ),
     unprotected:
       !!active &&
-      WEATHER_EVENTS[active.name].kind === "threat" &&
+      isProtectionThreat(active.name) &&
       !!getUnprotectedThreat({ game, name: active.name, events, now }),
     guardianCovered: events
       .filter((event) => isCoveredByGuardian(game, event))
@@ -762,7 +763,7 @@ export const ProtectionRow: React.FC<{
     );
   }
 
-  const isThreat = WEATHER_EVENTS[event.name].kind === "threat";
+  const isThreat = isProtectionThreat(event.name);
   const status = items[item];
   const guardian =
     guardianCovered.includes(event.startAt) && getSeasonGuardian(event.startAt);
