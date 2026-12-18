@@ -528,6 +528,39 @@ export const Gifts: React.FC<{
     setSelected(flower);
   };
 
+  const onRemoveRecentFlower = (flower: FlowerName) => {
+    const updated = getRecentGiftFlowers(name).filter(
+      (item) => item !== flower,
+    );
+    const key = recentGiftFlowersKey(name);
+
+    if (updated.length > 0) {
+      localStorage.setItem(key, JSON.stringify(updated));
+    } else {
+      localStorage.removeItem(key);
+    }
+
+    setRecentFlowers(updated);
+  };
+
+  const renderRemoveRecentFlower = (flower: FlowerName, className: string) => (
+    <Button
+      type="button"
+      variant="secondary"
+      className={classNames("!p-0", className)}
+      aria-label={t("bumpkin.delivery.removeRecentFlower", {
+        flower: getTranslatedItemName(flower),
+      })}
+      onClick={() => onRemoveRecentFlower(flower)}
+    >
+      <img
+        src={SUNNYSIDE.icons.cancel}
+        className="h-5 sm:[@media(pointer:fine)]:h-3"
+        alt=""
+      />
+    </Button>
+  );
+
   const onGift = async () => {
     const previous = game.npcs?.[name]?.friendship?.points ?? 0;
     gameService.send({
@@ -610,7 +643,15 @@ export const Gifts: React.FC<{
         </div>
       </InnerPanel>
       <InnerPanel className="mb-1">
-        <div className="flex flex-wrap justify-between mb-1.5">
+        <div
+          className={classNames(
+            "flex flex-wrap items-center justify-between mb-1.5",
+            {
+              "min-h-11 sm:[@media(pointer:fine)]:min-h-0":
+                recentOwnedFlowers.length > 0,
+            },
+          )}
+        >
           <Label
             type="default"
             className="mb-1 ml-1"
@@ -619,13 +660,20 @@ export const Gifts: React.FC<{
             {t("bumpkin.delivery.selectFlower")}
           </Label>
           {selected && (
-            <Label
-              type="default"
-              className="mb-1 ml-1"
-              icon={ITEM_DETAILS[selected].image}
-            >
-              {getTranslatedItemName(selected)}
-            </Label>
+            <div className="flex items-center">
+              <Label
+                type="default"
+                className="mb-1 ml-1"
+                icon={ITEM_DETAILS[selected].image}
+              >
+                {getTranslatedItemName(selected)}
+              </Label>
+              {recentOwnedFlowers.includes(selected) &&
+                renderRemoveRecentFlower(
+                  selected,
+                  "h-11 w-11 shrink-0 sm:[@media(pointer:fine)]:hidden",
+                )}
+            </div>
           )}
         </div>
 
@@ -647,18 +695,23 @@ export const Gifts: React.FC<{
                 </Label>
                 <div className="flex w-full flex-wrap mb-2">
                   {recentOwnedFlowers.map((flower) => (
-                    <Box
-                      key={flower}
-                      onClick={() => onFlowerClick(flower)}
-                      image={ITEM_DETAILS[flower].image}
-                      secondaryImage={
-                        BUMPKIN_FLOWER_BONUSES[name]?.[flower]
-                          ? lightning
-                          : undefined
-                      }
-                      isSelected={selected === flower}
-                      count={game.inventory[flower]}
-                    />
+                    <div className="relative" key={flower}>
+                      <Box
+                        onClick={() => onFlowerClick(flower)}
+                        image={ITEM_DETAILS[flower].image}
+                        secondaryImage={
+                          BUMPKIN_FLOWER_BONUSES[name]?.[flower]
+                            ? lightning
+                            : undefined
+                        }
+                        isSelected={selected === flower}
+                        count={game.inventory[flower]}
+                      />
+                      {renderRemoveRecentFlower(
+                        flower,
+                        "absolute left-0 -top-1 z-10 hidden h-8 w-8 sm:[@media(pointer:fine)]:flex",
+                      )}
+                    </div>
                   ))}
                 </div>
                 <div className="border-t border-brown-600 mb-2 w-full" />
