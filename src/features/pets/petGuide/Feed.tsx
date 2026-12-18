@@ -5,7 +5,6 @@ import { PIXEL_SCALE } from "features/game/lib/constants";
 import { NoticeboardItems } from "features/world/ui/kingdom/KingdomNoticeboard";
 import React from "react";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
-import { useTimeBasedFeatureAccess } from "lib/utils/hooks/useTimeBasedFeatureAccess";
 import { PET_REQUEST_FOOD_XP } from "features/game/types/pets";
 
 const xpRange = (xpByFood: Record<string, number>) => {
@@ -19,7 +18,6 @@ const HARD_XP = xpRange(PET_REQUEST_FOOD_XP.hard);
 
 export const Feed: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   const { t } = useAppTranslation();
-  const hasPetFoodRebalance = useTimeBasedFeatureAccess("PET_FOOD_REBALANCE");
 
   return (
     <InnerPanel className="relative overflow-y-auto max-h-[400px] scrollable">
@@ -40,26 +38,17 @@ export const Feed: React.FC<{ onBack: () => void }> = ({ onBack }) => {
             text: t("petGuide.feed.description"),
             icon: SUNNYSIDE.icons.expression_confused,
           },
-          ...(hasPetFoodRebalance
-            ? [
-                {
-                  text: t("petGuide.feed.description2.perFood", {
-                    easyMin: EASY_XP.min,
-                    easyMax: EASY_XP.max,
-                    mediumMin: MEDIUM_XP.min,
-                    mediumMax: MEDIUM_XP.max,
-                    hardMin: HARD_XP.min,
-                    hardMax: HARD_XP.max,
-                  }),
-                  icon: SUNNYSIDE.icons.lightning,
-                },
-              ]
-            : [
-                {
-                  text: t("petGuide.feed.description2"),
-                  icon: SUNNYSIDE.icons.lightning,
-                },
-              ]),
+          {
+            text: t("petGuide.feed.description2.perFood", {
+              easyMin: EASY_XP.min,
+              easyMax: EASY_XP.max,
+              mediumMin: MEDIUM_XP.min,
+              mediumMax: MEDIUM_XP.max,
+              hardMin: HARD_XP.min,
+              hardMax: HARD_XP.max,
+            }),
+            icon: SUNNYSIDE.icons.lightning,
+          },
           {
             text: t("petGuide.feed.description3"),
             icon: SUNNYSIDE.icons.stopwatch,
