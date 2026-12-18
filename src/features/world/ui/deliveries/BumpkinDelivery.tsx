@@ -543,24 +543,6 @@ export const Gifts: React.FC<{
     setRecentFlowers(updated);
   };
 
-  const renderRemoveRecentFlower = (flower: FlowerName, className: string) => (
-    <Button
-      type="button"
-      variant="secondary"
-      className={classNames("!p-0", className)}
-      aria-label={t("bumpkin.delivery.removeRecentFlower", {
-        flower: getTranslatedItemName(flower),
-      })}
-      onClick={() => onRemoveRecentFlower(flower)}
-    >
-      <img
-        src={SUNNYSIDE.icons.cancel}
-        className="h-5 sm:[@media(pointer:fine)]:h-3"
-        alt=""
-      />
-    </Button>
-  );
-
   const onGift = async () => {
     const previous = game.npcs?.[name]?.friendship?.points ?? 0;
     gameService.send({
@@ -647,8 +629,7 @@ export const Gifts: React.FC<{
           className={classNames(
             "flex flex-wrap items-center justify-between mb-1.5",
             {
-              "min-h-11 sm:[@media(pointer:fine)]:min-h-0":
-                recentOwnedFlowers.length > 0,
+              "min-h-11": recentOwnedFlowers.length > 0,
             },
           )}
         >
@@ -668,11 +649,19 @@ export const Gifts: React.FC<{
               >
                 {getTranslatedItemName(selected)}
               </Label>
-              {recentOwnedFlowers.includes(selected) &&
-                renderRemoveRecentFlower(
-                  selected,
-                  "h-11 w-11 shrink-0 sm:[@media(pointer:fine)]:hidden",
-                )}
+              {recentOwnedFlowers.includes(selected) && (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  className="h-11 w-11 shrink-0 !p-0"
+                  aria-label={t("bumpkin.delivery.removeRecentFlower", {
+                    flower: getTranslatedItemName(selected),
+                  })}
+                  onClick={() => onRemoveRecentFlower(selected)}
+                >
+                  <img src={SUNNYSIDE.icons.cancel} className="h-5" alt="" />
+                </Button>
+              )}
             </div>
           )}
         </div>
@@ -695,23 +684,18 @@ export const Gifts: React.FC<{
                 </Label>
                 <div className="flex w-full flex-wrap mb-2">
                   {recentOwnedFlowers.map((flower) => (
-                    <div className="relative" key={flower}>
-                      <Box
-                        onClick={() => onFlowerClick(flower)}
-                        image={ITEM_DETAILS[flower].image}
-                        secondaryImage={
-                          BUMPKIN_FLOWER_BONUSES[name]?.[flower]
-                            ? lightning
-                            : undefined
-                        }
-                        isSelected={selected === flower}
-                        count={game.inventory[flower]}
-                      />
-                      {renderRemoveRecentFlower(
-                        flower,
-                        "absolute left-0 -top-1 z-10 hidden h-8 w-8 sm:[@media(pointer:fine)]:flex",
-                      )}
-                    </div>
+                    <Box
+                      key={flower}
+                      onClick={() => onFlowerClick(flower)}
+                      image={ITEM_DETAILS[flower].image}
+                      secondaryImage={
+                        BUMPKIN_FLOWER_BONUSES[name]?.[flower]
+                          ? lightning
+                          : undefined
+                      }
+                      isSelected={selected === flower}
+                      count={game.inventory[flower]}
+                    />
                   ))}
                 </div>
                 <div className="border-t border-brown-600 mb-2 w-full" />
