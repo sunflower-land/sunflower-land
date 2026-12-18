@@ -15,7 +15,7 @@ import {
 } from "features/island/hud/components/inventory/utils/inventory";
 import { PLACEABLE_LOCATIONS } from "../types/collectibles";
 import type { ResourceItem } from "../expansion/placeable/lib/collisionDetection";
-import { isPetCollectible } from "./landExpansion/placeCollectible";
+import { getPetHouseCollectibleGroup } from "../lib/petHouseCollectibles";
 import {
   RESOURCE_STATE_ACCESSORS,
   RESOURCE_MULTIPLIER,
@@ -122,9 +122,7 @@ export function claimAirdrop({
             if (location === "home") {
               return game.home.collectibles[itemName] ?? [];
             } else if (location === "petHouse") {
-              // Only pet collectibles can be in petHouse
-              if (!isPetCollectible(itemName)) return [];
-              return game.petHouse?.pets?.[itemName] ?? [];
+              return getPetHouseCollectibleGroup(game.petHouse, itemName) ?? [];
             } else if (location === "interior") {
               return game.interior?.ground.collectibles[itemName] ?? [];
             } else if (location === "level_one") {

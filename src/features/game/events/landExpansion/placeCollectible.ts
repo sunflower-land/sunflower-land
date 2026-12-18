@@ -36,6 +36,11 @@ import {
 } from "features/game/lib/guardianPlacements";
 import { refreshBasicScarecrowTimeAOE } from "features/game/lib/aoe";
 import { getCollectiblesAcrossLocations } from "features/game/lib/getCollectiblesAcrossLocations";
+import {
+  canPlaceCollectibleInPetHouse,
+  getPetHouseCollectibleGroup,
+  setPetHouseCollectibleGroup,
+} from "features/game/lib/petHouseCollectibles";
 import { detectCollision } from "features/game/expansion/placeable/lib/collisionDetection";
 
 export type PlaceCollectibleAction = {
@@ -130,9 +135,11 @@ function placeCollectibleOnLand({
       throw new Error("Only one of this temporary collectible can be placed");
     }
 
-    // Only pet collectibles can be placed in the pet house
-    if (action.location === "petHouse" && !isPetCollectible(action.name)) {
-      throw new Error("Only pet collectibles can be placed in the pet house");
+    if (
+      action.location === "petHouse" &&
+      !canPlaceCollectibleInPetHouse(collectible)
+    ) {
+      throw new Error("Only pets and rugs can be placed in the pet house");
     }
 
     const isMonument = action.name in REQUIRED_CHEERS;
@@ -230,30 +237,6 @@ function placeCollectibleOnLand({
       throw new Error("Building collides");
     }
 
-    // Search for existing collectible in current location
-    const collectibleItems =
-      action.location === "home"
-        ? (stateCopy.home.collectibles[action.name] ?? [])
-        : action.location === "petHouse" && isPetCollectible(action.name)
-          ? (stateCopy.petHouse.pets[action.name] ?? [])
-          : action.location === "interior"
-            ? (stateCopy.interior.ground.collectibles[action.name] ?? [])
-            : action.location === "level_one"
-              ? (stateCopy.interior.level_one!.collectibles[action.name] ?? [])
-              : (stateCopy.collectibles[action.name] ?? []);
-
-    let existingCollectible = collectibleItems.find(
-      (collectible) => !collectible.coordinates,
-    );
-
-    // Updates that collectible in current location if it exists
-    if (existingCollectible) {
-      existingCollectible.coordinates = action.coordinates;
-      delete existingCollectible.removedAt;
-
-      return stateCopy;
-    }
-
     // If no existing collectible is found, search for it in other locations, and move it to the new location.
     // Every other location must be searched: missing one creates a duplicate
     // placement instead of moving the existing one, which silently drops the
@@ -270,9 +253,9 @@ function placeCollectibleOnLand({
         case "home":
           return stateCopy.home.collectibles[action.name] ?? [];
         case "petHouse":
-          return isPetCollectible(action.name)
-            ? (stateCopy.petHouse?.pets[action.name] ?? [])
-            : [];
+          return (
+            getPetHouseCollectibleGroup(stateCopy.petHouse, collectible) ?? []
+          );
         case "interior":
           return stateCopy.interior?.ground.collectibles[action.name] ?? [];
         case "level_one":
@@ -292,9 +275,7 @@ function placeCollectibleOnLand({
           stateCopy.home.collectibles[action.name] = items;
           break;
         case "petHouse":
-          if (isPetCollectible(action.name)) {
-            stateCopy.petHouse.pets[action.name] = items;
-          }
+          setPetHouseCollectibleGroup(stateCopy.petHouse, collectible, items);
           break;
         case "interior":
           if (stateCopy.interior) {
@@ -312,6 +293,19 @@ function placeCollectibleOnLand({
           break;
       }
     };
+
+    const collectibleItems = getCollectiblesForLocation(action.location);
+
+    let existingCollectible = collectibleItems.find(
+      (collectible) => !collectible.coordinates,
+    );
+
+    if (existingCollectible) {
+      existingCollectible.coordinates = action.coordinates;
+      delete existingCollectible.removedAt;
+
+      return stateCopy;
+    }
 
     // Search other locations for collectible without coordinates
     for (const otherLocation of otherLocations) {
@@ -350,24 +344,7 @@ function placeCollectibleOnLand({
 
     collectibleItems.push(newCollectiblePlacement);
 
-    // Update stateCopy with the new collectibleItems
-    if (action.location === "home") {
-      stateCopy.home.collectibles[action.name] = collectibleItems;
-    } else if (
-      action.location === "petHouse" &&
-      isPetCollectible(action.name)
-    ) {
-      stateCopy.petHouse.pets[action.name] = collectibleItems;
-    } else if (action.location === "interior") {
-      stateCopy.interior.ground.collectibles[action.name] = collectibleItems;
-    } else if (action.location === "level_one") {
-      // The not-unlocked check at the top of this reducer guarantees level_one
-      // exists by this point.
-      stateCopy.interior.level_one!.collectibles[action.name] =
-        collectibleItems;
-    } else {
-      stateCopy.collectibles[action.name] = collectibleItems;
-    }
+    setCollectiblesForLocation(action.location, collectibleItems);
 
     stateCopy.farmActivity = trackFarmActivity(
       "Collectible Placed",

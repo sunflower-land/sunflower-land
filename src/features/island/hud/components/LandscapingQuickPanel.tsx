@@ -35,7 +35,8 @@ import {
   BUILDINGS_DIMENSIONS,
   type BuildingName,
 } from "features/game/types/buildings";
-import { isPetNFTRevealed, PET_TYPES } from "features/game/types/pets";
+import { isPetNFTRevealed } from "features/game/types/pets";
+import { canPlaceCollectibleInPetHouse } from "features/game/lib/petHouseCollectibles";
 import { Box, type BoxProps } from "components/ui/Box";
 import {
   getTranslatedItemName,
@@ -381,9 +382,6 @@ export const LandscapingQuickPanel: React.FC<Props> = ({
   );
 
   // ── Chest inventory ────────────────────────────────────────────────────
-  // The Pet House only accepts pets - mirror Chest.tsx's petHouse gating so
-  // this panel doesn't offer decorations/boosts/buildings/etc that can't
-  // actually be placed there.
   const buds = location === "petHouse" ? {} : getChestBuds(state);
   const petsNFTs = getChestPets(state.pets?.nfts ?? {});
   const farmHands =
@@ -403,7 +401,10 @@ export const LandscapingQuickPanel: React.FC<Props> = ({
     () =>
       getKeys(chestMap)
         .filter((item) => chestMap[item]?.gt(0))
-        .filter((item) => (location === "petHouse" ? item in PET_TYPES : true)),
+        .filter(
+          (item) =>
+            location !== "petHouse" || canPlaceCollectibleInPetHouse(item),
+        ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [chestMap, location],
   );

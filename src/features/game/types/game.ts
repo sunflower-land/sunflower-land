@@ -2294,6 +2294,7 @@ export type UpgradableBuilding = {
 
 export type PetHouseBuilding = UpgradableBuilding & {
   pets: Partial<PlacedTypes<PetName>>;
+  collectibles?: Collectibles;
 };
 
 export type Bank = {

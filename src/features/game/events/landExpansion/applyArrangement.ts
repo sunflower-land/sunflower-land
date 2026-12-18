@@ -27,6 +27,12 @@ import {
   type Position,
 } from "features/game/expansion/placeable/lib/collisionDetection";
 import cloneDeep from "lodash.clonedeep";
+import {
+  getPetHouseCollectibleGroup,
+  getPetHouseCollectibles,
+  isPetHouseRug,
+  setPetHouseCollectibleGroup,
+} from "features/game/lib/petHouseCollectibles";
 import { updateBeehives } from "features/game/lib/updateBeehives";
 import { refreshBasicScarecrowTimeAOE } from "features/game/lib/aoe";
 import { getObjectEntries } from "lib/object";
@@ -228,7 +234,7 @@ const SURFACES: Record<PlaceableLocation, Surface> = {
     bumpkin: true,
   },
   petHouse: {
-    getCollectibles: (s) => s.petHouse?.pets as Collectibles | undefined,
+    getCollectibles: (s) => s.petHouse && getPetHouseCollectibles(s.petHouse),
     hasBuildings: false,
     hasResources: false,
     buds: false,
@@ -266,7 +272,13 @@ function dedupePlacements(
   const copy = cloneDeep(state);
   const collectibles = surface.getCollectibles(copy) ?? {};
   getObjectEntries(collectibles).forEach(([name, group]) => {
-    if (group) collectibles[name] = withoutDuplicatePlacements(group);
+    if (!group) return;
+    const deduplicated = withoutDuplicatePlacements(group);
+    if (location === "petHouse") {
+      setPetHouseCollectibleGroup(copy.petHouse, name, deduplicated);
+    } else {
+      collectibles[name] = deduplicated;
+    }
   });
   if (surface.hasBuildings) {
     getObjectEntries(copy.buildings).forEach(([name, group]) => {
@@ -423,8 +435,9 @@ const tierOf = (base: ResourceName, requested?: string): ResourceName => {
   return base;
 };
 
-const canCollide = (name: string) =>
-  !NON_COLLIDING_OBJECTS.includes(name as CollectibleName);
+const canCollide = (name: string, location: PlaceableLocation) =>
+  !NON_COLLIDING_OBJECTS.includes(name as CollectibleName) &&
+  !(location === "petHouse" && isPetHouseRug(name));
 
 const conflictOf = (
   entry: Entry,
@@ -1011,11 +1024,8 @@ function withIsolatedCollectible(
       },
     },
     {
-      get: (s) =>
-        (s.petHouse?.pets as Record<string, PlacedItem[] | undefined>)?.[name],
-      set: (s, i) => {
-        (s.petHouse.pets as Record<string, PlacedItem[]>)[name] = i;
-      },
+      get: (s) => getPetHouseCollectibleGroup(s.petHouse, name),
+      set: (s, i) => setPetHouseCollectibleGroup(s.petHouse, name, i),
     },
   ];
 
@@ -1223,9 +1233,11 @@ export function applyArrangement({
       conflicts.push(conflictOf(entry, "OFF_LAND"));
       return;
     }
-    const blocker = canCollide(entry.name)
+    const blocker = canCollide(entry.name, location)
       ? placed.find(
-          (other) => canCollide(other.name) && isOverlapping(box, boxOf(other)),
+          (other) =>
+            canCollide(other.name, location) &&
+            isOverlapping(box, boxOf(other)),
         )
       : undefined;
     if (blocker) {
@@ -1277,10 +1289,10 @@ export function applyArrangement({
   });
   for (let i = 0; i < final.length; i++) {
     const a = final[i];
-    if (!canCollide(a.name)) continue;
+    if (!canCollide(a.name, location)) continue;
     for (let j = 0; j < i; j++) {
       const b = final[j];
-      if (!canCollide(b.name)) continue;
+      if (!canCollide(b.name, location)) continue;
       if (untouched(a) && untouched(b)) continue;
       if (!isOverlapping(boxOf(a), boxOf(b))) continue;
       // Blame the item that moved/was placed.
