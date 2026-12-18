@@ -105,6 +105,11 @@ export const TIME_BASED_FEATURE_FLAG_WINDOWS = {
   // Chapter 16 weather (events, Weather Shop, forecast). Beta Pass holders
   // and testnet before the start; everyone from Mon 7th Dec 2026.
   WEATHER: { start: new Date("2026-12-07T00:00:00Z"), end: null },
+  // Chapter 17. Testnet only until each entry gets its real start date; the
+  // far-future start keeps them off on mainnet. Mirrored in the other repo.
+  EXPEDITIONS: { start: new Date("2100-01-01T00:00:00Z"), end: null },
+  DRAGONLINGS: { start: new Date("2100-01-01T00:00:00Z"), end: null },
+  DRAGONLING_TRADING: { start: new Date("2100-01-01T00:00:00Z"), end: null },
 } satisfies Record<string, TimeBasedFeatureWindow>;
 
 /** All time-based flags receive the full window; start-only helpers ignore `end`. */
@@ -125,6 +130,9 @@ export const TIME_BASED_FEATURE_FLAGS: Record<
   ASCENSION_AGE_VIP_EXPANSION: timePeriodFeatureFlag,
   CAVE_DWELLERS_VIP_BEETLE: timePeriodFeatureFlag,
   WEATHER: betaTimePeriodFeatureFlag,
+  EXPEDITIONS: timePeriodFeatureFlag,
+  DRAGONLINGS: timePeriodFeatureFlag,
+  DRAGONLING_TRADING: timePeriodFeatureFlag,
 };
 
 /**
