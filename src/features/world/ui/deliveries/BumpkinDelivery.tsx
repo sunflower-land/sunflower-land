@@ -653,7 +653,7 @@ export const Gifts: React.FC<{
                 <Button
                   type="button"
                   variant="secondary"
-                  className="h-11 w-11 shrink-0 !p-0"
+                  className="h-11 w-11 shrink-0 !border-0 !p-0 ![border-image:none]"
                   aria-label={t("bumpkin.delivery.removeRecentFlower", {
                     flower: getTranslatedItemName(selected),
                   })}
