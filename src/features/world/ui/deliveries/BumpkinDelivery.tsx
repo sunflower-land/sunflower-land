@@ -494,6 +494,7 @@ export const Gifts: React.FC<{
   const { gameService } = useContext(Context);
 
   const [selected, setSelected] = useState<FlowerName>();
+  const flowerGridRef = useRef<HTMLDivElement>(null);
   const [message, setMessage] = useState<TranslationKeys>(
     GIFT_RESPONSES[name]?.flowerIntro ?? DEFAULT_DIALOGUE.flowerIntro,
   );
@@ -524,8 +525,49 @@ export const Gifts: React.FC<{
         Number(!!BUMPKIN_FLOWER_BONUSES[name]?.[a]),
     );
 
-  const onFlowerClick = (flower: FlowerName) => {
-    setSelected(flower);
+  const renderFlower = (flower: FlowerName) => (
+    <div
+      key={flower}
+      role="button"
+      tabIndex={0}
+      aria-label={getTranslatedItemName(flower)}
+      aria-pressed={selected === flower}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) setSelected(flower);
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          if (!event.repeat) setSelected(flower);
+        }
+      }}
+    >
+      <Box
+        onClick={() => setSelected(flower)}
+        image={ITEM_DETAILS[flower].image}
+        secondaryImage={
+          BUMPKIN_FLOWER_BONUSES[name]?.[flower] ? lightning : undefined
+        }
+        isSelected={selected === flower}
+        count={game.inventory[flower]}
+      />
+    </div>
+  );
+
+  const onRemoveRecentFlower = (flower: FlowerName) => {
+    const updated = getRecentGiftFlowers(name).filter(
+      (item) => item !== flower,
+    );
+    const key = recentGiftFlowersKey(name);
+
+    if (updated.length > 0) {
+      localStorage.setItem(key, JSON.stringify(updated));
+    } else {
+      localStorage.removeItem(key);
+    }
+
+    flowerGridRef.current?.focus({ preventScroll: true });
+    setRecentFlowers(updated);
   };
 
   const onGift = async () => {
@@ -610,7 +652,14 @@ export const Gifts: React.FC<{
         </div>
       </InnerPanel>
       <InnerPanel className="mb-1">
-        <div className="flex flex-wrap justify-between mb-1.5">
+        <div
+          className={classNames(
+            "flex flex-wrap items-center justify-between mb-1.5",
+            {
+              "min-h-11": recentOwnedFlowers.length > 0,
+            },
+          )}
+        >
           <Label
             type="default"
             className="mb-1 ml-1"
@@ -619,13 +668,27 @@ export const Gifts: React.FC<{
             {t("bumpkin.delivery.selectFlower")}
           </Label>
           {selected && (
-            <Label
-              type="default"
-              className="mb-1 ml-1"
-              icon={ITEM_DETAILS[selected].image}
-            >
-              {getTranslatedItemName(selected)}
-            </Label>
+            <div className="flex items-center">
+              <Label
+                type="default"
+                className="mb-1 ml-1"
+                icon={ITEM_DETAILS[selected].image}
+              >
+                {getTranslatedItemName(selected)}
+              </Label>
+              {recentOwnedFlowers.includes(selected) && (
+                <button
+                  type="button"
+                  className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center"
+                  aria-label={t("bumpkin.delivery.removeRecentFlower", {
+                    flower: getTranslatedItemName(selected),
+                  })}
+                  onClick={() => onRemoveRecentFlower(selected)}
+                >
+                  <img src={SUNNYSIDE.icons.cancel} className="h-5" alt="" />
+                </button>
+              )}
+            </div>
           )}
         </div>
 
@@ -635,7 +698,13 @@ export const Gifts: React.FC<{
         {flowers.length > 0 && (
           // Scrolls on its own so a big collection never pushes the Gift
           // button off screen on mobile.
-          <div className="max-h-[40vh] overflow-y-auto scrollable pr-1">
+          <div
+            ref={flowerGridRef}
+            role="group"
+            aria-label={t("bumpkin.delivery.selectFlower")}
+            tabIndex={-1}
+            className="max-h-[40vh] overflow-y-auto scrollable pr-1"
+          >
             {recentOwnedFlowers.length > 0 && (
               <>
                 <Label
@@ -646,39 +715,13 @@ export const Gifts: React.FC<{
                   {t("bumpkin.delivery.recentlyGifted")}
                 </Label>
                 <div className="flex w-full flex-wrap mb-2">
-                  {recentOwnedFlowers.map((flower) => (
-                    <Box
-                      key={flower}
-                      onClick={() => onFlowerClick(flower)}
-                      image={ITEM_DETAILS[flower].image}
-                      secondaryImage={
-                        BUMPKIN_FLOWER_BONUSES[name]?.[flower]
-                          ? lightning
-                          : undefined
-                      }
-                      isSelected={selected === flower}
-                      count={game.inventory[flower]}
-                    />
-                  ))}
+                  {recentOwnedFlowers.map(renderFlower)}
                 </div>
                 <div className="border-t border-brown-600 mb-2 w-full" />
               </>
             )}
             <div className="flex w-full flex-wrap mb-2">
-              {otherFlowers.map((flower) => (
-                <Box
-                  key={flower}
-                  onClick={() => onFlowerClick(flower)}
-                  image={ITEM_DETAILS[flower].image}
-                  secondaryImage={
-                    BUMPKIN_FLOWER_BONUSES[name]?.[flower]
-                      ? lightning
-                      : undefined
-                  }
-                  isSelected={selected === flower}
-                  count={game.inventory[flower]}
-                />
-              ))}
+              {otherFlowers.map(renderFlower)}
             </div>
           </div>
         )}
