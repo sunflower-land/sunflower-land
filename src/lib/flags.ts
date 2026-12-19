@@ -179,7 +179,6 @@ const FEATURE_FLAGS = {
 
   // Temporary Feature Flags
 
-  FACE_RECOGNITION_TEST: betaFeatureFlag,
   // The developer-options button that forces a captcha on your own farm
   TRIGGER_CAPTCHA: betaFeatureFlag,
   // Buddy slots and the Community Bin. Team usernames on mainnet,
