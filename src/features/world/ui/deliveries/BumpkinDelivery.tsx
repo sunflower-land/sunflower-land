@@ -525,9 +525,34 @@ export const Gifts: React.FC<{
         Number(!!BUMPKIN_FLOWER_BONUSES[name]?.[a]),
     );
 
-  const onFlowerClick = (flower: FlowerName) => {
-    setSelected(flower);
-  };
+  const renderFlower = (flower: FlowerName) => (
+    <div
+      key={flower}
+      role="button"
+      tabIndex={0}
+      aria-label={getTranslatedItemName(flower)}
+      aria-pressed={selected === flower}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) setSelected(flower);
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          if (!event.repeat) setSelected(flower);
+        }
+      }}
+    >
+      <Box
+        onClick={() => setSelected(flower)}
+        image={ITEM_DETAILS[flower].image}
+        secondaryImage={
+          BUMPKIN_FLOWER_BONUSES[name]?.[flower] ? lightning : undefined
+        }
+        isSelected={selected === flower}
+        count={game.inventory[flower]}
+      />
+    </div>
+  );
 
   const onRemoveRecentFlower = (flower: FlowerName) => {
     const updated = getRecentGiftFlowers(name).filter(
@@ -690,41 +715,13 @@ export const Gifts: React.FC<{
                   {t("bumpkin.delivery.recentlyGifted")}
                 </Label>
                 <div className="flex w-full flex-wrap mb-2">
-                  {recentOwnedFlowers.map((flower) => (
-                    <Box
-                      key={flower}
-                      onClick={() => onFlowerClick(flower)}
-                      buttonLabel={getTranslatedItemName(flower)}
-                      image={ITEM_DETAILS[flower].image}
-                      secondaryImage={
-                        BUMPKIN_FLOWER_BONUSES[name]?.[flower]
-                          ? lightning
-                          : undefined
-                      }
-                      isSelected={selected === flower}
-                      count={game.inventory[flower]}
-                    />
-                  ))}
+                  {recentOwnedFlowers.map(renderFlower)}
                 </div>
                 <div className="border-t border-brown-600 mb-2 w-full" />
               </>
             )}
             <div className="flex w-full flex-wrap mb-2">
-              {otherFlowers.map((flower) => (
-                <Box
-                  key={flower}
-                  onClick={() => onFlowerClick(flower)}
-                  buttonLabel={getTranslatedItemName(flower)}
-                  image={ITEM_DETAILS[flower].image}
-                  secondaryImage={
-                    BUMPKIN_FLOWER_BONUSES[name]?.[flower]
-                      ? lightning
-                      : undefined
-                  }
-                  isSelected={selected === flower}
-                  count={game.inventory[flower]}
-                />
-              ))}
+              {otherFlowers.map(renderFlower)}
             </div>
           </div>
         )}

@@ -26,7 +26,6 @@ export interface BoxProps {
   count?: Decimal;
   countLabelType?: LabelType;
   onClick?: () => void;
-  buttonLabel?: string;
   disabled?: boolean;
   locked?: boolean;
   /**
@@ -88,7 +87,6 @@ export const Box: React.FC<BoxProps> = ({
   count,
   countLabelType = "default",
   onClick,
-  buttonLabel,
   disabled,
   locked,
   missingRequirements = false,
@@ -136,7 +134,6 @@ export const Box: React.FC<BoxProps> = ({
   const precisionCount = setPrecision(count ?? 0, 2);
 
   const canClick = !locked && !disabled && !!onClick;
-  const isKeyboardButton = canClick && !!buttonLabel;
 
   const longPressEvents = useLongPress(
     () => (canClick ? onClick?.() : undefined),
@@ -176,20 +173,6 @@ export const Box: React.FC<BoxProps> = ({
           "cursor-pointer": canClick,
         })}
         {...clickEvents}
-        role={isKeyboardButton ? "button" : undefined}
-        tabIndex={isKeyboardButton ? 0 : undefined}
-        aria-label={isKeyboardButton ? buttonLabel : undefined}
-        aria-pressed={isKeyboardButton ? isSelected : undefined}
-        onKeyDown={
-          isKeyboardButton
-            ? (event) => {
-                if (event.key === "Enter" || event.key === " ") {
-                  event.preventDefault();
-                  if (!event.repeat) onClick?.();
-                }
-              }
-            : undefined
-        }
         style={{
           width: `${PIXEL_SCALE * (INNER_CANVAS_WIDTH + 4)}px`,
           height: `${PIXEL_SCALE * (INNER_CANVAS_WIDTH + 4)}px`,
