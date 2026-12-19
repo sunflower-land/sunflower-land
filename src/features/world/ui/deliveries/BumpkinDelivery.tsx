@@ -494,6 +494,7 @@ export const Gifts: React.FC<{
   const { gameService } = useContext(Context);
 
   const [selected, setSelected] = useState<FlowerName>();
+  const flowerGridRef = useRef<HTMLDivElement>(null);
   const [message, setMessage] = useState<TranslationKeys>(
     GIFT_RESPONSES[name]?.flowerIntro ?? DEFAULT_DIALOGUE.flowerIntro,
   );
@@ -540,6 +541,7 @@ export const Gifts: React.FC<{
       localStorage.removeItem(key);
     }
 
+    flowerGridRef.current?.focus({ preventScroll: true });
     setRecentFlowers(updated);
   };
 
@@ -650,17 +652,16 @@ export const Gifts: React.FC<{
                 {getTranslatedItemName(selected)}
               </Label>
               {recentOwnedFlowers.includes(selected) && (
-                <Button
+                <button
                   type="button"
-                  variant="secondary"
-                  className="h-11 w-11 shrink-0 !border-0 !p-0 ![border-image:none]"
+                  className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center"
                   aria-label={t("bumpkin.delivery.removeRecentFlower", {
                     flower: getTranslatedItemName(selected),
                   })}
                   onClick={() => onRemoveRecentFlower(selected)}
                 >
                   <img src={SUNNYSIDE.icons.cancel} className="h-5" alt="" />
-                </Button>
+                </button>
               )}
             </div>
           )}
@@ -672,7 +673,13 @@ export const Gifts: React.FC<{
         {flowers.length > 0 && (
           // Scrolls on its own so a big collection never pushes the Gift
           // button off screen on mobile.
-          <div className="max-h-[40vh] overflow-y-auto scrollable pr-1">
+          <div
+            ref={flowerGridRef}
+            role="group"
+            aria-label={t("bumpkin.delivery.selectFlower")}
+            tabIndex={-1}
+            className="max-h-[40vh] overflow-y-auto scrollable pr-1"
+          >
             {recentOwnedFlowers.length > 0 && (
               <>
                 <Label
@@ -687,6 +694,7 @@ export const Gifts: React.FC<{
                     <Box
                       key={flower}
                       onClick={() => onFlowerClick(flower)}
+                      buttonLabel={getTranslatedItemName(flower)}
                       image={ITEM_DETAILS[flower].image}
                       secondaryImage={
                         BUMPKIN_FLOWER_BONUSES[name]?.[flower]
@@ -706,6 +714,7 @@ export const Gifts: React.FC<{
                 <Box
                   key={flower}
                   onClick={() => onFlowerClick(flower)}
+                  buttonLabel={getTranslatedItemName(flower)}
                   image={ITEM_DETAILS[flower].image}
                   secondaryImage={
                     BUMPKIN_FLOWER_BONUSES[name]?.[flower]
