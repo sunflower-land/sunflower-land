@@ -55,10 +55,18 @@ export function markSent(
   return { ...sent, [eventId(event)]: today };
 }
 
-/** Pure: the log without `events`, so they can be sent again. */
-export function unmarkSent(sent: SentLog, events: QueuedEvent[]): SentLog {
+/** An event waiting to be sent, with the mark it wrote in the log. */
+type Pending = { event: QueuedEvent; mark: string };
+
+/**
+ * Pure: the log without these events, so they can be sent again. A mark a
+ * later batch has written since (the same view on the next day) is kept.
+ */
+export function unmarkSent(sent: SentLog, pending: Pending[]): SentLog {
   const next = { ...sent };
-  for (const event of events) delete next[eventId(event)];
+  for (const { event, mark } of pending) {
+    if (next[eventId(event)] === mark) delete next[eventId(event)];
+  }
   return next;
 }
 
@@ -102,7 +110,7 @@ const writeLog = (farmId: number, log: SentLog) => {
 class AnalyticsEvents {
   private token?: string;
   private farmId?: number;
-  private queue: QueuedEvent[] = [];
+  private queue: Pending[] = [];
   private timer?: ReturnType<typeof setTimeout>;
 
   /** Called once the session is known (game machine `initialiseAnalytics`). */
@@ -148,7 +156,7 @@ class AnalyticsEvents {
     // Marked before sending: a failed request should drop the event, not
     // send it again on every modal open.
     writeLog(this.farmId, markSent(log, event, today));
-    this.queue.push(event);
+    this.queue.push({ event, mark: today });
 
     if (this.queue.length >= MAX_BATCH) {
       this.flush();
@@ -160,9 +168,9 @@ class AnalyticsEvents {
   private flush() {
     clearTimeout(this.timer);
     this.timer = undefined;
-    const events = this.queue.splice(0, MAX_BATCH);
+    const batch = this.queue.splice(0, MAX_BATCH);
     const farmId = this.farmId;
-    if (!events.length || !this.token || !farmId) return;
+    if (!batch.length || !this.token || !farmId) return;
 
     secureFetch(`${CONFIG.API_URL}/analytics/events`, {
       method: "POST",
@@ -170,14 +178,14 @@ class AnalyticsEvents {
         "content-type": "application/json;charset=UTF-8",
         Authorization: `Bearer ${this.token}`,
       },
-      body: JSON.stringify({ events }),
+      body: JSON.stringify({ events: batch.map((p) => p.event) }),
     })
       .then((response) => {
         // No endpoint (an API that has not shipped it yet): nothing was
         // stored, so let these events be sent again later. Any other failure
         // drops them, as planned.
         if (response.status === 404) {
-          writeLog(farmId, unmarkSent(readLog(farmId), events));
+          writeLog(farmId, unmarkSent(readLog(farmId), batch));
         }
       })
       .catch(() => undefined);

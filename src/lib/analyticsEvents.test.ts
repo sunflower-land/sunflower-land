@@ -62,9 +62,17 @@ describe("stored log", () => {
 
   it("forgets events that were never stored, so they can be sent again", () => {
     const log = { "world.first_visit": TODAY, "gem_shop.viewed": TODAY };
-    expect(unmarkSent(log, [{ name: "world.first_visit" }])).toEqual({
-      "gem_shop.viewed": TODAY,
-    });
+    expect(
+      unmarkSent(log, [{ event: { name: "world.first_visit" }, mark: TODAY }]),
+    ).toEqual({ "gem_shop.viewed": TODAY });
+  });
+
+  it("keeps a newer mark that a later batch wrote for the same event", () => {
+    // Yesterday's batch 404s after today's view was already marked.
+    const log = { "gem_shop.viewed": TOMORROW };
+    expect(
+      unmarkSent(log, [{ event: { name: "gem_shop.viewed" }, mark: TODAY }]),
+    ).toEqual({ "gem_shop.viewed": TOMORROW });
   });
 });
 

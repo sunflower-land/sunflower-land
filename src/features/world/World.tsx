@@ -121,6 +121,11 @@ const _isMMOInitialising = (state: MMOMachineState) =>
   state.matches("initialising");
 const _isIntroducing = (state: MMOMachineState) =>
   state.matches("introduction");
+// The scene only connects once Phaser has loaded and created it
+// (BaseScene.create), so reaching `joined` - or `introduction` for a player
+// with no username yet - means the world is on screen.
+const _hasJoinedWorld = (state: MMOMachineState) =>
+  state.matches("joined") || state.matches("introduction");
 const _sceneId = (state: MMOMachineState) => state.context.sceneId;
 
 type MMOProps = { isCommunity: boolean };
@@ -250,9 +255,11 @@ export const MMO: React.FC<MMOProps> = ({ isCommunity }) => {
   );
 
   // Funnel step for analytics: the player's first time in the world, counted
-  // once it actually shows (travel done, scene allowed; the intro counts).
-  // Visits to other farms and community islands don't count.
-  const hasEnteredWorld = !isTraveling && hasSceneAccess;
+  // once the scene has loaded and joined a server, and only where the player
+  // is allowed in (the intro counts). Visits to other farms and community
+  // islands don't count.
+  const hasJoinedWorld = useSelector(mmoService, _hasJoinedWorld);
+  const hasEnteredWorld = hasJoinedWorld && hasSceneAccess;
   useEffect(() => {
     if (hasEnteredWorld && !isVisiting && !isCommunity) {
       analyticsEvents.track("world.first_visit");
