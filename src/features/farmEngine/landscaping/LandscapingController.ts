@@ -1972,6 +1972,9 @@ export class LandscapingController {
     if (isPetCollectible(name)) return;
     const record = this.collectibleOf(hit);
     if (!record || record.paint === colour) return;
+    // Painting saves straight away, so it needs the item on the saved farm:
+    // something placed in this session can be painted once it's saved.
+    if (!this.isSaved(hit)) return;
     const paint: PaintName = `${colour} Paint`;
     if (!this.game().inventory[paint]?.gte(1)) return;
     this.bridge.dispatch({
@@ -2529,6 +2532,14 @@ export class LandscapingController {
   }
 
   /** The placed collectible record on this surface, for remove/flip gates. */
+  private isSaved(placement: Placement) {
+    const saved =
+      this.bridge.select((state) => state.context.baseState) ?? this.game();
+    return !!collectiblesAt(saved, this.location)[
+      placement.name as CollectibleName
+    ]?.some((item) => item.id === placement.id);
+  }
+
   private collectibleOf(placement: Placement) {
     return collectiblesAt(this.game(), this.location)[
       placement.name as CollectibleName
