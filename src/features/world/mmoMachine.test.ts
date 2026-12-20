@@ -18,7 +18,7 @@ const mockJoin = jest.fn();
 
 jest.mock("colyseus.js", () => ({
   Client: class {
-    getAvailableRooms = () => mockListing();
+    http = { get: async () => ({ data: await mockListing() }) };
     joinOrCreate = (name: string, options: unknown) => mockJoin(name, options);
   },
 }));

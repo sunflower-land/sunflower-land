@@ -5,15 +5,18 @@ import { type Snapshot, pushSnapshot } from "./snapshotInterpolation";
  * events instead of a full pass over every item in the room each frame.
  *
  * The room holds everyone in every scene. The roster listens to the
- * collection's `onAdd` / `onRemove` and to each item's own `onChange` (plus
+ * collection's `onAdd` / `onRemove` and to each item's `onChange` (plus
  * one nested object's, such as a player's clothing), and records:
  *   - who arrived in or left this scene (by scene id, or by leaving the room),
  *   - a timed position snapshot each time an item moves [snapshotInterpolation],
  *   - which items changed in any other way since the last `drain()`.
  * The scene calls `drain()` once a frame and only touches what changed.
  *
- * An item with no `onChange` (a plain object) is polled on each drain
- * instead, so any room shape still works.
+ * The listeners of a Colyseus room live on its state callbacks, not on the
+ * state [stateCallbacks]: the scene passes the collection's callbacks as
+ * `collection` and `itemChanges($)` as `changes`. Without `changes` an item's
+ * own `onChange` is used, and an item with neither (a plain object) is polled
+ * on each drain instead, so any room shape still works.
  *
  * With `external` positions (the movement channel [MovementChannel]), the
  * items' own x/y are only a starting point: moves arrive through `move()`.
@@ -69,6 +72,12 @@ export type SceneRosterOptions<T> = {
   now: () => number;
   /** A nested object whose own changes count as the item's (clothing). */
   nested?: (item: T) => unknown;
+  /**
+   * How to listen to an item (or its nested object) when it does not carry
+   * `onChange` itself; returns what stops listening, or undefined when the
+   * item cannot be listened to.
+   */
+  changes?: (item: unknown, listener: () => void) => Detach | undefined;
   /** Where positions come from instead of the items' x/y, when on. */
   external?: () => ExternalPositions | undefined;
   /**
@@ -190,7 +199,7 @@ export class SceneRoster<T> {
 
     const watch: Watch<T> = { item, polled: false };
     this.watches.set(key, watch);
-    watch.detach = listen(item, () => this.evaluate(key, false));
+    watch.detach = this.listen(item, () => this.evaluate(key, false));
     watch.polled = !watch.detach;
     this.bindNested(watch, key);
 
@@ -211,8 +220,12 @@ export class SceneRoster<T> {
     watch.detachNested?.();
     watch.nested = nested;
     watch.detachNested = nested
-      ? listen(nested, () => this.noteChange(key))
+      ? this.listen(nested, () => this.noteChange(key))
       : undefined;
+  }
+
+  private listen(source: unknown, listener: () => void) {
+    return (this.options.changes ?? listen)(source, listener);
   }
 
   private noteChange(key: string) {

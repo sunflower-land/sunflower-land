@@ -106,6 +106,7 @@ import {
 } from "../lib/worldZoom";
 import { WorldZoomInput } from "../lib/worldZoomInput";
 import { type RosterCollection, SceneRoster } from "../lib/sceneRoster";
+import { itemChanges, stateCallbacks } from "../lib/stateCallbacks";
 import { isPlazaScaleOn, movementChannelOf } from "../lib/movementRoom";
 import { type Sample, decayOffset } from "../lib/snapshotInterpolation";
 import {
@@ -2056,7 +2057,9 @@ export abstract class BaseScene extends Phaser.Scene {
     }
 
     const initialiseReactions = (server: Room<PlazaRoomState>) => {
-      const removeMessageListener = server.state.messages.onAdd((message) => {
+      const $ = stateCallbacks(server);
+      const state = $(server.state);
+      const removeMessageListener = state.messages.onAdd((message) => {
         // Old message
         if (message.sentAt < Date.now() - 5000) {
           return;
@@ -2077,41 +2080,40 @@ export abstract class BaseScene extends Phaser.Scene {
         }
       });
 
-      const removeReactionListener = server.state.reactions.onAdd(
-        (reaction) => {
-          // Old message
-          if (reaction.sentAt < Date.now() - 5000) {
-            return;
-          }
+      const removeReactionListener = state.reactions.onAdd((reaction) => {
+        // Old message
+        if (reaction.sentAt < Date.now() - 5000) {
+          return;
+        }
 
-          if (reaction.sceneId !== this.options.name) {
-            return;
-          }
+        if (reaction.sceneId !== this.options.name) {
+          return;
+        }
 
-          if (!this.scene?.isActive()) {
-            return;
-          }
+        if (!this.scene?.isActive()) {
+          return;
+        }
 
-          // In a crowd, only players drawn in full detail show reactions.
-          const reacting = this.playerEntities[reaction.sessionId];
-          if (reacting && !reacting.hasFullDetail) return;
+        // In a crowd, only players drawn in full detail show reactions.
+        const reacting = this.playerEntities[reaction.sessionId];
+        if (reacting && !reacting.hasFullDetail) return;
 
-          if (this.playerEntities[reaction.sessionId]) {
-            this.playerEntities[reaction.sessionId].react(
-              reaction.reaction,
-              reaction.quantity,
-            );
-          } else if (reaction.sessionId === server.sessionId) {
-            this.currentPlayer?.react(reaction.reaction, reaction.quantity);
-          }
-        },
-      );
+        if (this.playerEntities[reaction.sessionId]) {
+          this.playerEntities[reaction.sessionId].react(
+            reaction.reaction,
+            reaction.quantity,
+          );
+        } else if (reaction.sessionId === server.sessionId) {
+          this.currentPlayer?.react(reaction.reaction, reaction.quantity);
+        }
+      });
 
-      const removeActionListener = server.state.microInteractions?.onAdd(
-        (action) => {
-          this.handleMicroInteractionAction(action as MicroInteraction);
-        },
-      );
+      // Not every room has them (the party games room)
+      const removeActionListener = server.state.microInteractions
+        ? state.microInteractions.onAdd((action) => {
+            this.handleMicroInteractionAction(action as MicroInteraction);
+          })
+        : undefined;
 
       // Once: a server change runs this again, and each run cleans up its
       // own listeners.
@@ -3258,8 +3260,10 @@ export abstract class BaseScene extends Phaser.Scene {
 
     // PLAZA_SCALE rooms send positions on the movement channel
     const channel = movementChannelOf(server);
+    const $ = stateCallbacks(server);
     this.roster = new SceneRoster<Player>({
-      collection: server.state.players as unknown as RosterCollection<Player>,
+      collection: $(server.state).players as RosterCollection<Player>,
+      changes: itemChanges($),
       sceneId: this.scene.key,
       localKey: server.sessionId,
       now: () => performance.now(),
@@ -3292,8 +3296,10 @@ export abstract class BaseScene extends Phaser.Scene {
     const petPositions = channel && {
       positionOf: (sessionId: string) => channel.petPositionOf(sessionId),
     };
+    const $ = stateCallbacks(server);
     this.petRoster = new SceneRoster<Pet>({
-      collection: server.state.pets as unknown as RosterCollection<Pet>,
+      collection: $(server.state).pets as RosterCollection<Pet>,
+      changes: itemChanges($),
       sceneId: this.scene.key,
       now: () => performance.now(),
       external: petPositions
