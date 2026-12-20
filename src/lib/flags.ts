@@ -199,6 +199,9 @@ const FEATURE_FLAGS = {
   // reconnection. Mirrored on the server.
   PLAZA_SCALE: testnetFeatureFlag,
 
+  // Paint items that recolour placed collectibles. Mirrored on the server.
+  PAINT: betaFeatureFlag,
+
   EASTER: () => false,
 
   STREAM_STAGE_ACCESS: adminFeatureFlag,

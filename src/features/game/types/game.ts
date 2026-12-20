@@ -92,6 +92,7 @@ import type { SpiceRackProductName } from "./spiceRackProducts";
 import type { BeetleName } from "./beetles";
 import type { CaveTile } from "./cavePatch";
 import type { PickledCropName } from "./pickled";
+import type { PaintColour, PaintName } from "./paint";
 import { translate } from "lib/i18n/translate";
 import { capitalize } from "lib/utils/capitalize";
 import type { SpecialEvents } from "./specialEvents";
@@ -782,7 +783,8 @@ export type InventoryItemName =
   | PickledCropName
   | FermentationProductName
   | SpiceRackProductName
-  | BeetleName;
+  | BeetleName
+  | PaintName;
 
 export type Inventory = Partial<Record<InventoryItemName, Decimal>>;
 
@@ -1108,6 +1110,8 @@ export type PlacedItem = {
    * Absent while unused; the client derives it until the server stores it.
    */
   usedUntil?: number;
+  /** Collectible painted with this colour (see `collectible.painted`). */
+  paint?: PaintColour;
   /**
    * Weather item: matching events that ended by this time are settled — the
    * copy wasn't used on them (a Guardian covered them). Stored on load, so the
