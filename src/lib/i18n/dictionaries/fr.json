@@ -9279,5 +9279,14 @@
   "graphicsLost.title": "Le jeu ne s’affiche plus",
   "graphicsLost.description": "Votre navigateur a réinitialisé l’affichage graphique. Le jeu ne peut donc plus s’afficher. Rechargez la page pour continuer.",
   "weather.starter.shop.heavyRains": "La première est offerte : voici une isolation en laine mérinos contre les pluies diluviennes.",
-  "weather.guide.threatDuration": "Les menaces durent deux ou trois jours, et les autres événements météo un jour. Consultez le calendrier pour voir les prochains."
+  "weather.guide.threatDuration": "Les menaces durent deux ou trois jours, et les autres événements météo un jour. Consultez le calendrier pour voir les prochains.",
+  "description.paint": "Ouvre l’onglet Peinture en mode création pour colorer tes décorations et objets de collection.",
+  "paint.blue": "Peinture bleue",
+  "paint.gold": "Peinture dorée",
+  "paint.green": "Peinture verte",
+  "paint.purple": "Peinture violette",
+  "paint.red": "Peinture rouge",
+  "landscape.paint": "Peinture",
+  "landscape.paint.hint": "Choisis une couleur, puis touche ou fais glisser pour peindre",
+  "landscape.paint.none": "Tu n’as pas encore de peinture. Achète-en pour colorer tes décorations."
 }

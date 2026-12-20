@@ -9279,5 +9279,14 @@
   "graphicsLost.title": "Das Spiel zeigt nichts mehr an",
   "graphicsLost.description": "Dein Browser hat die Grafik zurückgesetzt, daher kann das Spiel nichts mehr anzeigen. Lade es neu, um weiterzuspielen.",
   "weather.starter.shop.heavyRains": "Der erste geht auf mich: Hier ist eine Merinowollisolierung gegen den Starkregen.",
-  "weather.guide.threatDuration": "Bedrohungen dauern zwei oder drei Tage, andere Wetterereignisse einen Tag. Sieh im Kalender nach, was bevorsteht."
+  "weather.guide.threatDuration": "Bedrohungen dauern zwei oder drei Tage, andere Wetterereignisse einen Tag. Sieh im Kalender nach, was bevorsteht.",
+  "description.paint": "Öffne im Designmodus den Reiter „Farbe“, um deine Dekorationen und Sammlerstücke einzufärben.",
+  "paint.blue": "Blaue Farbe",
+  "paint.gold": "Goldene Farbe",
+  "paint.green": "Grüne Farbe",
+  "paint.purple": "Lila Farbe",
+  "paint.red": "Rote Farbe",
+  "landscape.paint": "Farbe",
+  "landscape.paint.hint": "Wähle eine Farbe und tippe oder ziehe zum Malen",
+  "landscape.paint.none": "Du hast noch keine Farbe. Kaufe Farbe, um deine Dekorationen einzufärben."
 }

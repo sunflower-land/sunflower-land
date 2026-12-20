@@ -9279,5 +9279,14 @@
   "graphicsLost.title": "Il gioco ha smesso di visualizzare la grafica",
   "graphicsLost.description": "Il browser ha reimpostato la grafica, quindi il gioco non può più visualizzarla. Ricarica per continuare.",
   "weather.starter.shop.heavyRains": "La prima protezione te la offro io: ecco un isolante in lana merino per le piogge intense.",
-  "weather.guide.threatDuration": "Le minacce durano due o tre giorni, mentre gli altri eventi meteo durano un giorno. Controlla il calendario per vedere i prossimi."
+  "weather.guide.threatDuration": "Le minacce durano due o tre giorni, mentre gli altri eventi meteo durano un giorno. Controlla il calendario per vedere i prossimi.",
+  "description.paint": "Apri la scheda Pittura in modalità progettazione per colorare decorazioni e collezionabili.",
+  "paint.blue": "Pittura blu",
+  "paint.gold": "Pittura dorata",
+  "paint.green": "Pittura verde",
+  "paint.purple": "Pittura viola",
+  "paint.red": "Pittura rossa",
+  "landscape.paint": "Pittura",
+  "landscape.paint.hint": "Scegli un colore, poi tocca o trascina per dipingere",
+  "landscape.paint.none": "Non hai ancora pittura. Comprane un po' per colorare le decorazioni."
 }

@@ -9279,5 +9279,14 @@
   "graphicsLost.title": "El juego dejó de mostrar gráficos",
   "graphicsLost.description": "Tu navegador reinició los gráficos, así que el juego ya no puede mostrarlos. Recarga para continuar.",
   "weather.starter.shop.heavyRains": "El primero corre por mi cuenta: aquí tienes un aislante de lana merina para las lluvias intensas.",
-  "weather.guide.threatDuration": "Las amenazas duran dos o tres días, y los demás eventos meteorológicos duran un día. Consulta el calendario para ver los próximos."
+  "weather.guide.threatDuration": "Las amenazas duran dos o tres días, y los demás eventos meteorológicos duran un día. Consulta el calendario para ver los próximos.",
+  "description.paint": "Abre la pestaña Pintar en el modo de diseño para colorear tus decoraciones y objetos coleccionables.",
+  "paint.blue": "Pintura azul",
+  "paint.gold": "Pintura dorada",
+  "paint.green": "Pintura verde",
+  "paint.purple": "Pintura morada",
+  "paint.red": "Pintura roja",
+  "landscape.paint": "Pintar",
+  "landscape.paint.hint": "Elige un color y toca o arrastra para pintar",
+  "landscape.paint.none": "Aún no tienes pintura. Compra pintura para colorear tus decoraciones."
 }

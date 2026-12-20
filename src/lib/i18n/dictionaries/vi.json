@@ -9279,5 +9279,14 @@
   "graphicsLost.title": "Game đã ngừng hiển thị",
   "graphicsLost.description": "Trình duyệt đã đặt lại đồ họa nên game không thể tiếp tục hiển thị. Hãy tải lại để chơi tiếp.",
   "weather.starter.shop.heavyRains": "Món đầu tiên miễn phí nhé: đây là Lớp cách nhiệt bằng len Merino để chống Mưa lớn.",
-  "weather.guide.threatDuration": "Hiểm họa kéo dài hai hoặc ba ngày, còn các sự kiện thời tiết khác kéo dài một ngày. Xem lịch để biết sự kiện sắp tới."
+  "weather.guide.threatDuration": "Hiểm họa kéo dài hai hoặc ba ngày, còn các sự kiện thời tiết khác kéo dài một ngày. Xem lịch để biết sự kiện sắp tới.",
+  "description.paint": "Mở thẻ Sơn trong chế độ thiết kế để tô màu đồ trang trí và vật phẩm sưu tầm.",
+  "paint.blue": "Sơn xanh dương",
+  "paint.gold": "Sơn vàng kim",
+  "paint.green": "Sơn xanh lá",
+  "paint.purple": "Sơn tím",
+  "paint.red": "Sơn đỏ",
+  "landscape.paint": "Sơn",
+  "landscape.paint.hint": "Chọn màu, rồi chạm hoặc kéo để tô",
+  "landscape.paint.none": "Bạn chưa có sơn. Hãy mua sơn để tô màu đồ trang trí."
 }

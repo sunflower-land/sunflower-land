@@ -9279,5 +9279,14 @@
   "graphicsLost.title": "ゲームの描画が停止しました",
   "graphicsLost.description": "ブラウザのグラフィック機能がリセットされたため、ゲームを描画できません。再読み込みして続けてください。",
   "weather.starter.shop.heavyRains": "最初の1個はサービス！大雨用のメリノウール断熱材だよ。",
-  "weather.guide.threatDuration": "脅威は2～3日間、その他の天候イベントは1日間続きます。今後の予定はカレンダーで確認できます。"
+  "weather.guide.threatDuration": "脅威は2～3日間、その他の天候イベントは1日間続きます。今後の予定はカレンダーで確認できます。",
+  "description.paint": "デザインモードの「ペイント」タブで、デコレーションやコレクションに色を塗れる。",
+  "paint.blue": "青のペイント",
+  "paint.gold": "金のペイント",
+  "paint.green": "緑のペイント",
+  "paint.purple": "紫のペイント",
+  "paint.red": "赤のペイント",
+  "landscape.paint": "ペイント",
+  "landscape.paint.hint": "色を選び、タップかドラッグで塗ろう",
+  "landscape.paint.none": "ペイントをまだ持っていないよ。購入してデコレーションに色を塗ろう。"
 }

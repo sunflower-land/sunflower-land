@@ -9279,5 +9279,14 @@
   "graphicsLost.title": "Game berhenti menampilkan grafis",
   "graphicsLost.description": "Browser-mu mereset grafis, sehingga game tidak bisa menampilkan apa pun lagi. Muat ulang untuk melanjutkan.",
   "weather.starter.shop.heavyRains": "Yang pertama gratis: ini Insulasi Wol Merino untuk menghadapi Hujan lebat.",
-  "weather.guide.threatDuration": "Ancaman berlangsung dua atau tiga hari, sedangkan peristiwa cuaca lainnya berlangsung satu hari. Cek kalender untuk melihat yang akan datang."
+  "weather.guide.threatDuration": "Ancaman berlangsung dua atau tiga hari, sedangkan peristiwa cuaca lainnya berlangsung satu hari. Cek kalender untuk melihat yang akan datang.",
+  "description.paint": "Buka tab Cat dalam mode desain untuk mewarnai dekorasi dan koleksimu.",
+  "paint.blue": "Cat Biru",
+  "paint.gold": "Cat Emas",
+  "paint.green": "Cat Hijau",
+  "paint.purple": "Cat Ungu",
+  "paint.red": "Cat Merah",
+  "landscape.paint": "Cat",
+  "landscape.paint.hint": "Pilih warna, lalu ketuk atau seret untuk mengecat",
+  "landscape.paint.none": "Kamu belum punya cat. Beli cat untuk mewarnai dekorasimu."
 }

@@ -9279,5 +9279,14 @@
   "graphicsLost.title": "游戏画面已停止渲染",
   "graphicsLost.description": "浏览器重置了图形功能，游戏无法继续渲染。请重新加载以继续。",
   "weather.starter.shop.heavyRains": "第一个免费送你：这是抵御暴雨的美利奴羊毛保温层。",
-  "weather.guide.threatDuration": "威胁会持续两到三天，其他天气事件则持续一天。查看日历了解即将到来的天气。"
+  "weather.guide.threatDuration": "威胁会持续两到三天，其他天气事件则持续一天。查看日历了解即将到来的天气。",
+  "description.paint": "在设计模式中打开“涂色”标签，为装饰品和收藏品上色。",
+  "paint.blue": "蓝色颜料",
+  "paint.gold": "金色颜料",
+  "paint.green": "绿色颜料",
+  "paint.purple": "紫色颜料",
+  "paint.red": "红色颜料",
+  "landscape.paint": "涂色",
+  "landscape.paint.hint": "选择颜色，然后点击或拖动来涂色",
+  "landscape.paint.none": "你还没有颜料。购买颜料来为装饰品上色吧。"
 }

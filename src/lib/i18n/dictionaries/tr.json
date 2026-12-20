@@ -9279,5 +9279,14 @@
   "graphicsLost.title": "Oyun görüntü vermeyi durdurdu",
   "graphicsLost.description": "Tarayıcınız grafikleri sıfırladığı için oyun artık görüntü veremiyor. Devam etmek için yeniden yükleyin.",
   "weather.starter.shop.heavyRains": "İlki benden: Sağanak Yağmurlar için bir Merinos Yünü Yalıtımı.",
-  "weather.guide.threatDuration": "Tehditler iki veya üç gün, diğer hava olayları ise bir gün sürer. Yaklaşanları görmek için takvime bak."
+  "weather.guide.threatDuration": "Tehditler iki veya üç gün, diğer hava olayları ise bir gün sürer. Yaklaşanları görmek için takvime bak.",
+  "description.paint": "Süslerini ve koleksiyonluk eşyalarını renklendirmek için tasarım modunda Boya sekmesini aç.",
+  "paint.blue": "Mavi Boya",
+  "paint.gold": "Altın Boya",
+  "paint.green": "Yeşil Boya",
+  "paint.purple": "Mor Boya",
+  "paint.red": "Kırmızı Boya",
+  "landscape.paint": "Boya",
+  "landscape.paint.hint": "Bir renk seç, ardından boyamak için dokun veya sürükle",
+  "landscape.paint.none": "Henüz boyan yok. Süslerini renklendirmek için boya satın al."
 }
