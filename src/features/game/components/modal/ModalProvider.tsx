@@ -18,6 +18,7 @@ import { DailyRewardChest } from "features/game/expansion/components/dailyReward
 import { ChapterTracks } from "features/world/ui/tracks/ChapterTracks";
 import { MarketplaceTutorialModal } from "./MarketplaceTutorialModal";
 import { WeatherIntroduction } from "features/game/expansion/components/temperateSeason/WeatherIntroduction";
+import { analyticsEvents } from "lib/analyticsEvents";
 export type GlobalModal =
   | "BUY_GEMS"
   | "DISCORD"
@@ -62,6 +63,8 @@ export const ModalProvider: FC<React.PropsWithChildren> = ({ children }) => {
   // Stable, so opening or closing a global modal doesn't re-render every
   // consumer of this context.
   const openModal = useCallback((type: GlobalModal) => {
+    // The gem shop and VIP pages of the currencies modal report themselves.
+    if (type === "VIP_ITEMS") analyticsEvents.track("vip_upsell.viewed");
     setOpened(type);
   }, []);
   const value = useMemo(() => ({ openModal }), [openModal]);

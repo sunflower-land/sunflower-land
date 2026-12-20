@@ -98,6 +98,7 @@ import type { RaffleSnapshotWinner } from "features/world/ui/chapterRaffles/acti
 import { onboardingAnalytics } from "lib/onboardingAnalytics";
 import { gameAnalytics } from "lib/gameAnalytics";
 import { mfIdentify, mfSetUser, mfTrack } from "lib/moonforgeAnalytics";
+import { analyticsEvents } from "lib/analyticsEvents";
 import {
   hasCompletedLoginStep,
   markLoginStepCompleted,
@@ -3221,6 +3222,10 @@ export function startGame(authContext: AuthContext) {
             });
             onboardingAnalytics.initialise({
               id: context.farmId,
+            });
+            analyticsEvents.initialise({
+              token: context.rawToken,
+              farmId: context.farmId,
             });
             onboardingAnalytics.logEvent("login");
 

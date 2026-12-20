@@ -1,3 +1,4 @@
+import { analyticsEvents } from "lib/analyticsEvents";
 import { Context } from "features/game/GameProvider";
 import { CONFIG } from "lib/config";
 import { ModalProvider } from "features/game/components/modal/ModalProvider";
@@ -193,6 +194,13 @@ export const MMO: React.FC<MMOProps> = ({ isCommunity }) => {
     },
   }) as unknown as MMOMachineInterpreter;
   const mmoSceneId = useSelector(mmoService, _sceneId);
+
+  // Funnel step for analytics: the player's first time in the world. Sent
+  // once per farm; visits to other farms and community islands don't count.
+  useEffect(() => {
+    if (!isVisiting && !isCommunity) analyticsEvents.track("world.first_visit");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Leave the room when the MMO unmounts (the service is stopped then)
   useEffect(() => {
