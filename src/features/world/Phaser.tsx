@@ -77,7 +77,6 @@ import {
 import { clearWorldDevHooks, exposeWorldDevHooks } from "./dev/worldDevHooks";
 import { installWorldFramePacer } from "./lib/worldFramePacer";
 import { installWorldEventBanners } from "./lib/worldEventBanners";
-import { EventBannerScene } from "features/farmEngine/eventBanners/EventBannerScene";
 import { useUpcomingAuctionFeed } from "features/farmEngine/eventBanners/upcomingAuction";
 import { subscribeSelector } from "features/farmEngine/bridge/subscriptions";
 
@@ -308,13 +307,8 @@ export const PhaserComponent: React.FC<Props> = ({
   useEffect(() => {
     if (!loaded || !route) return;
 
-    // The event banner plays over these scenes; it is never one of them.
-    const places = (isActive: boolean) =>
-      (game.current?.scene.getScenes(isActive) ?? []).filter(
-        (s) => !(s instanceof EventBannerScene),
-      );
-
-    const activeScene = places(false)
+    const activeScene = game.current?.scene
+      .getScenes(false)
       // Corn maze pauses when game is over so we need to filter for active and paused scenes.
       .filter((s) => s.scene.isActive() || s.scene.isPaused())[0];
 
@@ -322,7 +316,7 @@ export const PhaserComponent: React.FC<Props> = ({
     // as the SPAWNS lookup key (when no override is supplied) and as the
     // value sent to the mmo machine on SWITCH_SCENE.
     const autoDerivedPreviousSceneId =
-      (places(true)[0]?.scene.key as SceneId) ?? scene;
+      (game.current?.scene.getScenes(true)[0]?.scene.key as SceneId) ?? scene;
     // The spawn-lookup key may be a non-scene sentinel like "digging" or
     // "default" supplied via location.state.
     const spawnFromKey = previousSceneOverride ?? autoDerivedPreviousSceneId;
