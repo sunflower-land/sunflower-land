@@ -1,3 +1,6 @@
+import Decimal from "decimal.js-light";
+import type { InventoryItemName } from "./game";
+
 /**
  * Paint: an item that recolours a placed collectible. Painting is cosmetic;
  * the colour lives on the placement (`PlacedItem.paint`) and the client
@@ -25,3 +28,15 @@ export const PAINTS: Record<PaintName, PaintColour> = {
 
 export const isPaint = (name: string | undefined): name is PaintName =>
   !!name && Object.prototype.hasOwnProperty.call(PAINTS, name);
+
+/** What each paint costs in the design-mode shop. */
+export const PAINT_PRICES: Record<
+  PaintName,
+  { coins: number; ingredients: Partial<Record<InventoryItemName, Decimal>> }
+> = {
+  "Red Paint": { coins: 200, ingredients: {} },
+  "Blue Paint": { coins: 200, ingredients: {} },
+  "Green Paint": { coins: 200, ingredients: {} },
+  "Gold Paint": { coins: 0, ingredients: { Gold: new Decimal(5) } },
+  "Purple Paint": { coins: 0, ingredients: { Obsidian: new Decimal(1) } },
+};
