@@ -1,4 +1,3 @@
-import { analyticsEvents } from "lib/analyticsEvents";
 import { Context } from "features/game/GameProvider";
 import { CONFIG } from "lib/config";
 import { ModalProvider } from "features/game/components/modal/ModalProvider";
@@ -121,11 +120,6 @@ const _isMMOInitialising = (state: MMOMachineState) =>
   state.matches("initialising");
 const _isIntroducing = (state: MMOMachineState) =>
   state.matches("introduction");
-// The scene only connects once Phaser has loaded and created it
-// (BaseScene.create), so reaching `joined` - or `introduction` for a player
-// with no username yet - means the world is on screen.
-const _hasJoinedWorld = (state: MMOMachineState) =>
-  state.matches("joined") || state.matches("introduction");
 const _sceneId = (state: MMOMachineState) => state.context.sceneId;
 
 type MMOProps = { isCommunity: boolean };
@@ -253,18 +247,6 @@ export const MMO: React.FC<MMOProps> = ({ isCommunity }) => {
       [name, holiday2026],
     ),
   );
-
-  // Funnel step for analytics: the player's first time in the world, counted
-  // once the scene has loaded and joined a server, and only where the player
-  // is allowed in (the intro counts). Visits to other farms and community
-  // islands don't count.
-  const hasJoinedWorld = useSelector(mmoService, _hasJoinedWorld);
-  const hasEnteredWorld = hasJoinedWorld && hasSceneAccess;
-  useEffect(() => {
-    if (hasEnteredWorld && !isVisiting && !isCommunity) {
-      analyticsEvents.track("world.first_visit");
-    }
-  }, [hasEnteredWorld, isVisiting, isCommunity]);
 
   // Arriving while the free weather item waits at Bailey's, the Mayor offers
   // to walk the player there. A threat that starts during the visit has its

@@ -93,11 +93,10 @@ export const CurrenciesModal: React.FC<Props> = ({
   const [price, setPrice] = useState<Price>();
   const [hideBuyBBLabel, setHideBuyBBLabel] = useState(false);
 
-  // Funnel steps for analytics: the player saw the gem shop or VIP offer.
+  // Funnel step for analytics: the player saw the gem shop. The VIP page
+  // reports itself (VIPItems).
   useEffect(() => {
-    if (!show) return;
-    if (page === "gems") analyticsEvents.track("gem_shop.viewed");
-    if (page === "vip") analyticsEvents.track("vip_upsell.viewed");
+    if (show && page === "gems") analyticsEvents.track("gem_shop.viewed");
   }, [show, page]);
 
   const token = useSelector(authService, _token);

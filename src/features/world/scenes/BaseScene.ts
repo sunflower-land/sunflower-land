@@ -122,6 +122,9 @@ import { type DetailCandidate, assignCrowdDetail } from "../lib/crowdDetail";
 import { pickOutfits } from "../lib/outfitLedger";
 import { outfitSheets } from "../lib/outfitSheets";
 
+/** Game event: a world scene finished `create()` and is on screen. */
+export const WORLD_SCENE_CREATED = "worldSceneCreated";
+
 export type NPCBumpkin = {
   x: number;
   y: number;
@@ -983,6 +986,9 @@ export abstract class BaseScene extends Phaser.Scene {
 
       // this.physics.world.fixedStep = false; // activates sync
       // this.physics.world.fixedStep = true; // deactivates sync (default)
+
+      // The scene is built and on screen (Phaser.tsx listens, for analytics).
+      this.game.events.emit(WORLD_SCENE_CREATED);
     } catch (error) {
       errorLogger(error as Error);
     }
