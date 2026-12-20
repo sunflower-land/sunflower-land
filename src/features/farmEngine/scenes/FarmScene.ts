@@ -339,7 +339,6 @@ export class FarmScene extends Phaser.Scene {
     }
 
     this.eventBanners = new EventBannerController({
-      game: this.game,
       getState: () => this.bridge.select((state) => state),
       isShown: () =>
         this.shown && !this.leaving && !this.bridge.modalOpen.get(),
