@@ -1,4 +1,10 @@
-import { alreadySent, markSent, type analyticsEvents } from "./analyticsEvents";
+import {
+  alreadySent,
+  markSent,
+  parseSentLog,
+  unmarkSent,
+  type analyticsEvents,
+} from "./analyticsEvents";
 
 const TODAY = "2026-12-21";
 const TOMORROW = "2026-12-22";
@@ -41,6 +47,26 @@ jest.mock("lib/requestToken", () => ({
 jest.mock("lib/config", () => ({
   CONFIG: { API_URL: "https://api.test" },
 }));
+
+describe("stored log", () => {
+  it("reads only a plain record of strings", () => {
+    expect(parseSentLog('{"gem_shop.viewed":"2026-12-21"}')).toEqual({
+      "gem_shop.viewed": "2026-12-21",
+    });
+    expect(parseSentLog(null)).toEqual({});
+    expect(parseSentLog("null")).toEqual({});
+    expect(parseSentLog("[1,2]")).toEqual({});
+    expect(parseSentLog('"text"')).toEqual({});
+    expect(parseSentLog("{not json")).toEqual({});
+  });
+
+  it("forgets events that were never stored, so they can be sent again", () => {
+    const log = { "world.first_visit": TODAY, "gem_shop.viewed": TODAY };
+    expect(unmarkSent(log, [{ name: "world.first_visit" }])).toEqual({
+      "gem_shop.viewed": TODAY,
+    });
+  });
+});
 
 describe("analyticsEvents client", () => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -108,6 +134,35 @@ describe("analyticsEvents client", () => {
       { token: "Bearer jwt-a", events: [{ name: "gem_shop.viewed" }] },
       { token: "Bearer jwt-b", events: [{ name: "world.first_visit" }] },
     ]);
+  });
+
+  it("tries again later when the endpoint is not deployed yet", async () => {
+    secureFetch.mockResolvedValueOnce({ ok: false, status: 404 });
+    const client = freshClient();
+    client.initialise({ token: "jwt", farmId: 7 });
+    client.track("world.first_visit");
+    jest.runAllTimers();
+    // Let the response settle.
+    await Promise.resolve();
+    await Promise.resolve();
+
+    client.track("world.first_visit");
+    jest.runAllTimers();
+    expect(secureFetch).toHaveBeenCalledTimes(2);
+  });
+
+  it("sends nothing after sign-out", () => {
+    const client = freshClient();
+    client.initialise({ token: "jwt", farmId: 7 });
+    client.track("gem_shop.viewed");
+    client.reset();
+    // The waiting batch went out while the session was still valid...
+    expect(secureFetch).toHaveBeenCalledTimes(1);
+
+    // ...and nothing is queued or sent once it is gone.
+    client.track("world.first_visit");
+    jest.runAllTimers();
+    expect(secureFetch).toHaveBeenCalledTimes(1);
   });
 
   it("remembers what it sent across page loads", () => {

@@ -195,13 +195,6 @@ export const MMO: React.FC<MMOProps> = ({ isCommunity }) => {
   }) as unknown as MMOMachineInterpreter;
   const mmoSceneId = useSelector(mmoService, _sceneId);
 
-  // Funnel step for analytics: the player's first time in the world. Sent
-  // once per farm; visits to other farms and community islands don't count.
-  useEffect(() => {
-    if (!isVisiting && !isCommunity) analyticsEvents.track("world.first_visit");
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
   // Leave the room when the MMO unmounts (the service is stopped then)
   useEffect(() => {
     return () => {
@@ -255,6 +248,16 @@ export const MMO: React.FC<MMOProps> = ({ isCommunity }) => {
       [name, holiday2026],
     ),
   );
+
+  // Funnel step for analytics: the player's first time in the world, counted
+  // once it actually shows (travel done, scene allowed; the intro counts).
+  // Visits to other farms and community islands don't count.
+  const hasEnteredWorld = !isTraveling && hasSceneAccess;
+  useEffect(() => {
+    if (hasEnteredWorld && !isVisiting && !isCommunity) {
+      analyticsEvents.track("world.first_visit");
+    }
+  }, [hasEnteredWorld, isVisiting, isCommunity]);
 
   // Arriving while the free weather item waits at Bailey's, the Mayor offers
   // to walk the player there. A threat that starts during the visit has its

@@ -55,6 +55,29 @@ export function markSent(
   return { ...sent, [eventId(event)]: today };
 }
 
+/** Pure: the log without `events`, so they can be sent again. */
+export function unmarkSent(sent: SentLog, events: QueuedEvent[]): SentLog {
+  const next = { ...sent };
+  for (const event of events) delete next[eventId(event)];
+  return next;
+}
+
+/**
+ * Pure: a stored log, or an empty one when it is missing or not a record of
+ * strings. Bad storage must never stop a modal from opening.
+ */
+export function parseSentLog(raw: string | null): SentLog {
+  try {
+    const value: unknown = JSON.parse(raw ?? "{}");
+    if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+    return Object.fromEntries(
+      Object.entries(value).filter(([, v]) => typeof v === "string"),
+    ) as SentLog;
+  } catch {
+    return {};
+  }
+}
+
 const MAX_BATCH = 10;
 const FLUSH_DELAY_MS = 2000;
 
@@ -62,7 +85,7 @@ const storageKey = (farmId: number) => `sl.analyticsEvents.${farmId}`;
 
 const readLog = (farmId: number): SentLog => {
   try {
-    return JSON.parse(localStorage.getItem(storageKey(farmId)) ?? "{}");
+    return parseSentLog(localStorage.getItem(storageKey(farmId)));
   } catch {
     return {};
   }
@@ -90,6 +113,16 @@ class AnalyticsEvents {
     if (farmId !== this.farmId || token !== this.token) this.flush();
     this.token = token;
     this.farmId = farmId;
+  }
+
+  /**
+   * Sign-out: send what is waiting while the session is still valid, then
+   * forget it, so nothing goes out with a token the player has signed out of.
+   */
+  public reset() {
+    this.flush();
+    this.token = undefined;
+    this.farmId = undefined;
   }
 
   public track(name: ClientEventName) {
@@ -128,7 +161,8 @@ class AnalyticsEvents {
     clearTimeout(this.timer);
     this.timer = undefined;
     const events = this.queue.splice(0, MAX_BATCH);
-    if (!events.length || !this.token) return;
+    const farmId = this.farmId;
+    if (!events.length || !this.token || !farmId) return;
 
     secureFetch(`${CONFIG.API_URL}/analytics/events`, {
       method: "POST",
@@ -137,7 +171,16 @@ class AnalyticsEvents {
         Authorization: `Bearer ${this.token}`,
       },
       body: JSON.stringify({ events }),
-    }).catch(() => undefined);
+    })
+      .then((response) => {
+        // No endpoint (an API that has not shipped it yet): nothing was
+        // stored, so let these events be sent again later. Any other failure
+        // drops them, as planned.
+        if (response.status === 404) {
+          writeLog(farmId, unmarkSent(readLog(farmId), events));
+        }
+      })
+      .catch(() => undefined);
 
     if (this.queue.length) {
       this.timer = setTimeout(() => this.flush(), FLUSH_DELAY_MS);

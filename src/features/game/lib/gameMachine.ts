@@ -1365,7 +1365,7 @@ export function startGame(authContext: AuthContext) {
               {
                 target: "loadLandToVisit",
                 guard: () => window.location.href.includes("visit"),
-                actions: ["assignGame"],
+                actions: ["assignGame", "initialiseAnalyticsEvents"],
               },
               {
                 target: "blacklisted",
@@ -1380,12 +1380,17 @@ export function startGame(authContext: AuthContext) {
               {
                 target: "portalling",
                 guard: () => !!portalName,
-                actions: ["assignGame"],
+                actions: ["assignGame", "initialiseAnalyticsEvents"],
               },
 
               {
                 target: "notifying",
-                actions: ["assignGame", "assignUrl", "initialiseAnalytics"],
+                actions: [
+                  "assignGame",
+                  "assignUrl",
+                  "initialiseAnalytics",
+                  "initialiseAnalyticsEvents",
+                ],
               },
             ],
             onError: [
@@ -3204,6 +3209,17 @@ export function startGame(authContext: AuthContext) {
           visitorSocialDetails: undefined,
           actions: [],
         })),
+        // First-party analytics (lib/analyticsEvents). Runs on every
+        // successful load of the player's own farm, including a direct
+        // /visit/ load and a portal, while `farmId` is still their own.
+        initialiseAnalyticsEvents: ({ context }) => {
+          if (!ART_MODE) {
+            analyticsEvents.initialise({
+              token: context.rawToken,
+              farmId: context.farmId,
+            });
+          }
+        },
         initialiseAnalytics: ({ context, event }) => {
           if (!ART_MODE) {
             const { analyticsId } = getEventOutput(event);
@@ -3222,10 +3238,6 @@ export function startGame(authContext: AuthContext) {
             });
             onboardingAnalytics.initialise({
               id: context.farmId,
-            });
-            analyticsEvents.initialise({
-              token: context.rawToken,
-              farmId: context.farmId,
             });
             onboardingAnalytics.logEvent("login");
 
