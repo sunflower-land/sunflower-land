@@ -84,6 +84,10 @@ class AnalyticsEvents {
 
   /** Called once the session is known (game machine `initialiseAnalytics`). */
   public initialise({ token, farmId }: { token?: string; farmId: number }) {
+    // A batch still waiting belongs to the previous session: send it with
+    // that session's token before switching, or the API would credit the
+    // events to the new farm.
+    if (farmId !== this.farmId || token !== this.token) this.flush();
     this.token = token;
     this.farmId = farmId;
   }

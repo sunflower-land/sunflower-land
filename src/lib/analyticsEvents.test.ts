@@ -90,6 +90,26 @@ describe("analyticsEvents client", () => {
     });
   });
 
+  it("sends a farm's queued events with its own token when the session changes", () => {
+    const client = freshClient();
+    client.initialise({ token: "jwt-a", farmId: 7 });
+    client.track("gem_shop.viewed");
+    // Farm B signs in before farm A's batch has gone out.
+    client.initialise({ token: "jwt-b", farmId: 8 });
+    client.track("world.first_visit");
+    jest.runAllTimers();
+
+    expect(secureFetch).toHaveBeenCalledTimes(2);
+    const sent = secureFetch.mock.calls.map(([, init]) => ({
+      token: init.headers.Authorization,
+      events: JSON.parse(init.body).events,
+    }));
+    expect(sent).toEqual([
+      { token: "Bearer jwt-a", events: [{ name: "gem_shop.viewed" }] },
+      { token: "Bearer jwt-b", events: [{ name: "world.first_visit" }] },
+    ]);
+  });
+
   it("remembers what it sent across page loads", () => {
     const first = freshClient();
     first.initialise({ token: "jwt", farmId: 7 });
