@@ -12,7 +12,7 @@ import { getBannerStyle } from "./bannerStyles";
 import { sampleAnnouncement, type SampleName } from "./sampleAnnouncement";
 import { EventBannerScene } from "./EventBannerScene";
 import { getUpcomingAuction } from "./upcomingAuction";
-import { createBannerOverlay } from "./bannerOverlay";
+import { playOnOverlay } from "./bannerOverlay";
 
 /**
  * The game must have been in the player's hands for this long first, so a
@@ -45,8 +45,8 @@ const _isPlaying = (state: MachineState) =>
  */
 export class EventBannerController {
   private banner: EventBannerScene | undefined;
-  /** The canvas over the HUD that the banner plays on [bannerOverlay.ts]. */
-  private overlay: ReturnType<typeof createBannerOverlay> | undefined;
+  /** Takes the banner off the canvas over the HUD [bannerOverlay.ts]. */
+  private release: (() => void) | undefined;
   /** How long the banner has been up with no popup over it. */
   private visibleMs = 0;
   private acknowledge: (() => void) | undefined;
@@ -159,8 +159,7 @@ export class EventBannerController {
     this.visibleMs = 0;
     this.acknowledge = acknowledge;
     // Its own canvas, so it draws over the HUD as well as the game.
-    this.overlay = createBannerOverlay();
-    this.overlay.game.scene.add(banner.sys.settings.key, banner, true);
+    this.release = playOnOverlay(banner);
   }
 
   /** Take the banner off the screen now (it ended, or the game is leaving). */
@@ -172,9 +171,8 @@ export class EventBannerController {
     this.acknowledge = undefined;
     this.quietMs = -BETWEEN_MS;
     banner.finish();
-    // Takes the banner's scene with it, at the end of the overlay's frame.
-    this.overlay?.destroy();
-    this.overlay = undefined;
+    this.release?.();
+    this.release = undefined;
   }
 
   destroy() {
