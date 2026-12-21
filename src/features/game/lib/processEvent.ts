@@ -1,4 +1,5 @@
 import { EVENTS, type GameEvent } from "../events";
+import { registerCodexItems } from "./codexRegistration";
 import type { GameState } from "../types/game";
 import type { Announcements } from "../types/announcements";
 
@@ -25,8 +26,9 @@ export function processEvent({
     throw new Error(`Unknown event type: ${action}`);
   }
 
+  // Before the event too, in case it uses up an item not registered yet
   const newState = handler({
-    state,
+    state: registerCodexItems(state, createdAt),
     // TODO - fix type error
     action: action as never,
     announcements,
@@ -35,5 +37,7 @@ export function processEvent({
     createdAt,
   });
 
-  return newState;
+  if (Array.isArray(newState)) return newState;
+
+  return registerCodexItems(newState, createdAt);
 }

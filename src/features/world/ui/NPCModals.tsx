@@ -1,3 +1,5 @@
+import { Archie } from "./archive/Archie";
+import { ArchiveFishing } from "./archive/ArchiveFishing";
 import { useActor } from "@xstate/react";
 import { CloseButtonPanel } from "features/game/components/CloseablePanel";
 import { SpeakingModal } from "features/game/components/SpeakingModal";
@@ -114,6 +116,8 @@ export const NPCModals: React.FC<Props> = ({ id }) => {
   return (
     <>
       <Modal show={!!npc && !isSeparateModal} onHide={closeModal}>
+        {npc === "archie" && <Archie onClose={closeModal} />}
+        {npc === "wade" && <ArchiveFishing onClose={closeModal} />}
         {npc === "chase" && <PetShop onClose={closeModal} />}
         {npc === "flopsy" && (
           <CloseButtonPanel

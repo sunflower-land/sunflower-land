@@ -77,6 +77,12 @@ const FLOODED: GameState = {
   },
 };
 
+/** FLOODED with the Codex completed as well. */
+const EVERYTHING: GameState = {
+  ...FLOODED,
+  codex: { registered: {}, buffWindows: [{ from: createdAt }] },
+};
+
 // The panel's names must describe the SAME windows the readiness maths uses, or
 // the list would explain a number it didn't produce. These pin the two together.
 describe("contributions match the window builders", () => {
@@ -90,16 +96,19 @@ describe("contributions match the window builders", () => {
     "Rice Seed",
     "Grape Seed",
   ])("%s", (seed) => {
-    expect(flatten(getSeedBoostContributions(FLOODED, seed, at))).toEqual(
-      getSeedBoostWindows(FLOODED, seed),
+    expect(flatten(getSeedBoostContributions(EVERYTHING, seed, at))).toEqual(
+      getSeedBoostWindows(EVERYTHING, seed),
     );
   });
 
-  it.each<AnimalType>(["Chicken", "Cow", "Sheep"])("%s", (animalType) => {
-    expect(flatten(getAnimalBoostContributions(FLOODED, animalType))).toEqual(
-      getAnimalBoostWindows(FLOODED, animalType),
-    );
-  });
+  it.each<AnimalType>(["Chicken", "Cow", "Sheep", "Pig"])(
+    "%s",
+    (animalType) => {
+      expect(
+        flatten(getAnimalBoostContributions(EVERYTHING, animalType)),
+      ).toEqual(getAnimalBoostWindows(EVERYTHING, animalType));
+    },
+  );
 
   it.each<ResourceName>([
     "Tree",
@@ -110,26 +119,26 @@ describe("contributions match the window builders", () => {
     "Sunstone Rock",
     "Oil Reserve",
   ])("%s", (node) => {
-    expect(flatten(getNodeBoostContributions(FLOODED, node, at))).toEqual(
-      getNodeBoostWindows(FLOODED, node),
+    expect(flatten(getNodeBoostContributions(EVERYTHING, node, at))).toEqual(
+      getNodeBoostWindows(EVERYTHING, node),
     );
   });
 
   it("cooking", () => {
-    expect(flatten(getCookingBoostContributions(FLOODED, at))).toEqual(
-      getCookingBoostWindows(FLOODED),
+    expect(flatten(getCookingBoostContributions(EVERYTHING, at))).toEqual(
+      getCookingBoostWindows(EVERYTHING),
     );
   });
 
   it("crafting", () => {
-    expect(flatten(getCraftingBoostContributions(FLOODED, at))).toEqual(
-      getCraftingBoostWindows(FLOODED),
+    expect(flatten(getCraftingBoostContributions(EVERYTHING, at))).toEqual(
+      getCraftingBoostWindows(EVERYTHING),
     );
   });
 
   it("crop machine", () => {
-    expect(flatten(getCropMachineBoostContributions(FLOODED))).toEqual(
-      getCropMachineBoostWindows(FLOODED),
+    expect(flatten(getCropMachineBoostContributions(EVERYTHING))).toEqual(
+      getCropMachineBoostWindows(EVERYTHING),
     );
   });
 });

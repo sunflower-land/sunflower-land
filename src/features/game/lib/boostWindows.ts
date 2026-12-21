@@ -141,7 +141,7 @@ export const ANIMAL_BOOST_SPEED = {
 
 /**
  * The shrine covering each animal's sleep. Partial on purpose: an animal with
- * no entry (Pigs) gets NO windows. Do not reintroduce a fallback - each
+ * no entry (Pigs) gets no shrine windows. Do not reintroduce a fallback - each
  * shrine's buff copy names the animals it covers, so inheriting another
  * animal's shrine would grant a boost the UI never advertises.
  */
@@ -232,6 +232,27 @@ export const GREENHOUSE_BOOST_SPEED = {
 export const CROP_MACHINE_BOOST_SPEED = {
   "Tortoise Shrine": 10 / 9,
 } as const;
+
+/**
+ * The farm buff for completing the Codex collections ("Codex Legend"). It
+ * speeds up everything on the farm with a boostable timer while the Codex stays
+ * complete, and stacks with every other boost.
+ */
+export const CODEX_BUFF_SPEED = 1.25;
+
+/** Kept up to date by `syncCodexBuff` as content is added and completed. */
+export const getCodexBuffWindows = (game: GameState): BoostWindow[] =>
+  (game.codex?.buffWindows ?? [])
+    .map(({ from, to }) => ({
+      from,
+      // Far future rather than Infinity, to keep the segment maths finite
+      to: to ?? Number.MAX_SAFE_INTEGER,
+      speed: CODEX_BUFF_SPEED,
+    }))
+    .filter(({ from, to }) => to > from);
+
+export const isCodexBuffActive = (game: GameState, now: number) =>
+  getCodexBuffWindows(game).some(({ from, to }) => from <= now && now < to);
 
 /**
  * Every Power Hour window: the current buff (1h from activation) plus earlier
@@ -563,6 +584,7 @@ export const getCropPlotBoostWindows = (
     ...getPowerHourWindows(game),
     ...sunShower,
     ...getWeatherFloodWindows(game, now),
+    ...getCodexBuffWindows(game),
   ];
 };
 
@@ -588,6 +610,7 @@ export const getTreeBoostWindows = (
     speed: TREE_BOOST_SPEED["Badger Shrine"],
   }),
   ...getWeatherFloodWindows(game, now),
+  ...getCodexBuffWindows(game),
 ];
 
 /**
@@ -613,6 +636,7 @@ export const getFruitBoostWindows = (
     speed: FRUIT_BOOST_SPEED["Toucan Shrine"],
   }),
   ...getWeatherFloodWindows(game, now),
+  ...getCodexBuffWindows(game),
 ];
 
 /**
@@ -638,6 +662,7 @@ export const getFlowerBoostWindows = (
     speed: FLOWER_BOOST_SPEED["Moth Shrine"],
   }),
   ...getWeatherFloodWindows(game, now),
+  ...getCodexBuffWindows(game),
 ];
 
 /**
@@ -657,13 +682,14 @@ export const getOilBoostWindows = (
     speed: OIL_BOOST_SPEED["Stag Shrine"],
   }),
   ...getWeatherFloodWindows(game, now),
+  ...getCodexBuffWindows(game),
 ];
 
 /**
  * The windowed speed boosts that apply to an animal's sleep. At most one shrine
  * covers an animal (Chickens → Bantam, Cows/Sheep → Collie, Pigs none), and no
  * totems apply. Only the sleep-TIME half is windowed; the shrines' ×0.95
- * feed-cost half stays baked. Empty set (no shrine) makes `computeReadyAt`
+ * feed-cost half stays baked. Empty set (no boost) makes `computeReadyAt`
  * reduce to `asleepAt + baseDurationMs`.
  */
 export const getAnimalBoostWindows = (
@@ -671,9 +697,13 @@ export const getAnimalBoostWindows = (
   animalType: AnimalType,
 ): BoostWindow[] => {
   const name = ANIMAL_SLEEP_SHRINE[animalType];
-  if (!name) return [];
 
-  return getBoostWindows({ game, name, speed: ANIMAL_BOOST_SPEED[name] });
+  return [
+    ...(name
+      ? getBoostWindows({ game, name, speed: ANIMAL_BOOST_SPEED[name] })
+      : []),
+    ...getCodexBuffWindows(game),
+  ];
 };
 
 /**
@@ -701,6 +731,7 @@ export const getCookingBoostWindows = (game: GameState): BoostWindow[] => [
     name: "Boar Shrine",
     speed: COOKING_BOOST_SPEED["Boar Shrine"],
   }),
+  ...getCodexBuffWindows(game),
 ];
 
 /**
@@ -720,23 +751,26 @@ export const getCraftingBoostWindows = (game: GameState): BoostWindow[] => [
     name: "Fox Shrine",
     speed: CRAFTING_BOOST_SPEED["Fox Shrine"],
   }),
+  ...getCodexBuffWindows(game),
 ];
 
 /**
  * The windowed speed boost that applies to crop machine growth — the Tortoise
- * Shrine alone (no totems, no hourglasses). Empty set (no shrine) makes
+ * Shrine and the Codex buff (no totems, no hourglasses). Empty set (neither) makes
  * `computeReadyAt` reduce to `start + baseDurationMs`. Like cooking, these
  * windows are consumed by a QUEUE — see `resolveCropMachine` in
  * `cropMachineReadiness.ts`, which additionally threads the machine's oil
  * through the chain (fuel burns by the wall clock while a window accelerates
  * the work, so a boost makes packs both faster and cheaper in oil).
  */
-export const getCropMachineBoostWindows = (game: GameState): BoostWindow[] =>
-  getBoostWindows({
+export const getCropMachineBoostWindows = (game: GameState): BoostWindow[] => [
+  ...getBoostWindows({
     game,
     name: "Tortoise Shrine",
     speed: CROP_MACHINE_BOOST_SPEED["Tortoise Shrine"],
-  });
+  }),
+  ...getCodexBuffWindows(game),
+];
 
 /**
  * The Turbofruit Mix fertiliser's speed window for a fruit patch. Unlike the
@@ -872,6 +906,7 @@ export const getGreenhouseBoostWindows = (
           name: "Harvest Hourglass",
           speed: GREENHOUSE_BOOST_SPEED["Harvest Hourglass"],
         }),
+        ...getCodexBuffWindows(game),
       ];
     case "Grape":
       return [
@@ -881,6 +916,7 @@ export const getGreenhouseBoostWindows = (
           name: "Orchard Hourglass",
           speed: GREENHOUSE_BOOST_SPEED["Orchard Hourglass"],
         }),
+        ...getCodexBuffWindows(game),
       ];
   }
 };
@@ -906,6 +942,8 @@ export const getMineBoostWindows = (
     : [
         ...getRockBoostWindows(game, rockName),
         ...getWeatherFloodWindows(game, now),
+        // Sunstone never gets a recovery boost
+        ...(rockName === "Sunstone Rock" ? [] : getCodexBuffWindows(game)),
       ];
 
 const getRockBoostWindows = (

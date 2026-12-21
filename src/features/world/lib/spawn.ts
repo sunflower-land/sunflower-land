@@ -87,6 +87,12 @@ export const SPAWNS: (experience?: number) => SpawnLocation = (
       y: 770,
     },
   },
+  archive_island: {
+    default: {
+      x: 312,
+      y: 250,
+    },
+  },
   stream: {
     default: {
       x: 240,

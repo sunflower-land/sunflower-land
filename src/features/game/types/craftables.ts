@@ -1,4 +1,5 @@
 import Decimal from "decimal.js-light";
+import { mapReplicas, type ReplicaName } from "./replicas";
 import type { CropSeedName } from "./crops";
 import type {
   BedName,
@@ -228,7 +229,8 @@ export type CollectibleName =
   | MonumentName
   | PetName
   | PetShrineName
-  | "Obsidian Shrine";
+  | "Obsidian Shrine"
+  | ReplicaName;
 
 export type ToolName =
   | "Axe"
@@ -1074,7 +1076,10 @@ const bedsDimension = getKeys(BED_FARMHAND_COUNT)
     {} as Record<Exclude<BedName, "Double Bed" | "Pearl Bed">, Dimensions>,
   );
 
-export const COLLECTIBLES_DIMENSIONS: Record<CollectibleName, Dimensions> = {
+const ORIGINAL_DIMENSIONS: Record<
+  Exclude<CollectibleName, ReplicaName>,
+  Dimensions
+> = {
   // Salesman Items
   "Wicker Man": { width: 1, height: 1 },
   "Golden Bonsai": { width: 1, height: 1 },
@@ -1672,6 +1677,11 @@ export const COLLECTIBLES_DIMENSIONS: Record<CollectibleName, Dimensions> = {
   "Magma Stone": { width: 1, height: 2 },
   Cornucopia: { width: 3, height: 2 },
   "Messy Bed": { width: 1, height: 1 },
+};
+
+export const COLLECTIBLES_DIMENSIONS: Record<CollectibleName, Dimensions> = {
+  ...ORIGINAL_DIMENSIONS,
+  ...mapReplicas((original) => ORIGINAL_DIMENSIONS[original]),
 };
 
 export const ANIMAL_DIMENSIONS: Record<"Chicken", Dimensions> = {

@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-non-null-assertion */
+import { WornReplicas } from "features/world/ui/archive/WornReplicas";
 import React, { useContext, useState } from "react";
 import { Label } from "components/ui/Label";
 import { ButtonPanel, InnerPanel, Panel } from "components/ui/Panel";
@@ -489,6 +490,7 @@ export const PlayerDetails: React.FC<Props> = ({
               </div>
             </div>
           </div>
+          <WornReplicas outfit={player.clothing ?? {}} />
         </InnerPanel>
         <InnerPanel className="flex flex-col w-full pb-1">
           <div className="p-1 flex items-center">

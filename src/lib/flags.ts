@@ -185,6 +185,13 @@ const FEATURE_FLAGS = {
 
   EASTER: () => false,
 
+  // Archive Island prototype. Art mode only: the API has none of its state or
+  // events, so it must never be on against a real server.
+  ARCHIVE_ISLAND: () => !CONFIG.API_URL,
+  // Events started from the prototype's Test tab. Developers only: stays art
+  // mode only when the island launches.
+  ARCHIVE_TEST_EVENTS: () => !CONFIG.API_URL,
+
   STREAM_STAGE_ACCESS: adminFeatureFlag,
 
   MODERATOR: (game) =>

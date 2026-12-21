@@ -5,6 +5,7 @@ import {
   type MilestoneName,
   MILESTONES,
   isInventoryItemReward,
+  isMilestoneAvailable,
 } from "features/game/types/milestones";
 import { produce } from "immer";
 
@@ -16,17 +17,29 @@ export type ClaimMilestoneAction = {
 type Options = {
   state: Readonly<GameState>;
   action: ClaimMilestoneAction;
+  createdAt?: number;
 };
 
-export function claimMilestone({ state, action }: Options): GameState {
+export function claimMilestone({
+  state,
+  action,
+  createdAt = Date.now(),
+}: Options): GameState {
   return produce(state, (copy) => {
     const milestone = MILESTONES[action.milestone];
+
+    if (!isMilestoneAvailable(action.milestone, state)) {
+      throw new Error("This milestone is not available");
+    }
 
     if (copy.milestones[action.milestone]) {
       throw new Error("You already have this milestone");
     }
 
-    const percentageComplete = milestone.percentageComplete(copy.farmActivity);
+    const percentageComplete = milestone.percentageComplete({
+      game: state,
+      now: createdAt,
+    });
 
     if (percentageComplete < 100) {
       throw new Error("You do not meet the requirements");

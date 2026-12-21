@@ -1,3 +1,9 @@
+import { hasFeatureAccess } from "lib/flags";
+import {
+  ARCHIVE_ISLAND_LEVEL,
+  hasArchiveIslandAccess,
+} from "features/game/types/archive";
+import classNames from "classnames";
 import React, { useContext, useState } from "react";
 
 import worldMap from "assets/map/world_map.png";
@@ -66,6 +72,8 @@ export const WorldMap: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const showPlazaHelper =
     plazaAccess && !!starter && !inWorld && isStarterPointerTurn;
   const hasFaction = state.faction;
+  const hasArchive = hasFeatureAccess(state, "ARCHIVE_ISLAND");
+  const canVisitArchive = hasArchiveIslandAccess(state);
   const canTeleportToFactionHouse = hasLevel(7) && hasFaction;
 
   const getFactionHouseRoute = () => {
@@ -160,12 +168,37 @@ export const WorldMap: React.FC<{ onClose: () => void }> = ({ onClose }) => {
           left: "78.5%",
           bottom: "52%",
         }}
-        className="flex justify-center items-center"
+        className={classNames("flex justify-center items-center", {
+          "cursor-pointer": canVisitArchive,
+          "cursor-not-allowed": hasArchive && !canVisitArchive,
+        })}
+        onClick={() => {
+          if (!canVisitArchive) return;
+          travel.play();
+          navigate("/world/archive_island");
+          onClose();
+        }}
       >
-        <img
-          src={SUNNYSIDE.icons.lock}
-          className="h-4 sm:h-6 ml-1 img-highlight"
-        />
+        {canVisitArchive ? (
+          <MapLabel>{t("world.archiveIsland")}</MapLabel>
+        ) : hasArchive && !isMobile ? (
+          <Label type="default" icon={SUNNYSIDE.icons.lock} className="text-sm">
+            {t("world.lvl.requirement", { lvl: ARCHIVE_ISLAND_LEVEL.level })}
+          </Label>
+        ) : (
+          <img
+            src={SUNNYSIDE.icons.lock}
+            className="h-4 sm:h-6 ml-1 img-highlight"
+            onClick={() => {
+              if (!hasArchive) return;
+              setShowPopup(true);
+              setReqLvl(ARCHIVE_ISLAND_LEVEL.level);
+              setTimeout(() => {
+                setShowPopup(false);
+              }, 1300);
+            }}
+          />
+        )}
       </div>
 
       <div

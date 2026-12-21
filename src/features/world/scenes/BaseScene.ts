@@ -1,6 +1,7 @@
 import Phaser, { type Physics } from "phaser";
 import VirtualJoystick from "phaser3-rex-plugins/plugins/virtualjoystick.js";
 
+import { NPC_ART } from "lib/npcArt";
 import { SQUARE_WIDTH } from "features/game/lib/constants";
 import { BumpkinContainer } from "../containers/BumpkinContainer";
 import { PetContainer } from "../containers/PetContainer";
@@ -3685,6 +3686,7 @@ export abstract class BaseScene extends Phaser.Scene {
         direction: bumpkin.direction ?? "right",
         showDeliveryIcon,
         npc: true,
+        art: bumpkin.clothing ? undefined : NPC_ART[bumpkin.npc],
       });
 
       container.setDepth(bumpkin.y);

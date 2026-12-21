@@ -1,3 +1,5 @@
+import { isReplica } from "features/game/types/archive";
+import { ReplicaLabel } from "features/world/ui/archive/ReplicaLabel";
 import classNames from "classnames";
 import Decimal from "decimal.js-light";
 import type {
@@ -143,6 +145,11 @@ export const InventoryItemDetails: React.FC<Props> = ({
             {getTranslatedItemName(details.item)}
           </span>
         </div>
+        {isReplica(details.item) && (
+          <ReplicaLabel
+            className={classNames("my-1", { "sm:self-center": !wideLayout })}
+          />
+        )}
         <span
           className={classNames("text-xs mb-2 sm:mt-1 whitespace-pre-line", {
             "sm:text-center": !wideLayout,

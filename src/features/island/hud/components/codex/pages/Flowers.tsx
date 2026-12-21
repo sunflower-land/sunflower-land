@@ -3,7 +3,13 @@ import { SimpleBox } from "../SimpleBox";
 import { Label } from "components/ui/Label";
 import { getKeys } from "lib/object";
 import { ITEM_DETAILS } from "features/game/types/images";
-import type { MilestoneName } from "features/game/types/milestones";
+import {
+  FLOWER_MILESTONES,
+  type MilestoneName,
+} from "features/game/types/milestones";
+import { MilestoneList } from "../components/MilestoneList";
+import { SectionReward } from "../components/SectionReward";
+import { hasFeatureAccess } from "lib/flags";
 import { SUNNYSIDE } from "assets/sunnyside";
 import type { GameState } from "features/game/types/game";
 import { FLOWERS, type FlowerName } from "features/game/types/flowers";
@@ -26,7 +32,7 @@ function getTotalFlowersFound(farmActivity: GameState["farmActivity"]) {
   }, 0);
 }
 
-export const Flowers: React.FC<Props> = ({ state }) => {
+export const Flowers: React.FC<Props> = ({ onMilestoneReached, state }) => {
   const [selectedFlower, setSelectedFlower] = useState<FlowerName>();
   const { t } = useAppTranslation();
 
@@ -81,9 +87,13 @@ export const Flowers: React.FC<Props> = ({ state }) => {
     );
   }
 
-  return (
+  const showRewards = hasFeatureAccess(state, "ARCHIVE_ISLAND");
+
+  const list = (
     <InnerPanel
-      className={classNames("flex flex-col h-full overflow-y-auto scrollable")}
+      className={classNames("flex flex-col", {
+        "h-full overflow-y-auto scrollable": !showRewards,
+      })}
     >
       <div className="space-y-2 mt-1">
         <div className="flex flex-col space-y-2">
@@ -104,6 +114,7 @@ export const Flowers: React.FC<Props> = ({ state }) => {
                 >
                   {type}
                 </Label>
+                {showRewards && <SectionReward section={type} state={state} />}
                 <div className="flex flex-wrap">
                   {FLOWERS_BY_SEED[type].map((name) => (
                     <SimpleBox
@@ -124,5 +135,20 @@ export const Flowers: React.FC<Props> = ({ state }) => {
         </div>
       </div>
     </InnerPanel>
+  );
+
+  if (!showRewards) return list;
+
+  return (
+    <div className="flex flex-col h-full overflow-y-auto scrollable pr-1 gap-2">
+      <MilestoneList
+        title={t("codex.milestones")}
+        icon={ITEM_DETAILS["Red Pansy"].image}
+        names={getKeys(FLOWER_MILESTONES)}
+        state={state}
+        onMilestoneReached={onMilestoneReached}
+      />
+      {list}
+    </div>
   );
 };

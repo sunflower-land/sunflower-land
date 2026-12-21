@@ -1,3 +1,4 @@
+import { getWearableArtId } from "features/game/types/wearableReplicas";
 import React, { useContext, useState } from "react";
 import Spritesheet from "components/animation/SpriteAnimator";
 import classNames from "classnames";
@@ -15,6 +16,7 @@ import { ZoomContext } from "components/ZoomProvider";
 import { SpringValue } from "react-spring";
 import { ITEM_IDS } from "features/game/types/bumpkin";
 import { CONFIG } from "lib/config";
+import { getNPCArt } from "lib/npcArt";
 import {
   getAnimatedWebpUrl,
   getAnimationUrl,
@@ -57,10 +59,10 @@ export const NPCPlaceable: React.FC<NPCProps & { onClick?: () => void }> = ({
   const idle = getAnimatedWebpUrl(parts, ["idle-small"]);
   const auraBack =
     parts.aura &&
-    `${CONFIG.PROTECTED_IMAGE_URL}/aura/back/${ITEM_IDS[parts.aura]}.png`;
+    `${CONFIG.PROTECTED_IMAGE_URL}/aura/back/${getWearableArtId(ITEM_IDS[parts.aura])}.png`;
   const auraFront =
     parts.aura &&
-    `${CONFIG.PROTECTED_IMAGE_URL}/aura/front/${ITEM_IDS[parts.aura]}.png`;
+    `${CONFIG.PROTECTED_IMAGE_URL}/aura/front/${getWearableArtId(ITEM_IDS[parts.aura])}.png`;
 
   const height = isManuallyPlaced ? width : width * 2;
   const frontAuraTop = width * 0.3 * (isManuallyPlaced ? -1 : 1);
@@ -139,13 +141,14 @@ export const NPCIcon: React.FC<NPCProps> = ({
   width = PIXEL_SCALE * 14, // Default to original width if not passed
 }) => {
   const [loaded, setLoaded] = useState(false);
-  const idle = getAnimatedWebpUrl(parts, ["idle-small"]);
+  const idle =
+    getNPCArt(parts)?.icon ?? getAnimatedWebpUrl(parts, ["idle-small"]);
   const auraBack =
     parts.aura &&
-    `${CONFIG.PROTECTED_IMAGE_URL}/aura/back/${ITEM_IDS[parts.aura]}.png`;
+    `${CONFIG.PROTECTED_IMAGE_URL}/aura/back/${getWearableArtId(ITEM_IDS[parts.aura])}.png`;
   const auraFront =
     parts.aura &&
-    `${CONFIG.PROTECTED_IMAGE_URL}/aura/front/${ITEM_IDS[parts.aura]}.png`;
+    `${CONFIG.PROTECTED_IMAGE_URL}/aura/front/${getWearableArtId(ITEM_IDS[parts.aura])}.png`;
 
   return (
     // The auras are absolutely positioned, so the icon itself must be their
@@ -225,10 +228,10 @@ export const NPCFixed: React.FC<NPCProps & { width: number }> = ({
   const idle = getAnimationUrl(parts, ["idle-small"]);
   const auraBack =
     parts.aura &&
-    `${CONFIG.PROTECTED_IMAGE_URL}/aura/back/${ITEM_IDS[parts.aura]}.png`;
+    `${CONFIG.PROTECTED_IMAGE_URL}/aura/back/${getWearableArtId(ITEM_IDS[parts.aura])}.png`;
   const auraFront =
     parts.aura &&
-    `${CONFIG.PROTECTED_IMAGE_URL}/aura/front/${ITEM_IDS[parts.aura]}.png`;
+    `${CONFIG.PROTECTED_IMAGE_URL}/aura/front/${getWearableArtId(ITEM_IDS[parts.aura])}.png`;
 
   return (
     <div

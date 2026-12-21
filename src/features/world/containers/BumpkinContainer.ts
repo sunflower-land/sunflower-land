@@ -1,3 +1,5 @@
+import { getWearableArtId } from "features/game/types/wearableReplicas";
+import type { NPCArt } from "lib/npcArt";
 import { INITIAL_FARM, SQUARE_WIDTH } from "features/game/lib/constants";
 import { SpeechBubble } from "./SpeechBubble";
 import { type BumpkinParts, tokenUriBuilder } from "lib/utils/tokenUriBuilder";
@@ -124,6 +126,8 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
    * outfit cap they wear a generic look [setOutfitAllowed].
    */
   private managed: boolean;
+  /** Hand-drawn sheets, for an NPC that isn't made of wearables. */
+  private art: NPCArt | undefined;
   /** Load the wave sheet straight after the base sheet. */
   private eagerWaveSheet: boolean;
   /** Load the dig sheet straight after the base sheet. */
@@ -193,6 +197,7 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
     physics = true,
     managed = false,
     npc = false,
+    art,
   }: {
     scene: Phaser.Scene;
     x: number;
@@ -221,11 +226,14 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
     managed?: boolean;
     /** An NPC: its dig sheet loads only if it plays it. */
     npc?: boolean;
+    /** Hand-drawn sheets to use in place of the clothing [npcArt.ts]. */
+    art?: NPCArt;
   }) {
     super(scene, x, y);
     this.scene = scene;
     this.clothing = clothing;
     this.managed = managed;
+    this.art = art;
     // NPCs greet and celebrate from the wave sheet [greet, receive]
     this.eagerWaveSheet = !managed;
     this.eagerDigSheet = !managed && !npc;
@@ -406,7 +414,7 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
    */
   private loadSprites(scene: Phaser.Scene) {
     const parts = this.lookParts;
-    const key = tokenUriBuilder(parts);
+    const key = this.art?.key ?? tokenUriBuilder(parts);
     if (key === this.pendingKey) return;
 
     // Hold the new look before letting go of a pending one, so a sheet
@@ -422,7 +430,7 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
     this.pendingKey = key;
     this.cancelPending = this.sheets.load(
       key,
-      getAnimationUrl(parts, ["idle", "walking"]),
+      this.art?.idleWalking ?? getAnimationUrl(parts, ["idle", "walking"]),
       {
         scene,
         // The generic look is shared by everyone past the cap: never wait.
@@ -570,10 +578,12 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
 
     const loader = scene.load.spritesheet(
       key,
-      getAnimationUrl(
-        parts,
-        sheet === "wave" ? ["wave", "jump"] : ["dig", "drilling"],
-      ),
+      sheet === "wave" && this.art
+        ? this.art.waveJump
+        : getAnimationUrl(
+            parts,
+            sheet === "wave" ? ["wave", "jump"] : ["dig", "drilling"],
+          ),
       { frameWidth: 96, frameHeight: 64 },
     );
 
@@ -926,7 +936,7 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
       // eslint-disable-next-line @typescript-eslint/no-this-alias
       const container = this;
       const auraName = this.clothing.aura;
-      const auraID = ITEM_IDS[auraName];
+      const auraID = getWearableArtId(ITEM_IDS[auraName]);
 
       this.frontAuraKey = `${auraID}-bumpkin-aura-front-sheet`;
       this.frontAuraAnimationKey = `${auraID}-bumpkin-aura-front`;
@@ -964,7 +974,7 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
       } else {
         const backauraLoader = container.scene.load.spritesheet(
           this.backAuraKey,
-          `${CONFIG.PROTECTED_IMAGE_URL}/aura/back/${ITEM_IDS[auraName]}.png`,
+          `${CONFIG.PROTECTED_IMAGE_URL}/aura/back/${getWearableArtId(ITEM_IDS[auraName])}.png`,
           {
             frameWidth: 20,
             frameHeight: 19,
@@ -1040,7 +1050,7 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
       } else {
         const frontauraLoader = container.scene.load.spritesheet(
           this.frontAuraKey,
-          `${CONFIG.PROTECTED_IMAGE_URL}/aura/front/${ITEM_IDS[auraName]}.png`,
+          `${CONFIG.PROTECTED_IMAGE_URL}/aura/front/${getWearableArtId(ITEM_IDS[auraName])}.png`,
           {
             frameWidth: 20,
             frameHeight: 19,

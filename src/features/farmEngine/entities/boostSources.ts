@@ -3,7 +3,7 @@ import type { GameState } from "features/game/types/game";
 /**
  * The state branches the boost windows read besides the placed collectibles
  * [boostWindows.ts: Power Hour buffs, boost history, the calendar's
- * sunshower, the weather forecast, and collectibles in the home and the
+ * sunshower, the weather forecast, the Codex farm buff, and collectibles in the home and the
  * interior]. React recomputes its windows from the whole state on every
  * change; a renderer whose slice carries these re-syncs (and re-arms its
  * stage clocks and recovery deadlines) when any of them changes, without
@@ -16,6 +16,8 @@ export type BoostSources = {
   boostHistory: GameState["boostHistory"];
   calendar: GameState["calendar"];
   weather: GameState["weather"];
+  /** When the Codex farm buff has been on. */
+  codexBuffWindows?: NonNullable<GameState["codex"]>["buffWindows"];
 };
 
 export const selectBoostSources = (game: GameState): BoostSources => ({
@@ -25,6 +27,7 @@ export const selectBoostSources = (game: GameState): BoostSources => ({
   boostHistory: game.boostHistory,
   calendar: game.calendar,
   weather: game.weather,
+  codexBuffWindows: game.codex?.buffWindows,
 });
 
 export const sameBoostSources = (a: BoostSources, b: BoostSources) =>
@@ -33,4 +36,5 @@ export const sameBoostSources = (a: BoostSources, b: BoostSources) =>
   a.buffs === b.buffs &&
   a.boostHistory === b.boostHistory &&
   a.calendar === b.calendar &&
-  a.weather === b.weather;
+  a.weather === b.weather &&
+  a.codexBuffWindows === b.codexBuffWindows;

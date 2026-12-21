@@ -1,3 +1,4 @@
+import { REPLICAS } from "features/game/types/replicas";
 import type {
   AnimalBuildingKey,
   Collectibles,
@@ -423,7 +424,7 @@ export const ANIMAL_HOUSE_BOUNDS: Record<
   },
 };
 
-export const NON_COLLIDING_OBJECTS: InventoryItemName[] = [
+const ORIGINAL_NON_COLLIDING: InventoryItemName[] = [
   "Chess Rug",
   "Twister Rug",
   "Rug",
@@ -473,6 +474,14 @@ export const NON_COLLIDING_OBJECTS: InventoryItemName[] = [
   "Royal Podium",
   "Square Table",
   "Stool",
+];
+
+/** Replicas of rugs and the like lie flat too. */
+export const NON_COLLIDING_OBJECTS: InventoryItemName[] = [
+  ...ORIGINAL_NON_COLLIDING,
+  ...getKeys(REPLICAS).filter((replica) =>
+    ORIGINAL_NON_COLLIDING.includes(REPLICAS[replica]),
+  ),
 ];
 
 // Subset of NON_COLLIDING_OBJECTS that represent furniture (tables, stools, podiums).

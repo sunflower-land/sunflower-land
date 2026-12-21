@@ -6,6 +6,7 @@ import { produce } from "immer";
 import { getKeys } from "lib/object";
 import { isCollectibleBuilt } from "features/game/lib/collectibleBuilt";
 import { updateBoostUsed } from "features/game/types/updateBoostUsed";
+import { reelArchiveRod, isArchiveLocation } from "./archiveFishing";
 
 export type ReelRodAction = {
   type: "rod.reeled";
@@ -18,7 +19,13 @@ type Options = {
   createdAt?: number;
 };
 
-export function reelRod({ state, createdAt = Date.now() }: Options): GameState {
+export function reelRod({
+  state,
+  action,
+  createdAt = Date.now(),
+}: Options): GameState {
+  if (isArchiveLocation(action)) return reelArchiveRod({ state, createdAt });
+
   return produce(state, (game) => {
     if (!game.fishing.wharf.castedAt) {
       throw new Error("Nothing has been casted");

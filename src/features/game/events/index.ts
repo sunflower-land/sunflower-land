@@ -246,6 +246,34 @@ import {
   type FertiliseFruitAction,
 } from "./landExpansion/fertiliseFruitPatch";
 import { castRod, type CastRodAction } from "./landExpansion/castRod";
+import {
+  claimCodexSection,
+  type ClaimCodexSectionAction,
+} from "./landExpansion/claimCodexSection";
+import {
+  buyBannerTicket,
+  type BuyBannerTicketAction,
+} from "./landExpansion/buyBannerTicket";
+import {
+  buyArchiveWearable,
+  type BuyArchiveWearableAction,
+} from "./landExpansion/buyArchiveWearable";
+import {
+  buyArchiveItem,
+  type BuyArchiveItemAction,
+} from "./landExpansion/buyArchiveItem";
+import {
+  buyMapShard,
+  type BuyMapShardAction,
+} from "./landExpansion/buyMapShard";
+import {
+  deliverArchiveOrder,
+  type DeliverArchiveOrderAction,
+} from "./landExpansion/deliverArchiveOrder";
+import {
+  completeArchiveChore,
+  type CompleteArchiveChoreAction,
+} from "./landExpansion/completeArchiveChore";
 import { reelRod, type ReelRodAction } from "./landExpansion/reelRod";
 import {
   catchMarvel,
@@ -1064,6 +1092,13 @@ export type PlayingEvent =
   | CompleteSocialTaskAction
   | ExchangeFlowerAction
   | BuyFloatingShopItemAction
+  | BuyArchiveItemAction
+  | BuyArchiveWearableAction
+  | BuyBannerTicketAction
+  | ClaimCodexSectionAction
+  | BuyMapShardAction
+  | DeliverArchiveOrderAction
+  | CompleteArchiveChoreAction
   | UpdateNetworkAction
   | EconomiesEnabledAction
   | InteriorsEnabledAction
@@ -1389,6 +1424,13 @@ export const PLAYING_EVENTS: Handlers<PlayingEvent> = {
   "referral.vipMilestonesClaimed": claimVipReferralMilestones,
   "exchange.flower": exchangeFlower,
   "floatingShopItem.bought": buyFloatingShopItem,
+  "archiveItem.bought": buyArchiveItem,
+  "archiveWearable.bought": buyArchiveWearable,
+  "bannerTicket.bought": buyBannerTicket,
+  "codexSection.claimed": claimCodexSection,
+  "mapShard.bought": buyMapShard,
+  "archiveOrder.delivered": deliverArchiveOrder,
+  "archiveChore.completed": completeArchiveChore,
   "network.updated": updateNetwork,
   "economies.enabled": updateEconomiesEnabled,
   "interiors.enabled": updateInteriorsEnabled,

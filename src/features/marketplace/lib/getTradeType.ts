@@ -1,6 +1,8 @@
 import { KNOWN_ITEMS } from "features/game/types";
 import { type BumpkinItem, ITEM_NAMES } from "features/game/types/bumpkin";
 import type { InventoryItemName } from "features/game/types/game";
+import { mapReplicas } from "features/game/types/replicas";
+import { mapWearableReplicas } from "features/game/types/wearableReplicas";
 import type { CollectionName } from "features/game/types/marketplace";
 import {
   RARECROW_NAMES,
@@ -662,6 +664,8 @@ export const ITEM_TRADE_TYPES: {
     Horseshoe: "instant",
     "Trade Point": "instant",
     "Love Charm": "instant",
+    "Archive Ticket": "instant",
+    ...mapReplicas((): TradeType => "instant"),
     "Australian Flag": "onchain",
     "Belgian Flag": "onchain",
     "Brazilian Flag": "onchain",
@@ -1628,6 +1632,7 @@ export const ITEM_TRADE_TYPES: {
     Truffle: "instant",
   },
   wearables: {
+    ...mapWearableReplicas((): TradeType => "instant"),
     "Walrus Onesie": "instant",
     "Crimstone Spikes Hair": "onchain",
     "Paw Aura": "onchain",

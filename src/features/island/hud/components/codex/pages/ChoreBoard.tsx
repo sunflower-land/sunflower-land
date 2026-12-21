@@ -1,3 +1,5 @@
+import { hasArchiveIslandAccess } from "features/game/types/archive";
+import { ArchiveChores } from "features/world/ui/archive/ArchiveChores";
 import { SUNNYSIDE } from "assets/sunnyside";
 import classNames from "classnames";
 import { Label } from "components/ui/Label";
@@ -157,6 +159,16 @@ export const ChoreBoard: React.FC<Props> = ({ state }) => {
           ))}
           {nextUnlock && <LockedChoreCard npc={nextUnlock} />}
         </div>
+
+        {hasArchiveIslandAccess(state) && (
+          <div className="px-1 mt-2">
+            <Label type="default" icon={ITEM_DETAILS["Archive Ticket"].image}>
+              {t("archive.chores.title")}
+            </Label>
+            <p className="text-xs m-1">{t("archive.chores.description")}</p>
+            <ArchiveChores state={state} />
+          </div>
+        )}
       </InnerPanel>
       {previewChore && (
         <div

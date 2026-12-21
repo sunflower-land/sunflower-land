@@ -80,8 +80,11 @@ export const Inventory: React.FC<Props> = ({
   const starterItemToPlace = useStarterItemToPlace();
   const starterToPlace =
     location === "farm" && onPlace ? starterItemToPlace : undefined;
+  // World maps show this inventory too, but nothing can be placed there.
   const needsFirstPlace =
-    location !== "petHouse" && hasChestItemAndNoCollectiblesPlaced(state);
+    !!onPlace &&
+    location !== "petHouse" &&
+    hasChestItemAndNoCollectiblesPlaced(state);
   const showPlaceFirstHelper = !starterToPlace && needsFirstPlace;
 
   useEffect(() => {

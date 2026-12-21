@@ -3,16 +3,25 @@ import { FISH_MILESTONES } from "./milestones";
 import { getKeys } from "lib/object";
 import type { FarmActivityName } from "./farmActivity";
 import { FISH } from "./fishing";
+import type { GameState } from "./game";
+import { TEST_FARM } from "../lib/constants";
+
+const withActivity = (farmActivity: GameState["farmActivity"]) => ({
+  game: { ...TEST_FARM, farmActivity },
+  now: Date.now(),
+});
 
 describe("fishMilestones", () => {
   it("Makes progress on Deep Sea Diver", () => {
     const totalFish = getEncyclopediaFish().length;
 
-    const progress = FISH_MILESTONES["Deep Sea Diver"].percentageComplete({
-      "Anchovy Caught": 6,
-      "Red Snapper Caught": 5,
-      "Squid Caught": 2,
-    });
+    const progress = FISH_MILESTONES["Deep Sea Diver"].percentageComplete(
+      withActivity({
+        "Anchovy Caught": 6,
+        "Red Snapper Caught": 5,
+        "Squid Caught": 2,
+      }),
+    );
 
     expect(progress).toBe((2 / totalFish) * 100);
   });
@@ -23,8 +32,9 @@ describe("fishMilestones", () => {
       {},
     );
 
-    const progress =
-      FISH_MILESTONES["Deep Sea Diver"].percentageComplete(allCaught);
+    const progress = FISH_MILESTONES["Deep Sea Diver"].percentageComplete(
+      withActivity(allCaught),
+    );
 
     expect(progress).toBe(100);
   });
@@ -35,7 +45,9 @@ describe("fishMilestones", () => {
       {},
     );
 
-    const progress = FISH_MILESTONES[milestone].percentageComplete(allCaught);
+    const progress = FISH_MILESTONES[milestone].percentageComplete(
+      withActivity(allCaught),
+    );
 
     expect(progress).toBe(100);
   });
@@ -48,8 +60,9 @@ describe("fishMilestones", () => {
 
     delete allCaught["Crimson Carp Caught"];
 
-    const progress =
-      FISH_MILESTONES["Marine Marvel Master"].percentageComplete(allCaught);
+    const progress = FISH_MILESTONES["Marine Marvel Master"].percentageComplete(
+      withActivity(allCaught),
+    );
 
     expect(progress).toBe(100);
   });
@@ -62,8 +75,9 @@ describe("fishMilestones", () => {
 
     delete allCaught["Kraken Tentacle Caught"];
 
-    const progress =
-      FISH_MILESTONES["Marine Marvel Master"].percentageComplete(allCaught);
+    const progress = FISH_MILESTONES["Marine Marvel Master"].percentageComplete(
+      withActivity(allCaught),
+    );
 
     expect(progress).toBe(100);
   });

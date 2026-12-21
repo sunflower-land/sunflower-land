@@ -1,5 +1,6 @@
 import type { InventoryItemName } from "./game";
 import { RARECROW_IDS } from "./rarecrows";
+import { REPLICA_KNOWN_IDS } from "./replicas";
 import type { LabelType } from "components/ui/Label";
 
 export enum LimitedItemType {
@@ -494,6 +495,9 @@ export const KNOWN_IDS: Record<InventoryItemName, number> = {
   "Winds of Change Banner": 753,
   Timeshard: 754,
   "Ancient Clock": 755,
+  // Archive Island prototype. Placeholder ids: take real ones with the API.
+  "Archive Ticket": 9900,
+  ...REPLICA_KNOWN_IDS,
   "Love Charm": 756,
   "Easter Token 2025": 757,
   "Great Bloom Banner": 758,

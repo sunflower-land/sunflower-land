@@ -1,3 +1,5 @@
+import { hasArchiveIslandAccess } from "features/game/types/archive";
+import { ArchiveOrders } from "features/world/ui/archive/ArchiveOrders";
 import { SUNNYSIDE } from "assets/sunnyside";
 import React, { useContext, useEffect, useRef, useState } from "react";
 import classNames from "classnames";
@@ -500,6 +502,18 @@ export const DeliveryOrders: React.FC<Props> = ({
           })}
           {nextSFLUnlock && <LockedOrderCard npc={nextSFLUnlock} />}
         </div>
+
+        {hasArchiveIslandAccess(state) && (
+          <div className="px-2 mt-2">
+            <Label type="default" icon={ITEM_DETAILS["Archive Ticket"].image}>
+              {t("archive.deliveries.title")}
+            </Label>
+            <p className="text-xs my-1">
+              {t("archive.deliveries.description")}
+            </p>
+            <ArchiveOrders state={state} />
+          </div>
+        )}
 
         {nextOrder && !skippedOrder && <NextOrderPanel nextOrder={nextOrder} />}
         {skippedOrder && (

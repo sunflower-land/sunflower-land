@@ -1,3 +1,9 @@
+import {
+  getCodexSectionProgress,
+  hasCodexEntry,
+} from "features/game/lib/codexRegistration";
+import { hasFeatureAccess } from "lib/flags";
+import { SectionReward } from "./SectionReward";
 import React from "react";
 import { SimpleBox } from "../SimpleBox";
 import { Label } from "components/ui/Label";
@@ -37,18 +43,13 @@ export const CollectionPanel: React.FC<Props> = ({
 }) => {
   const { inventory, wardrobe } = state;
 
-  const ownedCollectibles = collectibles.filter(
-    (item) => (inventory[item]?.toNumber() ?? 0) > 0,
-  ).length;
-  const ownedWearables = wearables.filter(
-    (item) => (wardrobe[item] ?? 0) > 0,
-  ).length;
-
+  const section =
+    "chapter" in collection ? collection.chapter : collection.event;
+  const { found: ownedItems, total: totalItems } = getCodexSectionProgress(
+    state,
+    section,
+  );
   const totalCollectibles = collectibles.length;
-  const totalWearables = wearables.length;
-
-  const totalItems = totalCollectibles + totalWearables;
-  const ownedItems = ownedCollectibles + ownedWearables;
 
   return (
     <InnerPanel className="flex flex-col mb-3">
@@ -83,13 +84,17 @@ export const CollectionPanel: React.FC<Props> = ({
         </div>
       </div>
 
+      {hasFeatureAccess(state, "ARCHIVE_ISLAND") && (
+        <SectionReward section={section} state={state} />
+      )}
+
       {totalCollectibles > 0 && (
         <div className="flex flex-col mb-2 rounded-sm p-1">
           <div className="grid grid-cols-5 sm:grid-cols-11">
             {collectibles.map((item) => {
               const itemName = item as InventoryItemName;
               const count = inventory[itemName]?.toNumber() ?? 0;
-              const hasItem = count > 0;
+              const hasItem = hasCodexEntry(state, itemName);
 
               const buff = COLLECTIBLE_BUFF_LABELS[itemName];
               const showBoostIcon = !!(buff && buff(state).length > 0);
@@ -105,7 +110,7 @@ export const CollectionPanel: React.FC<Props> = ({
                 >
                   <SimpleBox
                     silhouette={!hasItem}
-                    inventoryCount={hasItem ? count : undefined}
+                    inventoryCount={count > 0 ? count : undefined}
                     image={ITEM_DETAILS[itemName]?.image}
                     showBoostIcon={showBoostIcon}
                   />
@@ -115,7 +120,7 @@ export const CollectionPanel: React.FC<Props> = ({
             {wearables.map((item) => {
               const itemName = item as BumpkinItem;
               const count = wardrobe[itemName] ?? 0;
-              const hasItem = count > 0;
+              const hasItem = hasCodexEntry(state, itemName);
               const image = isCollectible(itemName)
                 ? ITEM_DETAILS[itemName]?.image
                 : getWearableImage(itemName);
@@ -133,7 +138,7 @@ export const CollectionPanel: React.FC<Props> = ({
                 >
                   <SimpleBox
                     silhouette={!hasItem}
-                    inventoryCount={hasItem ? count : undefined}
+                    inventoryCount={count > 0 ? count : undefined}
                     image={image}
                     showBoostIcon={showBoostIcon}
                   />

@@ -3,9 +3,11 @@ import type { GameState } from "../../types/game";
 import { trackFarmActivity } from "features/game/types/farmActivity";
 import { isCollectibleBuilt } from "features/game/lib/collectibleBuilt";
 import { updateBoostUsed } from "features/game/types/updateBoostUsed";
+import { missArchiveMap, isArchiveLocation } from "./archiveFishing";
 
 export type MissMapAction = {
   type: "map.missed";
+  location?: string;
 };
 
 type Options = {
@@ -14,7 +16,13 @@ type Options = {
   createdAt?: number;
 };
 
-export function missMap({ state, createdAt = Date.now() }: Options): GameState {
+export function missMap({
+  state,
+  action,
+  createdAt = Date.now(),
+}: Options): GameState {
+  if (isArchiveLocation(action)) return missArchiveMap({ state });
+
   return produce(state, (game) => {
     if (!game.fishing.wharf.castedAt) {
       throw new Error("Nothing has been casted");

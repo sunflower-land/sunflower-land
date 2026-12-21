@@ -92,10 +92,6 @@ import {
 } from "features/game/types/beds";
 import type { BedName } from "features/game/types/game";
 import {
-  BED_WIDTH,
-  BED_HEIGHT,
-} from "features/island/collectibles/components/Bed";
-import {
   EXPIRY_COOLDOWNS,
   getCollectibleExpiry,
 } from "features/game/lib/collectibleBuilt";
@@ -108,6 +104,7 @@ import { applyColorFilter, clearColorFilter } from "../../core/colorFilter";
 import {
   READONLY_COLLECTIBLE_SPECS,
   STATIC_COLLECTIBLES,
+  getBedSpec,
   TEMPLATE_COLLECTIBLES,
   type StaticCollectibleSpec,
 } from "./staticCollectibles";
@@ -310,6 +307,9 @@ const ROW_STEP = 0.1;
 /** Keeps a DOM-order index inside its band. */
 const ORDER_STEP = 0.01;
 
+const isTomatoBombard = (name: CollectibleName) =>
+  name === "Tomato Bombard" || name === "Tomato Bombard Replica";
+
 /**
  * A collectible's paint order, the way its surface's DOM stacks it.
  *
@@ -346,7 +346,7 @@ export const collectibleDepth = ({
   // While landscaping, react-draggable's transform on every placement
   // [MovableComponent] scopes that z to the cannon's own placement, so it
   // stacks in its row like any other collectible.
-  if (name === "Tomato Bombard" && !landscaping) {
+  if (isTomatoBombard(name) && !landscaping) {
     return DEPTHS.ALWAYS_ON_TOP + 1 + box.y * ROW_STEP * ORDER_STEP;
   }
   const nonColliding = NON_COLLIDING_OBJECTS.includes(name);
@@ -371,34 +371,51 @@ export const collectibleDepth = ({
   return tier + withinTier;
 };
 
+type ClickSheet = {
+  url: string;
+  frameWidth: number;
+  frameHeight: number;
+  frames: { start: number; end: number };
+  fps: number;
+  width: number;
+  left: number;
+  bottom: number;
+  idle?: {
+    url: string;
+    frameWidth: number;
+    frameHeight: number;
+    frames: { start: number; end: number };
+    fps: number;
+    width: number;
+    left: number;
+  };
+};
+
+const TOMATO_BOMBARD_SHEET: ClickSheet = {
+  url: bombardClick,
+  frameWidth: 84,
+  frameHeight: 87,
+  frames: { start: 0, end: 31 },
+  fps: 12,
+  width: 84,
+  left: -26,
+  bottom: 0,
+  idle: {
+    url: bombardIdle,
+    frameWidth: 32,
+    frameHeight: 32,
+    frames: { start: 0, end: 25 },
+    fps: 7,
+    width: 32,
+    left: 0,
+  },
+};
+
 /**
  * Click-triggered one-shot sheets [WickerMan.tsx / TomatoBombard.tsx]: an
  * idle frame (or idle loop) that plays a burst animation when clicked.
  */
-const CLICK_SHEETS: Partial<
-  Record<
-    CollectibleName,
-    {
-      url: string;
-      frameWidth: number;
-      frameHeight: number;
-      frames: { start: number; end: number };
-      fps: number;
-      width: number;
-      left: number;
-      bottom: number;
-      idle?: {
-        url: string;
-        frameWidth: number;
-        frameHeight: number;
-        frames: { start: number; end: number };
-        fps: number;
-        width: number;
-        left: number;
-      };
-    }
-  >
-> = {
+const CLICK_SHEETS: Partial<Record<CollectibleName, ClickSheet>> = {
   "Wicker Man": {
     url: wickerManFire,
     frameWidth: 48,
@@ -409,25 +426,8 @@ const CLICK_SHEETS: Partial<
     left: -14,
     bottom: 0,
   },
-  "Tomato Bombard": {
-    url: bombardClick,
-    frameWidth: 84,
-    frameHeight: 87,
-    frames: { start: 0, end: 31 },
-    fps: 12,
-    width: 84,
-    left: -26,
-    bottom: 0,
-    idle: {
-      url: bombardIdle,
-      frameWidth: 32,
-      frameHeight: 32,
-      frames: { start: 0, end: 25 },
-      fps: 7,
-      width: 32,
-      left: 0,
-    },
-  },
+  "Tomato Bombard": TOMATO_BOMBARD_SHEET,
+  "Tomato Bombard Replica": TOMATO_BOMBARD_SHEET,
 };
 
 /**
@@ -437,6 +437,7 @@ const CLICK_SHEETS: Partial<
  */
 const INERT_COLLECTIBLES = new Set<string>([
   "Lunalist",
+  "Lunalist Replica",
   "Goblin Mischief Egg",
   "Bumpkin Charm Egg",
   "Nightshade Veil Egg",
@@ -457,6 +458,7 @@ const HOVER_GLOW = new Set<string>([
   "Wardrobe",
   "Rock Golem",
   "Tomato Bombard",
+  "Tomato Bombard Replica",
   "Wicker Man",
   "Obsidian Shrine",
   "Community Bin",
@@ -709,17 +711,9 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
       return { texture, spec };
     }
     if (name in BED_FARMHAND_COUNT) {
-      const bed = name as BedName;
-      const width = BED_WIDTH[bed];
-      const isTwoWide = bed === "Double Bed" || bed === "Pearl Bed";
-      // [Bed.tsx] art top -height/2 from the box top -> bottom offset.
       return {
         texture: ITEM_DETAILS[name].image,
-        spec: {
-          width,
-          left: isTwoWide ? 4 : -((width - 16) / 2),
-          bottom: 16 - BED_HEIGHT[bed] / 2,
-        },
+        spec: getBedSpec(name as BedName),
       };
     }
     // [Bean.tsx] planted, then growing from half time, then ready.

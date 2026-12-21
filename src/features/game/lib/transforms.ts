@@ -118,6 +118,8 @@ export function makeGame(farm: any): GameState {
     flowerShop: farm.flowerShop,
     specialEvents: farm.specialEvents,
     floatingIsland: farm.floatingIsland,
+    archive: farm.archive,
+    codex: farm.codex,
     megastore: farm.megastore,
     goblinMarket: farm.goblinMarket,
     faction: farm.faction,

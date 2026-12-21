@@ -1,6 +1,7 @@
 import type { GameState } from "features/game/types/game";
 import { produce } from "immer";
 import type { MarineMarvelName } from "features/game/types/fishing";
+import { getMarvelReward } from "features/game/types/archive";
 import Decimal from "decimal.js-light";
 import { trackFarmActivity } from "features/game/types/farmActivity";
 
@@ -33,9 +34,13 @@ export function catchMarvel({
       throw new Error("Player does not have the map pieces");
     }
 
-    game.inventory[action.name] = (
-      game.inventory[action.name] ?? new Decimal(0)
-    ).add(1);
+    const reward = getMarvelReward({
+      marvel: action.name,
+      game,
+      now: createdAt,
+    });
+
+    game.inventory[reward] = (game.inventory[reward] ?? new Decimal(0)).add(1);
 
     game.farmActivity = trackFarmActivity(
       `${action.name} Caught`,

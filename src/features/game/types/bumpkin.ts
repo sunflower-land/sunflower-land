@@ -1,4 +1,11 @@
-export type BumpkinBackground =
+import {
+  WEARABLE_REPLICA_ID_OFFSET,
+  mapWearableReplicas,
+  type WearableReplicaName,
+  type WithReplicas,
+} from "./wearableReplicas";
+
+export type BumpkinBackground = WithReplicas<
   | "Farm Background"
   | "Seashore Background"
   | "Forest Background"
@@ -24,9 +31,10 @@ export type BumpkinBackground =
   | "Faulty Barrier Background"
   | "Deep Sea Salt Cave Background"
   | "Slime Wall Background"
-  | "Scary Nights Background";
+  | "Scary Nights Background"
+>;
 
-export type BumpkinBody =
+export type BumpkinBody = WithReplicas<
   | "Beige Farmer Potion"
   | "Light Brown Farmer Potion"
   | "Dark Brown Farmer Potion"
@@ -41,9 +49,10 @@ export type BumpkinBody =
   | "Squirrel Monkey Potion"
   | "Mermaid Potion"
   | "Elf Potion"
-  | "Moonseeker Potion";
+  | "Moonseeker Potion"
+>;
 
-export type BumpkinHair =
+export type BumpkinHair = WithReplicas<
   | "Royal Braids"
   | "Basic Hair"
   | "Rancher Hair"
@@ -76,9 +85,10 @@ export type BumpkinHair =
   | "Corn Silk Hair"
   | "Green Slime Hair"
   | "Moon Hair"
-  | "Surfer Hair";
+  | "Surfer Hair"
+>;
 
-export type BumpkinShirt =
+export type BumpkinShirt = WithReplicas<
   | "Pixel Perfect Hoodie"
   | "Red Farmer Shirt"
   | "Yellow Farmer Shirt"
@@ -163,9 +173,10 @@ export type BumpkinShirt =
   | "Slime Splattered Shirt"
   | "Swamp Armor"
   | "Vampire Garments"
-  | "Duende Shirt";
+  | "Duende Shirt"
+>;
 
-export type BumpkinCoat =
+export type BumpkinCoat = WithReplicas<
   | "Chef Apron"
   | "Fruit Picker Apron"
   | "Pirate General Coat"
@@ -176,9 +187,10 @@ export type BumpkinCoat =
   | "Medic Apron"
   | "Alchemist Apron"
   | "Victoria's Apron"
-  | "Spooky Coat";
+  | "Spooky Coat"
+>;
 
-export type BumpkinTool =
+export type BumpkinTool = WithReplicas<
   | "Farmer Pitchfork"
   | "Sword"
   | "Axe"
@@ -244,9 +256,10 @@ export type BumpkinTool =
   | "Pistol Shrimp"
   | "Yellow Slime Puppet"
   | "Ascension Staff"
-  | "Hook and Chain";
+  | "Hook and Chain"
+>;
 
-export type BumpkinShoe =
+export type BumpkinShoe = WithReplicas<
   | "Black Farmer Boots"
   | "Brown Boots"
   | "Yellow Boots"
@@ -276,9 +289,10 @@ export type BumpkinShoe =
   | "Sad Slime Slippers"
   | "Crystal Shoes"
   | "Vampire Footwear"
-  | "Duende Shoes";
+  | "Duende Shoes"
+>;
 
-export type BumpkinNecklace =
+export type BumpkinNecklace = WithReplicas<
   | "Sunflower Amulet"
   | "Carrot Amulet"
   | "Beetroot Amulet"
@@ -296,9 +310,10 @@ export type BumpkinNecklace =
   | "Cowbell Necklace"
   | "Obsidian Necklace"
   | "Trick and Treat"
-  | "Training Whistle";
+  | "Training Whistle"
+>;
 
-export type BumpkinHat =
+export type BumpkinHat = WithReplicas<
   | "Painter's Cap"
   | "Queen's Crown"
   | "Knight Gambit"
@@ -416,9 +431,10 @@ export type BumpkinHat =
   | "Skeleton Mask"
   | "Beetle Goggles"
   | "Duende Hat"
-  | "Hercules Beetle Hat";
+  | "Hercules Beetle Hat"
+>;
 
-export type BumpkinPant =
+export type BumpkinPant = WithReplicas<
   | "Farmer Overalls"
   | "Lumberjack Overalls"
   | "Farmer Pants"
@@ -467,9 +483,10 @@ export type BumpkinPant =
   | "Swamp Pants"
   | "Marble Pants"
   | "Vampire Breeches"
-  | "Duende Pants";
+  | "Duende Pants"
+>;
 
-export type BumpkinDress =
+export type BumpkinDress = WithReplicas<
   | "Royal Dress"
   | "Cupid Dress"
   | "Beach Sarong"
@@ -486,9 +503,10 @@ export type BumpkinDress =
   | "Desert Merchant Suit"
   | "Adventurer's Suit"
   | "Lava Swimwear"
-  | "Wooly Dress";
+  | "Wooly Dress"
+>;
 
-export type BumpkinSecondaryTool =
+export type BumpkinSecondaryTool = WithReplicas<
   | "Sunflower Shield"
   | "Crab Claw"
   | "Mushroom Shield"
@@ -513,10 +531,11 @@ export type BumpkinSecondaryTool =
   | "Frozen Heart"
   | "Oil Gallon"
   | "Jack O'Sweets"
-  | "Cookie Shield";
+  | "Cookie Shield"
+>;
 
 // Goes over clothes + head
-export type BumpkinOnesie =
+export type BumpkinOnesie = WithReplicas<
   | "Walrus Onesie"
   | "Snowman Onesie"
   | "Shark Onesie"
@@ -546,10 +565,11 @@ export type BumpkinOnesie =
   | "Cozy Reindeer Onesie"
   | "Shrimp Onesie"
   | "Salt Bottle Onesie"
-  | "Pig Onesie";
+  | "Pig Onesie"
+>;
 
 // Goes over clothes
-export type BumpkinSuit =
+export type BumpkinSuit = WithReplicas<
   | "Motley"
   | "Reindeer Suit"
   | "Imp Costume"
@@ -570,9 +590,10 @@ export type BumpkinSuit =
   | "Sweet Devil Dress"
   | "Spa Robe"
   | "Skeleton Costume"
-  | "Traveling Merchant Suit";
+  | "Traveling Merchant Suit"
+>;
 
-export type BumpkinWings =
+export type BumpkinWings = WithReplicas<
   | "Angel Wings"
   | "Devil Wings"
   | "Love Quiver"
@@ -598,15 +619,14 @@ export type BumpkinWings =
   | "Rainbow Wings"
   | "Ascension Wings"
   | "Sky Tearer Wings"
-  | "Traveling Merchant Bag";
+  | "Traveling Merchant Bag"
+>;
 
-export type BumpkinBeard =
-  | "Wise Beard"
-  | "Hoary Chin"
-  | "Santa Beard"
-  | "Moustache";
+export type BumpkinBeard = WithReplicas<
+  "Wise Beard" | "Hoary Chin" | "Santa Beard" | "Moustache"
+>;
 
-export type BumpkinAura =
+export type BumpkinAura = WithReplicas<
   | "Coin Aura"
   | "Love Puff Aura"
   | "Slime Aura"
@@ -617,9 +637,10 @@ export type BumpkinAura =
   | "Bubble Aura"
   | "Butterfly Aura"
   | "Bat Aura"
-  | "Firefly Aura";
+  | "Firefly Aura"
+>;
 
-export type BumpkinEyes =
+export type BumpkinEyes = WithReplicas<
   | "Bumpkin Eyes"
   | "Big Wink Eyes"
   | "Fun Eyes"
@@ -628,9 +649,10 @@ export type BumpkinEyes =
   | "Relaxed Eyes"
   | "Scared Eyes"
   | "Surprised Eyes"
-  | "Wink Eyes";
+  | "Wink Eyes"
+>;
 
-export type BumpkinMouth =
+export type BumpkinMouth = WithReplicas<
   | "Bumpkin Smile"
   | "Angry Mouth"
   | "Baby Teeth"
@@ -638,7 +660,8 @@ export type BumpkinMouth =
   | "Fanged Smile"
   | "Gold Teeth"
   | "Infernal Smile"
-  | "Neutral Mouth";
+  | "Neutral Mouth"
+>;
 
 export type BumpkinItem =
   | BumpkinBody
@@ -665,7 +688,9 @@ export type BumpkinItem =
 export const DEFAULT_BUMPKIN_EYES: BumpkinEyes = "Bumpkin Eyes";
 export const DEFAULT_BUMPKIN_MOUTH: BumpkinMouth = "Bumpkin Smile";
 
-export const ITEM_IDS: Record<BumpkinItem, number> = {
+export type OriginalWearable = Exclude<BumpkinItem, WearableReplicaName>;
+
+const ORIGINAL_IDS: Record<OriginalWearable, number> = {
   "Beige Farmer Potion": 1,
   "Dark Brown Farmer Potion": 2,
   "Light Brown Farmer Potion": 3,
@@ -1312,13 +1337,21 @@ export const ITEM_IDS: Record<BumpkinItem, number> = {
   "Firefly Aura": 607,
 };
 
+export const ITEM_IDS: Record<BumpkinItem, number> = {
+  ...ORIGINAL_IDS,
+  ...mapWearableReplicas(
+    (original) => WEARABLE_REPLICA_ID_OFFSET + ORIGINAL_IDS[original],
+  ),
+};
+
 // The reverse of above
 export const ITEM_NAMES: Record<string, BumpkinItem> = Object.assign(
   {},
   ...Object.entries(ITEM_IDS).map(([a, b]) => ({ [b]: a })),
 );
 
-export const IDS = Object.values(ITEM_IDS);
+/** The wearables that exist onchain. Replicas don't. */
+export const IDS = Object.values(ORIGINAL_IDS);
 export const NAMES = Object.keys(ITEM_IDS) as BumpkinItem[];
 
 export type Wallet = {
@@ -1379,7 +1412,7 @@ export const BUMPKIN_ITEMS: Record<string, number> = Object.assign(
 
 export const BUMPKIN_ITEMS_IDS = Object.values(ITEM_IDS);
 
-export const BUMPKIN_ITEM_PART: Record<BumpkinItem, keyof Wallet> = {
+const ORIGINAL_PARTS: Record<OriginalWearable, keyof Wallet> = {
   "Spa Hat": "hat",
   "Spa Robe": "suit",
   "Spa Slippers": "shoes",
@@ -1984,6 +2017,11 @@ export const BUMPKIN_ITEM_PART: Record<BumpkinItem, keyof Wallet> = {
   "Hercules Beetle Hat": "hat",
   "Pig Onesie": "onesie",
   "Firefly Aura": "aura",
+};
+
+export const BUMPKIN_ITEM_PART: Record<BumpkinItem, keyof Wallet> = {
+  ...ORIGINAL_PARTS,
+  ...mapWearableReplicas((original) => ORIGINAL_PARTS[original]),
 };
 
 /**Copied from BE just for hoarding checks */

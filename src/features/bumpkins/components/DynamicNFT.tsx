@@ -4,6 +4,7 @@ import silhouette from "assets/bumpkins/silhouette.png";
 
 import type { Equipped as BumpkinParts } from "features/game/types/bumpkin";
 import { getBumpkinImageURL } from "../actions/buildImage";
+import { getNPCArt } from "lib/npcArt";
 import classNames from "classnames";
 import cloneDeep from "lodash.clonedeep";
 
@@ -34,9 +35,8 @@ export const DynamicNFT: React.FC<Props> = ({
     delete parts.tool;
   }
 
-  const imageSrc = getBumpkinImageURL({
-    parts,
-  });
+  const imageSrc =
+    getNPCArt(bumpkinParts)?.portrait ?? getBumpkinImageURL({ parts });
 
   return (
     <div className="relative w-full">

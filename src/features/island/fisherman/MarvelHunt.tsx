@@ -1,3 +1,7 @@
+import { useSelector } from "@xstate/react";
+import type { MachineState } from "features/game/lib/gameMachine";
+import { getMarvelReward } from "features/game/types/archive";
+import { useNow } from "lib/utils/hooks/useNow";
 import { Button } from "components/ui/Button";
 import { Label } from "components/ui/Label";
 import { CloseButtonPanel } from "features/game/components/CloseablePanel";
@@ -12,12 +16,18 @@ import { Loading } from "features/auth/components";
 import { SUNNYSIDE } from "assets/sunnyside";
 import mapIcon from "assets/icons/map.webp";
 
+const _state = (state: MachineState) => state.context.state;
+
 export const MarvelHunt: React.FC<{
   onClose: () => void;
   marvel: MarineMarvelName;
 }> = ({ onClose, marvel }) => {
   const { t } = useAppTranslation();
   const { gameService } = useContext(Context);
+
+  const now = useNow();
+  const state = useSelector(gameService, _state);
+  const reward = getMarvelReward({ marvel, game: state, now });
 
   const [showSearching, setShowSearching] = useState(false);
   const [showClaim, setShowClaim] = useState(false);
@@ -54,7 +64,7 @@ export const MarvelHunt: React.FC<{
           reward={{
             id: `marvel-hunt-${marvel}`,
             message: t("marvelHunt.reward.message", { marvel }),
-            items: { [marvel]: 1 },
+            items: { [reward]: 1 },
             wearables: {},
             sfl: 0,
             coins: 0,

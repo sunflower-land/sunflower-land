@@ -1000,7 +1000,7 @@ type MapPieceTriggers = Partial<
   Record<Exclude<FishName, BaseMapPieceFishName>, MapPieceFishTrigger>
 >;
 
-const CHAPTER_MAP_PIECE_TRIGGERS: Partial<
+export const CHAPTER_MAP_PIECE_TRIGGERS: Partial<
   Record<ChapterName, MapPieceTriggers>
 > = {
   "Paw Prints": {

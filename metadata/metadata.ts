@@ -2,6 +2,8 @@ import type { BumpkinItem } from "features/game/types/bumpkin";
 import type { InventoryItemName } from "../src/features/game/types/game";
 import type { Attribute } from "./models";
 import { getKeys } from "lib/object";
+import { mapReplicas } from "features/game/types/replicas";
+import { mapWearableReplicas } from "features/game/types/wearableReplicas";
 import {
   DECORATION_TEMPLATES,
   type TemplateDecorationName,
@@ -23,6 +25,18 @@ type Metadata = {
 };
 
 export const OPEN_SEA_COLLECTIBLES: Record<InventoryItemName, Metadata> = {
+  ...mapReplicas(
+    (original, replica): Metadata => ({
+      description: `A replica of the ${original}. It has no boost.`,
+      decimals: 0,
+      attributes: [
+        { trait_type: "Purpose", value: "Decoration" },
+        { trait_type: "Tradable", value: "No" },
+      ],
+      external_url: "https://docs.sunflower-land.com/getting-started/about",
+      name: replica,
+    }),
+  ),
   "Diving Helmet": {
     description:
       "A relic from the depths of the ocean, worn by the bravest of fishermen.",
@@ -12475,6 +12489,16 @@ export const OPEN_SEA_COLLECTIBLES: Record<InventoryItemName, Metadata> = {
     external_url: "https://docs.sunflower-land.com/getting-started/about",
     name: "Jin",
   },
+  "Archive Ticket": {
+    description: "A ticket earned on the Archive Island.",
+    decimals: 0,
+    attributes: [
+      { trait_type: "Purpose", value: "Coupon" },
+      { trait_type: "Tradable", value: "No" },
+    ],
+    external_url: "https://docs.sunflower-land.com/getting-started/about",
+    name: "Archive Ticket",
+  },
   "Love Charm": {
     description: "A spark of social interaction",
     decimals: 0,
@@ -15840,6 +15864,14 @@ export const OPEN_SEA_COLLECTIBLES: Record<InventoryItemName, Metadata> = {
 };
 
 export const OPEN_SEA_WEARABLES: Record<BumpkinItem, Metadata> = {
+  ...mapWearableReplicas(
+    (original): Metadata => ({
+      description: `A replica of the ${original}. It has no boost.`,
+      decimals: 0,
+      attributes: [{ trait_type: "Tradable", value: "No" }],
+      external_url: "https://docs.sunflower-land.com/getting-started/about",
+    }),
+  ),
   "Beige Farmer Potion": {
     description:
       "An ancient potion of beige goodness. Consuming this potion transforms your Bumpkin's colour.",

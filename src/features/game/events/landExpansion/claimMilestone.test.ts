@@ -140,9 +140,4 @@ describe("claim milestone", () => {
 
     expect(state.wardrobe["Sunflower Rod"]).toBe(1);
   });
-
-  // Add test when we add a milestone that rewards an inventory item
-  it.todo(
-    "adds a inventory item reward to inventory when milestone is claimed",
-  );
 });

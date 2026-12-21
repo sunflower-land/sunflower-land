@@ -1,3 +1,4 @@
+import { hasArchiveIslandAccess } from "features/game/types/archive";
 import { Context } from "features/game/GameProvider";
 import { CONFIG } from "lib/config";
 import { ModalProvider } from "features/game/components/modal/ModalProvider";
@@ -140,6 +141,7 @@ const SCENE_ACCESS: Partial<
   nightshade_house: (game) => game.faction?.name === "nightshades",
   love_island: (game) =>
     !!getActiveFloatingIsland({ state: game }) || !!adminFeatureFlag(game),
+  archive_island: (game) => hasArchiveIslandAccess(game),
   infernos: (game) => hasWorldLevel(game, 30),
   plaza: (game) => hasPlazaAccess(game),
   kingdom: (game) => hasWorldLevel(game, 7),

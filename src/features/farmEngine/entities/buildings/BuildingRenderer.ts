@@ -135,6 +135,8 @@ type Slice = {
   agingShedLevel: number;
   agingShedRacks: GameState["agingShed"]["racks"];
   calendar: GameState["calendar"];
+  /** When the Codex farm buff has been on, which speeds up every queue. */
+  codexBuffWindows?: NonNullable<GameState["codex"]>["buffWindows"];
   craftingBoxQueue: GameState["craftingBox"]["queue"];
   greenhousePots: GameState["greenhouse"]["pots"];
   bumpkinLevel: AscensionLevel;
@@ -348,6 +350,7 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
       // re-sync at once, not wait for the next 1s pass.
       agingShedRacks: game.agingShed.racks,
       calendar: game.calendar,
+      codexBuffWindows: game.codex?.buffWindows,
       craftingBoxQueue: game.craftingBox.queue,
       greenhousePots: game.greenhouse.pots,
       bumpkinLevel: getAscensionLevel({
@@ -370,6 +373,7 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
     a.agingShedLevel === b.agingShedLevel &&
     a.agingShedRacks === b.agingShedRacks &&
     a.calendar === b.calendar &&
+    a.codexBuffWindows === b.codexBuffWindows &&
     a.craftingBoxQueue === b.craftingBoxQueue &&
     a.greenhousePots === b.greenhousePots &&
     // A fresh object every select: compare what the level gates read.

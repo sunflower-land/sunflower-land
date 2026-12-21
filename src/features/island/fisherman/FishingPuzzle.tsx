@@ -115,7 +115,9 @@ export const FishermanPuzzle: React.FC<{
     attemptsUsed: number;
   }) => void;
   onRetry: () => void;
-}> = ({ maps, onCatch, onMiss, onRetry }) => {
+  /** The cast being reeled in. Defaults to the farm wharf's. */
+  castedAt?: number;
+}> = ({ maps, onCatch, onMiss, onRetry, castedAt }) => {
   const { gameState } = useGame();
   const [showRetry, setShowRetry] = useState(false);
   const [showTimeoutMiss, setShowTimeoutMiss] = useState(false);
@@ -132,7 +134,8 @@ export const FishermanPuzzle: React.FC<{
   const { attempts, rows } = DIFFICULTY[difficulty] ?? { attempts: 3, rows: 5 };
   const attemptsWithBonus = anemoneFlowerBuilt ? attempts + 1 : attempts;
   const [attemptLimit, setAttemptLimit] = useState(attemptsWithBonus);
-  const wharfCastedAt = gameState.context.state.fishing.wharf.castedAt;
+  const wharfCastedAt =
+    castedAt ?? gameState.context.state.fishing.wharf.castedAt;
   const hasAutoMissedRef = useRef(false);
 
   const retry = () => {

@@ -31,7 +31,13 @@ import art28 from "assets/sfts/starfish_marvel_tank.webp";
 import art29 from "assets/sfts/t_rex_skull_case.webp";
 import art30 from "assets/fish/twilight_anglerfish_trophy.png";
 import davyJonesShadow from "assets/sfts/heart_of_davy_jones_shadow.webp";
+import { mapReplicas } from "features/game/types/replicas";
 import type { CollectibleName } from "features/game/types/craftables";
+import type { BedName } from "features/game/types/game";
+import {
+  BED_HEIGHT,
+  BED_WIDTH,
+} from "features/island/collectibles/components/Bed";
 
 /**
  * GENERATED layout table for the ~300 static collectible components
@@ -70,7 +76,7 @@ export type StaticCollectibleSpec = {
   };
 };
 
-export const STATIC_COLLECTIBLES: Partial<
+const ORIGINAL_COLLECTIBLES: Partial<
   Record<CollectibleName, StaticCollectibleSpec>
 > = {
   "Abandoned Bear": { width: 16 },
@@ -815,6 +821,30 @@ export const STATIC_COLLECTIBLES: Partial<
   "Yellow Edelweiss": { width: 18, bottom: 2, left: -1 },
   "Yellow Gladiolus": { width: 19, bottom: 2, left: -1.5 },
   "Yellow Lotus": { width: 18, bottom: 2, left: -1 },
+};
+
+/** [Bed.tsx] art top -height/2 from the box top -> bottom offset. */
+export const getBedSpec = (bed: BedName): StaticCollectibleSpec => {
+  const width = BED_WIDTH[bed];
+  const isTwoWide = bed === "Double Bed" || bed === "Pearl Bed";
+
+  return {
+    width,
+    left: isTwoWide ? 4 : -((width - 16) / 2),
+    bottom: 16 - BED_HEIGHT[bed] / 2,
+  };
+};
+
+export const STATIC_COLLECTIBLES: Partial<
+  Record<CollectibleName, StaticCollectibleSpec>
+> = {
+  ...ORIGINAL_COLLECTIBLES,
+  // Replicas look like their originals
+  ...mapReplicas((original) =>
+    original in BED_WIDTH
+      ? getBedSpec(original as BedName)
+      : ORIGINAL_COLLECTIBLES[original],
+  ),
 };
 
 /**

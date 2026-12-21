@@ -121,6 +121,8 @@ import type {
   SeasonalEventName,
 } from "./calendar";
 import type { Weather } from "./weather";
+import type { ArchiveState, CodexRegistry } from "./archive";
+import type { ReplicaName } from "./replicas";
 import type { VipBundle } from "../lib/vipAccess";
 import type { InGameTaskName } from "../events/landExpansion/completeSocialTask";
 import type { TwitterPost, TwitterPostName } from "./social";
@@ -345,6 +347,7 @@ export type Coupons =
   | "Mark"
   | "Trade Point"
   | "Love Charm"
+  | "Archive Ticket"
   | "Easter Token 2025"
   | "Easter Ticket 2025"
   | "Colors Token 2025"
@@ -482,6 +485,9 @@ export const COUPONS: Record<Coupons, { description: string }> = {
   },
   Timeshard: {
     description: "",
+  },
+  "Archive Ticket": {
+    description: translate("description.archiveTicket"),
   },
   "Love Charm": {
     description: translate("description.love.charm"),
@@ -773,7 +779,8 @@ export type InventoryItemName =
   | PickledCropName
   | FermentationProductName
   | SpiceRackProductName
-  | BeetleName;
+  | BeetleName
+  | ReplicaName;
 
 export type Inventory = Partial<Record<InventoryItemName, Decimal>>;
 
@@ -2373,7 +2380,8 @@ export type SpecialBoostName =
   | "Streak Bonus"
   | "Bee Swarm Bonus"
   | "Building Oil"
-  | "Double Delivery";
+  | "Double Delivery"
+  | "Codex Legend";
 
 export type BoostUsedAt = Partial<Record<BoostName, number>>;
 
@@ -2842,6 +2850,10 @@ export interface GameState {
   pets?: Pets;
 
   saltFarm: SaltFarm;
+  /** Archive Island prototype (art mode only, no API copy yet). */
+  archive?: ArchiveState;
+  /** Codex entries that stay complete after the item is gone. */
+  codex?: CodexRegistry;
   sculptures?: Partial<
     Record<SculptureName, { level: number; upgradedAt?: number }>
   >;

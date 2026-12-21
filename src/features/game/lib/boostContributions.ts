@@ -22,6 +22,7 @@ import {
   OIL_BOOST_SPEED,
   TREE_BOOST_SPEED,
   getBoostWindows,
+  getCodexBuffWindows,
   getEffectiveSpeedAt,
   getMergedTotemWindows,
   getPowerHourWindows,
@@ -88,6 +89,12 @@ const isSlowdown = (
 const flood = (game: GameState): Slowdown => ({
   slowdown: "flood",
   windows: getWeatherFloodWindows(game),
+});
+
+/** The permanent farm buff for completing the Codex collections. */
+const codexBuff = (game: GameState): NamedContribution => ({
+  name: "Codex Legend",
+  windows: getCodexBuffWindows(game),
 });
 
 const collectible = (
@@ -162,6 +169,7 @@ const cropPlot = (game: GameState, at: number): BoostContribution[] => {
       ),
     })),
     flood(game),
+    codexBuff(game),
   ];
 };
 
@@ -170,6 +178,7 @@ const tree = (game: GameState, at: number): BoostContribution[] => [
   collectible(game, "Timber Hourglass", TREE_BOOST_SPEED["Timber Hourglass"]),
   collectible(game, "Badger Shrine", TREE_BOOST_SPEED["Badger Shrine"]),
   flood(game),
+  codexBuff(game),
 ];
 
 const fruit = (game: GameState, at: number): BoostContribution[] => [
@@ -181,6 +190,7 @@ const fruit = (game: GameState, at: number): BoostContribution[] => [
   ),
   collectible(game, "Toucan Shrine", FRUIT_BOOST_SPEED["Toucan Shrine"]),
   flood(game),
+  codexBuff(game),
 ];
 
 const flower = (game: GameState, at: number): BoostContribution[] => [
@@ -191,6 +201,7 @@ const flower = (game: GameState, at: number): BoostContribution[] => [
   ),
   collectible(game, "Moth Shrine", FLOWER_BOOST_SPEED["Moth Shrine"]),
   flood(game),
+  codexBuff(game),
 ];
 
 /**
@@ -203,9 +214,11 @@ const animal = (
   animalType: AnimalType,
 ): BoostContribution[] => {
   const name = ANIMAL_SLEEP_SHRINE[animalType];
-  if (!name) return [];
 
-  return [collectible(game, name, ANIMAL_BOOST_SPEED[name])];
+  return [
+    ...(name ? [collectible(game, name, ANIMAL_BOOST_SPEED[name])] : []),
+    codexBuff(game),
+  ];
 };
 
 /**
@@ -226,6 +239,7 @@ const cooking = (game: GameState, at: number): BoostContribution[] => [
     COOKING_BOOST_SPEED["Legendary Shrine"],
   ),
   collectible(game, "Boar Shrine", COOKING_BOOST_SPEED["Boar Shrine"]),
+  codexBuff(game),
 ];
 
 /**
@@ -237,16 +251,18 @@ const cooking = (game: GameState, at: number): BoostContribution[] => [
 const crafting = (game: GameState, at: number): BoostContribution[] => [
   totems(game, CRAFTING_BOOST_SPEED["Super Totem"], at),
   collectible(game, "Fox Shrine", CRAFTING_BOOST_SPEED["Fox Shrine"]),
+  codexBuff(game),
 ];
 
 const oil = (game: GameState, at: number): BoostContribution[] => [
   collectible(game, "Stag Shrine", OIL_BOOST_SPEED["Stag Shrine"]),
   flood(game),
+  codexBuff(game),
 ];
 
 /**
  * The crop machine's windowed boosts — mirrors `getCropMachineBoostWindows`:
- * the Tortoise Shrine alone (no totems, no hourglasses). Only its crop-machine
+ * the Tortoise Shrine and the Codex buff (no totems, no hourglasses). Only its crop-machine
  * half is named here; the greenhouse half is listed by `greenhouse` above.
  */
 const cropMachine = (game: GameState): BoostContribution[] => [
@@ -255,6 +271,7 @@ const cropMachine = (game: GameState): BoostContribution[] => [
     "Tortoise Shrine",
     CROP_MACHINE_BOOST_SPEED["Tortoise Shrine"],
   ),
+  codexBuff(game),
 ];
 
 const greenhouse = (
@@ -279,6 +296,7 @@ const greenhouse = (
         "Harvest Hourglass",
         GREENHOUSE_BOOST_SPEED["Harvest Hourglass"],
       ),
+  codexBuff(game),
 ];
 
 const mine = (
@@ -288,7 +306,11 @@ const mine = (
 ): BoostContribution[] =>
   rock === "Ascension Crystal"
     ? []
-    : [...rockBoosts(game, rock, at), flood(game)];
+    : [
+        ...rockBoosts(game, rock, at),
+        flood(game),
+        ...(rock === "Sunstone Rock" ? [] : [codexBuff(game)]),
+      ];
 
 const rockBoosts = (
   game: GameState,
@@ -415,7 +437,7 @@ const subsetSize = (mask: number): number => {
  * credited for ten minutes' worth, not for its rate.
  *
  * Cost is 2^n projections, and n is the number of boosts an activity can run at
- * once — at most five today, so at most 32.
+ * once — at most eight today, so at most 256.
  */
 function getShapleySavings({
   contributions,

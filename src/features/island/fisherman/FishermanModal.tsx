@@ -1,3 +1,4 @@
+import { getReadyMarvel, isFarmMarvel } from "features/game/types/archive";
 import React, { useContext, useState } from "react";
 import { useSelector } from "@xstate/react";
 
@@ -53,18 +54,6 @@ interface Props {
 }
 const _state = (state: MachineState) => state.context.state;
 
-const _marvel = (state: MachineState) => {
-  const game = state.context.state;
-  // If there is a ready marvel to be caught;
-  const ready = MAP_PIECE_MARVELS.find(
-    (marvel) =>
-      !game.farmActivity[`${marvel} Caught`] &&
-      (game.farmActivity[`${marvel} Map Piece Found`] ?? 0) >= 9,
-  );
-
-  return ready;
-};
-
 export const FishermanModal: React.FC<Props> = ({
   onCast,
   onClose,
@@ -95,7 +84,12 @@ export const FishermanModal: React.FC<Props> = ({
   type Tab = "fish" | "guide" | "extras";
   const [tab, setTab] = useState<Tab>("fish");
 
-  const readyMarvel = useSelector(gameService, _marvel);
+  const readyMarvel = getReadyMarvel({
+    game: state,
+    marvels: MAP_PIECE_MARVELS.filter((marvel) =>
+      isFarmMarvel({ marvel, game: state, now }),
+    ),
+  });
 
   if (readyMarvel) {
     return <MarvelHunt onClose={onClose} marvel={readyMarvel} />;

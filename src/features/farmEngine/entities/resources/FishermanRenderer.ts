@@ -1,3 +1,4 @@
+import { getReadyMarvel, isFarmMarvel } from "features/game/types/archive";
 import lightningIcon from "assets/icons/lightning.png";
 import fullMoonIcon from "assets/icons/full_moon.png";
 import mapIcon from "assets/icons/map.webp";
@@ -172,11 +173,12 @@ export class FishermanRenderer extends EntityRenderer<Slice> {
     return {
       landscaping: state.matches("landscaping"),
       ...this.timedEvents(game, Date.now()),
-      readyMarvel: !!MAP_PIECE_MARVELS.find(
-        (marvel) =>
-          !game.farmActivity[`${marvel} Caught`] &&
-          (game.farmActivity[`${marvel} Map Piece Found`] ?? 0) >= 9,
-      ),
+      readyMarvel: !!getReadyMarvel({
+        game,
+        marvels: MAP_PIECE_MARVELS.filter((marvel) =>
+          isFarmMarvel({ marvel, game, now: Date.now() }),
+        ),
+      }),
       expansionCount: game.inventory["Basic Land"]?.toNumber() ?? 3,
       islandType: game.island.type,
       season: game.season.season,

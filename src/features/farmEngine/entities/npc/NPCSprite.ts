@@ -1,3 +1,4 @@
+import { getWearableArtId } from "features/game/types/wearableReplicas";
 import type Phaser from "phaser";
 import shadowSrc from "assets/npcs/shadow.png";
 import { CONFIG } from "lib/config";
@@ -127,7 +128,9 @@ export class NPCSprite {
     });
     queueImage(this.scene, shadowSrc);
     // [NPC.tsx] aura back/front layers.
-    const auraId = parts.aura ? ITEM_IDS[parts.aura] : undefined;
+    const auraId = parts.aura
+      ? getWearableArtId(ITEM_IDS[parts.aura])
+      : undefined;
     const auraBackUrl = auraId
       ? `${CONFIG.PROTECTED_IMAGE_URL}/aura/back/${auraId}.png`
       : undefined;

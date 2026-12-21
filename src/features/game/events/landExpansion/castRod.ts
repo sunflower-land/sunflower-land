@@ -17,6 +17,7 @@ import { updateBoostUsed } from "features/game/types/updateBoostUsed";
 import { hasVipAccess } from "features/game/lib/vipAccess";
 import { prngChance } from "lib/prng";
 import { KNOWN_IDS } from "features/game/types";
+import { castArchiveRod, isArchiveLocation } from "./archiveFishing";
 
 export type CastRodAction = {
   type: "rod.casted";
@@ -126,6 +127,10 @@ export function castRod({
   createdAt = Date.now(),
   farmId,
 }: Options): GameState {
+  if (isArchiveLocation(action)) {
+    return castArchiveRod({ state, bait: action.bait, createdAt });
+  }
+
   return produce(state, (game) => {
     const now = new Date(createdAt);
     const today = new Date(now).toISOString().split("T")[0];

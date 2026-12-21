@@ -265,7 +265,11 @@ export const Codex: React.FC<Props> = ({ show, onHide }) => {
               />
             )}
             {currentTab === "Collections" && (
-              <Collections state={state} onClose={onHide} />
+              <Collections
+                state={state}
+                onClose={onHide}
+                onMilestoneReached={handleMilestoneReached}
+              />
             )}
             {currentTab === "Marks" && faction && (
               <FactionLeaderboard

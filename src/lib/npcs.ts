@@ -124,6 +124,8 @@ export type NPCName =
   | "Slime Joe" // Colors event NPC
   | "Vampire Jim" // Halloween event NPC
   | "Skelly Joe" // Halloween event NPC
+  | "archie" // Archive Island (prototype)
+  | "wade" // Archive Island fisher (prototype)
   | "gloomwick"; // Goblin Cave Merchant (Chapter 16)
 
 export const NPC_WEARABLES: Record<NPCName, Equipped> = {
@@ -224,6 +226,27 @@ export const NPC_WEARABLES: Record<NPCName, Equipped> = {
     secondaryTool: "Solflare Aegis",
     eyes: "Grumpy Eyes",
     mouth: "Neutral Mouth",
+  },
+  // Placeholder look
+  archie: {
+    body: "Beige Farmer Potion",
+    hair: "Explorer Hair",
+    hat: "Explorer Hat",
+    shirt: "Explorer Shirt",
+    pants: "Explorer Shorts",
+    shoes: "Black Farmer Boots",
+    background: "Farm Background",
+  },
+  // Placeholder name and look
+  wade: {
+    body: "Light Brown Farmer Potion",
+    hair: "Buzz Cut",
+    hat: "Fishing Hat",
+    shirt: "Reel Fishing Vest",
+    pants: "Angler Waders",
+    shoes: "Black Farmer Boots",
+    tool: "Ancient Rod",
+    background: "Seashore Background",
   },
   pharaoh: {
     body: "Light Brown Farmer Potion",

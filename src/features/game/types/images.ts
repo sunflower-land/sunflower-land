@@ -1457,6 +1457,7 @@ import { RARECROW_NAMES, type RarecrowName } from "./rarecrows";
 import { LANDSCAPING_DECORATIONS } from "./decorations";
 import { SELLABLE_TREASURES } from "./treasure";
 import { ANIMAL_FOODS } from "./animals";
+import { mapReplicas, type ReplicaName } from "./replicas";
 import { PROCESSED_RESOURCES } from "./processedFood";
 
 export interface ItemDetails {
@@ -1482,7 +1483,7 @@ export const getTranslatedItemName = (
 
 type Items = Record<InventoryItemName | AchievementName, ItemDetails>;
 
-export const ITEM_DETAILS: Items = {
+const ORIGINAL_DETAILS: Omit<Items, ReplicaName> = {
   ...RARECROW_NAMES.reduce(
     (acc, name) => ({
       ...acc,
@@ -6832,6 +6833,11 @@ export const ITEM_DETAILS: Items = {
     description:
       "The Mythical Tiger of Ronin, embodies strength, resillence and adventurous spirit",
   },
+  "Archive Ticket": {
+    // Placeholder art: the retired Solar Flare ticket
+    image: solarFlareTicket,
+    description: translate("description.archiveTicket"),
+  },
   "Love Charm": {
     image: loveCharm,
     description: translate("description.love.charm"),
@@ -8648,4 +8654,16 @@ export const ITEM_DETAILS: Items = {
     image: halloweenTicket2026,
     description: translate("description.halloweenTicket2025"),
   },
+};
+
+export const ITEM_DETAILS: Items = {
+  ...ORIGINAL_DETAILS,
+  ...mapReplicas((original): ItemDetails => {
+    const { image, itemType } = ORIGINAL_DETAILS[original];
+    return {
+      image,
+      itemType,
+      description: translate("description.replica", { name: original }),
+    };
+  }),
 };

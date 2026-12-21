@@ -11,6 +11,7 @@ import {
   type BumpkinBackground,
   type BumpkinCoat,
   ITEM_IDS,
+  type BumpkinItem,
   type BumpkinSuit,
   type BumpkinOnesie,
   type BumpkinWings,
@@ -21,6 +22,10 @@ import {
   type BumpkinEyes,
   type BumpkinMouth,
 } from "features/game/types/bumpkin";
+import { getWearableArtId } from "features/game/types/wearableReplicas";
+
+/** A replica is drawn as its original. */
+const getArtId = (name: BumpkinItem) => getWearableArtId(ITEM_IDS[name]);
 
 export type BumpkinParts = {
   background?: BumpkinBackground;
@@ -69,27 +74,27 @@ enum Slots {
 export function tokenUriBuilder(parts: BumpkinParts) {
   const ids = [];
 
-  ids[Slots.Background] = parts.background ? ITEM_IDS[parts.background] : 0;
-  ids[Slots.Body] = parts.body ? ITEM_IDS[parts.body] : 0;
-  ids[Slots.Hair] = parts.hair ? ITEM_IDS[parts.hair] : 0;
-  ids[Slots.Shirt] = parts.shirt ? ITEM_IDS[parts.shirt] : 0;
-  ids[Slots.Pants] = parts.pants ? ITEM_IDS[parts.pants] : 0;
-  ids[Slots.Dress] = parts.dress ? ITEM_IDS[parts.dress] : 0;
-  ids[Slots.Shoes] = parts.shoes ? ITEM_IDS[parts.shoes] : 0;
-  ids[Slots.Tool] = parts.tool ? ITEM_IDS[parts.tool] : 0;
-  ids[Slots.Hat] = parts.hat ? ITEM_IDS[parts.hat] : 0;
-  ids[Slots.Beard] = parts.beard ? ITEM_IDS[parts.beard] : 0;
-  ids[Slots.Coat] = parts.coat ? ITEM_IDS[parts.coat] : 0;
-  ids[Slots.Necklace] = parts.necklace ? ITEM_IDS[parts.necklace] : 0;
-  ids[Slots.Suit] = parts.suit ? ITEM_IDS[parts.suit] : 0;
-  ids[Slots.Wings] = parts.wings ? ITEM_IDS[parts.wings] : 0;
-  ids[Slots.Onesie] = parts.onesie ? ITEM_IDS[parts.onesie] : 0;
+  ids[Slots.Background] = parts.background ? getArtId(parts.background) : 0;
+  ids[Slots.Body] = parts.body ? getArtId(parts.body) : 0;
+  ids[Slots.Hair] = parts.hair ? getArtId(parts.hair) : 0;
+  ids[Slots.Shirt] = parts.shirt ? getArtId(parts.shirt) : 0;
+  ids[Slots.Pants] = parts.pants ? getArtId(parts.pants) : 0;
+  ids[Slots.Dress] = parts.dress ? getArtId(parts.dress) : 0;
+  ids[Slots.Shoes] = parts.shoes ? getArtId(parts.shoes) : 0;
+  ids[Slots.Tool] = parts.tool ? getArtId(parts.tool) : 0;
+  ids[Slots.Hat] = parts.hat ? getArtId(parts.hat) : 0;
+  ids[Slots.Beard] = parts.beard ? getArtId(parts.beard) : 0;
+  ids[Slots.Coat] = parts.coat ? getArtId(parts.coat) : 0;
+  ids[Slots.Necklace] = parts.necklace ? getArtId(parts.necklace) : 0;
+  ids[Slots.Suit] = parts.suit ? getArtId(parts.suit) : 0;
+  ids[Slots.Wings] = parts.wings ? getArtId(parts.wings) : 0;
+  ids[Slots.Onesie] = parts.onesie ? getArtId(parts.onesie) : 0;
   ids[Slots.SecondaryTool] = parts.secondaryTool
-    ? ITEM_IDS[parts.secondaryTool]
+    ? getArtId(parts.secondaryTool)
     : 0;
-  ids[Slots.Aura] = parts.aura ? ITEM_IDS[parts.aura] : 0;
-  ids[Slots.Eyes] = parts.eyes ? ITEM_IDS[parts.eyes] : 0;
-  ids[Slots.Mouth] = parts.mouth ? ITEM_IDS[parts.mouth] : 0;
+  ids[Slots.Aura] = parts.aura ? getArtId(parts.aura) : 0;
+  ids[Slots.Eyes] = parts.eyes ? getArtId(parts.eyes) : 0;
+  ids[Slots.Mouth] = parts.mouth ? getArtId(parts.mouth) : 0;
 
   // Trim off trailing 0s
   const lastPartIndex = [...ids].reverse().findIndex(Boolean);
@@ -127,25 +132,25 @@ function getOrderedIds(parts: BumpkinParts) {
     mouth,
   } = parts;
 
-  const bgId = background ? ITEM_IDS[background] : 0;
-  const bodyId = body ? ITEM_IDS[body] : 0;
-  const hairId = hair ? ITEM_IDS[hair] : 0;
-  const shirtId = shirt ? ITEM_IDS[shirt] : 0;
-  const pantsId = pants ? ITEM_IDS[pants] : 0;
-  const shoesId = shoes ? ITEM_IDS[shoes] : 0;
-  const coatId = coat ? ITEM_IDS[coat] : 0;
-  const toolId = tool ? ITEM_IDS[tool] : 0;
-  const hatId = hat ? ITEM_IDS[hat] : 0;
-  const neckId = necklace ? ITEM_IDS[necklace] : 0;
-  const sToolId = secondaryTool ? ITEM_IDS[secondaryTool] : 0;
-  const onesieId = onesie ? ITEM_IDS[onesie] : 0;
-  const suitId = suit ? ITEM_IDS[suit] : 0;
-  const wingsId = wings ? ITEM_IDS[wings] : 0;
-  const dressId = dress ? ITEM_IDS[dress] : 0;
-  const beardId = beard ? ITEM_IDS[beard] : 0;
-  const auraId = aura ? ITEM_IDS[aura] : 0;
-  const eyesId = eyes ? ITEM_IDS[eyes] : 0;
-  const mouthId = mouth ? ITEM_IDS[mouth] : 0;
+  const bgId = background ? getArtId(background) : 0;
+  const bodyId = body ? getArtId(body) : 0;
+  const hairId = hair ? getArtId(hair) : 0;
+  const shirtId = shirt ? getArtId(shirt) : 0;
+  const pantsId = pants ? getArtId(pants) : 0;
+  const shoesId = shoes ? getArtId(shoes) : 0;
+  const coatId = coat ? getArtId(coat) : 0;
+  const toolId = tool ? getArtId(tool) : 0;
+  const hatId = hat ? getArtId(hat) : 0;
+  const neckId = necklace ? getArtId(necklace) : 0;
+  const sToolId = secondaryTool ? getArtId(secondaryTool) : 0;
+  const onesieId = onesie ? getArtId(onesie) : 0;
+  const suitId = suit ? getArtId(suit) : 0;
+  const wingsId = wings ? getArtId(wings) : 0;
+  const dressId = dress ? getArtId(dress) : 0;
+  const beardId = beard ? getArtId(beard) : 0;
+  const auraId = aura ? getArtId(aura) : 0;
+  const eyesId = eyes ? getArtId(eyes) : 0;
+  const mouthId = mouth ? getArtId(mouth) : 0;
 
   return [
     bgId, // 0

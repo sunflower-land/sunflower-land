@@ -46,6 +46,8 @@ type Slice = {
   /** Boost windows read wider state; this is the ref that moves with them. */
   collectibles: GameState["collectibles"];
   bumpkin: GameState["bumpkin"];
+  /** When the Codex farm buff has been on. */
+  codexBuffWindows?: NonNullable<GameState["codex"]>["buffWindows"];
 };
 
 const POT_WIDTH = 28;
@@ -87,13 +89,15 @@ export class GreenhousePotRenderer extends EntityRenderer<Slice> {
       pots: game.greenhouse.pots,
       collectibles: game.collectibles,
       bumpkin: game.bumpkin,
+      codexBuffWindows: game.codex?.buffWindows,
     };
   }
 
   equals = (a: Slice, b: Slice) =>
     a.pots === b.pots &&
     a.collectibles === b.collectibles &&
-    a.bumpkin === b.bumpkin;
+    a.bumpkin === b.bumpkin &&
+    a.codexBuffWindows === b.codexBuffWindows;
 
   /** The room is centred on the origin, so pots resolve against its box. */
   private potOrigin(id: number) {
