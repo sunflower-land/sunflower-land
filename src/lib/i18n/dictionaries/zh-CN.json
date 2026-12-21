@@ -9288,5 +9288,14 @@
   "eventStore.tier.rare.requirements": "购买 7 种不同的活动物品以解锁稀有物品。",
   "eventStore.tier.mega.requirements": "购买 15 种不同的活动物品以解锁超级物品。",
   "holiday2026.store.epic.requirements": "购买 12 种不同的活动物品以解锁史诗物品。",
-  "holiday2026.store.mega.requirements": "购买 15 种不同的活动物品以解锁超级物品。"
+  "holiday2026.store.mega.requirements": "购买 15 种不同的活动物品以解锁超级物品。",
+  "description.commonDragonEgg": "一枚普通的龙蛋。",
+  "description.rareDragonEgg": "一枚稀有的龙蛋。",
+  "description.legendaryDragonEgg": "一枚传说级龙蛋。",
+  "description.expeditionRelic": "从探险中带回的遗物。",
+  "landscape.paint.eraser": "移除颜料",
+  "resource.commonDragonEgg": "普通龙蛋",
+  "resource.rareDragonEgg": "稀有龙蛋",
+  "resource.legendaryDragonEgg": "传说级龙蛋",
+  "resource.expeditionRelic": "探险遗物"
 }

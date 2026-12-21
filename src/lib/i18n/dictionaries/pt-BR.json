@@ -9288,5 +9288,14 @@
   "eventStore.tier.rare.requirements": "Compre 7 itens diferentes do evento para desbloquear os itens raros.",
   "eventStore.tier.mega.requirements": "Compre 15 itens diferentes do evento para desbloquear os mega itens.",
   "holiday2026.store.epic.requirements": "Compre 12 itens diferentes do evento para desbloquear os itens épicos.",
-  "holiday2026.store.mega.requirements": "Compre 15 itens diferentes do evento para desbloquear os mega itens."
+  "holiday2026.store.mega.requirements": "Compre 15 itens diferentes do evento para desbloquear os mega itens.",
+  "description.commonDragonEgg": "Um ovo de dragão comum.",
+  "description.rareDragonEgg": "Um ovo de dragão raro.",
+  "description.legendaryDragonEgg": "Um ovo de dragão lendário.",
+  "description.expeditionRelic": "Uma relíquia trazida de uma expedição.",
+  "landscape.paint.eraser": "Remover tinta",
+  "resource.commonDragonEgg": "Ovo de dragão comum",
+  "resource.rareDragonEgg": "Ovo de dragão raro",
+  "resource.legendaryDragonEgg": "Ovo de dragão lendário",
+  "resource.expeditionRelic": "Relíquia de expedição"
 }

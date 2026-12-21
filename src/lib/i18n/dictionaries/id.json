@@ -9288,5 +9288,14 @@
   "eventStore.tier.rare.requirements": "Beli 7 item event unik untuk membuka item langka.",
   "eventStore.tier.mega.requirements": "Beli 15 item event unik untuk membuka item mega.",
   "holiday2026.store.epic.requirements": "Beli 12 item event unik untuk membuka item epik.",
-  "holiday2026.store.mega.requirements": "Beli 15 item event unik untuk membuka item mega."
+  "holiday2026.store.mega.requirements": "Beli 15 item event unik untuk membuka item mega.",
+  "description.commonDragonEgg": "Telur naga biasa.",
+  "description.rareDragonEgg": "Telur naga langka.",
+  "description.legendaryDragonEgg": "Telur naga legendaris.",
+  "description.expeditionRelic": "Relik yang dibawa pulang dari ekspedisi.",
+  "landscape.paint.eraser": "Hapus cat",
+  "resource.commonDragonEgg": "Telur Naga Biasa",
+  "resource.rareDragonEgg": "Telur Naga Langka",
+  "resource.legendaryDragonEgg": "Telur Naga Legendaris",
+  "resource.expeditionRelic": "Relik Ekspedisi"
 }

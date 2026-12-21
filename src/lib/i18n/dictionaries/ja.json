@@ -9288,5 +9288,14 @@
   "eventStore.tier.rare.requirements": "異なるイベントアイテムを7種類購入するとレアアイテムが解放されます。",
   "eventStore.tier.mega.requirements": "異なるイベントアイテムを15種類購入するとメガアイテムが解放されます。",
   "holiday2026.store.epic.requirements": "異なるイベントアイテムを12種類購入するとエピックアイテムが解放されます。",
-  "holiday2026.store.mega.requirements": "異なるイベントアイテムを15種類購入するとメガアイテムが解放されます。"
+  "holiday2026.store.mega.requirements": "異なるイベントアイテムを15種類購入するとメガアイテムが解放されます。",
+  "description.commonDragonEgg": "一般的なドラゴンの卵。",
+  "description.rareDragonEgg": "珍しいドラゴンの卵。",
+  "description.legendaryDragonEgg": "伝説のドラゴンの卵。",
+  "description.expeditionRelic": "遠征から持ち帰った遺物。",
+  "landscape.paint.eraser": "ペイントを消す",
+  "resource.commonDragonEgg": "一般的なドラゴンの卵",
+  "resource.rareDragonEgg": "珍しいドラゴンの卵",
+  "resource.legendaryDragonEgg": "伝説のドラゴンの卵",
+  "resource.expeditionRelic": "遠征の遺物"
 }

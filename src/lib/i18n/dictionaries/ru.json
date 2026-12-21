@@ -9288,5 +9288,14 @@
   "eventStore.tier.rare.requirements": "Купи 7 разных предметов события, чтобы открыть редкие предметы.",
   "eventStore.tier.mega.requirements": "Купи 15 разных предметов события, чтобы открыть мегапредметы.",
   "holiday2026.store.epic.requirements": "Купи 12 разных предметов события, чтобы открыть эпические предметы.",
-  "holiday2026.store.mega.requirements": "Купи 15 разных предметов события, чтобы открыть мегапредметы."
+  "holiday2026.store.mega.requirements": "Купи 15 разных предметов события, чтобы открыть мегапредметы.",
+  "description.commonDragonEgg": "Обычное яйцо дракона.",
+  "description.rareDragonEgg": "Редкое яйцо дракона.",
+  "description.legendaryDragonEgg": "Легендарное яйцо дракона.",
+  "description.expeditionRelic": "Реликвия, привезённая из экспедиции.",
+  "landscape.paint.eraser": "Удалить краску",
+  "resource.commonDragonEgg": "Обычное яйцо дракона",
+  "resource.rareDragonEgg": "Редкое яйцо дракона",
+  "resource.legendaryDragonEgg": "Легендарное яйцо дракона",
+  "resource.expeditionRelic": "Реликвия экспедиции"
 }

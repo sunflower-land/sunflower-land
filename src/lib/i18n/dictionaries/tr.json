@@ -9288,5 +9288,14 @@
   "eventStore.tier.rare.requirements": "Nadir eşyaları açmak için 7 farklı etkinlik eşyası satın al.",
   "eventStore.tier.mega.requirements": "Mega eşyaları açmak için 15 farklı etkinlik eşyası satın al.",
   "holiday2026.store.epic.requirements": "Destansı eşyaları açmak için 12 farklı etkinlik eşyası satın al.",
-  "holiday2026.store.mega.requirements": "Mega eşyaları açmak için 15 farklı etkinlik eşyası satın al."
+  "holiday2026.store.mega.requirements": "Mega eşyaları açmak için 15 farklı etkinlik eşyası satın al.",
+  "description.commonDragonEgg": "Sıradan bir ejderha yumurtası.",
+  "description.rareDragonEgg": "Nadir bir ejderha yumurtası.",
+  "description.legendaryDragonEgg": "Efsanevi bir ejderha yumurtası.",
+  "description.expeditionRelic": "Keşif gezisinden getirilen bir yadigâr.",
+  "landscape.paint.eraser": "Boyayı kaldır",
+  "resource.commonDragonEgg": "Sıradan Ejderha Yumurtası",
+  "resource.rareDragonEgg": "Nadir Ejderha Yumurtası",
+  "resource.legendaryDragonEgg": "Efsanevi Ejderha Yumurtası",
+  "resource.expeditionRelic": "Keşif Yadigârı"
 }

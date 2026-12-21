@@ -9288,5 +9288,14 @@
   "eventStore.tier.rare.requirements": "Achetez 7 objets d'événement différents pour débloquer les objets rares.",
   "eventStore.tier.mega.requirements": "Achetez 15 objets d'événement différents pour débloquer les méga objets.",
   "holiday2026.store.epic.requirements": "Achetez 12 objets d'événement différents pour débloquer les objets épiques.",
-  "holiday2026.store.mega.requirements": "Achetez 15 objets d'événement différents pour débloquer les méga objets."
+  "holiday2026.store.mega.requirements": "Achetez 15 objets d'événement différents pour débloquer les méga objets.",
+  "description.commonDragonEgg": "Un œuf de dragon commun.",
+  "description.rareDragonEgg": "Un œuf de dragon rare.",
+  "description.legendaryDragonEgg": "Un œuf de dragon légendaire.",
+  "description.expeditionRelic": "Une relique rapportée d’une expédition.",
+  "landscape.paint.eraser": "Effacer la peinture",
+  "resource.commonDragonEgg": "Œuf de dragon commun",
+  "resource.rareDragonEgg": "Œuf de dragon rare",
+  "resource.legendaryDragonEgg": "Œuf de dragon légendaire",
+  "resource.expeditionRelic": "Relique d’expédition"
 }

@@ -9288,5 +9288,14 @@
   "eventStore.tier.rare.requirements": "Mua 7 vật phẩm sự kiện khác nhau để mở khóa vật phẩm hiếm.",
   "eventStore.tier.mega.requirements": "Mua 15 vật phẩm sự kiện khác nhau để mở khóa vật phẩm siêu cấp.",
   "holiday2026.store.epic.requirements": "Mua 12 vật phẩm sự kiện khác nhau để mở khóa vật phẩm sử thi.",
-  "holiday2026.store.mega.requirements": "Mua 15 vật phẩm sự kiện khác nhau để mở khóa vật phẩm siêu cấp."
+  "holiday2026.store.mega.requirements": "Mua 15 vật phẩm sự kiện khác nhau để mở khóa vật phẩm siêu cấp.",
+  "description.commonDragonEgg": "Một quả trứng rồng thường.",
+  "description.rareDragonEgg": "Một quả trứng rồng hiếm.",
+  "description.legendaryDragonEgg": "Một quả trứng rồng huyền thoại.",
+  "description.expeditionRelic": "Một di vật mang về từ chuyến thám hiểm.",
+  "landscape.paint.eraser": "Xóa sơn",
+  "resource.commonDragonEgg": "Trứng rồng thường",
+  "resource.rareDragonEgg": "Trứng rồng hiếm",
+  "resource.legendaryDragonEgg": "Trứng rồng huyền thoại",
+  "resource.expeditionRelic": "Di vật thám hiểm"
 }

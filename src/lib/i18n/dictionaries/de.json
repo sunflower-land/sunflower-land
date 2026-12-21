@@ -9288,5 +9288,14 @@
   "eventStore.tier.rare.requirements": "Kaufe 7 verschiedene Event-Gegenstände, um seltene Gegenstände freizuschalten.",
   "eventStore.tier.mega.requirements": "Kaufe 15 verschiedene Event-Gegenstände, um Mega-Gegenstände freizuschalten.",
   "holiday2026.store.epic.requirements": "Kaufe 12 verschiedene Event-Gegenstände, um epische Gegenstände freizuschalten.",
-  "holiday2026.store.mega.requirements": "Kaufe 15 verschiedene Event-Gegenstände, um Mega-Gegenstände freizuschalten."
+  "holiday2026.store.mega.requirements": "Kaufe 15 verschiedene Event-Gegenstände, um Mega-Gegenstände freizuschalten.",
+  "description.commonDragonEgg": "Ein gewöhnliches Drachenei.",
+  "description.rareDragonEgg": "Ein seltenes Drachenei.",
+  "description.legendaryDragonEgg": "Ein legendäres Drachenei.",
+  "description.expeditionRelic": "Ein Relikt, das von einer Expedition mitgebracht wurde.",
+  "landscape.paint.eraser": "Farbe entfernen",
+  "resource.commonDragonEgg": "Gewöhnliches Drachenei",
+  "resource.rareDragonEgg": "Seltenes Drachenei",
+  "resource.legendaryDragonEgg": "Legendäres Drachenei",
+  "resource.expeditionRelic": "Expeditionsrelikt"
 }
