@@ -29,7 +29,7 @@ describe("makeGame", () => {
   it("keeps terrarium from the API", () => {
     const terrarium = {
       level: 3,
-      traits: {
+      dragonlings: {
         "7": { name: "Ember", traits: [{ id: "trait-a", rank: 2 }] },
       },
     };
@@ -38,7 +38,7 @@ describe("makeGame", () => {
 
     expect(game.terrarium).toEqual({
       level: 3,
-      traits: {
+      dragonlings: {
         "7": { name: "Ember", traits: [{ id: "trait-a", rank: 2 }] },
       },
     });
@@ -50,6 +50,6 @@ describe("makeGame", () => {
 
     const game = makeGame(farm);
 
-    expect(game.terrarium).toEqual({ level: 1, traits: {} });
+    expect(game.terrarium).toEqual({ level: 1, dragonlings: {} });
   });
 });
