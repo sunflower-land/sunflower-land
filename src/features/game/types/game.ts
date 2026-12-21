@@ -2860,7 +2860,7 @@ export interface GameState {
   pets?: Pets;
 
   saltFarm: SaltFarm;
-  terrarium: Terrarium;
+  terrarium?: Terrarium;
   sculptures?: Partial<
     Record<SculptureName, { level: number; upgradedAt?: number }>
   >;
