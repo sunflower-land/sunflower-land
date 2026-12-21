@@ -254,6 +254,37 @@ describe("chooseDestination", () => {
     expect(pick).toEqual({ x: 6, y: 6 });
   });
 
+  it("doesn't walk to a job whose only task it has just done", () => {
+    const soil = "6,6";
+    const visit = "-6,6";
+    const both: WalkGrid = {
+      walkable: wide.walkable,
+      paths: new Set(),
+      jobs: new Map<string, JobSpot[]>([
+        [soil, [{ kind: "soil", faceLeft: true }]],
+        [visit, [{ kind: "visit" }]],
+      ]),
+      npcs: [],
+    };
+    const pick = (lastTask: string | undefined, roll: number) => {
+      const tile = chooseDestination({
+        grid: both,
+        home,
+        current: home,
+        taken: new Set(),
+        random: () => roll,
+        lastTask,
+      });
+      return `${tile!.x},${tile!.y}`;
+    };
+    // Any roll under 1/3 heads for a job.
+    for (const roll of [0, 0.1, 0.3]) {
+      expect(pick("watering", roll)).toBe(visit);
+      expect(pick("visit", roll)).toBe(soil);
+      expect(pick("dance", roll)).toBe(soil);
+    }
+  });
+
   it("only picks tiles it can walk to", () => {
     // Two islands of grass; the job and every far tile are on the other one.
     const split = grid(

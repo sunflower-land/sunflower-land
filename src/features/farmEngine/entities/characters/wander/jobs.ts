@@ -24,9 +24,14 @@ export const JOB_KINDS: JobKind[] = ["soil", "visit"];
 export type JobSpot = { kind: JobKind; faceLeft?: boolean };
 
 /** Tasks a job can show. */
-const JOB_TASKS: Record<Exclude<JobKind, "visit">, Animation[]> = {
+const JOB_TASKS: Record<JobKind, (Animation | "visit")[]> = {
   soil: ["watering"],
+  visit: ["visit"],
 };
+
+/** Whether this kind of job offers a task other than the last one done. */
+export const hasNewTask = (kind: JobKind, last?: string) =>
+  JOB_TASKS[kind].some((task) => task !== last);
 
 /**
  * Tasks that need nothing beside the farm hand. Not "waiting", "casting" or
@@ -161,13 +166,8 @@ export function chooseActivity({
   last?: string;
 }): { task: Animation | "visit" | "idle"; faceLeft?: boolean } {
   const jobs = (spots ?? [])
-    .flatMap((spot): { task: Animation | "visit"; faceLeft?: boolean }[] =>
-      spot.kind === "visit"
-        ? [{ task: "visit" }]
-        : JOB_TASKS[spot.kind].map((task) => ({
-            task,
-            faceLeft: spot.faceLeft,
-          })),
+    .flatMap((spot) =>
+      JOB_TASKS[spot.kind].map((task) => ({ task, faceLeft: spot.faceLeft })),
     )
     .filter((job) => job.task !== last);
   if (jobs.length && (atJob || random() < JOB_TASK_CHANCE)) {

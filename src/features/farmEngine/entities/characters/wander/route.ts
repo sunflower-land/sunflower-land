@@ -1,4 +1,4 @@
-import { JOB_KINDS } from "./jobs";
+import { hasNewTask, JOB_KINDS } from "./jobs";
 import { tileKey, type Tile, type WalkGrid } from "./walkGrid";
 
 /** Cost of stepping onto a Dirt Path tile. */
@@ -126,6 +126,7 @@ export function chooseDestination({
   taken,
   random,
   lastJob,
+  lastTask,
 }: {
   grid: WalkGrid;
   home: Tile;
@@ -134,6 +135,8 @@ export function chooseDestination({
   random: () => number;
   /** The job spot it last walked to, so it doesn't go straight back. */
   lastJob?: string;
+  /** The task it did last: it won't repeat it, so it doesn't walk to one. */
+  lastTask?: string;
 }): Tile | undefined {
   const currentKey = tileKey(current);
   // Only tiles it can actually walk to.
@@ -163,8 +166,9 @@ export function chooseDestination({
     const free = preferFar(eligible(grid.jobs.keys(), PATH_REACH));
     const hasKind = (tile: Tile, kind: string) =>
       grid.jobs.get(tileKey(tile))?.some((spot) => spot.kind === kind);
-    const kinds = JOB_KINDS.filter((kind) =>
-      free.some((tile) => hasKind(tile, kind)),
+    const kinds = JOB_KINDS.filter(
+      (kind) =>
+        hasNewTask(kind, lastTask) && free.some((tile) => hasKind(tile, kind)),
     );
     if (kinds.length) {
       const kind = kinds[Math.floor(random() * kinds.length)];

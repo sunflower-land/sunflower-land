@@ -423,6 +423,7 @@ export class FarmHandWander {
       taken: this.takenTiles(hand),
       random: Math.random,
       lastJob: hand.lastJob,
+      lastTask: hand.lastTask,
     });
     const route = destination && findRoute(this.grid, hand.tile, destination);
     if (!destination || !route?.length) return false;
