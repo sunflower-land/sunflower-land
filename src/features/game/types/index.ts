@@ -639,6 +639,7 @@ export const KNOWN_IDS: Record<InventoryItemName, number> = {
   "Aging Shed": 1026,
   Pigpen: 1027,
   Cave: 1028,
+  Terrarium: 1029,
 
   // Temporary Bumpkin items
   "Chef Apron": 1101,

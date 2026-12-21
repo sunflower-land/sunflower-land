@@ -81,6 +81,7 @@ export type FarmModalName =
   | "craftingBox"
   | "fishMarket"
   | "agingShed"
+  | "terrarium"
   | "cropMachine"
   | "buildingConstructing"
   | "buildingDestroyed"
