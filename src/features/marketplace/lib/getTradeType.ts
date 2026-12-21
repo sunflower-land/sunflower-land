@@ -1587,6 +1587,12 @@ export const ITEM_TRADE_TYPES: {
     "Letter X Tile": "instant",
     "Letter Y Tile": "instant",
     "Letter Z Tile": "instant",
+    "White Dice 1": "instant",
+    "White Dice 2": "instant",
+    "White Dice 3": "instant",
+    "White Dice 4": "instant",
+    "White Dice 5": "instant",
+    "White Dice 6": "instant",
 
     //Halloween 2026 event
     "Halloween Token 2026": "instant",

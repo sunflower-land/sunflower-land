@@ -1743,6 +1743,14 @@ export const KNOWN_IDS: Record<InventoryItemName, number> = {
   "Rare Dragon Egg": 3309,
   "Legendary Dragon Egg": 3310,
   "Expedition Relic": 3311,
+
+  // White Dice (Love Island shop)
+  "White Dice 1": 3312,
+  "White Dice 2": 3313,
+  "White Dice 3": 3314,
+  "White Dice 4": 3315,
+  "White Dice 5": 3316,
+  "White Dice 6": 3317,
 };
 
 // The reverse of above
