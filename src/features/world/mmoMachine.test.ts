@@ -6,6 +6,7 @@ import { mmoMachine } from "./mmoMachine";
 type FakeRoom = {
   name: string;
   sessionId: string;
+  state: { players: Map<string, unknown> };
   leave: jest.Mock;
   send: jest.Mock;
   onLeave: (cb: (code: number) => void) => void;
@@ -37,6 +38,7 @@ const makeRoom = (name: string): FakeRoom => {
   const room: FakeRoom = {
     name,
     sessionId: `session-${mockRooms.length + 1}`,
+    state: { players: new Map() },
     leave: jest.fn(),
     send: jest.fn(),
     onLeave: (cb) => listeners.push(cb),

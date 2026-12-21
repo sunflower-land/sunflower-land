@@ -25,6 +25,7 @@ import type { Coordinates } from "features/game/expansion/components/MapPlacemen
 import { mfScreen, mfSetScene } from "lib/moonforgeAnalytics";
 import { createSyntheticCrowdRoom } from "./dev/fakeRoom";
 import { attachMovementChannel, movementJoinOptions } from "./lib/movementRoom";
+import { waitForFirstState } from "./lib/roomState";
 import {
   MAX_RECONNECT_ATTEMPTS,
   reconnectDelayMs,
@@ -458,6 +459,8 @@ export const mmoMachine = createMachine({
             islandType: context.islandType,
           });
 
+          await waitForFirstState(server);
+
           return { server, client, serverId };
         }),
         input: ({ context, event }): InvokeInput => ({ context, event }),
@@ -529,6 +532,8 @@ export const mmoMachine = createMachine({
           if (server && movement.protocol) {
             attachMovementChannel(server);
           }
+
+          if (server) await waitForFirstState(server);
 
           server?.onLeave((code) => {
             parent.send({
