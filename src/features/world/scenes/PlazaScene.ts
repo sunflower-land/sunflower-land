@@ -1349,7 +1349,7 @@ export class PlazaScene extends BaseScene {
     if (!server) return;
 
     this.dogsWalking = false;
-    server.state.dogs.forEach((dog) => {
+    server.state.dogs?.forEach((dog) => {
       const dogContainer = this.dogs[dog.id];
       if (!dogContainer) {
         this.addDog(dog.id, dog.x, dog.y, () => {
