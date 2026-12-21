@@ -209,10 +209,33 @@ export class FarmHandWander {
     void hand.sprite.play("idle");
   }
 
-  /** Snap back to its placed tile, then carry on wandering from there. */
+  /**
+   * Snap back to its placed tile, then carry on wandering from there. A
+   * chat it was in ends for its partner too, and a farm hand wandering on
+   * that tile goes home as well, so the two don't overlap.
+   */
   private rehome(hand: Hand) {
+    this.releasePartner(hand);
     this.settle(hand);
     if (this.running) this.idle(hand, between(2000, 4000));
+    const home = tileKey(hand.home);
+    this.hands.forEach((other) => {
+      if (other === hand || tileKey(other.tile) !== home) return;
+      if (tileKey(other.home) !== home) this.rehome(other);
+    });
+  }
+
+  /** End a chat this farm hand is in, for the farm hand on the other side. */
+  private releasePartner(hand: Hand) {
+    const partner = hand.chatWith ? this.hands.get(hand.chatWith) : undefined;
+    hand.chatWith = undefined;
+    if (partner?.chatWith !== hand.id) return;
+    partner.chatWith = undefined;
+    partner.bubble?.destroy();
+    partner.bubble = undefined;
+    if (partner.mode === "chat" && this.running) {
+      this.idle(partner, between(1000, 2000));
+    }
   }
 
   private halt(hand: Hand) {
@@ -461,12 +484,7 @@ export class FarmHandWander {
    */
   private giveUpWalk(hand: Hand) {
     hand.destination = undefined;
-    const partner = hand.chatWith ? this.hands.get(hand.chatWith) : undefined;
-    hand.chatWith = undefined;
-    if (partner?.chatWith === hand.id) {
-      partner.chatWith = undefined;
-      if (partner.mode === "chat") this.idle(partner, between(1000, 2000));
-    }
+    this.releasePartner(hand);
     this.idle(hand, between(2000, 4000));
   }
 
