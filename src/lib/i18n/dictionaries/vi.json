@@ -8758,9 +8758,7 @@
   "colors2026.portal.title": "Sunflower Survivors - Festival of Colors",
   "colors2026.portal.description": "Sống sót trong cổng Bullet Heaven này và tiêu diệt càng nhiều slime càng tốt!",
   "colors2026.portal.missionObjectives": "Thu thập đủ số quả cầu kinh nghiệm yêu cầu để nhận token sự kiện!",
-  "eventStore.tier.rare.requirements": "Mua 6 vật phẩm sự kiện khác nhau để mở khóa vật phẩm hiếm.",
   "eventStore.tier.epic.requirements": "Mua 12 vật phẩm sự kiện khác nhau để mở khóa vật phẩm sử thi.",
-  "eventStore.tier.mega.requirements": "Mua 16 vật phẩm sự kiện khác nhau để mở khóa vật phẩm siêu cấp.",
   "npc.Modal.slimeJoe": "Chào bạn! Mong bạn chơi vui ở sự kiện mới này! Cảm ơn bạn đã luôn ủng hộ!",
   "npc.Modal.slimeJim": "Tôi thích Halloween hơn... Mong là sự kiện tiếp theo sẽ là nó...",
   "bud.trait.stem": "Thân",
@@ -9255,8 +9253,6 @@
   "npc.Modal.santa.one": "Hô hô hô! Bạn tìm thấy ta rồi! Không nhiều Bumpkin nghĩ đến việc nhìn sau cây thông đâu.",
   "npc.Modal.santa.two": "Chúc mùa lễ hội vui vẻ! Cảm ơn bạn đã khiến năm nay thật đặc biệt. Ta mang một món quà nhỏ dành riêng cho bạn...",
   "holiday2026.gift.claimed": "Hô hô hô! Hãy tận hưởng món quà và có một mùa lễ hội tuyệt vời nhé!",
-  "holiday2026.store.epic.requirements": "Mua 11 vật phẩm sự kiện khác nhau để mở khóa vật phẩm sử thi.",
-  "holiday2026.store.mega.requirements": "Mua 14 vật phẩm sự kiện khác nhau để mở khóa vật phẩm siêu cấp.",
   "rewardBox.tapToCollect": "Chạm để nhận",
   "rewardBox.prize": "{{amount}}x {{name}}",
   "rewardBox.xp": "{{amount}} XP",
@@ -9288,5 +9284,9 @@
   "paint.red": "Sơn đỏ",
   "landscape.paint": "Sơn",
   "landscape.paint.hint": "Chọn màu, rồi chạm hoặc kéo để tô",
-  "landscape.paint.none": "Bạn chưa có sơn. Hãy mua sơn để tô màu đồ trang trí."
+  "landscape.paint.none": "Bạn chưa có sơn. Hãy mua sơn để tô màu đồ trang trí.",
+  "eventStore.tier.rare.requirements": "Mua 7 vật phẩm sự kiện khác nhau để mở khóa vật phẩm hiếm.",
+  "eventStore.tier.mega.requirements": "Mua 15 vật phẩm sự kiện khác nhau để mở khóa vật phẩm siêu cấp.",
+  "holiday2026.store.epic.requirements": "Mua 12 vật phẩm sự kiện khác nhau để mở khóa vật phẩm sử thi.",
+  "holiday2026.store.mega.requirements": "Mua 15 vật phẩm sự kiện khác nhau để mở khóa vật phẩm siêu cấp."
 }

@@ -8646,9 +8646,7 @@
   "pigs.applyMud.notEnough": "{{total}} Domuzun hepsi için yeterli Çamur yok. Önce en yaşlı Domuzlar alır.",
   "pigs.applyMud.dontAskAgain": "Bir daha sorma",
   "pigs.applyMud.confirm": "Çamur sür",
-  "eventStore.tier.rare.requirements": "Nadir eşyaları açmak için 6 farklı etkinlik eşyası satın al.",
   "eventStore.tier.epic.requirements": "Destansı eşyaları açmak için 12 farklı etkinlik eşyası satın al.",
-  "eventStore.tier.mega.requirements": "Mega eşyaları açmak için 16 farklı etkinlik eşyası satın al.",
   "description.corruptedPumpkin": "Kara büyüyle bozulmuş bir balkabağı. İçindeki bir şey kesinlikle sana bakıyor.",
   "description.hugeJackOLantern": "Fazlasıyla geniş sırıtan devasa oyma bir balkabağı. Titrek ışığı adanın öbür ucundan görünür.",
   "description.hauntedTv": "Kimse fişe taktığını hatırlamıyor ama gece 3'te hâlâ karıncalanıyor. Kanalı değiştirme.",
@@ -9255,8 +9253,6 @@
   "npc.Modal.santa.one": "Ho ho ho! Beni buldun! Ağacın arkasına bakmak pek az Bumpkin'in aklına gelir.",
   "npc.Modal.santa.two": "Mutlu tatiller! Bu yılı bu kadar özel kıldığın için teşekkürler. Sadece senin için küçük bir şey getirdim...",
   "holiday2026.gift.claimed": "Ho ho ho! Hediyenin tadını çıkar ve harika bir tatil dönemi geçir!",
-  "holiday2026.store.epic.requirements": "Destansı eşyaları açmak için 11 farklı etkinlik eşyası satın al.",
-  "holiday2026.store.mega.requirements": "Mega eşyaları açmak için 14 farklı etkinlik eşyası satın al.",
   "rewardBox.tapToCollect": "Toplamak için dokun",
   "rewardBox.prize": "{{amount}}x {{name}}",
   "rewardBox.xp": "{{amount}} XP",
@@ -9288,5 +9284,9 @@
   "paint.red": "Kırmızı Boya",
   "landscape.paint": "Boya",
   "landscape.paint.hint": "Bir renk seç, ardından boyamak için dokun veya sürükle",
-  "landscape.paint.none": "Henüz boyan yok. Süslerini renklendirmek için boya satın al."
+  "landscape.paint.none": "Henüz boyan yok. Süslerini renklendirmek için boya satın al.",
+  "eventStore.tier.rare.requirements": "Nadir eşyaları açmak için 7 farklı etkinlik eşyası satın al.",
+  "eventStore.tier.mega.requirements": "Mega eşyaları açmak için 15 farklı etkinlik eşyası satın al.",
+  "holiday2026.store.epic.requirements": "Destansı eşyaları açmak için 12 farklı etkinlik eşyası satın al.",
+  "holiday2026.store.mega.requirements": "Mega eşyaları açmak için 15 farklı etkinlik eşyası satın al."
 }

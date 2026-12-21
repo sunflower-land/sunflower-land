@@ -8646,9 +8646,7 @@
   "pigs.applyMud.notEnough": "泥土不足以分配给全部 {{total}} 头猪。年龄最大的猪将优先获得。",
   "pigs.applyMud.dontAskAgain": "不再提示",
   "pigs.applyMud.confirm": "涂抹泥土",
-  "eventStore.tier.rare.requirements": "购买 6 种不同的活动物品以解锁稀有物品。",
   "eventStore.tier.epic.requirements": "购买 12 种不同的活动物品以解锁史诗物品。",
-  "eventStore.tier.mega.requirements": "购买 16 种不同的活动物品以解锁超级物品。",
   "description.corruptedPumpkin": "被黑暗魔法扭曲的南瓜。里面绝对有什么东西正在回望着你。",
   "description.hugeJackOLantern": "一个巨大的雕刻南瓜灯，咧着嘴笑得实在太夸张了。它闪烁的光芒从岛屿的另一端都能看到。",
   "description.hauntedTv": "没人记得给它插过电，但它在凌晨 3 点依然会显示雪花屏。千万别换台。",
@@ -9255,8 +9253,6 @@
   "npc.Modal.santa.one": "吼吼吼！你找到我了！没几个Bumpkin会想到来树后面找。",
   "npc.Modal.santa.two": "节日快乐！谢谢你让今年如此特别。我专门为你带了点小礼物……",
   "holiday2026.gift.claimed": "吼吼吼！好好享受礼物，祝你度过一个美好的节日季！",
-  "holiday2026.store.epic.requirements": "购买 11 种不同的活动物品以解锁史诗物品。",
-  "holiday2026.store.mega.requirements": "购买 14 种不同的活动物品以解锁超级物品。",
   "rewardBox.tapToCollect": "单击领取",
   "rewardBox.prize": "{{amount}}x {{name}}",
   "rewardBox.xp": "{{amount}} 经验值",
@@ -9288,5 +9284,9 @@
   "paint.red": "红色颜料",
   "landscape.paint": "涂色",
   "landscape.paint.hint": "选择颜色，然后点击或拖动来涂色",
-  "landscape.paint.none": "你还没有颜料。购买颜料来为装饰品上色吧。"
+  "landscape.paint.none": "你还没有颜料。购买颜料来为装饰品上色吧。",
+  "eventStore.tier.rare.requirements": "购买 7 种不同的活动物品以解锁稀有物品。",
+  "eventStore.tier.mega.requirements": "购买 15 种不同的活动物品以解锁超级物品。",
+  "holiday2026.store.epic.requirements": "购买 12 种不同的活动物品以解锁史诗物品。",
+  "holiday2026.store.mega.requirements": "购买 15 种不同的活动物品以解锁超级物品。"
 }

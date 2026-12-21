@@ -8646,9 +8646,7 @@
   "pigs.applyMud.notEnough": "Não há lama suficiente para todos os {{total}} porcos. Os porcos mais velhos recebem primeiro.",
   "pigs.applyMud.dontAskAgain": "Não perguntar de novo",
   "pigs.applyMud.confirm": "Aplicar lama",
-  "eventStore.tier.rare.requirements": "Compre 6 itens diferentes do evento para desbloquear os itens raros.",
   "eventStore.tier.epic.requirements": "Compre 12 itens diferentes do evento para desbloquear os itens épicos.",
-  "eventStore.tier.mega.requirements": "Compre 16 itens diferentes do evento para desbloquear os itens mega.",
   "description.corruptedPumpkin": "Uma abóbora distorcida por magia sombria. Algo lá dentro com certeza está olhando para você.",
   "description.hugeJackOLantern": "Uma abóbora enorme entalhada, com um sorriso largo demais. Seu brilho tremeluzente é visto de todo canto da ilha.",
   "description.hauntedTv": "Ninguém lembra de tê-la ligado na tomada, mas ela ainda mostra chiado às 3 da manhã. Não mude de canal.",
@@ -9255,8 +9253,6 @@
   "npc.Modal.santa.one": "Ho ho ho! Você me encontrou! Poucos Bumpkins pensam em olhar atrás da árvore.",
   "npc.Modal.santa.two": "Boas festas! Obrigado por tornar este ano tão especial. Trouxe uma coisinha só para você...",
   "holiday2026.gift.claimed": "Ho ho ho! Aproveite seu presente e tenha festas maravilhosas!",
-  "holiday2026.store.epic.requirements": "Compre 11 itens diferentes do evento para desbloquear os itens épicos.",
-  "holiday2026.store.mega.requirements": "Compre 14 itens diferentes do evento para desbloquear os itens mega.",
   "rewardBox.tapToCollect": "Toque para coletar",
   "rewardBox.prize": "{{amount}}x {{name}}",
   "rewardBox.xp": "{{amount}} XP",
@@ -9288,5 +9284,9 @@
   "paint.red": "Tinta vermelha",
   "landscape.paint": "Pintar",
   "landscape.paint.hint": "Escolha uma cor e toque ou arraste para pintar",
-  "landscape.paint.none": "Você ainda não tem tinta. Compre tinta para colorir suas decorações."
+  "landscape.paint.none": "Você ainda não tem tinta. Compre tinta para colorir suas decorações.",
+  "eventStore.tier.rare.requirements": "Compre 7 itens diferentes do evento para desbloquear os itens raros.",
+  "eventStore.tier.mega.requirements": "Compre 15 itens diferentes do evento para desbloquear os mega itens.",
+  "holiday2026.store.epic.requirements": "Compre 12 itens diferentes do evento para desbloquear os itens épicos.",
+  "holiday2026.store.mega.requirements": "Compre 15 itens diferentes do evento para desbloquear os mega itens."
 }

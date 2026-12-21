@@ -8646,9 +8646,7 @@
   "pigs.applyMud.notEnough": "Nicht genug Schlamm für alle {{total}} Schweine. Die ältesten Schweine bekommen ihn zuerst.",
   "pigs.applyMud.dontAskAgain": "Nicht mehr fragen",
   "pigs.applyMud.confirm": "Schlamm auftragen",
-  "eventStore.tier.rare.requirements": "Kaufe 6 verschiedene Event-Gegenstände, um seltene Gegenstände freizuschalten.",
   "eventStore.tier.epic.requirements": "Kaufe 12 verschiedene Event-Gegenstände, um epische Gegenstände freizuschalten.",
-  "eventStore.tier.mega.requirements": "Kaufe 16 verschiedene Event-Gegenstände, um Mega-Gegenstände freizuschalten.",
   "description.corruptedPumpkin": "Ein von dunkler Magie verdrehter Kürbis. Irgendetwas darin schaut dich definitiv an.",
   "description.hugeJackOLantern": "Ein riesiger geschnitzter Kürbis mit viel zu breitem Grinsen. Sein flackerndes Leuchten sieht man über die ganze Insel.",
   "description.hauntedTv": "Niemand weiß, wer ihn eingesteckt hat, doch um 3 Uhr nachts rauscht er immer noch. Nicht umschalten.",
@@ -9255,8 +9253,6 @@
   "npc.Modal.santa.one": "Ho ho ho! Du hast mich gefunden! Nicht viele Bumpkins kommen auf die Idee, hinter dem Baum nachzusehen.",
   "npc.Modal.santa.two": "Frohe Festtage! Danke, dass du dieses Jahr so besonders gemacht hast. Ich habe eine Kleinigkeit nur für dich mitgebracht ...",
   "holiday2026.gift.claimed": "Ho ho ho! Viel Freude mit deinem Geschenk und eine wunderschöne Festzeit!",
-  "holiday2026.store.epic.requirements": "Kaufe 11 verschiedene Event-Gegenstände, um epische Gegenstände freizuschalten.",
-  "holiday2026.store.mega.requirements": "Kaufe 14 verschiedene Event-Gegenstände, um Mega-Gegenstände freizuschalten.",
   "rewardBox.tapToCollect": "Zum Einsammeln tippen",
   "rewardBox.prize": "{{amount}}x {{name}}",
   "rewardBox.xp": "{{amount}} XP",
@@ -9288,5 +9284,9 @@
   "paint.red": "Rote Farbe",
   "landscape.paint": "Farbe",
   "landscape.paint.hint": "Wähle eine Farbe und tippe oder ziehe zum Malen",
-  "landscape.paint.none": "Du hast noch keine Farbe. Kaufe Farbe, um deine Dekorationen einzufärben."
+  "landscape.paint.none": "Du hast noch keine Farbe. Kaufe Farbe, um deine Dekorationen einzufärben.",
+  "eventStore.tier.rare.requirements": "Kaufe 7 verschiedene Event-Gegenstände, um seltene Gegenstände freizuschalten.",
+  "eventStore.tier.mega.requirements": "Kaufe 15 verschiedene Event-Gegenstände, um Mega-Gegenstände freizuschalten.",
+  "holiday2026.store.epic.requirements": "Kaufe 12 verschiedene Event-Gegenstände, um epische Gegenstände freizuschalten.",
+  "holiday2026.store.mega.requirements": "Kaufe 15 verschiedene Event-Gegenstände, um Mega-Gegenstände freizuschalten."
 }

@@ -8646,9 +8646,7 @@
   "pigs.applyMud.notEnough": "Fango insufficiente per tutti i {{total}} maiali. I maiali più vecchi lo ricevono per primi.",
   "pigs.applyMud.dontAskAgain": "Non chiedere più",
   "pigs.applyMud.confirm": "Applica fango",
-  "eventStore.tier.rare.requirements": "Compra 6 oggetti evento diversi per sbloccare gli oggetti rari.",
   "eventStore.tier.epic.requirements": "Compra 12 oggetti evento diversi per sbloccare gli oggetti epici.",
-  "eventStore.tier.mega.requirements": "Compra 16 oggetti evento diversi per sbloccare gli oggetti mega.",
   "description.corruptedPumpkin": "Una zucca deformata dalla magia oscura. Qualcosa lì dentro ti sta decisamente guardando.",
   "description.hugeJackOLantern": "Un'enorme zucca intagliata con un sorriso fin troppo largo. Il suo bagliore tremolante si vede da tutta l'isola.",
   "description.hauntedTv": "Nessuno ricorda di averla collegata, eppure alle 3 di notte mostra ancora l'effetto neve. Non cambiare canale.",
@@ -9255,8 +9253,6 @@
   "npc.Modal.santa.one": "Oh oh oh! Mi hai trovato! Non molti Bumpkin pensano di guardare dietro l'albero.",
   "npc.Modal.santa.two": "Buone feste! Grazie per aver reso quest'anno così speciale. Ho portato qualcosina proprio per te...",
   "holiday2026.gift.claimed": "Oh oh oh! Goditi il regalo e passa delle splendide feste!",
-  "holiday2026.store.epic.requirements": "Compra 11 oggetti evento diversi per sbloccare gli oggetti epici.",
-  "holiday2026.store.mega.requirements": "Compra 14 oggetti evento diversi per sbloccare gli oggetti mega.",
   "rewardBox.tapToCollect": "Tocca per raccogliere",
   "rewardBox.prize": "{{amount}}x {{name}}",
   "rewardBox.xp": "{{amount}} XP",
@@ -9288,5 +9284,9 @@
   "paint.red": "Pittura rossa",
   "landscape.paint": "Pittura",
   "landscape.paint.hint": "Scegli un colore, poi tocca o trascina per dipingere",
-  "landscape.paint.none": "Non hai ancora pittura. Comprane un po' per colorare le decorazioni."
+  "landscape.paint.none": "Non hai ancora pittura. Comprane un po' per colorare le decorazioni.",
+  "eventStore.tier.rare.requirements": "Compra 7 oggetti evento diversi per sbloccare gli oggetti rari.",
+  "eventStore.tier.mega.requirements": "Compra 15 oggetti evento diversi per sbloccare i mega oggetti.",
+  "holiday2026.store.epic.requirements": "Compra 12 oggetti evento diversi per sbloccare gli oggetti epici.",
+  "holiday2026.store.mega.requirements": "Compra 15 oggetti evento diversi per sbloccare i mega oggetti."
 }

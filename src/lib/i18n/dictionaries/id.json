@@ -8646,9 +8646,7 @@
   "pigs.applyMud.notEnough": "Lumpur tidak cukup untuk semua {{total}} babi. Babi tertua mendapatkannya lebih dulu.",
   "pigs.applyMud.dontAskAgain": "Jangan tanya lagi",
   "pigs.applyMud.confirm": "Oleskan lumpur",
-  "eventStore.tier.rare.requirements": "Beli 6 item event unik untuk membuka item langka.",
   "eventStore.tier.epic.requirements": "Beli 12 item event unik untuk membuka item epik.",
-  "eventStore.tier.mega.requirements": "Beli 16 item event unik untuk membuka item mega.",
   "description.corruptedPumpkin": "Labu yang dipelintir sihir gelap. Sesuatu di dalamnya jelas sedang menatapmu.",
   "description.hugeJackOLantern": "Labu ukir raksasa dengan seringai yang terlalu lebar. Cahayanya yang berkelip terlihat dari seberang pulau.",
   "description.hauntedTv": "Tak ada yang ingat mencolokkannya, tapi layarnya tetap bersemut jam 3 pagi. Jangan ganti salurannya.",
@@ -9255,8 +9253,6 @@
   "npc.Modal.santa.one": "Ho ho ho! Kamu menemukanku! Tidak banyak Bumpkin yang terpikir untuk mencari di balik pohon.",
   "npc.Modal.santa.two": "Selamat berlibur! Terima kasih sudah membuat tahun ini begitu istimewa. Aku membawa sesuatu khusus untukmu...",
   "holiday2026.gift.claimed": "Ho ho ho! Nikmati hadiahmu dan semoga musim liburanmu menyenangkan!",
-  "holiday2026.store.epic.requirements": "Beli 11 item event unik untuk membuka item epik.",
-  "holiday2026.store.mega.requirements": "Beli 14 item event unik untuk membuka item mega.",
   "rewardBox.tapToCollect": "Ketuk untuk mengambil",
   "rewardBox.prize": "{{amount}}x {{name}}",
   "rewardBox.xp": "{{amount}} XP",
@@ -9288,5 +9284,9 @@
   "paint.red": "Cat Merah",
   "landscape.paint": "Cat",
   "landscape.paint.hint": "Pilih warna, lalu ketuk atau seret untuk mengecat",
-  "landscape.paint.none": "Kamu belum punya cat. Beli cat untuk mewarnai dekorasimu."
+  "landscape.paint.none": "Kamu belum punya cat. Beli cat untuk mewarnai dekorasimu.",
+  "eventStore.tier.rare.requirements": "Beli 7 item event unik untuk membuka item langka.",
+  "eventStore.tier.mega.requirements": "Beli 15 item event unik untuk membuka item mega.",
+  "holiday2026.store.epic.requirements": "Beli 12 item event unik untuk membuka item epik.",
+  "holiday2026.store.mega.requirements": "Beli 15 item event unik untuk membuka item mega."
 }

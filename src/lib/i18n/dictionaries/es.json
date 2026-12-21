@@ -8646,9 +8646,7 @@
   "pigs.applyMud.notEnough": "No hay barro para los {{total}} cerdos. Los más antiguos lo reciben primero.",
   "pigs.applyMud.dontAskAgain": "No volver a preguntar",
   "pigs.applyMud.confirm": "Aplicar barro",
-  "eventStore.tier.rare.requirements": "Compra 6 objetos únicos del evento para desbloquear los objetos raros.",
   "eventStore.tier.epic.requirements": "Compra 12 objetos únicos del evento para desbloquear los objetos épicos.",
-  "eventStore.tier.mega.requirements": "Compra 16 objetos únicos del evento para desbloquear los objetos mega.",
   "description.corruptedPumpkin": "Una calabaza retorcida por magia oscura. Algo en su interior te está mirando, seguro.",
   "description.hugeJackOLantern": "Una calabaza tallada enorme con una sonrisa demasiado ancha. Su brillo parpadeante se ve desde el otro lado de la isla.",
   "description.hauntedTv": "Nadie recuerda haberla enchufado, pero sigue mostrando estática a las 3 AM. No cambies de canal.",
@@ -9255,8 +9253,6 @@
   "npc.Modal.santa.one": "¡Jo, jo, jo! ¡Me has encontrado! No muchos Bumpkins piensan en mirar detrás del árbol.",
   "npc.Modal.santa.two": "¡Felices fiestas! Gracias por hacer que este año sea tan especial. He traído una cosita solo para ti...",
   "holiday2026.gift.claimed": "¡Jo, jo, jo! ¡Disfruta de tu regalo y que pases unas fiestas maravillosas!",
-  "holiday2026.store.epic.requirements": "Compra 11 objetos únicos del evento para desbloquear los objetos épicos.",
-  "holiday2026.store.mega.requirements": "Compra 14 objetos únicos del evento para desbloquear los objetos mega.",
   "rewardBox.tapToCollect": "Toca para recoger",
   "rewardBox.prize": "{{amount}}x {{name}}",
   "rewardBox.xp": "{{amount}} XP",
@@ -9288,5 +9284,9 @@
   "paint.red": "Pintura roja",
   "landscape.paint": "Pintar",
   "landscape.paint.hint": "Elige un color y toca o arrastra para pintar",
-  "landscape.paint.none": "Aún no tienes pintura. Compra pintura para colorear tus decoraciones."
+  "landscape.paint.none": "Aún no tienes pintura. Compra pintura para colorear tus decoraciones.",
+  "eventStore.tier.rare.requirements": "Compra 7 objetos únicos del evento para desbloquear los objetos raros.",
+  "eventStore.tier.mega.requirements": "Compra 15 objetos únicos del evento para desbloquear los objetos mega.",
+  "holiday2026.store.epic.requirements": "Compra 12 objetos únicos del evento para desbloquear los objetos épicos.",
+  "holiday2026.store.mega.requirements": "Compra 15 objetos únicos del evento para desbloquear los objetos mega."
 }
