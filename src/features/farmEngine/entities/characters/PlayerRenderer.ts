@@ -862,10 +862,12 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
 
   private applyWanderRunning(slice: Slice) {
     if (!this.wander) return;
+    const { showAnimations, wanderingFarmHands } = this.bridge.ui.get();
     if (
       slice.landscaping ||
       this.holdWander ||
-      !this.bridge.ui.get().showAnimations
+      !showAnimations ||
+      !wanderingFarmHands
     ) {
       this.wander.stop();
     } else {
