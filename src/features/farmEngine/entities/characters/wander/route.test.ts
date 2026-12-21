@@ -285,6 +285,28 @@ describe("chooseDestination", () => {
     }
   });
 
+  it("still considers a kind of job that's only close by", () => {
+    // The visit is 2 tiles away, nearer than a walk usually aims for.
+    const near: WalkGrid = {
+      walkable: wide.walkable,
+      paths: new Set(),
+      jobs: new Map<string, JobSpot[]>([
+        ["6,6", [{ kind: "soil", faceLeft: true }]],
+        ["2,0", [{ kind: "visit" }]],
+      ]),
+      npcs: [],
+    };
+    const pick = chooseDestination({
+      grid: near,
+      home,
+      current: home,
+      taken: new Set(),
+      random: () => 0,
+      lastTask: "watering",
+    });
+    expect(pick).toEqual({ x: 2, y: 0 });
+  });
+
   it("only picks tiles it can walk to", () => {
     // Two islands of grass; the job and every far tile are on the other one.
     const split = grid(

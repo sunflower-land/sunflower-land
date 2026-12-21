@@ -163,7 +163,7 @@ export function chooseDestination({
   if (grid.jobs.size && random() < JOB_GOAL_CHANCE) {
     // Pick a kind of job first, so a farm full of crops doesn't mean
     // nothing but watering.
-    const free = preferFar(eligible(grid.jobs.keys(), PATH_REACH));
+    const free = eligible(grid.jobs.keys(), PATH_REACH);
     const hasKind = (tile: Tile, kind: string) =>
       grid.jobs.get(tileKey(tile))?.some((spot) => spot.kind === kind);
     const kinds = JOB_KINDS.filter(
@@ -172,7 +172,7 @@ export function chooseDestination({
     );
     if (kinds.length) {
       const kind = kinds[Math.floor(random() * kinds.length)];
-      list = free.filter((tile) => hasKind(tile, kind));
+      list = preferFar(free.filter((tile) => hasKind(tile, kind)));
     }
   }
   if (!list.length && random() < PATH_GOAL_CHANCE) {
