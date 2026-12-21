@@ -6,6 +6,7 @@ import { gridToWorld, WORLD_TILE } from "../../../core/coordinates";
 import { DEPTHS } from "../../../core/depths";
 import type { NPCSprite } from "../../npc/NPCSprite";
 import { canJoinChat } from "./chat";
+import { registerFarmHandTiles } from "./drawnTiles";
 import { NPC_GREETED_EVENT, type NpcGreeting } from "./events";
 import { chooseActivity, type NpcSpot } from "./jobs";
 import { chooseDestination, findRoute, stepIsFree } from "./route";
@@ -98,9 +99,15 @@ export class FarmHandWander {
   };
   private running = false;
 
+  private unregisterTiles: () => void;
+
   constructor(private readonly scene: Phaser.Scene) {
     queueImage(scene, SUNNYSIDE.icons.expression_chat);
     void runLoader(scene);
+    this.unregisterTiles = registerFarmHandTiles(
+      scene,
+      (id) => this.hands.get(id)?.tile,
+    );
   }
 
   setGrid(grid: WalkGrid) {
@@ -193,6 +200,7 @@ export class FarmHandWander {
   }
 
   destroy() {
+    this.unregisterTiles();
     this.running = false;
     this.hands.forEach((hand) => this.halt(hand));
     this.hands.clear();
