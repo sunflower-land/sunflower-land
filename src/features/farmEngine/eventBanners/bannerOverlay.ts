@@ -12,18 +12,23 @@ import {
 const OVERLAY_Z_INDEX = 45;
 
 /**
- * A see-through Phaser game laid over the page for one banner.
+ * A see-through Phaser game laid over the page, that event banners play on.
  *
  * The HUD is HTML on top of the farm's and the world's canvas, so a banner
  * drawn in their game sits under it. This one has a canvas of its own, above
  * the HUD. It draws with Canvas 2D, so it never takes a second WebGL context
  * from the game under it, and it lets every tap through unless the banner is
  * waiting to be tapped away [EventBannerScene.waitForTap].
+ *
+ * One game serves the whole session, hidden and asleep between banners:
+ * Phaser adds a `document` listener for each game that it never removes.
  */
-export function createBannerOverlay(): {
-  game: Phaser.Game;
-  destroy: () => void;
-} {
+let overlay: { game: Phaser.Game; parent: HTMLDivElement } | undefined;
+const playing = new Set<string>();
+
+function getOverlay() {
+  if (overlay) return overlay;
+
   const parent = document.createElement("div");
   parent.setAttribute("data-html2canvas-ignore", "true");
   Object.assign(parent.style, {
@@ -31,8 +36,13 @@ export function createBannerOverlay(): {
     inset: "0",
     zIndex: String(OVERLAY_Z_INDEX),
     pointerEvents: "none",
+    display: "none",
   });
   document.body.appendChild(parent);
+
+  // Phaser takes these over for the game it starts; they belong to the farm's
+  // or the world's game, so they are handed back once this one has started.
+  const { onblur, onfocus } = window;
 
   const config = crispGameConfig();
   const game = new Phaser.Game({
@@ -46,20 +56,49 @@ export function createBannerOverlay(): {
     parent,
     banner: false,
     audio: { noAudio: true },
+    autoFocus: false,
+    // A drag on the game that ends over a banner waiting for its tap: the
+    // game's own window listener skips a mouseup that was prevented.
+    input: { mouse: { preventDefaultUp: false } },
   });
-  const sizing = watchCanvasSize(game);
-  game.events.once(Phaser.Core.Events.READY, () => pixelateCanvas(game.canvas));
+  watchCanvasSize(game);
+  game.events.once(Phaser.Core.Events.READY, () => {
+    pixelateCanvas(game.canvas);
+    // After READY, the game starts and installs its handlers.
+    queueMicrotask(() => {
+      window.onblur = onblur;
+      window.onfocus = onfocus;
+      if (playing.size === 0) game.loop.sleep();
+    });
+  });
 
-  let destroyed = false;
-  return {
-    game,
-    destroy: () => {
-      if (destroyed) return;
-      destroyed = true;
-      sizing.stop();
-      game.destroy(true);
-      parent.remove();
-    },
+  overlay = { game, parent };
+  return overlay;
+}
+
+/**
+ * Play `scene` over the HUD. Returns how to take it off: once nothing else is
+ * playing, the overlay hides and its loop sleeps.
+ */
+export function playOnOverlay(scene: Phaser.Scene): () => void {
+  const { game, parent } = getOverlay();
+  const { key } = scene.sys.settings;
+  playing.add(key);
+  parent.style.display = "";
+  // Until it has started, Phaser starts the loop itself.
+  if (game.isRunning) game.loop.wake();
+  game.scene.add(key, scene, true);
+
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    playing.delete(key);
+    game.scene.remove(key);
+    if (playing.size > 0) return;
+    parent.style.display = "none";
+    parent.style.pointerEvents = "none";
+    game.loop.sleep();
   };
 }
 
