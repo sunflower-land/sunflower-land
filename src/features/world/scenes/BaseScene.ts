@@ -123,6 +123,9 @@ import { type DetailCandidate, assignCrowdDetail } from "../lib/crowdDetail";
 import { pickOutfits } from "../lib/outfitLedger";
 import { outfitSheets } from "../lib/outfitSheets";
 
+/** Game event: a world scene finished `create()` and is on screen. */
+export const WORLD_SCENE_CREATED = "worldSceneCreated";
+
 export type NPCBumpkin = {
   x: number;
   y: number;
@@ -697,6 +700,13 @@ export abstract class BaseScene extends Phaser.Scene {
 
   create() {
     const errorLogger = createErrorLogger("phaser_base_scene", Number(this.id));
+
+    // Phaser fires CREATE only once the whole create() chain has returned,
+    // subclass setup and the nav mesh included, so the scene is on screen
+    // (Phaser.tsx listens, for analytics). A throw anywhere stops it.
+    this.events.once(Phaser.Scenes.Events.CREATE, () =>
+      this.game.events.emit(WORLD_SCENE_CREATED),
+    );
 
     try {
       this.initialiseMap();
