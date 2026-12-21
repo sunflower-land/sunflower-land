@@ -3,7 +3,10 @@ import type { Tile } from "./walkGrid";
 
 /** What wandering tells hold-to-move about the farm hands it draws. */
 export type DrawnFarmHands = {
-  /** The tile a farm hand is drawn nearest to right now, mid-step too. */
+  /**
+   * Where a farm hand is drawn right now, in tiles: part-way between two
+   * mid-step, so a hit test can follow the figure exactly.
+   */
   tileOf(id: string): Tile | undefined;
   /**
    * Stop a farm hand on the tile it's drawn nearest to, for a while, and

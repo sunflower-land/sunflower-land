@@ -2315,15 +2315,24 @@ export class LandscapingController {
   ): Placement | undefined {
     let best: { placement: Placement; depth: number } | undefined;
     for (const saved of this.placements()) {
-      const tile =
+      // Exactly where it's drawn, part-way between tiles mid-step: the hit
+      // box follows the figure, the placement takes the nearest tile.
+      const drawnAt =
         drawn && saved.name === "FarmHand"
           ? farmHandDrawnTile(this.scene, saved.id)
           : undefined;
-      const placement: Placement = tile
-        ? { ...saved, coordinates: { ...saved.coordinates, ...tile } }
+      const placement: Placement = drawnAt
+        ? {
+            ...saved,
+            coordinates: {
+              ...saved.coordinates,
+              x: Math.round(drawnAt.x),
+              y: Math.round(drawnAt.y),
+            },
+          }
         : saved;
       const box = gridRectToWorld(
-        { x: placement.coordinates.x, y: placement.coordinates.y },
+        drawnAt ?? { x: placement.coordinates.x, y: placement.coordinates.y },
         placement.dims,
       );
       // Placed bumpkins' hats rise above their tile [PLACED_NPC_FIGURE], so

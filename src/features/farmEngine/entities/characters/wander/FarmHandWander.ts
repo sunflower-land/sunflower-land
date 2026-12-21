@@ -107,7 +107,9 @@ export class FarmHandWander {
     this.unregisterTiles = registerFarmHandTiles(scene, {
       tileOf: (id) => {
         const hand = this.hands.get(id);
-        return hand && this.drawnTile(hand);
+        if (!hand) return undefined;
+        const { x, y } = hand.sprite.origin();
+        return { x: x / WORLD_TILE, y: -y / WORLD_TILE };
       },
       holdStill: (id) => this.holdStill(id),
     });
