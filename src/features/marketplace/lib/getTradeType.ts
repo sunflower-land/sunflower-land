@@ -1651,6 +1651,11 @@ export const ITEM_TRADE_TYPES: {
     Mud: "instant",
     "Pig Bristles": "instant",
     Truffle: "instant",
+
+    "Common Dragon Egg": "instant",
+    "Rare Dragon Egg": "instant",
+    "Legendary Dragon Egg": "instant",
+    "Expedition Relic": "instant",
   },
   wearables: {
     "Walrus Onesie": "instant",

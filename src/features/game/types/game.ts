@@ -90,6 +90,7 @@ import type {
 import type { FermentationProductName } from "./fermentationProducts";
 import type { SpiceRackProductName } from "./spiceRackProducts";
 import type { BeetleName } from "./beetles";
+import type { ExpeditionItemName } from "./expeditionItems";
 import type { CaveTile } from "./cavePatch";
 import type { PickledCropName } from "./pickled";
 import type { PaintColour, PaintName } from "./paint";
@@ -784,7 +785,8 @@ export type InventoryItemName =
   | FermentationProductName
   | SpiceRackProductName
   | BeetleName
-  | PaintName;
+  | PaintName
+  | ExpeditionItemName;
 
 export type Inventory = Partial<Record<InventoryItemName, Decimal>>;
 

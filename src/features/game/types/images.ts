@@ -6335,6 +6335,26 @@ export const ITEM_DETAILS: Items = {
     description: translate("description.paint"),
     translatedName: translate("paint.gold"),
   },
+  "Common Dragon Egg": {
+    image: SUNNYSIDE.icons.expression_confused, // TODO: final art
+    description: translate("description.commonDragonEgg"),
+    translatedName: translate("resource.commonDragonEgg"),
+  },
+  "Rare Dragon Egg": {
+    image: SUNNYSIDE.icons.expression_confused, // TODO: final art
+    description: translate("description.rareDragonEgg"),
+    translatedName: translate("resource.rareDragonEgg"),
+  },
+  "Legendary Dragon Egg": {
+    image: SUNNYSIDE.icons.expression_confused, // TODO: final art
+    description: translate("description.legendaryDragonEgg"),
+    translatedName: translate("resource.legendaryDragonEgg"),
+  },
+  "Expedition Relic": {
+    image: SUNNYSIDE.icons.expression_confused, // TODO: final art
+    description: translate("description.expeditionRelic"),
+    translatedName: translate("resource.expeditionRelic"),
+  },
   "Amber Beetle": {
     image: amberBeetle,
     description: translate("description.amberBeetle", {
