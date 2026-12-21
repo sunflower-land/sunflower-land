@@ -7339,7 +7339,7 @@
   "description.fossilShell": "Looks like there is something inside...",
   "description.obsidianShrine": "A shrine to the obsidian",
   "shrine.obsidian": "Obsidian Shrine",
-  "description.goldenShrine": "A permanent golden shrine that grants the power of the Obsidian Shrine and every animal shrine",
+  "description.goldenShrine": "A permanent golden shrine that grants the power of the Obsidian Shrine and every animal shrine except the Legendary and Trading Shrines",
   "shrine.golden": "Golden Shrine",
   "shrine.fox": "Fox Shrine",
   "shrine.sparrow": "Sparrow Shrine",

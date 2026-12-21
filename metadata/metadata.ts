@@ -13981,7 +13981,7 @@ export const OPEN_SEA_COLLECTIBLES: Record<InventoryItemName, Metadata> = {
   },
   "Golden Shrine": {
     description:
-      "A permanent golden shrine that grants the power of the Obsidian Shrine and every animal shrine.",
+      "A permanent golden shrine that grants the power of the Obsidian Shrine and every animal shrine except the Legendary and Trading Shrines.",
     decimals: 0,
     attributes: [
       { trait_type: "Boost", value: "Other" },
