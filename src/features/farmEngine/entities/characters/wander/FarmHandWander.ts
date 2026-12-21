@@ -397,14 +397,15 @@ export class FarmHandWander {
         return;
       }
       const to = route[index];
-      // Something was moved onto the route since it set off (an empty grid
-      // is one being rebuilt: carry on until it's back).
+      // Something was moved onto the route since it set off.
       if (this.grid.walkable.size && !this.grid.walkable.has(tileKey(to))) {
         this.giveUpWalk(hand);
         return;
       }
       const others = [...this.hands.values()].filter((other) => other !== hand);
-      if (!stepIsFree(to, others)) {
+      // An empty grid is one being rebuilt after something moved: wait for
+      // it, as for a farm hand in the way.
+      if (!this.grid.walkable.size || !stepIsFree(to, others)) {
         // Someone's in the way: wait for them to pass, or give up and stand.
         blocked++;
         hand.mode = "idle";
