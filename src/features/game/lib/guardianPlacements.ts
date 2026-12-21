@@ -23,12 +23,16 @@ export type GuardianPlacements = Map<string, number | undefined>;
 // `GUARDIAN_BOOST` may not be initialised yet at module-evaluation time.
 const seasonGuardians = () => getKeys(GUARDIAN_BOOST);
 
-/** Season Guardians, plus the weather items while the Weather flag is on. */
+/**
+ * Season Guardians and the Golden Shrine, plus the weather items while the
+ * Weather flag is on.
+ */
 const trackedItems = (
   game: GameState,
   now: number,
-): (SeasonGuardianName | WeatherItemName)[] => [
+): (SeasonGuardianName | WeatherItemName | "Golden Shrine")[] => [
   ...seasonGuardians(),
+  "Golden Shrine",
   ...(hasTimeBasedFeatureAccess({
     featureName: "WEATHER",
     game,

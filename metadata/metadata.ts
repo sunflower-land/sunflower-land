@@ -13979,6 +13979,17 @@ export const OPEN_SEA_COLLECTIBLES: Record<InventoryItemName, Metadata> = {
     external_url: "https://docs.sunflower-land.com/getting-started/about",
     name: "Trading Shrine",
   },
+  "Golden Shrine": {
+    description:
+      "A permanent golden shrine that grants the power of the Obsidian Shrine and every animal shrine.",
+    decimals: 0,
+    attributes: [
+      { trait_type: "Boost", value: "Other" },
+      { trait_type: "Tradable", value: "Yes" },
+    ],
+    external_url: "https://docs.sunflower-land.com/getting-started/about",
+    name: "Golden Shrine",
+  },
   "Ancient Tree": {
     decimals: 0,
     description: "",

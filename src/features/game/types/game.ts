@@ -780,6 +780,7 @@ export type InventoryItemName =
   | PetName
   | PetResourceName
   | PetShopItemName
+  | "Golden Shrine"
   | CrustaceanName
   | ChapterRaffleTicket
   | PickledCropName

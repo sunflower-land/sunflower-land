@@ -460,6 +460,7 @@ const HOVER_GLOW = new Set<string>([
   "Tomato Bombard",
   "Wicker Man",
   "Obsidian Shrine",
+  "Golden Shrine",
   "Community Bin",
 ]);
 
@@ -2254,6 +2255,13 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
           cheersProgress: `${cheers}/${required}`,
         });
       }
+      return;
+    }
+
+    // The Golden Shrine opens the Obsidian Shrine's bulk actions for its
+    // owner; a visitor gets the usual popover.
+    if (name === "Golden Shrine" && !visiting) {
+      this.bridge.farmModal.open("goldenShrine");
       return;
     }
 

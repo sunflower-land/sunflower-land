@@ -1428,6 +1428,7 @@ import tortoiseShrine from "assets/sfts/shrines/tortoise_shrine.webp";
 import toucanShrine from "assets/sfts/shrines/toucan_shrine.webp";
 import legendaryShrine from "assets/sfts/shrines/legendary_shrine.webp";
 import obsidianShrine from "assets/sfts/shrines/obsidian_shrine.webp";
+import goldenShrine from "assets/sfts/shrines/golden_shrine.webp";
 import tradingShrine from "assets/sfts/shrines/trading_shrine.webp";
 import divingHelmet from "assets/sfts/diving_helmet.webp";
 
@@ -7873,6 +7874,11 @@ export const ITEM_DETAILS: Items = {
     image: obsidianShrine,
     description: translate("description.obsidianShrine"),
     translatedName: translate("shrine.obsidian"),
+  },
+  "Golden Shrine": {
+    image: goldenShrine,
+    description: translate("description.goldenShrine"),
+    translatedName: translate("shrine.golden"),
   },
   Moonfur: {
     image: SUNNYSIDE.resource.moonfur,
