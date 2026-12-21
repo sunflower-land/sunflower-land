@@ -25,6 +25,8 @@ import { nativeScale } from "../../core/pixelArt";
 import { fadeOpacity, pulsate } from "../../core/juice";
 import { EntityRenderer } from "../EntityRenderer";
 import { NPCSprite } from "../npc/NPCSprite";
+import { FarmHandWander } from "./wander/FarmHandWander";
+import { walkGridBuilder, walkGridKey, type WalkGrid } from "./wander/walkGrid";
 
 /**
  * The player's placed bumpkin [island/bumpkin/PlacedBumpkin.tsx +
@@ -44,6 +46,17 @@ import { NPCSprite } from "../npc/NPCSprite";
  * 0.78 src px bumpkin-vs-farmhand vertical delta (both use NPCSprite's
  * anchor).
  */
+
+/** Per-frame budget for scanning the farm for walkable tiles. */
+const GRID_BUILD_MS = 4;
+/** The arrival wave's length, plus a beat, before farm hands wander off. */
+const ARRIVAL_WAVE_MS = 2000;
+const EMPTY_GRID: WalkGrid = {
+  walkable: new Set(),
+  paths: new Set(),
+  jobs: new Map(),
+  npcs: [],
+};
 
 /** The parts of a bumpkin or farm hand this renderer draws. */
 type Figure = {
@@ -203,6 +216,17 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
   /** Pending hide; defined exactly while the heart is due to be shown. */
   private heartHide?: Phaser.Time.TimerEvent;
   private unsubscribeEvents: (() => void) | undefined;
+  /** Drives the placed farm hands around the farm (farm surface only). */
+  private wander?: FarmHandWander;
+  /** Whether the walkable grid needs building before farm hands move. */
+  private gridStale = true;
+  /** Stops the running walkable-grid scan; set while it runs. */
+  private gridBuild?: () => void;
+  private unsubscribeUi: (() => void) | undefined;
+  private unsubscribeGridKey: (() => void) | undefined;
+  /** Farm hands stay put until the arrival wave is over. */
+  private holdWander = false;
+  private releaseWander?: Phaser.Time.TimerEvent;
 
   mount() {
     // Before the first sync, so the sprites it builds warm their wave sheet.
@@ -216,6 +240,9 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
         this.syncHeart();
       });
       this.syncHeart();
+    });
+    this.unsubscribeUi = this.bridge.ui.subscribe(() => {
+      if (this.lastSlice) this.applyWanderRunning(this.lastSlice);
     });
   }
 
@@ -231,6 +258,7 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
     if (this.bridge.select((state) => state.context.visitorId !== undefined)) {
       return;
     }
+    this.holdWander = true;
     let settled = false;
     let timer: Phaser.Time.TimerEvent | undefined;
     const stop = () => {
@@ -255,6 +283,14 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
         this.entries.forEach((entry) => {
           void entry.ready.then(() => entry.sprite.wave());
         });
+        this.releaseWander = this.scene.time.delayedCall(
+          ARRIVAL_WAVE_MS,
+          () => {
+            this.releaseWander = undefined;
+            this.holdWander = false;
+            if (this.lastSlice) this.applyWanderRunning(this.lastSlice);
+          },
+        );
       });
     };
     const unsubscribes = [
@@ -648,6 +684,7 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
       this.entries.set(key, entry);
     }
     this.applyMovingVisibility();
+    this.syncWander(slice);
 
     // Follow the bumpkin if it moved (or was lifted) mid-heart.
     queueImage(this.scene, SUNNYSIDE.icons.heart);
@@ -736,6 +773,95 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
     }
   }
 
+  /**
+   * Placed farm hands wander the farm while you play. Only `hand#` entries
+   * (farm hands placed on this surface) are handed over; everything snaps
+   * back for landscaping or with animations off.
+   */
+  private syncWander(slice: Slice) {
+    if (this.scene.location !== "farm") return;
+    this.wander ??= new FarmHandWander(this.scene);
+    const wander = this.wander;
+    // Mushrooms, airdrops and new land change the walkable tiles outside
+    // landscaping too.
+    this.unsubscribeGridKey ??= this.bridge.subscribe(
+      (state) => walkGridKey(state.context.state),
+      () => {
+        if (this.lastSlice?.landscaping) return;
+        this.buildGrid(wander);
+      },
+    );
+
+    const placed = new Set<string>();
+    for (const [id, hand] of Object.entries(slice.farmHands)) {
+      const entry = this.entries.get(`hand#${id}`);
+      if (!entry || !hand.coordinates) continue;
+      placed.add(id);
+      wander.track(id, {
+        sprite: entry.sprite,
+        zone: entry.zone,
+        ready: entry.ready,
+        home: hand.coordinates,
+        flipped: !!hand.flipped,
+      });
+    }
+    wander.trackedIds().forEach((id) => {
+      if (!placed.has(id)) wander.untrack(id);
+    });
+
+    // Things only move while landscaping, so rebuild once it's over.
+    if (slice.landscaping) {
+      this.gridStale = true;
+      this.gridBuild?.();
+    } else if (this.gridStale) {
+      this.gridStale = false;
+      this.buildGrid(wander);
+    }
+    this.applyWanderRunning(slice);
+  }
+
+  /**
+   * A big farm takes tens of ms to scan, so the scan runs GRID_BUILD_MS per
+   * frame. Until it's done farm hands have nowhere to walk, so they stand
+   * about or do tasks.
+   */
+  private buildGrid(wander: FarmHandWander) {
+    this.gridBuild?.();
+    wander.setGrid(EMPTY_GRID);
+    const builder = walkGridBuilder(
+      this.bridge.select((state) => state.context.state),
+    );
+    const step = () => {
+      const until = performance.now() + GRID_BUILD_MS;
+      let result = builder.next();
+      while (!result.done && performance.now() < until) {
+        result = builder.next();
+      }
+      if (!result.done) return;
+      stop();
+      wander.setGrid(result.value);
+    };
+    const stop = () => {
+      this.scene.events.off("update", step);
+      if (this.gridBuild === stop) this.gridBuild = undefined;
+    };
+    this.scene.events.on("update", step);
+    this.gridBuild = stop;
+  }
+
+  private applyWanderRunning(slice: Slice) {
+    if (!this.wander) return;
+    if (
+      slice.landscaping ||
+      this.holdWander ||
+      !this.bridge.ui.get().showAnimations
+    ) {
+      this.wander.stop();
+    } else {
+      this.wander.start();
+    }
+  }
+
   private destroyEntry(entry: Entry) {
     entry.sprite.destroy();
     entry.zone.destroy();
@@ -753,6 +879,15 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
     this.unregisterMovable?.();
     this.unsubscribeEvents?.();
     this.unsubscribeEvents = undefined;
+    this.unsubscribeUi?.();
+    this.unsubscribeUi = undefined;
+    this.gridBuild?.();
+    this.unsubscribeGridKey?.();
+    this.unsubscribeGridKey = undefined;
+    this.releaseWander?.remove();
+    this.releaseWander = undefined;
+    this.wander?.destroy();
+    this.wander = undefined;
     this.stopGreeting?.();
     this.heartHide?.remove();
     this.heartHide = undefined;

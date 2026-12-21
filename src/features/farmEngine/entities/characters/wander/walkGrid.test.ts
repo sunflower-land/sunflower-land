@@ -1,0 +1,193 @@
+import Decimal from "decimal.js-light";
+import { INITIAL_FARM } from "features/game/lib/constants";
+import type { GameState } from "features/game/types/game";
+import {
+  buildWalkGrid,
+  landTiles,
+  tileKey,
+  walkGridBuilder,
+  walkGridKey,
+} from "./walkGrid";
+
+/** INITIAL_FARM with nothing placed on it. */
+const emptyLand = (): GameState => ({
+  ...INITIAL_FARM,
+  buildings: {},
+  collectibles: {},
+  crops: {},
+  trees: {},
+  stones: {},
+  iron: {},
+  gold: {},
+  crimstones: {},
+  sunstones: {},
+  oilReserves: {},
+  lavaPits: {},
+  fruitPatches: {},
+  beehives: {},
+  flowers: { ...INITIAL_FARM.flowers, flowerBeds: {} },
+  buds: {},
+  farmHands: { bumpkins: {} },
+  airdrops: [],
+  mushrooms: { spawnedAt: 0, mushrooms: {} },
+  bumpkin: { ...INITIAL_FARM.bumpkin, coordinates: undefined },
+});
+
+const placed = (x: number, y: number) => ({
+  id: `${x},${y}`,
+  createdAt: 0,
+  readyAt: 0,
+  coordinates: { x, y },
+});
+
+const farmHand = (x: number, y: number) =>
+  ({
+    equipped: INITIAL_FARM.bumpkin.equipped,
+    coordinates: { x, y },
+  }) as GameState["farmHands"]["bumpkins"][string];
+
+describe("landTiles", () => {
+  it("covers 3 expansions as 108 distinct tiles", () => {
+    expect(landTiles(3)).toHaveLength(108);
+    expect(new Set(landTiles(3).map(tileKey)).size).toBe(108);
+  });
+
+  it("includes the centre tile and excludes sea", () => {
+    const keys = landTiles(3).map(tileKey);
+    expect(keys).toContain("0,0");
+    expect(keys).not.toContain("40,40");
+  });
+});
+
+describe("buildWalkGrid", () => {
+  it("makes open land walkable", () => {
+    expect(buildWalkGrid(emptyLand()).walkable.has("0,0")).toBe(true);
+  });
+
+  it("blocks a placed collectible", () => {
+    const state = {
+      ...emptyLand(),
+      collectibles: { "Basic Bear": [placed(0, 0)] },
+    };
+    expect(buildWalkGrid(state).walkable.has("0,0")).toBe(false);
+  });
+
+  it("treats a Dirt Path as walkable and as a path", () => {
+    const state = {
+      ...emptyLand(),
+      collectibles: { "Dirt Path": [placed(0, 0)] },
+    };
+    const grid = buildWalkGrid(state);
+    expect(grid.walkable.has("0,0")).toBe(true);
+    expect(grid.paths.has("0,0")).toBe(true);
+  });
+
+  it("opens up every farm hand's placed tile", () => {
+    const state = {
+      ...emptyLand(),
+      farmHands: { bumpkins: { a: farmHand(0, 0), b: farmHand(1, 0) } },
+    };
+    const grid = buildWalkGrid(state);
+    expect(grid.walkable.has("0,0")).toBe(true);
+    expect(grid.walkable.has("1,0")).toBe(true);
+  });
+
+  it("blocks the Bumpkin tile with location 'farm'", () => {
+    const land = emptyLand();
+    const state = {
+      ...land,
+      bumpkin: {
+        ...land.bumpkin,
+        coordinates: { x: 0, y: 0 },
+        location: "farm",
+      },
+    } as GameState;
+    expect(buildWalkGrid(state).walkable.has("0,0")).toBe(false);
+  });
+
+  it("blocks the Bumpkin tile with no location", () => {
+    const land = emptyLand();
+    const state = {
+      ...land,
+      bumpkin: {
+        ...land.bumpkin,
+        coordinates: { x: 0, y: 0 },
+        location: undefined,
+      },
+    } as GameState;
+    expect(buildWalkGrid(state).walkable.has("0,0")).toBe(false);
+  });
+
+  it("does not count sea as walkable", () => {
+    expect(buildWalkGrid(emptyLand()).walkable.has("40,40")).toBe(false);
+  });
+});
+
+describe("walkGridBuilder", () => {
+  it("pauses between tiles and ends with the same grid as buildWalkGrid", () => {
+    const state = {
+      ...emptyLand(),
+      collectibles: {
+        "Basic Bear": [placed(0, 0)],
+        "Dirt Path": [placed(1, 0)],
+      },
+    };
+    const builder = walkGridBuilder(state);
+    let pauses = 0;
+    let result = builder.next();
+    while (!result.done) {
+      pauses++;
+      result = builder.next();
+    }
+    // One pause per land tile of the 3 starting expansions.
+    expect(pauses).toBe(108);
+    const whole = buildWalkGrid(state);
+    expect([...result.value.walkable].sort()).toEqual(
+      [...whole.walkable].sort(),
+    );
+    expect([...result.value.paths]).toEqual([...whole.paths]);
+  });
+});
+
+describe("walkGridKey", () => {
+  it("changes when a wild mushroom spawns", () => {
+    const land = emptyLand();
+    const withMushroom = {
+      ...land,
+      mushrooms: {
+        spawnedAt: 0,
+        mushrooms: {
+          m: { name: "Wild Mushroom", amount: 1, x: 0, y: 0 },
+        },
+      },
+    } as GameState;
+    expect(walkGridKey(withMushroom)).not.toBe(walkGridKey(land));
+  });
+
+  it("changes when an airdrop lands", () => {
+    const land = emptyLand();
+    const withAirdrop = {
+      ...land,
+      airdrops: [{ id: "a", coordinates: { x: 0, y: 0 } }],
+    } as GameState;
+    expect(walkGridKey(withAirdrop)).not.toBe(walkGridKey(land));
+  });
+
+  it("changes when land is expanded", () => {
+    const land = emptyLand();
+    const bigger = {
+      ...land,
+      inventory: {
+        ...land.inventory,
+        "Basic Land": new Decimal(4),
+      },
+    };
+    expect(walkGridKey(bigger)).not.toBe(walkGridKey(land));
+  });
+
+  it("stays the same for a crop growing", () => {
+    const land = emptyLand();
+    const growing = { ...land, coins: land.coins + 1 };
+    expect(walkGridKey(growing)).toBe(walkGridKey(land));
+  });
+});
