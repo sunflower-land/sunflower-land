@@ -74,6 +74,10 @@ import { getOverCapacityAnimalIds } from "features/game/events/landExpansion/buy
 import { isAnimalCoveredByGoldenAsset } from "features/game/events/landExpansion/feedAllAnimals";
 import { queueImage, queueSpritesheet, runLoader } from "../../core/assets";
 import { NPCSprite } from "../npc/NPCSprite";
+import {
+  NPC_GREETED_EVENT,
+  type NpcGreeting,
+} from "../characters/wander/events";
 import { NPC_WEARABLES } from "lib/npcs";
 import craftingBoxAnimation from "assets/buildings/crafting_box_animation.webp";
 import {
@@ -320,6 +324,7 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
 
   mount() {
     super.mount();
+    this.scene.events.on(NPC_GREETED_EVENT, this.onNpcGreeted);
     this.unsubscribeEvents = this.bridge.onGameEvent((event) => {
       this.extrasDirty = true;
       if (event.type === "recipes.collected") {
@@ -2437,7 +2442,18 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
     objects.mailAlert?.destroy();
   }
 
+  /**
+   * A wandering farm hand waved at a building's NPC. Only Neville is a
+   * composed bumpkin with a wave; the other building NPCs are drawn art
+   * with no wave frames, so they don't answer.
+   */
+  private onNpcGreeted = ({ building }: NpcGreeting) => {
+    if (building !== "Fish Market") return;
+    void this.npcSprites.get(`${building}-neville`)?.wave();
+  };
+
   protected onDestroy() {
+    this.scene.events.off(NPC_GREETED_EVENT, this.onNpcGreeted);
     this.movingUnsubscribe?.();
     this.unregisterMovable?.();
     this.npcSprites.forEach((sprite) => sprite.destroy());

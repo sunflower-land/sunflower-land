@@ -98,6 +98,10 @@ import {
 } from "../layers/InteriorBackdropLayer";
 import { isCanvasEvent } from "../core/touchCompat";
 import { HoldToMove, type HoldTarget } from "./HoldToMove";
+import {
+  farmHandDrawnTile,
+  holdFarmHandStill,
+} from "../entities/characters/wander/drawnTiles";
 
 /**
  * Landscaping (edit) mode [Land.tsx landscaping branches + Placeable.tsx +
@@ -510,7 +514,9 @@ export class LandscapingController {
     if (this.last.active || this.selection || this.ghost) return undefined;
     if (this.scene.visitingActive) return undefined;
     if (!isPlacementSurface(this.scene.location)) return undefined;
-    const placement = this.hitTest(pointer.worldX, pointer.worldY);
+    const placement = this.hitTest(pointer.worldX, pointer.worldY, {
+      drawn: true,
+    });
     // Crop plots are moved in landscaping: a hold on a plot is the plot
     // sweep's (drag to harvest or plant in bulk).
     if (!placement || placement.name === "Crop Plot") return undefined;
@@ -521,7 +527,23 @@ export class LandscapingController {
         x: box.x + (placement.coordinates.oX ?? 0),
         y: box.y - (placement.coordinates.oY ?? 0),
       },
-      lift: (held) => this.liftSolo(placement, held),
+      lift: (held) => {
+        // A wandering farm hand may have walked on during the hold: stop it
+        // and lift it from where it stands now.
+        const tile =
+          placement.name === "FarmHand"
+            ? holdFarmHandStill(this.scene, placement.id)
+            : undefined;
+        this.liftSolo(
+          tile
+            ? {
+                ...placement,
+                coordinates: { ...placement.coordinates, ...tile },
+              }
+            : placement,
+          held,
+        );
+      },
     };
   }
 
@@ -2290,11 +2312,37 @@ export class LandscapingController {
     return DEPTHS.ENTITY_BASE + box.y;
   }
 
-  private hitTest(worldX: number, worldY: number): Placement | undefined {
+  /**
+   * The frontmost placement under a point. `drawn`: test wandering farm
+   * hands where they're standing rather than at their saved tile, and hand
+   * back the placement starting from there, so a hold-to-move lift, its
+   * dragged copy and its drop all line up with what's under the finger.
+   */
+  private hitTest(
+    worldX: number,
+    worldY: number,
+    { drawn = false } = {},
+  ): Placement | undefined {
     let best: { placement: Placement; depth: number } | undefined;
-    for (const placement of this.placements()) {
+    for (const saved of this.placements()) {
+      // Exactly where it's drawn, part-way between tiles mid-step: the hit
+      // box follows the figure, the placement takes the nearest tile.
+      const drawnAt =
+        drawn && saved.name === "FarmHand"
+          ? farmHandDrawnTile(this.scene, saved.id)
+          : undefined;
+      const placement: Placement = drawnAt
+        ? {
+            ...saved,
+            coordinates: {
+              ...saved.coordinates,
+              x: Math.round(drawnAt.x),
+              y: Math.round(drawnAt.y),
+            },
+          }
+        : saved;
       const box = gridRectToWorld(
-        { x: placement.coordinates.x, y: placement.coordinates.y },
+        drawnAt ?? { x: placement.coordinates.x, y: placement.coordinates.y },
         placement.dims,
       );
       // Placed bumpkins' hats rise above their tile [PLACED_NPC_FIGURE], so
