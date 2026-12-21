@@ -12,7 +12,7 @@ import {
   type PetResourceName,
   isPetNFT,
 } from "features/game/types/pets";
-import React, { useState } from "react";
+import React from "react";
 import {
   getPetExperience,
   getPetEnergy,
@@ -50,6 +50,9 @@ interface Props {
   fetchPlanAmounts?: Map<string, number>;
   onToggleFetch?: (petName: number | PetName, fetch: PetResourceName) => void;
   handleResetRequests: () => void;
+  showResetRequests: boolean;
+  onOpenResetRequests?: () => void;
+  onCloseResetRequests: () => void;
   onAcknowledged: () => void;
 }
 
@@ -129,15 +132,33 @@ export const PetCard: React.FC<Props> = ({
   fetchPlanAmounts,
   onToggleFetch,
   handleResetRequests,
+  showResetRequests,
+  onOpenResetRequests,
+  onCloseResetRequests,
   onAcknowledged,
 }) => {
   const now = useNow({ live: true });
   const todayDate = new Date(now).toISOString().split("T")[0];
   const { t } = useAppTranslation();
   const { inventory } = state;
-  const [showResetRequests, setShowResetRequests] = useState(false);
 
   const showFetchingSection = display === "fetching" || hasViewedFetching;
+
+  if (showResetRequests) {
+    return (
+      <ResetFoodRequests
+        petData={petData}
+        inventory={inventory}
+        todayDate={todayDate}
+        handleResetRequests={handleResetRequests}
+        onAcknowledged={onAcknowledged}
+        onBack={onCloseResetRequests}
+        PanelWrapper={({ children, className }) => (
+          <div className={className}>{children}</div>
+        )}
+      />
+    );
+  }
 
   // Neglected takes precedence: cheer first, then pet
   if (isPetNeglected(petData, now)) {
@@ -172,22 +193,6 @@ export const PetCard: React.FC<Props> = ({
     );
   }
 
-  if (showResetRequests) {
-    return (
-      <ResetFoodRequests
-        petData={petData}
-        inventory={inventory}
-        todayDate={todayDate}
-        handleResetRequests={handleResetRequests}
-        onAcknowledged={onAcknowledged}
-        onBack={() => setShowResetRequests(false)}
-        PanelWrapper={({ children, className }) => (
-          <div className={className}>{children}</div>
-        )}
-      />
-    );
-  }
-
   return (
     <>
       <div
@@ -196,12 +201,14 @@ export const PetCard: React.FC<Props> = ({
       >
         <div className="flex flex-row gap-1 items-center justify-between">
           <Label type="default">{t("pets.todaysRequests")}</Label>
-          <p
-            className="underline font-secondary text-xxs pb-1 -mt-1 mr-1 cursor-pointer hover:text-blue-500"
-            onClick={() => setShowResetRequests(true)}
-          >
-            {t("pets.resetRequests")}
-          </p>
+          {onOpenResetRequests && (
+            <p
+              className="underline font-secondary text-xxs pb-1 -mt-1 mr-1 cursor-pointer hover:text-blue-500"
+              onClick={onOpenResetRequests}
+            >
+              {t("pets.resetRequests")}
+            </p>
+          )}
         </div>
         <div className="grid grid-cols-3 gap-1 mt-2 w-full">
           {petData.requests.food.map((food) => {
