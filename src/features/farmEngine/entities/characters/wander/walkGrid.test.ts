@@ -4,6 +4,7 @@ import type { GameState } from "features/game/types/game";
 import {
   buildWalkGrid,
   landTiles,
+  movesPlacement,
   tileKey,
   walkGridBuilder,
   walkGridKey,
@@ -189,5 +190,29 @@ describe("walkGridKey", () => {
     const land = emptyLand();
     const growing = { ...land, coins: land.coins + 1 };
     expect(walkGridKey(growing)).toBe(walkGridKey(land));
+  });
+});
+
+describe("movesPlacement", () => {
+  it("is true for events that move, place or remove something", () => {
+    for (const type of [
+      "building.moved",
+      "tree.moved",
+      "collectible.moved",
+      "collectible.placed",
+      "building.removed",
+    ]) {
+      expect(movesPlacement(type)).toBe(true);
+    }
+  });
+
+  it("is false for everything else", () => {
+    for (const type of [
+      "tree.chopped",
+      "crop.harvested",
+      "recipes.collected",
+    ]) {
+      expect(movesPlacement(type)).toBe(false);
+    }
   });
 });

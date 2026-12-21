@@ -26,7 +26,12 @@ import { fadeOpacity, pulsate } from "../../core/juice";
 import { EntityRenderer } from "../EntityRenderer";
 import { NPCSprite } from "../npc/NPCSprite";
 import { FarmHandWander } from "./wander/FarmHandWander";
-import { walkGridBuilder, walkGridKey, type WalkGrid } from "./wander/walkGrid";
+import {
+  movesPlacement,
+  walkGridBuilder,
+  walkGridKey,
+  type WalkGrid,
+} from "./wander/walkGrid";
 
 /**
  * The player's placed bumpkin [island/bumpkin/PlacedBumpkin.tsx +
@@ -224,6 +229,7 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
   private gridBuild?: () => void;
   private unsubscribeUi: (() => void) | undefined;
   private unsubscribeGridKey: (() => void) | undefined;
+  private unsubscribeMoves: (() => void) | undefined;
   /** Farm hands stay put until the arrival wave is over. */
   private holdWander = false;
   private releaseWander?: Phaser.Time.TimerEvent;
@@ -791,6 +797,11 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
         this.buildGrid(wander);
       },
     );
+    // Hold-to-move moves things outside landscaping too.
+    this.unsubscribeMoves ??= this.bridge.onGameEvent((event) => {
+      if (!movesPlacement(event.type) || this.lastSlice?.landscaping) return;
+      this.buildGrid(wander);
+    });
 
     const placed = new Set<string>();
     for (const [id, hand] of Object.entries(slice.farmHands)) {
@@ -809,7 +820,7 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
       if (!placed.has(id)) wander.untrack(id);
     });
 
-    // Things only move while landscaping, so rebuild once it's over.
+    // Landscaping moves things freely, so rebuild once it's over.
     if (slice.landscaping) {
       this.gridStale = true;
       this.gridBuild?.();
@@ -884,6 +895,8 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
     this.gridBuild?.();
     this.unsubscribeGridKey?.();
     this.unsubscribeGridKey = undefined;
+    this.unsubscribeMoves?.();
+    this.unsubscribeMoves = undefined;
     this.releaseWander?.remove();
     this.releaseWander = undefined;
     this.wander?.destroy();

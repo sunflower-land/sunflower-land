@@ -116,3 +116,11 @@ export function walkGridKey(state: GameState): string {
     .sort();
   return `${land}|${mushrooms.join(";")}|${airdrops.join(";")}`;
 }
+
+/**
+ * Whether a game event moved, placed or removed something on the farm, so
+ * the walk grid is out of date. Hold-to-move does this outside landscaping.
+ */
+export function movesPlacement(type: string): boolean {
+  return /\.(moved|placed|removed)$/.test(type);
+}

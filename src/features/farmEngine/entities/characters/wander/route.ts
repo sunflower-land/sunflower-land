@@ -179,3 +179,19 @@ export function chooseDestination({
   if (!list.length) return undefined;
   return list[Math.floor(random() * list.length)];
 }
+
+/**
+ * Whether a walking farm hand can step into `to` now: nobody stands there
+ * and nobody else is stepping into it. Routes only reserve their end tile,
+ * so two crossing routes would otherwise meet in the middle.
+ */
+export function stepIsFree(
+  to: Tile,
+  others: Iterable<{ tile: Tile; stepping?: string }>,
+): boolean {
+  const key = tileKey(to);
+  for (const other of others) {
+    if (tileKey(other.tile) === key || other.stepping === key) return false;
+  }
+  return true;
+}

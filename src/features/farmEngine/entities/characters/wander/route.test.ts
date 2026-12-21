@@ -1,4 +1,4 @@
-import { chooseDestination, findRoute } from "./route";
+import { chooseDestination, findRoute, stepIsFree } from "./route";
 import type { JobSpot } from "./jobs";
 import type { WalkGrid } from "./walkGrid";
 
@@ -308,5 +308,24 @@ describe("chooseDestination", () => {
         random: () => 0.5,
       }),
     ).toBeUndefined();
+  });
+});
+
+describe("stepIsFree", () => {
+  const to = { x: 2, y: 2 };
+
+  it("is free when nobody stands on or is stepping into the tile", () => {
+    expect(stepIsFree(to, [{ tile: { x: 2, y: 3 } }])).toBe(true);
+  });
+
+  it("is taken when another farm hand stands there", () => {
+    expect(stepIsFree(to, [{ tile: { x: 2, y: 2 } }])).toBe(false);
+  });
+
+  it("is taken when another farm hand is stepping into it", () => {
+    // Crossing paths: one walking (0,2)->(4,2), the other (2,0)->(2,4).
+    expect(stepIsFree(to, [{ tile: { x: 2, y: 1 }, stepping: "2,2" }])).toBe(
+      false,
+    );
   });
 });

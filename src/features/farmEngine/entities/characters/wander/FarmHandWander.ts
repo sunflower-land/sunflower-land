@@ -8,7 +8,7 @@ import type { NPCSprite } from "../../npc/NPCSprite";
 import { canJoinChat } from "./chat";
 import { NPC_GREETED_EVENT, type NpcGreeting } from "./events";
 import { chooseActivity, type NpcSpot } from "./jobs";
-import { chooseDestination, findRoute } from "./route";
+import { chooseDestination, findRoute, stepIsFree } from "./route";
 import { tileKey, type Tile, type WalkGrid } from "./walkGrid";
 
 /**
@@ -29,6 +29,8 @@ const GREET_COOLDOWN_MS = 90000;
 /** A farm hand starts a greeting at most this often, whoever it meets. */
 const GREET_REST_MS = 30000;
 /** The service's wave: 14 frames at 10fps, plus a beat. */
+/** How many times a walk waits for a blocked tile before giving up. */
+const MAX_BLOCKED_WAITS = 3;
 const WAVE_MS = 1700;
 /** Chance, per tile walked (not the first), of stopping for a breather. */
 const BREATHER_CHANCE = 1 / 8;
@@ -63,6 +65,8 @@ type Hand = WanderHand & {
   task?: Animation;
   /** Where it's walking to, so nobody else picks the same tile. */
   destination?: string;
+  /** The tile it's stepping into right now, so nobody else steps there too. */
+  stepping?: string;
   /** Who it's walking over to chat with (no hello wave for them). */
   chatWith?: string;
   timer?: Phaser.Time.TimerEvent;
@@ -205,6 +209,7 @@ export class FarmHandWander {
     hand.bubble?.destroy();
     hand.bubble = undefined;
     hand.destination = undefined;
+    hand.stepping = undefined;
     hand.chatWith = undefined;
     hand.task = undefined;
   }
@@ -365,6 +370,7 @@ export class FarmHandWander {
       });
     };
 
+    let blocked = 0;
     const step = (index: number) => {
       if (!this.isLive(hand)) return;
       if (index >= route.length) {
@@ -387,6 +393,22 @@ export class FarmHandWander {
         return;
       }
       const to = route[index];
+      const others = [...this.hands.values()].filter((other) => other !== hand);
+      if (!stepIsFree(to, others)) {
+        // Someone's in the way: wait for them to pass, or give up and stand.
+        blocked++;
+        hand.mode = "idle";
+        void hand.sprite.play("idle");
+        if (blocked > MAX_BLOCKED_WAITS) {
+          hand.destination = undefined;
+          this.idle(hand, between(2000, 4000));
+          return;
+        }
+        resumeAfter(index, between(600, 1200));
+        return;
+      }
+      blocked = 0;
+      hand.stepping = tileKey(to);
       const from = gridToWorld(hand.tile);
       const target = gridToWorld(to);
       if (target.x !== from.x) hand.sprite.setFlip(target.x < from.x);
@@ -399,6 +421,7 @@ export class FarmHandWander {
         onUpdate: () => this.moveTo(hand, proxy),
         onComplete: () => {
           hand.tween = undefined;
+          hand.stepping = undefined;
           if (!this.isLive(hand)) return;
           hand.tile = to;
           step(index + 1);
