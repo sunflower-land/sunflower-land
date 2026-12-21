@@ -124,7 +124,7 @@ describe("analyticsEvents client", () => {
     });
   });
 
-  it("sends a farm's queued events with its own token when the session changes", () => {
+  it("never sends a farm's waiting events under another session", () => {
     const client = freshClient();
     client.initialise({ token: "jwt-a", farmId: 7 });
     client.track("gem_shop.viewed");
@@ -133,15 +133,19 @@ describe("analyticsEvents client", () => {
     client.track("world.first_visit");
     jest.runAllTimers();
 
-    expect(secureFetch).toHaveBeenCalledTimes(2);
-    const sent = secureFetch.mock.calls.map(([, init]) => ({
-      token: init.headers.Authorization,
-      events: JSON.parse(init.body).events,
-    }));
-    expect(sent).toEqual([
-      { token: "Bearer jwt-a", events: [{ name: "gem_shop.viewed" }] },
-      { token: "Bearer jwt-b", events: [{ name: "world.first_visit" }] },
+    // Only farm B's event goes out, with farm B's token.
+    expect(secureFetch).toHaveBeenCalledTimes(1);
+    const [, init] = secureFetch.mock.calls[0];
+    expect(init.headers.Authorization).toBe("Bearer jwt-b");
+    expect(JSON.parse(init.body).events).toEqual([
+      { name: "world.first_visit" },
     ]);
+
+    // Farm A's dropped event is unmarked, so it goes out on its next session.
+    client.initialise({ token: "jwt-a2", farmId: 7 });
+    client.track("gem_shop.viewed");
+    jest.runAllTimers();
+    expect(secureFetch).toHaveBeenCalledTimes(2);
   });
 
   it("tries again later when the endpoint is not deployed yet", async () => {
@@ -159,18 +163,14 @@ describe("analyticsEvents client", () => {
     expect(secureFetch).toHaveBeenCalledTimes(2);
   });
 
-  it("sends nothing after sign-out", () => {
+  it("sends nothing at or after sign-out", () => {
     const client = freshClient();
     client.initialise({ token: "jwt", farmId: 7 });
     client.track("gem_shop.viewed");
     client.reset();
-    // The waiting batch went out while the session was still valid...
-    expect(secureFetch).toHaveBeenCalledTimes(1);
-
-    // ...and nothing is queued or sent once it is gone.
     client.track("world.first_visit");
     jest.runAllTimers();
-    expect(secureFetch).toHaveBeenCalledTimes(1);
+    expect(secureFetch).not.toHaveBeenCalled();
   });
 
   it("remembers what it sent across page loads", () => {

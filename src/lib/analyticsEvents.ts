@@ -115,20 +115,18 @@ class AnalyticsEvents {
 
   /** Called once the session is known (game machine `initialiseAnalytics`). */
   public initialise({ token, farmId }: { token?: string; farmId: number }) {
-    // A batch still waiting belongs to the previous session: send it with
-    // that session's token before switching, or the API would credit the
-    // events to the new farm.
-    if (farmId !== this.farmId || token !== this.token) this.flush();
+    // Nothing is sent across a session change: a request from the previous
+    // session still in flight could leave the request-signing layer holding
+    // that session's code. Its waiting events are dropped and unmarked, so
+    // that farm sends them again next time it plays.
+    if (farmId !== this.farmId || token !== this.token) this.discardPending();
     this.token = token;
     this.farmId = farmId;
   }
 
-  /**
-   * Sign-out: send what is waiting while the session is still valid, then
-   * forget it, so nothing goes out with a token the player has signed out of.
-   */
+  /** Sign-out: drop what is waiting (see `initialise`) and forget the session. */
   public reset() {
-    this.flush();
+    this.discardPending();
     this.token = undefined;
     this.farmId = undefined;
   }
@@ -162,6 +160,15 @@ class AnalyticsEvents {
       this.flush();
     } else if (!this.timer) {
       this.timer = setTimeout(() => this.flush(), FLUSH_DELAY_MS);
+    }
+  }
+
+  private discardPending() {
+    clearTimeout(this.timer);
+    this.timer = undefined;
+    const pending = this.queue.splice(0);
+    if (pending.length && this.farmId) {
+      writeLog(this.farmId, unmarkSent(readLog(this.farmId), pending));
     }
   }
 
