@@ -33,6 +33,7 @@ import {
   type WorkbenchToolName,
 } from "../types/tools";
 import { createInitialAgingShed } from "./agingShed";
+import { createInitialTerrarium } from "../types/terrarium";
 import { randomID } from "lib/utils/random";
 
 // Our "zoom" factor
@@ -781,6 +782,7 @@ export const INITIAL_FARM: GameState = {
     level: 0,
     nodes: {},
   },
+  terrarium: createInitialTerrarium(),
 };
 
 export const TEST_FARM: GameState = {
@@ -1120,6 +1122,7 @@ export const TEST_FARM: GameState = {
     level: 0,
     nodes: {},
   },
+  terrarium: createInitialTerrarium(),
 };
 
 export const INITIAL_EQUIPPED: Equipped = {
@@ -1312,4 +1315,5 @@ export const EMPTY: GameState = {
     level: 0,
     nodes: {},
   },
+  terrarium: createInitialTerrarium(),
 };
