@@ -9299,5 +9299,8 @@
   "resource.legendaryDragonEgg": "Легендарное яйцо дракона",
   "resource.expeditionRelic": "Реликвия экспедиции",
   "landscape.paint.buy": "Купить краску",
-  "gameOptions.generalSettings.wanderingFarmHands": "Бродящие работники фермы"
+  "gameOptions.generalSettings.wanderingFarmHands": "Бродящие работники фермы",
+  "description.goldenShrine": "Постоянное золотое святилище, дарующее силу Святилища обсидиана и всех святилищ животных, кроме Легендарного и Торгового",
+  "shrine.golden": "Золотое святилище",
+  "description.goldenShrine.buff": "Постоянные усиления Святилища обсидиана и святилищ животных (кроме Легендарного и Торгового)"
 }

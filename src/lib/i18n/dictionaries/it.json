@@ -9299,5 +9299,8 @@
   "resource.legendaryDragonEgg": "Uovo di drago leggendario",
   "resource.expeditionRelic": "Reliquia della spedizione",
   "landscape.paint.buy": "Compra pittura",
-  "gameOptions.generalSettings.wanderingFarmHands": "Braccianti girovaghi"
+  "gameOptions.generalSettings.wanderingFarmHands": "Braccianti girovaghi",
+  "description.goldenShrine": "Un santuario dorato permanente che conferisce il potere del Santuario d'ossidiana e di tutti i santuari degli animali, tranne quelli Leggendario e dello Scambio",
+  "shrine.golden": "Santuario dorato",
+  "description.goldenShrine.buff": "Bonus permanenti del Santuario d'ossidiana e dei santuari degli animali (esclusi Leggendario e Scambio)"
 }

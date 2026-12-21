@@ -9299,5 +9299,8 @@
   "resource.legendaryDragonEgg": "Œuf de dragon légendaire",
   "resource.expeditionRelic": "Relique d’expédition",
   "landscape.paint.buy": "Acheter de la peinture",
-  "gameOptions.generalSettings.wanderingFarmHands": "Ouvriers agricoles itinérants"
+  "gameOptions.generalSettings.wanderingFarmHands": "Ouvriers agricoles itinérants",
+  "description.goldenShrine": "Un sanctuaire doré permanent qui confère le pouvoir du sanctuaire d'obsidienne et de tous les sanctuaires d'animaux, sauf les sanctuaires légendaire et d'échange",
+  "shrine.golden": "Sanctuaire doré",
+  "description.goldenShrine.buff": "Bonus permanents du sanctuaire d'obsidienne et des sanctuaires d'animaux (hors légendaire et échange)"
 }

@@ -9299,5 +9299,8 @@
   "resource.legendaryDragonEgg": "Trứng rồng huyền thoại",
   "resource.expeditionRelic": "Di vật thám hiểm",
   "landscape.paint.buy": "Mua sơn",
-  "gameOptions.generalSettings.wanderingFarmHands": "Nhân công đi lang thang"
+  "gameOptions.generalSettings.wanderingFarmHands": "Nhân công đi lang thang",
+  "description.goldenShrine": "Một đền thờ vàng vĩnh viễn, ban sức mạnh của Obsidian Shrine và mọi đền thờ động vật, trừ đền thờ Huyền thoại và Giao dịch",
+  "shrine.golden": "Đền thờ Vàng",
+  "description.goldenShrine.buff": "Hiệu ứng vĩnh viễn của Obsidian Shrine và đền thờ động vật (không gồm Huyền thoại hoặc Giao dịch)"
 }

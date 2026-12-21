@@ -9299,5 +9299,8 @@
   "resource.legendaryDragonEgg": "Ovo de dragão lendário",
   "resource.expeditionRelic": "Relíquia de expedição",
   "landscape.paint.buy": "Comprar tinta",
-  "gameOptions.generalSettings.wanderingFarmHands": "Ajudantes circulando pela fazenda"
+  "gameOptions.generalSettings.wanderingFarmHands": "Ajudantes circulando pela fazenda",
+  "description.goldenShrine": "Um santuário dourado permanente que concede o poder do Santuário de Obsidiana e de todos os santuários de animais, exceto os Santuários Lendário e de Negociação",
+  "shrine.golden": "Santuário Dourado",
+  "description.goldenShrine.buff": "Bônus permanentes do Santuário de Obsidiana e dos santuários de animais (exceto Lendário e de Negociação)"
 }

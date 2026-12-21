@@ -9299,5 +9299,8 @@
   "resource.legendaryDragonEgg": "Legendäres Drachenei",
   "resource.expeditionRelic": "Expeditionsrelikt",
   "landscape.paint.buy": "Farbe kaufen",
-  "gameOptions.generalSettings.wanderingFarmHands": "Umherlaufende Farmhelfer"
+  "gameOptions.generalSettings.wanderingFarmHands": "Umherlaufende Farmhelfer",
+  "description.goldenShrine": "Ein dauerhafter goldener Schrein, der die Kraft des Obsidianschreins und aller Tierschreine außer den legendären Schreinen und Handelsschreinen verleiht",
+  "shrine.golden": "Goldener Schrein",
+  "description.goldenShrine.buff": "Dauerhafte Boni des Obsidianschreins und der Tierschreine (außer legendären Schreinen und Handelsschreinen)"
 }

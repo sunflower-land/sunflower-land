@@ -9299,5 +9299,8 @@
   "resource.legendaryDragonEgg": "Telur Naga Legendaris",
   "resource.expeditionRelic": "Relik Ekspedisi",
   "landscape.paint.buy": "Beli cat",
-  "gameOptions.generalSettings.wanderingFarmHands": "Pekerja tani berkeliaran"
+  "gameOptions.generalSettings.wanderingFarmHands": "Pekerja tani berkeliaran",
+  "description.goldenShrine": "Kuil emas permanen yang memberikan kekuatan Kuil Obsidian dan semua kuil hewan kecuali Kuil Legendaris dan Berdagang",
+  "shrine.golden": "Kuil Emas",
+  "description.goldenShrine.buff": "Buff permanen Kuil Obsidian dan kuil hewan (kecuali Legendaris atau Berdagang)"
 }
