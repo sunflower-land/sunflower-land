@@ -700,6 +700,13 @@ export abstract class BaseScene extends Phaser.Scene {
   create() {
     const errorLogger = createErrorLogger("phaser_base_scene", Number(this.id));
 
+    // Phaser fires CREATE only once the whole create() chain has returned,
+    // subclass setup and the nav mesh included, so the scene is on screen
+    // (Phaser.tsx listens, for analytics). A throw anywhere stops it.
+    this.events.once(Phaser.Scenes.Events.CREATE, () =>
+      this.game.events.emit(WORLD_SCENE_CREATED),
+    );
+
     try {
       this.initialiseMap();
       this.initialiseSounds();
@@ -986,9 +993,6 @@ export abstract class BaseScene extends Phaser.Scene {
 
       // this.physics.world.fixedStep = false; // activates sync
       // this.physics.world.fixedStep = true; // deactivates sync (default)
-
-      // The scene is built and on screen (Phaser.tsx listens, for analytics).
-      this.game.events.emit(WORLD_SCENE_CREATED);
     } catch (error) {
       errorLogger(error as Error);
     }
