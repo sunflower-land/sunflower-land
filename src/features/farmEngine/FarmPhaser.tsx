@@ -223,6 +223,7 @@ const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
     showTimers,
     showAnimations,
     enableQuickSelect,
+    wanderingFarmHands,
     gpuAcceleration,
   } = useContext(Context);
   const { openModal } = useContext(ModalContext);
@@ -266,8 +267,15 @@ const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
       showTimers,
       showAnimations,
       enableQuickSelect,
+      wanderingFarmHands,
     }),
-    [selectedItem, showTimers, showAnimations, enableQuickSelect],
+    [
+      selectedItem,
+      showTimers,
+      showAnimations,
+      enableQuickSelect,
+      wanderingFarmHands,
+    ],
   );
 
   useEffect(() => {

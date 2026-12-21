@@ -33,6 +33,10 @@ import {
   getShowTimersSetting,
 } from "features/farming/hud/lib/timers";
 import {
+  cacheWanderingFarmHandsSetting,
+  getWanderingFarmHandsSetting,
+} from "features/farming/hud/lib/wanderingFarmHands";
+import {
   cacheGpuAccelerationSetting,
   getGpuAccelerationSetting,
 } from "features/farming/hud/lib/gpuAcceleration";
@@ -60,6 +64,8 @@ interface GameContext {
   toggleFullMoonSeedsInQuickSelect: () => void;
   showTimers: boolean;
   toggleTimers: () => void;
+  wanderingFarmHands: boolean;
+  toggleWanderingFarmHands: () => void;
   gpuAcceleration: boolean;
   toggleGpuAcceleration: () => void;
   fromRoute?: string;
@@ -236,6 +242,9 @@ export const GameProvider: React.FC<React.PropsWithChildren> = ({
   const [showFullMoonSeedsInQuickSelect, setShowFullMoonSeedsInQuickSelect] =
     useState<boolean>(getShowFullMoonSeedsInQuickSelectSetting());
   const [showTimers, setShowTimers] = useState<boolean>(getShowTimersSetting());
+  const [wanderingFarmHands, setWanderingFarmHands] = useState<boolean>(
+    getWanderingFarmHandsSetting,
+  );
   const [gpuAcceleration, setGpuAcceleration] = useState<boolean>(
     getGpuAccelerationSetting,
   );
@@ -298,6 +307,13 @@ export const GameProvider: React.FC<React.PropsWithChildren> = ({
     cacheShowTimersSetting(newValue);
   };
 
+  const toggleWanderingFarmHands = () => {
+    const newValue = !wanderingFarmHands;
+
+    setWanderingFarmHands(newValue);
+    cacheWanderingFarmHandsSetting(newValue);
+  };
+
   const toggleGpuAcceleration = () => {
     const newValue = !gpuAcceleration;
 
@@ -323,6 +339,8 @@ export const GameProvider: React.FC<React.PropsWithChildren> = ({
         toggleFullMoonSeedsInQuickSelect,
         showTimers,
         toggleTimers,
+        wanderingFarmHands,
+        toggleWanderingFarmHands,
         gpuAcceleration,
         toggleGpuAcceleration,
         fromRoute,
