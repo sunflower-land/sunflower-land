@@ -1975,6 +1975,16 @@ export class LandscapingController {
     // Painting saves straight away, so it needs the item on the saved farm:
     // something placed in this session can be painted once it's saved.
     if (!this.isSaved(hit)) return;
+    if (colour === "eraser") {
+      if (!record.paint) return;
+      this.bridge.dispatch({
+        type: "collectible.paintRemoved",
+        name,
+        id: hit.id,
+        location: this.location,
+      });
+      return;
+    }
     const paint: PaintName = `${colour} Paint`;
     if (!this.game().inventory[paint]?.gte(1)) return;
     this.bridge.dispatch({

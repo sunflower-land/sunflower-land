@@ -46,6 +46,7 @@ export const LIVE_LANDSCAPING_EVENTS: ReadonlySet<string> = new Set([
   // Paint is spent as it's used, and Save only sends the arrangement.
   "paint.bought",
   "collectible.painted",
+  "collectible.paintRemoved",
 ]);
 
 /**

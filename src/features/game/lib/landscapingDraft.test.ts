@@ -68,6 +68,8 @@ describe("landscapingDraft", () => {
       expect(isDraftEvent("paint.bought", "farm")).toBe(false);
       expect(isDraftEvent("collectible.painted", "farm")).toBe(false);
       expect(isDraftEvent("collectible.painted", "home")).toBe(false);
+      expect(isDraftEvent("collectible.paintRemoved", "farm")).toBe(false);
+      expect(isDraftEvent("collectible.paintRemoved", "home")).toBe(false);
     });
 
     it("drafts placement edits on every placeable surface", () => {
