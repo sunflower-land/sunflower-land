@@ -63,6 +63,15 @@ export function paintCollectible({ state, action }: Options): GameState {
     }
 
     game.inventory[paint] = amount.minus(1);
+
+    // Painting over a colour gives that paint back.
+    if (collectible.paint) {
+      const previous: PaintName = `${collectible.paint} Paint`;
+      game.inventory[previous] = (
+        game.inventory[previous] ?? new Decimal(0)
+      ).add(1);
+    }
+
     collectible.paint = colour;
   });
 }

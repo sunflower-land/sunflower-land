@@ -1975,6 +1975,16 @@ export class LandscapingController {
     // Painting saves straight away, so it needs the item on the saved farm:
     // something placed in this session can be painted once it's saved.
     if (!this.isSaved(hit)) return;
+    if (colour === "eraser") {
+      if (!record.paint) return;
+      this.bridge.dispatch({
+        type: "collectible.paintRemoved",
+        name,
+        id: hit.id,
+        location: this.location,
+      });
+      return;
+    }
     const paint: PaintName = `${colour} Paint`;
     if (!this.game().inventory[paint]?.gte(1)) return;
     this.bridge.dispatch({
@@ -2531,13 +2541,16 @@ export class LandscapingController {
     });
   }
 
-  /** The placed collectible record on this surface, for remove/flip gates. */
+  /**
+   * Whether the saved farm has this collectible placed (with coordinates: a
+   * chest copy keeps its id after removal, but the reducers need it placed).
+   */
   private isSaved(placement: Placement) {
     const saved =
       this.bridge.select((state) => state.context.baseState) ?? this.game();
     return !!collectiblesAt(saved, this.location)[
       placement.name as CollectibleName
-    ]?.some((item) => item.id === placement.id);
+    ]?.some((item) => item.id === placement.id && !!item.coordinates);
   }
 
   private collectibleOf(placement: Placement) {

@@ -2724,6 +2724,7 @@
   "landscape.tapToPaint": "Tap tiles to paint or erase",
   "landscape.paint": "Paint",
   "landscape.paint.hint": "Pick a colour, then tap or drag to paint",
+  "landscape.paint.eraser": "Remove paint",
   "landscape.paint.none": "You have no paint yet. Buy some paint to colour your decorations.",
   "landscape.confirmation.gnomes.one": "Place the three gnomes in this order (from left to right): Cobale, Gnome, Clementine.",
   "landscape.confirmation.gnomes.two": "The crop plot should be placed directly below of the Gnome.",

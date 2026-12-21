@@ -18,7 +18,8 @@ import {
   placeEvent,
 } from "features/game/expansion/placeable/landscapingMachine";
 import type { PlaceableLocation } from "features/game/types/collectibles";
-import { getKeys } from "lib/object";
+import { getKeys, getValues } from "lib/object";
+import type { PlacedItem } from "features/game/types/game";
 import {
   getChestBuds,
   getChestFarmHands,
@@ -479,9 +480,28 @@ export const LandscapingQuickPanel: React.FC<Props> = ({
   const ownedPaints = getKeys(PAINTS).filter((name: PaintName) =>
     state.inventory[name]?.gte(1),
   );
-  const brushPaint: PaintName | null = brush ? `${brush} Paint` : null;
-  const brushEmpty = !!brushPaint && !state.inventory[brushPaint]?.gte(1);
-  // Out of the picked colour: drop the brush so presses select again.
+  // Something here is painted, so the eraser has work to do.
+  const placedHere: Partial<Record<string, PlacedItem[]>> | undefined =
+    location === "home"
+      ? state.home.collectibles
+      : location === "interior"
+        ? state.interior.ground.collectibles
+        : location === "level_one"
+          ? state.interior.level_one?.collectibles
+          : location === "farm"
+            ? state.collectibles
+            : undefined;
+  const hasPainted = getValues(placedHere ?? {}).some((placed) =>
+    // Chest copies keep their paint but have no coordinates.
+    placed?.some((item) => !!item.coordinates && !!item.paint),
+  );
+  const brushPaint: PaintName | null =
+    brush && brush !== "eraser" ? `${brush} Paint` : null;
+  const brushEmpty =
+    (!!brushPaint && !state.inventory[brushPaint]?.gte(1)) ||
+    (brush === "eraser" && !hasPainted);
+  // Out of the picked colour (or nothing left to erase): drop the brush so
+  // presses select again.
   useEffect(() => {
     if (brushEmpty) paintBrush.set(null);
   }, [brushEmpty]);
@@ -544,7 +564,7 @@ export const LandscapingQuickPanel: React.FC<Props> = ({
   // ── Items for the active tab ───────────────────────────────────────────
   const items = useMemo(() => {
     if (effectiveTab === "paint") {
-      return ownedPaints.map((name) => (
+      const paints = ownedPaints.map((name) => (
         <Box
           key={name}
           count={state.inventory[name]}
@@ -556,6 +576,17 @@ export const LandscapingQuickPanel: React.FC<Props> = ({
           }
         />
       ));
+      if (!hasPainted) return paints;
+      return [
+        ...paints,
+        <Box
+          key="eraser"
+          image={SUNNYSIDE.icons.cancel}
+          tooltip={t("landscape.paint.eraser")}
+          isSelected={brush === "eraser"}
+          onClick={() => paintBrush.set(brush === "eraser" ? null : "eraser")}
+        />,
+      ];
     }
 
     const wrapBox = (
@@ -707,6 +738,7 @@ export const LandscapingQuickPanel: React.FC<Props> = ({
     state.bumpkin,
     state.inventory,
     brush,
+    hasPainted,
     now,
   ]);
 

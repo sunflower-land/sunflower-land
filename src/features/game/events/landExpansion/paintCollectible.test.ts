@@ -81,6 +81,30 @@ describe("collectible.painted", () => {
     expect(state.inventory["Blue Paint"]).toEqual(new Decimal(0));
   });
 
+  it("refunds the paint a repainted collectible had", () => {
+    const state = paintCollectible({
+      state: {
+        ...GAME_STATE,
+        inventory: { ...GAME_STATE.inventory, "Blue Paint": new Decimal(1) },
+        collectibles: {
+          "Basic Bear": [
+            { id: "1", coordinates: { x: 0, y: 0 }, paint: "Red" },
+          ],
+        },
+      },
+      action: {
+        type: "collectible.painted",
+        name: "Basic Bear",
+        id: "1",
+        location: "farm",
+        paint: "Blue Paint",
+      },
+    });
+
+    // 2 Red Paint held + 1 back from the bear's old coat = 3
+    expect(state.inventory["Red Paint"]).toEqual(new Decimal(3));
+  });
+
   it("throws when the collectible is already that colour", () => {
     expect(() =>
       paintCollectible({
