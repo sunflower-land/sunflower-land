@@ -149,6 +149,7 @@ import type {
   WaterTrapName,
 } from "./crustaceans";
 import type { SaltFarm } from "./salt";
+import type { Terrarium } from "./terrarium";
 import type { AgingShed } from "../lib/agingShed";
 import type { SculptureName } from "./saltSculpture";
 
@@ -2859,6 +2860,7 @@ export interface GameState {
   pets?: Pets;
 
   saltFarm: SaltFarm;
+  terrarium: Terrarium;
   sculptures?: Partial<
     Record<SculptureName, { level: number; upgradedAt?: number }>
   >;

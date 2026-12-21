@@ -1,6 +1,7 @@
 import Decimal from "decimal.js-light";
 
 import type { GameState, InventoryItemName } from "../types/game";
+import { createInitialTerrarium } from "../types/terrarium";
 
 /**
  * Converts API response into a game state
@@ -155,6 +156,7 @@ export function makeGame(farm: any): GameState {
     socialFarming: farm.socialFarming,
     pets: farm.pets,
     saltFarm: farm.saltFarm ?? { level: 0, nodes: {} },
+    terrarium: farm.terrarium ?? createInitialTerrarium(),
     sculptures: farm.sculptures,
     tcsAcknowledged: farm.tcsAcknowledged,
   };

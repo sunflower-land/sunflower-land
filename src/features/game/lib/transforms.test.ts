@@ -25,4 +25,31 @@ describe("makeGame", () => {
 
     expect(game.weather).toBeUndefined();
   });
+
+  it("keeps terrarium from the API", () => {
+    const terrarium = {
+      level: 3,
+      traits: {
+        "7": { name: "Ember", traits: [{ id: "trait-a", rank: 2 }] },
+      },
+    };
+
+    const game = makeGame({ ...TEST_FARM, terrarium });
+
+    expect(game.terrarium).toEqual({
+      level: 3,
+      traits: {
+        "7": { name: "Ember", traits: [{ id: "trait-a", rank: 2 }] },
+      },
+    });
+  });
+
+  it("gives a farm with no terrarium the starting one", () => {
+    const farm: Record<string, unknown> = { ...TEST_FARM };
+    delete farm.terrarium;
+
+    const game = makeGame(farm);
+
+    expect(game.terrarium).toEqual({ level: 1, traits: {} });
+  });
 });
