@@ -44,12 +44,12 @@ describe("makeGame", () => {
     });
   });
 
-  it("gives a farm with no terrarium the starting one", () => {
+  it("leaves a farm with no terrarium without one", () => {
     const farm: Record<string, unknown> = { ...TEST_FARM };
     delete farm.terrarium;
 
     const game = makeGame(farm);
 
-    expect(game.terrarium).toEqual({ level: 1, dragonlings: {} });
+    expect(game.terrarium).toBeUndefined();
   });
 });
