@@ -9297,5 +9297,6 @@
   "resource.commonDragonEgg": "Обычное яйцо дракона",
   "resource.rareDragonEgg": "Редкое яйцо дракона",
   "resource.legendaryDragonEgg": "Легендарное яйцо дракона",
-  "resource.expeditionRelic": "Реликвия экспедиции"
+  "resource.expeditionRelic": "Реликвия экспедиции",
+  "landscape.paint.buy": "Купить краску"
 }
