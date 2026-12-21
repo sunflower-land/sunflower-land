@@ -9298,5 +9298,6 @@
   "resource.rareDragonEgg": "Редкое яйцо дракона",
   "resource.legendaryDragonEgg": "Легендарное яйцо дракона",
   "resource.expeditionRelic": "Реликвия экспедиции",
-  "landscape.paint.buy": "Купить краску"
+  "landscape.paint.buy": "Купить краску",
+  "gameOptions.generalSettings.wanderingFarmHands": "Бродящие работники фермы"
 }

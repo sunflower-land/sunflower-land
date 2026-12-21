@@ -9298,5 +9298,6 @@
   "resource.rareDragonEgg": "珍しいドラゴンの卵",
   "resource.legendaryDragonEgg": "伝説のドラゴンの卵",
   "resource.expeditionRelic": "遠征の遺物",
-  "landscape.paint.buy": "ペイントを購入"
+  "landscape.paint.buy": "ペイントを購入",
+  "gameOptions.generalSettings.wanderingFarmHands": "歩き回る農場作業員"
 }

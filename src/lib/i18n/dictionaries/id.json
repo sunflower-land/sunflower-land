@@ -9298,5 +9298,6 @@
   "resource.rareDragonEgg": "Telur Naga Langka",
   "resource.legendaryDragonEgg": "Telur Naga Legendaris",
   "resource.expeditionRelic": "Relik Ekspedisi",
-  "landscape.paint.buy": "Beli cat"
+  "landscape.paint.buy": "Beli cat",
+  "gameOptions.generalSettings.wanderingFarmHands": "Pekerja tani berkeliaran"
 }

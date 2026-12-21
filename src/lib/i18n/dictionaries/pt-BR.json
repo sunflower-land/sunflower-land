@@ -9298,5 +9298,6 @@
   "resource.rareDragonEgg": "Ovo de dragão raro",
   "resource.legendaryDragonEgg": "Ovo de dragão lendário",
   "resource.expeditionRelic": "Relíquia de expedição",
-  "landscape.paint.buy": "Comprar tinta"
+  "landscape.paint.buy": "Comprar tinta",
+  "gameOptions.generalSettings.wanderingFarmHands": "Ajudantes circulando pela fazenda"
 }

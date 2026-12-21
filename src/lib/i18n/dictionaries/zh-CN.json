@@ -9298,5 +9298,6 @@
   "resource.rareDragonEgg": "稀有龙蛋",
   "resource.legendaryDragonEgg": "传说级龙蛋",
   "resource.expeditionRelic": "探险遗物",
-  "landscape.paint.buy": "购买颜料"
+  "landscape.paint.buy": "购买颜料",
+  "gameOptions.generalSettings.wanderingFarmHands": "农场帮工四处走动"
 }

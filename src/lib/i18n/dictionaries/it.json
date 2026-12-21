@@ -9298,5 +9298,6 @@
   "resource.rareDragonEgg": "Uovo di drago raro",
   "resource.legendaryDragonEgg": "Uovo di drago leggendario",
   "resource.expeditionRelic": "Reliquia della spedizione",
-  "landscape.paint.buy": "Compra pittura"
+  "landscape.paint.buy": "Compra pittura",
+  "gameOptions.generalSettings.wanderingFarmHands": "Braccianti girovaghi"
 }

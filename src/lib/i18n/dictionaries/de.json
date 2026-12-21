@@ -9298,5 +9298,6 @@
   "resource.rareDragonEgg": "Seltenes Drachenei",
   "resource.legendaryDragonEgg": "Legendäres Drachenei",
   "resource.expeditionRelic": "Expeditionsrelikt",
-  "landscape.paint.buy": "Farbe kaufen"
+  "landscape.paint.buy": "Farbe kaufen",
+  "gameOptions.generalSettings.wanderingFarmHands": "Umherlaufende Farmhelfer"
 }

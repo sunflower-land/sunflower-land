@@ -9298,5 +9298,6 @@
   "resource.rareDragonEgg": "Nadir Ejderha Yumurtası",
   "resource.legendaryDragonEgg": "Efsanevi Ejderha Yumurtası",
   "resource.expeditionRelic": "Keşif Yadigârı",
-  "landscape.paint.buy": "Boya satın al"
+  "landscape.paint.buy": "Boya satın al",
+  "gameOptions.generalSettings.wanderingFarmHands": "Gezinen çiftlik işçileri"
 }

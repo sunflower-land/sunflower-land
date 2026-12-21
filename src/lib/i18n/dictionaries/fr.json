@@ -9298,5 +9298,6 @@
   "resource.rareDragonEgg": "Œuf de dragon rare",
   "resource.legendaryDragonEgg": "Œuf de dragon légendaire",
   "resource.expeditionRelic": "Relique d’expédition",
-  "landscape.paint.buy": "Acheter de la peinture"
+  "landscape.paint.buy": "Acheter de la peinture",
+  "gameOptions.generalSettings.wanderingFarmHands": "Ouvriers agricoles itinérants"
 }
