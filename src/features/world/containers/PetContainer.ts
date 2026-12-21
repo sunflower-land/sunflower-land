@@ -17,6 +17,8 @@ export class PetContainer extends Phaser.GameObjects.Container {
   private petId: number;
   private petType: PetNFTType;
   public speech: SpeechBubble | undefined;
+  /** Kept for a sprite that is still loading. */
+  private facingRight = false;
   private patAura?: Phaser.GameObjects.Sprite;
   private patAuraTweens: Phaser.Tweens.Tween[] = [];
   private patAuraFadeOutTimer?: Phaser.Time.TimerEvent;
@@ -83,6 +85,8 @@ export class PetContainer extends Phaser.GameObjects.Container {
     this.add(this.sprite);
 
     this.sprite?.setScale(0.75);
+    // The art faces left
+    this.sprite?.setFlipX(this.facingRight);
     this.sprite?.setVisible(true);
     this.sprite?.setActive(true);
 
@@ -224,10 +228,12 @@ export class PetContainer extends Phaser.GameObjects.Container {
   }
 
   public faceRight() {
+    this.facingRight = true;
     this.sprite?.setFlipX(true);
   }
 
   public faceLeft() {
+    this.facingRight = false;
     this.sprite?.setFlipX(false);
   }
 

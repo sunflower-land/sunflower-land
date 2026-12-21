@@ -34,6 +34,7 @@ import { getDailyBudBoxType } from "features/game/lib/budBox";
 import { hasChapterCropWeekAccess } from "features/game/types/chapterCropWeek";
 import { getKeys } from "lib/object";
 import { npcModalManager } from "../ui/NPCModals";
+import { NPC_DELIVERY_LEVELS } from "features/island/delivery/lib/delivery";
 import { getFirstDeliveryOrder } from "features/island/delivery/lib/onboarding";
 import {
   getDeliveryNavigation,
@@ -437,10 +438,15 @@ export class PlazaScene extends BaseScene {
   async create() {
     super.create();
 
-    // Players left standing at the statue stroll while they are away
+    // Players left standing at the statue do the rounds of the delivery NPCs
+    // while they are away
     this.idleStrolls = new IdleStrolls({
       grid: () => this.createTourGrid(),
       homeArea: PLAZA_STATUE_SPAWN_AREA,
+      npcs: () =>
+        getKeys(this.npcs)
+          .filter((npc) => npc in NPC_DELIVERY_LEVELS)
+          .map((npc) => this.npcs[npc] as BumpkinContainer),
       canStrollTo: ({ x, y }) => !remoteInAnyArea(x, y, this.getHiddenAreas()),
     });
 
