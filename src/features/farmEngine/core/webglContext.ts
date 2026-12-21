@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { repaintBakedTextures } from "./bakedTextures";
 
 /**
  * Destroy a Phaser game and free its WebGL context.
@@ -61,6 +62,9 @@ export const graphicsLost = {
  * Flag the graphics as lost when the game's WebGL context goes and the
  * browser doesn't restore it within RESTORE_GRACE_MS. Our own teardown loses
  * the context on purpose after DESTROY, when this has already stopped.
+ *
+ * When it does come back, draw the canvas-made textures again: the browser
+ * wiped them along with the context [bakedTextures.ts].
  */
 export function watchContextLoss(game: Phaser.Game) {
   game.events.once(Phaser.Core.Events.READY, () => {
@@ -72,19 +76,24 @@ export function watchContextLoss(game: Phaser.Game) {
       if (timer !== undefined) clearTimeout(timer);
       timer = undefined;
     };
+    let stopRepaint: (() => void) | undefined;
     const onLost = () => {
       clear();
+      stopRepaint?.();
       timer = setTimeout(() => setLost(true), RESTORE_GRACE_MS);
     };
     const onRestored = () => {
       clear();
       setLost(false);
+      stopRepaint?.();
+      stopRepaint = repaintBakedTextures(game);
     };
 
     renderer.on(Phaser.Renderer.Events.LOSE_WEBGL, onLost);
     renderer.on(Phaser.Renderer.Events.RESTORE_WEBGL, onRestored);
     game.events.once(Phaser.Core.Events.DESTROY, () => {
       clear();
+      stopRepaint?.();
       renderer.off(Phaser.Renderer.Events.LOSE_WEBGL, onLost);
       renderer.off(Phaser.Renderer.Events.RESTORE_WEBGL, onRestored);
     });

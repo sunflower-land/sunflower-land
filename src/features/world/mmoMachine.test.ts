@@ -6,6 +6,7 @@ import { mmoMachine } from "./mmoMachine";
 type FakeRoom = {
   name: string;
   sessionId: string;
+  state: { players: Map<string, unknown> };
   leave: jest.Mock;
   send: jest.Mock;
   onLeave: (cb: (code: number) => void) => void;
@@ -18,7 +19,7 @@ const mockJoin = jest.fn();
 
 jest.mock("colyseus.js", () => ({
   Client: class {
-    getAvailableRooms = () => mockListing();
+    http = { get: async () => ({ data: await mockListing() }) };
     joinOrCreate = (name: string, options: unknown) => mockJoin(name, options);
   },
 }));
@@ -37,6 +38,7 @@ const makeRoom = (name: string): FakeRoom => {
   const room: FakeRoom = {
     name,
     sessionId: `session-${mockRooms.length + 1}`,
+    state: { players: new Map() },
     leave: jest.fn(),
     send: jest.fn(),
     onLeave: (cb) => listeners.push(cb),

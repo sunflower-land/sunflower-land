@@ -1,6 +1,25 @@
-import { portal } from "./portal";
+import { portal, saveJWT } from "./portal";
 import { ERRORS } from "lib/errors";
 import { getApiErrorDetail } from "lib/apiError";
+import { storagePathname } from "lib/phaserPreview";
+
+/** An unsigned JWT that jwt-decode reads, expiring in a day. */
+const freshToken = (portalId: string) => {
+  const encode = (value: unknown) =>
+    Buffer.from(JSON.stringify(value)).toString("base64url");
+
+  return [
+    encode({ alg: "HS256", typ: "JWT" }),
+    encode({
+      address: "0x1",
+      userAccess: { verified: true },
+      farmId: 1,
+      portalId,
+      exp: Math.floor(Date.now() / 1000) + 24 * 60 * 60,
+    }),
+    "signature",
+  ].join(".");
+};
 
 // jsdom has no global Response; this is the shape apiError and portal read.
 const respond = (status: number, body: unknown) => {
@@ -63,6 +82,32 @@ describe("portal", () => {
       code: ERRORS.PORTAL_LOGIN_ERROR,
       status: 500,
       endpoint: "POST /portal/chicken-rescue/login",
+    });
+  });
+
+  describe("cached tokens", () => {
+    const cachedRequest = { ...request, skipCache: false };
+
+    beforeEach(() => localStorage.clear());
+
+    it("reuses a fresh token cached by this release", async () => {
+      const token = freshToken("chicken-rescue");
+      saveJWT({ token, name: "chicken-rescue" });
+
+      expect(await portal(cachedRequest)).toEqual({ token });
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it("logs in again instead of reusing a token cached by an earlier release", async () => {
+      const host = window.location.host.replace(/^www\./, "");
+      localStorage.setItem(
+        `sb_wiz.zpc.minigame.${host}-${storagePathname}`,
+        JSON.stringify({ "chicken-rescue": freshToken("chicken-rescue") }),
+      );
+      fetchMock.mockResolvedValue(respond(200, { token: "new-token" }));
+
+      expect(await portal(cachedRequest)).toEqual({ token: "new-token" });
+      expect(fetchMock).toHaveBeenCalledTimes(1);
     });
   });
 });

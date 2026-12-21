@@ -244,6 +244,11 @@ import benevolenceFlag from "assets/sfts/benevolence_flag.png";
 import devotionFlag from "assets/sfts/devotion_flag.png";
 
 import paintCan from "assets/sfts/paint_can.png";
+import redPaint from "assets/sfts/paint/red_paint.png";
+import bluePaint from "assets/sfts/paint/blue_paint.png";
+import greenPaint from "assets/sfts/paint/green_paint.png";
+import purplePaint from "assets/sfts/paint/purple_paint.png";
+import goldPaint from "assets/sfts/paint/gold_paint.png";
 import jellyLamp from "assets/sfts/jelly_lamp.webp";
 
 // Resources
@@ -6304,6 +6309,51 @@ export const ITEM_DETAILS: Items = {
       xp: BEETLE_FEEDING_XP["Pink Beetle"],
     }),
     translatedName: translate("resource.pinkBeetle"),
+  },
+  "Red Paint": {
+    image: redPaint,
+    description: translate("description.paint"),
+    translatedName: translate("paint.red"),
+  },
+  "Blue Paint": {
+    image: bluePaint,
+    description: translate("description.paint"),
+    translatedName: translate("paint.blue"),
+  },
+  "Green Paint": {
+    image: greenPaint,
+    description: translate("description.paint"),
+    translatedName: translate("paint.green"),
+  },
+  "Purple Paint": {
+    image: purplePaint,
+    description: translate("description.paint"),
+    translatedName: translate("paint.purple"),
+  },
+  "Gold Paint": {
+    image: goldPaint,
+    description: translate("description.paint"),
+    translatedName: translate("paint.gold"),
+  },
+  "Common Dragon Egg": {
+    image: SUNNYSIDE.icons.expression_confused, // TODO: final art
+    description: translate("description.commonDragonEgg"),
+    translatedName: translate("resource.commonDragonEgg"),
+  },
+  "Rare Dragon Egg": {
+    image: SUNNYSIDE.icons.expression_confused, // TODO: final art
+    description: translate("description.rareDragonEgg"),
+    translatedName: translate("resource.rareDragonEgg"),
+  },
+  "Legendary Dragon Egg": {
+    image: SUNNYSIDE.icons.expression_confused, // TODO: final art
+    description: translate("description.legendaryDragonEgg"),
+    translatedName: translate("resource.legendaryDragonEgg"),
+  },
+  "Expedition Relic": {
+    image: SUNNYSIDE.icons.expression_confused, // TODO: final art
+    description: translate("description.expeditionRelic"),
+    translatedName: translate("resource.expeditionRelic"),
   },
   "Amber Beetle": {
     image: amberBeetle,

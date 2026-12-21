@@ -1,4 +1,3 @@
-import { hasTimeBasedFeatureAccess } from "lib/flags";
 import { getObjectEntries } from "lib/object";
 import {
   isCollectibleBuilt,
@@ -362,14 +361,7 @@ export function feedPet({ state, action, createdAt = Date.now() }: Options) {
     }
 
     // Get base pet XP/Energy
-    const basePetXP = getPetRequestXP(
-      food,
-      hasTimeBasedFeatureAccess({
-        featureName: "PET_FOOD_REBALANCE",
-        game: stateCopy,
-        now: createdAt,
-      }),
-    );
+    const basePetXP = getPetRequestXP(food);
 
     const { experience, boostsUsed: experienceBoostsUsed } = getPetExperience({
       basePetXP,

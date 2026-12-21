@@ -767,6 +767,11 @@ import {
   type FlipCollectibleAction,
 } from "./landExpansion/flipCollectible";
 import {
+  paintCollectible,
+  type PaintCollectibleAction,
+} from "./landExpansion/paintCollectible";
+import { buyPaint, type BuyPaintAction } from "./landExpansion/buyPaint";
+import {
   flipFarmHand,
   type FlipFarmHandAction,
 } from "./landExpansion/flipFarmHand";
@@ -1186,6 +1191,8 @@ export type PlacementEvent =
   | RemoveBeehiveAction
   | RemoveAllAction
   | FlipCollectibleAction
+  | PaintCollectibleAction
+  | BuyPaintAction
   | FlipFarmHandAction
   | FlipBumpkinAction
   | FlipNFTAction
@@ -1517,6 +1524,8 @@ export const PLACEMENT_EVENTS: Handlers<PlacementEvent> = {
   "beehive.removed": removeBeehive,
   "items.removed": removeAll,
   "collectible.flipped": flipCollectible,
+  "collectible.painted": paintCollectible,
+  "paint.bought": buyPaint,
   "farmHand.flipped": flipFarmHand,
   "bumpkin.flipped": flipBumpkin,
 };

@@ -1732,6 +1732,17 @@ export const KNOWN_IDS: Record<InventoryItemName, number> = {
   "Golden Penguin Trophy": 3300,
   "Silver Penguin Trophy": 3301,
   "Bronze Penguin Trophy": 3302,
+  // Paint (collectible.painted)
+  "Red Paint": 3303,
+  "Blue Paint": 3304,
+  "Green Paint": 3305,
+  "Purple Paint": 3306,
+  "Gold Paint": 3307,
+  // Placeholder names
+  "Common Dragon Egg": 3308,
+  "Rare Dragon Egg": 3309,
+  "Legendary Dragon Egg": 3310,
+  "Expedition Relic": 3311,
 };
 
 // The reverse of above
