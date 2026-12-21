@@ -7655,6 +7655,30 @@ export const ITEM_DETAILS: Items = {
     image: SUNNYSIDE.tiles.letterZTile,
     description: translate("description.letterZTile"),
   },
+  "White Dice 1": {
+    image: SUNNYSIDE.sfts.whiteDice1,
+    description: translate("description.whiteDice1"),
+  },
+  "White Dice 2": {
+    image: SUNNYSIDE.sfts.whiteDice2,
+    description: translate("description.whiteDice2"),
+  },
+  "White Dice 3": {
+    image: SUNNYSIDE.sfts.whiteDice3,
+    description: translate("description.whiteDice3"),
+  },
+  "White Dice 4": {
+    image: SUNNYSIDE.sfts.whiteDice4,
+    description: translate("description.whiteDice4"),
+  },
+  "White Dice 5": {
+    image: SUNNYSIDE.sfts.whiteDice5,
+    description: translate("description.whiteDice5"),
+  },
+  "White Dice 6": {
+    image: SUNNYSIDE.sfts.whiteDice6,
+    description: translate("description.whiteDice6"),
+  },
   "Champion Rarecrow": {
     image: championRarecrow,
     description: translate("description.championRarecrow"),
