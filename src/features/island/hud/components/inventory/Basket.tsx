@@ -98,6 +98,7 @@ import { PROCESSED_RESOURCES } from "features/game/types/processedFood";
 import { CRUSTACEANS_DESCRIPTIONS } from "features/game/types/crustaceans";
 import { FERMENTATION_PRODUCTS } from "features/game/types/fermentationProducts";
 import { BEETLES } from "features/game/types/beetles";
+import { EXPEDITION_ITEMS } from "features/game/types/expeditionItems";
 import { PAINTS } from "features/game/types/paint";
 import {
   PICKLED_CROPS,
@@ -358,7 +359,14 @@ export const Basket: React.FC<Prop> = ({
   ];
   const beetles = getItems([...BEETLES]);
 
-  const allResources = [...resources, ...craftingResources, ...beetles];
+  const expeditionItems = getItems([...EXPEDITION_ITEMS]);
+
+  const allResources = [
+    ...resources,
+    ...craftingResources,
+    ...beetles,
+    ...expeditionItems,
+  ];
 
   const clutter = getItems(CLUTTER);
 

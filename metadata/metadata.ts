@@ -16010,6 +16010,46 @@ export const OPEN_SEA_COLLECTIBLES: Record<InventoryItemName, Metadata> = {
     external_url: "https://docs.sunflower-land.com/getting-started/about",
     name: "Gold Paint",
   },
+  "Common Dragon Egg": {
+    description: "A common dragon egg.",
+    decimals: 18,
+    attributes: [
+      { trait_type: "Purpose", value: "Resource" },
+      { trait_type: "Tradable", value: "No" },
+    ],
+    external_url: "https://docs.sunflower-land.com/getting-started/about",
+    name: "Common Dragon Egg",
+  },
+  "Rare Dragon Egg": {
+    description: "A rare dragon egg.",
+    decimals: 18,
+    attributes: [
+      { trait_type: "Purpose", value: "Resource" },
+      { trait_type: "Tradable", value: "No" },
+    ],
+    external_url: "https://docs.sunflower-land.com/getting-started/about",
+    name: "Rare Dragon Egg",
+  },
+  "Legendary Dragon Egg": {
+    description: "A legendary dragon egg.",
+    decimals: 18,
+    attributes: [
+      { trait_type: "Purpose", value: "Resource" },
+      { trait_type: "Tradable", value: "No" },
+    ],
+    external_url: "https://docs.sunflower-land.com/getting-started/about",
+    name: "Legendary Dragon Egg",
+  },
+  "Expedition Relic": {
+    description: "A relic brought back from an expedition.",
+    decimals: 18,
+    attributes: [
+      { trait_type: "Purpose", value: "Resource" },
+      { trait_type: "Tradable", value: "No" },
+    ],
+    external_url: "https://docs.sunflower-land.com/getting-started/about",
+    name: "Expedition Relic",
+  },
   "Amber Beetle": {
     description: "The rarest beetle.",
     decimals: 18,
