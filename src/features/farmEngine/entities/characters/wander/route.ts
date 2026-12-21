@@ -15,7 +15,7 @@ export const PATH_REACH = 14;
 export const PATH_GOAL_CHANCE = 0.75;
 /** A walk aims at least this many tiles away, when such a tile is free. */
 export const MIN_WALK = 3;
-/** Chance a new destination is a job spot (beside a tree, crop, NPC...), when one is free. */
+/** Chance a new destination is a job spot (beside a crop, NPC...), when one is free. */
 export const JOB_GOAL_CHANCE = 1 / 3;
 /**
  * A farm hand that can reach fewer tiles than this stays put: pacing a
@@ -158,8 +158,8 @@ export function chooseDestination({
 
   let list: Tile[] = [];
   if (grid.jobs.size && random() < JOB_GOAL_CHANCE) {
-    // Pick a kind of job first, so a farm full of buildings doesn't mean
-    // nothing but hammering.
+    // Pick a kind of job first, so a farm full of crops doesn't mean
+    // nothing but watering.
     const free = preferFar(eligible(grid.jobs.keys(), PATH_REACH));
     const hasKind = (tile: Tile, kind: string) =>
       grid.jobs.get(tileKey(tile))?.some((spot) => spot.kind === kind);

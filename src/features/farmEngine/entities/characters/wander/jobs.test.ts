@@ -39,19 +39,16 @@ const building = (x: number, y: number) => ({
 });
 
 describe("buildJobSpots", () => {
-  it("puts axe spots either side of a 2x2 tree, facing it", () => {
+  it("puts spots either side of a crop plot, facing it", () => {
     const spots = buildJobSpots(
-      bare({ trees: { a: { x: 0, y: 0, wood: { choppedAt: 0 } } as never } }),
+      bare({ crops: { a: { x: 0, y: 0, createdAt: 0 } as never } }),
       everywhere,
     );
-    // The tree covers x 0..1, y -1..0 (y points up).
-    expect(spots.get("-1,0")).toEqual([{ kind: "tree", faceLeft: false }]);
-    expect(spots.get("-1,-1")).toEqual([{ kind: "tree", faceLeft: false }]);
-    expect(spots.get("2,0")).toEqual([{ kind: "tree", faceLeft: true }]);
-    expect(spots.get("2,-1")).toEqual([{ kind: "tree", faceLeft: true }]);
     // Not above or below it: a farm hand only faces left or right.
-    expect(spots.has("0,1")).toBe(false);
-    expect(spots.has("0,-2")).toBe(false);
+    expect([...spots]).toEqual([
+      ["-1,0", [{ kind: "soil", faceLeft: false }]],
+      ["1,0", [{ kind: "soil", faceLeft: true }]],
+    ]);
   });
 
   it("only offers spots a farm hand can stand on", () => {
@@ -82,31 +79,19 @@ describe("buildJobSpots", () => {
     expect(spots.get("13,-10")).toEqual([{ kind: "soil", faceLeft: true }]);
   });
 
-  it("treats stone, iron, gold and crimstone as rock", () => {
+  it("offers nothing beside trees, rocks or buildings", () => {
     const spots = buildJobSpots(
       bare({
+        trees: { a: { x: -10, y: 0, wood: { choppedAt: 0 } } as never },
         stones: { a: { x: 0, y: 0, stone: { minedAt: 0 } } as never },
         iron: { b: { x: 0, y: 5, stone: { minedAt: 0 } } as never },
         gold: { c: { x: 0, y: 10, stone: { minedAt: 0 } } as never },
         crimstones: { d: { x: 0, y: -10, stone: { minedAt: 0 } } as never },
+        buildings: { "Water Well": [building(10, 0)] } as never,
       }),
       everywhere,
     );
-    expect(spots.get("1,0")).toEqual([{ kind: "rock", faceLeft: true }]);
-    expect(spots.get("-1,5")).toEqual([{ kind: "rock", faceLeft: false }]);
-    expect(spots.get("1,10")).toEqual([{ kind: "rock", faceLeft: true }]);
-    // Crimstone: 2 wide.
-    expect(spots.get("2,-10")).toEqual([{ kind: "rock", faceLeft: true }]);
-  });
-
-  it("puts hammering spots beside a building", () => {
-    const spots = buildJobSpots(
-      bare({ buildings: { "Water Well": [building(0, 0)] } as never }),
-      everywhere,
-    );
-    // Water Well is 2x2.
-    expect(spots.get("-1,0")).toEqual([{ kind: "building", faceLeft: false }]);
-    expect(spots.get("2,-1")).toEqual([{ kind: "building", faceLeft: true }]);
+    expect(spots.size).toBe(0);
   });
 
   it("puts a visit spot in front of the NPC of a building that has one", () => {
@@ -130,13 +115,15 @@ describe("buildJobSpots", () => {
   it("lists every job a tile is next to", () => {
     const spots = buildJobSpots(
       bare({
-        trees: { a: { x: 1, y: 0, wood: { choppedAt: 0 } } as never },
-        crops: { b: { x: -1, y: 0, createdAt: 0 } as never },
+        crops: {
+          a: { x: 1, y: 0, createdAt: 0 } as never,
+          b: { x: -1, y: 0, createdAt: 0 } as never,
+        },
       }),
       everywhere,
     );
     expect(spots.get("0,0")).toEqual([
-      { kind: "tree", faceLeft: false },
+      { kind: "soil", faceLeft: false },
       { kind: "soil", faceLeft: true },
     ]);
   });
@@ -182,38 +169,14 @@ describe("chooseActivity", () => {
     }
   });
 
-  const tree: JobSpot[] = [{ kind: "tree", faceLeft: true }];
   const soil: JobSpot[] = [{ kind: "soil", faceLeft: false }];
 
-  it("chops a tree it walked to, facing it", () => {
-    expect(
-      chooseActivity({ spots: tree, atJob: true, random: () => 0.99 }),
-    ).toEqual({ task: "axe", faceLeft: true });
-  });
-
-  it("waters or digs at soil", () => {
-    const tasks = [0, 0.99].map(
-      (roll) =>
-        chooseActivity({ spots: soil, atJob: true, random: () => roll }).task,
-    );
-    expect(tasks).toEqual(["watering", "dig"]);
-  });
-
-  it("mines at rock and hammers at a building", () => {
-    expect(
-      chooseActivity({
-        spots: [{ kind: "rock", faceLeft: false }],
-        atJob: true,
-        random: () => 0,
-      }).task,
-    ).toBe("mining");
-    expect(
-      chooseActivity({
-        spots: [{ kind: "building", faceLeft: false }],
-        atJob: true,
-        random: () => 0,
-      }).task,
-    ).toBe("hammering");
+  it("only ever waters at soil, facing it", () => {
+    for (const roll of [0, 0.5, 0.99]) {
+      expect(
+        chooseActivity({ spots: soil, atJob: true, random: () => roll }),
+      ).toEqual({ task: "watering", faceLeft: false });
+    }
   });
 
   it("visits an NPC it walked up to", () => {
@@ -226,7 +189,7 @@ describe("chooseActivity", () => {
     ).toEqual({ task: "visit" });
   });
 
-  it("never chops, waters, digs, mines or hammers with nothing beside it", () => {
+  it("never waters with nothing beside it", () => {
     for (const roll of [0, 0.3, 0.6, 0.99]) {
       const { task } = chooseActivity({
         spots: undefined,
@@ -247,22 +210,23 @@ describe("chooseActivity", () => {
   });
 
   it("doesn't do the same task twice running", () => {
-    const both: JobSpot[] = [
-      { kind: "tree", faceLeft: true },
-      { kind: "soil", faceLeft: false },
-    ];
+    const both: JobSpot[] = [...soil, { kind: "visit" }];
     expect(
       chooseActivity({
         spots: both,
         atJob: true,
         random: () => 0,
-        last: "axe",
+        last: "watering",
       }),
-    ).toEqual({ task: "watering", faceLeft: false });
-    // Nothing else to do here: it stands rather than chop again.
+    ).toEqual({ task: "visit" });
+    // Nothing else to do here: it stands rather than water again.
     expect(
-      chooseActivity({ spots: tree, atJob: true, random: () => 0, last: "axe" })
-        .task,
+      chooseActivity({
+        spots: soil,
+        atJob: true,
+        random: () => 0,
+        last: "watering",
+      }).task,
     ).toBe("idle");
     expect(
       chooseActivity({
@@ -274,22 +238,12 @@ describe("chooseActivity", () => {
     ).toBe("idle");
   });
 
-  it("only hammers when it walked to the building", () => {
-    const building: JobSpot[] = [{ kind: "building", faceLeft: true }];
-    expect(FREE_TASKS).toContain(
-      chooseActivity({ spots: building, atJob: false, random: () => 0 }).task,
-    );
-    expect(
-      chooseActivity({ spots: building, atJob: true, random: () => 0 }).task,
-    ).toBe("hammering");
-  });
-
   it("usually takes up a job it happens to stand beside", () => {
     expect(
-      chooseActivity({ spots: tree, atJob: false, random: () => 0.5 }).task,
-    ).toBe("axe");
+      chooseActivity({ spots: soil, atJob: false, random: () => 0.5 }).task,
+    ).toBe("watering");
     expect([...FREE_TASKS, "idle"]).toContain(
-      chooseActivity({ spots: tree, atJob: false, random: () => 0.9 }).task,
+      chooseActivity({ spots: soil, atJob: false, random: () => 0.9 }).task,
     );
   });
 });

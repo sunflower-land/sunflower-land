@@ -64,7 +64,7 @@ type Hand = WanderHand & {
   mode: "idle" | "walking" | "activity" | "chat";
   /** The task animation, to pick back up after waving. */
   task?: Animation;
-  /** Which way the task faces (towards its tree, crop...), for after waving. */
+  /** Which way the task faces (towards its crop...), for after waving. */
   taskFaceLeft?: boolean;
   /** Where it's walking to, so nobody else picks the same tile. */
   destination?: string;
@@ -371,9 +371,8 @@ export class FarmHandWander {
   }
 
   /**
-   * Work on whatever is beside it (chop a tree, water a crop, mine a rock,
-   * hammer a building, chat to a building's NPC), or dance or wait when
-   * there's nothing. `atJob`: it walked here to do the job, so it does.
+   * Water the soil beside it or chat to a building's NPC, or dance or wait
+   * when there's nothing. `atJob`: it walked here to do the job, so it does.
    */
   private doTask(hand: Hand, atJob = false) {
     const { task, faceLeft } = chooseActivity({
@@ -637,7 +636,7 @@ export class FarmHandWander {
       if (!task) return;
       this.afterwards(other, WAVE_MS, () => {
         if (other.mode === "activity" && other.task === task) {
-          // Turn back to the tree, crop... it was working on.
+          // Turn back to the soil it was watering.
           if (other.taskFaceLeft !== undefined) {
             other.sprite.setFlip(other.taskFaceLeft);
           }
