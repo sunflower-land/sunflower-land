@@ -324,7 +324,13 @@ export class NPCSprite {
     if (this.destroyed || !this.sprite) return;
     // A later play() or wave() came in while this sheet loaded.
     if (request !== this.animationRequest) return;
-    if (!this.scene.textures.exists(url)) return;
+    if (!this.scene.textures.exists(url)) {
+      // The sheet never arrived: idle rather than hold whatever was before
+      // (a finished wave stays on its last frame otherwise).
+      const idleKey = `${getAnimationUrl(parts, ["idle"])}-idle`;
+      if (this.scene.anims.exists(idleKey)) this.sprite.play(idleKey, true);
+      return;
+    }
     if (!this.scene.anims.exists(key)) {
       // Each animation has its OWN frame count (walking is 8, idle 9, dig
       // 13...) — take it from the sheet the loader parsed (frameTotal counts

@@ -181,6 +181,22 @@ describe("chooseDestination", () => {
     }
   });
 
+  it("doesn't head back to its last job spot through the path or grass rolls", () => {
+    // The only job spot is also the only path tile.
+    const pathJob = grid(rowKeys(0, -6, 6), ["3,0"], ["3,0"]);
+    for (const roll of [0, 0.5, 0.99]) {
+      const pick = chooseDestination({
+        grid: pathJob,
+        home,
+        current: home,
+        taken: new Set(),
+        random: () => roll,
+        lastJob: "3,0",
+      });
+      expect(pick).not.toEqual({ x: 3, y: 0 });
+    }
+  });
+
   it("doesn't head back to the job spot it just worked", () => {
     const twoJobs = grid(rowKeys(0, -6, 6), [], ["5,0", "-5,0"]);
     const pick = chooseDestination({

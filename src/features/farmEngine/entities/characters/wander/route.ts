@@ -142,7 +142,11 @@ export function chooseDestination({
   const eligible = (keys: Iterable<string>, range: number) =>
     [...keys]
       .filter(
-        (key) => key !== currentKey && !taken.has(key) && reachable.has(key),
+        (key) =>
+          key !== currentKey &&
+          key !== lastJob &&
+          !taken.has(key) &&
+          reachable.has(key),
       )
       .map(fromKey)
       .filter((tile) => within(tile, home, range));
@@ -156,12 +160,7 @@ export function chooseDestination({
   if (grid.jobs.size && random() < JOB_GOAL_CHANCE) {
     // Pick a kind of job first, so a farm full of buildings doesn't mean
     // nothing but hammering.
-    const free = preferFar(
-      eligible(
-        [...grid.jobs.keys()].filter((key) => key !== lastJob),
-        PATH_REACH,
-      ),
-    );
+    const free = preferFar(eligible(grid.jobs.keys(), PATH_REACH));
     const hasKind = (tile: Tile, kind: string) =>
       grid.jobs.get(tileKey(tile))?.some((spot) => spot.kind === kind);
     const kinds = JOB_KINDS.filter((kind) =>

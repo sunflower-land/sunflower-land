@@ -201,6 +201,7 @@ describe("movesPlacement", () => {
       "collectible.moved",
       "collectible.placed",
       "building.removed",
+      "LAYOUT_APPLIED",
     ]) {
       expect(movesPlacement(type)).toBe(true);
     }

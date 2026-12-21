@@ -63,6 +63,8 @@ type Hand = WanderHand & {
   mode: "idle" | "walking" | "activity" | "chat";
   /** The task animation, to pick back up after waving. */
   task?: Animation;
+  /** Which way the task faces (towards its tree, crop...), for after waving. */
+  taskFaceLeft?: boolean;
   /** Where it's walking to, so nobody else picks the same tile. */
   destination?: string;
   /** The tile it's stepping into right now, so nobody else steps there too. */
@@ -212,6 +214,7 @@ export class FarmHandWander {
     hand.stepping = undefined;
     hand.chatWith = undefined;
     hand.task = undefined;
+    hand.taskFaceLeft = undefined;
   }
 
   private isLive(hand: Hand) {
@@ -306,6 +309,7 @@ export class FarmHandWander {
     }
     if (faceLeft !== undefined) hand.sprite.setFlip(faceLeft);
     hand.task = task;
+    hand.taskFaceLeft = faceLeft;
     void hand.sprite.play(task);
     this.later(hand, between(3000, 5000), () =>
       this.idle(hand, between(2000, 4500)),
@@ -393,6 +397,12 @@ export class FarmHandWander {
         return;
       }
       const to = route[index];
+      // Something was moved onto the route since it set off (an empty grid
+      // is one being rebuilt: carry on until it's back).
+      if (this.grid.walkable.size && !this.grid.walkable.has(tileKey(to))) {
+        this.giveUpWalk(hand);
+        return;
+      }
       const others = [...this.hands.values()].filter((other) => other !== hand);
       if (!stepIsFree(to, others)) {
         // Someone's in the way: wait for them to pass, or give up and stand.
@@ -400,8 +410,7 @@ export class FarmHandWander {
         hand.mode = "idle";
         void hand.sprite.play("idle");
         if (blocked > MAX_BLOCKED_WAITS) {
-          hand.destination = undefined;
-          this.idle(hand, between(2000, 4000));
+          this.giveUpWalk(hand);
           return;
         }
         resumeAfter(index, between(600, 1200));
@@ -429,6 +438,21 @@ export class FarmHandWander {
       });
     };
     step(0);
+  }
+
+  /**
+   * Stop a walk short and stand where it is. A walk to a chat lets its
+   * partner go too, or the partner would stand waiting for good.
+   */
+  private giveUpWalk(hand: Hand) {
+    hand.destination = undefined;
+    const partner = hand.chatWith ? this.hands.get(hand.chatWith) : undefined;
+    hand.chatWith = undefined;
+    if (partner?.chatWith === hand.id) {
+      partner.chatWith = undefined;
+      if (partner.mode === "chat") this.idle(partner, between(1000, 2000));
+    }
+    this.idle(hand, between(2000, 4000));
   }
 
   private isNear(a: Hand, b: Hand) {
@@ -524,6 +548,10 @@ export class FarmHandWander {
       if (!task) return;
       this.afterwards(other, WAVE_MS, () => {
         if (other.mode === "activity" && other.task === task) {
+          // Turn back to the tree, crop... it was working on.
+          if (other.taskFaceLeft !== undefined) {
+            other.sprite.setFlip(other.taskFaceLeft);
+          }
           void other.sprite.play(task);
         }
       });
@@ -546,6 +574,11 @@ export class FarmHandWander {
         .filter(
           (tile) =>
             this.grid.walkable.has(tileKey(tile)) && !taken.has(tileKey(tile)),
+        )
+        // The near side first: a route to the far side runs through the
+        // partner, who's standing there.
+        .sort(
+          (a, b) => Math.abs(a.x - hand.tile.x) - Math.abs(b.x - hand.tile.x),
         );
       for (const spot of spots) {
         const route = findRoute(this.grid, hand.tile, spot);

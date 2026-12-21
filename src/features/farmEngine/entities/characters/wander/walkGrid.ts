@@ -119,8 +119,9 @@ export function walkGridKey(state: GameState): string {
 
 /**
  * Whether a game event moved, placed or removed something on the farm, so
- * the walk grid is out of date. Hold-to-move does this outside landscaping.
+ * the walk grid is out of date. Hold-to-move does this outside landscaping,
+ * and so does re-applying a saved layout after ascending.
  */
 export function movesPlacement(type: string): boolean {
-  return /\.(moved|placed|removed)$/.test(type);
+  return type === "LAYOUT_APPLIED" || /\.(moved|placed|removed)$/.test(type);
 }
