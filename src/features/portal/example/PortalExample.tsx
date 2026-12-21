@@ -1,6 +1,6 @@
 import React, { useContext, useEffect } from "react";
 
-import { useActor, useSelector } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import { Modal } from "components/ui/Modal";
 import { Panel } from "components/ui/Panel";
 import { Button } from "components/ui/Button";
@@ -16,8 +16,7 @@ import { authorisePortal } from "../lib/portalUtil";
 import type { PortalMachineState } from "./lib/portalMachine";
 import { Loading } from "features/auth/components";
 import { CONFIG } from "lib/config";
-import { getFont, getLanguage } from "../actions/loadPortal";
-import i18n from "lib/i18n";
+import { getFont } from "../actions/loadPortal";
 import { changeFont } from "lib/utils/fonts";
 
 const _gameState = (state: PortalMachineState) => state.context.state;
@@ -27,20 +26,14 @@ const _gameState = (state: PortalMachineState) => state.context.state;
  */
 export const PortalExample: React.FC = () => {
   const { portalService } = useContext(PortalContext);
-  const [portalState] = useActor(portalService);
+  const portalState = useSelector(portalService, (s) => s);
   const { t } = useAppTranslation();
 
   const gameState = useSelector(portalService, _gameState);
 
   useEffect(() => {
-    // load language from query params
-    const parentLanguage = getLanguage();
-    const appLanguage = localStorage.getItem("language") || "en";
-
-    if (appLanguage !== parentLanguage) {
-      localStorage.setItem("language", parentLanguage);
-      i18n.changeLanguage(parentLanguage);
-    }
+    // The ?language= param is applied at boot (lib/i18n), before the portal's
+    // modules load.
 
     // load font from query params
     const font = getFont();
@@ -55,7 +48,7 @@ export const PortalExample: React.FC = () => {
             <Label type="danger">{t("error")}</Label>
             <span className="text-sm my-2">{t("error.wentWrong")}</span>
           </div>
-          <Button onClick={() => portalService.send("RETRY")}>
+          <Button onClick={() => portalService.send({ type: "RETRY" })}>
             {t("retry")}
           </Button>
         </Panel>

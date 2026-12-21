@@ -26,8 +26,11 @@ import {
 import { ItemsList } from "./components/ItemList";
 import { CONSUMABLES, FACTION_FOOD } from "features/game/types/consumables";
 import { Context } from "features/game/GameProvider";
-import { useActor } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import type { GameState } from "features/game/types/game";
+import type { MachineState } from "features/game/lib/gameMachine";
+
+const _gameMachineState = (state: MachineState) => state;
 
 interface Props {
   onClose: () => void;
@@ -92,11 +95,9 @@ export const getItemBuffLabel = (
 
 export const FactionShop: React.FC<Props> = ({ onClose }) => {
   const { gameService } = useContext(Context);
-  const [
-    {
-      context: { state },
-    },
-  ] = useActor(gameService);
+  const {
+    context: { state },
+  } = useSelector(gameService, _gameMachineState);
   const { t } = useAppTranslation();
 
   const [selectedItem, setSelectedItem] = useState<FactionShopItem | null>(

@@ -5,7 +5,7 @@ import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { NPC_WEARABLES } from "lib/npcs";
 import React, { useContext, useRef, useState } from "react";
 import { Context } from "features/game/GameProvider";
-import { useActor } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import { getActiveListedItems } from "features/island/hud/components/inventory/utils/inventory";
 import type { CollectibleName } from "features/game/types/craftables";
 import { getKeys } from "lib/object";
@@ -19,6 +19,9 @@ import { Box } from "components/ui/Box";
 import { ITEM_DETAILS } from "features/game/types/images";
 import { Label } from "components/ui/Label";
 import { SUNNYSIDE } from "assets/sunnyside";
+import type { MachineState } from "features/game/lib/gameMachine";
+
+const _gameMachineState = (state: MachineState) => state;
 
 const bears = [
   "Farmer Bear",
@@ -62,7 +65,7 @@ export const HalloweenNPC: React.FC<Props> = ({ onClose }) => {
   const { t } = useAppTranslation();
 
   const { gameService } = useContext(Context);
-  const [gameState] = useActor(gameService);
+  const gameState = useSelector(gameService, _gameMachineState);
   const [selectedItems, setSelectedItems] = useState<InventoryItemName[]>([]);
 
   const getChestBears = (state: GameState) => {
@@ -105,9 +108,7 @@ export const HalloweenNPC: React.FC<Props> = ({ onClose }) => {
 
   const sacrifice = () => {
     // Place the purchase function here
-    gameService.send("bear.sacrificed", {
-      bears: selectedItems,
-    });
+    gameService.send({ type: "bear.sacrificed", bears: selectedItems });
 
     onClose();
   };

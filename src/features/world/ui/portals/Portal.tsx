@@ -6,7 +6,7 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { useActor } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 
 import * as AuthProvider from "features/auth/lib/Provider";
 import { Context } from "features/game/GameProvider";
@@ -34,6 +34,11 @@ import { ITEM_DETAILS } from "features/game/types/images";
 import sflIcon from "assets/icons/flower_token.webp";
 import { type IPortalDonation, PortalDonation } from "./PortalDonation";
 import { getCachedFont } from "lib/utils/fonts";
+import type { MachineState } from "features/game/lib/gameMachine";
+import type { AuthMachineState } from "features/auth/lib/authMachine";
+
+const _gameMachineState = (state: MachineState) => state;
+const _authMachineState = (state: AuthMachineState) => state;
 
 const PORTAL_LOAD_TIMEOUT_MS = 30_000;
 
@@ -47,7 +52,7 @@ type PortalPurchase = {
  */
 const DOMAIN_MAP: Partial<Record<MinigameName, string>> = {
   "festival-of-colors-2025": "festival-of-colors",
-  "halloween-2026-game-2": "halloween",
+  "christmas-2026": "halloween",
   "chaacs-temple": "chaacs-temple.minigames",
   /** Host: `https://chicken-rescue-v2.minigames.sunflower-land.com` */
   "chicken-rescue-v2": "chicken-rescue-v2.minigames",
@@ -105,10 +110,10 @@ export const Portal: React.FC<Props> = ({
   const iframeRef = useRef<HTMLIFrameElement>(null);
 
   const { gameService } = useContext(Context);
-  const [gameState] = useActor(gameService);
+  const gameState = useSelector(gameService, _gameMachineState);
 
   const { authService } = useContext(AuthProvider.Context);
-  const [authState] = useActor(authService);
+  const authState = useSelector(authService, _authMachineState);
   const [url, setUrl] = useState<string>();
 
   const [loading, setLoading] = useState(true);
@@ -261,19 +266,22 @@ export const Portal: React.FC<Props> = ({
       }
 
       if (eventName === "attemptStarted") {
-        gameService.send("minigame.attemptStarted", {
-          id: portalName,
-        });
-        gameService.send("SAVE");
+        gameService.send({ type: "minigame.attemptStarted", id: portalName });
+        gameService.send({ type: "SAVE" });
         return;
       }
 
       if (eventName === "scoreSubmitted") {
-        gameService.send("minigame.scoreSubmitted", {
+        gameService.send({
+          type: "minigame.scoreSubmitted",
           score: event.data.score,
           id: portalName,
+          // Only portals with a free-play mode send it
+          ...(typeof event.data.ranked === "boolean" && {
+            ranked: event.data.ranked,
+          }),
         });
-        gameService.send("SAVE");
+        gameService.send({ type: "SAVE" });
       }
     },
     [gameService, onClose, portalName, url],
@@ -307,12 +315,13 @@ export const Portal: React.FC<Props> = ({
   }, [loading, url, portalName, loadAttempt]);
 
   const confirmPurchase = () => {
-    gameService.send("minigame.itemPurchased", {
+    gameService.send({
+      type: "minigame.itemPurchased",
       id: portalName,
       sfl: purchase?.sfl,
       items: purchase?.items,
     });
-    gameService.send("SAVE");
+    gameService.send({ type: "SAVE" });
 
     if (iframeRef.current) {
       iframeRef.current.contentWindow?.postMessage(
@@ -329,9 +338,7 @@ export const Portal: React.FC<Props> = ({
   };
 
   const onClaim = () => {
-    gameService.send("minigame.prizeClaimed", {
-      id: portalName,
-    });
+    gameService.send({ type: "minigame.prizeClaimed", id: portalName });
 
     onClose();
   };

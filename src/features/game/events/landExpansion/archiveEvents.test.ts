@@ -20,6 +20,7 @@ import {
 import {
   EVENT_COLLECTIONS,
   getEventCollectionForDisplay,
+  type EventCollectionName,
 } from "features/game/types/eventCollections";
 import { INVENTORY_RELEASES } from "features/game/types/withdrawables";
 import { CONFIG } from "lib/config";
@@ -53,10 +54,12 @@ const buy = (state: GameState, name: InventoryItemName, createdAt = now) =>
 
 describe("Archive events", () => {
   describe("what each event brings back", () => {
+    // Still live: joins ARCHIVE_EVENTS (and its replica lists) once it ends.
+    const LIVE_EVENTS: EventCollectionName[] = ["Holiday 2026"];
     const codex = new Set(
-      getKeys(EVENT_COLLECTIONS).flatMap(
-        (event) => getEventCollectionForDisplay(event).collectibles,
-      ),
+      getKeys(EVENT_COLLECTIONS)
+        .filter((event) => !LIVE_EVENTS.includes(event))
+        .flatMap((event) => getEventCollectionForDisplay(event).collectibles),
     );
 
     it.each(EVENTS)("%s items fill event Codex entries", (event) => {

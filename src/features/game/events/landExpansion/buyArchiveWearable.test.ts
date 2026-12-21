@@ -17,6 +17,7 @@ import {
 import { BUMPKIN_ITEM_BUFF_LABELS } from "features/game/types/bumpkinItemBuffs";
 import {
   COLLECTION_SECTIONS,
+  type CollectionSection,
   getCodexSectionItems,
 } from "features/game/types/codexSections";
 import type { GameState } from "features/game/types/game";
@@ -62,9 +63,11 @@ describe("wearable replicas", () => {
   // Fails when a new chapter or event adds wearables: add them to
   // REPLICATED_WEARABLES so its section can still be completed later.
   it("covers every wearable in the Codex", () => {
-    const wearables = COLLECTION_SECTIONS.flatMap(
-      (section) => getCodexSectionItems(section).wearables,
-    );
+    // Still live: joins the Archive once it ends
+    const live: CollectionSection[] = ["Holiday 2026"];
+    const wearables = COLLECTION_SECTIONS.filter(
+      (section) => !live.includes(section),
+    ).flatMap((section) => getCodexSectionItems(section).wearables);
 
     expect([...REPLICATED_WEARABLES].sort()).toEqual([...wearables].sort());
   });

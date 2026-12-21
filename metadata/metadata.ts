@@ -15557,6 +15557,27 @@ export const OPEN_SEA_COLLECTIBLES: Record<InventoryItemName, Metadata> = {
     external_url: "https://docs.sunflower-land.com/getting-started/about",
     name: "Halloween Ticket 2026",
   },
+  "Holiday Token 2026": {
+    description: "Use this in the Holiday event shop before the event ends!",
+    decimals: 0,
+    attributes: [
+      { trait_type: "Purpose", value: "Coupon" },
+      { trait_type: "Tradable", value: "No" },
+    ],
+    external_url: "https://docs.sunflower-land.com/getting-started/about",
+    name: "Holiday Token 2026",
+  },
+  "Holiday Ticket 2026": {
+    description:
+      "Hold this for a chance to win $FLOWER after the Holiday event ends!",
+    decimals: 0,
+    attributes: [
+      { trait_type: "Purpose", value: "Coupon" },
+      { trait_type: "Tradable", value: "No" },
+    ],
+    external_url: "https://docs.sunflower-land.com/getting-started/about",
+    name: "Holiday Ticket 2026",
+  },
   "Corrupted Pumpkin": {
     description:
       "A pumpkin twisted by dark magic. Something inside is definitely looking back at you.",
@@ -15755,6 +15776,182 @@ export const OPEN_SEA_COLLECTIBLES: Record<InventoryItemName, Metadata> = {
     external_url: "https://docs.sunflower-land.com/getting-started/about",
     name: "Cultist Crow",
   },
+  "Cookie Penguin": {
+    description:
+      "A penguin dressed as a freshly baked cookie. It smells so sweet that Bumpkins keep trying to dunk it in milk.",
+    decimals: 0,
+    attributes: [
+      { trait_type: "Purpose", value: "Decoration" },
+      { trait_type: "Tradable", value: "Yes" },
+    ],
+    external_url: "https://docs.sunflower-land.com/getting-started/about",
+    name: "Cookie Penguin",
+  },
+  "Hot Dog Penguin": {
+    description:
+      "A penguin snug inside a hot dog costume. Nobody knows why, but it refuses to take it off until spring.",
+    decimals: 0,
+    attributes: [
+      { trait_type: "Purpose", value: "Decoration" },
+      { trait_type: "Tradable", value: "Yes" },
+    ],
+    external_url: "https://docs.sunflower-land.com/getting-started/about",
+    name: "Hot Dog Penguin",
+  },
+  "Santa Gnome": {
+    description:
+      "A little gnome in a Santa hat, guarding a pile of presents. It peeks out to check if you have been naughty or nice.",
+    decimals: 0,
+    attributes: [
+      { trait_type: "Purpose", value: "Decoration" },
+      { trait_type: "Tradable", value: "Yes" },
+    ],
+    external_url: "https://docs.sunflower-land.com/getting-started/about",
+    name: "Santa Gnome",
+  },
+  "Penguin Ornament": {
+    description:
+      "A shiny blue Christmas ornament shaped like a little penguin. Hang it on your tree and it will keep an eye on the presents.",
+    decimals: 0,
+    attributes: [
+      { trait_type: "Purpose", value: "Decoration" },
+      { trait_type: "Tradable", value: "Yes" },
+    ],
+    external_url: "https://docs.sunflower-land.com/getting-started/about",
+    name: "Penguin Ornament",
+  },
+  "Pine Penguin": {
+    description:
+      "A penguin disguised as a little pine tree. Perfect for hiding when someone comes looking for their presents.",
+    decimals: 0,
+    attributes: [
+      { trait_type: "Purpose", value: "Decoration" },
+      { trait_type: "Tradable", value: "Yes" },
+    ],
+    external_url: "https://docs.sunflower-land.com/getting-started/about",
+    name: "Pine Penguin",
+  },
+  "Reindeer Penguin": {
+    description:
+      "A penguin wearing antlers and a shiny red nose. It is still waiting for its chance to pull Santa's sleigh.",
+    decimals: 0,
+    attributes: [
+      { trait_type: "Purpose", value: "Decoration" },
+      { trait_type: "Tradable", value: "Yes" },
+    ],
+    external_url: "https://docs.sunflower-land.com/getting-started/about",
+    name: "Reindeer Penguin",
+  },
+  "Candy Cane Penguin": {
+    description:
+      "A penguin wrapped in red and white stripes like a candy cane. Licking it is not recommended.",
+    decimals: 0,
+    attributes: [
+      { trait_type: "Purpose", value: "Decoration" },
+      { trait_type: "Tradable", value: "Yes" },
+    ],
+    external_url: "https://docs.sunflower-land.com/getting-started/about",
+    name: "Candy Cane Penguin",
+  },
+  "Visor Penguin": {
+    description:
+      "Calls his ski goggles a hero's visor and swears they can shoot beams. So far, they only fog up.",
+    decimals: 0,
+    attributes: [
+      { trait_type: "Purpose", value: "Decoration" },
+      { trait_type: "Tradable", value: "Yes" },
+    ],
+    external_url: "https://docs.sunflower-land.com/getting-started/about",
+    name: "Visor Penguin",
+  },
+  "Santa Figurine": {
+    description:
+      "A tiny Santa with a big white beard and rosy cheeks. Keep it on your farm and maybe the real one will visit.",
+    decimals: 0,
+    attributes: [
+      { trait_type: "Purpose", value: "Decoration" },
+      { trait_type: "Tradable", value: "Yes" },
+    ],
+    external_url: "https://docs.sunflower-land.com/getting-started/about",
+    name: "Santa Figurine",
+  },
+  "Santa's Gift Machine": {
+    description:
+      "Santa's secret machine that wraps presents all on its own. The elves are a little worried about their jobs.",
+    decimals: 0,
+    attributes: [
+      { trait_type: "Purpose", value: "Decoration" },
+      { trait_type: "Tradable", value: "Yes" },
+    ],
+    external_url: "https://docs.sunflower-land.com/getting-started/about",
+    name: "Santa's Gift Machine",
+  },
+  "Dancing Snowman": {
+    description:
+      "A cheerful snowman in a top hat and scarf who cannot stop dancing. Rumour says it only melts when the music stops.",
+    decimals: 0,
+    attributes: [
+      { trait_type: "Purpose", value: "Decoration" },
+      { trait_type: "Tradable", value: "Yes" },
+    ],
+    external_url: "https://docs.sunflower-land.com/getting-started/about",
+    name: "Dancing Snowman",
+  },
+  "Elf and Reindeer": {
+    description:
+      "An elf and a reindeer taking a break on the frozen pond. Even Santa's helpers need a day off before the big night.",
+    decimals: 0,
+    attributes: [
+      { trait_type: "Purpose", value: "Decoration" },
+      { trait_type: "Tradable", value: "Yes" },
+    ],
+    external_url: "https://docs.sunflower-land.com/getting-started/about",
+    name: "Elf and Reindeer",
+  },
+  "Snow Globe Lamppost": {
+    description:
+      "A lamppost topped with a glowing snow globe. No matter the season, it is always snowing inside.",
+    decimals: 0,
+    attributes: [
+      { trait_type: "Purpose", value: "Decoration" },
+      { trait_type: "Tradable", value: "Yes" },
+    ],
+    external_url: "https://docs.sunflower-land.com/getting-started/about",
+    name: "Snow Globe Lamppost",
+  },
+  "Golden Penguin Trophy": {
+    description:
+      "The golden penguin trophy, waddled home only by the true champion of the event. It keeps shining, even in a blizzard.",
+    decimals: 0,
+    attributes: [
+      { trait_type: "Purpose", value: "Decoration" },
+      { trait_type: "Tradable", value: "Yes" },
+    ],
+    external_url: "https://docs.sunflower-land.com/getting-started/about",
+    name: "Golden Penguin Trophy",
+  },
+  "Silver Penguin Trophy": {
+    description:
+      "A shiny silver penguin trophy for a podium finish. So close to gold that it still gets a little chilly thinking about it.",
+    decimals: 0,
+    attributes: [
+      { trait_type: "Purpose", value: "Decoration" },
+      { trait_type: "Tradable", value: "Yes" },
+    ],
+    external_url: "https://docs.sunflower-land.com/getting-started/about",
+    name: "Silver Penguin Trophy",
+  },
+  "Bronze Penguin Trophy": {
+    description:
+      "A proud bronze penguin trophy. A podium finish is still a podium finish, and this little penguin is happy to be here.",
+    decimals: 0,
+    attributes: [
+      { trait_type: "Purpose", value: "Decoration" },
+      { trait_type: "Tradable", value: "Yes" },
+    ],
+    external_url: "https://docs.sunflower-land.com/getting-started/about",
+    name: "Bronze Penguin Trophy",
+  },
 
   // Chapter 16 resources
   "Green Beetle": {
@@ -15786,6 +15983,96 @@ export const OPEN_SEA_COLLECTIBLES: Record<InventoryItemName, Metadata> = {
     ],
     external_url: "https://docs.sunflower-land.com/getting-started/about",
     name: "Pink Beetle",
+  },
+  "Red Paint": {
+    description: "Paint a decoration or collectible on your farm red.",
+    decimals: 0,
+    attributes: [
+      { trait_type: "Purpose", value: "Decoration" },
+      { trait_type: "Tradable", value: "No" },
+    ],
+    external_url: "https://docs.sunflower-land.com/getting-started/about",
+    name: "Red Paint",
+  },
+  "Blue Paint": {
+    description: "Paint a decoration or collectible on your farm blue.",
+    decimals: 0,
+    attributes: [
+      { trait_type: "Purpose", value: "Decoration" },
+      { trait_type: "Tradable", value: "No" },
+    ],
+    external_url: "https://docs.sunflower-land.com/getting-started/about",
+    name: "Blue Paint",
+  },
+  "Green Paint": {
+    description: "Paint a decoration or collectible on your farm green.",
+    decimals: 0,
+    attributes: [
+      { trait_type: "Purpose", value: "Decoration" },
+      { trait_type: "Tradable", value: "No" },
+    ],
+    external_url: "https://docs.sunflower-land.com/getting-started/about",
+    name: "Green Paint",
+  },
+  "Purple Paint": {
+    description: "Paint a decoration or collectible on your farm purple.",
+    decimals: 0,
+    attributes: [
+      { trait_type: "Purpose", value: "Decoration" },
+      { trait_type: "Tradable", value: "No" },
+    ],
+    external_url: "https://docs.sunflower-land.com/getting-started/about",
+    name: "Purple Paint",
+  },
+  "Gold Paint": {
+    description: "Paint a decoration or collectible on your farm gold.",
+    decimals: 0,
+    attributes: [
+      { trait_type: "Purpose", value: "Decoration" },
+      { trait_type: "Tradable", value: "No" },
+    ],
+    external_url: "https://docs.sunflower-land.com/getting-started/about",
+    name: "Gold Paint",
+  },
+  "Common Dragon Egg": {
+    description: "A common dragon egg.",
+    decimals: 18,
+    attributes: [
+      { trait_type: "Purpose", value: "Resource" },
+      { trait_type: "Tradable", value: "No" },
+    ],
+    external_url: "https://docs.sunflower-land.com/getting-started/about",
+    name: "Common Dragon Egg",
+  },
+  "Rare Dragon Egg": {
+    description: "A rare dragon egg.",
+    decimals: 18,
+    attributes: [
+      { trait_type: "Purpose", value: "Resource" },
+      { trait_type: "Tradable", value: "No" },
+    ],
+    external_url: "https://docs.sunflower-land.com/getting-started/about",
+    name: "Rare Dragon Egg",
+  },
+  "Legendary Dragon Egg": {
+    description: "A legendary dragon egg.",
+    decimals: 18,
+    attributes: [
+      { trait_type: "Purpose", value: "Resource" },
+      { trait_type: "Tradable", value: "No" },
+    ],
+    external_url: "https://docs.sunflower-land.com/getting-started/about",
+    name: "Legendary Dragon Egg",
+  },
+  "Expedition Relic": {
+    description: "A relic brought back from an expedition.",
+    decimals: 18,
+    attributes: [
+      { trait_type: "Purpose", value: "Resource" },
+      { trait_type: "Tradable", value: "No" },
+    ],
+    external_url: "https://docs.sunflower-land.com/getting-started/about",
+    name: "Expedition Relic",
   },
   "Amber Beetle": {
     description: "The rarest beetle.",
@@ -22966,5 +23253,139 @@ export const OPEN_SEA_WEARABLES: Record<BumpkinItem, Metadata> = {
     ],
     external_url: "https://docs.sunflower-land.com/getting-started/about",
     name: "Firefly Aura",
+  },
+
+  // Holiday 2026
+  "Frosty Earmuffs": {
+    description:
+      "Fluffy earmuffs that keep the winter wind out. They also block out anyone asking you to shovel snow.",
+    decimals: 0,
+    attributes: [
+      { trait_type: "Part", value: "Hat" },
+      { trait_type: "Tradable", value: "No" },
+    ],
+    external_url: "https://docs.sunflower-land.com/getting-started/about",
+    name: "Frosty Earmuffs",
+  },
+  "Frosty Jacket": {
+    description:
+      "A puffy blue jacket lined with soft fur. Warm enough to spend the whole day building snowmen.",
+    decimals: 0,
+    attributes: [
+      { trait_type: "Part", value: "Shirt" },
+      { trait_type: "Tradable", value: "No" },
+    ],
+    external_url: "https://docs.sunflower-land.com/getting-started/about",
+    name: "Frosty Jacket",
+  },
+  "Frosty Shorts": {
+    description:
+      "Winter shorts with a fluffy trim. Nobody knows how your knees stay warm.",
+    decimals: 0,
+    attributes: [
+      { trait_type: "Part", value: "Pants" },
+      { trait_type: "Tradable", value: "No" },
+    ],
+    external_url: "https://docs.sunflower-land.com/getting-started/about",
+    name: "Frosty Shorts",
+  },
+  "Frosty Boots": {
+    description:
+      "Fur-lined boots made for stomping through fresh snow. Every step leaves a perfect footprint.",
+    decimals: 0,
+    attributes: [
+      { trait_type: "Part", value: "Shoes" },
+      { trait_type: "Tradable", value: "No" },
+    ],
+    external_url: "https://docs.sunflower-land.com/getting-started/about",
+    name: "Frosty Boots",
+  },
+  "Nutcracker Hat": {
+    description:
+      "The tall hat of a toy soldier. Stand up straight, someone has to guard the Christmas tree.",
+    decimals: 0,
+    attributes: [
+      { trait_type: "Part", value: "Hat" },
+      { trait_type: "Tradable", value: "No" },
+    ],
+    external_url: "https://docs.sunflower-land.com/getting-started/about",
+    name: "Nutcracker Hat",
+  },
+  "Nutcracker Jacket": {
+    description:
+      "A bright red uniform with golden buttons. Ready for duty, even if the duty is cracking walnuts.",
+    decimals: 0,
+    attributes: [
+      { trait_type: "Part", value: "Shirt" },
+      { trait_type: "Tradable", value: "No" },
+    ],
+    external_url: "https://docs.sunflower-land.com/getting-started/about",
+    name: "Nutcracker Jacket",
+  },
+  "Nutcracker Pants": {
+    description:
+      "Blue soldier trousers with a red sash. Made for marching in the holiday parade.",
+    decimals: 0,
+    attributes: [
+      { trait_type: "Part", value: "Pants" },
+      { trait_type: "Tradable", value: "No" },
+    ],
+    external_url: "https://docs.sunflower-land.com/getting-started/about",
+    name: "Nutcracker Pants",
+  },
+  "Nutcracker Boots": {
+    description:
+      "Polished black boots that click with every step. A proper soldier never misses a beat.",
+    decimals: 0,
+    attributes: [
+      { trait_type: "Part", value: "Shoes" },
+      { trait_type: "Tradable", value: "No" },
+    ],
+    external_url: "https://docs.sunflower-land.com/getting-started/about",
+    name: "Nutcracker Boots",
+  },
+  "Silent Night Background": {
+    description:
+      "A snowy village under a full moon. Look closely and you might spot a sleigh flying by.",
+    decimals: 0,
+    attributes: [
+      { trait_type: "Part", value: "Background" },
+      { trait_type: "Tradable", value: "No" },
+    ],
+    external_url: "https://docs.sunflower-land.com/getting-started/about",
+    name: "Silent Night Background",
+  },
+  "Festive Lights Aura": {
+    description:
+      "Colorful sparkles dance around you like holiday lights, making every moment feel festive.",
+    decimals: 0,
+    attributes: [
+      { trait_type: "Part", value: "Aura" },
+      { trait_type: "Tradable", value: "No" },
+    ],
+    external_url: "https://docs.sunflower-land.com/getting-started/about",
+    name: "Festive Lights Aura",
+  },
+  "Evergreen Cape": {
+    description:
+      "A thick evergreen cape knitted from pine-green wool, trimmed with a red and white festive pattern. Keeps the snow off your shoulders while you decorate the tree.",
+    decimals: 0,
+    attributes: [
+      { trait_type: "Part", value: "Wings" },
+      { trait_type: "Tradable", value: "No" },
+    ],
+    external_url: "https://docs.sunflower-land.com/getting-started/about",
+    name: "Evergreen Cape",
+  },
+  "Cookie Man Necklace": {
+    description:
+      "A string of twinkling lights with a gingerbread friend hanging from it. Try not to nibble it before the holidays are over.",
+    decimals: 0,
+    attributes: [
+      { trait_type: "Part", value: "Necklace" },
+      { trait_type: "Tradable", value: "No" },
+    ],
+    external_url: "https://docs.sunflower-land.com/getting-started/about",
+    name: "Cookie Man Necklace",
   },
 };

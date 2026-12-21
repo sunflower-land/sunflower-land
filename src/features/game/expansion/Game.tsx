@@ -72,9 +72,7 @@ import { Ocean } from "features/world/ui/Ocean";
 import { OffersAcceptedPopup } from "./components/OffersAcceptedPopup";
 import { Marketplace } from "features/marketplace/Marketplace";
 import { CompetitionModal } from "features/competition/CompetitionBoard";
-import { SeasonChanged } from "./components/temperateSeason/SeasonChanged";
 import { CalendarEvent } from "./components/temperateSeason/CalendarEvent";
-import { WeatherEventPopup } from "./components/temperateSeason/WeatherEventPopup";
 import { DailyReset } from "../components/DailyReset";
 import { DailyResetModal } from "../components/DailyResetModal";
 import { RoninJinClaim } from "./components/RoninJinClaim";
@@ -242,7 +240,6 @@ const SHOW_MODAL: Record<StateValues, boolean> = {
   portalling: true,
   sellMarketResource: false,
   somethingArrived: true,
-  seasonChanged: false,
   dailyReset: false,
   dailyResetting: false,
   jinAirdrop: true,
@@ -331,9 +328,7 @@ const hasMarketplaceSales = (state: MachineState) =>
   state.matches("marketplaceSale");
 const isTradesCleared = (state: MachineState) => state.matches("tradesCleared");
 const isCompetition = (state: MachineState) => state.matches("competition");
-const isSeasonChanged = (state: MachineState) => state.matches("seasonChanged");
 const isCalendarEvent = (state: MachineState) => state.matches("calendarEvent");
-const isWeatherEvent = (state: MachineState) => state.matches("weatherEvent");
 
 const isJinAirdrop = (state: MachineState) => state.matches("jinAirdrop");
 const isLinkWallet = (state: MachineState) => state.matches("linkWallet");
@@ -416,68 +411,54 @@ const GameContent: React.FC = () => {
 
   if (isVisiting) {
     return (
-      <>
-        <div className="absolute z-10 w-full h-full">
-          <Routes>
-            <Route path="/:id" element={<FarmPhaser key="visit" />} />
-            <Route path="/:id/home" element={<FarmPhaser surface="home" />} />
-            {hasAccess("PetHouse") && (
-              <Route
-                path="/:id/pet-house"
-                element={<FarmPhaser surface="petHouse" />}
-              />
-            )}
-          </Routes>
-        </div>
-      </>
+      <Routes>
+        <Route path="/:id" element={<FarmPhaser key="visit" />} />
+        <Route path="/:id/home" element={<FarmPhaser surface="home" />} />
+        {hasAccess("PetHouse") && (
+          <Route
+            path="/:id/pet-house"
+            element={<FarmPhaser surface="petHouse" />}
+          />
+        )}
+      </Routes>
     );
   }
 
   return (
-    <>
-      <div className="absolute w-full h-full z-10">
-        <Routes>
-          <Route path="/" element={<FarmPhaser />}>
-            <Route path="marketplace/*" element={<Marketplace />} />
-          </Route>
-          {/* Legacy route, kept for old links. */}
-          <Route path="/farm" element={<FarmPhaser />} />
-          <Route path="/home" element={<FarmPhaser surface="home" />} />
-          {hasAccess("GreenHouse") && (
-            <Route
-              path="/greenhouse"
-              element={<FarmPhaser surface="greenhouse" />}
-            />
-          )}
-          {hasAccess("Barn") && (
-            <Route path="/barn" element={<FarmPhaser surface="barn" />} />
-          )}
-          {hasAccess("Pigpen") && (
-            <Route path="/pigpen" element={<FarmPhaser surface="pigpen" />} />
-          )}
-          {hasAccess("HenHouse") && (
-            <Route
-              path="/hen-house"
-              element={<FarmPhaser surface="henHouse" />}
-            />
-          )}
-          {hasAccess("PetHouse") && (
-            <Route
-              path="/pet-house"
-              element={<FarmPhaser surface="petHouse" />}
-            />
-          )}
-          <Route
-            path="*"
-            element={
-              <Ocean>
-                <IslandNotFound />
-              </Ocean>
-            }
-          />
-        </Routes>
-      </div>
-    </>
+    <Routes>
+      <Route path="/" element={<FarmPhaser />}>
+        <Route path="marketplace/*" element={<Marketplace />} />
+      </Route>
+      {/* Legacy route, kept for old links. */}
+      <Route path="/farm" element={<FarmPhaser />} />
+      <Route path="/home" element={<FarmPhaser surface="home" />} />
+      {hasAccess("GreenHouse") && (
+        <Route
+          path="/greenhouse"
+          element={<FarmPhaser surface="greenhouse" />}
+        />
+      )}
+      {hasAccess("Barn") && (
+        <Route path="/barn" element={<FarmPhaser surface="barn" />} />
+      )}
+      {hasAccess("Pigpen") && (
+        <Route path="/pigpen" element={<FarmPhaser surface="pigpen" />} />
+      )}
+      {hasAccess("HenHouse") && (
+        <Route path="/hen-house" element={<FarmPhaser surface="henHouse" />} />
+      )}
+      {hasAccess("PetHouse") && (
+        <Route path="/pet-house" element={<FarmPhaser surface="petHouse" />} />
+      )}
+      <Route
+        path="*"
+        element={
+          <Ocean>
+            <IslandNotFound />
+          </Ocean>
+        }
+      />
+    </Routes>
   );
 };
 
@@ -563,9 +544,7 @@ export const GameWrapper: React.FC<React.PropsWithChildren> = ({
   const effectFailed = useSelector(gameService, isEffectFailed);
   const showSales = useSelector(gameService, hasMarketplaceSales);
   const competition = useSelector(gameService, isCompetition);
-  const seasonChanged = useSelector(gameService, isSeasonChanged);
   const calendarEvent = useSelector(gameService, isCalendarEvent);
-  const weatherEvent = useSelector(gameService, isWeatherEvent);
   const jinAirdrop = useSelector(gameService, isJinAirdrop);
   const showPWAInstallPrompt = useSelector(authService, _showPWAInstallPrompt);
   const linkWallet = useSelector(gameService, isLinkWallet);
@@ -577,7 +556,7 @@ export const GameWrapper: React.FC<React.PropsWithChildren> = ({
   const { t } = useAppTranslation();
 
   useInterval(() => {
-    gameService.send("SAVE");
+    gameService.send({ type: "SAVE" });
   }, AUTO_SAVE_INTERVAL);
 
   useEffect(() => {
@@ -599,7 +578,7 @@ export const GameWrapper: React.FC<React.PropsWithChildren> = ({
 
   useEffect(() => {
     const save = () => {
-      gameService.send("SAVE");
+      gameService.send({ type: "SAVE" });
     };
 
     window.addEventListener("blur", save);
@@ -617,7 +596,7 @@ export const GameWrapper: React.FC<React.PropsWithChildren> = ({
     if (playing && showPWAInstallPrompt) {
       pwaInstallRef.current?.showDialog();
 
-      authService.send("PWA_INSTALL_PROMPT_SHOWN");
+      authService.send({ type: "PWA_INSTALL_PROMPT_SHOWN" });
 
       fixInstallPromptTextStyles();
     }
@@ -678,7 +657,7 @@ export const GameWrapper: React.FC<React.PropsWithChildren> = ({
       marketPriceChanged ||
       tradeAlreadyFulfilled
     ) {
-      gameService.send("CONTINUE");
+      gameService.send({ type: "CONTINUE" });
     } else {
       return undefined;
     }
@@ -755,18 +734,16 @@ export const GameWrapper: React.FC<React.PropsWithChildren> = ({
         {claimingAuction && <ClaimAuction />}
         {refundAuction && <RefundAuction />}
         {onChainRaffleAcknowledgment && <OnChainRaffleRewardModal />}
-        {seasonChanged && <SeasonChanged />}
         {roninMigration && <RoninWaypointLoginModal />}
         {calendarEvent && <CalendarEvent />}
-        {weatherEvent && <WeatherEventPopup />}
         {/* Always mounted so it can play the cloud dispersal after `dailyReset` exits; the clouds themselves only mount around the reset */}
         <DailyResetModal />
         {referralsAnnouncement && <ReferralsAnnouncement />}
         {competition && (
-          <Modal show onHide={() => gameService.send("ACKNOWLEDGE")}>
+          <Modal show onHide={() => gameService.send({ type: "ACKNOWLEDGE" })}>
             <CompetitionModal
               competitionName="BUILDING_FRIENDSHIPS"
-              onClose={() => gameService.send("ACKNOWLEDGE")}
+              onClose={() => gameService.send({ type: "ACKNOWLEDGE" })}
             />
           </Modal>
         )}

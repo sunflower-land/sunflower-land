@@ -16,14 +16,21 @@ import {
   type EventStore,
   HALLOWEEN_2026_EVENT_ITEMS,
 } from "features/game/types/halloween2026EventShop";
+import {
+  type EventStore as Holiday2026EventStore,
+  HOLIDAY_2026_EVENT_ITEMS,
+} from "features/game/types/holiday2026EventShop";
 
 /**
  * Tiered event stores: a tier opens once the player has bought at least its
  * `requirement` different items from the store (any tier). Same tiers as the
  * event store screen.
  */
-const MINIGAME_SHOP_TIERS: Partial<Record<MinigameName, EventStore>> = {
+const MINIGAME_SHOP_TIERS: Partial<
+  Record<MinigameName, EventStore | Holiday2026EventStore>
+> = {
   "halloween-2026-game-2": HALLOWEEN_2026_EVENT_ITEMS,
+  "christmas-2026": HOLIDAY_2026_EVENT_ITEMS,
 };
 
 export type BuyMinigameItemAction = {

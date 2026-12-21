@@ -83,7 +83,7 @@ const isMaintenanceResponse = async (response: Response): Promise<boolean> => {
 };
 
 const host = window.location.host.replace(/^www\./, "");
-const LOCAL_STORAGE_KEY = `sb_wiz.zpc.minigame.${host}-${storagePathname}`;
+const LOCAL_STORAGE_KEY = `sb_wiz.zpc.minigame.v2.${host}-${storagePathname}`;
 
 type MinigameSessions = Partial<Record<string, string>>;
 

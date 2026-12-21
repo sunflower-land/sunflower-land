@@ -32,6 +32,7 @@ export type BumpkinBackground = WithReplicas<
   | "Deep Sea Salt Cave Background"
   | "Slime Wall Background"
   | "Scary Nights Background"
+  | "Silent Night Background"
 >;
 
 export type BumpkinBody = WithReplicas<
@@ -174,6 +175,8 @@ export type BumpkinShirt = WithReplicas<
   | "Swamp Armor"
   | "Vampire Garments"
   | "Duende Shirt"
+  | "Frosty Jacket"
+  | "Nutcracker Jacket"
 >;
 
 export type BumpkinCoat = WithReplicas<
@@ -290,6 +293,8 @@ export type BumpkinShoe = WithReplicas<
   | "Crystal Shoes"
   | "Vampire Footwear"
   | "Duende Shoes"
+  | "Frosty Boots"
+  | "Nutcracker Boots"
 >;
 
 export type BumpkinNecklace = WithReplicas<
@@ -311,6 +316,7 @@ export type BumpkinNecklace = WithReplicas<
   | "Obsidian Necklace"
   | "Trick and Treat"
   | "Training Whistle"
+  | "Cookie Man Necklace"
 >;
 
 export type BumpkinHat = WithReplicas<
@@ -432,6 +438,8 @@ export type BumpkinHat = WithReplicas<
   | "Beetle Goggles"
   | "Duende Hat"
   | "Hercules Beetle Hat"
+  | "Frosty Earmuffs"
+  | "Nutcracker Hat"
 >;
 
 export type BumpkinPant = WithReplicas<
@@ -484,6 +492,8 @@ export type BumpkinPant = WithReplicas<
   | "Marble Pants"
   | "Vampire Breeches"
   | "Duende Pants"
+  | "Frosty Shorts"
+  | "Nutcracker Pants"
 >;
 
 export type BumpkinDress = WithReplicas<
@@ -620,6 +630,7 @@ export type BumpkinWings = WithReplicas<
   | "Ascension Wings"
   | "Sky Tearer Wings"
   | "Traveling Merchant Bag"
+  | "Evergreen Cape"
 >;
 
 export type BumpkinBeard = WithReplicas<
@@ -638,6 +649,7 @@ export type BumpkinAura = WithReplicas<
   | "Butterfly Aura"
   | "Bat Aura"
   | "Firefly Aura"
+  | "Festive Lights Aura"
 >;
 
 export type BumpkinEyes = WithReplicas<
@@ -1335,6 +1347,20 @@ const ORIGINAL_IDS: Record<OriginalWearable, number> = {
 
   // Cave Dwellers
   "Firefly Aura": 607,
+
+  // Holiday 2026
+  "Frosty Earmuffs": 608,
+  "Frosty Jacket": 609,
+  "Frosty Shorts": 610,
+  "Frosty Boots": 611,
+  "Nutcracker Hat": 612,
+  "Nutcracker Jacket": 613,
+  "Nutcracker Pants": 614,
+  "Nutcracker Boots": 615,
+  "Silent Night Background": 616,
+  "Festive Lights Aura": 617,
+  "Evergreen Cape": 618,
+  "Cookie Man Necklace": 619,
 };
 
 export const ITEM_IDS: Record<BumpkinItem, number> = {
@@ -2017,6 +2043,19 @@ const ORIGINAL_PARTS: Record<OriginalWearable, keyof Wallet> = {
   "Hercules Beetle Hat": "hat",
   "Pig Onesie": "onesie",
   "Firefly Aura": "aura",
+
+  "Frosty Earmuffs": "hat",
+  "Frosty Jacket": "shirt",
+  "Frosty Shorts": "pants",
+  "Frosty Boots": "shoes",
+  "Nutcracker Hat": "hat",
+  "Nutcracker Jacket": "shirt",
+  "Nutcracker Pants": "pants",
+  "Nutcracker Boots": "shoes",
+  "Silent Night Background": "background",
+  "Festive Lights Aura": "aura",
+  "Evergreen Cape": "wings",
+  "Cookie Man Necklace": "necklace",
 };
 
 export const BUMPKIN_ITEM_PART: Record<BumpkinItem, keyof Wallet> = {

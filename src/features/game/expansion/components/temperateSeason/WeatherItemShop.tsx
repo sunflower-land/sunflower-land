@@ -66,7 +66,8 @@ export const WeatherItemShop: React.FC<Props> = ({ onClaimed }) => {
   const canCraft = !hasItem && pick.canPay;
 
   const craft = () => {
-    gameService.send("weatherItem.crafted", {
+    gameService.send({
+      type: "weatherItem.crafted",
       item: selected,
       ingredient: pick.ingredient,
     });
@@ -75,9 +76,11 @@ export const WeatherItemShop: React.FC<Props> = ({ onClaimed }) => {
   const claim = () => {
     if (!starter) return;
 
-    const { context } = gameService.send("weatherItem.claimed", {
+    gameService.send({
+      type: "weatherItem.claimed",
       startAt: starter.event.startAt,
     });
+    const { context } = gameService.getSnapshot();
     // Only once it's in the chest: a captcha check can hold the claim back.
     if (context.state.weather?.starterItem?.startAt === starter.event.startAt) {
       onClaimed?.();

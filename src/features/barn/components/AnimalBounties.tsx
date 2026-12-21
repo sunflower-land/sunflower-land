@@ -296,10 +296,7 @@ export const AnimalDeal: React.FC<{
       return;
     }
 
-    gameService.send("animal.sold", {
-      requestId: deal.id,
-      animalId,
-    });
+    gameService.send({ type: "animal.sold", requestId: deal.id, animalId });
 
     onSold();
   };

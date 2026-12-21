@@ -147,7 +147,8 @@ const DropModal: React.FC<{
       confirmButtonLabel={t("communityBin.drop.button")}
       onConfirm={() => {
         onClose();
-        gameService.send("communityBin.dropped", {
+        gameService.send({
+          type: "communityBin.dropped",
           effect: { type: "communityBin.dropped", farmId: ownerId },
         });
       }}

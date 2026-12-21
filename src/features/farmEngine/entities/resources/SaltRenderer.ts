@@ -288,7 +288,7 @@ export class SaltRenderer extends EntityRenderer<Slice> {
         rakeFree,
       })
     ) {
-      this.bridge.dispatch("salt.harvested", { id });
+      this.bridge.dispatch({ type: "salt.harvested", id });
       if (!rakeFree) this.bridge.selectItem("Salt Rake");
     }
   }

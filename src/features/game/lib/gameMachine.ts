@@ -1,11 +1,20 @@
 import {
   createMachine,
-  type Interpreter,
   assign,
-  type TransitionsConfig,
-  type State,
-  send,
-  type DoneInvokeEvent,
+  and,
+  enqueueActions,
+  fromPromise,
+  not,
+  sendTo,
+  stateIn,
+  type ActorRef,
+  type AnyActorRef,
+  type DoneActorEvent,
+  type InputFrom,
+  type ParameterizedObject,
+  type ProvidedActor,
+  type SnapshotFrom,
+  type TransitionsConfig as XStateTransitionsConfig,
 } from "xstate";
 import {
   PLAYING_EVENTS,
@@ -52,6 +61,7 @@ import {
   rekeyDraft,
   settleLandscapingSave,
 } from "./landscapingDraft";
+import { replayActions } from "./replayActions";
 import type { ArrangementConflict } from "features/game/events/landExpansion/applyArrangement";
 import {
   landscapingMachine,
@@ -88,6 +98,7 @@ import type { RaffleSnapshotWinner } from "features/world/ui/chapterRaffles/acti
 import { onboardingAnalytics } from "lib/onboardingAnalytics";
 import { gameAnalytics } from "lib/gameAnalytics";
 import { mfIdentify, mfSetUser, mfTrack } from "lib/moonforgeAnalytics";
+import { analyticsEvents } from "lib/analyticsEvents";
 import {
   hasCompletedLoginStep,
   markLoginStepCompleted,
@@ -123,7 +134,6 @@ import {
   type TransactionName,
 } from "../types/transactions";
 import { getKeys } from "lib/object";
-import { getLastTemperateSeasonStartedAt } from "./temperateSeason";
 import { hasLifetimeFarmerBanner, hasVipAccess } from "./vipAccess";
 import {
   getWithdrawCooldownItems,
@@ -133,7 +143,6 @@ import {
   getActiveCalendarEvent,
   type SeasonalEventName,
 } from "../types/calendar";
-import { getUnacknowledgedWeather } from "./weatherEventPopup";
 import { hasAcknowledgedTcs } from "../events/landExpansion/acknowledgeTcs";
 import { getConnection, getChainId } from "@wagmi/core";
 import { config } from "features/wallet/WalletProvider";
@@ -461,6 +470,85 @@ export type BlockchainEvent =
   | { type: StateMachineVisitEffectName }
   | Effect; // Test only
 
+/**
+ * Emitted to `service.on("EVENT_REJECTED", ...)` listeners when the reducer
+ * behind a game event throws. The event is dropped - nothing is applied or
+ * queued for saving - and the machine stays where it is.
+ */
+export type EventRejectedEvent = {
+  type: "EVENT_REJECTED";
+  event: GameEvent;
+  error: unknown;
+};
+
+type TransitionsConfig<
+  TContext extends Context,
+  TEvent extends BlockchainEvent,
+> = XStateTransitionsConfig<
+  TContext,
+  TEvent,
+  ProvidedActor,
+  ParameterizedObject,
+  ParameterizedObject,
+  string,
+  EventRejectedEvent,
+  any
+>;
+
+/** What an invoked promise is given: the context and event it started from. */
+type InvokeInput<TEvent = BlockchainEvent> = {
+  context: Context;
+  event: TEvent;
+};
+
+/** The arguments of a guard or action on an invoke's `onDone`. */
+type DoneArgs = { context: Context; event: DoneActorEvent<any> };
+
+/** What an invoke resolved with, read from its done event. */
+const getEventOutput = (event: unknown) =>
+  (event as DoneActorEvent<any>).output;
+
+/**
+ * What went wrong: a failed invoke carries it as `error`, the landscaping
+ * machine's SAVE_ERROR as `data`.
+ */
+const getEventError = (event: unknown) => {
+  const { error, data } = event as { error?: any; data?: any };
+
+  return error ?? data;
+};
+
+/**
+ * `assign` for the reducers behind game events. A reducer throws when its
+ * event is not allowed: nothing is assigned and the failure is emitted as
+ * EVENT_REJECTED instead.
+ */
+const assignGameEvent = <TGameEvent extends GameEvent>(
+  assigner: (args: { context: Context; event: TGameEvent }) => Partial<Context>,
+) =>
+  enqueueActions<
+    Context,
+    TGameEvent,
+    undefined,
+    BlockchainEvent,
+    ProvidedActor,
+    ParameterizedObject,
+    ParameterizedObject,
+    string,
+    EventRejectedEvent
+  >(({ context, event, enqueue }) => {
+    let assigned: Partial<Context>;
+
+    try {
+      assigned = assigner({ context, event });
+    } catch (error) {
+      enqueue.emit({ type: "EVENT_REJECTED", event, error });
+      return;
+    }
+
+    enqueue.assign(() => assigned);
+  });
+
 type PlayingEventHandlerOptions = {
   /** When true (own farm only), queue an autosave as soon as the event is applied. */
   immediateSave?: boolean;
@@ -477,13 +565,13 @@ const playingEventHandler = (
       // state) - block the event and send them into the captcha state.
       {
         target: "#captcha",
-        cond: (context: Context) =>
+        guard: ({ context }: { context: Context }) =>
           !context.visitorId && !!context.state.captcha?.required,
       },
       {
         ...(immediateSave ? { target: "autosaving" as const } : {}),
-        actions: assign(
-          (context: Context, event: PlayingEvent | VisitingEvent) => {
+        actions: assignGameEvent<PlayingEvent | VisitingEvent>(
+          ({ context, event }) => {
             const createdAt = new Date();
 
             const result = processEvent({
@@ -573,12 +661,12 @@ function createPlacementEventHandlers(
         // state) - block the event and send them into the captcha state.
         {
           target: "#captcha",
-          cond: (context: Context) =>
+          guard: ({ context }: { context: Context }) =>
             !context.visitorId && !!context.state.captcha?.required,
         },
         {
           ...(immediateSave ? { target: "autosaving" as const } : {}),
-          actions: assign((context: Context, event: PlacementEvent) => {
+          actions: assignGameEvent<PlacementEvent>(({ context, event }) => {
             const createdAt = new Date();
 
             return {
@@ -627,18 +715,23 @@ function createLandscapingEventHandlers(): TransitionsConfig<
       [eventName]: [
         {
           target: "#captcha",
-          cond: (context: Context) =>
+          guard: ({ context }: { context: Context }) =>
             !context.visitorId && !!context.state.captcha?.required,
         },
         {
-          cond: (context: Context, event: PlacementEvent) =>
-            isDraftEvent(event.type, context.landscapingLocation),
-          actions: assign((context: Context, event: PlacementEvent) =>
+          guard: ({
+            context,
+            event,
+          }: {
+            context: Context;
+            event: PlacementEvent;
+          }) => isDraftEvent(event.type, context.landscapingLocation),
+          actions: assignGameEvent<PlacementEvent>(({ context, event }) =>
             applyDraftEvent(context, event, context.farmId, new Date()),
           ),
         },
         {
-          actions: assign((context: Context, event: PlacementEvent) =>
+          actions: assignGameEvent<PlacementEvent>(({ context, event }) =>
             applyLiveEvent(context, event, context.farmId, new Date()),
           ),
         },
@@ -669,8 +762,7 @@ const EFFECT_STATES = Object.values(STATE_MACHINE_EFFECTS).reduce(
         CONTINUE: [
           {
             target: "visiting",
-            cond: (context: Context, event: DoneInvokeEvent<any>) =>
-              !!context.visitorId,
+            guard: ({ context }: { context: Context }) => !!context.visitorId,
           },
           { target: "notifying" },
         ],
@@ -681,16 +773,14 @@ const EFFECT_STATES = Object.values(STATE_MACHINE_EFFECTS).reduce(
         CONTINUE: [
           {
             target: "visiting",
-            cond: (context: Context, event: DoneInvokeEvent<any>) =>
-              !!context.visitorId,
+            guard: ({ context }: { context: Context }) => !!context.visitorId,
           },
           { target: "notifying" },
         ],
         REFRESH: [
           {
             target: "visiting",
-            cond: (context: Context, event: DoneInvokeEvent<any>) =>
-              !!context.visitorId,
+            guard: ({ context }: { context: Context }) => !!context.visitorId,
           },
           { target: "notifying" },
         ],
@@ -699,64 +789,69 @@ const EFFECT_STATES = Object.values(STATE_MACHINE_EFFECTS).reduce(
     [stateName]: {
       entry: "setTransactionId",
       invoke: {
-        src: async (context: Context, event: PostEffectEvent) => {
-          const { effect, authToken } = event;
-          const effectToSend = sanitizeEffectForBackend(effect);
+        src: fromPromise(
+          async ({ input }: { input: InvokeInput<PostEffectEvent> }) => {
+            const { context, event } = input;
+            const { effect, authToken } = event;
+            const effectToSend = sanitizeEffectForBackend(effect);
 
-          if (context.actions.length > 0) {
-            await autosave({
+            if (context.actions.length > 0) {
+              await autosave({
+                farmId: Number(context.farmId),
+                sessionId: context.sessionId as string,
+                actions: context.actions,
+                token: authToken ?? context.rawToken,
+                fingerprint: context.fingerprint as string,
+                deviceTrackerId: context.deviceTrackerId as string,
+                transactionId: context.transactionId as string,
+                state: context.state,
+              });
+            }
+
+            const { gameState, data } = await postEffect({
               farmId: Number(context.farmId),
-              sessionId: context.sessionId as string,
-              actions: context.actions,
+              effect: effectToSend,
               token: authToken ?? context.rawToken,
-              fingerprint: context.fingerprint as string,
-              deviceTrackerId: context.deviceTrackerId as string,
               transactionId: context.transactionId as string,
               state: context.state,
             });
-          }
 
-          const { gameState, data } = await postEffect({
-            farmId: Number(context.farmId),
-            effect: effectToSend,
-            token: authToken ?? context.rawToken,
-            transactionId: context.transactionId as string,
-            state: context.state,
-          });
+            if (context.visitorId) {
+              return {
+                state: makeGame(data.visitedFarmState),
+                data,
+              };
+            }
 
-          if (context.visitorId) {
-            return {
-              state: makeGame(data.visitedFarmState),
-              data,
-            };
-          }
-
-          return { state: gameState, data };
-        },
+            return { state: gameState, data };
+          },
+        ),
+        input: ({ context, event }: InvokeInput) => ({ context, event }),
         onDone: [
           {
             target: "onChainRaffleAcknowledgment",
-            cond: (_context: Context, event: DoneInvokeEvent<any>) => {
+            guard: ({ event }: DoneArgs) => {
               if (stateName !== "claimingAuctionRaffle") return false;
-              if (event.data.state.transaction) return false;
-              const prize = event.data.effect?.prize as
+              if (event.output.state.transaction) return false;
+              const prize = event.output.effect?.prize as
                 | RaffleSnapshotWinner
                 | undefined;
               if (!prize?.onChain) return false;
               return !!prize;
             },
             actions: [
-              assign((context: Context, event: DoneInvokeEvent<any>) => {
-                const prize = event.data.effect?.prize as RaffleSnapshotWinner;
+              assign(({ context, event }: DoneArgs) => {
+                const prize = event.output.effect
+                  ?.prize as RaffleSnapshotWinner;
                 return {
                   actions: [],
-                  state: event.data.state,
+                  state: event.output.state,
                   onChainRaffleReward: prize,
                   linkedWallet:
-                    event.data.data?.linkedWallet ?? context.linkedWallet,
-                  nftId: event.data.data?.nftId ?? context.nftId,
+                    event.output.data?.linkedWallet ?? context.linkedWallet,
+                  nftId: event.output.data?.nftId ?? context.nftId,
                   farmAddress:
-                    event.data.data?.farmAddress ?? context.farmAddress,
+                    event.output.data?.farmAddress ?? context.farmAddress,
                   // Effects run while visiting another farm return the
                   // visited farm's response payload. Never let that
                   // overwrite socialDetails — visitor's own value is
@@ -765,28 +860,27 @@ const EFFECT_STATES = Object.values(STATE_MACHINE_EFFECTS).reduce(
                   socialDetails: context.visitorId
                     ? context.socialDetails
                     : resolveSocialDetails(
-                        event.data.data,
+                        event.output.data,
                         context.socialDetails,
                       ),
-                  data: { ...context.data, [stateName]: event.data.data },
+                  data: { ...context.data, [stateName]: event.output.data },
                 };
               }),
             ],
           },
           {
             target: `${stateName}Success`,
-            cond: (_: Context, event: DoneInvokeEvent<any>) =>
-              !event.data.state.transaction,
+            guard: ({ event }: DoneArgs) => !event.output.state.transaction,
             actions: [
-              assign((context: Context, event: DoneInvokeEvent<any>) => {
+              assign(({ context, event }: DoneArgs) => {
                 return {
                   actions: [],
-                  state: event.data.state,
+                  state: event.output.state,
                   linkedWallet:
-                    event.data.data?.linkedWallet ?? context.linkedWallet,
-                  nftId: event.data.data?.nftId ?? context.nftId,
+                    event.output.data?.linkedWallet ?? context.linkedWallet,
+                  nftId: event.output.data?.nftId ?? context.nftId,
                   farmAddress:
-                    event.data.data?.farmAddress ?? context.farmAddress,
+                    event.output.data?.farmAddress ?? context.farmAddress,
                   // Effects run while visiting another farm return the
                   // visited farm's response payload. Never let that
                   // overwrite socialDetails — visitor's own value is
@@ -795,10 +889,10 @@ const EFFECT_STATES = Object.values(STATE_MACHINE_EFFECTS).reduce(
                   socialDetails: context.visitorId
                     ? context.socialDetails
                     : resolveSocialDetails(
-                        event.data.data,
+                        event.output.data,
                         context.socialDetails,
                       ),
-                  data: { ...context.data, [stateName]: event.data.data },
+                  data: { ...context.data, [stateName]: event.output.data },
                 };
               }),
             ],
@@ -808,9 +902,9 @@ const EFFECT_STATES = Object.values(STATE_MACHINE_EFFECTS).reduce(
           {
             target: `notifying`,
             actions: [
-              assign((_, event: DoneInvokeEvent<any>) => ({
+              assign(({ event }: DoneArgs) => ({
                 actions: [],
-                state: event.data.state,
+                state: event.output.state,
               })),
             ],
           },
@@ -853,77 +947,80 @@ const VISIT_EFFECT_STATES = Object.values(STATE_MACHINE_VISIT_EFFECTS).reduce(
     [stateName]: {
       entry: "setTransactionId",
       invoke: {
-        src: async (context: Context, event: PostEffectEvent) => {
-          const { effect, authToken } = event;
+        src: fromPromise(
+          async ({ input }: { input: InvokeInput<PostEffectEvent> }) => {
+            const { context, event } = input;
+            const { effect, authToken } = event;
 
-          if (!context.visitorState || !context.visitorId) {
-            throw new Error("Visitor state and/or visitor id are required");
-          }
+            if (!context.visitorState || !context.visitorId) {
+              throw new Error("Visitor state and/or visitor id are required");
+            }
 
-          if (context.actions.length > 0) {
-            await autosave({
+            if (context.actions.length > 0) {
+              await autosave({
+                farmId: Number(context.visitorId),
+                sessionId: context.sessionId as string,
+                actions: context.actions,
+                token: authToken ?? context.rawToken,
+                fingerprint: context.fingerprint as string,
+                deviceTrackerId: context.deviceTrackerId as string,
+                transactionId: context.transactionId as string,
+                state: context.visitorState,
+              });
+            }
+
+            const { gameState, data } = await postEffect({
               farmId: Number(context.visitorId),
-              sessionId: context.sessionId as string,
-              actions: context.actions,
+              effect,
               token: authToken ?? context.rawToken,
-              fingerprint: context.fingerprint as string,
-              deviceTrackerId: context.deviceTrackerId as string,
               transactionId: context.transactionId as string,
               state: context.visitorState,
             });
-          }
 
-          const { gameState, data } = await postEffect({
-            farmId: Number(context.visitorId),
-            effect,
-            token: authToken ?? context.rawToken,
-            transactionId: context.transactionId as string,
-            state: context.visitorState,
-          });
+            if (event.effect.type === "farm.followed") {
+              return {
+                state: context.state,
+                data,
+                visitorState: gameState,
+              };
+            }
 
-          if (event.effect.type === "farm.followed") {
+            const { visitedFarmState, ...rest } = data;
+
             return {
-              state: context.state,
-              data,
+              state: mergeLocalVisitProgress(
+                makeGame(visitedFarmState),
+                context.state,
+              ),
+              data: rest,
               visitorState: gameState,
             };
-          }
-
-          const { visitedFarmState, ...rest } = data;
-
-          return {
-            state: mergeLocalVisitProgress(
-              makeGame(visitedFarmState),
-              context.state,
-            ),
-            data: rest,
-            visitorState: gameState,
-          };
-        },
+          },
+        ),
+        input: ({ context, event }: InvokeInput) => ({ context, event }),
         onDone: [
           {
             target: `${stateName}Success`,
-            cond: (_: Context, event: DoneInvokeEvent<any>) =>
-              !event.data.state.transaction,
+            guard: ({ event }: DoneArgs) => !event.output.state.transaction,
             actions: [
-              assign((context: Context, event: DoneInvokeEvent<any>) => {
+              assign(({ context, event }: DoneArgs) => {
                 const { hasHelpedPlayerToday, totalHelpedToday, ...rest } =
-                  event.data.data;
+                  event.output.data;
 
                 return {
                   actions: [],
-                  state: event.data.state,
+                  state: event.output.state,
                   linkedWallet:
-                    event.data.data?.linkedWallet ?? context.linkedWallet,
-                  nftId: event.data.data?.nftId ?? context.nftId,
+                    event.output.data?.linkedWallet ?? context.linkedWallet,
+                  nftId: event.output.data?.nftId ?? context.nftId,
                   farmAddress:
-                    event.data.data?.farmAddress ?? context.farmAddress,
+                    event.output.data?.farmAddress ?? context.farmAddress,
                   // Intentionally do NOT touch socialDetails here: the
                   // payload is the visited farm's response, and merging
                   // any `socialDetails` field would leak/clobber the
                   // visitor's own identity in context.
                   data: { ...context.data, [stateName]: rest },
-                  visitorState: event.data.visitorState,
+                  visitorState: event.output.visitorState,
                   hasHelpedPlayerToday,
                   totalHelpedToday,
                 };
@@ -933,15 +1030,16 @@ const VISIT_EFFECT_STATES = Object.values(STATE_MACHINE_VISIT_EFFECTS).reduce(
           {
             target: "visiting",
             actions: [
-              assign((context: Context, event: DoneInvokeEvent<any>) => ({
+              assign(({ context, event }: DoneArgs) => ({
                 actions: [],
-                state: event.data.state,
-                visitorState: event.data.visitorState,
+                state: event.output.state,
+                visitorState: event.output.visitorState,
                 hasHelpedPlayerToday:
-                  event.data.data?.hasHelpedPlayerToday ??
+                  event.output.data?.hasHelpedPlayerToday ??
                   context.hasHelpedPlayerToday,
                 totalHelpedToday:
-                  event.data.data?.totalHelpedToday ?? context.totalHelpedToday,
+                  event.output.data?.totalHelpedToday ??
+                  context.totalHelpedToday,
               })),
             ],
           },
@@ -976,7 +1074,6 @@ export type BlockchainState = {
     | "autosaving"
     | "buyingSFL"
     | "calendarEvent"
-    | "weatherEvent"
     | "revealing"
     | "revealed"
     | "genieRevealed"
@@ -1006,7 +1103,6 @@ export type BlockchainState = {
     | "refundAuction"
     | "blacklisted"
     | "somethingArrived"
-    | "seasonChanged"
     | "dailyReset"
     | "dailyResetting"
     | "randomising"
@@ -1023,17 +1119,20 @@ export type BlockchainState = {
 export type StateKeys = keyof Omit<BlockchainState, "context">;
 export type StateValues = BlockchainState[StateKeys];
 
-export type MachineState = State<Context, BlockchainEvent, BlockchainState>;
+export type MachineState = SnapshotFrom<ReturnType<typeof startGame>>;
 
 /** Stable selectors for `useSelector` with `@xstate/react` (constant function identity). */
 export const selectGameState = (state: MachineState) => state.context.state;
 export const selectVerified = (state: MachineState) => state.context.verified;
 
-export type MachineInterpreter = Interpreter<
-  Context,
-  any,
-  BlockchainEvent,
-  BlockchainState
+/**
+ * The running game machine. `send` checks the event name; fields that
+ * `BlockchainEvent` does not declare for that event are let through unchecked.
+ */
+export type MachineInterpreter = ActorRef<
+  MachineState,
+  BlockchainEvent | { type: BlockchainEvent["type"]; [key: string]: any },
+  EventRejectedEvent
 >;
 
 export const saveGame = async (
@@ -1068,6 +1167,17 @@ export const saveGame = async (
     state: context.state,
   });
 
+  // None of the actions had to be sent, so there is no farm to take over
+  if (!farm) {
+    return {
+      verified,
+      saveAt,
+      farm: context.state,
+      announcements: context.announcements,
+      skipped: true,
+    };
+  }
+
   return {
     saveAt,
     verified,
@@ -1076,51 +1186,45 @@ export const saveGame = async (
   };
 };
 
-const handleSuccessfulSave = (context: Context, event: any) => {
-  const isVisiting = !!context.visitorId;
-  // Actions that occurred since the server request
-  const recentActions = context.actions.filter(
-    (action) => action.createdAt.getTime() > event.data.saveAt.getTime(),
+/** Actions that occurred since the server request */
+const getRecentActions = (context: Context, save: any) =>
+  context.actions.filter(
+    (action) => action.createdAt.getTime() > save.saveAt.getTime(),
   );
 
-  if (recentActions.length === 0) {
+const replayRecentActions = (context: Context, save: any) =>
+  replayActions({
+    farm: save.farm,
+    // While landscaping, `state` is the draft; the actions are in `baseState`
+    localState: context.baseState ?? context.state,
+    visitorState: context.visitorState,
+    actions: getRecentActions(context, save),
+    announcements: context.announcements,
+    farmId: context.farmId,
+  });
+
+/** `save` is what `saveGame` resolved with. */
+const handleSuccessfulSave = (context: Context, save: any) => {
+  const isVisiting = !!context.visitorId;
+
+  if (getRecentActions(context, save).length === 0) {
     return {
-      state: isVisiting ? context.state : event.data.farm,
+      state: isVisiting ? context.state : save.farm,
       visitorState: context.visitorState,
       saveQueued: false,
       actions: [],
-      announcements: event.data.announcements,
+      announcements: save.announcements,
     };
   }
 
-  const updatedState = recentActions.reduce((state, action) => {
-    return processEvent({
-      state,
-      action,
-      announcements: context.announcements,
-      farmId: context.farmId,
-      visitorState: context.visitorState,
-      createdAt: action.createdAt.getTime(),
-    });
-  }, event.data.farm);
-
-  if (Array.isArray(updatedState)) {
-    const [state, visitorState] = updatedState;
-    return {
-      state,
-      actions: recentActions,
-      visitorState,
-      saveQueued: false,
-      announcements: event.data.announcements,
-    };
-  }
+  const { state, visitorState, actions } = replayRecentActions(context, save);
 
   return {
-    actions: recentActions,
-    state: updatedState,
-    visitorState: context.visitorState,
+    state,
+    visitorState,
+    actions,
     saveQueued: false,
-    announcements: event.data.announcements,
+    announcements: save.announcements,
   };
 };
 
@@ -1135,8 +1239,13 @@ export function startGame(authContext: AuthContext) {
   // that starts this machine.
   expectRequestTokens();
 
-  return createMachine<Context, BlockchainEvent, BlockchainState>(
+  return createMachine(
     {
+      types: {} as {
+        context: Context;
+        events: BlockchainEvent;
+        emitted: EventRejectedEvent;
+      },
       id: "gameMachine",
       initial: "loading",
       context: {
@@ -1187,27 +1296,28 @@ export function startGame(authContext: AuthContext) {
           always: [
             {
               target: "error",
-              cond: () => !!getError(),
+              guard: () => !!getError(),
               actions: assign({
-                errorCode: (_) => getError() as ErrorCode,
+                errorCode: () => getError() as ErrorCode,
               }),
             },
             {
               target: "notifying",
-              cond: () => ART_MODE,
+              guard: () => ART_MODE,
               // ART_MODE boots the offline farm, optionally shaped by the
               // PR-preview URL params (?fixture, ?patch, ?ls). See
               // lib/preview/previewLink.ts.
               actions: [
                 () => applyPreviewLocalStorage(),
                 assign({
-                  state: (_context) => getPreviewFarm(),
+                  state: () => getPreviewFarm(),
                 }),
               ],
             },
           ],
           invoke: {
-            src: async (context) => {
+            src: fromPromise(async ({ input }: { input: InvokeInput }) => {
+              const { context } = input;
               const fingerprint = "X";
 
               const { connector } = getConnection(config);
@@ -1249,32 +1359,38 @@ export function startGame(authContext: AuthContext) {
                 banMessage: response.banMessage,
                 socialDetails: response.socialDetails,
               };
-            },
+            }),
+            input: ({ context, event }) => ({ context, event }),
             onDone: [
               {
                 target: "loadLandToVisit",
-                cond: () => window.location.href.includes("visit"),
-                actions: ["assignGame"],
+                guard: () => window.location.href.includes("visit"),
+                actions: ["assignGame", "initialiseAnalyticsEvents"],
               },
               {
                 target: "blacklisted",
-                cond: (_, event) => {
-                  return event.data.state.ban.status === "permanent";
+                guard: ({ event }) => {
+                  return event.output.state.ban.status === "permanent";
                 },
-                actions: assign((_, event) => ({
-                  banReason: event.data.banReason,
-                  banMessage: event.data.banMessage,
+                actions: assign(({ event }) => ({
+                  banReason: event.output.banReason,
+                  banMessage: event.output.banMessage,
                 })),
               },
               {
                 target: "portalling",
-                cond: () => !!portalName,
-                actions: ["assignGame"],
+                guard: () => !!portalName,
+                actions: ["assignGame", "initialiseAnalyticsEvents"],
               },
 
               {
                 target: "notifying",
-                actions: ["assignGame", "assignUrl", "initialiseAnalytics"],
+                actions: [
+                  "assignGame",
+                  "assignUrl",
+                  "initialiseAnalytics",
+                  "initialiseAnalyticsEvents",
+                ],
               },
             ],
             onError: [
@@ -1289,7 +1405,8 @@ export function startGame(authContext: AuthContext) {
         portalling: {
           id: "portalling",
           invoke: {
-            src: async (context) => {
+            src: fromPromise(async ({ input }: { input: InvokeInput }) => {
+              const { context } = input;
               const { token } = await portal({
                 portalId: portalName as string,
                 token: authContext.user.rawToken as string,
@@ -1303,7 +1420,8 @@ export function startGame(authContext: AuthContext) {
               }
 
               window.location.href = `${redirect}?jwt=${token}`;
-            },
+            }),
+            input: ({ context, event }) => ({ context, event }),
             onError: {
               target: "error",
               actions: "assignErrorMessage",
@@ -1312,7 +1430,8 @@ export function startGame(authContext: AuthContext) {
         },
         loadLandToVisit: {
           invoke: {
-            src: async (context, event) => {
+            src: fromPromise(async ({ input }: { input: InvokeInput }) => {
+              const { context, event } = input;
               // Autosave just in case. A failure here is a save error, not a
               // missing farm: tag it so onError keeps it off the not-found
               // path, which treats the queue as saved.
@@ -1384,27 +1503,28 @@ export function startGame(authContext: AuthContext) {
                 visitorState: visitorFarmState,
                 visitedFarmNftId,
               };
-            },
+            }),
+            input: ({ context, event }) => ({ context, event }),
             onDone: {
               target: "visiting",
               actions: assign({
-                state: (_, event) => event.data.state,
-                farmId: (_, event) => event.data.farmId,
-                visitorId: (_, event) => event.data.visitorId,
-                visitorState: (_, event) => event.data.visitorState,
-                nftId: (_, event) => event.data.visitedFarmNftId,
-                visitorNftId: (context) => context.nftId,
+                state: ({ event }) => event.output.state,
+                farmId: ({ event }) => event.output.farmId,
+                visitorId: ({ event }) => event.output.visitorId,
+                visitorState: ({ event }) => event.output.visitorState,
+                nftId: ({ event }) => event.output.visitedFarmNftId,
+                visitorNftId: ({ context }) => context.nftId,
                 // Stash the visitor's own socialDetails so the UI on the
                 // visited farm can't read their email; restored by END_VISIT.
                 // Preserve any existing stash so a visit-to-visit hop (without
                 // END_VISIT in between) doesn't overwrite the original value
                 // with the already-cleared `undefined`.
-                visitorSocialDetails: (context) =>
+                visitorSocialDetails: ({ context }) =>
                   context.visitorSocialDetails ?? context.socialDetails,
                 socialDetails: () => undefined,
-                hasHelpedPlayerToday: (_, event) =>
-                  event.data.hasHelpedPlayerToday,
-                totalHelpedToday: (_, event) => event.data.totalHelpedToday,
+                hasHelpedPlayerToday: ({ event }) =>
+                  event.output.hasHelpedPlayerToday,
+                totalHelpedToday: ({ event }) => event.output.totalHelpedToday,
                 actions: () => [],
               }),
             },
@@ -1413,20 +1533,21 @@ export function startGame(authContext: AuthContext) {
                 // Same as a failed `autosaving`: the queue never reached the
                 // server, so show the save error rather than "not found".
                 target: "error",
-                cond: (_, event) => !!event.data?.autosaveFailed,
+                guard: ({ event }) => !!(event.error as any)?.autosaveFailed,
                 actions: "assignErrorMessage",
               },
               {
                 target: "landToVisitNotFound",
                 actions: assign({
-                  failedVisitLandId: (_, event) => event.data?.landId,
+                  failedVisitLandId: ({ event }) =>
+                    (event.error as any)?.landId,
                 }),
               },
             ],
           },
         },
         landToVisitNotFound: {
-          entry: assign((context) =>
+          entry: assign(({ context }) =>
             context.visitorId
               ? { state: EMPTY }
               : {
@@ -1476,12 +1597,12 @@ export function startGame(authContext: AuthContext) {
             // else until they have accepted the current terms.
             {
               target: "termsAndConditions",
-              cond: (context) =>
+              guard: ({ context }) =>
                 !hasAcknowledgedTcs({ game: context.state, now: Date.now() }),
             },
             {
               target: "welcome",
-              cond: (context) => {
+              guard: ({ context }) => {
                 const isNew =
                   context.state.createdAt > new Date("2026-01-28").getTime();
                 return (
@@ -1491,7 +1612,7 @@ export function startGame(authContext: AuthContext) {
             },
             {
               target: "introduction",
-              cond: (context) => {
+              guard: ({ context }) => {
                 return (
                   context.state.bumpkin?.experience === 0 &&
                   !getIntroductionRead()
@@ -1500,7 +1621,7 @@ export function startGame(authContext: AuthContext) {
             },
             {
               target: "starterOffer",
-              cond: (context) => {
+              guard: ({ context }) => {
                 if (getStarterOfferShown(context.farmId)) return false;
                 const now = Date.now();
                 const createdAt = context.state.createdAt;
@@ -1519,14 +1640,14 @@ export function startGame(authContext: AuthContext) {
 
             {
               target: "gems",
-              cond: (context) => {
+              guard: ({ context }) => {
                 return !!context.state.inventory["Block Buck"]?.gte(1);
               },
             },
 
             {
               target: "communityCoin",
-              cond: (context) => {
+              guard: ({ context }) => {
                 return !!context.state.inventory["Community Coin"]?.gte(1);
               },
             },
@@ -1534,16 +1655,16 @@ export function startGame(authContext: AuthContext) {
             // TODO - FIX
             // {
             //   target: "mailbox",
-            //   cond: (context) =>
+            //   guard: ({ context }) =>
             //     hasUnreadMail(context.announcements, context.state.mailbox),
             // },
             {
               target: "swarming",
-              cond: () => isSwarming(),
+              guard: () => isSwarming(),
             },
             {
               target: "vip",
-              cond: (context) => {
+              guard: ({ context }) => {
                 const isNew = context.state.bumpkin.experience < 100;
 
                 // Don't show for new players
@@ -1594,14 +1715,14 @@ export function startGame(authContext: AuthContext) {
 
             {
               target: "referralRewards",
-              cond: (context) => {
+              guard: ({ context }) => {
                 return !!context.state.referrals?.rewards;
               },
             },
 
             {
               target: "referrals",
-              cond: (context) => {
+              guard: ({ context }) => {
                 const experience = context.state.bumpkin?.experience ?? 0;
                 const ascension = getAscensionLevel({
                   experience,
@@ -1625,25 +1746,12 @@ export function startGame(authContext: AuthContext) {
 
             {
               target: "somethingArrived",
-              cond: (context) => !!context.revealed,
-            },
-
-            {
-              target: "seasonChanged",
-              cond: (context) => {
-                return (
-                  context.state.island.type !== "basic" &&
-                  (context.state.island.upgradedAt ?? 0) <
-                    context.state.season.startedAt &&
-                  context.state.season.startedAt !==
-                    getLastTemperateSeasonStartedAt()
-                );
-              },
+              guard: ({ context }) => !!context.revealed,
             },
 
             {
               target: "calendarEvent",
-              cond: (context) => {
+              guard: ({ context }) => {
                 const game = context.state;
 
                 const activeEvent = getActiveCalendarEvent({
@@ -1661,30 +1769,20 @@ export function startGame(authContext: AuthContext) {
             },
 
             {
-              target: "weatherEvent",
-              cond: (context) =>
-                !context.visitorState &&
-                !!getUnacknowledgedWeather({
-                  game: context.state,
-                  now: Date.now(),
-                }),
-            },
-
-            {
               target: "competition",
-              cond: () => false,
+              guard: () => false,
             },
 
             {
               target: "linkWallet",
-              cond: (context) => {
+              guard: ({ context }) => {
                 return context.method === "wechat" && !context.linkedWallet;
               },
             },
 
             {
               target: "roninMigration",
-              cond: (context) => {
+              guard: ({ context }) => {
                 if (isWaypointWalletDisabled()) return false;
                 if (getRoninWaypointPopupShown()) return false;
                 if (context.wallet === "Ronin Stash") return false;
@@ -1695,7 +1793,7 @@ export function startGame(authContext: AuthContext) {
 
             {
               target: "dailyReward",
-              cond: (context) => {
+              guard: ({ context }) => {
                 // If already acknowledged in last 24 hours, don't show
                 const lastAcknowledged = getDailyRewardLastAcknowledged();
                 if (
@@ -1720,7 +1818,7 @@ export function startGame(authContext: AuthContext) {
             // EVENTS THAT TARGET PLAYING MUST GO BELOW THIS LINE
             // {
             //   target: "promo",
-            //   cond: (context) => {
+            //   guard: ({ context }) => {
             //     return (
             //       context.state.bumpkin?.experience === 0 &&
             //       getPromoCode() === "crypto-com"
@@ -1729,7 +1827,7 @@ export function startGame(authContext: AuthContext) {
             // },
             {
               target: "airdrop",
-              cond: (context) => {
+              guard: ({ context }) => {
                 const airdrop = context.state.airdrops?.find(
                   (airdrop) => !airdrop.coordinates,
                 );
@@ -1742,25 +1840,25 @@ export function startGame(authContext: AuthContext) {
               // auctionResults needs to be the last check as it transitions directly
               // to playing. It does not target notifying.
               target: "auctionResults",
-              cond: (context: Context) => !!context.state.auctioneer.bid,
+              guard: ({ context }) => !!context.state.auctioneer.bid,
             },
             {
               target: "offers",
-              cond: (context: Context) =>
+              guard: ({ context }) =>
                 getKeys(context.state.trades.offers ?? {}).some(
                   (id) => !!context.state.trades.offers![id].fulfilledAt,
                 ),
             },
             {
               target: "marketplaceSale",
-              cond: (context: Context) =>
+              guard: ({ context }) =>
                 getKeys(context.state.trades.listings ?? {}).some(
                   (id) => !!context.state.trades.listings![id].fulfilledAt,
                 ),
             },
             {
               target: "tradesCleared",
-              cond: (context: Context) => {
+              guard: ({ context }) => {
                 return (
                   getKeys(context.state.trades.listings ?? {}).some(
                     (id) => !!context.state.trades.listings![id].clearedAt,
@@ -1774,7 +1872,7 @@ export function startGame(authContext: AuthContext) {
 
             {
               target: "jinAirdrop",
-              cond: (context) =>
+              guard: ({ context }) =>
                 !!context.state.nfts?.ronin?.acknowledgedAt &&
                 (context.state.inventory["Jin"] ?? new Decimal(0)).lt(1),
             },
@@ -1814,16 +1912,9 @@ export function startGame(authContext: AuthContext) {
           on: {
             ACKNOWLEDGE: {
               target: "notifying",
-              actions: assign((_) => ({
+              actions: assign(() => ({
                 revealed: undefined,
               })),
-            },
-          },
-        },
-        seasonChanged: {
-          on: {
-            ACKNOWLEDGE: {
-              target: "notifying",
             },
           },
         },
@@ -1838,7 +1929,8 @@ export function startGame(authContext: AuthContext) {
         dailyResetting: {
           entry: "setTransactionId",
           invoke: {
-            src: async (context, event) => {
+            src: fromPromise(async ({ input }: { input: InvokeInput }) => {
+              const { context, event } = input;
               const farmId = context.visitorId ?? context.farmId;
               const data = await saveGame(
                 context,
@@ -1848,12 +1940,13 @@ export function startGame(authContext: AuthContext) {
               );
 
               return data;
-            },
+            }),
+            input: ({ context, event }) => ({ context, event }),
             onDone: {
               // Re-run the announcement guards so any new-day modal can pop up
               target: "notifying",
-              actions: assign((context: Context, event) =>
-                handleSuccessfulSave(context, event),
+              actions: assign(({ context, event }) =>
+                handleSuccessfulSave(context, event.output),
               ),
             },
             onError: {
@@ -1873,16 +1966,6 @@ export function startGame(authContext: AuthContext) {
             },
             CONTINUE: {
               target: "autosaving",
-            },
-          },
-        },
-        weatherEvent: {
-          on: {
-            "weather.acknowledged": (GAME_EVENT_HANDLERS as any)[
-              "weather.acknowledged"
-            ],
-            ACKNOWLEDGE: {
-              target: "notifying",
             },
           },
         },
@@ -1927,7 +2010,7 @@ export function startGame(authContext: AuthContext) {
           on: {
             CONTINUE: {
               target: "playing",
-              actions: assign((_) => ({ onChainRaffleReward: undefined })),
+              actions: assign(() => ({ onChainRaffleReward: undefined })),
             },
           },
         },
@@ -1968,7 +2051,8 @@ export function startGame(authContext: AuthContext) {
         auctionResults: {
           entry: "setTransactionId",
           invoke: {
-            src: async (context: Context) => {
+            src: fromPromise(async ({ input }: { input: InvokeInput }) => {
+              const { context } = input;
               const {
                 user: { rawToken },
               } = authContext;
@@ -1981,23 +2065,24 @@ export function startGame(authContext: AuthContext) {
               });
 
               return { auctionResults };
-            },
+            }),
+            input: ({ context, event }) => ({ context, event }),
             onDone: [
               {
                 target: "claimAuction",
-                cond: (_, event) =>
-                  event.data.auctionResults.status === "winner",
-                actions: assign((_, event) => ({
-                  auctionResults: event.data.auctionResults,
+                guard: ({ event }) =>
+                  event.output.auctionResults.status === "winner",
+                actions: assign(({ event }) => ({
+                  auctionResults: event.output.auctionResults,
                 })),
               },
               {
                 target: "refundAuction",
-                cond: (_, event) =>
-                  event.data.auctionResults.status === "loser" ||
-                  event.data.auctionResults.status === "tiebreaker",
-                actions: assign((_, event) => ({
-                  auctionResults: event.data.auctionResults,
+                guard: ({ event }) =>
+                  event.output.auctionResults.status === "loser" ||
+                  event.output.auctionResults.status === "tiebreaker",
+                actions: assign(({ event }) => ({
+                  auctionResults: event.output.auctionResults,
                 })),
               },
               {
@@ -2058,7 +2143,7 @@ export function startGame(authContext: AuthContext) {
             ...PLAYING_GAME_EVENT_HANDLERS,
             ...PLACEMENT_EVENT_HANDLERS,
             UPDATE_USERNAME: {
-              actions: assign((context, event) => ({
+              actions: assign(({ context, event }) => ({
                 state: {
                   ...context.state,
                   username: event.username,
@@ -2066,7 +2151,7 @@ export function startGame(authContext: AuthContext) {
               })),
             },
             LAYOUT_APPLIED: {
-              actions: assign((_, event) => ({
+              actions: assign(({ event }) => ({
                 state: (event as LayoutAppliedEvent).state,
               })),
             },
@@ -2108,7 +2193,7 @@ export function startGame(authContext: AuthContext) {
               // "farm" - a HUD on another surface that forgot to pass it would
               // then commit the farm and drop its own edits. Every LANDSCAPE
               // sender passes the Hud's location (see LandscapeButton).
-              actions: assign((context, event) =>
+              actions: assign(({ context, event }) =>
                 beginDraft(context.state, (event as LandscapeEvent).location),
               ),
             },
@@ -2120,7 +2205,7 @@ export function startGame(authContext: AuthContext) {
             },
             SELL_MARKET_RESOURCE: { target: "sellMarketResource" },
             UPDATE_GEMS: {
-              actions: assign((context, event) => ({
+              actions: assign(({ context, event }) => ({
                 state: {
                   ...context.state,
                   inventory: {
@@ -2147,7 +2232,7 @@ export function startGame(authContext: AuthContext) {
               })),
             },
             UPDATE: {
-              actions: assign((_, event) => ({
+              actions: assign(({ event }) => ({
                 state: event.state,
               })),
             },
@@ -2159,7 +2244,8 @@ export function startGame(authContext: AuthContext) {
         buyingSFL: {
           entry: "setTransactionId",
           invoke: {
-            src: async (context, event) => {
+            src: fromPromise(async ({ input }: { input: InvokeInput }) => {
+              const { context, event } = input;
               await buySFL({
                 farmId: Number(context.farmId),
                 token: authContext.user.rawToken as string,
@@ -2167,7 +2253,8 @@ export function startGame(authContext: AuthContext) {
                 matic: (event as BuySFLEvent).maticAmount,
                 amountOutMin: (event as BuySFLEvent).amountOutMin,
               });
-            },
+            }),
+            input: ({ context, event }) => ({ context, event }),
             onDone: {
               target: "refreshing",
             },
@@ -2184,12 +2271,13 @@ export function startGame(authContext: AuthContext) {
             ...GAME_EVENT_HANDLERS,
             SAVE: {
               actions: assign({
-                saveQueued: (c) => c.actions.length > 0,
+                saveQueued: ({ context }) => context.actions.length > 0,
               }),
             },
           },
           invoke: {
-            src: async (context, event) => {
+            src: fromPromise(async ({ input }: { input: InvokeInput }) => {
+              const { context, event } = input;
               const farmId = context.visitorId ?? context.farmId;
               const data = await saveGame(
                 context,
@@ -2199,37 +2287,35 @@ export function startGame(authContext: AuthContext) {
               );
 
               return data;
-            },
+            }),
+            input: ({ context, event }) => ({ context, event }),
             onDone: [
               {
                 target: "autosaving",
+                reenter: true,
                 // If a SAVE was queued up, go back into saving
-                cond: (c) => c.saveQueued,
-                actions: assign((context: Context, event) =>
-                  handleSuccessfulSave(context, event),
+                guard: ({ context }) => context.saveQueued,
+                actions: assign(({ context, event }) =>
+                  handleSuccessfulSave(context, event.output),
                 ),
               },
               {
-                target: "seasonChanged",
-                cond: (context, event) => {
-                  return (
-                    context.state.island.type !== "basic" &&
-                    (context.state.island.upgradedAt ?? 0) <
-                      event.data.farm.seasonStartedAt &&
-                    event.data.farm.season.startedAt !==
-                      getLastTemperateSeasonStartedAt()
-                  );
-                },
-                actions: assign((context: Context, event) =>
-                  handleSuccessfulSave(context, event),
+                // The player keeps their local farm, which may not have the
+                // event the popups below would show. The next save brings it.
+                target: "playing",
+                guard: ({ context, event }) =>
+                  !context.visitorId &&
+                  replayRecentActions(context, event.output).rejected,
+                actions: assign(({ context, event }) =>
+                  handleSuccessfulSave(context, event.output),
                 ),
               },
               {
                 target: "calendarEvent",
-                cond: (context, event) => {
+                guard: ({ context, event }) => {
                   if (context.visitorState) return false;
 
-                  const game = event.data.farm;
+                  const game = event.output.farm;
 
                   const activeEvent = getActiveCalendarEvent({
                     calendar: game.calendar,
@@ -2242,33 +2328,21 @@ export function startGame(authContext: AuthContext) {
 
                   return !isAcknowledged;
                 },
-                actions: assign((context: Context, event) =>
-                  handleSuccessfulSave(context, event),
-                ),
-              },
-              {
-                target: "weatherEvent",
-                cond: (context, event) =>
-                  !context.visitorState &&
-                  !!getUnacknowledgedWeather({
-                    game: event.data.farm,
-                    now: Date.now(),
-                  }),
-                actions: assign((context: Context, event) =>
-                  handleSuccessfulSave(context, event),
+                actions: assign(({ context, event }) =>
+                  handleSuccessfulSave(context, event.output),
                 ),
               },
               {
                 target: "visiting",
-                cond: (context, _) => !!context.visitorId,
-                actions: assign((context: Context, event) =>
-                  handleSuccessfulSave(context, event),
+                guard: ({ context }) => !!context.visitorId,
+                actions: assign(({ context, event }) =>
+                  handleSuccessfulSave(context, event.output),
                 ),
               },
               {
                 target: "playing",
-                actions: assign((context: Context, event) =>
-                  handleSuccessfulSave(context, event),
+                actions: assign(({ context, event }) =>
+                  handleSuccessfulSave(context, event.output),
                 ),
               },
             ],
@@ -2281,7 +2355,8 @@ export function startGame(authContext: AuthContext) {
         transacting: {
           entry: "setTransactionId",
           invoke: {
-            src: async (context, event) => {
+            src: fromPromise(async ({ input }: { input: InvokeInput }) => {
+              const { context, event } = input;
               // Autosave just in case
               if (context.actions.length > 0) {
                 await autosave({
@@ -2309,12 +2384,13 @@ export function startGame(authContext: AuthContext) {
                 // sessionId: sessionId,
                 farm: gameState,
               };
-            },
+            }),
+            input: ({ context, event }) => ({ context, event }),
             onDone: {
               target: "playing",
               actions: [
-                assign((_, event) => ({
-                  state: event.data.farm,
+                assign(({ event }) => ({
+                  state: event.output.farm,
                   actions: [],
                 })),
               ],
@@ -2322,16 +2398,17 @@ export function startGame(authContext: AuthContext) {
             onError: [
               {
                 target: "playing",
-                cond: (_, event: any) =>
-                  event.data.message === ERRORS.REJECTED_TRANSACTION,
-                actions: assign((_) => ({
+                guard: ({ event }) =>
+                  (event.error as any).message === ERRORS.REJECTED_TRANSACTION,
+                actions: assign(() => ({
                   actions: [],
                 })),
               },
               {
                 target: "error",
-                cond: (_, event: any) =>
-                  event.data?.message === ERRORS.WITHDRAW_MARKETPLACE_COOLDOWN,
+                guard: ({ event }) =>
+                  (event.error as any)?.message ===
+                  ERRORS.WITHDRAW_MARKETPLACE_COOLDOWN,
                 actions: ["assignErrorMessage", "assignWithdrawCooldowns"],
               },
               {
@@ -2344,7 +2421,8 @@ export function startGame(authContext: AuthContext) {
         buyingBlockBucks: {
           entry: "setTransactionId",
           invoke: {
-            src: async (context, event) => {
+            src: fromPromise(async ({ input }: { input: InvokeInput }) => {
+              const { context, event } = input;
               const transaction = await buyBlockBucks({
                 farmId: Number(context.farmId),
                 type: (event as BuyBlockBucksEvent).currency,
@@ -2359,36 +2437,37 @@ export function startGame(authContext: AuthContext) {
                 ...response,
                 amount: transaction.amount,
               };
-            },
+            }),
+            input: ({ context, event }) => ({ context, event }),
             onDone: {
               target: "playing",
-              actions: assign((context, event) => ({
+              actions: assign(({ context, event }) => ({
                 state: {
                   ...context.state,
                   inventory: {
                     ...context.state.inventory,
                     Gem: (context.state.inventory["Gem"] ?? new Decimal(0)).add(
-                      event.data.amount,
+                      event.output.amount,
                     ),
                   },
                 },
                 purchases: [
                   ...context.purchases,
                   {
-                    id: `${event.data.amount} Gem`,
+                    id: `${event.output.amount} Gem`,
                     method: "MATIC",
                     purchasedAt: Date.now(),
                     usd: 1, // Placeholder
-                  },
+                  } as Purchase,
                 ],
               })),
             },
             onError: [
               {
                 target: "playing",
-                cond: (_, event: any) =>
-                  event.data.message === ERRORS.REJECTED_TRANSACTION,
-                actions: assign((_) => ({
+                guard: ({ event }) =>
+                  (event.error as any).message === ERRORS.REJECTED_TRANSACTION,
+                actions: assign(() => ({
                   actions: [],
                 })),
               },
@@ -2404,7 +2483,8 @@ export function startGame(authContext: AuthContext) {
         revealing: {
           entry: "setTransactionId",
           invoke: {
-            src: async (context, e) => {
+            src: fromPromise(async ({ input }: { input: InvokeInput }) => {
+              const { context, event: e } = input;
               // Grab the server side event to fire
               const { event } = e as { event: any; type: "REVEAL" };
 
@@ -2437,35 +2517,37 @@ export function startGame(authContext: AuthContext) {
                 farm,
                 changeset,
               };
-            },
+            }),
+            input: ({ context, event }) => ({ context, event }),
             onDone: [
               {
                 target: "beanRevealed",
-                cond: (_, event) => event.data.event.type === "bean.harvested",
-                actions: assign((context, event) => {
+                guard: ({ event }) =>
+                  event.output.event.type === "bean.harvested",
+                actions: assign(({ context, event }) => {
                   return {
                     // Remove events
                     actions: [],
                     // Update immediately with state from server except for collectibles
                     state: {
-                      ...event.data.farm,
+                      ...event.output.farm,
                       collectibles: {
-                        ...event.data.farm.collectibles,
+                        ...event.output.farm.collectibles,
                         "Magic Bean": context.state.collectibles["Magic Bean"],
                       },
                     },
-                    revealed: event.data.changeset,
+                    revealed: event.output.changeset,
                   };
                 }),
               },
               {
                 target: "genieRevealed",
-                cond: (_, event) =>
-                  event.data.event.type === "genieLamp.rubbed",
-                actions: assign((context, event) => {
+                guard: ({ event }) =>
+                  event.output.event.type === "genieLamp.rubbed",
+                actions: assign(({ context, event }) => {
                   const lamps = context.state.collectibles["Genie Lamp"]?.map(
                     (lamp) => {
-                      if (lamp.id === event.data.event.id) {
+                      if (lamp.id === event.output.event.id) {
                         return {
                           ...lamp,
                           rubbedCount: (lamp.rubbedCount ?? 0) + 1,
@@ -2481,24 +2563,24 @@ export function startGame(authContext: AuthContext) {
                     actions: [],
                     // Update immediately with state from server except for collectibles
                     state: {
-                      ...event.data.farm,
+                      ...event.output.farm,
                       collectibles: {
-                        ...event.data.farm.collectibles,
+                        ...event.output.farm.collectibles,
                         "Genie Lamp": lamps,
                       },
                     },
-                    revealed: event.data.changeset,
+                    revealed: event.output.changeset,
                   };
                 }),
               },
               {
                 target: "revealed",
-                actions: assign((_, event) => ({
+                actions: assign(({ event }) => ({
                   // Remove events
                   actions: [],
                   // Update immediately with state from server
-                  state: event.data.farm,
-                  revealed: event.data.changeset,
+                  state: event.output.farm,
+                  revealed: event.output.changeset,
                 })),
               },
             ],
@@ -2512,7 +2594,7 @@ export function startGame(authContext: AuthContext) {
           on: {
             CONTINUE: {
               target: "playing",
-              actions: assign((_, event) => ({
+              actions: assign(() => ({
                 revealed: undefined,
               })),
             },
@@ -2523,7 +2605,7 @@ export function startGame(authContext: AuthContext) {
           on: {
             CONTINUE: {
               target: "playing",
-              actions: assign((context, event) => {
+              actions: assign(({ context, event }) => {
                 const shouldRemoveLamp = (lamp: PlacedLamp) =>
                   lamp.id === event.id && (lamp.rubbedCount ?? 0) >= 3;
 
@@ -2551,7 +2633,7 @@ export function startGame(authContext: AuthContext) {
           on: {
             CONTINUE: {
               target: "playing",
-              actions: assign((context, event) => {
+              actions: assign(({ context, event }) => {
                 // Delete the Bean from the collectibles
                 const beans = context.state.collectibles["Magic Bean"];
                 const newBeans = beans?.filter(
@@ -2575,7 +2657,8 @@ export function startGame(authContext: AuthContext) {
         sellMarketResource: {
           entry: "setTransactionId",
           invoke: {
-            src: async (context, event) => {
+            src: fromPromise(async ({ input }: { input: InvokeInput }) => {
+              const { context, event } = input;
               const { item, pricePerUnit } = event as SellMarketResourceEvent;
 
               if (context.actions.length > 0) {
@@ -2612,22 +2695,28 @@ export function startGame(authContext: AuthContext) {
                 error,
                 prices,
               };
-            },
+            }),
+            input: ({ context, event }) => ({ context, event }),
             onDone: [
               {
                 target: "priceChanged",
-                cond: (_, event) => event.data.error === "PRICE_CHANGED",
+                guard: ({ event }) => event.output.error === "PRICE_CHANGED",
               },
               {
                 target: "playing",
                 actions: [
-                  (_context, event) => {
-                    setCachedMarketPrices(event.data.prices);
-                  },
-                  assign((_, event) => ({
+                  assign(({ event }) => ({
                     actions: [],
-                    state: event.data.farm,
+                    state: event.output.farm,
                   })),
+                  ({ event }) => {
+                    // Only a cache: failing to write it must not stop the game
+                    try {
+                      setCachedMarketPrices(event.output.prices);
+                    } catch {
+                      // Storage unavailable or full
+                    }
+                  },
                 ],
               },
             ],
@@ -2644,7 +2733,8 @@ export function startGame(authContext: AuthContext) {
         },
         depositingFlowerFromLinkedWallet: {
           invoke: {
-            src: async (context, event) => {
+            src: fromPromise(async ({ input }: { input: InvokeInput }) => {
+              const { event } = input;
               if (!wallet.getConnection()) throw new Error("No account");
 
               const { amount, depositAddress, selectedNetwork } =
@@ -2656,17 +2746,22 @@ export function startGame(authContext: AuthContext) {
                 amount,
                 selectedNetwork,
               });
-            },
+            }),
+            input: ({ context, event }) => ({ context, event }),
             onDone: {
               target: "playing",
-              actions: send(() => ({
-                type: "flower.depositStarted",
-                effect: {
+              // Sent, not raised: `playing` is observed before the effect.
+              actions: sendTo(
+                ({ self }): AnyActorRef => self,
+                (): BlockchainEvent => ({
                   type: "flower.depositStarted",
-                  chainId: getChainId(config),
-                },
-                authToken: authContext.user.rawToken as string,
-              })),
+                  effect: {
+                    type: "flower.depositStarted",
+                    chainId: getChainId(config),
+                  },
+                  authToken: authContext.user.rawToken as string,
+                }),
+              ),
             },
             onError: {
               target: "error",
@@ -2676,7 +2771,8 @@ export function startGame(authContext: AuthContext) {
         },
         depositingSFLFromLinkedWallet: {
           invoke: {
-            src: async (context, event) => {
+            src: fromPromise(async ({ input }: { input: InvokeInput }) => {
+              const { event } = input;
               const address = wallet.getConnection();
               if (!address) throw new Error("No account");
 
@@ -2689,17 +2785,22 @@ export function startGame(authContext: AuthContext) {
                 amount,
                 selectedNetwork,
               });
-            },
+            }),
+            input: ({ context, event }) => ({ context, event }),
             onDone: {
               target: "playing",
-              actions: send(() => ({
-                type: "sfl.depositStarted",
-                effect: {
+              // Sent, not raised: `playing` is observed before the effect.
+              actions: sendTo(
+                ({ self }): AnyActorRef => self,
+                (): BlockchainEvent => ({
                   type: "sfl.depositStarted",
-                  chainId: getChainId(config),
-                },
-                authToken: authContext.user.rawToken as string,
-              })),
+                  effect: {
+                    type: "sfl.depositStarted",
+                    chainId: getChainId(config),
+                  },
+                  authToken: authContext.user.rawToken as string,
+                }),
+              ),
             },
             onError: {
               target: "error",
@@ -2709,7 +2810,8 @@ export function startGame(authContext: AuthContext) {
         },
         depositing: {
           invoke: {
-            src: async (context, event) => {
+            src: fromPromise(async ({ input }: { input: InvokeInput }) => {
+              const { context, event } = input;
               const account = wallet.getConnection();
               if (!account) throw new Error("No account");
 
@@ -2732,7 +2834,8 @@ export function startGame(authContext: AuthContext) {
                 budIds,
                 petIds,
               });
-            },
+            }),
+            input: ({ context, event }) => ({ context, event }),
             onDone: {
               target: "refreshing",
             },
@@ -2745,7 +2848,8 @@ export function startGame(authContext: AuthContext) {
         refreshing: {
           entry: "setTransactionId",
           invoke: {
-            src: async (context, e) => {
+            src: fromPromise(async ({ input }: { input: InvokeInput }) => {
+              const { context } = input;
               if (context.actions.length > 0) {
                 await autosave({
                   farmId: Number(context.farmId),
@@ -2767,13 +2871,14 @@ export function startGame(authContext: AuthContext) {
               });
 
               return { success, changeset };
-            },
+            }),
+            input: ({ context, event }) => ({ context, event }),
             onDone: [
               {
                 target: "loading",
                 actions: assign({
-                  revealed: (_, event) => event.data.changeset,
-                  actions: (_) => [],
+                  revealed: ({ event }) => event.output.changeset,
+                  actions: () => [],
                 }),
               },
             ],
@@ -2913,24 +3018,27 @@ export function startGame(authContext: AuthContext) {
           // and errors - so unsaved positions never linger on the farm. Exit
           // runs before the transition's own actions, so a successful Save
           // still ends on the server's farm (commitDraft assigns it after).
-          exit: assign((context: Context) => discardDraft(context)),
+          exit: assign(({ context }) => discardDraft(context)),
           invoke: {
             id: "landscaping",
             src: landscapingMachine,
-            data: {
-              placeable: (_: Context, event: LandscapeEvent) => event.placeable,
-              action: (_: Context, event: LandscapeEvent) => event.action,
-              requirements: (_: Context, event: LandscapeEvent) =>
-                event.requirements,
-              coordinates: { x: 0, y: 0 },
-              collisionDetected: true,
-              multiple: (_: Context, event: LandscapeEvent) => event.multiple,
-              maximum: (_: Context, event: LandscapeEvent) => event.maximum,
-              location: (_: Context, event: LandscapeEvent) => event.location,
-              // Opened to place one thing (a purchase or a chest item) rather
-              // than with the hammer: the HUD saves and leaves once it's down.
-              quickPlace: (_: Context, event: LandscapeEvent) =>
-                !!event.placeable,
+            input: ({ event: e }): InputFrom<typeof landscapingMachine> => {
+              const event = e as LandscapeEvent;
+
+              return {
+                placeable: event.placeable,
+                action: event.action,
+                requirements: event.requirements,
+                coordinates: { x: 0, y: 0 },
+                collisionDetected: true,
+                multiple: event.multiple,
+                maximum: event.maximum,
+                location: event.location,
+                // Opened to place one thing (a purchase or a chest item)
+                // rather than with the hammer: the HUD saves and leaves once
+                // it's down.
+                quickPlace: !!event.placeable,
+              };
             },
             // The child finishing is the Cancel path: the draft is discarded
             // (see `exit`) and any pending live actions are flushed (a no-op
@@ -2941,8 +3049,8 @@ export function startGame(authContext: AuthContext) {
             onError: [
               {
                 target: "playing",
-                cond: (_, event: any) =>
-                  event.data.message === ERRORS.REJECTED_TRANSACTION,
+                guard: ({ event }) =>
+                  (event.error as any).message === ERRORS.REJECTED_TRANSACTION,
               },
               {
                 target: "error",
@@ -2955,7 +3063,7 @@ export function startGame(authContext: AuthContext) {
             LAYOUT_APPLIED: {
               // The Saved Layouts modal is disabled while the draft is dirty,
               // so a server-applied layout is the new base as well.
-              actions: assign((_, event) => ({
+              actions: assign(({ event }) => ({
                 state: (event as LayoutAppliedEvent).state,
                 baseState: (event as LayoutAppliedEvent).state,
               })),
@@ -2964,9 +3072,9 @@ export function startGame(authContext: AuthContext) {
               {
                 // Switching interior floors: the floor the player left is
                 // saved; stay in landscaping, keyed to the new floor.
-                cond: (_, event) =>
+                guard: ({ event }) =>
                   !!(event as ArrangementSavedEvent).nextLocation,
-                actions: assign((_, event) =>
+                actions: assign(({ event }) =>
                   commitDraft(
                     (event as ArrangementSavedEvent).state,
                     (event as ArrangementSavedEvent).nextLocation,
@@ -2977,13 +3085,13 @@ export function startGame(authContext: AuthContext) {
                 // A live action could have been queued between the flush and
                 // the response; autosaving is a no-op when there are none.
                 target: "autosaving",
-                actions: assign((_, event) =>
+                actions: assign(({ event }) =>
                   commitDraft((event as ArrangementSavedEvent).state),
                 ),
               },
             ],
             SURFACE_CHANGED: {
-              actions: assign((context, event) =>
+              actions: assign(({ context, event }) =>
                 rekeyDraft(
                   context.state,
                   (event as SurfaceChangedEvent).location,
@@ -2991,21 +3099,21 @@ export function startGame(authContext: AuthContext) {
               ),
             },
             ARRANGEMENT_REJECTED: {
-              actions: assign((_, event) => ({
+              actions: assign(({ event }) => ({
                 arrangementConflicts: (event as ArrangementRejectedEvent)
                   .conflicts,
               })),
             },
             SAVE: {
-              actions: send(
-                (context) =>
+              actions: sendTo(
+                "landscaping",
+                ({ context }) =>
                   ({
                     type: "SAVE",
                     gameMachineContext: context,
                     rawToken: authContext.user.rawToken as string,
                     farmId: context.farmId,
                   }) as SaveEvent,
-                { to: "landscaping" },
               ),
             },
             SAVE_SUCCESS: {
@@ -3014,9 +3122,11 @@ export function startGame(authContext: AuthContext) {
               // save (nothing queued, or ART_MODE) reports the draft itself
               // as the farm and must change nothing - see
               // settleLandscapingSave.
-              actions: assign((context: Context, event: any) => {
-                if (event.data.skipped) return {};
-                const saved = handleSuccessfulSave(context, event);
+              actions: assign(({ context, event }) => {
+                const save = (event as { data?: any }).data;
+
+                if (save.skipped) return {};
+                const saved = handleSuccessfulSave(context, save);
                 return {
                   ...saved,
                   ...settleLandscapingSave(
@@ -3035,17 +3145,17 @@ export function startGame(authContext: AuthContext) {
         },
         randomising: {
           invoke: {
-            src: async () => {
+            src: fromPromise(async () => {
               const { game } = await generateTestLand();
 
               return { game };
-            },
+            }),
             onDone: {
               target: "playing",
-              actions: assign<Context, any>({
-                state: (context, event) => ({
+              actions: assign({
+                state: ({ context, event }) => ({
                   ...context.state,
-                  ...makeGame(event.data.game),
+                  ...makeGame(event.output.game),
                 }),
               }),
             },
@@ -3059,17 +3169,17 @@ export function startGame(authContext: AuthContext) {
       on: {
         PAUSE: {
           actions: assign({
-            paused: (_) => true,
+            paused: () => true,
           }),
         },
         PLAY: {
           actions: assign({
-            paused: (_) => false,
+            paused: () => false,
           }),
         },
         COMMUNITY_UPDATE: {
           actions: assign({
-            state: (_, event) => event.game,
+            state: ({ event }) => event.game,
           }),
         },
         // Same screen the autosave 409 shows, without waiting for an autosave.
@@ -3078,17 +3188,16 @@ export function startGame(authContext: AuthContext) {
         // notice meant for the session it is leaving behind.
         SESSION_REPLACED: {
           target: "#error",
-          cond: (_context, _event, { state }) =>
-            !state.matches("loading") && !state.matches("error"),
+          guard: and([not(stateIn("loading")), not(stateIn("error"))]),
           actions: assign({
-            errorCode: (_) => ERRORS.MULTIPLE_DEVICES_OPEN as ErrorCode,
+            errorCode: () => ERRORS.MULTIPLE_DEVICES_OPEN as ErrorCode,
           }),
         },
       },
     },
     {
       actions: {
-        endVisit: assign((context) => ({
+        endVisit: assign(({ context }) => ({
           visitorId: undefined,
           visitorState: undefined,
           visitorNftId: undefined,
@@ -3100,19 +3209,32 @@ export function startGame(authContext: AuthContext) {
           visitorSocialDetails: undefined,
           actions: [],
         })),
-        initialiseAnalytics: (context, event: any) => {
+        // First-party analytics (lib/analyticsEvents). Runs on every
+        // successful load of the player's own farm, including a direct
+        // /visit/ load and a portal, while `farmId` is still their own.
+        initialiseAnalyticsEvents: ({ context }) => {
           if (!ART_MODE) {
+            analyticsEvents.initialise({
+              token: context.rawToken,
+              farmId: context.farmId,
+            });
+          }
+        },
+        initialiseAnalytics: ({ context, event }) => {
+          if (!ART_MODE) {
+            const { analyticsId } = getEventOutput(event);
+
             // Identify first: any event emitted after this attaches to a
             // durable id rather than the SDK's anonymous one, which
             // regenerates per session and is what makes players look like
             // one-day visitors.
-            mfIdentify(`account${event.data.analyticsId}`, {
+            mfIdentify(`account${analyticsId}`, {
               farmId: context.farmId,
             });
-            mfSetUser(`account${event.data.analyticsId}`);
+            mfSetUser(`account${analyticsId}`);
 
             gameAnalytics.initialise({
-              id: event.data.analyticsId,
+              id: analyticsId,
             });
             onboardingAnalytics.initialise({
               id: context.farmId,
@@ -3134,7 +3256,7 @@ export function startGame(authContext: AuthContext) {
             }
           }
         },
-        assignUrl: (context) => {
+        assignUrl: () => {
           if (window.location.hash.includes("retreat")) return;
           if (window.location.hash.includes("world")) return;
 
@@ -3146,47 +3268,48 @@ export function startGame(authContext: AuthContext) {
           //   );
           // }
         },
-        assignErrorMessage: assign<Context, any>({
-          errorCode: (_context, event) => event.data.message,
+        assignErrorMessage: assign({
+          errorCode: ({ event }) => getEventError(event).message,
           // Only `EffectError` carries `data`; everything else clears it so a
           // stale `availableAt` never leaks into an unrelated error screen.
-          errorDetails: (_context, event) => event.data?.data ?? undefined,
+          errorDetails: ({ event }) => getEventError(event)?.data ?? undefined,
           actions: [],
         }),
-        assignWithdrawCooldowns: assign<Context, any>({
-          withdrawCooldowns: (context, event) => ({
+        assignWithdrawCooldowns: assign({
+          withdrawCooldowns: ({ context, event }) => ({
             ...context.withdrawCooldowns,
-            ...getWithdrawCooldownItems(event.data),
+            ...getWithdrawCooldownItems(getEventError(event)),
           }),
-          blockedWithdrawal: (_context, event) =>
-            getWithdrawCooldownItems(event.data),
+          blockedWithdrawal: ({ event }) =>
+            getWithdrawCooldownItems(getEventError(event)),
         }),
-        assignGame: assign<Context, any>({
-          farmId: (_, event) => event.data.farmId,
-          state: (_, event) => event.data.state,
-          sessionId: (_, event) => event.data.sessionId,
-          fingerprint: (_, event) => event.data.fingerprint,
-          deviceTrackerId: (_, event) => event.data.deviceTrackerId,
-          announcements: (_, event) => event.data.announcements,
-          moderation: (_, event) => event.data.moderation,
-          farmAddress: (_, event) => event.data.farmAddress,
-          linkedWallet: (_, event) => event.data.linkedWallet,
-          wallet: (_, event) => event.data.wallet,
-          nftId: (_, event) => event.data.nftId,
-          verified: (_, event) => event.data.verified,
-          purchases: (_, event) => event.data.purchases,
-          discordId: (_, event) => event.data.discordId,
-          socialDetails: (_, event) => event.data.socialDetails,
-          oauthNonce: (_, event) => event.data.oauthNonce,
-          prices: (_, event) => event.data.prices,
-          method: (_, event) => event.data.method,
-          accountTradedAt: (_, event) => event.data.accountTradedAt,
-          totalHelpedToday: (_, event) => event.data.totalHelpedToday,
+        assignGame: assign({
+          farmId: ({ event }) => getEventOutput(event).farmId,
+          state: ({ event }) => getEventOutput(event).state,
+          sessionId: ({ event }) => getEventOutput(event).sessionId,
+          fingerprint: ({ event }) => getEventOutput(event).fingerprint,
+          deviceTrackerId: ({ event }) => getEventOutput(event).deviceTrackerId,
+          announcements: ({ event }) => getEventOutput(event).announcements,
+          moderation: ({ event }) => getEventOutput(event).moderation,
+          farmAddress: ({ event }) => getEventOutput(event).farmAddress,
+          linkedWallet: ({ event }) => getEventOutput(event).linkedWallet,
+          wallet: ({ event }) => getEventOutput(event).wallet,
+          nftId: ({ event }) => getEventOutput(event).nftId,
+          verified: ({ event }) => getEventOutput(event).verified,
+          purchases: ({ event }) => getEventOutput(event).purchases,
+          discordId: ({ event }) => getEventOutput(event).discordId,
+          socialDetails: ({ event }) => getEventOutput(event).socialDetails,
+          oauthNonce: ({ event }) => getEventOutput(event).oauthNonce,
+          prices: ({ event }) => getEventOutput(event).prices,
+          method: ({ event }) => getEventOutput(event).method,
+          accountTradedAt: ({ event }) => getEventOutput(event).accountTradedAt,
+          totalHelpedToday: ({ event }) =>
+            getEventOutput(event).totalHelpedToday,
         }),
-        setTransactionId: assign<Context, any>({
+        setTransactionId: assign({
           transactionId: () => randomID(),
         }),
-        clearTransactionId: assign<Context, any>({
+        clearTransactionId: assign({
           transactionId: () => undefined,
         }),
       },

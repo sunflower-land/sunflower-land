@@ -9,6 +9,7 @@ import { Context } from "features/game/GameProvider";
 import { VIPItems } from "features/game/components/modal/components/VIPItems";
 import { BuyGemsWidget } from "features/announcements/AnnouncementWidgets";
 import { SwapSFLForCoins } from "./SwapSFLForCoins";
+import { analyticsEvents } from "lib/analyticsEvents";
 import * as AuthProvider from "features/auth/lib/Provider";
 import { XsollaLoading } from "features/game/components/modal/components/XsollaLoading";
 import { XsollaIFrame } from "features/game/components/modal/components/XsollaIFrame";
@@ -92,6 +93,12 @@ export const CurrenciesModal: React.FC<Props> = ({
   const [price, setPrice] = useState<Price>();
   const [hideBuyBBLabel, setHideBuyBBLabel] = useState(false);
 
+  // Funnel step for analytics: the player saw the gem shop. The VIP page
+  // reports itself (VIPItems).
+  useEffect(() => {
+    if (show && page === "gems") analyticsEvents.track("gem_shop.viewed");
+  }, [show, page]);
+
   const token = useSelector(authService, _token);
   const farmId = useSelector(gameService, _farmId);
   const autosaving = useSelector(gameService, _autosaving);
@@ -141,7 +148,7 @@ export const CurrenciesModal: React.FC<Props> = ({
 
   useEffect(() => {
     // Trigger an autosave in case they have changes so user can sync right away
-    gameService.send("SAVE");
+    gameService.send({ type: "SAVE" });
 
     onboardingAnalytics.logEvent("begin_checkout");
   }, []);
@@ -150,7 +157,8 @@ export const CurrenciesModal: React.FC<Props> = ({
     quote: number,
     bundle: number | typeof STARTER_PACK,
   ) => {
-    gameService.send("gems.bought", {
+    gameService.send({
+      type: "gems.bought",
       effect: {
         type: "gems.bought",
         quote,
@@ -192,7 +200,8 @@ export const CurrenciesModal: React.FC<Props> = ({
 
   const handleCreditCardSuccess = () => {
     const isStarterPack = price?.amount === STARTER_PACK;
-    gameService.send("UPDATE_GEMS", {
+    gameService.send({
+      type: "UPDATE_GEMS",
       amount: isStarterPack
         ? STARTER_PACK_GEMS
         : ((price?.amount as number) ?? 0),

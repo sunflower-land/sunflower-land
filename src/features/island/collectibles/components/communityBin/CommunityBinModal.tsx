@@ -56,7 +56,8 @@ export const CommunityBinModal: React.FC<{ onClose: () => void }> = ({
             }),
           }}
           onClaim={() => {
-            gameService.send("communityBin.claimed", {
+            gameService.send({
+              type: "communityBin.claimed",
               effect: { type: "communityBin.claimed" },
             });
             onClose();

@@ -244,6 +244,11 @@ import benevolenceFlag from "assets/sfts/benevolence_flag.png";
 import devotionFlag from "assets/sfts/devotion_flag.png";
 
 import paintCan from "assets/sfts/paint_can.png";
+import redPaint from "assets/sfts/paint/red_paint.png";
+import bluePaint from "assets/sfts/paint/blue_paint.png";
+import greenPaint from "assets/sfts/paint/green_paint.png";
+import purplePaint from "assets/sfts/paint/purple_paint.png";
+import goldPaint from "assets/sfts/paint/gold_paint.png";
 import jellyLamp from "assets/sfts/jelly_lamp.webp";
 
 // Resources
@@ -1210,6 +1215,26 @@ import kingCrow from "assets/sfts/king_crow.webp";
 import devilCrow from "assets/sfts/little_devil_crow.webp";
 import pharaohCrow from "assets/sfts/pharaoh_crow.webp";
 import cultistCrow from "assets/sfts/cultist_crow.webp";
+
+// Christmas 2026 event
+import cookiePenguin from "assets/sfts/cookie_penguin.webp";
+import hotDogPenguin from "assets/sfts/hot_dog_penguin.webp";
+import santaGnome from "assets/sfts/santa_gnome.webp";
+import penguinOrnament from "assets/sfts/penguin_ornament.webp";
+import pinePenguin from "assets/sfts/pine_penguin.webp";
+import reindeerPenguin from "assets/sfts/reindeer_penguin.webp";
+import candyCanePenguin from "assets/sfts/candy_cane_penguin.webp";
+import visorPenguin from "assets/sfts/visor_penguin.webp";
+import santaFigurine from "assets/sfts/santa_figurine.webp";
+import santasGiftMachine from "assets/sfts/santas_gift_machine.webp";
+import dancingSnowman from "assets/sfts/dancing_snowman.webp";
+import elfAndReindeer from "assets/sfts/elf_and_reindeer.webp";
+import goldenPenguinTrophy from "assets/sfts/golden_penguin_trophy.webp";
+import silverPenguinTrophy from "assets/sfts/silver_penguin_trophy.webp";
+import bronzePenguinTrophy from "assets/sfts/bronze_penguin_trophy.webp";
+import snowGlobeLamppost from "assets/sfts/snow_globe_lamppost.webp";
+import holidayToken2026 from "assets/icons/holiday_token_2026.webp";
+import holidayTicket2026 from "assets/icons/holiday_ticket_2026.webp";
 
 import bigTable from "assets/decorations/big_table.webp";
 import crate from "assets/decorations/crate.webp";
@@ -6286,6 +6311,51 @@ const ORIGINAL_DETAILS: Omit<Items, ReplicaName> = {
     }),
     translatedName: translate("resource.pinkBeetle"),
   },
+  "Red Paint": {
+    image: redPaint,
+    description: translate("description.paint"),
+    translatedName: translate("paint.red"),
+  },
+  "Blue Paint": {
+    image: bluePaint,
+    description: translate("description.paint"),
+    translatedName: translate("paint.blue"),
+  },
+  "Green Paint": {
+    image: greenPaint,
+    description: translate("description.paint"),
+    translatedName: translate("paint.green"),
+  },
+  "Purple Paint": {
+    image: purplePaint,
+    description: translate("description.paint"),
+    translatedName: translate("paint.purple"),
+  },
+  "Gold Paint": {
+    image: goldPaint,
+    description: translate("description.paint"),
+    translatedName: translate("paint.gold"),
+  },
+  "Common Dragon Egg": {
+    image: SUNNYSIDE.icons.expression_confused, // TODO: final art
+    description: translate("description.commonDragonEgg"),
+    translatedName: translate("resource.commonDragonEgg"),
+  },
+  "Rare Dragon Egg": {
+    image: SUNNYSIDE.icons.expression_confused, // TODO: final art
+    description: translate("description.rareDragonEgg"),
+    translatedName: translate("resource.rareDragonEgg"),
+  },
+  "Legendary Dragon Egg": {
+    image: SUNNYSIDE.icons.expression_confused, // TODO: final art
+    description: translate("description.legendaryDragonEgg"),
+    translatedName: translate("resource.legendaryDragonEgg"),
+  },
+  "Expedition Relic": {
+    image: SUNNYSIDE.icons.expression_confused, // TODO: final art
+    description: translate("description.expeditionRelic"),
+    translatedName: translate("resource.expeditionRelic"),
+  },
   "Amber Beetle": {
     image: amberBeetle,
     description: translate("description.amberBeetle", {
@@ -8646,6 +8716,70 @@ const ORIGINAL_DETAILS: Omit<Items, ReplicaName> = {
     image: cultistCrow,
     description: translate("description.cultistCrow"),
   },
+  "Cookie Penguin": {
+    image: cookiePenguin,
+    description: translate("description.cookiePenguin"),
+  },
+  "Hot Dog Penguin": {
+    image: hotDogPenguin,
+    description: translate("description.hotDogPenguin"),
+  },
+  "Santa Gnome": {
+    image: santaGnome,
+    description: translate("description.santaGnome"),
+  },
+  "Penguin Ornament": {
+    image: penguinOrnament,
+    description: translate("description.penguinOrnament"),
+  },
+  "Pine Penguin": {
+    image: pinePenguin,
+    description: translate("description.pinePenguin"),
+  },
+  "Reindeer Penguin": {
+    image: reindeerPenguin,
+    description: translate("description.reindeerPenguin"),
+  },
+  "Candy Cane Penguin": {
+    image: candyCanePenguin,
+    description: translate("description.candyCanePenguin"),
+  },
+  "Visor Penguin": {
+    image: visorPenguin,
+    description: translate("description.visorPenguin"),
+  },
+  "Santa Figurine": {
+    image: santaFigurine,
+    description: translate("description.santaFigurine"),
+  },
+  "Santa's Gift Machine": {
+    image: santasGiftMachine,
+    description: translate("description.santasGiftMachine"),
+  },
+  "Dancing Snowman": {
+    image: dancingSnowman,
+    description: translate("description.dancingSnowman"),
+  },
+  "Elf and Reindeer": {
+    image: elfAndReindeer,
+    description: translate("description.elfAndReindeer"),
+  },
+  "Golden Penguin Trophy": {
+    image: goldenPenguinTrophy,
+    description: translate("description.goldenPenguinTrophy"),
+  },
+  "Silver Penguin Trophy": {
+    image: silverPenguinTrophy,
+    description: translate("description.silverPenguinTrophy"),
+  },
+  "Bronze Penguin Trophy": {
+    image: bronzePenguinTrophy,
+    description: translate("description.bronzePenguinTrophy"),
+  },
+  "Snow Globe Lamppost": {
+    image: snowGlobeLamppost,
+    description: translate("description.snowGlobeLamppost"),
+  },
   "Halloween Token 2026": {
     image: halloweenToken2026,
     description: translate("description.halloweenToken2025"),
@@ -8653,6 +8787,14 @@ const ORIGINAL_DETAILS: Omit<Items, ReplicaName> = {
   "Halloween Ticket 2026": {
     image: halloweenTicket2026,
     description: translate("description.halloweenTicket2025"),
+  },
+  "Holiday Token 2026": {
+    image: holidayToken2026,
+    description: translate("description.holidayToken2026"),
+  },
+  "Holiday Ticket 2026": {
+    image: holidayTicket2026,
+    description: translate("description.holidayTicket2026"),
   },
 };
 

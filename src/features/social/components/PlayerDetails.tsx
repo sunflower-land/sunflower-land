@@ -205,12 +205,13 @@ export const PlayerDetails: React.FC<Props> = ({
       setFromRoute(location.pathname);
     }
 
-    gameService.send("VISIT", { landId: player.id });
+    gameService.send({ type: "VISIT", landId: player.id });
     navigate(`/visit/${player.id}`);
   };
 
   const cheerPlayer = () => {
-    gameService.send("farm.cheered", {
+    gameService.send({
+      type: "farm.cheered",
       effect: {
         type: "farm.cheered",
         cheeredFarmId: player?.id,

@@ -127,7 +127,7 @@ export const CommunityFeed: React.FC<Props> = ({
   useEffect(() => {
     if (removeSuccess && !removeHandledRef.current) {
       removeHandledRef.current = true;
-      gameService.send("CONTINUE");
+      gameService.send({ type: "CONTINUE" });
       onRemoved();
     }
     if (!removeSuccess) removeHandledRef.current = false;
@@ -135,7 +135,8 @@ export const CommunityFeed: React.FC<Props> = ({
 
   const removePost = () => {
     if (!selected) return;
-    gameService.send("showcase.removed", {
+    gameService.send({
+      type: "showcase.removed",
       effect: {
         type: "showcase.removed",
         tweetId: selected.tweetId,
@@ -145,7 +146,7 @@ export const CommunityFeed: React.FC<Props> = ({
 
   // Reset the machine from the failed state back to the detail view.
   const dismissRemoveError = () => {
-    gameService.send("CONTINUE");
+    gameService.send({ type: "CONTINUE" });
     setConfirmRemove(false);
   };
 

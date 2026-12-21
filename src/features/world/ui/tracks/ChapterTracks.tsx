@@ -40,6 +40,7 @@ import confetti from "canvas-confetti";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { ModalContext } from "features/game/components/modal/ModalProvider";
 import { NaturalImage } from "components/ui/NaturalImage";
+import { analyticsEvents } from "lib/analyticsEvents";
 import { gameAnalytics } from "lib/gameAnalytics";
 
 type TrackProgress = {
@@ -275,6 +276,7 @@ export const ChapterTracks: React.FC = () => {
             onClick={() => {
               if (!hasVip) {
                 gameAnalytics.trackTracksPremiumUpsellOpened({ chapter });
+                analyticsEvents.track("premium_upsell.viewed");
                 openModal("VIP_ITEMS");
               }
             }}
@@ -546,7 +548,8 @@ export const MilestoneDetails: React.FC<{
       {canClaim && (
         <Button
           onClick={() => {
-            gameService.send("trackMilestone.claimed", {
+            gameService.send({
+              type: "trackMilestone.claimed",
               track: details.track,
             });
             confetti();

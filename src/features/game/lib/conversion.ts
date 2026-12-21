@@ -14,6 +14,7 @@ import { FLOWER_SEEDS } from "../types/flowers";
 import { ANIMAL_FOODS } from "../types/animals";
 import { RECIPE_CRAFTABLES } from "./crafting";
 import { BEETLES } from "../types/beetles";
+import { EXPEDITION_ITEMS } from "../types/expeditionItems";
 
 /**
  * Tradeable items use 18 decimals for decimal point storage
@@ -36,7 +37,8 @@ export function getItemUnit(name: InventoryItemName) {
     name in FERTILISERS ||
     name in ANIMAL_FOODS ||
     name in RECIPE_CRAFTABLES ||
-    (BEETLES as readonly InventoryItemName[]).includes(name)
+    (BEETLES as readonly InventoryItemName[]).includes(name) ||
+    (EXPEDITION_ITEMS as readonly InventoryItemName[]).includes(name)
   ) {
     return "ether";
   }

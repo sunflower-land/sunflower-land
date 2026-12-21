@@ -7,6 +7,7 @@ import classNames from "classnames";
 import React, { useContext, useState } from "react";
 
 import worldMap from "assets/map/world_map.png";
+import holiday2026WorldMap from "assets/map/holiday_2026_world_map.png";
 
 import { Context } from "features/game/GameProvider";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
@@ -28,6 +29,7 @@ import {
   useIsStarterPointerTurn,
   useStarterWeatherItem,
 } from "features/game/expansion/components/temperateSeason/useStarterWeatherItem";
+import { useTimeBasedFeatureAccess } from "lib/utils/hooks/useTimeBasedFeatureAccess";
 
 const showDebugBorders = false;
 
@@ -75,6 +77,9 @@ export const WorldMap: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const hasArchive = hasFeatureAccess(state, "ARCHIVE_ISLAND");
   const canVisitArchive = hasArchiveIslandAccess(state);
   const canTeleportToFactionHouse = hasLevel(7) && hasFaction;
+  const isHoliday2026EventActive = useTimeBasedFeatureAccess(
+    "HOLIDAY_2026_EVENT_FLAG",
+  );
 
   const getFactionHouseRoute = () => {
     switch (hasFaction?.name) {
@@ -93,7 +98,10 @@ export const WorldMap: React.FC<{ onClose: () => void }> = ({ onClose }) => {
 
   return (
     <OuterPanel className="w-full relative shadow-xl">
-      <img src={worldMap} className="w-full" />
+      <img
+        src={isHoliday2026EventActive ? holiday2026WorldMap : worldMap}
+        className="w-full"
+      />
       {!plazaAccess && (
         <Label
           type="danger"
@@ -511,6 +519,54 @@ export const WorldMap: React.FC<{ onClose: () => void }> = ({ onClose }) => {
           <MapLabel>{t("world.retreat")}</MapLabel>
         )}
       </div>
+
+      {isHoliday2026EventActive && (
+        <div
+          style={{
+            width: "22%",
+            height: "16%",
+            border: showDebugBorders ? "2px solid red" : "",
+            position: "absolute",
+            left: "40%",
+            bottom: "0%",
+          }}
+          className={`flex justify-center items-center ${
+            hasLevel(2) ? "cursor-pointer" : "cursor-not-allowed"
+          }`}
+          onClick={() => {
+            if (!hasLevel(2)) return;
+            travel.play();
+            navigate("/world/holiday_island_2026");
+            onClose();
+          }}
+        >
+          {!hasLevel(2) ? (
+            isMobile ? (
+              <img
+                src={SUNNYSIDE.icons.lock}
+                className="h-4 sm:h-6 ml-1 img-highlight"
+                onClick={() => {
+                  setShowPopup(true);
+                  setReqLvl(2);
+                  setTimeout(() => {
+                    setShowPopup(false);
+                  }, 1300);
+                }}
+              />
+            ) : (
+              <Label
+                type="default"
+                icon={SUNNYSIDE.icons.lock}
+                className="text-sm"
+              >
+                {t("world.lvl.requirement", { lvl: 2 })}
+              </Label>
+            )
+          ) : (
+            <MapLabel>{t("world.holidayEvent")}</MapLabel>
+          )}
+        </div>
+      )}
 
       {showPopup && (
         <Label

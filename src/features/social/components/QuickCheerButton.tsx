@@ -61,7 +61,8 @@ export const QuickCheerButton: React.FC<Props> = ({
   if (farmId === loggedInFarmId) return null;
 
   const cheer = () =>
-    gameService.send("farm.cheered", {
+    gameService.send({
+      type: "farm.cheered",
       effect: {
         type: "farm.cheered",
         cheeredFarmId: farmId,

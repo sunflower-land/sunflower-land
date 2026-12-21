@@ -19,13 +19,13 @@ import { updateBeehives } from "./updateBeehives";
 
 const HOUR = 60 * 60 * 1000;
 
-// The summer week of 2026-12-21 opens with a three-day Bee Migration.
+// The summer week of 2027-03-15 opens with a one-day Bee Migration.
 const BEES: ScheduledWeatherEvent = {
   name: "beeMigration",
-  startAt: Date.UTC(2026, 11, 21),
-  endAt: Date.UTC(2026, 11, 24),
+  startAt: Date.UTC(2027, 2, 15),
+  endAt: Date.UTC(2027, 2, 16),
 };
-const MID = BEES.startAt + 24 * HOUR;
+const MID = BEES.startAt + 12 * HOUR;
 // An earlier Bee Migration, as the server's forecast can still list one.
 const EARLIER_BEES: ScheduledWeatherEvent = {
   name: "beeMigration",
@@ -116,28 +116,28 @@ describe("getWeatherHoneyBonus", () => {
     ).toBe(0);
   });
 
-  it("adds 0.2 during Bee Migration", () => {
-    expect(bonus(farm())).toEqual({ amount: 0.2, boostsUsed: [] });
+  it("adds 0.5 during Bee Migration", () => {
+    expect(bonus(farm())).toEqual({ amount: 0.5, boostsUsed: [] });
   });
 
-  it("adds 0.3 with the summer Guardian out", () => {
+  it("adds 1 with the summer Guardian out", () => {
     expect(bonus(farm({ collectibles: GUARDIAN() }))).toEqual({
-      amount: 0.3,
+      amount: 1,
       boostsUsed: ["Summer Guardian"],
     });
   });
 
-  it("adds the Lure's 1.25 on top: 1.45", () => {
+  it("adds the Lure's 1.25 on top: 1.75", () => {
     expect(bonus(farm({ collectibles: LURE() }))).toEqual({
-      amount: 1.45,
+      amount: 1.75,
       boostsUsed: ["Wildflower Lure"],
     });
   });
 
-  it("adds 0.3 + 1.875 = 2.175 with both", () => {
+  it("adds 1 + 2.5 = 3.5 with both", () => {
     expect(bonus(farm({ collectibles: { ...LURE(), ...GUARDIAN() } }))).toEqual(
       {
-        amount: 2.175,
+        amount: 3.5,
         boostsUsed: ["Summer Guardian", "Wildflower Lure"],
       },
     );
@@ -155,12 +155,12 @@ describe("getWeatherHoneyBonus", () => {
       };
     };
 
-    // The event's 0.2 plus the Lure's 1.25 / 1.3 / 1.4 / 1.5.
+    // The event's 0.5 plus the Lure's 1.25 / 1.3 / 1.4 / 1.5.
     it.each([
-      ["Red Pansy", 1.45],
-      ["White Daffodil", 1.5],
-      ["Celestial Frostbloom", 1.6],
-      ["Primula Enigma", 1.7],
+      ["Red Pansy", 1.75],
+      ["White Daffodil", 1.8],
+      ["Celestial Frostbloom", 1.9],
+      ["Primula Enigma", 2],
     ] as const)("adds %s's bonus: %d", (flower, amount) => {
       expect(bonus(withFlower(flower))).toEqual({
         amount,
@@ -168,12 +168,12 @@ describe("getWeatherHoneyBonus", () => {
       });
     });
 
-    // The Guardian's 0.3 plus 1.5x the Lure's: 1.875 / 1.95 / 2.1 / 2.25.
+    // The Guardian's 1 plus twice the Lure's: 2.5 / 2.6 / 2.8 / 3.
     it.each([
-      ["Red Pansy", 2.175],
-      ["White Daffodil", 2.25],
-      ["Celestial Frostbloom", 2.4],
-      ["Primula Enigma", 2.55],
+      ["Red Pansy", 3.5],
+      ["White Daffodil", 3.6],
+      ["Celestial Frostbloom", 3.8],
+      ["Primula Enigma", 4],
     ] as const)("adds %s's bonus with the Guardian: %d", (flower, amount) => {
       expect(bonus(withFlower(flower, true))).toEqual({
         amount,
@@ -189,13 +189,13 @@ describe("getWeatherHoneyBonus", () => {
       },
     });
 
-    expect(bonus(game).amount).toBe(0.2);
+    expect(bonus(game).amount).toBe(0.5);
   });
 
   it("counts the Lure from the moment it's placed until it's lifted", () => {
     const placedMid = move(farm(), "Wildflower Lure", "placed", MID);
-    expect(bonus(placedMid, MID - HOUR).amount).toBe(0.2);
-    expect(bonus(placedMid, MID + HOUR).amount).toBe(1.45);
+    expect(bonus(placedMid, MID - HOUR).amount).toBe(0.5);
+    expect(bonus(placedMid, MID + HOUR).amount).toBe(1.75);
 
     const lifted = move(
       placedMid,
@@ -203,8 +203,8 @@ describe("getWeatherHoneyBonus", () => {
       "removed",
       MID + 2 * HOUR,
     );
-    expect(bonus(lifted, MID + HOUR).amount).toBe(1.45);
-    expect(bonus(lifted, MID + 3 * HOUR).amount).toBe(0.2);
+    expect(bonus(lifted, MID + HOUR).amount).toBe(1.75);
+    expect(bonus(lifted, MID + 3 * HOUR).amount).toBe(0.5);
   });
 
   it("counts the Guardian only while it is placed", () => {
@@ -215,8 +215,8 @@ describe("getWeatherHoneyBonus", () => {
       MID,
     );
 
-    expect(bonus(lifted, MID - HOUR).amount).toBe(0.3);
-    expect(bonus(lifted, MID + HOUR).amount).toBe(0.2);
+    expect(bonus(lifted, MID - HOUR).amount).toBe(1);
+    expect(bonus(lifted, MID + HOUR).amount).toBe(0.5);
   });
 
   describe("without the Weather flag", () => {
@@ -262,6 +262,34 @@ describe("getWeatherHoneyBonus", () => {
   });
 });
 
+// Delete with the multi-day values.
+describe("Bee Migration before the one-day events", () => {
+  // The last one, in a spring week: 2026-12-17 to 2026-12-21.
+  const LONG_BEES: ScheduledWeatherEvent = {
+    name: "beeMigration",
+    startAt: Date.UTC(2026, 11, 17),
+    endAt: Date.UTC(2026, 11, 21),
+  };
+  const placedAt = LONG_BEES.startAt - HOUR;
+  const guardian = { "Spring Guardian": [placed({ id: "g", placedAt })] };
+  const during = (collectibles: GameState["collectibles"]) =>
+    bonus(
+      farm({
+        collectibles,
+        weather: { forecast: [LONG_BEES], overlays: [] },
+      }),
+      LONG_BEES.startAt + 24 * HOUR,
+    ).amount;
+
+  it("keeps 0.2, 0.3 with the Guardian, 1.45 with the Lure and 2.175 with both", () => {
+    expect(during({})).toBe(0.2);
+    expect(during(guardian)).toBe(0.3);
+    // 0.2 + 1.25, and 0.3 + 1.25 × 1.5.
+    expect(during(LURE({ placedAt }))).toBe(1.45);
+    expect(during({ ...LURE({ placedAt }), ...guardian })).toBe(2.175);
+  });
+});
+
 describe("honey during Bee Migration", () => {
   // A Sunpetal flower (1 day) and an empty hive (a full hive is 24h of honey
   // at rate 1), attached 2h before Bee Migration starts.
@@ -297,14 +325,14 @@ describe("honey during Bee Migration", () => {
   it("splits the hive's flower time where Bee Migration starts", () => {
     const { flowers } = hive(farm());
 
-    // 2h at rate 1, then the 22h of honey left take ⌈22h / 1.2⌉ at 1.2.
+    // 2h at rate 1, then the 22h of honey left take ⌈22h / 1.5⌉ at 1.5.
     expect(flowers).toEqual([
       { id: "f", attachedAt, attachedUntil: BEES.startAt, rate: 1 },
       {
         id: "f",
         attachedAt: BEES.startAt,
-        attachedUntil: BEES.startAt + Math.ceil((22 * HOUR) / 1.2),
-        rate: 1.2,
+        attachedUntil: BEES.startAt + Math.ceil((22 * HOUR) / 1.5),
+        rate: 1.5,
       },
     ]);
   });
@@ -347,10 +375,10 @@ describe("honey during Bee Migration", () => {
     }).h;
 
     expect(flowers.map(({ id }) => id)).toEqual(["a", "a"]);
-    expect(flowers[1]).toMatchObject({ attachedAt: BEES.startAt, rate: 1.2 });
+    expect(flowers[1]).toMatchObject({ attachedAt: BEES.startAt, rate: 1.5 });
   });
 
-  it("credits honey at 1.2 once Bee Migration starts", () => {
+  it("credits honey at 1.5 once Bee Migration starts", () => {
     const game = farm();
     const attached = { ...game, beehives: { h: hive(game) } };
     // The flower bed is needed to credit the honey.
@@ -374,8 +402,8 @@ describe("honey during Bee Migration", () => {
       createdAt: BEES.startAt + HOUR,
     }).h;
 
-    // 2h at 1 + 1h at 1.2.
-    expect(later.honey.produced).toBeCloseTo(2 * HOUR + 1.2 * HOUR, 0);
+    // 2h at 1 + 1h at 1.5.
+    expect(later.honey.produced).toBeCloseTo(2 * HOUR + 1.5 * HOUR, 0);
   });
 
   it("re-splits at the Lure's rate when a saved layout places the Lure", () => {
@@ -424,7 +452,7 @@ describe("honey during Bee Migration", () => {
     expect(
       state.collectibles["Wildflower Lure"]?.[0].coordinates,
     ).toBeDefined();
-    expect(after[0]?.rate).toBe(2.45);
+    expect(after[0]?.rate).toBe(2.75);
   });
 
   it("re-splits at the Lure's rate when a used Lure is renewed", () => {
@@ -433,8 +461,8 @@ describe("honey during Bee Migration", () => {
       ...base,
       inventory: {
         ...base.inventory,
-        Honey: new Decimal(5),
-        "Green Beetle": new Decimal(5),
+        Honey: new Decimal(2),
+        "Green Beetle": new Decimal(2),
         "Red Pansy": new Decimal(1),
       },
       // Used up on an earlier Bee Migration: greyed, so it covers nothing.
@@ -459,7 +487,7 @@ describe("honey during Bee Migration", () => {
       withHive.beehives.h.flowers.find(
         ({ attachedAt }) => attachedAt >= BEES.startAt,
       )?.rate,
-    ).toBe(1.2);
+    ).toBe(1.5);
 
     const state = renewWeatherCollectible({
       state: withHive,
@@ -476,7 +504,7 @@ describe("honey during Bee Migration", () => {
       ({ attachedAt }) => attachedAt >= BEES.startAt,
     );
 
-    expect(after[0]?.rate).toBe(2.45);
+    expect(after[0]?.rate).toBe(2.75);
   });
 
   it("re-splits at the new flower's rate when the Lure is renewed with another", () => {
@@ -485,8 +513,8 @@ describe("honey during Bee Migration", () => {
       ...base,
       inventory: {
         ...base.inventory,
-        Honey: new Decimal(5),
-        "Green Beetle": new Decimal(5),
+        Honey: new Decimal(2),
+        "Green Beetle": new Decimal(2),
         "Primula Enigma": new Decimal(1),
       },
       // Made with a Red Pansy and used up on an earlier Bee Migration.
@@ -527,13 +555,13 @@ describe("honey during Bee Migration", () => {
     });
 
     expect(state.weather?.lureFlower).toBe("Primula Enigma");
-    // Before the event: rate 1, as attached. During it: 1 + 0.2 + 1.5.
+    // Before the event: rate 1, as attached. During it: 1 + 0.5 + 1.5.
     expect(state.beehives.h.flowers[0]?.rate).toBe(1);
     expect(
       state.beehives.h.flowers.find(
         ({ attachedAt }) => attachedAt >= BEES.startAt,
       )?.rate,
-    ).toBe(2.7);
+    ).toBe(3);
   });
 
   it("keeps the honey made so far when the Lure is upgraded mid-event", () => {
@@ -576,17 +604,17 @@ describe("honey during Bee Migration", () => {
       createdAt: upgradedAt,
     });
 
-    // Up to the upgrade: as much honey as without it, at 1 + 0.2 + 1.25.
+    // Up to the upgrade: as much honey as without it, at 1 + 0.5 + 1.25.
     expect(state.beehives.h.honey.produced).toBe(
       updateBeehives({ game: withHive, createdAt: upgradedAt }).h.honey
         .produced,
     );
-    // From the upgrade: 1 + 0.2 + 1.5.
+    // From the upgrade: 1 + 0.5 + 1.5.
     expect(
       state.beehives.h.flowers.find(
         ({ attachedAt }) => attachedAt >= upgradedAt,
       )?.rate,
-    ).toBe(2.7);
+    ).toBe(3);
   });
 
   it("re-splits at the Lure's rate when the Lure is placed before the event", () => {
@@ -617,6 +645,6 @@ describe("honey during Bee Migration", () => {
       ({ attachedAt }) => attachedAt >= BEES.startAt,
     );
 
-    expect(after[0]?.rate).toBe(2.45);
+    expect(after[0]?.rate).toBe(2.75);
   });
 });

@@ -11,7 +11,7 @@ export const DailyRewardChest: React.FC<{
     <Modal show={show} onHide={onHide} size="lg">
       <CloseButtonPanel onClose={onHide} container={OuterPanel}>
         <InnerPanel>
-          <DailyRewardClaim />
+          <DailyRewardClaim onClaimed={onHide} />
         </InnerPanel>
       </CloseButtonPanel>
     </Modal>

@@ -277,7 +277,8 @@ export class GreenhousePotRenderer extends EntityRenderer<Slice> {
       // The DOM reaches the reducer unguarded and would throw the machine
       // into its error screen on zero compost; don't.
       if (!(game.inventory[selected] ?? new Decimal(0)).gte(1)) return false;
-      this.bridge.dispatch("greenhouse.fertilised", {
+      this.bridge.dispatch({
+        type: "greenhouse.fertilised",
         id,
         fertiliser: selected as GreenhouseCompostName,
       });
@@ -314,7 +315,7 @@ export class GreenhousePotRenderer extends EntityRenderer<Slice> {
         return;
       }
 
-      this.bridge.dispatch("greenhouse.planted", { id, seed });
+      this.bridge.dispatch({ type: "greenhouse.planted", id, seed });
       return;
     }
 
@@ -344,7 +345,7 @@ export class GreenhousePotRenderer extends EntityRenderer<Slice> {
       });
       return;
     }
-    this.bridge.dispatch("greenhouse.harvested", { id });
+    this.bridge.dispatch({ type: "greenhouse.harvested", id });
   }
 
   /** [GreenhousePotFertiliserBadges] powerup for Goodie, stopwatch for Glow. */

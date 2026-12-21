@@ -1,4 +1,4 @@
-import { useActor } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import React, { useContext } from "react";
 
 import { Context } from "features/game/GameProvider";
@@ -13,22 +13,25 @@ import { formatNumber } from "lib/utils/formatNumber";
 import type { InventoryItemName } from "features/game/types/game";
 import { tradeToId } from "features/marketplace/lib/offers";
 import { getTradeableDisplay } from "features/marketplace/lib/tradeables";
+import type { MachineState } from "features/game/lib/gameMachine";
+
+const _gameMachineState = (state: MachineState) => state;
 
 /**
  * When a trade has become inactive/cleared from the marketplace
  */
 export const TradesCleared: React.FC = () => {
   const { gameService } = useContext(Context);
-  const [state] = useActor(gameService);
+  const state = useSelector(gameService, _gameMachineState);
 
   const { t } = useAppTranslation();
 
   const { trades } = state.context.state;
 
   const clearAll = () => {
-    gameService.send("trades.cleared");
+    gameService.send({ type: "trades.cleared" });
 
-    gameService.send("CLOSE");
+    gameService.send({ type: "CLOSE" });
   };
 
   const clearedListings = getKeys(trades.listings ?? {}).filter(

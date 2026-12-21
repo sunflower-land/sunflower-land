@@ -28,7 +28,8 @@ import Decimal from "decimal.js-light";
 import { isTouchDevice } from "../lib/device";
 import { hasReadDigbyIntro } from "../ui/beach/Digby";
 import { isWearableActive } from "features/game/lib/wearables";
-import type { EventObject } from "xstate/lib/types";
+import { onGameEvent } from "features/game/lib/gameService";
+import type { EventObject } from "xstate";
 
 const convertToSnakeCase = (str: string) => {
   return str.replaceAll(" ", "_").toLowerCase();
@@ -363,10 +364,10 @@ export class BeachScene extends BaseScene {
       }
     };
 
-    this.gameService.onEvent(listener);
+    const removeListener = onGameEvent(this.gameService, listener);
 
     this.events.on("shutdown", () => {
-      this.gameService.off(listener);
+      removeListener();
     });
 
     const pirateChest = this.add.sprite(105, 255, "pirate_chest"); // Placeholder, will insert pirate chest sprite when it's ready
@@ -398,8 +399,8 @@ export class BeachScene extends BaseScene {
 
     this.desertStormTimer = setTimeout(() => {
       // Trigger a no op save event to fetch latest patterns
-      this.gameService.send("kingdomChores.refreshed");
-      this.gameService.send("SAVE");
+      this.gameService.send({ type: "kingdomChores.refreshed" });
+      this.gameService.send({ type: "SAVE" });
 
       this.resetSite();
     }, secondsTillDesertStorm() * 1000);
@@ -1196,7 +1197,8 @@ export class BeachScene extends BaseScene {
     this.isRevealing = true;
     this.coordsToDig = { x: col, y: row };
     // Send off reveal game event
-    this.gameService.send("REVEAL", {
+    this.gameService.send({
+      type: "REVEAL",
       event: { type: "desert.dug", x: col, y: row, createdAt: new Date() },
     });
 
@@ -1210,7 +1212,8 @@ export class BeachScene extends BaseScene {
     this.isRevealing = true;
     this.coordsToDig = coords;
     // Send off reveal game event
-    this.gameService.send("REVEAL", {
+    this.gameService.send({
+      type: "REVEAL",
       event: { type: "desert.drilled", coords, createdAt: new Date() },
     });
   };
@@ -1635,7 +1638,7 @@ export class BeachScene extends BaseScene {
 
       const onComplete = () => {
         // Move out of revealed state
-        this.gameService.send("CONTINUE");
+        this.gameService.send({ type: "CONTINUE" });
         this.currentPlayer?.sprite?.off("animationstop", onComplete);
 
         const sfxKey = this.selectedItem === "Sand Drill" ? "drill" : "dig";

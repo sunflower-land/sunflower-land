@@ -93,7 +93,8 @@ export const SoftBanSocialUnlink: React.FC<Props> = ({ show, onClose }) => {
 
   const unlink = (provider: SoftBanProvider) => {
     setConfirming(undefined);
-    gameService.send(SOCIAL_UNLINK_EVENTS[provider], {
+    gameService.send({
+      type: SOCIAL_UNLINK_EVENTS[provider],
       effect: { type: SOCIAL_UNLINK_EVENTS[provider] },
       authToken: rawToken,
     });
@@ -127,7 +128,7 @@ export const SoftBanSocialUnlink: React.FC<Props> = ({ show, onClose }) => {
             })}
           </Label>
         )}
-        <Button onClick={() => gameService.send("CONTINUE")}>
+        <Button onClick={() => gameService.send({ type: "CONTINUE" })}>
           {t("continue")}
         </Button>
       </div>

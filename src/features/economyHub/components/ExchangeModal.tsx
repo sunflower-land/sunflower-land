@@ -65,7 +65,7 @@ export const ExchangeModal: React.FC<Props> = ({ onClose, exchanges }) => {
         snap.matches("exchangingEconomySuccess") ||
         snap.matches("exchangingEconomyFailed")
       ) {
-        gameService.send("CONTINUE");
+        gameService.send({ type: "CONTINUE" });
       }
     };
   }, [gameService]);
@@ -73,7 +73,8 @@ export const ExchangeModal: React.FC<Props> = ({ onClose, exchanges }) => {
   const confirmExchange = () => {
     if (!pending) return;
     setInFlightId(pending.id);
-    gameService.send("economies.exchanged", {
+    gameService.send({
+      type: "economies.exchanged",
       effect: {
         type: "economies.exchanged",
         id: pending.id,
@@ -84,7 +85,7 @@ export const ExchangeModal: React.FC<Props> = ({ onClose, exchanges }) => {
 
   const acknowledge = () => {
     setInFlightId(null);
-    gameService.send("CONTINUE");
+    gameService.send({ type: "CONTINUE" });
     setPending(null);
   };
 

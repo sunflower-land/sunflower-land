@@ -69,7 +69,13 @@ export const TemporaryCollectibleModal: React.FC<Props> = ({
   const coinBalance = useSelector(gameService, _coinBalance);
 
   const handleExtend = (payWith: TemporaryCollectibleName) => {
-    gameService.send("collectible.extended", { name, location, id, payWith });
+    gameService.send({
+      type: "collectible.extended",
+      name,
+      location,
+      id,
+      payWith,
+    });
     onHide();
   };
 

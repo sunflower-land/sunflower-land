@@ -34,10 +34,7 @@ export const PortalDonation: React.FC<Props> = ({
   const [state, send] = useMachine(donationMachine);
 
   const donate = () => {
-    send("DONATE", {
-      donation: donation.matic,
-      to: donation.address,
-    });
+    send({ type: "DONATE", donation: donation.matic, to: donation.address });
   };
 
   return (

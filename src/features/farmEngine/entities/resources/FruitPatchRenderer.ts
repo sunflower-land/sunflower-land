@@ -430,7 +430,8 @@ export class FruitPatchRenderer extends ResourceNodeRenderer<FruitNode> {
         FRUIT_FERTILISERS.includes(selected) &&
         !node.fertiliser
       ) {
-        this.bridge.dispatch("fruitPatch.fertilised", {
+        this.bridge.dispatch({
+          type: "fruitPatch.fertilised",
           patchID: id,
           fertiliser: selected,
         });
@@ -468,7 +469,11 @@ export class FruitPatchRenderer extends ResourceNodeRenderer<FruitNode> {
         return;
       }
       if (!selected || !(selected in PATCH_FRUIT_SEEDS)) return;
-      this.bridge.dispatch("fruit.planted", { index: id, seed: selected });
+      this.bridge.dispatch({
+        type: "fruit.planted",
+        index: id,
+        seed: selected,
+      });
       playSound("plant");
       return;
     }
@@ -486,7 +491,8 @@ export class FruitPatchRenderer extends ResourceNodeRenderer<FruitNode> {
       ) {
         this.bridge.selectItem("Axe");
       }
-      this.bridge.dispatch("fruitTree.removed", {
+      this.bridge.dispatch({
+        type: "fruitTree.removed",
         index: id,
         selectedItem: "Axe",
       });
@@ -517,7 +523,10 @@ export class FruitPatchRenderer extends ResourceNodeRenderer<FruitNode> {
       // actually credited: nothing when the event was diverted (captcha),
       // and then the tree stays ready, so no shake either.
       const before = game.inventory[name] ?? new Decimal(0);
-      const newState = this.bridge.dispatch("fruit.harvested", { index: id });
+      const newState = this.bridge.dispatch({
+        type: "fruit.harvested",
+        index: id,
+      });
       const amount = (newState.context.state.inventory[name] ?? new Decimal(0))
         .minus(before)
         .toNumber();
@@ -545,7 +554,8 @@ export class FruitPatchRenderer extends ResourceNodeRenderer<FruitNode> {
 
     // Growing: a selected fertiliser applies [FruitPatch.tsx fertilise()].
     if (selected && FRUIT_FERTILISERS.includes(selected)) {
-      this.bridge.dispatch("fruitPatch.fertilised", {
+      this.bridge.dispatch({
+        type: "fruitPatch.fertilised",
         patchID: id,
         fertiliser: selected,
       });

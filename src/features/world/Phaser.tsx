@@ -1,4 +1,6 @@
 /* eslint-disable react-hooks/exhaustive-deps */
+import { analyticsEvents } from "lib/analyticsEvents";
+import { WORLD_SCENE_CREATED } from "./scenes/BaseScene";
 import React, { useContext, useEffect, useRef, useState } from "react";
 import { AUTO, Game } from "phaser";
 import { useSelector } from "@xstate/react";
@@ -31,6 +33,7 @@ import { useLocation, useNavigate } from "react-router";
 import { prepareAPI } from "features/community/lib/CommunitySDK";
 
 import type { UpdateUsernameEvent } from "features/game/lib/gameMachine";
+import { onGameEvent } from "features/game/lib/gameService";
 import { BeachScene } from "./scenes/BeachScene";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { HudContainer } from "components/ui/HudContainer";
@@ -51,6 +54,7 @@ import { PlayerSelectionList } from "./ui/PlayerSelectionList";
 import { StreamScene } from "./scenes/StreamScene";
 import { ArchiveScene } from "./scenes/ArchiveScene";
 import { LoveIslandScene } from "./scenes/LoveIslandScene";
+import { HolidayIsland2026Scene } from "./scenes/HolidayIsland2026Scene";
 import { hasFeatureAccess } from "lib/flags";
 import { WorldHud } from "features/island/hud/WorldHud";
 import { PlayerModal } from "features/social/PlayerModal";
@@ -63,11 +67,18 @@ import { PlayerInteractionMenu } from "./ui/player/PlayerInteractionMenu";
 import { LoveButtonsHud } from "./ui/LoveButtonsHud";
 import { releaseFarmEngineNow } from "features/farmEngine/core/engineHost";
 import {
+  destroyGameAndContext,
+  watchContextLoss,
+} from "features/farmEngine/core/webglContext";
+import { GraphicsLostPrompt } from "features/farmEngine/overlay/GraphicsLostPrompt";
+import {
   crispGameConfig,
   installPixelArtCanvas,
 } from "features/farmEngine/core/gameConfig";
 import { clearWorldDevHooks, exposeWorldDevHooks } from "./dev/worldDevHooks";
 import { installWorldFramePacer } from "./lib/worldFramePacer";
+import { installWorldEventBanners } from "./lib/worldEventBanners";
+import { useUpcomingAuctionFeed } from "features/farmEngine/eventBanners/upcomingAuction";
 import { subscribeSelector } from "features/farmEngine/bridge/subscriptions";
 
 const _roomState = (state: MachineState) => state.value;
@@ -98,7 +109,11 @@ const _state = (state: GameMachineState) => state.context.state;
 const _hasAirdropAccess = (state: GameMachineState) =>
   hasFeatureAccess(state.context.state, "AIRDROP_PLAYER");
 
-export const PhaserComponent: React.FC<Props> = ({ mmoService, route }) => {
+export const PhaserComponent: React.FC<Props> = ({
+  mmoService,
+  route,
+  isCommunity,
+}) => {
   const { t } = useAppTranslation();
 
   const { authService } = useContext(AuthProvider.Context);
@@ -116,9 +131,11 @@ export const PhaserComponent: React.FC<Props> = ({ mmoService, route }) => {
   const game = useRef<Game>(undefined);
 
   const mmoState = useSelector(mmoService, _roomState);
+  const isConnecting = mmoState === "connecting" || mmoState === "reconnecting";
   const scene = useSelector(mmoService, _scene);
   const server = useSelector(mmoService, _server);
   const rawToken = useSelector(authService, _rawToken);
+  useUpcomingAuctionFeed();
 
   const scenes = [
     Preloader,
@@ -136,6 +153,7 @@ export const PhaserComponent: React.FC<Props> = ({ mmoService, route }) => {
     StreamScene,
     LoveIslandScene,
     ArchiveScene,
+    HolidayIsland2026Scene,
   ];
 
   useEffect(() => {
@@ -193,10 +211,21 @@ export const PhaserComponent: React.FC<Props> = ({ mmoService, route }) => {
     game.current = new Game({ ...config, parent: "game-content" });
     // Before the loop starts: it binds game.step when it does.
     const stopPacer = installWorldFramePacer(game.current);
+    watchContextLoss(game.current);
+    const stopBanners = installWorldEventBanners(game.current, gameService);
     // All world art is pixel art; the canvas follows the window.
     const stopCanvas = installPixelArtCanvas(game.current);
     // Art-mode builds only: lets measurement scripts reach the game.
     exposeWorldDevHooks(game.current);
+    // Funnel step for analytics: the first world scene the player sees. This
+    // component only renders past the scene-access check, and the scene is
+    // shown whatever the multiplayer room is doing. Community islands don't
+    // count.
+    if (!isCommunity) {
+      game.current.events.once(WORLD_SCENE_CREATED, () =>
+        analyticsEvents.track("world.first_visit"),
+      );
+    }
 
     game.current.registry.set("mmoService", mmoService); // LEGACY
     game.current.registry.set(
@@ -243,17 +272,22 @@ export const PhaserComponent: React.FC<Props> = ({ mmoService, route }) => {
       }
     };
 
-    gameService.onEvent(listener);
+    const removeListener = onGameEvent(gameService, listener);
 
     setLoaded(true);
 
     return () => {
       stopGameState();
+      stopBanners();
       stopPacer();
       stopCanvas();
-      if (game.current) clearWorldDevHooks(game.current);
-      game.current?.destroy(true);
-      gameService.off(listener);
+      if (game.current) {
+        clearWorldDevHooks(game.current);
+        // Synchronously, with its context: the pacer is already stopped.
+        destroyGameAndContext(game.current, true);
+        game.current = undefined;
+      }
+      removeListener();
     };
   }, []);
 
@@ -307,7 +341,8 @@ export const PhaserComponent: React.FC<Props> = ({ mmoService, route }) => {
       }
 
       activeScene.scene.start(route);
-      mmoService.send("SWITCH_SCENE", {
+      mmoService.send({
+        type: "SWITCH_SCENE",
         sceneId: route,
         previousSceneId: autoDerivedPreviousSceneId,
         playerCoordinates: {
@@ -360,11 +395,9 @@ export const PhaserComponent: React.FC<Props> = ({ mmoService, route }) => {
       <HudContainer>
         <CommunityToasts />
         <PlayerInteractionMenu />
-        <LoveButtonsHud
-          lower={mmoState === "connecting" || mmoState === "error"}
-        />
+        <LoveButtonsHud lower={isConnecting || mmoState === "error"} />
 
-        {mmoState === "connecting" && (
+        {isConnecting && (
           <Label
             type="chill"
             icon={SUNNYSIDE.icons.worldIcon}
@@ -378,7 +411,7 @@ export const PhaserComponent: React.FC<Props> = ({ mmoService, route }) => {
             type="danger"
             icon={SUNNYSIDE.icons.cancel}
             className="fixed z-10 top-2 left-1/2 -translate-x-1/2 flex items-center cursor-pointer"
-            onClick={() => mmoService.send("RETRY")}
+            onClick={() => mmoService.send({ type: "RETRY" })}
           >
             {t("mmo.connectionFailed")}
           </Label>
@@ -412,6 +445,7 @@ export const PhaserComponent: React.FC<Props> = ({ mmoService, route }) => {
           <Loading />
         </Panel>
       </Modal>
+      <GraphicsLostPrompt />
     </div>
   );
 };

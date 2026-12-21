@@ -179,9 +179,7 @@ export const Crimstone: React.FC<Props> = ({ id }) => {
   };
 
   const mine = async () => {
-    gameService.send("crimstoneRock.mined", {
-      index: id,
-    });
+    gameService.send({ type: "crimstoneRock.mined", index: id });
 
     // The reducer stamps the rock with the action's createdAt. Read it back to
     // apply the same minesLeft reset the reducer just did: the art's clock can

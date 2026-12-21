@@ -15,7 +15,7 @@ import {
 import coinsIcon from "assets/icons/coins.webp";
 import { Label } from "components/ui/Label";
 import { Panel } from "components/ui/Panel";
-import { useActor } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import {
   ISLAND_UPGRADE,
   isLandUpgradable,
@@ -34,6 +34,10 @@ import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { translate } from "lib/i18n/translate";
 import { EXPIRY_COOLDOWNS } from "features/game/lib/collectibleBuilt";
 import { hasRequiredIslandExpansion } from "features/game/lib/hasRequiredIslandExpansion";
+import type { MachineState } from "features/game/lib/gameMachine";
+
+const _gameMachineState = (state: MachineState) => state;
+
 export const UPGRADE_RAFTS: Record<IslandType, string | null> = {
   basic: SUNNYSIDE.land.springRaft,
   spring: SUNNYSIDE.land.desertRaft,
@@ -178,7 +182,7 @@ export const IslandUpgraderModal: React.FC<{
   onUpgrade: (options: { saveLayout: boolean }) => void;
 }> = ({ onClose, onUpgrade }) => {
   const { gameService } = useContext(Context);
-  const [gameState] = useActor(gameService);
+  const gameState = useSelector(gameService, _gameMachineState);
 
   const [showConfirmation, setShowConfirmation] = useState(false);
   // "Save my current layout" prompt (ascensions only). The save is a normal

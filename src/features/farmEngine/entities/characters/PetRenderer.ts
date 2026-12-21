@@ -731,12 +731,12 @@ export class PetRenderer extends EntityRenderer<Slice> {
         })
       : false;
     if (isPetNeglected(pet, now) && !typeFed) {
-      this.bridge.dispatch("pet.neglected", { petId: Number(id) });
+      this.bridge.dispatch({ type: "pet.neglected", petId: Number(id) });
       this.playXpFloat(`nft#${id}`, -500);
       return;
     }
     if (isPetNapping(pet, now) && !typeFed) {
-      this.bridge.dispatch("pet.pet", { petId: Number(id) });
+      this.bridge.dispatch({ type: "pet.pet", petId: Number(id) });
       this.playXpFloat(`nft#${id}`, 10);
       return;
     }
@@ -764,12 +764,12 @@ export class PetRenderer extends EntityRenderer<Slice> {
       return;
     }
     if (isPetNeglected(pet, now)) {
-      this.bridge.dispatch("pet.neglected", { petId: name });
+      this.bridge.dispatch({ type: "pet.neglected", petId: name });
       this.playXpFloat(key, -500);
       return;
     }
     if (isPetNapping(pet, now)) {
-      this.bridge.dispatch("pet.pet", { petId: name });
+      this.bridge.dispatch({ type: "pet.pet", petId: name });
       this.playXpFloat(key, 10);
       return;
     }

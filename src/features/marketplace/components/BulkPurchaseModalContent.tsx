@@ -44,7 +44,8 @@ export const BulkPurchaseModalContent: React.FC<
   });
 
   const confirm = async () => {
-    gameService.send("marketplace.buyBulkResources", {
+    gameService.send({
+      type: "marketplace.buyBulkResources",
       effect: {
         type: "marketplace.buyBulkResources",
         itemId: tradeable.id,

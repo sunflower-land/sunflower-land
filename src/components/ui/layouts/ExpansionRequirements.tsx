@@ -119,8 +119,8 @@ export const ExpansionRequirements: React.FC<Props> = ({
     timeBoostsUsed.length > 0 && requirements.seconds < baseTimeSeconds;
 
   const onExpand = () => {
-    gameService.send("land.expanded");
-    gameService.send("SAVE");
+    gameService.send({ type: "land.expanded" });
+    gameService.send({ type: "SAVE" });
 
     const blockBucks = requirements?.resources["Gem"] ?? 0;
     if (blockBucks) {

@@ -76,4 +76,32 @@ describe("claimBonus", () => {
 
     expect(state.wardrobe["Companion Cap"]).toEqual(1);
   });
+
+  it("gives the Holiday 2026 gift once", () => {
+    const state = claimBonus({
+      state: { ...TEST_FARM, inventory: {} },
+      action: { type: "bonus.claimed", name: "holiday-2026-gift" },
+      createdAt: dateNow,
+    });
+
+    expect(state.inventory["Santa Figurine"]).toEqual(new Decimal(1));
+
+    expect(() =>
+      claimBonus({
+        state,
+        action: { type: "bonus.claimed", name: "holiday-2026-gift" },
+        createdAt: dateNow,
+      }),
+    ).toThrow("Bonus already claimed");
+  });
+
+  it("stops giving the Holiday 2026 gift when the event ends", () => {
+    expect(() =>
+      claimBonus({
+        state: { ...TEST_FARM, inventory: {} },
+        action: { type: "bonus.claimed", name: "holiday-2026-gift" },
+        createdAt: new Date("2027-01-04T00:00:01Z").getTime(),
+      }),
+    ).toThrow("Bonus has expired");
+  });
 });

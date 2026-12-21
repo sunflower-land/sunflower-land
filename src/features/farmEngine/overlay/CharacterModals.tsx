@@ -171,12 +171,13 @@ const FarmHandEquipHost: React.FC<{
           // farm hand; it reports which one was dressed.
           onEquip={(equipment, farmHandId) => {
             if (farmHandId) {
-              gameService.send("farmHand.equipped", {
+              gameService.send({
+                type: "farmHand.equipped",
                 id: farmHandId,
                 equipment,
               });
             } else {
-              gameService.send("bumpkin.equipped", { equipment });
+              gameService.send({ type: "bumpkin.equipped", equipment });
             }
           }}
         />

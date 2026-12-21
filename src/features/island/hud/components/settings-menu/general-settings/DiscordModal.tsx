@@ -10,7 +10,7 @@ import sunflorianBanner from "assets/decorations/banners/factions/sunflorians_ba
 import goblinBanner from "assets/decorations/banners/factions/goblins_banner.webp";
 import nightshadeBanner from "assets/decorations/banners/factions/nightshades_banner.webp";
 
-import { useActor } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import { Button } from "components/ui/Button";
 import type { FactionName, InventoryItemName } from "features/game/types/game";
 import {
@@ -24,6 +24,11 @@ import { Label } from "components/ui/Label";
 import { ButtonPanel } from "components/ui/Panel";
 import { SocialUnlinkGate } from "features/auth/components/SocialUnlink";
 import type { ContentComponentProps } from "../types";
+import type { AuthMachineState } from "features/auth/lib/authMachine";
+import type { MachineState } from "features/game/lib/gameMachine";
+
+const _authMachineState = (state: AuthMachineState) => state;
+const _gameMachineState = (state: MachineState) => state;
 
 const GROUPS: {
   channel: string;
@@ -72,10 +77,10 @@ export const Discord: React.FC<Partial<ContentComponentProps>> = ({
 const DiscordRoles: React.FC = () => {
   const { authService } = useContext(Auth.Context);
   const { t } = useAppTranslation();
-  const [authState] = useActor(authService);
+  const authState = useSelector(authService, _authMachineState);
 
   const { gameService } = useContext(Context);
-  const [gameState] = useActor(gameService);
+  const gameState = useSelector(gameService, _gameMachineState);
 
   // `state.discord.connected` reflects the live OAuth link; `discordId`
   // can persist after a disconnect. See LinkedAccounts.tsx for the same

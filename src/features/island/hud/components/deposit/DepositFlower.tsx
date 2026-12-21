@@ -123,7 +123,7 @@ export const DepositFlower: React.FC<{ onClose: () => void }> = ({
 
   const checkDepositsStale = () => {
     const depositsChainId =
-      gameService.state.context.data["depositingFlower"]?.chainId;
+      gameService.getSnapshot().context.data["depositingFlower"]?.chainId;
 
     const depositsAreStale = depositsChainId !== selectedNetwork.chainId;
     if (depositsAreStale) refreshDeposits();
@@ -131,7 +131,7 @@ export const DepositFlower: React.FC<{ onClose: () => void }> = ({
 
   useEffect(() => {
     if (success || failed) {
-      gameService.send("CONTINUE");
+      gameService.send({ type: "CONTINUE" });
       checkDepositsStale();
     }
   }, [success, failed]);
@@ -155,7 +155,8 @@ export const DepositFlower: React.FC<{ onClose: () => void }> = ({
       setFirstLoadComplete(true);
     }
 
-    gameService.send("flower.depositStarted", {
+    gameService.send({
+      type: "flower.depositStarted",
       effect: {
         type: "flower.depositStarted",
         chainId: selectedNetwork.chainId,

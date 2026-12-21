@@ -46,7 +46,7 @@ export const getSkillRankDescription = (
   name: UpgradeableSkillName,
   rank: number,
   t: ReturnType<typeof useAppTranslation>["t"],
-  /** Whether the farm has the Weather flag (Frenzied Fish's weather ranks). */
+  /** Frenzied Fish's ranks in the weather before ONE_DAY_WEATHER_FROM. */
   { weather = false }: { weather?: boolean } = {},
 ): {
   buff: string | string[];
@@ -710,8 +710,8 @@ export const getSkillRankDescription = (
       const { flat, crit } = weather
         ? FRENZIED_FISH_WEATHER_RANKS
         : SKILL_RANKS["Frenzied Fish"];
-      // Drop whichever clause a rank doesn't have: no crit chance (calendar
-      // rank 3, weather rank 2) or no guaranteed fish (weather rank 1).
+      // Drop whichever clause a rank doesn't have: no crit chance (rank 3,
+      // or rank 2 of the older weather) or no guaranteed fish (its rank 1).
       return {
         buff:
           flat[i] === 0

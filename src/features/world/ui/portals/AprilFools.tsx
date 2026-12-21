@@ -46,7 +46,7 @@ export const AprilFools: React.FC<Props> = ({ onClose }) => {
   }
 
   const onClaim = () => {
-    gameService.send("minigame.prizeClaimed", { id: "april-fools" });
+    gameService.send({ type: "minigame.prizeClaimed", id: "april-fools" });
 
     onClose();
   };

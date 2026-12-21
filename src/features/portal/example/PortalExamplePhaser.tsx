@@ -5,7 +5,7 @@ import VirtualJoystickPlugin from "phaser3-rex-plugins/plugins/virtualjoystick-p
 
 import { Preloader } from "features/world/scenes/Preloader";
 import { PortalContext } from "./lib/PortalProvider";
-import { useActor } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import { PortalExampleScene } from "./PortalExampleScene";
 import { NPCModals } from "features/world/ui/NPCModals";
 import { InteractableModals } from "features/world/ui/InteractableModals";
@@ -16,7 +16,7 @@ import {
 
 export const PortalExamplePhaser: React.FC = () => {
   const { portalService } = useContext(PortalContext);
-  const [portalState] = useActor(portalService);
+  const portalState = useSelector(portalService, (s) => s);
 
   const game = useRef<Game>(undefined);
 

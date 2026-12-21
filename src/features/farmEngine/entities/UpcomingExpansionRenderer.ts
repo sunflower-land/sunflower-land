@@ -382,8 +382,8 @@ export class UpcomingExpansionRenderer extends EntityRenderer<Slice> {
         .disableInteractive()
         .setVisible(false),
     );
-    this.bridge.dispatch("land.revealed");
-    this.bridge.dispatch("SAVE");
+    this.bridge.dispatch({ type: "land.revealed" });
+    this.bridge.dispatch({ type: "SAVE" });
 
     if (this.bridge.ui.get().showAnimations) confetti();
 

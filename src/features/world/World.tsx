@@ -11,7 +11,7 @@ import React, {
   useSyncExternalStore,
 } from "react";
 import { PhaserComponent } from "./Phaser";
-import { useInterpret, useSelector } from "@xstate/react";
+import { useActorRef, useSelector } from "@xstate/react";
 import type { MachineState } from "features/game/lib/gameMachine";
 import { Modal } from "components/ui/Modal";
 import { Panel } from "components/ui/Panel";
@@ -44,10 +44,12 @@ import {
   meetsLevelRequirement,
 } from "features/game/lib/level";
 import { getActiveFloatingIsland } from "features/game/types/floatingIsland";
+import { getPlayerBadgeKey } from "features/game/types/playerBadges";
+import { useNow } from "lib/utils/hooks/useNow";
 import { hasPlazaAccess } from "features/island/delivery/lib/onboarding";
 import { adminFeatureFlag } from "lib/flags";
 import { useVisiting } from "lib/utils/visitUtils";
-import { useNow } from "lib/utils/hooks/useNow";
+import { useTimeBasedFeatureAccess } from "lib/utils/hooks/useTimeBasedFeatureAccess";
 import type { AuthMachineState } from "features/auth/lib/authMachine";
 
 interface Props {
@@ -132,8 +134,11 @@ const hasWorldLevel = (game: GameState, level: number) =>
     { ascension: 0, level },
   );
 
+/** Live time-based flags the scene rules read; components can't call `hasTimeBasedFeatureAccess` */
+type SceneFlags = { holiday2026: boolean };
+
 const SCENE_ACCESS: Partial<
-  Record<SceneId, (game: GameState, now: number) => boolean>
+  Record<SceneId, (game: GameState, flags: SceneFlags) => boolean>
 > = {
   goblin_house: (game) => game.faction?.name === "goblins",
   sunflorian_house: (game) => game.faction?.name === "sunflorians",
@@ -148,14 +153,16 @@ const SCENE_ACCESS: Partial<
   beach: (game) => hasWorldLevel(game, 4),
   woodlands: (game) => hasWorldLevel(game, 6),
   retreat: (game) => hasWorldLevel(game, 5),
+  holiday_island_2026: (game, { holiday2026 }) =>
+    holiday2026 && hasWorldLevel(game, 2),
 };
 
 /** Whether this farm may enter `scene` now; scenes without a rule are open. */
 const _hasSceneAccess =
-  (scene: SceneId | undefined, now: number) => (state: MachineState) =>
+  (scene: SceneId | undefined, flags: SceneFlags) => (state: MachineState) =>
     !scene ||
     !SCENE_ACCESS[scene] ||
-    !!SCENE_ACCESS[scene]?.(state.context.state, now);
+    !!SCENE_ACCESS[scene]?.(state.context.state, flags);
 
 export const MMO: React.FC<MMOProps> = ({ isCommunity }) => {
   const { authService } = useContext(AuthProvider.Context);
@@ -170,15 +177,17 @@ export const MMO: React.FC<MMOProps> = ({ isCommunity }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const { isVisiting } = useVisiting();
-  const now = useNow();
+  const holiday2026 = useTimeBasedFeatureAccess("HOLIDAY_2026_EVENT_FLAG");
+  const joinedAt = useNow();
 
-  const mmoService = useInterpret(mmoMachine, {
-    context: {
+  const mmoService = useActorRef(mmoMachine, {
+    input: {
       jwt: rawToken,
       farmId: CONFIG.API_URL ? initialGame.farmId : getArtModeFarmId(),
       bumpkin: initialGame.state.bumpkin,
       pets: initialGame.state.pets,
       faction: initialGame.state.faction?.name,
+      badge: getPlayerBadgeKey({ game: initialGame.state, now: joinedAt }),
       sceneId: (name ?? "plaza") as SceneId,
       experience: initialGame.state.bumpkin?.experience ?? 0,
       isCommunity,
@@ -187,14 +196,10 @@ export const MMO: React.FC<MMOProps> = ({ isCommunity }) => {
   }) as unknown as MMOMachineInterpreter;
   const mmoSceneId = useSelector(mmoService, _sceneId);
 
-  // Leave the room when the MMO machine stops. Registered once: adding it
-  // in render stacked a listener per render.
+  // Leave the room when the MMO unmounts (the service is stopped then)
   useEffect(() => {
-    const leaveRoom = () => mmoService.getSnapshot().context.server?.leave();
-    mmoService.onStop(leaveRoom);
-
     return () => {
-      mmoService.off(leaveRoom);
+      mmoService.getSnapshot().context.server?.leave();
     };
   }, [mmoService]);
 
@@ -223,7 +228,7 @@ export const MMO: React.FC<MMOProps> = ({ isCommunity }) => {
     const eventSubscription = PubSub.subscribe(
       "CHANGE_SERVER",
       (message: string, data?: any) => {
-        mmoService.send("CHANGE_SERVER", { serverId: data.serverId });
+        mmoService.send({ type: "CHANGE_SERVER", serverId: data.serverId });
       },
     );
 
@@ -240,8 +245,8 @@ export const MMO: React.FC<MMOProps> = ({ isCommunity }) => {
   const hasSceneAccess = useSelector(
     gameService,
     useMemo(
-      () => _hasSceneAccess(name as SceneId | undefined, now),
-      [name, now],
+      () => _hasSceneAccess(name as SceneId | undefined, { holiday2026 }),
+      [name, holiday2026],
     ),
   );
 
@@ -304,9 +309,9 @@ export const MMO: React.FC<MMOProps> = ({ isCommunity }) => {
       <Modal show={isIntroducing}>
         <WorldIntroduction
           onClose={(username: string) => {
-            mmoService.send("CONTINUE", { username });
+            mmoService.send({ type: "CONTINUE", username });
             // BUG - need to call twice?
-            mmoService.send("CONTINUE", { username });
+            mmoService.send({ type: "CONTINUE", username });
           }}
         />
       </Modal>

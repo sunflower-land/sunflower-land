@@ -97,10 +97,7 @@ export const SeasonalCrops: React.FC = () => {
 
   const sell = (amount: Decimal) => {
     if (isExoticCrop(selected.name)) {
-      gameService.send("treasure.sold", {
-        item: selected.name,
-        amount,
-      });
+      gameService.send({ type: "treasure.sold", item: selected.name, amount });
     } else {
       // Read before the sale lands: afterwards the activity is already set.
       const before = gameService.getSnapshot().context.state;
@@ -110,7 +107,8 @@ export const SeasonalCrops: React.FC = () => {
         selected.name === "Sunflower" &&
         !before.farmActivity?.["Sunflower Sold"];
 
-      gameService.send("crop.sold", {
+      gameService.send({
+        type: "crop.sold",
         crop: selected.name,
         amount: setPrecision(amount, 2),
       });

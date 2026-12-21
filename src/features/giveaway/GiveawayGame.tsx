@@ -1,5 +1,5 @@
 import React, { useContext, useEffect, useRef, useState } from "react";
-import { useInterpret, useSelector } from "@xstate/react";
+import { useActorRef, useSelector } from "@xstate/react";
 import { useNavigate } from "react-router";
 
 import { Panel } from "components/ui/Panel";
@@ -78,8 +78,8 @@ export const GiveawayGame: React.FC<{ minigame?: MinigameType }> = ({
     GIVEAWAY_MINIGAMES.find((m) => m.type === minigame)?.sceneId ??
     "giveaway_race";
   const gameContext = gameService.getSnapshot().context;
-  const mmoService = useInterpret(mmoMachine, {
-    context: {
+  const mmoService = useActorRef(mmoMachine, {
+    input: {
       jwt: authService.getSnapshot().context.user.rawToken,
       farmId: gameContext.farmId,
       bumpkin: gameState.bumpkin,
@@ -121,6 +121,7 @@ export const GiveawayGame: React.FC<{ minigame?: MinigameType }> = ({
     mmoService.getSnapshot().context.server,
   );
   useEffect(() => {
+    serverRef.current = mmoService.getSnapshot().context.server;
     const sub = mmoService.subscribe((state) => {
       serverRef.current = state.context.server;
     });
@@ -248,7 +249,7 @@ export const GiveawayGame: React.FC<{ minigame?: MinigameType }> = ({
   // Once the admin finalises, refresh so positions/prizes appear.
   useEffect(() => {
     if (endSettled) {
-      gameService.send("CONTINUE");
+      gameService.send({ type: "CONTINUE" });
       refresh();
     }
   }, [endSettled, gameService, refresh]);
@@ -257,19 +258,21 @@ export const GiveawayGame: React.FC<{ minigame?: MinigameType }> = ({
     if (claimSuccess || claimFailed) {
       // Return the machine to `playing`; the prize airdrop (added to gameState by
       // the effect) surfaces through the standard airdrop-claim UI.
-      gameService.send("CONTINUE");
+      gameService.send({ type: "CONTINUE" });
     }
   }, [claimSuccess, claimFailed, gameService]);
 
   const finishEvent = () =>
-    gameService.send("giveaway.ended", {
+    gameService.send({
+      type: "giveaway.ended",
       effect: { type: "giveaway.ended", giveawayId: id },
       authToken: token,
     });
 
   const claim = () => {
     setClaimed(true);
-    gameService.send("giveaway.claimed", {
+    gameService.send({
+      type: "giveaway.claimed",
       effect: { type: "giveaway.claimed", giveawayId: id },
       authToken: token,
     });

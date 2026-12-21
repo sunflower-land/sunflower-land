@@ -28,7 +28,7 @@ export const MilestoneList: React.FC<{
   const { milestones } = state;
 
   const claim = (milestone: MilestoneName) => {
-    gameService.send("milestone.claimed", { milestone });
+    gameService.send({ type: "milestone.claimed", milestone });
     onMilestoneReached(milestone);
     setSelected(undefined);
   };

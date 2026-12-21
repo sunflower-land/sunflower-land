@@ -1,5 +1,5 @@
 import React, { useContext, useEffect } from "react";
-import { useActor } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 
 import { CONFIG } from "lib/config";
 
@@ -7,10 +7,13 @@ import { Context } from "../lib/Provider";
 import { wallet } from "lib/blockchain/wallet";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { Loading } from "./Loading";
+import type { AuthMachineState } from "features/auth/lib/authMachine";
+
+const _authMachineState = (state: AuthMachineState) => state;
 
 export const Verifying: React.FC = () => {
   const { authService } = useContext(Context);
-  const [authState] = useActor(authService);
+  const authState = useSelector(authService, _authMachineState);
 
   const { t } = useAppTranslation();
 
@@ -37,7 +40,8 @@ export const Verifying: React.FC = () => {
           // Use strict origin comparison to prevent subdomain attacks
           const apiOrigin = new URL(CONFIG.API_URL as string).origin;
           if (e.origin === apiOrigin && e.source === frame?.contentWindow) {
-            authService.send("VERIFIED", {
+            authService.send({
+              type: "VERIFIED",
               data: {
                 account: wallet.getConnection(),
                 token: e.data,

@@ -273,7 +273,7 @@ export const MegaBountyBoardContent: React.FC<{ readonly?: boolean }> = ({
       return;
     }
 
-    gameService.send("claim.bountyBoardBonus");
+    gameService.send({ type: "claim.bountyBoardBonus" });
     if (showAnimations) confetti();
   };
 
@@ -350,9 +350,7 @@ export const MegaBountyBoardContent: React.FC<{ readonly?: boolean }> = ({
       return;
     }
 
-    gameService.send("bounty.bulkSold", {
-      requestIds: validSells,
-    });
+    gameService.send({ type: "bounty.bulkSold", requestIds: validSells });
     if (showAnimations) confetti();
     setSelectedSells([]);
     setIsBulkSell(false);
@@ -657,9 +655,7 @@ const Deal: React.FC<{
   };
 
   const sell = () => {
-    gameService.send("bounty.sold", {
-      requestId: bounty.id,
-    });
+    gameService.send({ type: "bounty.sold", requestId: bounty.id });
     if (showAnimations) confetti();
     setConfirmExchange(false);
 

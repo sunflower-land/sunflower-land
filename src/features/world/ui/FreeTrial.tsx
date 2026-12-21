@@ -19,7 +19,7 @@ export const FreeTrial: React.FC<Props> = ({ onClose }) => {
   const { gameService } = React.useContext(Context);
   const { t } = useAppTranslation();
   const handleStartTrial = () => {
-    gameService.send("trial.started");
+    gameService.send({ type: "trial.started" });
     confetti();
     onClose();
   };

@@ -1,13 +1,39 @@
+import type { GameState } from "../types/game";
+
 const host = window.location.host.replace(/^www\./, "");
 const LOCAL_STORAGE_KEY = `season.${host}-${window.location.pathname}`;
 const SEASON_TUTORIAL_KEY = `season-tutorial.${host}-${window.location.pathname}`;
+/** For this session, where storage can't be read or a write to it failed. */
+let lastStartedAt = 0;
+
 export const getLastTemperateSeasonStartedAt = () => {
-  return Number(localStorage.getItem(LOCAL_STORAGE_KEY));
+  try {
+    return Math.max(
+      Number(localStorage.getItem(LOCAL_STORAGE_KEY)),
+      lastStartedAt,
+    );
+  } catch {
+    return lastStartedAt;
+  }
 };
 
 export const setLastTemperateSeasonStartedAt = (startedAt: number) => {
-  localStorage.setItem(LOCAL_STORAGE_KEY, startedAt.toString());
+  lastStartedAt = startedAt;
+  try {
+    localStorage.setItem(LOCAL_STORAGE_KEY, startedAt.toString());
+  } catch {
+    // Remembered for this session only.
+  }
 };
+
+/** The season turned since this player was last told (never on arrival). */
+export const isNewTemperateSeason = ({
+  island,
+  season,
+}: Pick<GameState, "island" | "season">) =>
+  island.type !== "basic" &&
+  (island.upgradedAt ?? 0) < season.startedAt &&
+  season.startedAt !== getLastTemperateSeasonStartedAt();
 
 export const getHasReadTemperateSeasonTutorial = () => {
   return Boolean(localStorage.getItem(SEASON_TUTORIAL_KEY));

@@ -239,7 +239,8 @@ export const FeederMachineModal: React.FC<Props> = ({
   };
 
   const mix = (amount = 1) => {
-    gameService.send("feed.mixed", {
+    gameService.send({
+      type: "feed.mixed",
       item: selectedName,
       ingredient,
       amount,
@@ -359,7 +360,7 @@ export const FeederMachineModal: React.FC<Props> = ({
     const entries = bulkMixEntries;
     const mixedItems = entries.map(({ item }) => item);
 
-    gameService.send("feeds.bulkMixed", { feeds: entries });
+    gameService.send({ type: "feeds.bulkMixed", feeds: entries });
     pinPigFeedInputs(entries);
 
     if (mixedItems.length === 1) {

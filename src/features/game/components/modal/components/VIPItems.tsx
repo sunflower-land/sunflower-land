@@ -1,4 +1,5 @@
-import React, { useContext, useState } from "react";
+import React, { useContext, useEffect, useState } from "react";
+import { analyticsEvents } from "lib/analyticsEvents";
 import {
   getCurrentChapter,
   getChapterTicket,
@@ -138,6 +139,12 @@ const VIPLabel: React.FC<{
 
 export const VIPItems: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
   const { gameService } = useContext(Context);
+
+  // Funnel step for analytics. Counted here so every way in (the VIP modal,
+  // the currencies modal and the offer shown on load) reports it.
+  useEffect(() => {
+    analyticsEvents.track("vip_upsell.viewed");
+  }, []);
   const [selected, setSelected] = useState<VipBundle>();
   const { t } = useAppTranslation();
   const { authService } = useContext(Auth.Context);
@@ -150,7 +157,8 @@ export const VIPItems: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
   const hasLifetimeBanner = useSelector(gameService, _hasLifetimeFarmerBanner);
 
   const handlePurchase = () => {
-    gameService.send("vip.bought", {
+    gameService.send({
+      type: "vip.bought",
       effect: { type: "vip.bought", bundle: selected },
       authToken: authService.getSnapshot().context.user.rawToken as string,
     });
@@ -402,7 +410,7 @@ export const VIPOffer: React.FC = () => {
   const { t } = useAppTranslation();
   const onClose = () => {
     acknowledgeVIP();
-    gameService.send("ACKNOWLEDGE");
+    gameService.send({ type: "ACKNOWLEDGE" });
   };
 
   return (

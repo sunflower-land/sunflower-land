@@ -1,4 +1,11 @@
-import React from "react";
+import React, { useMemo, useSyncExternalStore } from "react";
+import { getKeys } from "lib/object";
+import { useNow } from "lib/utils/hooks/useNow";
+import {
+  type DiscordStream,
+  getDiscordStreams,
+  subscribeDiscordStreams,
+} from "features/game/actions/discordStreams";
 import { CloseButtonPanel } from "../../CloseablePanel";
 import { NPC_WEARABLES } from "lib/npcs";
 import { Label } from "components/ui/Label";
@@ -134,72 +141,107 @@ export type StreamNotification = {
   notifyAt: number;
 };
 
-export function getStream(): StreamNotification | null {
-  let nextStream: StreamNotification | null = null;
-  let nextStreamTime = Infinity;
-  let ongoingStream: StreamNotification | null = null;
+export type UpcomingStream = StreamNotification & {
+  /** Discord event title. Missing for the fixed schedule. */
+  name?: string;
+  kind: DiscordStream["kind"];
+  isOngoing: boolean;
+};
 
-  for (const stream of Object.values(STREAMS_CONFIG)) {
+const MINUTE_MS = 60 * 1000;
+
+/** How early the HUD countdown appears, by kind of stream. */
+const NOTIFY_MINUTES_BEFORE: Record<DiscordStream["kind"], number> = {
+  discord: STREAMS_CONFIG.wednesday.notifyMinutesBefore,
+  twitch: STREAMS_CONFIG.friday.notifyMinutesBefore,
+  other: STREAMS_CONFIG.friday.notifyMinutesBefore,
+};
+
+/** The next occurrence of each fixed stream, used until Discord's schedule loads. */
+function getFixedStreams(now: number): UpcomingStream[] {
+  const kinds = { wednesday: "discord", friday: "twitch" } as const;
+
+  return getKeys(STREAMS_CONFIG).map((key) => {
+    const stream = STREAMS_CONFIG[key];
     const { startTime, isOngoing } = getNextStreamTime(
-      {
-        day: stream.day,
-        hour: stream.startHour,
-        minute: stream.startMinute,
-      },
+      { day: stream.day, hour: stream.startHour, minute: stream.startMinute },
       {
         intervalWeeks: stream.intervalWeeks,
         anchorDate: stream.anchorDate,
+        now,
       },
     );
 
-    if (isOngoing) {
-      ongoingStream = {
-        startAt: startTime,
-        endAt: startTime + stream.durationMinutes * 60 * 1000,
-        notifyAt: startTime - stream.notifyMinutesBefore * 60 * 1000,
-      };
-      return ongoingStream;
-    }
-
-    if (startTime < nextStreamTime) {
-      nextStreamTime = startTime;
-      nextStream = {
-        startAt: nextStreamTime,
-        endAt: nextStreamTime + stream.durationMinutes * 60 * 1000,
-        notifyAt: nextStreamTime - stream.notifyMinutesBefore * 60 * 1000,
-      };
-    }
-  }
-
-  return nextStream;
+    return {
+      kind: kinds[key],
+      isOngoing,
+      startAt: startTime,
+      endAt: startTime + stream.durationMinutes * MINUTE_MS,
+      notifyAt: startTime - stream.notifyMinutesBefore * MINUTE_MS,
+    };
+  });
 }
+
+/**
+ * Streams that are on now or still to come, soonest first. They come from the
+ * Discord server's scheduled events, or the fixed schedule until those load.
+ */
+export function getUpcomingStreams(
+  now: number,
+  discordStreams = getDiscordStreams(),
+): UpcomingStream[] {
+  const streams: UpcomingStream[] = discordStreams
+    ? discordStreams.map((stream) => {
+        // Discord says it's still on: keep it on past its planned end.
+        const endAt = stream.isLive
+          ? Math.max(stream.endAt, now + MINUTE_MS)
+          : stream.endAt;
+
+        return {
+          name: stream.name,
+          kind: stream.kind,
+          isOngoing: stream.isLive || (stream.startAt <= now && now < endAt),
+          startAt: stream.startAt,
+          endAt,
+          notifyAt:
+            stream.startAt - NOTIFY_MINUTES_BEFORE[stream.kind] * MINUTE_MS,
+        };
+      })
+    : getFixedStreams(now);
+
+  return streams
+    .filter((stream) => stream.isOngoing || stream.endAt > now)
+    .sort((a, b) => a.startAt - b.startAt);
+}
+
+/** The stream that's on now, or else the next one. */
+export function getStream(
+  now: number,
+  discordStreams = getDiscordStreams(),
+): StreamNotification | null {
+  const streams = getUpcomingStreams(now, discordStreams);
+  const stream = streams.find((stream) => stream.isOngoing) ?? streams[0];
+  if (!stream) return null;
+
+  const { startAt, endAt, notifyAt } = stream;
+  return { startAt, endAt, notifyAt };
+}
+
+const MAX_LISTED_STREAMS = 5;
 
 export const StreamsContent: React.FC = () => {
   const { t } = useAppTranslation();
-  const { startTime: wednesdayStream, isOngoing: wednesdayOngoing } =
-    getNextStreamTime(
-      {
-        day: STREAMS_CONFIG.wednesday.day,
-        hour: STREAMS_CONFIG.wednesday.startHour,
-        minute: STREAMS_CONFIG.wednesday.startMinute,
-      },
-      {
-        intervalWeeks: STREAMS_CONFIG.wednesday.intervalWeeks,
-        anchorDate: STREAMS_CONFIG.wednesday.anchorDate,
-      },
-    );
-  const { startTime: fridayStream, isOngoing: fridayOngoing } =
-    getNextStreamTime(
-      {
-        day: STREAMS_CONFIG.friday.day,
-        hour: STREAMS_CONFIG.friday.startHour,
-        minute: STREAMS_CONFIG.friday.startMinute,
-      },
-      {
-        intervalWeeks: STREAMS_CONFIG.friday.intervalWeeks,
-        anchorDate: STREAMS_CONFIG.friday.anchorDate,
-      },
-    );
+  const now = useNow({ live: true, intervalMs: MINUTE_MS });
+  // Re-render when a fresh schedule arrives from Discord.
+  const discordStreams = useSyncExternalStore(
+    subscribeDiscordStreams,
+    getDiscordStreams,
+  );
+  const streams = useMemo(
+    () => getUpcomingStreams(now, discordStreams).slice(0, MAX_LISTED_STREAMS),
+    [now, discordStreams],
+  );
+
   const timeOptions: Intl.DateTimeFormatOptions = {
     year: "numeric",
     month: "long",
@@ -224,34 +266,33 @@ export const StreamsContent: React.FC = () => {
               timeZone,
             })}
           </Label>
-          {(wednesdayOngoing || fridayOngoing) && (
+          {streams
+            .filter((stream) => stream.isOngoing)
+            .map((stream) => (
+              <Label
+                key={`ongoing-${stream.startAt}-${stream.kind}`}
+                type="success"
+                icon={SUNNYSIDE.icons.stopwatch}
+                className="mb-1"
+              >
+                {stream.name ||
+                  t(
+                    `streams.${stream.kind === "twitch" ? "friday" : "thursday"}.ongoing`,
+                  )}
+              </Label>
+            ))}
+          {streams.map((stream) => (
             <Label
-              type="success"
+              key={`${stream.startAt}-${stream.kind}`}
+              type="transparent"
               icon={SUNNYSIDE.icons.stopwatch}
-              className="mb-1"
+              className="mb-2 ml-2"
             >
-              {t(`streams.${wednesdayOngoing ? "thursday" : "friday"}.ongoing`)}
+              {`${stream.name || t(stream.kind === "twitch" ? "streams.twitch" : "streams.discord")} - ${new Date(
+                stream.startAt,
+              ).toLocaleString("en-AU", timeOptions)}`}
             </Label>
-          )}
-          <Label
-            type="transparent"
-            icon={SUNNYSIDE.icons.stopwatch}
-            className="mb-2 ml-2"
-          >
-            {`${t("streams.discord")} - ${new Date(
-              wednesdayStream,
-            ).toLocaleString("en-AU", timeOptions)}`}
-          </Label>
-          <Label
-            type="transparent"
-            icon={SUNNYSIDE.icons.stopwatch}
-            className="mb-2 ml-2"
-          >
-            {`${t("streams.twitch")} - ${new Date(fridayStream).toLocaleString(
-              "en-AU",
-              timeOptions,
-            )}`}
-          </Label>
+          ))}
         </section>
       </div>
       <div className="flex">

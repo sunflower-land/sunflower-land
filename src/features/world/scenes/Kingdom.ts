@@ -26,6 +26,7 @@ import {
   getPreviousWeek,
   secondsTillWeekReset,
 } from "features/game/lib/factions";
+import { onGameEvent } from "features/game/lib/gameService";
 import { hasReadKingdomNotice } from "../ui/kingdom/KingdomNoticeboard";
 import type { EventObject } from "xstate";
 import { capitalize } from "lib/utils/capitalize";
@@ -394,10 +395,10 @@ export class KingdomScene extends BaseScene {
         }
       };
 
-      this.gameService.onEvent(listener);
+      const removeListener = onGameEvent(this.gameService, listener);
 
       this.events.on("shutdown", () => {
-        this.gameService.off(listener);
+        removeListener();
       });
     });
 

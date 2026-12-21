@@ -14,7 +14,7 @@ const GAME: GameState = {
     Feather: new Decimal(30),
     "Green Beetle": new Decimal(10),
     "Pink Beetle": new Decimal(4),
-    Honey: new Decimal(5),
+    Honey: new Decimal(2),
     "Red Pansy": new Decimal(1),
   },
 };
@@ -80,7 +80,7 @@ describe("craftWeatherItem", () => {
 
     expect(state.inventory["Wildflower Lure"]).toEqual(new Decimal(1));
     expect(state.inventory.Honey).toEqual(new Decimal(0));
-    expect(state.inventory["Green Beetle"]).toEqual(new Decimal(5));
+    expect(state.inventory["Green Beetle"]).toEqual(new Decimal(8));
     expect(state.inventory["Red Pansy"]).toEqual(new Decimal(0));
   });
 
@@ -282,5 +282,24 @@ describe("craftWeatherItem", () => {
         }),
       ).toThrow("Weather items are not available");
     });
+  });
+
+  it("takes 15 Pig Bristles for a Thaw Stone and 8 for a Shade Cloth", () => {
+    const bristlesLeft = (item: "Thaw Stone" | "Shade Cloth") =>
+      craftWeatherItem({
+        state: {
+          ...GAME,
+          inventory: {
+            ...GAME.inventory,
+            "Pig Bristles": new Decimal(30),
+            "Merino Wool": new Decimal(10),
+            Stone: new Decimal(5),
+          },
+        },
+        action: { type: "weatherItem.crafted", item },
+      }).inventory["Pig Bristles"];
+
+    expect(bristlesLeft("Thaw Stone")).toEqual(new Decimal(15));
+    expect(bristlesLeft("Shade Cloth")).toEqual(new Decimal(22));
   });
 });

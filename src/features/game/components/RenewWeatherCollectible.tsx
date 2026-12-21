@@ -41,7 +41,12 @@ export const RenewWeatherCollectible: React.FC<Props> = ({
   const gameState = useSelector(gameService, _gameState);
 
   const handleRenew = () => {
-    gameService.send("weatherCollectible.renewed", { name, location, id });
+    gameService.send({
+      type: "weatherCollectible.renewed",
+      name,
+      location,
+      id,
+    });
   };
 
   return (

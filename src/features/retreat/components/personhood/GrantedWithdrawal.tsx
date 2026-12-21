@@ -150,7 +150,8 @@ const ConfirmGrantedWithdrawal: React.FC<{ grant: LockedWithdrawal }> = ({
   const withdraw = () => {
     if (disabled) return;
 
-    gameService.send("TRANSACT", {
+    gameService.send({
+      type: "TRANSACT",
       transaction: GRANT_TRANSACTION[grant.type],
       request: {
         farmId,

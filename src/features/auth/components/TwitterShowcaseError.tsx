@@ -26,7 +26,7 @@ export const TwitterShowcaseError: React.FC<Props> = ({ errorCode }) => {
         {t("community.showcase.error.title")}
       </Label>
       <p className="text-sm mb-3">{message}</p>
-      <Button onClick={() => gameService.send("CONTINUE")}>
+      <Button onClick={() => gameService.send({ type: "CONTINUE" })}>
         {t("continue")}
       </Button>
     </div>

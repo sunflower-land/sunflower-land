@@ -83,6 +83,10 @@ export const TIME_BASED_FEATURE_FLAG_WINDOWS = {
     start: new Date("2026-10-26T00:00:00Z"),
     end: new Date("2026-11-02T00:00:00Z"),
   },
+  HOLIDAY_2026_EVENT_FLAG: {
+    start: new Date("2026-12-21T00:00:00Z"),
+    end: new Date("2027-01-04T00:00:00Z"),
+  },
   // Ascension Age chapter VIP perk: VIP holders expand their land 10% faster.
   // Live from Mon 10th Aug 2026 (when the chapter's tasks begin) until the
   // chapter ends — the end date must match CHAPTERS["Ascension Age"].endDate.
@@ -101,6 +105,11 @@ export const TIME_BASED_FEATURE_FLAG_WINDOWS = {
   // Chapter 16 weather (events, Weather Shop, forecast). Beta Pass holders
   // and testnet before the start; everyone from Mon 7th Dec 2026.
   WEATHER: { start: new Date("2026-12-07T00:00:00Z"), end: null },
+  // Chapter 17. Testnet only until each entry gets its real start date; the
+  // far-future start keeps them off on mainnet. Mirrored in the other repo.
+  EXPEDITIONS: { start: new Date("2100-01-01T00:00:00Z"), end: null },
+  DRAGONLINGS: { start: new Date("2100-01-01T00:00:00Z"), end: null },
+  DRAGONLING_TRADING: { start: new Date("2100-01-01T00:00:00Z"), end: null },
 } satisfies Record<string, TimeBasedFeatureWindow>;
 
 /** All time-based flags receive the full window; start-only helpers ignore `end`. */
@@ -117,9 +126,13 @@ export const TIME_BASED_FEATURE_FLAGS: Record<
   TICKETS_FROM_COIN_NPC: timePeriodFeatureFlag,
   TICKETS_FROM_FLOWER_NPC: timePeriodFeatureFlag,
   HALLOWEEN_2026_EVENT_FLAG: betaTimePeriodFeatureFlag,
+  HOLIDAY_2026_EVENT_FLAG: betaTimePeriodFeatureFlag,
   ASCENSION_AGE_VIP_EXPANSION: timePeriodFeatureFlag,
   CAVE_DWELLERS_VIP_BEETLE: timePeriodFeatureFlag,
   WEATHER: betaTimePeriodFeatureFlag,
+  EXPEDITIONS: timePeriodFeatureFlag,
+  DRAGONLINGS: timePeriodFeatureFlag,
+  DRAGONLING_TRADING: timePeriodFeatureFlag,
 };
 
 /**
@@ -172,16 +185,17 @@ const FEATURE_FLAGS = {
   // Buddy slots and the Community Bin. Team usernames on mainnet,
   // everyone on testnet.
   BUDDIES: usernameFeatureFlag,
-  // "Boost for Rewards": repost our latest X posts for a food box.
-  X_BOOST: betaFeatureFlag,
-  // Hold a placed item on the farm to pick it up and move it, without
-  // entering landscaping mode.
-  HOLD_TO_MOVE: betaFeatureFlag,
+  // The one-day weather events, and their values, from 21 December 2026
+  // instead of 28 December (BETA_ONE_DAY_WEATHER_FROM). Mirrored in the server.
+  ONE_DAY_WEATHER_EARLY_ACCESS: betaFeatureFlag,
   LEDGER: testnetLocalStorageFeatureFlag("ledger"),
 
   // Plaza rooms built for ~600 players: the compact movement channel and
   // reconnection. Mirrored on the server.
   PLAZA_SCALE: testnetFeatureFlag,
+
+  // Paint items that recolour placed collectibles. Mirrored on the server.
+  PAINT: betaFeatureFlag,
 
   EASTER: () => false,
 

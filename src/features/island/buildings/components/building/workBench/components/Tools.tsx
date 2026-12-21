@@ -125,10 +125,12 @@ export const Tools: React.FC = () => {
       gameService.getSnapshot().context.state,
     );
 
-    const state = gameService.send("tool.crafted", {
+    gameService.send({
+      type: "tool.crafted",
       tool: selectedName,
       amount,
     });
+    const state = gameService.getSnapshot();
 
     if (
       selectedName === "Axe" &&
@@ -154,10 +156,7 @@ export const Tools: React.FC = () => {
 
   const craftAnimalTool = (event: SyntheticEvent, amount: number) => {
     event.stopPropagation();
-    gameService.send("tool.crafted", {
-      tool: selectedName,
-      amount,
-    });
+    gameService.send({ type: "tool.crafted", tool: selectedName, amount });
     shortcutItem(selectedName);
   };
 

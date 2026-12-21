@@ -3,7 +3,7 @@ import { CloseButtonPanel } from "features/game/components/CloseablePanel";
 import React, { useContext, useEffect, useState } from "react";
 import { useGame } from "features/game/GameProvider";
 import { Button } from "components/ui/Button";
-import { useActor } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import * as AuthProvider from "features/auth/lib/Provider";
 import { ButtonPanel, OuterPanel } from "components/ui/Panel";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
@@ -26,6 +26,9 @@ import { useVipAccess } from "lib/utils/hooks/useVipAccess";
 import { SocialUnlinkGate } from "../SocialUnlink";
 import { twitterOAuth } from "features/auth/actions/oauth";
 import type { ContentComponentProps } from "features/island/hud/components/settings-menu/types";
+import type { AuthMachineState } from "features/auth/lib/authMachine";
+
+const _authMachineState = (state: AuthMachineState) => state;
 
 const TWITTER_POST_DESCRIPTIONS: Record<TwitterPostName, TranslationKeys> = {
   FARM: "twitter.post.farm",
@@ -133,7 +136,7 @@ const TwitterPost: React.FC<{ name: TwitterPostName; onClose: () => void }> = ({
 }) => {
   const { gameService, gameState } = useGame();
   const { authService } = useContext(AuthProvider.Context);
-  const [authState] = useActor(authService);
+  const authState = useSelector(authService, _authMachineState);
   const now = useNow();
 
   const [url, setUrl] = useState<string>();
@@ -142,7 +145,8 @@ const TwitterPost: React.FC<{ name: TwitterPostName; onClose: () => void }> = ({
 
   const { t } = useAppTranslation();
   const claim = () => {
-    gameService.send("twitter.posted", {
+    gameService.send({
+      type: "twitter.posted",
       effect: {
         type: "twitter.posted",
         url,
@@ -181,7 +185,8 @@ const TwitterPost: React.FC<{ name: TwitterPostName; onClose: () => void }> = ({
               // Navigate to official twitter account
               window.open("https://x.com/0xsunflowerland", "_blank");
 
-              gameService.send("twitter.followed", {
+              gameService.send({
+                type: "twitter.followed",
                 effect: {
                   type: "twitter.followed",
                 },
@@ -344,7 +349,7 @@ const TwitterBanner: React.FC<{
   onVerify?: () => void;
 }> = ({ type, postName, onClose, onVerify }) => {
   const { authService } = useContext(AuthProvider.Context);
-  const [authState] = useActor(authService);
+  const authState = useSelector(authService, _authMachineState);
   const { gameState } = useGame();
   const { t } = useAppTranslation();
   const now = useNow();

@@ -15,7 +15,7 @@ export const DailyReset: React.FC = () => {
 
       // The rooster crow is played by DailyResetModal when the state is entered
       if (gameService.getSnapshot().matches("playing")) {
-        gameService.send("DAILY_RESET");
+        gameService.send({ type: "DAILY_RESET" });
         return;
       }
 
@@ -24,7 +24,7 @@ export const DailyReset: React.FC = () => {
         if (delivered || !state.matches("playing")) return;
 
         delivered = true;
-        gameService.send("DAILY_RESET");
+        gameService.send({ type: "DAILY_RESET" });
         subscription?.unsubscribe();
       });
     };

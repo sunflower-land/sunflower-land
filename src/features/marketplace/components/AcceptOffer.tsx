@@ -93,7 +93,8 @@ const AcceptOfferContent: React.FC<{
 
   const confirm = async () => {
     if (accountTradedRecently) return;
-    gameService.send("marketplace.offerAccepted", {
+    gameService.send({
+      type: "marketplace.offerAccepted",
       effect: {
         type: "marketplace.offerAccepted",
         id: offer.tradeId,

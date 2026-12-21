@@ -11,7 +11,7 @@ import { Button } from "components/ui/Button";
 import { OuterPanel } from "components/ui/Panel";
 import { Label } from "components/ui/Label";
 import { isAddress } from "viem";
-import { useActor } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import { SUNNYSIDE } from "assets/sunnyside";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { Loading } from "./Loading";
@@ -25,9 +25,11 @@ import { TextInput } from "components/ui/TextInput";
 import debounce from "lodash.debounce";
 import type { BumpkinParts } from "lib/utils/tokenUriBuilder";
 import { SignupBumpkinEquip } from "features/bumpkins/components/SignupBumpkinEquip";
-import type { CreateFarmEvent } from "../lib/authMachine";
+import type { CreateFarmEvent, AuthMachineState } from "../lib/authMachine";
 import type { FarmNFTAccount } from "../actions/nftAccount";
 import { loadFarmNFTAccounts } from "../actions/nftAccount";
+
+const _authMachineState = (state: AuthMachineState) => state;
 
 type ValidationState = "notFound" | "checking" | "valid" | "error";
 
@@ -37,7 +39,7 @@ const NFT_LOOKUP_TIMEOUT_MS = 15_000;
 export const NoAccount: React.FC = () => {
   const { t } = useAppTranslation();
   const { authService } = useContext(Context);
-  const [authState] = useActor(authService);
+  const authState = useSelector(authService, _authMachineState);
 
   const [showReferralId, setShowReferralId] = useState(false);
   const [referralId, setReferralId] = useState(getReferrerId() ?? undefined);
@@ -200,7 +202,7 @@ export const NoAccount: React.FC = () => {
     return (
       <ClaimAccount
         onBack={() => setShowClaimAccount(false)}
-        onClaim={(id) => authService.send("CLAIM", { id })}
+        onClaim={(id) => authService.send({ type: "CLAIM", id })}
       />
     );
   }
@@ -220,7 +222,7 @@ export const NoAccount: React.FC = () => {
         message={t("noaccount.nftFarmsFound")}
         backLabel={t("noaccount.createNewFarm")}
         onBack={() => setCreateNewFarmFor(address)}
-        onClaim={(id) => authService.send("CLAIM", { id })}
+        onClaim={(id) => authService.send({ type: "CLAIM", id })}
       />
     );
   }
@@ -290,7 +292,7 @@ export const ClaimAccount: React.FC<{
   backLabel?: string;
 }> = ({ onBack, onClaim, tokenIds: preloadedTokenIds, message, backLabel }) => {
   const { authService } = useContext(Context);
-  const [authState] = useActor(authService);
+  const authState = useSelector(authService, _authMachineState);
 
   const [isLoading, setIsLoading] = useState(false);
   const [loadedTokenIds, setLoadedTokenIds] = useState<number[]>([]);

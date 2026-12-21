@@ -1,181 +1,190 @@
-import React, { useContext, useState } from "react";
+import React, { useContext, useEffect, useState } from "react";
+import { useSelector } from "@xstate/react";
 
-import { Label } from "components/ui/Label";
-import { Context, useGame } from "features/game/GameProvider";
+import { Modal } from "components/ui/Modal";
+import { Context } from "features/game/GameProvider";
 import {
   type RewardBoxName,
   REWARD_BOXES,
+  getRewardBoxRewards,
 } from "features/game/types/rewardBoxes";
-import { useActor, useSelector } from "@xstate/react";
-
-import { getKeys } from "lib/object";
-import { Modal } from "components/ui/Modal";
 import { ITEM_DETAILS } from "features/game/types/images";
-import classNames from "classnames";
-import { Panel } from "components/ui/Panel";
-import { ClaimReward } from "features/game/expansion/components/ClaimReward";
-
-import type { InventoryItemName } from "features/game/types/game";
-import coinsIcon from "assets/icons/coins.webp";
-import vipIcon from "assets/icons/vip.webp";
-import flowerTokenIcon from "assets/icons/flower_token.webp";
-
+import type {
+  MachineInterpreter,
+  MachineState,
+} from "features/game/lib/gameMachine";
+import { getKeys } from "lib/object";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
-import { useNow } from "lib/utils/hooks/useNow";
+
+import { BoxOpening } from "./BoxOpening";
+import { getBoxPrizes } from "./openings/getBoxPrizes";
+import {
+  type DailyRewardOpening,
+  setDailyRewardOpening,
+  useDailyRewardOpening,
+} from "./dailyRewardOpening";
+
+/** Long enough to see which box it is before it bursts. */
+const DAILY_REWARD_PAUSE_MS = 400;
+
+const _inventory = (state: MachineState) => state.context.state.inventory;
+const _rewardBoxes = (state: MachineState) => state.context.state.rewardBoxes;
+const _canOpen = (state: MachineState) =>
+  state.matches("playing") || state.matches("autosaving");
+
+const openBox = (gameService: MachineInterpreter, name: RewardBoxName) => {
+  // Read the latest state: a second tap must not spend a second box.
+  const { state } = gameService.getSnapshot().context;
+  if (state.rewardBoxes?.[name]?.spunAt) return;
+
+  gameService.send({ type: "rewardBox.opened", name });
+  gameService.send({ type: "SAVE" });
+};
+
+const collectBox = (gameService: MachineInterpreter, name: RewardBoxName) => {
+  const { state } = gameService.getSnapshot().context;
+  if (!state.rewardBoxes?.[name]?.reward) return false;
+
+  gameService.send({ type: "rewardBox.acknowledged", name });
+  gameService.send({ type: "SAVE" });
+  return true;
+};
+
+/** The reward waiting in a box, and pictures of everything it can contain. */
+const useBoxPrizes = (name?: RewardBoxName) => {
+  const { gameService } = useContext(Context);
+  const { t } = useAppTranslation();
+
+  const rewardBox = useSelector(gameService, (state) =>
+    name ? state.context.state.rewardBoxes?.[name] : undefined,
+  );
+
+  // Picked once so a save can't reshuffle them.
+  const [pool] = useState(() => {
+    if (!name) return [];
+
+    const { state } = gameService.getSnapshot().context;
+    const images = getRewardBoxRewards({ name, game: state }).flatMap(
+      (reward) => getBoxPrizes(reward, t).map(({ image }) => image),
+    );
+    return [...new Set(images)];
+  });
+
+  return {
+    pool,
+    isOpened: !!rewardBox?.spunAt,
+    prizes: rewardBox?.reward && getBoxPrizes(rewardBox.reward, t),
+  };
+};
 
 export const RewardBox: React.FC = () => {
   const { gameService } = useContext(Context);
-  const [gameState] = useActor(gameService);
+  const inventory = useSelector(gameService, _inventory);
+  const rewardBoxes = useSelector(gameService, _rewardBoxes);
+  const canOpen = useSelector(gameService, _canOpen);
+  const dailyReward = useDailyRewardOpening();
+
+  const [collected, setCollected] = useState(0);
 
   const unOpenedBox = getKeys(REWARD_BOXES).find(
-    (name) => !!gameState.context.state.inventory[name]?.gte(1),
+    (name) => !!inventory[name]?.gte(1),
   );
 
   const activeBox = getKeys(REWARD_BOXES).find(
-    (name) => !!gameState.context.state.rewardBoxes?.[name]?.spunAt,
+    (name) => !!rewardBoxes?.[name]?.spunAt,
   );
 
   const box = activeBox || unOpenedBox;
 
-  if (!gameState.matches("playing") && !gameState.matches("autosaving")) {
+  if (!canOpen) {
     return null;
   }
 
-  return <Modal show={!!box}>{box && <OpeningBox name={box} />}</Modal>;
+  return (
+    <Modal show={!!dailyReward || !!box}>
+      {dailyReward ? (
+        <DailyRewardBox {...dailyReward} />
+      ) : (
+        box && (
+          <InventoryBox
+            // A fresh timeline for every box, including two of the same kind
+            key={`${box}-${collected}`}
+            name={box}
+            onCollected={() => setCollected((count) => count + 1)}
+          />
+        )
+      )}
+    </Modal>
+  );
 };
 
-type BoxRewardName = InventoryItemName | "Coins" | "VIP" | "Flower";
-
-// Animation duration for each crow
-const ANIMATION_DURATION = 1800;
-// Delay between each crow's animation
-const SEQUENCE_DELAY = 600;
-
-export const OpeningBox: React.FC<{ name: RewardBoxName }> = ({ name }) => {
-  const [openedAt, setOpenedAt] = useState(0);
-  const { gameService, gameState } = useGame();
-  const { t } = useAppTranslation();
-
-  const now = useNow({ live: true });
-  // Check if there is a reward
-  const reward = useSelector(
-    gameService,
-    (state) => state.context.state.rewardBoxes?.[name]?.reward,
-  );
-
-  const readyToView = openedAt + 3000 < now && !!reward;
-
-  // Get all available rarecrow names
-  const itemNames: BoxRewardName[] = REWARD_BOXES[name].rewards.reduce(
-    (acc, reward) => {
-      let names: BoxRewardName[] = [...acc];
-      if (reward.items) {
-        names = [...names, ...getKeys(reward.items)];
-      }
-      if (reward.coins) {
-        names = [...names, "Coins"];
-      }
-      if (reward.vipDays) {
-        names = [...names, "VIP"];
-      }
-      if (reward.flower) {
-        names = [...names, "Flower"];
-      }
-      return names;
-    },
-    [] as BoxRewardName[],
-  );
-
-  const getCurrentRewards = (itemNames: BoxRewardName[]) => {
-    // Shuffle and pick 4 random crows
-    const shuffled = [...itemNames].sort(() => Math.random() - 0.5);
-    return shuffled.slice(0, 14);
-  };
-
-  const [currentRewards] = useState(() => getCurrentRewards(itemNames));
-
-  const open = () => {
-    gameService.send("rewardBox.opened", { name });
-    gameService.send("SAVE");
-    setOpenedAt(Date.now());
-  };
-
-  const onClaimed = () => {
-    gameService.send("rewardBox.acknowledged", { name });
-    gameService.send("SAVE");
-  };
-
-  const isOpened = !!gameState.context.state.rewardBoxes?.[name]?.spunAt;
-
-  if (readyToView) {
-    return (
-      <Panel>
-        <ClaimReward
-          reward={{
-            coins: reward.coins ?? 0,
-            id: "rewardBox",
-            createdAt: 0,
-            items: reward.items ?? {},
-            wearables: {},
-            sfl: reward.flower ?? 0,
-            vipDays: reward!.vipDays ?? 0,
-          }}
-          onClaim={onClaimed}
-        />
-      </Panel>
-    );
-  }
-
-  const positions = [
-    "-top-6 -left-6", // Top left
-    "-top-6 -right-6", // Top right
-    "-bottom-6 -right-6", // Bottom right
-    "-bottom-6 -left-6", // Bottom left
-
-    "-top-12 right-12", // Top middle
-    "top-12 -right-12", // Right middle
-    "-bottom-12 right-12", // Bottom middle
-    "bottom-12 -left-12", // Left middle
-  ];
+const InventoryBox: React.FC<{
+  name: RewardBoxName;
+  onCollected: () => void;
+}> = ({ name, onCollected }) => {
+  const { gameService } = useContext(Context);
 
   return (
-    <div
-      className="absolute inset-0 h-full flex flex-col items-center justify-center cursor-pointer"
-      onClick={open}
-    >
-      <div className="h-24">
-        <Label type="warning" className="display-none">
-          {isOpened ? "?" : t("rewardBox.tapToOpen")}
-        </Label>
-      </div>
-      <div className="w-32 h-32 relative">
-        <img
-          src={ITEM_DETAILS[name].image}
-          className={classNames("w-full ", { "animate-pulsate": isOpened })}
-        />
-        {isOpened &&
-          currentRewards
-            .filter((_, index) => !!positions[index])
-            .map((name, index) => (
-              <img
-                key={`${name}-${index}`}
-                src={
-                  name === "Coins"
-                    ? coinsIcon
-                    : name === "VIP"
-                      ? vipIcon
-                      : name === "Flower"
-                        ? flowerTokenIcon
-                        : ITEM_DETAILS[name]?.image
-                }
-                className={`w-8 absolute ${positions[index]} opacity-0 animate-pulse`}
-                style={{
-                  animationDuration: `${ANIMATION_DURATION}ms`,
-                  animationDelay: `${index * SEQUENCE_DELAY}ms`,
-                }}
-              />
-            ))}
-      </div>
-    </div>
+    <BoxOpening
+      {...useBoxPrizes(name)}
+      image={ITEM_DETAILS[name].image}
+      onOpen={() => openBox(gameService, name)}
+      onCollect={() => {
+        if (collectBox(gameService, name)) onCollected();
+      }}
+    />
+  );
+};
+
+/**
+ * Everything in today's reward, in one box. If the reward includes a reward
+ * box, that is the box on screen and what it held is shown with the rest.
+ */
+const DailyRewardBox: React.FC<DailyRewardOpening> = ({
+  image,
+  contents,
+  vipGiftItem,
+}) => {
+  const { gameService } = useContext(Context);
+  const { t } = useAppTranslation();
+  const [isOpened, setIsOpened] = useState(false);
+
+  const [box] = useState(() => {
+    const { inventory, rewardBoxes } = gameService.getSnapshot().context.state;
+
+    return getKeys(REWARD_BOXES).find(
+      (name) =>
+        !!contents.items?.[name] &&
+        (!!inventory[name]?.gte(1) || !!rewardBoxes?.[name]?.spunAt),
+    );
+  });
+  const { pool, prizes: boxPrizes } = useBoxPrizes(box);
+
+  useEffect(() => {
+    // Ask for the prize straight away, so the pause hides some of the save.
+    if (box) openBox(gameService, box);
+
+    const timeout = setTimeout(() => setIsOpened(true), DAILY_REWARD_PAUSE_MS);
+    return () => clearTimeout(timeout);
+  }, [box, gameService]);
+
+  const otherPrizes = getBoxPrizes(contents, t).filter(
+    ({ item }) => !box || item !== box,
+  );
+  const isKnown = !box || !!boxPrizes;
+
+  return (
+    <BoxOpening
+      title={t("dailyReward.title")}
+      image={box ? ITEM_DETAILS[box].image : image}
+      pool={[...pool, ...otherPrizes.map(({ image }) => image)]}
+      prizes={isKnown ? [...(boxPrizes ?? []), ...otherPrizes] : undefined}
+      vipGiftItem={vipGiftItem}
+      isOpened={isOpened}
+      onCollect={() => {
+        if (box) collectBox(gameService, box);
+        setDailyRewardOpening(undefined);
+      }}
+    />
   );
 };

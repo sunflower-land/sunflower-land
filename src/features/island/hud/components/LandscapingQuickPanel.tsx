@@ -1,12 +1,13 @@
 import React, {
   useCallback,
   useContext,
+  useSyncExternalStore,
   useEffect,
   useMemo,
   useRef,
   useState,
 } from "react";
-import { useActor, useSelector } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import classNames from "classnames";
 
 import { Context } from "features/game/GameProvider";
@@ -78,8 +79,14 @@ import { SquareIcon } from "components/ui/SquareIcon";
 import { useSound } from "lib/utils/hooks/useSound";
 import { detectCollision } from "features/game/expansion/placeable/lib/collisionDetection";
 import { RESOURCE_DIMENSIONS } from "features/game/types/resources";
+import type { MachineState } from "features/game/lib/gameMachine";
+import { hasFeatureAccess } from "lib/flags";
+import { PAINTS, type PaintName } from "features/game/types/paint";
+import { paintBrush } from "features/game/expansion/placeable/lib/paintBrush";
 
-type TabId = ChestCategoryId | ChestSpecialCategoryId;
+const _gameMachineState = (state: MachineState) => state;
+
+type TabId = ChestCategoryId | ChestSpecialCategoryId | "paint";
 
 // Resources and buildings can only be placed on the farm.
 const FARM_ONLY_TABS = new Set<TabId>(["resource.nodes", "buildings"]);
@@ -131,10 +138,11 @@ export const LandscapingQuickPanel: React.FC<Props> = ({
 }) => {
   const { t } = useAppTranslation();
   const { gameService } = useContext(Context);
-  const [gameState] = useActor(gameService);
+  const gameState = useSelector(gameService, _gameMachineState);
   const state = gameState.context.state;
   const now = useNow();
   const tabSound = useSound("tab");
+  const brush = useSyncExternalStore(paintBrush.subscribe, paintBrush.get);
 
   const child = gameService.getSnapshot().children
     .landscaping as MachineInterpreter;
@@ -204,7 +212,8 @@ export const LandscapingQuickPanel: React.FC<Props> = ({
       freshChild: MachineInterpreter,
     ) => {
       if (item.name === "Bud" || item.name === "Pet") {
-        freshChild.send("SELECT", {
+        freshChild.send({
+          type: "SELECT",
           action: "nft.placed",
           placeable: {
             id: (item as { id: string; name: NFTName }).id,
@@ -215,7 +224,8 @@ export const LandscapingQuickPanel: React.FC<Props> = ({
           location: loc,
         } as any);
       } else if (item.name === "FarmHand") {
-        freshChild.send("SELECT", {
+        freshChild.send({
+          type: "SELECT",
           placeable: {
             name: "FarmHand",
             id: (item as { id: string }).id,
@@ -225,14 +235,16 @@ export const LandscapingQuickPanel: React.FC<Props> = ({
           collisionDetected: false,
         } as any);
       } else if (item.name === "Bumpkin") {
-        freshChild.send("SELECT", {
+        freshChild.send({
+          type: "SELECT",
           placeable: { name: "Bumpkin", id: BUMPKIN_PLACEABLE_ID },
           action: "bumpkin.placed",
           requirements: { coins: 0, ingredients: {} },
           collisionDetected: false,
         } as any);
       } else {
-        freshChild.send("SELECT", {
+        freshChild.send({
+          type: "SELECT",
           action: placeEvent(item.name as LandscapingPlaceable, loc),
           placeable: { name: item.name as LandscapingPlaceable },
           requirements: { coins: 0, ingredients: {} },
@@ -263,7 +275,7 @@ export const LandscapingQuickPanel: React.FC<Props> = ({
         drag.activated = true;
         wasDragRef.current = true;
         sendSelect(drag.item, location, freshChild);
-        freshChild.send("DRAG");
+        freshChild.send({ type: "DRAG" });
         onQuickDragChange(true);
       }
 
@@ -320,10 +332,10 @@ export const LandscapingQuickPanel: React.FC<Props> = ({
         .landscaping as MachineInterpreter;
 
       // DROP transitions from dragging → placing
-      freshChild.send("DROP");
+      freshChild.send({ type: "DROP" });
 
       if (collision) {
-        freshChild.send("BACK");
+        freshChild.send({ type: "BACK" });
       } else {
         freshChild.send({
           type: "UPDATE",
@@ -343,8 +355,8 @@ export const LandscapingQuickPanel: React.FC<Props> = ({
       onQuickDragChange(false);
       const freshChild = gameService.getSnapshot().children
         .landscaping as MachineInterpreter;
-      freshChild.send("DROP");
-      freshChild.send("BACK");
+      freshChild.send({ type: "DROP" });
+      freshChild.send({ type: "BACK" });
     };
 
     window.addEventListener("pointermove", handleMove, { capture: true });
@@ -439,6 +451,18 @@ export const LandscapingQuickPanel: React.FC<Props> = ({
     (tab) => (!tab.farmOnly || location === "farm") && tab.hasItems,
   );
 
+  // Paint is always offered (pets can't be painted, so not in the Pet
+  // House): with no paint it says where to get some.
+  const canPaint = hasFeatureAccess(state, "PAINT") && location !== "petHouse";
+  if (canPaint) {
+    visibleTabs.push({
+      id: "paint",
+      label: t("landscape.paint"),
+      icon: ITEM_DETAILS["Red Paint"].image,
+      hasItems: true,
+    });
+  }
+
   // Fall back to the first visible tab when the active one has no items.
   const effectiveTab: TabId | undefined = visibleTabs.some(
     (tab) => tab.id === activeTab,
@@ -446,30 +470,52 @@ export const LandscapingQuickPanel: React.FC<Props> = ({
     ? activeTab
     : visibleTabs[0]?.id;
 
+  // The brush only lives while the Paint tab is open.
+  useEffect(() => {
+    if (effectiveTab !== "paint") paintBrush.set(null);
+  }, [effectiveTab]);
+  useEffect(() => () => paintBrush.set(null), []);
+
+  const ownedPaints = getKeys(PAINTS).filter((name: PaintName) =>
+    state.inventory[name]?.gte(1),
+  );
+  const brushPaint: PaintName | null = brush ? `${brush} Paint` : null;
+  const brushEmpty = !!brushPaint && !state.inventory[brushPaint]?.gte(1);
+  // Out of the picked colour: drop the brush so presses select again.
+  useEffect(() => {
+    if (brushEmpty) paintBrush.set(null);
+  }, [brushEmpty]);
+
   // ── Placement helpers ──────────────────────────────────────────────────
   const doPlace = (item: LandscapingPlaceableType) => {
     if (item.name === "Bud" || item.name === "Pet") {
-      child.send("SELECT", {
+      child.send({
+        type: "SELECT",
         action: "nft.placed",
         placeable: { id: item.id, name: item.name as NFTName },
         location,
       });
     } else if (item.name === "FarmHand") {
-      child.send("SELECT", {
+      child.send({
+        type: "SELECT",
         placeable: { name: "FarmHand", id: item.id },
         action: "farmHand.placed",
         requirements: { coins: 0, ingredients: {} },
       });
     } else if (item.name === "Bumpkin") {
-      child.send("SELECT", {
+      child.send({
+        type: "SELECT",
         placeable: { name: "Bumpkin", id: BUMPKIN_PLACEABLE_ID },
         action: "bumpkin.placed",
         requirements: { coins: 0, ingredients: {} },
       });
     } else {
-      child.send("SELECT", {
+      child.send({
+        type: "SELECT",
         action: placeEvent(item.name as LandscapingPlaceable, location),
-        placeable: { name: item.name as LandscapingPlaceable },
+        placeable: {
+          name: item.name as LandscapingPlaceable,
+        } as LandscapingPlaceableType,
         multiple: true,
       });
     }
@@ -497,6 +543,21 @@ export const LandscapingQuickPanel: React.FC<Props> = ({
 
   // ── Items for the active tab ───────────────────────────────────────────
   const items = useMemo(() => {
+    if (effectiveTab === "paint") {
+      return ownedPaints.map((name) => (
+        <Box
+          key={name}
+          count={state.inventory[name]}
+          image={ITEM_DETAILS[name].image}
+          tooltip={getTranslatedItemName(name)}
+          isSelected={brush === PAINTS[name]}
+          onClick={() =>
+            paintBrush.set(brush === PAINTS[name] ? null : PAINTS[name])
+          }
+        />
+      ));
+    }
+
     const wrapBox = (
       key: string,
       item: LandscapingPlaceableType,
@@ -644,6 +705,8 @@ export const LandscapingQuickPanel: React.FC<Props> = ({
     farmHands,
     canPlaceBumpkin,
     state.bumpkin,
+    state.inventory,
+    brush,
     now,
   ]);
 
@@ -668,7 +731,9 @@ export const LandscapingQuickPanel: React.FC<Props> = ({
             <div className="flex items-center">
               <img src={SUNNYSIDE.icons.drag} className="h-4 mr-1" />
               <span className="text-white text-xs">
-                {"Quick drag and drop"}
+                {effectiveTab === "paint"
+                  ? t("landscape.paint.hint")
+                  : "Quick drag and drop"}
               </span>
             </div>
             <img
@@ -763,7 +828,9 @@ export const LandscapingQuickPanel: React.FC<Props> = ({
                     ) : (
                       <div className="h-full flex items-center justify-center px-4">
                         <span className="text-xs">
-                          {t("statements.empty.chest")}
+                          {effectiveTab === "paint"
+                            ? t("landscape.paint.none")
+                            : t("statements.empty.chest")}
                         </span>
                       </div>
                     )}
@@ -795,8 +862,8 @@ export const LandscapingQuickPanel: React.FC<Props> = ({
           onCancel={() => {
             const freshChild = gameService.getSnapshot().children
               .landscaping as MachineInterpreter;
-            freshChild.send("DROP");
-            freshChild.send("BACK");
+            freshChild.send({ type: "DROP" });
+            freshChild.send({ type: "BACK" });
             onQuickDragChange(false);
             setPendingDragPlacement(null);
           }}
@@ -804,7 +871,7 @@ export const LandscapingQuickPanel: React.FC<Props> = ({
             const { gridX, gridY } = pendingDragPlacement;
             const freshChild = gameService.getSnapshot().children
               .landscaping as MachineInterpreter;
-            freshChild.send("DROP");
+            freshChild.send({ type: "DROP" });
             freshChild.send({
               type: "UPDATE",
               coordinates: { x: gridX, y: gridY },

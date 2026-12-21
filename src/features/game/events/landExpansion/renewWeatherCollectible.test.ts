@@ -438,8 +438,8 @@ describe("renewWeatherCollectible (weather items)", () => {
       state: {
         ...TEST_FARM,
         inventory: {
-          Honey: new Decimal(5),
-          "Green Beetle": new Decimal(5),
+          Honey: new Decimal(2),
+          "Green Beetle": new Decimal(2),
           "Primula Enigma": new Decimal(1),
           "Wildflower Lure": new Decimal(1),
         },
@@ -470,8 +470,8 @@ describe("renewWeatherCollectible (weather items)", () => {
         state: {
           ...TEST_FARM,
           inventory: {
-            Honey: new Decimal(5),
-            "Green Beetle": new Decimal(5),
+            Honey: new Decimal(2),
+            "Green Beetle": new Decimal(2),
             "Red Pansy": new Decimal(1),
           },
           collectibles: {

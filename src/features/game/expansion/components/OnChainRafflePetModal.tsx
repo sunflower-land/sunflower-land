@@ -57,11 +57,12 @@ export const OnChainRafflePetModal: React.FC<Props> = ({ petId }) => {
   } = useImagePreload(petImageUrl);
   const petImageReady = petImageLoaded || petImageFailed;
 
-  const onClose = () => gameService.send("CONTINUE");
+  const onClose = () => gameService.send({ type: "CONTINUE" });
 
   const onPlacePet = () => {
-    gameService.send("CONTINUE");
-    gameService.send("LANDSCAPE", {
+    gameService.send({ type: "CONTINUE" });
+    gameService.send({
+      type: "LANDSCAPE",
       action: "nft.placed",
       placeable: {
         id: petId.toString(),

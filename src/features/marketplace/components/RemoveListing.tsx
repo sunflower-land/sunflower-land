@@ -47,7 +47,8 @@ export const RemoveListing: React.FC<Props> = ({
     !!initiatedAt && now - initiatedAt < TRADE_INITIATION_MS;
 
   const confirm = async () => {
-    gameService.send("marketplace.listingCancelled", {
+    gameService.send({
+      type: "marketplace.listingCancelled",
       effect: {
         type: "marketplace.listingCancelled",
         id: listingId,

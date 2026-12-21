@@ -10,6 +10,21 @@ import { interactableModalManager } from "../ui/InteractableModals";
 import { type NPCName, NPC_WEARABLES } from "lib/npcs";
 import { npcModalManager } from "../ui/NPCModals";
 import { SUNNYSIDE } from "assets/sunnyside";
+import goblinEmblem from "assets/icons/goblin_emblem.webp";
+import bumpkinEmblem from "assets/icons/bumpkin_emblem.webp";
+import sunflorianEmblem from "assets/icons/sunflorian_emblem.webp";
+import nightshadeEmblem from "assets/icons/nightshade_emblem.webp";
+import vipIcon from "assets/icons/vip.webp";
+import basicIsland from "assets/icons/islands/basic.webp";
+import springIsland from "assets/icons/islands/spring.webp";
+import desertIsland from "assets/icons/islands/desert.webp";
+import volcanoIsland from "assets/icons/islands/volcano.webp";
+import swampIsland from "assets/icons/islands/swamp.webp";
+import spookyIsland from "assets/icons/islands/spooky.webp";
+import crystalIsland from "assets/icons/islands/crystal.webp";
+import galaxyIsland from "assets/icons/islands/galaxy.webp";
+import marbleIsland from "assets/icons/islands/marble.webp";
+import { getPlayerBadgeKey } from "features/game/types/playerBadges";
 import {
   cancelDeliveryNavigation,
   getDeliveryNavigation,
@@ -92,18 +107,25 @@ import {
 } from "../lib/worldZoom";
 import { WorldZoomInput } from "../lib/worldZoomInput";
 import { type RosterCollection, SceneRoster } from "../lib/sceneRoster";
+import { itemChanges, stateCallbacks } from "../lib/stateCallbacks";
 import { isPlazaScaleOn, movementChannelOf } from "../lib/movementRoom";
+import { type Sample, decayOffset } from "../lib/snapshotInterpolation";
 import {
-  type Sample,
-  decayOffset,
-  isSettled,
-  sampleSnapshots,
-} from "../lib/snapshotInterpolation";
+  type Walker,
+  isResting,
+  newWalker,
+  placeWalker,
+  stepWalker,
+} from "../lib/remoteWalker";
 import { type Area, inAnyArea, remoteInAnyArea } from "../lib/hiddenAreas";
+import type { IdleStrolls } from "../lib/idleStroll";
 import { worldFramePacer } from "../lib/worldFramePacer";
 import { type DetailCandidate, assignCrowdDetail } from "../lib/crowdDetail";
 import { pickOutfits } from "../lib/outfitLedger";
 import { outfitSheets } from "../lib/outfitSheets";
+
+/** Game event: a world scene finished `create()` and is on screen. */
+export const WORLD_SCENE_CREATED = "worldSceneCreated";
 
 export type NPCBumpkin = {
   x: number;
@@ -151,6 +173,8 @@ const NAME_GAP_Y_PX = 2;
 type DrawState = {
   x: number;
   y: number;
+  /** Where it has walked to on its way to its newest position. */
+  walker: Walker;
   /** Correction glide after something else moved it [decayOffset]. */
   offsetX: number;
   offsetY: number;
@@ -159,12 +183,23 @@ type DrawState = {
   /** What the drawing last showed, so a move alone costs no field checks. */
   username?: string;
   faction?: string;
+  badge?: string;
   clothing?: unknown;
   clothingUpdatedAt?: number;
 };
 
 /** Reused for every player's sample each frame. */
 const SAMPLE: Sample = { x: 0, y: 0, moving: false };
+/** An away player's stroll [idleStroll.ts], kept apart from SAMPLE. */
+const STROLL_SAMPLE: Sample = { x: 0, y: 0, moving: false };
+
+/** How far behind a strolling owner their pet trots, in world px. */
+const STROLL_PET_OFFSET_X = 13;
+/** Space between a name and the AFK tag under it, in CSS px. */
+const AFK_TAG_GAP_PX = 1;
+/** Space between the sleep icon and "AFK", in CSS px. */
+const AFK_ICON_GAP_PX = 2;
+export const AFK_SLEEPING_TEXTURE = "afk_sleeping";
 
 type BaseSceneOptions = {
   name: SceneId;
@@ -189,6 +224,30 @@ export const FACTION_NAME_COLORS: Record<FactionName, string> = {
   goblins: "#669c82",
   nightshades: "#a878ac",
 };
+
+/**
+ * Art for each badge a player can show beside their name, by the key the
+ * room carries [getPlayerBadgeKey]. An unknown key shows nothing.
+ */
+const PLAYER_BADGE_IMAGES: Record<string, string> = {
+  "faction:goblins": goblinEmblem,
+  "faction:bumpkins": bumpkinEmblem,
+  "faction:sunflorians": sunflorianEmblem,
+  "faction:nightshades": nightshadeEmblem,
+  vip: vipIcon,
+  "island:basic": basicIsland,
+  "island:spring": springIsland,
+  "island:desert": desertIsland,
+  "island:volcano": volcanoIsland,
+  "island:swamp": swampIsland,
+  "island:spooky": spookyIsland,
+  "island:crystal": crystalIsland,
+  "island:galaxy": galaxyIsland,
+  "island:marble": marbleIsland,
+};
+const playerBadgeTexture = (badge: string) => `player_badge_${badge}`;
+/** Space between a badge and the name beside it, in CSS px. */
+const PLAYER_BADGE_GAP_PX = 2;
 
 type MicroInteractionAction = "wave" | "cheer";
 type MicroInteractionResponse =
@@ -269,6 +328,7 @@ let rememberedWorldZoom = 1;
 const newDrawState = (x: number, y: number): DrawState => ({
   x,
   y,
+  walker: newWalker(x, y),
   offsetX: 0,
   offsetY: 0,
   inArea: undefined,
@@ -329,7 +389,15 @@ export abstract class BaseScene extends Phaser.Scene {
   /** Stops the movement channel's moves reaching the rosters. */
   private stopMovement?: () => void;
   private drawStates = new Map<string, DrawState>();
+  /** The room last told the local player's badge, and what it was told. */
+  private badgeSentTo: Room<PlazaRoomState> | undefined;
+  private badgeSent: string | undefined;
   private petDrawStates = new Map<string, DrawState>();
+  /**
+   * Away players strolling on this client [idleStroll.ts]. Set by scenes
+   * that have them (the Plaza).
+   */
+  protected idleStrolls?: IdleStrolls;
   /** Players whose new outfit waits for their current one to load. */
   private pendingClothing = new Set<string>();
   private localClothingPending = false;
@@ -611,6 +679,10 @@ export abstract class BaseScene extends Phaser.Scene {
 
   preload() {
     this.load.image(DELIVERY_ARROW_TEXTURE, SUNNYSIDE.icons.arrow_up);
+    Object.entries(PLAYER_BADGE_IMAGES).forEach(([badge, url]) => {
+      const key = playerBadgeTexture(badge);
+      if (!this.textures.exists(key)) this.load.image(key, url);
+    });
     this.load.spritesheet("love_aura", "world/love_aura.png", {
       frameWidth: 20,
       frameHeight: 19,
@@ -629,6 +701,13 @@ export abstract class BaseScene extends Phaser.Scene {
 
   create() {
     const errorLogger = createErrorLogger("phaser_base_scene", Number(this.id));
+
+    // Phaser fires CREATE only once the whole create() chain has returned,
+    // subclass setup and the nav mesh included, so the scene is on screen
+    // (Phaser.tsx listens, for analytics). A throw anywhere stops it.
+    this.events.once(Phaser.Scenes.Events.CREATE, () =>
+      this.game.events.emit(WORLD_SCENE_CREATED),
+    );
 
     try {
       this.initialiseMap();
@@ -690,6 +769,7 @@ export abstract class BaseScene extends Phaser.Scene {
         // gameService
         farmId: Number(this.id),
         faction: this.gameState.faction?.name,
+        badge: getPlayerBadgeKey({ game: this.gameState, now: Date.now() }),
         username: this.username,
         isCurrentPlayer: true,
         // gameService
@@ -712,6 +792,12 @@ export abstract class BaseScene extends Phaser.Scene {
       // After physics has moved the player this frame, so the arrow
       // doesn't trail a frame behind while walking
       this.events.on("postupdate", this.updateDeliveryArrow, this);
+      // Badges in their own pass: scenes that replace update() or
+      // updatePlayer() (the beach's dig area, the giveaway games) still get them
+      this.events.on("postupdate", this.updatePlayerBadges, this);
+      this.events.once("shutdown", () =>
+        this.events.off("postupdate", this.updatePlayerBadges, this),
+      );
 
       const endNavigationInThisScene = () => {
         this.events.off("postupdate", this.updateDeliveryArrow, this);
@@ -1569,7 +1655,8 @@ export abstract class BaseScene extends Phaser.Scene {
             }, 5000);
           }
           if (this.currentPlayer?.farmId === senderId) {
-            this.gameService?.send("farm.cheered", {
+            this.gameService?.send({
+              type: "farm.cheered",
               effect: {
                 type: "farm.cheered",
                 cheeredFarmId: receiverId,
@@ -1973,14 +2060,17 @@ export abstract class BaseScene extends Phaser.Scene {
 
   public initialiseMMO() {
     if (this.options.mmo.url && this.options.mmo.serverId) {
-      this.mmoService?.send("CONNECT", {
+      this.mmoService?.send({
+        type: "CONNECT",
         url: this.options.mmo.url,
         serverId: this.options.mmo.serverId,
       });
     }
 
     const initialiseReactions = (server: Room<PlazaRoomState>) => {
-      const removeMessageListener = server.state.messages.onAdd((message) => {
+      const $ = stateCallbacks(server);
+      const state = $(server.state);
+      const removeMessageListener = state.messages.onAdd((message) => {
         // Old message
         if (message.sentAt < Date.now() - 5000) {
           return;
@@ -2001,41 +2091,40 @@ export abstract class BaseScene extends Phaser.Scene {
         }
       });
 
-      const removeReactionListener = server.state.reactions.onAdd(
-        (reaction) => {
-          // Old message
-          if (reaction.sentAt < Date.now() - 5000) {
-            return;
-          }
+      const removeReactionListener = state.reactions.onAdd((reaction) => {
+        // Old message
+        if (reaction.sentAt < Date.now() - 5000) {
+          return;
+        }
 
-          if (reaction.sceneId !== this.options.name) {
-            return;
-          }
+        if (reaction.sceneId !== this.options.name) {
+          return;
+        }
 
-          if (!this.scene?.isActive()) {
-            return;
-          }
+        if (!this.scene?.isActive()) {
+          return;
+        }
 
-          // In a crowd, only players drawn in full detail show reactions.
-          const reacting = this.playerEntities[reaction.sessionId];
-          if (reacting && !reacting.hasFullDetail) return;
+        // In a crowd, only players drawn in full detail show reactions.
+        const reacting = this.playerEntities[reaction.sessionId];
+        if (reacting && !reacting.hasFullDetail) return;
 
-          if (this.playerEntities[reaction.sessionId]) {
-            this.playerEntities[reaction.sessionId].react(
-              reaction.reaction,
-              reaction.quantity,
-            );
-          } else if (reaction.sessionId === server.sessionId) {
-            this.currentPlayer?.react(reaction.reaction, reaction.quantity);
-          }
-        },
-      );
+        if (this.playerEntities[reaction.sessionId]) {
+          this.playerEntities[reaction.sessionId].react(
+            reaction.reaction,
+            reaction.quantity,
+          );
+        } else if (reaction.sessionId === server.sessionId) {
+          this.currentPlayer?.react(reaction.reaction, reaction.quantity);
+        }
+      });
 
-      const removeActionListener = server.state.microInteractions?.onAdd(
-        (action) => {
-          this.handleMicroInteractionAction(action as MicroInteraction);
-        },
-      );
+      // Not every room has them (the party games room)
+      const removeActionListener = server.state.microInteractions
+        ? state.microInteractions.onAdd((action) => {
+            this.handleMicroInteractionAction(action as MicroInteraction);
+          })
+        : undefined;
 
       // Once: a server change runs this again, and each run cleans up its
       // own listeners.
@@ -2058,6 +2147,8 @@ export abstract class BaseScene extends Phaser.Scene {
     ) => {
       if (!server) return;
       initialiseReactions(server);
+      // A new room starts this player at the spawn: send where they really are
+      this.serverPosition = { x: 0, y: 0 };
     };
     this.registry.events.on("changedata-mmoServer", onServerChange);
     // The registry outlives the scene: without this every visit to the
@@ -2239,6 +2330,7 @@ export abstract class BaseScene extends Phaser.Scene {
     farmId,
     username,
     faction,
+    badge,
     isCurrentPlayer,
     clothing,
     npc,
@@ -2256,6 +2348,8 @@ export abstract class BaseScene extends Phaser.Scene {
     farmId: number;
     username?: string;
     faction?: FactionName;
+    /** The badge beside the name [getPlayerBadgeKey]. */
+    badge?: string;
     clothing: Player["clothing"];
     npc?: NPCName;
     experience?: number;
@@ -2323,6 +2417,8 @@ export abstract class BaseScene extends Phaser.Scene {
       // Sized and placed for the player's zoom.
       this.fitNameTag(nameTag);
       entity.add(nameTag);
+      entity.badge = badge;
+      this.setPlayerBadge(entity, badge);
     }
 
     // Is current player
@@ -2452,6 +2548,201 @@ export abstract class BaseScene extends Phaser.Scene {
       this.updateFactions();
     }
     this.updatePets();
+  }
+
+  /**
+   * Once a frame, after the scene's own update: the local player's badge
+   * (re-read so a lapsed VIP drops it, and sent to the room), other players'
+   * badges in scenes without the roster, then every badge placed beside its
+   * name.
+   */
+  private updatePlayerBadges() {
+    if (this.currentPlayer) {
+      const badge = getPlayerBadgeKey({
+        game: this.gameState,
+        now: Date.now(),
+      });
+      if (this.currentPlayer.badge !== badge) {
+        this.currentPlayer.badge = badge;
+        this.setPlayerBadge(this.currentPlayer, badge);
+      }
+      // Tell each room (a reconnect is a new one) once it is there to hear
+      if (
+        this.mmoServer &&
+        (this.badgeSentTo !== this.mmoServer || this.badgeSent !== badge)
+      ) {
+        this.mmoServer.send(0, { badge: badge ?? "" });
+        this.badgeSentTo = this.mmoServer;
+        this.badgeSent = badge;
+      }
+    }
+
+    if (!this.roster) this.updateBadges();
+    this.syncPlayerBadges();
+    this.syncAfkTags();
+  }
+
+  /**
+   * An away, strolling player shows "AFK" and the sleep icon under their
+   * name while they are hovered or tapped [idleStroll.ts].
+   */
+  private syncAfkTags() {
+    const strolls = this.idleStrolls;
+    if (!strolls) return;
+
+    const now = performance.now();
+    for (const sessionId in this.playerEntities) {
+      const entity = this.playerEntities[sessionId];
+      const existing = entity.getByName("afkTag") as
+        | Phaser.GameObjects.Container
+        | undefined;
+      const nameTag = entity.getByName("nameTag") as
+        | Phaser.GameObjects.Text
+        | undefined;
+      const picked =
+        this.hoveredPlayer === sessionId ||
+        (this.revealedPlayer?.sessionId === sessionId &&
+          this.revealedPlayer.until > now);
+      const show = !!nameTag?.visible && picked && strolls.isAway(sessionId);
+
+      if (!show) {
+        if (existing?.visible) existing.setVisible(false);
+        continue;
+      }
+
+      const tag = existing ?? this.createAfkTag(entity);
+      if (!tag.visible) tag.setVisible(true);
+      this.placeAfkTag(tag, nameTag as Phaser.GameObjects.Text);
+    }
+  }
+
+  private createAfkTag(entity: BumpkinContainer) {
+    const tag = this.add.container(0, 0);
+    tag.name = "afkTag";
+
+    const text = this.createPlayerText({
+      x: 0,
+      y: 0,
+      text: translate("world.afk"),
+    });
+    text.name = "afkText";
+    this.fitNameTag(text);
+    tag.add(text);
+
+    if (this.textures.exists(AFK_SLEEPING_TEXTURE)) {
+      const icon = this.add.image(0, 0, AFK_SLEEPING_TEXTURE);
+      icon.name = "afkIcon";
+      icon.texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
+      tag.add(icon);
+    }
+
+    entity.add(tag);
+    return tag;
+  }
+
+  /** Under the name, the icon and "AFK" centred together, at the name's size. */
+  private placeAfkTag(
+    tag: Phaser.GameObjects.Container,
+    nameTag: Phaser.GameObjects.Text,
+  ) {
+    const text = tag.getByName("afkText") as Phaser.GameObjects.Text;
+    const icon = tag.getByName("afkIcon") as
+      | Phaser.GameObjects.Image
+      | undefined;
+
+    const scale = nameTag.scaleX;
+    if (text.scaleX !== scale) this.fitNameTag(text);
+    if (icon && icon.scaleX !== scale) icon.setScale(scale);
+
+    const gap = AFK_ICON_GAP_PX * scale;
+    const iconWidth = icon ? icon.displayWidth + gap : 0;
+    const textX = iconWidth / 2;
+    if (text.x !== textX) text.setX(textX);
+    if (icon) {
+      const iconX = textX - text.displayWidth / 2 - gap - icon.displayWidth / 2;
+      if (icon.x !== iconX) icon.setX(iconX);
+      if (icon.y !== text.y) icon.setY(text.y);
+    }
+
+    const height = Math.max(text.displayHeight, icon?.displayHeight ?? 0);
+    const y =
+      nameTag.y -
+      text.y +
+      nameTag.displayHeight / 2 +
+      AFK_TAG_GAP_PX * scale +
+      height / 2;
+    if (tag.y !== y) tag.setY(y);
+  }
+
+  /**
+   * Show the badge a player picked beside their name, or take it away when
+   * they have none. Placed each frame [syncPlayerBadge].
+   */
+  setPlayerBadge(entity: BumpkinContainer, badge?: string) {
+    const existing = entity.getByName("playerBadge") as
+      | Phaser.GameObjects.Image
+      | undefined;
+    const key =
+      badge && PLAYER_BADGE_IMAGES[badge]
+        ? playerBadgeTexture(badge)
+        : undefined;
+
+    if (!key || !this.textures.exists(key)) {
+      existing?.destroy();
+      this.syncPlayerBadge(entity);
+      return;
+    }
+
+    if (existing) {
+      if (existing.texture.key !== key) existing.setTexture(key);
+    } else {
+      const image = this.add.image(0, 0, key);
+      image.name = "playerBadge";
+      image.texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
+      entity.add(image);
+    }
+
+    this.syncPlayerBadge(entity);
+  }
+
+  private syncPlayerBadges() {
+    if (this.currentPlayer) this.syncPlayerBadge(this.currentPlayer);
+    for (const sessionId in this.playerEntities) {
+      this.syncPlayerBadge(this.playerEntities[sessionId]);
+    }
+  }
+
+  /**
+   * Keep a badge beside its name: the same CSS size under any zoom (one
+   * texel per CSS px, like the name's own texels), shown only while the
+   * name is, and the pair centred over the Bumpkin.
+   */
+  private syncPlayerBadge(entity: BumpkinContainer) {
+    const nameTag = entity.getByName("nameTag") as
+      | Phaser.GameObjects.Text
+      | undefined;
+    if (!nameTag) return;
+
+    const badge = entity.getByName("playerBadge") as
+      | Phaser.GameObjects.Image
+      | undefined;
+
+    if (!badge) {
+      if (nameTag.x !== 0) nameTag.setX(0);
+      return;
+    }
+
+    const scale = nameTag.scaleX;
+    if (badge.scaleX !== scale) badge.setScale(scale);
+    if (badge.visible !== nameTag.visible) badge.setVisible(nameTag.visible);
+
+    const gap = PLAYER_BADGE_GAP_PX * scale;
+    const badgeWidth = badge.displayWidth;
+    const nameX = (badgeWidth + gap) / 2;
+    const badgeX = nameX - nameTag.displayWidth / 2 - gap - badgeWidth / 2;
+    if (nameTag.x !== nameX) nameTag.setX(nameX);
+    if (badge.x !== badgeX) badge.setX(badgeX);
+    if (badge.y !== nameTag.y) badge.setY(nameTag.y);
   }
 
   /**
@@ -2788,6 +3079,21 @@ export abstract class BaseScene extends Phaser.Scene {
     });
   }
 
+  /** Polling pass for scenes without the roster (the community games). */
+  private updateBadges() {
+    const server = this.mmoServer;
+    if (!server) return;
+
+    server.state.players.forEach((player, sessionId) => {
+      const entity = this.playerEntities[sessionId];
+      const badge = player.badge || undefined;
+      if (entity && entity.badge !== badge) {
+        entity.badge = badge;
+        this.setPlayerBadge(entity, badge);
+      }
+    });
+  }
+
   public addPet(
     sessionId: string,
     petId: number,
@@ -2841,12 +3147,24 @@ export abstract class BaseScene extends Phaser.Scene {
         return;
       }
 
-      const sample = this.sampleEntry(
-        entry.snapshots,
-        petContainer,
-        state,
-        now,
-      );
+      // A strolling owner's pet trots after where they are drawn
+      const owner = this.idleStrolls?.drawnAt(sessionId);
+      const sample = owner
+        ? stepWalker(
+            state.walker,
+            {
+              x:
+                owner.x +
+                (owner.facing === "left"
+                  ? STROLL_PET_OFFSET_X
+                  : -STROLL_PET_OFFSET_X),
+              y: owner.y,
+            },
+            dtMs,
+            WALKING_SPEED,
+            STROLL_SAMPLE,
+          )
+        : this.sampleEntry(entry.snapshots, petContainer, state, dtMs);
       this.placeFromSample(petContainer, state, sample, dtMs);
       const { x, y } = state;
 
@@ -2953,8 +3271,10 @@ export abstract class BaseScene extends Phaser.Scene {
 
     // PLAZA_SCALE rooms send positions on the movement channel
     const channel = movementChannelOf(server);
+    const $ = stateCallbacks(server);
     this.roster = new SceneRoster<Player>({
-      collection: server.state.players as unknown as RosterCollection<Player>,
+      collection: $(server.state).players as RosterCollection<Player>,
+      changes: itemChanges($),
       sceneId: this.scene.key,
       localKey: server.sessionId,
       now: () => performance.now(),
@@ -2987,8 +3307,10 @@ export abstract class BaseScene extends Phaser.Scene {
     const petPositions = channel && {
       positionOf: (sessionId: string) => channel.petPositionOf(sessionId),
     };
+    const $ = stateCallbacks(server);
     this.petRoster = new SceneRoster<Pet>({
-      collection: server.state.pets as unknown as RosterCollection<Pet>,
+      collection: $(server.state).pets as RosterCollection<Pet>,
+      changes: itemChanges($),
       sceneId: this.scene.key,
       now: () => performance.now(),
       external: petPositions
@@ -3031,6 +3353,7 @@ export abstract class BaseScene extends Phaser.Scene {
     Object.keys(this.pets).forEach((sessionId) => this.removePet(sessionId));
     this.drawStates.clear();
     this.petDrawStates.clear();
+    this.idleStrolls?.clear();
     this.pendingClothing.clear();
     this.localClothingPending = false;
     this.streamers.clear();
@@ -3052,6 +3375,7 @@ export abstract class BaseScene extends Phaser.Scene {
     removed.forEach((sessionId) => {
       this.destroyPlayer(sessionId);
       this.drawStates.delete(sessionId);
+      this.idleStrolls?.forget(sessionId);
       this.pendingClothing.delete(sessionId);
       this.streamers.delete(sessionId);
     });
@@ -3069,6 +3393,7 @@ export abstract class BaseScene extends Phaser.Scene {
         farmId: player.farmId,
         username: player.username,
         faction: player.faction,
+        badge: player.badge || undefined,
         clothing: player.clothing,
         isCurrentPlayer: false,
         npc: player.npc,
@@ -3080,6 +3405,7 @@ export abstract class BaseScene extends Phaser.Scene {
         ...newDrawState(start.x, start.y),
         username: player.username,
         faction: player.faction,
+        badge: player.badge,
         clothing: player.clothing,
         clothingUpdatedAt: player.clothing?.updatedAt,
       });
@@ -3120,6 +3446,12 @@ export abstract class BaseScene extends Phaser.Scene {
             FACTION_NAME_COLORS[player.faction as FactionName],
           );
         }
+      }
+
+      if (player.badge !== state.badge) {
+        state.badge = player.badge;
+        entity.badge = player.badge || undefined;
+        this.setPlayerBadge(entity, entity.badge);
       }
     });
 
@@ -3188,35 +3520,45 @@ export abstract class BaseScene extends Phaser.Scene {
   }
 
   /**
-   * The interpolated sample for a drawing. Most of a crowd stands still: once
-   * a drawing rests on its last snapshot, the sample is that snapshot.
+   * Where a drawing is this frame: walked on this client towards its newest
+   * known position [remoteWalker]. Most of a crowd stands still: once a
+   * drawing rests on that position, the sample is that position.
    */
   private sampleEntry(
     snapshots: { t: number; x: number; y: number }[],
     object: Phaser.GameObjects.Container,
     state: DrawState,
-    now: number,
+    dtMs: number,
   ): Sample {
     const last = snapshots[snapshots.length - 1];
     if (
-      last &&
-      state.offsetX === 0 &&
-      state.offsetY === 0 &&
-      object.x === last.x &&
-      object.y === last.y &&
-      isSettled(snapshots, now)
+      !last ||
+      (state.offsetX === 0 &&
+        state.offsetY === 0 &&
+        object.x === last.x &&
+        object.y === last.y &&
+        isResting(state.walker, last))
     ) {
-      SAMPLE.x = last.x;
-      SAMPLE.y = last.y;
+      SAMPLE.x = state.walker.x;
+      SAMPLE.y = state.walker.y;
       SAMPLE.moving = false;
       SAMPLE.facing = undefined;
       return SAMPLE;
     }
-    return sampleSnapshots(snapshots, now, SAMPLE);
+    // A lone snapshot is where they are (just listed, or the movement
+    // channel's first word on them): nothing to walk from.
+    return stepWalker(
+      state.walker,
+      last,
+      dtMs,
+      WALKING_SPEED,
+      SAMPLE,
+      snapshots.length === 1,
+    );
   }
 
   /**
-   * Move a drawing to its interpolated position. If something else moved
+   * Move a drawing to its walked position. If something else moved
    * it since the last frame (a scene placing it, a tween), it glides from
    * there instead of jumping [decayOffset].
    */
@@ -3241,7 +3583,7 @@ export abstract class BaseScene extends Phaser.Scene {
   }
 
   /** Boxes of the map's "Hidden" areas, from their colliders. */
-  private getHiddenAreas(): Area[] {
+  protected getHiddenAreas(): Area[] {
     if (this.hiddenAreas) return this.hiddenAreas;
 
     this.hiddenAreas = (this.hiddenColliders?.getChildren() ?? []).flatMap(
@@ -3282,7 +3624,7 @@ export abstract class BaseScene extends Phaser.Scene {
 
   /**
    * The one per-frame pass over the players in this scene: everyone is
-   * moved to their interpolated position; only those in view (plus a
+   * moved to their walked position; only those in view (plus a
    * margin) are animated, depth-sorted and drawn.
    */
   private renderRoster(
@@ -3308,14 +3650,35 @@ export abstract class BaseScene extends Phaser.Scene {
         return;
       }
 
-      // The Beach parks other diggers itself.
+      // The Beach parks other diggers itself. Their walker keeps up with
+      // their real position meanwhile, so they stay where the Beach puts
+      // them back when they leave the dig site.
       if (this.otherDiggers.has(sessionId)) {
+        const latest = entry.snapshots[entry.snapshots.length - 1];
+        if (latest) placeWalker(state.walker, latest.x, latest.y);
+        state.offsetX = 0;
+        state.offsetY = 0;
         state.x = entity.x;
         state.y = entity.y;
         return;
       }
 
-      const sample = this.sampleEntry(entry.snapshots, entity, state, now);
+      // Away players stroll [idleStroll.ts]; the walker follows the
+      // drawing so it walks on from there when the stroll ends.
+      const latest = entry.snapshots[entry.snapshots.length - 1];
+      const strolled =
+        latest &&
+        this.idleStrolls?.step(
+          sessionId,
+          latest,
+          state.walker,
+          dtMs,
+          WALKING_SPEED,
+          STROLL_SAMPLE,
+        );
+      if (strolled) placeWalker(state.walker, strolled.x, strolled.y);
+      const sample =
+        strolled ?? this.sampleEntry(entry.snapshots, entity, state, dtMs);
       const previousX = state.x;
       const previousY = state.y;
       this.placeFromSample(entity, state, sample, dtMs);
@@ -3407,8 +3770,9 @@ export abstract class BaseScene extends Phaser.Scene {
       // This will cause a loop
       // this.registry.get("navigate")(`/world/${warpTo}`);
 
-      // this.mmoService?.state.context.server?.send(0, { sceneId: warpTo });
-      this.mmoService?.send("SWITCH_SCENE", {
+      // this.mmoService?.getSnapshot().context.server?.send(0, { sceneId: warpTo });
+      this.mmoService?.send({
+        type: "SWITCH_SCENE",
         sceneId: warpTo,
         playerCoordinates: {
           x: spawn.x,
@@ -3471,8 +3835,19 @@ export abstract class BaseScene extends Phaser.Scene {
       const nameTag = entity.getByName("nameTag") as
         | Phaser.GameObjects.Text
         | undefined;
-      const width = nameTag?.displayWidth ?? 0;
-      const height = nameTag?.displayHeight ?? 0;
+      // A badge widens the tag: badge, gap and name centred together
+      // [syncPlayerBadge]
+      const badge = entity.getByName("playerBadge") as
+        | Phaser.GameObjects.Image
+        | undefined;
+      const nameWidth = nameTag?.displayWidth ?? 0;
+      const width = badge
+        ? nameWidth + badge.displayWidth + PLAYER_BADGE_GAP_PX * badge.scaleX
+        : nameWidth;
+      const height = Math.max(
+        nameTag?.displayHeight ?? 0,
+        badge?.displayHeight ?? 0,
+      );
       candidates.push({
         id: sessionId,
         distance,

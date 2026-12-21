@@ -32,7 +32,7 @@ export const StarterOfferModal: React.FC = () => {
 
   const acknowledgeAndClose = () => {
     setStarterOfferShown(farmId);
-    gameService.send("CLOSE");
+    gameService.send({ type: "CLOSE" });
   };
 
   const onClose = () => {

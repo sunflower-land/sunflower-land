@@ -130,13 +130,18 @@ export const FishermanModal: React.FC<Props> = ({
               text: t("fishermanModal.crazyHappening"),
             },
             {
-              // The weather Fish Frenzy gives a chance of one more fish.
+              // The weather Fish Frenzy's Guardian adds a second fish; before
+              // the one-day events the frenzy is a chance of one more fish.
               text:
                 fishFrenzy.chance !== undefined
                   ? t("fishermanModal.bonusFishChance", {
                       chance: fishFrenzy.chance,
                     })
-                  : t("fishermanModal.bonusFish"),
+                  : fishFrenzy.fish && fishFrenzy.fish > 1
+                    ? t("fishermanModal.bonusFishMany", {
+                        amount: fishFrenzy.fish,
+                      })
+                    : t("fishermanModal.bonusFish"),
             },
           ]}
           onClose={() => {

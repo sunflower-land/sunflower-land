@@ -46,7 +46,7 @@ export const RenewPetShrine: React.FC<Props> = ({
   const gameState = useSelector(gameService, _gameState);
 
   const handleRenew = () => {
-    gameService.send("petShrine.renewed", { name, location, id });
+    gameService.send({ type: "petShrine.renewed", name, location, id });
   };
 
   return (

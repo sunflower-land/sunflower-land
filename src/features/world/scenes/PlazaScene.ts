@@ -1,7 +1,7 @@
 import seasonal_plaza from "assets/map/seasonal_plaza.json";
 import seasonal_tileset from "assets/map/seasonal_tileset.json";
 import type { SceneId } from "../mmoMachine";
-import { BaseScene, type NPCBumpkin } from "./BaseScene";
+import { AFK_SLEEPING_TEXTURE, BaseScene, type NPCBumpkin } from "./BaseScene";
 import { Label } from "../containers/Label";
 import { interactableModalManager } from "../ui/InteractableModals";
 
@@ -28,6 +28,7 @@ import { getAnimationUrl } from "../lib/animations";
 import { tokenUriBuilder } from "lib/utils/tokenUriBuilder";
 import type { Bud, Player, PlazaRoomState } from "../types/Room";
 import { type RosterCollection, SceneRoster } from "../lib/sceneRoster";
+import { itemChanges, stateCallbacks } from "../lib/stateCallbacks";
 import type { Room } from "colyseus.js";
 import { getDailyBudBoxType } from "features/game/lib/budBox";
 import { hasChapterCropWeekAccess } from "features/game/types/chapterCropWeek";
@@ -54,6 +55,10 @@ import {
   type PlazaRect,
 } from "../lib/plazaGuide";
 import { getWeatherEvents } from "features/game/lib/weatherItemCover";
+import { SUNNYSIDE } from "assets/sunnyside";
+import { IdleStrolls } from "../lib/idleStroll";
+import { PLAZA_STATUE_SPAWN_AREA } from "../lib/spawn";
+import { remoteInAnyArea } from "../lib/hiddenAreas";
 import { getStarterWeatherItem } from "features/game/lib/weatherStarterItem";
 
 const CHAPTER_BANNERS: Record<ChapterName, string | undefined> = {
@@ -363,6 +368,9 @@ export class PlazaScene extends BaseScene {
 
     this.load.image("ronin_banner", "world/ronin_banner.webp");
 
+    // Shown beside "AFK" under an away player's name
+    this.load.image(AFK_SLEEPING_TEXTURE, SUNNYSIDE.icons.sleeping);
+
     this.load.image("yakkamon", "world/yakkamon.png");
 
     const chapter = getCurrentChapter(Date.now());
@@ -410,7 +418,7 @@ export class PlazaScene extends BaseScene {
   }
 
   updateColyseus(faction: string) {
-    this.mmoService?.state.context.server?.send(0, {
+    this.mmoService?.getSnapshot().context.server?.send(0, {
       faction,
     });
   }
@@ -428,6 +436,13 @@ export class PlazaScene extends BaseScene {
 
   async create() {
     super.create();
+
+    // Players left standing at the statue stroll while they are away
+    this.idleStrolls = new IdleStrolls({
+      grid: () => this.createTourGrid(),
+      homeArea: PLAZA_STATUE_SPAWN_AREA,
+      canStrollTo: ({ x, y }) => !remoteInAnyArea(x, y, this.getHiddenAreas()),
+    });
 
     this.placeables = {};
     this.dogs = {};
@@ -1026,7 +1041,7 @@ export class PlazaScene extends BaseScene {
       refreshBudBoxIndicator();
 
       if (wasOpen === isOpen) {
-        this.mmoService?.state.context.server?.send(0, {
+        this.mmoService?.getSnapshot().context.server?.send(0, {
           action: "open_clubhouse",
         });
       }
@@ -1034,21 +1049,23 @@ export class PlazaScene extends BaseScene {
       return;
     };
 
-    const server = this.mmoService?.state.context.server;
+    const server = this.mmoService?.getSnapshot().context.server;
     if (!server) return;
 
-    const stopActions = server.state.actions.onAdd(async (action) => {
-      if (
-        action.event === "open_clubhouse" &&
-        !!this.layers["Club House Door"].visible
-      ) {
-        this.layers["Club House Door"].setVisible(false);
+    const stopActions = stateCallbacks(server)(server.state).actions.onAdd(
+      async (action) => {
+        if (
+          action.event === "open_clubhouse" &&
+          !!this.layers["Club House Door"].visible
+        ) {
+          this.layers["Club House Door"].setVisible(false);
 
-        await new Promise((res) => setTimeout(res, 1000));
+          await new Promise((res) => setTimeout(res, 1000));
 
-        this.layers["Club House Door"].setVisible(true);
-      }
-    });
+          this.layers["Club House Door"].setVisible(true);
+        }
+      },
+    );
     // The room outlives the scene: stop listening when it shuts down.
     this.events.once("shutdown", stopActions);
     this.events.once("destroy", stopActions);
@@ -1277,8 +1294,10 @@ export class PlazaScene extends BaseScene {
       this.placeables = {};
       this.detachBuds();
       this.budRoom = server;
+      const $ = stateCallbacks(server);
       this.budRoster = new SceneRoster<Bud>({
-        collection: server.state.buds as unknown as RosterCollection<Bud>,
+        collection: $(server.state).buds as RosterCollection<Bud>,
+        changes: itemChanges($),
         sceneId: this.scene.key,
         now: () => performance.now(),
       });
@@ -1330,7 +1349,7 @@ export class PlazaScene extends BaseScene {
     if (!server) return;
 
     this.dogsWalking = false;
-    server.state.dogs.forEach((dog) => {
+    server.state.dogs?.forEach((dog) => {
       const dogContainer = this.dogs[dog.id];
       if (!dogContainer) {
         this.addDog(dog.id, dog.x, dog.y, () => {
