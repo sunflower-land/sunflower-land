@@ -243,6 +243,18 @@ describe("Golden Shrine", () => {
     ).toBe(false);
   });
 
+  it("archives nothing when an unstamped copy is lifted", () => {
+    const state = remove(
+      withGoldenShrine({ coordinates: { x: 0, y: 0 } }),
+      t0 + HOUR,
+    );
+
+    expect(state.boostHistory?.["Golden Shrine"]).toBeUndefined();
+    expect(
+      getBoostWindows({ game: state, name: "Sparrow Shrine", speed: 1.35 }),
+    ).toEqual([]);
+  });
+
   it("can be lifted at any time", () => {
     expect(() => remove(place(farm, t0), t0 + 1)).not.toThrow();
   });

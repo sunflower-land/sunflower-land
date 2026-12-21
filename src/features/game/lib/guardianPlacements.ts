@@ -116,7 +116,8 @@ export function syncGuardianPlacements(
             events,
           });
           if (covered) appendBoostHistory(game, name, covered, now);
-        } else {
+        } else if (name !== "Golden Shrine" || before.get(key) !== undefined) {
+          // An unstamped Golden Shrine never counted, so it archives nothing.
           appendBoostHistory(game, name, { from, to: now }, now);
         }
 
@@ -135,6 +136,9 @@ export function syncGuardianPlacements(
     // `usedUntil` to tell which event it covered, and guessing could credit
     // a used copy with a later one.
     if (isWeatherItemName(name)) return;
+
+    // An unstamped Golden Shrine never counted, so it archives nothing.
+    if (name === "Golden Shrine" && placedAt === undefined) return;
 
     appendBoostHistory(game, name, { from: placedAt ?? 0, to: now }, now);
   });
