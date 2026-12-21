@@ -2541,13 +2541,16 @@ export class LandscapingController {
     });
   }
 
-  /** The placed collectible record on this surface, for remove/flip gates. */
+  /**
+   * Whether the saved farm has this collectible placed (with coordinates: a
+   * chest copy keeps its id after removal, but the reducers need it placed).
+   */
   private isSaved(placement: Placement) {
     const saved =
       this.bridge.select((state) => state.context.baseState) ?? this.game();
     return !!collectiblesAt(saved, this.location)[
       placement.name as CollectibleName
-    ]?.some((item) => item.id === placement.id);
+    ]?.some((item) => item.id === placement.id && !!item.coordinates);
   }
 
   private collectibleOf(placement: Placement) {

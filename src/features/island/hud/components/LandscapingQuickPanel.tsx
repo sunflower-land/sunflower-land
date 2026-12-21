@@ -492,7 +492,8 @@ export const LandscapingQuickPanel: React.FC<Props> = ({
             ? state.collectibles
             : undefined;
   const hasPainted = getValues(placedHere ?? {}).some((placed) =>
-    placed?.some((item) => !!item.paint),
+    // Chest copies keep their paint but have no coordinates.
+    placed?.some((item) => !!item.coordinates && !!item.paint),
   );
   const brushPaint: PaintName | null =
     brush && brush !== "eraser" ? `${brush} Paint` : null;
