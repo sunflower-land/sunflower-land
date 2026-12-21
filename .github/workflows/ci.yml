@@ -38,8 +38,24 @@ jobs:
         env:
           VITE_NETWORK: amoy
 
+  # ESLint is the slowest check and its cost is per file, so it runs as two
+  # parallel halves. Together they lint exactly the files `yarn lint` does:
+  # `game` takes src/features/game and `rest` takes everything else. The
+  # `game` command repeats the flags of the `lint` script in package.json, so
+  # keep the two in step.
   lint:
     runs-on: ubuntu-24.04-arm
+    strategy:
+      # Let both halves finish so a failure in one doesn't hide errors in the
+      # other.
+      fail-fast: false
+      matrix:
+        include:
+          - part: game
+            command: yarn eslint --quiet --ext .tsx,.ts src/features/game
+          - part: rest
+            command: yarn lint --ignore-pattern "src/features/game/"
+    name: lint (${{ matrix.part }})
     steps:
       - uses: actions/checkout@v4
 
@@ -51,4 +67,4 @@ jobs:
       - name: Install modules
         run: yarn
       - name: Run lint
-        run: yarn lint
+        run: ${{ matrix.command }}
