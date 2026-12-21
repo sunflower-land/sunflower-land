@@ -45,7 +45,10 @@ import { RemoveHungryCaterpillarModal } from "../collectibles/RemoveHungryCaterp
 import { useSound } from "lib/utils/hooks/useSound";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { RoundButton } from "components/ui/RoundButton";
-import { CraftDecorationsModal } from "./components/decorations/CraftDecorationsModal";
+import {
+  CraftDecorationsModal,
+  type DecorationsShopTab,
+} from "./components/decorations/CraftDecorationsModal";
 import { RemoveAllConfirmation } from "../collectibles/RemoveAllConfirmation";
 import { LandscapingConfirmation } from "../collectibles/LandscapingConfirmation";
 import { ArrangementConflictsPanel } from "./components/ArrangementConflictsPanel";
@@ -67,7 +70,10 @@ import { ITEM_DETAILS } from "features/game/types/images";
 import { getChestItems } from "./components/inventory/utils/inventory";
 import type { NFTName } from "features/game/events/landExpansion/placeNFT";
 import { LandscapingChest } from "./components/LandscapingChest";
-import { LandscapingQuickPanel } from "./components/LandscapingQuickPanel";
+import {
+  LandscapingQuickPanel,
+  type QuickPanelTabId,
+} from "./components/LandscapingQuickPanel";
 import { InteriorFloorNav } from "features/interior/components/InteriorFloorNav";
 import type { MachineState as GameMachineState } from "features/game/lib/gameMachine";
 import { hasExperiment } from "features/game/types/experiments";
@@ -122,6 +128,9 @@ const LandscapingHudComponent: React.FC<{ location: PlaceableLocation }> = ({
   const [showRemoveAllConfirmation, setShowRemoveAllConfirmation] =
     useState(false);
   const [showDecorations, setShowDecorations] = useState(false);
+  const [shopTab, setShopTab] = useState<DecorationsShopTab>("landscaping");
+  const [quickPanelTab, setQuickPanelTab] =
+    useState<QuickPanelTabId>("decorations");
   const [showSavedLayouts, setShowSavedLayouts] = useState(false);
   const [showDiscardConfirmation, setShowDiscardConfirmation] = useState(false);
   const [showSaveConfirmation, setShowSaveConfirmation] = useState(false);
@@ -626,6 +635,9 @@ const LandscapingHudComponent: React.FC<{ location: PlaceableLocation }> = ({
                   <CraftDecorationsModal
                     show={showDecorations}
                     onHide={() => setShowDecorations(false)}
+                    tab={shopTab}
+                    onTabChange={setShopTab}
+                    onPaintBought={() => setQuickPanelTab("paint")}
                   />
                 </>
               )}
@@ -869,6 +881,12 @@ const LandscapingHudComponent: React.FC<{ location: PlaceableLocation }> = ({
         <LandscapingQuickPanel
           location={location}
           onQuickDragChange={setQuickDragging}
+          activeTab={quickPanelTab}
+          onTabChange={setQuickPanelTab}
+          onBuyPaint={() => {
+            setShopTab("paint");
+            setShowDecorations(true);
+          }}
         />
       )}
 

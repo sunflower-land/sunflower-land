@@ -39,6 +39,7 @@ import {
 } from "features/game/types/buildings";
 import { isPetNFTRevealed, PET_TYPES } from "features/game/types/pets";
 import { Box, type BoxProps } from "components/ui/Box";
+import { Button } from "components/ui/Button";
 import {
   getTranslatedItemName,
   ITEM_DETAILS,
@@ -87,7 +88,11 @@ import { paintBrush } from "features/game/expansion/placeable/lib/paintBrush";
 
 const _gameMachineState = (state: MachineState) => state;
 
-type TabId = ChestCategoryId | ChestSpecialCategoryId | "paint";
+export type QuickPanelTabId =
+  | ChestCategoryId
+  | ChestSpecialCategoryId
+  | "paint";
+type TabId = QuickPanelTabId;
 
 // Resources and buildings can only be placed on the farm.
 const FARM_ONLY_TABS = new Set<TabId>(["resource.nodes", "buildings"]);
@@ -131,11 +136,18 @@ interface DragOrigin {
 interface Props {
   location: PlaceableLocation;
   onQuickDragChange: (active: boolean) => void;
+  // Lifted to the HUD so buying paint in the shop can open the Paint tab.
+  activeTab: TabId;
+  onTabChange: (tab: TabId) => void;
+  onBuyPaint: () => void;
 }
 
 export const LandscapingQuickPanel: React.FC<Props> = ({
   location,
   onQuickDragChange,
+  activeTab,
+  onTabChange,
+  onBuyPaint,
 }) => {
   const { t } = useAppTranslation();
   const { gameService } = useContext(Context);
@@ -151,7 +163,6 @@ export const LandscapingQuickPanel: React.FC<Props> = ({
   const isIdle = useSelector(child, (s) => s.matches({ editing: "idle" }));
   const movingItem = useSelector(child, (s) => s.context.moving);
 
-  const [activeTab, setActiveTab] = useState<TabId>("decorations");
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [currentPage, setCurrentPage] = useState(_savedPage);
   const [pendingDragPlacement, setPendingDragPlacement] = useState<{
@@ -799,7 +810,7 @@ export const LandscapingQuickPanel: React.FC<Props> = ({
                       isActive={effectiveTab === tab.id}
                       onClick={() => {
                         tabSound.play();
-                        setActiveTab(tab.id);
+                        onTabChange(tab.id);
                         setCurrentPage(0);
                         _savedScrollLeft = 0;
                         _savedPage = 0;
@@ -858,12 +869,17 @@ export const LandscapingQuickPanel: React.FC<Props> = ({
                         {pagedItems}
                       </div>
                     ) : (
-                      <div className="h-full flex items-center justify-center px-4">
-                        <span className="text-xs">
+                      <div className="h-full flex flex-col items-center justify-center gap-1 px-4">
+                        <span className="text-xs text-center">
                           {effectiveTab === "paint"
                             ? t("landscape.paint.none")
                             : t("statements.empty.chest")}
                         </span>
+                        {effectiveTab === "paint" && (
+                          <Button className="w-auto" onClick={onBuyPaint}>
+                            {t("landscape.paint.buy")}
+                          </Button>
+                        )}
                       </div>
                     )}
                   </div>
