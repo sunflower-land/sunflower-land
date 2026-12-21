@@ -1743,6 +1743,7 @@ export const KNOWN_IDS: Record<InventoryItemName, number> = {
   "Rare Dragon Egg": 3309,
   "Legendary Dragon Egg": 3310,
   "Expedition Relic": 3311,
+  "Golden Shrine": 3318,
 };
 
 // The reverse of above

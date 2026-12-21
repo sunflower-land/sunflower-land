@@ -527,7 +527,8 @@ const FertiliseSection: React.FC<{
 /**
  * The active shrine's bulk-actions modal, extracted so the Phaser farm can
  * host it (same countdown label, harvest-all chest flow, and plant/fertilise
- * sections as the DOM component above).
+ * sections as the DOM component above). The permanent Golden Shrine grants the
+ * same actions, so it opens this modal too, without the countdown or extend.
  */
 export const ObsidianShrineModal: React.FC<{
   show: boolean;
@@ -536,7 +537,9 @@ export const ObsidianShrineModal: React.FC<{
   /** The placement — needed to read and buy extensions. */
   id?: string;
   location?: PlaceableLocation;
-}> = ({ show, onClose, createdAt, id, location }) => {
+  /** Opened from a Golden Shrine, which never expires. */
+  golden?: boolean;
+}> = ({ show, onClose, createdAt, id, location, golden = false }) => {
   const { t } = useAppTranslation();
   const { gameService } = useContext(Context);
   const { isVisiting } = useVisiting();
@@ -555,8 +558,12 @@ export const ObsidianShrineModal: React.FC<{
     collectible: placed ?? { createdAt },
   });
   const { totalSeconds: secondsToExpire } = useCountdown(expiresAt);
-  const canExtend = !isVisiting && !!placed && !!id && !!location;
-  const now = useNow({ live: secondsToExpire > 0, autoEndAt: expiresAt });
+  const canExtend = !golden && !isVisiting && !!placed && !!id && !!location;
+  const now = useNow({
+    live: golden || secondsToExpire > 0,
+    autoEndAt: golden ? undefined : expiresAt,
+  });
+  const shrine = golden ? "Golden Shrine" : "Obsidian Shrine";
 
   const verified = useSelector(gameService, selectVerified);
   const farmId = useSelector(gameService, (s) => s.context.farmId);
@@ -646,19 +653,21 @@ export const ObsidianShrineModal: React.FC<{
       <Modal show={show} onHide={close}>
         <OuterPanel>
           <div className="flex items-center justify-between flex-wrap gap-1 px-1 mb-1">
-            <Label type="default" icon={ITEM_DETAILS["Obsidian Shrine"].image}>
-              {getTranslatedItemName("Obsidian Shrine")}
+            <Label type="default" icon={ITEM_DETAILS[shrine].image}>
+              {getTranslatedItemName(shrine)}
             </Label>
             <div className="flex items-center gap-1">
-              <Label type="info" secondaryIcon={SUNNYSIDE.icons.stopwatch}>
-                {t("time.remaining", {
-                  time: secondsToString(secondsToExpire, {
-                    length: "medium",
-                    isShortFormat: true,
-                    removeTrailingZeros: true,
-                  }),
-                })}
-              </Label>
+              {!golden && (
+                <Label type="info" secondaryIcon={SUNNYSIDE.icons.stopwatch}>
+                  {t("time.remaining", {
+                    time: secondsToString(secondsToExpire, {
+                      length: "medium",
+                      isShortFormat: true,
+                      removeTrailingZeros: true,
+                    }),
+                  })}
+                </Label>
+              )}
               {canExtend && (
                 <Button
                   className="w-auto h-8 px-2 text-xs"

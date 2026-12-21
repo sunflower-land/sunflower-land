@@ -956,6 +956,10 @@ type InventoryReleases = Partial<Record<InventoryItemName, Releases>>;
 
 export const INVENTORY_RELEASES: InventoryReleases = {
   // Collectibles
+  "Golden Shrine": {
+    tradeAt: new Date("2027-01-07T00:00:00Z"),
+    withdrawAt: new Date("2027-01-07T00:00:00Z"),
+  },
   Observatory: CAN_WITHDRAW_AND_TRADE,
   "Stellar Sunflower": CAN_WITHDRAW_AND_TRADE,
   "Potent Potato": CAN_WITHDRAW_AND_TRADE,

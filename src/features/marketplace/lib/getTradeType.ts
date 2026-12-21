@@ -54,6 +54,7 @@ export const ITEM_TRADE_TYPES: {
     "Stag Shrine": "instant",
     "Legendary Shrine": "instant",
     "Obsidian Shrine": "instant",
+    "Golden Shrine": "instant",
     "Pet Egg": "instant",
     Barkley: "instant",
     Meowchi: "instant",

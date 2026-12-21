@@ -101,6 +101,7 @@ export type FarmModalName =
   | "weatherPlot"
   | "renewPetShrine"
   | "obsidianShrine"
+  | "goldenShrine"
   | "removeWarning"
   | "fishingChallenge"
   | "bedFarmhand"
