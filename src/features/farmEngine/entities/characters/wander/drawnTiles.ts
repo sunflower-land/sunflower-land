@@ -1,10 +1,18 @@
 import type Phaser from "phaser";
 import type { Tile } from "./walkGrid";
 
-/** A wandering farm hand's tile right now, by farm hand id. */
-export type DrawnTileLookup = (id: string) => Tile | undefined;
+/** What wandering tells hold-to-move about the farm hands it draws. */
+export type DrawnFarmHands = {
+  /** The tile a farm hand is drawn nearest to right now, mid-step too. */
+  tileOf(id: string): Tile | undefined;
+  /**
+   * Stop a farm hand on the tile it's drawn nearest to, for a while, and
+   * say which tile that is: a lift has to start from where it stands.
+   */
+  holdStill(id: string): Tile | undefined;
+};
 
-const LOOKUPS = new WeakMap<Phaser.Scene, DrawnTileLookup>();
+const LOOKUPS = new WeakMap<Phaser.Scene, DrawnFarmHands>();
 
 /**
  * Wandering draws farm hands away from their saved tile. Hold-to-move asks
@@ -12,7 +20,7 @@ const LOOKUPS = new WeakMap<Phaser.Scene, DrawnTileLookup>();
  */
 export const registerFarmHandTiles = (
   scene: Phaser.Scene,
-  lookup: DrawnTileLookup,
+  lookup: DrawnFarmHands,
 ): (() => void) => {
   LOOKUPS.set(scene, lookup);
   return () => {
@@ -24,4 +32,10 @@ export const registerFarmHandTiles = (
 export const farmHandDrawnTile = (
   scene: Phaser.Scene,
   id: string,
-): Tile | undefined => LOOKUPS.get(scene)?.(id);
+): Tile | undefined => LOOKUPS.get(scene)?.tileOf(id);
+
+/** Stop a wandering farm hand where it is; undefined when it isn't wandering. */
+export const holdFarmHandStill = (
+  scene: Phaser.Scene,
+  id: string,
+): Tile | undefined => LOOKUPS.get(scene)?.holdStill(id);

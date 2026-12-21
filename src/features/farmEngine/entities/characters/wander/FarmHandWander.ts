@@ -104,10 +104,13 @@ export class FarmHandWander {
   constructor(private readonly scene: Phaser.Scene) {
     queueImage(scene, SUNNYSIDE.icons.expression_chat);
     void runLoader(scene);
-    this.unregisterTiles = registerFarmHandTiles(
-      scene,
-      (id) => this.hands.get(id)?.tile,
-    );
+    this.unregisterTiles = registerFarmHandTiles(scene, {
+      tileOf: (id) => {
+        const hand = this.hands.get(id);
+        return hand && this.drawnTile(hand);
+      },
+      holdStill: (id) => this.holdStill(id),
+    });
   }
 
   setGrid(grid: WalkGrid) {
@@ -221,6 +224,29 @@ export class FarmHandWander {
     this.moveTo(hand, gridToWorld(hand.home));
     hand.sprite.setFlip(hand.flipped);
     void hand.sprite.play("idle");
+  }
+
+  /** The tile the sprite is drawn nearest to: mid-step, it's between two. */
+  private drawnTile(hand: Hand): Tile {
+    const { x, y } = hand.sprite.origin();
+    return { x: Math.round(x / WORLD_TILE), y: Math.round(-y / WORLD_TILE) };
+  }
+
+  /**
+   * Hold-to-move is lifting this farm hand: stop it on the tile it's drawn
+   * nearest to and stand there a while, so the lift, its dragged copy and
+   * the drop all start from the same tile. It carries on afterwards.
+   */
+  private holdStill(id: string): Tile | undefined {
+    const hand = this.hands.get(id);
+    if (!hand || !this.isLive(hand)) return undefined;
+    const tile = this.drawnTile(hand);
+    this.releasePartner(hand);
+    this.halt(hand);
+    hand.tile = tile;
+    this.moveTo(hand, gridToWorld(tile));
+    this.idle(hand, between(6000, 9000));
+    return tile;
   }
 
   /**
@@ -601,6 +627,9 @@ export class FarmHandWander {
     if (other.mode !== "idle" && other.mode !== "activity") return true;
     if (hand.tile.x !== other.tile.x) other.sprite.setFlip(handOnLeft);
     this.afterwards(other, between(250, 600), () => {
+      // It may have set off since (its arrival pause has no timer to push
+      // back): a wave now would cut its walk animation off.
+      if (other.mode !== "idle" && other.mode !== "activity") return;
       const task = other.mode === "activity" ? other.task : undefined;
       void other.sprite.wave();
       if (!task) return;

@@ -98,7 +98,10 @@ import {
 } from "../layers/InteriorBackdropLayer";
 import { isCanvasEvent } from "../core/touchCompat";
 import { HoldToMove, type HoldTarget } from "./HoldToMove";
-import { farmHandDrawnTile } from "../entities/characters/wander/drawnTiles";
+import {
+  farmHandDrawnTile,
+  holdFarmHandStill,
+} from "../entities/characters/wander/drawnTiles";
 
 /**
  * Landscaping (edit) mode [Land.tsx landscaping branches + Placeable.tsx +
@@ -524,7 +527,23 @@ export class LandscapingController {
         x: box.x + (placement.coordinates.oX ?? 0),
         y: box.y - (placement.coordinates.oY ?? 0),
       },
-      lift: (held) => this.liftSolo(placement, held),
+      lift: (held) => {
+        // A wandering farm hand may have walked on during the hold: stop it
+        // and lift it from where it stands now.
+        const tile =
+          placement.name === "FarmHand"
+            ? holdFarmHandStill(this.scene, placement.id)
+            : undefined;
+        this.liftSolo(
+          tile
+            ? {
+                ...placement,
+                coordinates: { ...placement.coordinates, ...tile },
+              }
+            : placement,
+          held,
+        );
+      },
     };
   }
 
