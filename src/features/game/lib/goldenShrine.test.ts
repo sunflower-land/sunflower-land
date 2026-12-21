@@ -152,6 +152,23 @@ describe("Golden Shrine", () => {
     ).toBe(false);
   });
 
+  it("grants nothing for a placed copy that was never stamped", () => {
+    // Every real placement is stamped by syncGuardianPlacements, so a copy
+    // without placedAt must not count as placed since time 0.
+    const game = withGoldenShrine({ coordinates: { x: 0, y: 0 } });
+
+    expect(
+      isTemporaryCollectibleActive({
+        name: "Sparrow Shrine",
+        game,
+        now: t0 + HOUR,
+      }),
+    ).toBe(false);
+    expect(
+      getBoostWindows({ game, name: "Sparrow Shrine", speed: 1.35 }),
+    ).toEqual([]);
+  });
+
   it("opens a never-ending speed window from when it was placed", () => {
     const game = withGoldenShrine({
       coordinates: { x: 0, y: 0 },

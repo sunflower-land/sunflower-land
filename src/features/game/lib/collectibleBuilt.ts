@@ -144,16 +144,18 @@ export const isGoldenShrineBuff = (name: TemporaryCollectibleName) =>
 /**
  * When a Golden Shrine stood on the farm: each placement since its `placedAt`
  * and, once lifted, its `boostHistory` periods (see `syncGuardianPlacements`).
+ * Every real placement is stamped there, so an unstamped copy counts for
+ * nothing rather than as placed since time 0.
  */
 export const getGoldenShrinePlacedPeriods = (
   game: GameState,
 ): { from: number; to: number }[] => [
-  ...getCollectiblesAcrossLocations(game, "Golden Shrine")
-    .filter((placement) => !!placement.coordinates)
-    .map((placement) => ({
-      from: placement.placedAt ?? 0,
-      to: Number.MAX_SAFE_INTEGER,
-    })),
+  ...getCollectiblesAcrossLocations(game, "Golden Shrine").flatMap(
+    (placement) =>
+      placement.coordinates && placement.placedAt !== undefined
+        ? [{ from: placement.placedAt, to: Number.MAX_SAFE_INTEGER }]
+        : [],
+  ),
   ...(game.boostHistory?.["Golden Shrine"] ?? []),
 ];
 
