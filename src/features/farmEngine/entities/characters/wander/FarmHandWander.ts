@@ -113,10 +113,14 @@ export class FarmHandWander {
   setGrid(grid: WalkGrid) {
     this.grid = grid;
     if (!grid.walkable.size) return;
-    // Something was put down where a farm hand is standing: back home with it.
+    // Something was put down where a farm hand is standing, or stepping
+    // into: back home with it.
     this.hands.forEach((hand) => {
-      const tile = tileKey(hand.tile);
-      if (tile !== tileKey(hand.home) && !grid.walkable.has(tile)) {
+      const covered = (key: string | undefined) =>
+        key !== undefined &&
+        key !== tileKey(hand.home) &&
+        !grid.walkable.has(key);
+      if (covered(tileKey(hand.tile)) || covered(hand.stepping)) {
         this.rehome(hand);
       }
     });
@@ -145,6 +149,8 @@ export class FarmHandWander {
       epoch: 0,
     };
     this.hands.set(id, hand);
+    // Moved onto a tile another farm hand had wandered onto: that one goes.
+    this.clearHomeTile(hand);
     const epoch = hand.epoch;
     void wanderHand.ready.then(() => {
       // Halted, settled or already scheduled since: leave it be.
@@ -226,10 +232,21 @@ export class FarmHandWander {
     this.releasePartner(hand);
     this.settle(hand);
     if (this.running) this.idle(hand, between(2000, 4000));
+    this.clearHomeTile(hand);
+  }
+
+  /**
+   * Send home any other farm hand standing on, or stepping into, this one's
+   * saved tile, so the two aren't drawn on top of each other. Each farm hand
+   * has its own saved tile, so this can't go round in circles.
+   */
+  private clearHomeTile(hand: Hand) {
     const home = tileKey(hand.home);
     this.hands.forEach((other) => {
-      if (other === hand || tileKey(other.tile) !== home) return;
-      if (tileKey(other.home) !== home) this.rehome(other);
+      if (other === hand || tileKey(other.home) === home) return;
+      if (tileKey(other.tile) === home || other.stepping === home) {
+        this.rehome(other);
+      }
     });
   }
 
