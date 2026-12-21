@@ -105,6 +105,14 @@ export class FarmHandWander {
 
   setGrid(grid: WalkGrid) {
     this.grid = grid;
+    if (!grid.walkable.size) return;
+    // Something was put down where a farm hand is standing: back home with it.
+    this.hands.forEach((hand) => {
+      const tile = tileKey(hand.tile);
+      if (tile !== tileKey(hand.home) && !grid.walkable.has(tile)) {
+        this.rehome(hand);
+      }
+    });
   }
 
   /** Start or keep driving this farm hand; a different sprite for the same id replaces the old one. */
@@ -113,7 +121,7 @@ export class FarmHandWander {
     if (existing?.sprite === wanderHand.sprite) {
       if (tileKey(existing.home) !== tileKey(wanderHand.home)) {
         existing.home = wanderHand.home;
-        this.settle(existing);
+        this.rehome(existing);
       }
       return;
     }
@@ -199,6 +207,12 @@ export class FarmHandWander {
     this.moveTo(hand, gridToWorld(hand.home));
     hand.sprite.setFlip(hand.flipped);
     void hand.sprite.play("idle");
+  }
+
+  /** Snap back to its placed tile, then carry on wandering from there. */
+  private rehome(hand: Hand) {
+    this.settle(hand);
+    if (this.running) this.idle(hand, between(2000, 4000));
   }
 
   private halt(hand: Hand) {
