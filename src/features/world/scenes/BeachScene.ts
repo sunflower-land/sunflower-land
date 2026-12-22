@@ -1590,18 +1590,6 @@ export class BeachScene extends BaseScene {
     const isMoving =
       this.movementAngle !== undefined && this.walkingSpeed !== 0;
 
-    if (this.soundEffects) {
-      this.soundEffects.forEach((audio) =>
-        audio.setVolumeAndPan(
-          this.currentPlayer?.x ?? 0,
-          this.currentPlayer?.y ?? 0,
-        ),
-      );
-    } else {
-      // eslint-disable-next-line no-console
-      console.error("audioController is undefined");
-    }
-
     // Unset when the footstep sound didn't load.
     this.walkAudioController?.handleWalkSound(
       isMoving || this.isPlayerTweening,

@@ -1,5 +1,4 @@
-import type { Coordinates } from "features/game/expansion/components/MapPlacement";
-import Phaser from "phaser";
+import type Phaser from "phaser";
 
 export type Sound =
   | Phaser.Sound.HTML5AudioSound
@@ -34,52 +33,6 @@ export class WalkAudioController {
       if (this.walkSound.isPlaying) {
         this.walkSound.stop();
       }
-    }
-  }
-}
-
-export type AudioProps = {
-  sound: Sound;
-  distanceThreshold: number;
-  coordinates: Coordinates;
-  maxVolume: number;
-};
-
-export class AudioController {
-  // private music: Sound;
-  private audio: AudioProps;
-
-  constructor(audio: AudioProps) {
-    this.audio = audio;
-  }
-
-  setVolumeAndPan(playerX: number, playerY: number): void {
-    const distanceToSoundSource = Phaser.Math.Distance.Between(
-      playerX,
-      playerY,
-      this.audio.coordinates.x,
-      this.audio.coordinates.y,
-    );
-
-    let normalizedSound =
-      1 - Math.min(distanceToSoundSource / this.audio.distanceThreshold, 1);
-    normalizedSound = Math.max(normalizedSound, 0);
-
-    if ("volume" in this.audio.sound) {
-      const volume =
-        Phaser.Math.Easing.Sine.In(normalizedSound) * this.audio.maxVolume;
-      this.audio.sound.volume = Phaser.Math.Clamp(
-        volume,
-        0,
-        this.audio.maxVolume,
-      );
-    }
-
-    const panPosition =
-      Phaser.Math.Clamp((playerX - this.audio.coordinates.x) / 50, -1, 1) * -1;
-
-    if ("setPan" in this.audio.sound) {
-      this.audio.sound.setPan(panPosition);
     }
   }
 }

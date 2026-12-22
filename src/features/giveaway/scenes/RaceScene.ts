@@ -313,10 +313,6 @@ export class RaceScene extends BaseScene {
       });
     }
 
-    this.soundEffects?.forEach((audio) =>
-      audio.setVolumeAndPan(player.x, player.y),
-    );
-
     player.setDepth(Math.floor(player.y));
   }
 }
