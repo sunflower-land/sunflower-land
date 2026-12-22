@@ -6,6 +6,7 @@ import type { BumpkinParts } from "lib/utils/tokenUriBuilder";
 import { getAnimationUrl, type ANIMATION } from "features/world/lib/animations";
 import { queueImage, queueSpritesheet, runLoader } from "../../core/assets";
 import { makeClickable } from "../../core/clickable";
+import { shiftRest } from "../../core/juice";
 
 /**
  * A composited idle bumpkin, rendered from the animation service's
@@ -292,6 +293,8 @@ export class NPCSprite {
       child.x += dx;
       child.y += dy;
     });
+    // The body is the art a press sinks [press]: keep its rest spot in step.
+    if (this.sprite) shiftRest(this.sprite, dy);
   }
 
   /** Warm an animation's sheet without playing it. */

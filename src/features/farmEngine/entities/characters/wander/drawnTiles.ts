@@ -1,6 +1,12 @@
 import type Phaser from "phaser";
 import type { Tile } from "./walkGrid";
 
+/**
+ * Where a held figure stands: its placed tile with the saved pixel offset,
+ * or, away from home, a tile with none (it's drawn without one there).
+ */
+export type HeldAt = Tile & { oX?: number; oY?: number };
+
 /** What wandering tells hold-to-move about the farm hands it draws. */
 export type DrawnFarmHands = {
   /**
@@ -12,8 +18,26 @@ export type DrawnFarmHands = {
    * Stop a farm hand on the tile it's drawn nearest to, for a while, and
    * say which tile that is: a lift has to start from where it stands.
    */
-  holdStill(id: string): Tile | undefined;
+  holdStill(id: string): HeldAt | undefined;
+  /**
+   * Hold-to-move let go of it, leaving it saved `at` there: it can wander
+   * on. Dropped back on its placed tile, it goes back onto it.
+   */
+  release(id: string, at?: HeldAt): void;
 };
+
+/**
+ * Which wandering figure a landscaping placement is, if any. Wandering
+ * tracks each figure by its placement key (`FarmHand#<id>`, `Bumpkin#main`),
+ * so a farm hand's id can never stand in for the main Bumpkin.
+ */
+export const wanderIdOf = (placement: {
+  name: string;
+  id: string;
+}): string | undefined =>
+  placement.name === "FarmHand" || placement.name === "Bumpkin"
+    ? `${placement.name}#${placement.id}`
+    : undefined;
 
 const LOOKUPS = new WeakMap<Phaser.Scene, DrawnFarmHands>();
 
@@ -41,4 +65,8 @@ export const farmHandDrawnTile = (
 export const holdFarmHandStill = (
   scene: Phaser.Scene,
   id: string,
-): Tile | undefined => LOOKUPS.get(scene)?.holdStill(id);
+): HeldAt | undefined => LOOKUPS.get(scene)?.holdStill(id);
+
+/** Hold-to-move let go of a figure it held still, now saved `at` there. */
+export const releaseFarmHand = (scene: Phaser.Scene, id: string, at?: HeldAt) =>
+  LOOKUPS.get(scene)?.release(id, at);
