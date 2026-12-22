@@ -530,20 +530,26 @@ export class LandscapingController {
         y: box.y - (placement.coordinates.oY ?? 0),
       },
       lift: (held) => {
-        // A wandering Bumpkin or farm hand may have walked on during the
-        // hold: stop it and lift it from where it stands now.
         const wanderId = wanderIdOf(placement);
-        const tile =
-          wanderId !== undefined
-            ? holdFarmHandStill(this.scene, wanderId)
-            : undefined;
+        if (wanderId === undefined) {
+          this.liftSolo(placement, held);
+          return;
+        }
+        // A wandering Bumpkin or farm hand may have walked on during the
+        // hold, or gone home: lift its saved placement from where it stands
+        // now, not from where the press caught it.
+        const saved = this.placements().find(
+          (item) => item.name === placement.name && item.id === placement.id,
+        );
+        if (!saved) return;
+        const tile = holdFarmHandStill(this.scene, wanderId);
         this.liftSolo(
           tile
             ? {
-                ...placement,
-                coordinates: { ...placement.coordinates, ...tile },
+                ...saved,
+                coordinates: { ...saved.coordinates, x: tile.x, y: tile.y },
               }
-            : placement,
+            : saved,
           held,
         );
       },

@@ -258,7 +258,7 @@ export class FarmHandWander {
    * Hold-to-move is lifting this farm hand: stop it on the tile it's drawn
    * nearest to and stand there a while, so the lift, its dragged copy and
    * the drop all start from the same tile. It carries on afterwards. On its
-   * placed tile it stays there, and the lift uses the saved placement.
+   * placed tile it stays there, saved pixel offset and all.
    */
   private holdStill(id: string): Tile | undefined {
     const hand = this.hands.get(id);
@@ -270,7 +270,7 @@ export class FarmHandWander {
     hand.tile = tile;
     this.moveTo(hand, gridToWorld(tile));
     this.idle(hand, between(6000, 9000));
-    return home ? undefined : tile;
+    return tile;
   }
 
   /**
