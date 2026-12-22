@@ -270,15 +270,21 @@ export function useHomeImport(): HomeImport {
 
     const state = gameService.getSnapshot().context.state;
     const items = getHomeItems(state);
-    getHomeRemovalEvents(state).forEach((event) => gameService.send(event));
+    // One event per item, in the same order as `items`.
+    const events = getHomeRemovalEvents(state, Date.now());
+    events.forEach((event) => gameService.send(event));
 
     // Anything still in the old home afterwards refused to move, so report only
-    // what actually reached the inventory.
+    // what actually reached the inventory. Burned items are used up, not returned.
     const remainingItems = getHomeItems(
       gameService.getSnapshot().context.state,
     );
     const stillThere = new Set(remainingItems.map(itemKey));
-    const moved = items.filter((item) => !stillThere.has(itemKey(item)));
+    const moved = items.filter(
+      (item, index) =>
+        !stillThere.has(itemKey(item)) &&
+        events[index].type !== "collectible.burned",
+    );
     if (moved.length > 0) playActionSound("pickup_item");
 
     setMode("inventory");
@@ -294,7 +300,7 @@ export function useHomeImport(): HomeImport {
   const digUp = () => {
     if (running.current) return;
     const state = gameService.getSnapshot().context.state;
-    const events = getHomeRemovalEvents(state);
+    const events = getHomeRemovalEvents(state, Date.now());
     events.forEach((event) => gameService.send(event));
     if (events.length > 0) playActionSound("pickup_item");
 
