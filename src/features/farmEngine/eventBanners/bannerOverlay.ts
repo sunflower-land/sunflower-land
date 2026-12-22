@@ -12,19 +12,22 @@ import {
 const OVERLAY_Z_INDEX = 45;
 
 /**
- * A see-through Phaser game laid over the page, that event banners play on.
+ * A see-through Phaser game laid over the page, that event banners and the
+ * Terrarium's popup [TerrariumScene.ts] play on.
  *
  * The HUD is HTML on top of the farm's and the world's canvas, so a banner
  * drawn in their game sits under it. This one has a canvas of its own, above
  * the HUD. It draws with Canvas 2D, so it never takes a second WebGL context
- * from the game under it, and it lets every tap through unless the banner is
- * waiting to be tapped away [EventBannerScene.waitForTap].
+ * from the game under it, and it lets every tap through unless a scene on it
+ * asks for them [setOverlayTappable].
  *
  * One game serves the whole session, hidden and asleep between banners:
  * Phaser adds a `document` listener for each game that it never removes.
  */
 let overlay: { game: Phaser.Game; parent: HTMLDivElement } | undefined;
 const playing = new Set<string>();
+/** The scenes on it that are taking taps. */
+const tappable = new Set<string>();
 
 function getOverlay() {
   if (overlay) return overlay;
@@ -95,15 +98,26 @@ export function playOnOverlay(scene: Phaser.Scene): () => void {
     released = true;
     playing.delete(key);
     game.scene.remove(key);
+    tappable.delete(key);
+    applyTappable(parent);
     if (playing.size > 0) return;
     parent.style.display = "none";
-    parent.style.pointerEvents = "none";
     game.loop.sleep();
   };
 }
 
-/** Let taps reach the banner (true) or pass through to the game (false). */
-export function setOverlayTappable(game: Phaser.Game, tappable: boolean) {
-  const parent = game.canvas?.parentElement;
-  if (parent) parent.style.pointerEvents = tappable ? "auto" : "none";
+/**
+ * Let taps reach the overlay (true) or, once no scene on it wants them, pass
+ * through to the game (false).
+ */
+export function setOverlayTappable(scene: Phaser.Scene, wanted: boolean) {
+  const { key } = scene.sys.settings;
+  if (wanted) tappable.add(key);
+  else tappable.delete(key);
+  const parent = scene.game.canvas?.parentElement;
+  if (parent) applyTappable(parent);
+}
+
+function applyTappable(parent: HTMLElement) {
+  parent.style.pointerEvents = tappable.size > 0 ? "auto" : "none";
 }

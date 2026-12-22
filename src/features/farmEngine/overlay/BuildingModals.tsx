@@ -55,7 +55,7 @@ import { ComposterModal } from "features/island/buildings/components/building/co
 import { CraftingBoxModalContent } from "features/island/buildings/components/building/craftingBox/components/CraftingBoxModalContent";
 import { FishMarketModal } from "features/island/buildings/components/building/fishMarket/FishMarketModal";
 import { AgingShedModal } from "features/island/buildings/components/building/agingShed/AgingShedModal";
-import { TerrariumModal } from "features/terrarium/TerrariumModal";
+import { TerrariumOverlay } from "features/terrarium/TerrariumOverlay";
 import { CropMachineModal } from "features/island/buildings/components/building/cropMachine/CropMachineModal";
 import {
   cropStateMachine,
@@ -331,9 +331,8 @@ export const BuildingModals: React.FC<{
       {/* [AgingShed.tsx] */}
       <AgingShedModal isOpen={open?.name === "agingShed"} onClose={onClose} />
 
-      <Modal show={open?.name === "terrarium"} onHide={onClose}>
-        <TerrariumModal onClose={onClose} />
-      </Modal>
+      {/* Drawn in Phaser, over the HUD [TerrariumScene.ts] */}
+      {open?.name === "terrarium" && <TerrariumOverlay onClose={onClose} />}
 
       {cropMachines.map(({ key, data, show }) => (
         <CropMachineModalHost

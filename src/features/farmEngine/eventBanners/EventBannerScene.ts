@@ -432,7 +432,7 @@ export class EventBannerScene extends Phaser.Scene {
     this.tweens.add({ targets: prompt, alpha: 1, duration: 300 });
 
     this.input.enabled = true;
-    setOverlayTappable(this.game, true);
+    setOverlayTappable(this, true);
     // Bigger than any screen, so a resize or a turned phone stays covered.
     const cover = this.add.zone(0, 0, 10000, 10000).setOrigin(0, 0);
     cover.setInteractive();
@@ -440,7 +440,7 @@ export class EventBannerScene extends Phaser.Scene {
       cover.once("pointerup", () => {
         cover.destroy();
         this.input.enabled = false;
-        setOverlayTappable(this.game, false);
+        setOverlayTappable(this, false);
         this.options.onDismissed();
         this.tweens.add({ targets: prompt, alpha: 0, duration: 160 });
         then();
