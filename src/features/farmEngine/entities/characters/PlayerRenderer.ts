@@ -606,6 +606,12 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
         }
         if (existing.partsKey !== JSON.stringify(config.parts)) {
           outgoing = existing.sprite;
+          // It may be out wandering: wait on its placed tile, standing,
+          // where the new outfit and its click zone will appear.
+          outgoing.setPosition(world.x, world.y);
+          outgoing.setBaseDepth(DEPTHS.ENTITY_BASE + world.y);
+          outgoing.setFlip(config.flipped);
+          void outgoing.play("idle");
         } else {
           existing.sprite.destroy();
         }

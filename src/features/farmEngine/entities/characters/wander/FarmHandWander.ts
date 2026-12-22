@@ -299,6 +299,7 @@ export class FarmHandWander {
     if (at && tileKey(at) === tileKey(hand.home)) {
       hand.tile = hand.home;
       this.moveTo(hand, gridToWorld(hand.home));
+      this.clearHomeTile(hand);
     }
     if (this.isLive(hand)) this.idle(hand, between(1500, 3000));
   }
