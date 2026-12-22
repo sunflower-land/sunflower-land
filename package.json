@@ -92,7 +92,7 @@
     "canvas-confetti": "^1.9.2",
     "classnames": "^2.3.1",
     "clipboard": "^2.0.11",
-    "colyseus.js": "^0.15.0",
+    "colyseus.js": "^0.16.22",
     "decimal.js-light": "^2.5.1",
     "firebase": "^9.19.1",
     "gameanalytics": "^4.4.5",

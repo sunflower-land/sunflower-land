@@ -1,6 +1,7 @@
 import React, {
   useCallback,
   useContext,
+  useSyncExternalStore,
   useEffect,
   useMemo,
   useRef,
@@ -17,7 +18,8 @@ import {
   placeEvent,
 } from "features/game/expansion/placeable/landscapingMachine";
 import type { PlaceableLocation } from "features/game/types/collectibles";
-import { getKeys } from "lib/object";
+import { getKeys, getValues } from "lib/object";
+import type { PlacedItem } from "features/game/types/game";
 import {
   getChestBuds,
   getChestFarmHands,
@@ -37,6 +39,7 @@ import {
 } from "features/game/types/buildings";
 import { isPetNFTRevealed, PET_TYPES } from "features/game/types/pets";
 import { Box, type BoxProps } from "components/ui/Box";
+import { Button } from "components/ui/Button";
 import {
   getTranslatedItemName,
   ITEM_DETAILS,
@@ -79,10 +82,17 @@ import { useSound } from "lib/utils/hooks/useSound";
 import { detectCollision } from "features/game/expansion/placeable/lib/collisionDetection";
 import { RESOURCE_DIMENSIONS } from "features/game/types/resources";
 import type { MachineState } from "features/game/lib/gameMachine";
+import { hasFeatureAccess } from "lib/flags";
+import { PAINTS, type PaintName } from "features/game/types/paint";
+import { paintBrush } from "features/game/expansion/placeable/lib/paintBrush";
 
 const _gameMachineState = (state: MachineState) => state;
 
-type TabId = ChestCategoryId | ChestSpecialCategoryId;
+export type QuickPanelTabId =
+  | ChestCategoryId
+  | ChestSpecialCategoryId
+  | "paint";
+type TabId = QuickPanelTabId;
 
 // Resources and buildings can only be placed on the farm.
 const FARM_ONLY_TABS = new Set<TabId>(["resource.nodes", "buildings"]);
@@ -126,11 +136,18 @@ interface DragOrigin {
 interface Props {
   location: PlaceableLocation;
   onQuickDragChange: (active: boolean) => void;
+  // Lifted to the HUD so buying paint in the shop can open the Paint tab.
+  activeTab: TabId;
+  onTabChange: (tab: TabId) => void;
+  onBuyPaint: () => void;
 }
 
 export const LandscapingQuickPanel: React.FC<Props> = ({
   location,
   onQuickDragChange,
+  activeTab,
+  onTabChange,
+  onBuyPaint,
 }) => {
   const { t } = useAppTranslation();
   const { gameService } = useContext(Context);
@@ -138,6 +155,7 @@ export const LandscapingQuickPanel: React.FC<Props> = ({
   const state = gameState.context.state;
   const now = useNow();
   const tabSound = useSound("tab");
+  const brush = useSyncExternalStore(paintBrush.subscribe, paintBrush.get);
 
   const child = gameService.getSnapshot().children
     .landscaping as MachineInterpreter;
@@ -145,7 +163,6 @@ export const LandscapingQuickPanel: React.FC<Props> = ({
   const isIdle = useSelector(child, (s) => s.matches({ editing: "idle" }));
   const movingItem = useSelector(child, (s) => s.context.moving);
 
-  const [activeTab, setActiveTab] = useState<TabId>("decorations");
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [currentPage, setCurrentPage] = useState(_savedPage);
   const [pendingDragPlacement, setPendingDragPlacement] = useState<{
@@ -446,12 +463,59 @@ export const LandscapingQuickPanel: React.FC<Props> = ({
     (tab) => (!tab.farmOnly || location === "farm") && tab.hasItems,
   );
 
+  // Paint is always offered (pets can't be painted, so not in the Pet
+  // House): with no paint it says where to get some.
+  const canPaint = hasFeatureAccess(state, "PAINT") && location !== "petHouse";
+  if (canPaint) {
+    visibleTabs.push({
+      id: "paint",
+      label: t("landscape.paint"),
+      icon: ITEM_DETAILS["Red Paint"].image,
+      hasItems: true,
+    });
+  }
+
   // Fall back to the first visible tab when the active one has no items.
   const effectiveTab: TabId | undefined = visibleTabs.some(
     (tab) => tab.id === activeTab,
   )
     ? activeTab
     : visibleTabs[0]?.id;
+
+  // The brush only lives while the Paint tab is open.
+  useEffect(() => {
+    if (effectiveTab !== "paint") paintBrush.set(null);
+  }, [effectiveTab]);
+  useEffect(() => () => paintBrush.set(null), []);
+
+  const ownedPaints = getKeys(PAINTS).filter((name: PaintName) =>
+    state.inventory[name]?.gte(1),
+  );
+  // Something here is painted, so the eraser has work to do.
+  const placedHere: Partial<Record<string, PlacedItem[]>> | undefined =
+    location === "home"
+      ? state.home.collectibles
+      : location === "interior"
+        ? state.interior.ground.collectibles
+        : location === "level_one"
+          ? state.interior.level_one?.collectibles
+          : location === "farm"
+            ? state.collectibles
+            : undefined;
+  const hasPainted = getValues(placedHere ?? {}).some((placed) =>
+    // Chest copies keep their paint but have no coordinates.
+    placed?.some((item) => !!item.coordinates && !!item.paint),
+  );
+  const brushPaint: PaintName | null =
+    brush && brush !== "eraser" ? `${brush} Paint` : null;
+  const brushEmpty =
+    (!!brushPaint && !state.inventory[brushPaint]?.gte(1)) ||
+    (brush === "eraser" && !hasPainted);
+  // Out of the picked colour (or nothing left to erase): drop the brush so
+  // presses select again.
+  useEffect(() => {
+    if (brushEmpty) paintBrush.set(null);
+  }, [brushEmpty]);
 
   // ── Placement helpers ──────────────────────────────────────────────────
   const doPlace = (item: LandscapingPlaceableType) => {
@@ -510,6 +574,32 @@ export const LandscapingQuickPanel: React.FC<Props> = ({
 
   // ── Items for the active tab ───────────────────────────────────────────
   const items = useMemo(() => {
+    if (effectiveTab === "paint") {
+      const paints = ownedPaints.map((name) => (
+        <Box
+          key={name}
+          count={state.inventory[name]}
+          image={ITEM_DETAILS[name].image}
+          tooltip={getTranslatedItemName(name)}
+          isSelected={brush === PAINTS[name]}
+          onClick={() =>
+            paintBrush.set(brush === PAINTS[name] ? null : PAINTS[name])
+          }
+        />
+      ));
+      if (!hasPainted) return paints;
+      return [
+        ...paints,
+        <Box
+          key="eraser"
+          image={SUNNYSIDE.icons.cancel}
+          tooltip={t("landscape.paint.eraser")}
+          isSelected={brush === "eraser"}
+          onClick={() => paintBrush.set(brush === "eraser" ? null : "eraser")}
+        />,
+      ];
+    }
+
     const wrapBox = (
       key: string,
       item: LandscapingPlaceableType,
@@ -657,6 +747,9 @@ export const LandscapingQuickPanel: React.FC<Props> = ({
     farmHands,
     canPlaceBumpkin,
     state.bumpkin,
+    state.inventory,
+    brush,
+    hasPainted,
     now,
   ]);
 
@@ -681,7 +774,9 @@ export const LandscapingQuickPanel: React.FC<Props> = ({
             <div className="flex items-center">
               <img src={SUNNYSIDE.icons.drag} className="h-4 mr-1" />
               <span className="text-white text-xs">
-                {"Quick drag and drop"}
+                {effectiveTab === "paint"
+                  ? t("landscape.paint.hint")
+                  : "Quick drag and drop"}
               </span>
             </div>
             <img
@@ -715,7 +810,7 @@ export const LandscapingQuickPanel: React.FC<Props> = ({
                       isActive={effectiveTab === tab.id}
                       onClick={() => {
                         tabSound.play();
-                        setActiveTab(tab.id);
+                        onTabChange(tab.id);
                         setCurrentPage(0);
                         _savedScrollLeft = 0;
                         _savedPage = 0;
@@ -774,10 +869,17 @@ export const LandscapingQuickPanel: React.FC<Props> = ({
                         {pagedItems}
                       </div>
                     ) : (
-                      <div className="h-full flex items-center justify-center px-4">
-                        <span className="text-xs">
-                          {t("statements.empty.chest")}
+                      <div className="h-full flex flex-col items-center justify-center gap-1 px-4">
+                        <span className="text-xs text-center">
+                          {effectiveTab === "paint"
+                            ? t("landscape.paint.none")
+                            : t("statements.empty.chest")}
                         </span>
+                        {effectiveTab === "paint" && (
+                          <Button className="w-auto" onClick={onBuyPaint}>
+                            {t("landscape.paint.buy")}
+                          </Button>
+                        )}
                       </div>
                     )}
                   </div>

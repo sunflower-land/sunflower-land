@@ -108,6 +108,7 @@ import {
 } from "../lib/worldZoom";
 import { WorldZoomInput } from "../lib/worldZoomInput";
 import { type RosterCollection, SceneRoster } from "../lib/sceneRoster";
+import { itemChanges, stateCallbacks } from "../lib/stateCallbacks";
 import { isPlazaScaleOn, movementChannelOf } from "../lib/movementRoom";
 import { type Sample, decayOffset } from "../lib/snapshotInterpolation";
 import {
@@ -123,6 +124,9 @@ import { worldFramePacer } from "../lib/worldFramePacer";
 import { type DetailCandidate, assignCrowdDetail } from "../lib/crowdDetail";
 import { pickOutfits } from "../lib/outfitLedger";
 import { outfitSheets } from "../lib/outfitSheets";
+
+/** Game event: a world scene finished `create()` and is on screen. */
+export const WORLD_SCENE_CREATED = "worldSceneCreated";
 
 export type NPCBumpkin = {
   x: number;
@@ -698,6 +702,13 @@ export abstract class BaseScene extends Phaser.Scene {
 
   create() {
     const errorLogger = createErrorLogger("phaser_base_scene", Number(this.id));
+
+    // Phaser fires CREATE only once the whole create() chain has returned,
+    // subclass setup and the nav mesh included, so the scene is on screen
+    // (Phaser.tsx listens, for analytics). A throw anywhere stops it.
+    this.events.once(Phaser.Scenes.Events.CREATE, () =>
+      this.game.events.emit(WORLD_SCENE_CREATED),
+    );
 
     try {
       this.initialiseMap();
@@ -1864,11 +1875,19 @@ export abstract class BaseScene extends Phaser.Scene {
       "Club House Roof",
       "Building Layer 4",
       "Building Decorations 2",
+      // Love Island - sparkle that sits over Decorations Layer 2
+      "Animations/Animations 3",
     ];
     this.map.layers.forEach((layerData, idx) => {
       if (layerData.name === "Crows") return;
 
-      const layer = this.map.createLayer(layerData.name, [tileset], 0, 0);
+      // Placed at the layer's Tiled offset (0, 0 unless one is set)
+      const layer = this.map.createLayer(
+        layerData.name,
+        [tileset],
+        layerData.x,
+        layerData.y,
+      );
       if (TOP_LAYERS.includes(layerData.name)) {
         layer?.setDepth(1000000);
       }
@@ -1876,11 +1895,76 @@ export abstract class BaseScene extends Phaser.Scene {
       this.layers[layerData.name] = layer as Phaser.Tilemaps.TilemapLayer;
     });
 
+    this.initialiseAnimatedTiles(tileset);
+
     this.physics.world.setBounds(
       0,
       0,
       this.map.width * SQUARE_WIDTH,
       this.map.height * SQUARE_WIDTH,
+    );
+  }
+
+  /**
+   * Plays tile animations made in Tiled's tile animation editor. Phaser
+   * parses them into `tileset.tileData` but never runs them, so every placed
+   * tile that has one gets its index swapped through the frames here.
+   */
+  private initialiseAnimatedTiles(tileset: Phaser.Tilemaps.Tileset) {
+    const tileData = tileset.tileData as Record<
+      string,
+      { animation?: { tileid: number; duration: number }[] } | undefined
+    >;
+
+    const animations = Object.entries(tileData ?? {}).flatMap(([id, data]) => {
+      const frames = (data?.animation ?? [])
+        .filter((frame) => frame.duration > 0)
+        .map((frame) => ({
+          index: tileset.firstgid + frame.tileid,
+          duration: frame.duration,
+        }));
+      if (!frames.length) return [];
+
+      return [
+        {
+          index: tileset.firstgid + Number(id),
+          frames,
+          total: frames.reduce((sum, frame) => sum + frame.duration, 0),
+          tiles: [] as Phaser.Tilemaps.Tile[],
+          current: -1,
+        },
+      ];
+    });
+    if (!animations.length) return;
+
+    const byIndex = new Map(
+      animations.map((animation) => [animation.index, animation]),
+    );
+    Object.values(this.layers).forEach((layer) =>
+      layer?.forEachTile((tile) => byIndex.get(tile.index)?.tiles.push(tile)),
+    );
+
+    const placed = animations.filter((animation) => animation.tiles.length);
+    if (!placed.length) return;
+
+    const onUpdate = (time: number) => {
+      placed.forEach((animation) => {
+        let elapsed = time % animation.total;
+        const frame =
+          animation.frames.find((candidate) => {
+            elapsed -= candidate.duration;
+            return elapsed < 0;
+          }) ?? animation.frames[0];
+
+        if (frame.index === animation.current) return;
+        animation.current = frame.index;
+        animation.tiles.forEach((tile) => (tile.index = frame.index));
+      });
+    };
+
+    this.events.on(Phaser.Scenes.Events.UPDATE, onUpdate);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () =>
+      this.events.off(Phaser.Scenes.Events.UPDATE, onUpdate),
     );
   }
 
@@ -2063,7 +2147,9 @@ export abstract class BaseScene extends Phaser.Scene {
     }
 
     const initialiseReactions = (server: Room<PlazaRoomState>) => {
-      const removeMessageListener = server.state.messages.onAdd((message) => {
+      const $ = stateCallbacks(server);
+      const state = $(server.state);
+      const removeMessageListener = state.messages.onAdd((message) => {
         // Old message
         if (message.sentAt < Date.now() - 5000) {
           return;
@@ -2084,41 +2170,40 @@ export abstract class BaseScene extends Phaser.Scene {
         }
       });
 
-      const removeReactionListener = server.state.reactions.onAdd(
-        (reaction) => {
-          // Old message
-          if (reaction.sentAt < Date.now() - 5000) {
-            return;
-          }
+      const removeReactionListener = state.reactions.onAdd((reaction) => {
+        // Old message
+        if (reaction.sentAt < Date.now() - 5000) {
+          return;
+        }
 
-          if (reaction.sceneId !== this.options.name) {
-            return;
-          }
+        if (reaction.sceneId !== this.options.name) {
+          return;
+        }
 
-          if (!this.scene?.isActive()) {
-            return;
-          }
+        if (!this.scene?.isActive()) {
+          return;
+        }
 
-          // In a crowd, only players drawn in full detail show reactions.
-          const reacting = this.playerEntities[reaction.sessionId];
-          if (reacting && !reacting.hasFullDetail) return;
+        // In a crowd, only players drawn in full detail show reactions.
+        const reacting = this.playerEntities[reaction.sessionId];
+        if (reacting && !reacting.hasFullDetail) return;
 
-          if (this.playerEntities[reaction.sessionId]) {
-            this.playerEntities[reaction.sessionId].react(
-              reaction.reaction,
-              reaction.quantity,
-            );
-          } else if (reaction.sessionId === server.sessionId) {
-            this.currentPlayer?.react(reaction.reaction, reaction.quantity);
-          }
-        },
-      );
+        if (this.playerEntities[reaction.sessionId]) {
+          this.playerEntities[reaction.sessionId].react(
+            reaction.reaction,
+            reaction.quantity,
+          );
+        } else if (reaction.sessionId === server.sessionId) {
+          this.currentPlayer?.react(reaction.reaction, reaction.quantity);
+        }
+      });
 
-      const removeActionListener = server.state.microInteractions?.onAdd(
-        (action) => {
-          this.handleMicroInteractionAction(action as MicroInteraction);
-        },
-      );
+      // Not every room has them (the party games room)
+      const removeActionListener = server.state.microInteractions
+        ? state.microInteractions.onAdd((action) => {
+            this.handleMicroInteractionAction(action as MicroInteraction);
+          })
+        : undefined;
 
       // Once: a server change runs this again, and each run cleans up its
       // own listeners.
@@ -3266,8 +3351,10 @@ export abstract class BaseScene extends Phaser.Scene {
 
     // PLAZA_SCALE rooms send positions on the movement channel
     const channel = movementChannelOf(server);
+    const $ = stateCallbacks(server);
     this.roster = new SceneRoster<Player>({
-      collection: server.state.players as unknown as RosterCollection<Player>,
+      collection: $(server.state).players as RosterCollection<Player>,
+      changes: itemChanges($),
       sceneId: this.scene.key,
       localKey: server.sessionId,
       now: () => performance.now(),
@@ -3300,8 +3387,10 @@ export abstract class BaseScene extends Phaser.Scene {
     const petPositions = channel && {
       positionOf: (sessionId: string) => channel.petPositionOf(sessionId),
     };
+    const $ = stateCallbacks(server);
     this.petRoster = new SceneRoster<Pet>({
-      collection: server.state.pets as unknown as RosterCollection<Pet>,
+      collection: $(server.state).pets as RosterCollection<Pet>,
+      changes: itemChanges($),
       sceneId: this.scene.key,
       now: () => performance.now(),
       external: petPositions

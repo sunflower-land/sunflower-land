@@ -146,46 +146,6 @@ describe("hasTimeBasedFeatureAccess", () => {
     });
   });
 
-  describe("PET_FOOD_REBALANCE", () => {
-    // Beta Pass holders from Wed 16 Dec 2026 00:00 UTC, everyone from
-    // Fri 18 Dec 2026 00:00 UTC.
-    const betaStart = new Date("2026-12-16T00:00:00Z").getTime();
-    const publicStart = new Date("2026-12-18T00:00:00Z").getTime();
-    const betaTester = {
-      ...TEST_FARM,
-      inventory: { "Beta Pass": new Decimal(1) },
-    };
-
-    const hasAccess = (game: GameState, now: number) =>
-      hasTimeBasedFeatureAccess({
-        featureName: "PET_FOOD_REBALANCE",
-        game,
-        now,
-      });
-
-    it("is off for a Beta Pass holder on mainnet before the beta start", () => {
-      expect(hasAccess(betaTester, betaStart - 1)).toBe(false);
-    });
-
-    it("is on for a Beta Pass holder on mainnet from the beta start", () => {
-      expect(hasAccess(betaTester, betaStart)).toBe(true);
-    });
-
-    it("is off on mainnet without a Beta Pass before the public start", () => {
-      expect(hasAccess(TEST_FARM, publicStart - 1)).toBe(false);
-    });
-
-    it("is on for everyone on mainnet from the public start", () => {
-      expect(hasAccess(TEST_FARM, publicStart)).toBe(true);
-      expect(hasAccess(betaTester, publicStart)).toBe(true);
-    });
-
-    it("is on for everyone on testnet before either date", () => {
-      CONFIG.NETWORK = "amoy";
-      expect(hasAccess(TEST_FARM, betaStart - 1)).toBe(true);
-    });
-  });
-
   describe("WEATHER", () => {
     // Public go-live: Mon 7 Dec 2026 00:00 UTC.
     const goLive = new Date("2026-12-07T00:00:00Z").getTime();
@@ -231,6 +191,55 @@ describe("hasTimeBasedFeatureAccess", () => {
       ).toBe(true);
     });
   });
+
+  describe.each(["EXPEDITIONS", "DRAGONLINGS", "DRAGONLING_TRADING"] as const)(
+    "%s",
+    (featureName) => {
+      // Placeholder start, far in the future. Update this when the flag is dated.
+      const start = new Date("2100-01-01T00:00:00Z").getTime();
+
+      it("is off on mainnet today, even with a Beta Pass", () => {
+        expect(
+          hasTimeBasedFeatureAccess({
+            featureName,
+            now: Date.now(),
+            game: { ...TEST_FARM, inventory: { "Beta Pass": new Decimal(1) } },
+          }),
+        ).toBe(false);
+      });
+
+      it("is off on mainnet just before the start", () => {
+        expect(
+          hasTimeBasedFeatureAccess({
+            featureName,
+            now: start - 1,
+            game: TEST_FARM,
+          }),
+        ).toBe(false);
+      });
+
+      it("is on for everyone on mainnet from the start", () => {
+        expect(
+          hasTimeBasedFeatureAccess({
+            featureName,
+            now: start,
+            game: TEST_FARM,
+          }),
+        ).toBe(true);
+      });
+
+      it("is on for everyone on testnet before the start", () => {
+        CONFIG.NETWORK = "amoy";
+        expect(
+          hasTimeBasedFeatureAccess({
+            featureName,
+            now: Date.now(),
+            game: TEST_FARM,
+          }),
+        ).toBe(true);
+      });
+    },
+  );
 
   it("HALLOWEEN_2026 is true at mocked wall clock during the window", () => {
     jest.useFakeTimers();

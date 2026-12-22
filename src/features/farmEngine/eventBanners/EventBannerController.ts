@@ -1,4 +1,3 @@
-import type Phaser from "phaser";
 import type { MachineState } from "features/game/lib/gameMachine";
 import { openModals } from "components/ui/openModals";
 import { devHooksEnabled, nextSceneKey } from "../core/engineHost";
@@ -13,6 +12,7 @@ import { getBannerStyle } from "./bannerStyles";
 import { sampleAnnouncement, type SampleName } from "./sampleAnnouncement";
 import { EventBannerScene } from "./EventBannerScene";
 import { getUpcomingAuction } from "./upcomingAuction";
+import { playOnOverlay } from "./bannerOverlay";
 
 /**
  * The game must have been in the player's hands for this long first, so a
@@ -45,6 +45,8 @@ const _isPlaying = (state: MachineState) =>
  */
 export class EventBannerController {
   private banner: EventBannerScene | undefined;
+  /** Takes the banner off the canvas over the HUD [bannerOverlay.ts]. */
+  private release: (() => void) | undefined;
   /** How long the banner has been up with no popup over it. */
   private visibleMs = 0;
   private acknowledge: (() => void) | undefined;
@@ -56,7 +58,6 @@ export class EventBannerController {
 
   constructor(
     private readonly host: {
-      game: Phaser.Game;
       getState: () => MachineState;
       /** The game is on screen, with nothing of its own covering it. */
       isShown: () => boolean;
@@ -130,7 +131,6 @@ export class EventBannerController {
 
   private play(announcement: Announcement, rehearsal = false) {
     this.stop();
-    const { game } = this.host;
     const acknowledge = () => {
       this.acknowledge = undefined;
       if (!rehearsal) markSeen(announcement);
@@ -158,8 +158,8 @@ export class EventBannerController {
     this.banner = banner;
     this.visibleMs = 0;
     this.acknowledge = acknowledge;
-    // Added last, so it draws over the game's own scenes.
-    game.scene.add(banner.sys.settings.key, banner, true);
+    // Its own canvas, so it draws over the HUD as well as the game.
+    this.release = playOnOverlay(banner);
   }
 
   /** Take the banner off the screen now (it ended, or the game is leaving). */
@@ -171,8 +171,8 @@ export class EventBannerController {
     this.acknowledge = undefined;
     this.quietMs = -BETWEEN_MS;
     banner.finish();
-    // Deferred by the scene manager to the end of the frame.
-    this.host.game.scene.remove(banner.sys.settings.key);
+    this.release?.();
+    this.release = undefined;
   }
 
   destroy() {

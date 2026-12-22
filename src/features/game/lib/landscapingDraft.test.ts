@@ -64,6 +64,14 @@ describe("landscapingDraft", () => {
       expect(isDraftEvent("biome.applied", "farm")).toBe(false);
     });
 
+    it("keeps paint live, so Save doesn't drop it", () => {
+      expect(isDraftEvent("paint.bought", "farm")).toBe(false);
+      expect(isDraftEvent("collectible.painted", "farm")).toBe(false);
+      expect(isDraftEvent("collectible.painted", "home")).toBe(false);
+      expect(isDraftEvent("collectible.paintRemoved", "farm")).toBe(false);
+      expect(isDraftEvent("collectible.paintRemoved", "home")).toBe(false);
+    });
+
     it("drafts placement edits on every placeable surface", () => {
       expect(isDraftEvent("collectible.moved", "home")).toBe(true);
       expect(isDraftEvent("collectible.moved", "interior")).toBe(true);

@@ -22,6 +22,8 @@ type ObjectLayer = {
   name: string;
   objects?: { x: number; y: number; width: number; height: number }[];
 };
+type GroupLayer = { type: string; name: string; layers: MapLayer[] };
+type MapLayer = TileLayer | ObjectLayer | GroupLayer;
 
 const mapPath = path.join(__dirname, "../src/assets/map/love_island_map.json");
 const outPath = path.join(
@@ -33,13 +35,20 @@ const map = JSON.parse(fs.readFileSync(mapPath, "utf-8")) as {
   width: number;
   height: number;
   tilewidth: number;
-  layers: (TileLayer | ObjectLayer)[];
+  layers: MapLayer[];
 };
 
 const { width, height, tilewidth } = map;
 
+/** Every layer, with those inside Tiled groups pulled out of their group. */
+const flatten = (layers: MapLayer[]): (TileLayer | ObjectLayer)[] =>
+  layers.flatMap((layer) =>
+    layer.type === "group" ? flatten((layer as GroupLayer).layers) : [layer],
+  );
+const layers = flatten(map.layers);
+
 const land = new Uint8Array(width * height);
-map.layers
+layers
   .filter(
     (layer): layer is TileLayer =>
       layer.type === "tilelayer" &&
@@ -51,7 +60,7 @@ map.layers
     });
   });
 
-const collision = map.layers.find(
+const collision = layers.find(
   (layer): layer is ObjectLayer =>
     layer.type === "objectgroup" && layer.name === "Collision",
 );

@@ -1,4 +1,5 @@
-import React, { useContext, useState } from "react";
+import React, { useContext, useEffect, useState } from "react";
+import { analyticsEvents } from "lib/analyticsEvents";
 import {
   getCurrentChapter,
   getChapterTicket,
@@ -139,6 +140,12 @@ const VIPLabel: React.FC<{
 
 export const VIPItems: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
   const { gameService } = useContext(Context);
+
+  // Funnel step for analytics. Counted here so every way in (the VIP modal,
+  // the currencies modal and the offer shown on load) reports it.
+  useEffect(() => {
+    analyticsEvents.track("vip_upsell.viewed");
+  }, []);
   const [selected, setSelected] = useState<VipBundle>();
   const { t } = useAppTranslation();
   const { authService } = useContext(Auth.Context);

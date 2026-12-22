@@ -31,6 +31,8 @@ export type UiPrefs = {
   showTimers: boolean;
   showAnimations: boolean;
   enableQuickSelect: boolean;
+  /** Placed farm hands wander the farm [FarmHandWander]. */
+  wanderingFarmHands: boolean;
 };
 
 export type UiPrefsBridge = {
@@ -99,6 +101,7 @@ export type FarmModalName =
   | "weatherPlot"
   | "renewPetShrine"
   | "obsidianShrine"
+  | "goldenShrine"
   | "removeWarning"
   | "fishingChallenge"
   | "bedFarmhand"
@@ -465,13 +468,15 @@ const DEFAULT_UI_PREFS: UiPrefs = {
   showTimers: true,
   showAnimations: true,
   enableQuickSelect: false,
+  wanderingFarmHands: true,
 };
 
 const prefsEqual = (a: UiPrefs, b: UiPrefs) =>
   a.selectedItem === b.selectedItem &&
   a.showTimers === b.showTimers &&
   a.showAnimations === b.showAnimations &&
-  a.enableQuickSelect === b.enableQuickSelect;
+  a.enableQuickSelect === b.enableQuickSelect &&
+  a.wanderingFarmHands === b.wanderingFarmHands;
 
 export function createGameBridge({
   gameService,

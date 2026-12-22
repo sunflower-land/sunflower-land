@@ -225,6 +225,8 @@ export const TradeableListItem: React.FC<TradeableListItemProps> = ({
 
   const isLessThanOffer = price <= highestOffer && !isResource;
 
+  if (locked) return <Locked />;
+
   if (
     showConfirmation &&
     isResource &&
@@ -344,8 +346,6 @@ export const TradeableListItem: React.FC<TradeableListItemProps> = ({
       />
     );
   }
-
-  if (locked) return <Locked />;
 
   const usd = gameService.getSnapshot().context.prices.sfl?.usd ?? 0.0;
 

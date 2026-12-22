@@ -1142,6 +1142,12 @@ const FarmModalsBody: React.FC<{
     createdAt: number;
     location?: PlaceableLocation;
   }>(open, "obsidianShrine", (data) => data.id, MODAL_EXIT_MS);
+  const goldenShrines = useKeptRequests(
+    open,
+    "goldenShrine",
+    () => "goldenShrine",
+    MODAL_EXIT_MS,
+  );
 
   const closeIcon = (onClick: () => void) => (
     <img
@@ -1529,6 +1535,17 @@ const FarmModalsBody: React.FC<{
       {/* [ObsidianShrine.tsx] active bulk plant/harvest/fertilise */}
       {obsidianShrines.map(({ key, data, show }) => (
         <ObsidianShrineHost key={key} show={show} data={data} onClose={close} />
+      ))}
+
+      {/* The Golden Shrine's permanent bulk plant/harvest/fertilise */}
+      {goldenShrines.map(({ key, show }) => (
+        <ObsidianShrineModal
+          key={key}
+          show={show}
+          onClose={close}
+          createdAt={0}
+          golden
+        />
       ))}
 
       {/* [SaltSculpture.tsx] level buffs + upgrade */}
