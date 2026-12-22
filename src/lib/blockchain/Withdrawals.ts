@@ -16,7 +16,7 @@ import {
 } from "viem/chains";
 
 const address = CONFIG.WITHDRAWAL_CONTRACT;
-const WITHDRAW_FLOWER_ADDRESS: Record<number, `0x${string}`> = {
+export const WITHDRAW_FLOWER_ADDRESS: Record<number, `0x${string}`> = {
   [ronin.id]: "0x25412190379D68A34779570BB0bB194Fa395A49f",
   [saigon.id]: "0x6E625972Ca5206Ae213650CDc10fba1878540352",
   [base.id]: CONFIG.WITHDRAW_FLOWER_CONTRACT as `0x${string}`,
