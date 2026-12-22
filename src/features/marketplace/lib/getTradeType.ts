@@ -768,6 +768,7 @@ export const ITEM_TRADE_TYPES: {
     Barn: "instant",
     Pigpen: "instant",
     Cave: "instant",
+    Terrarium: "instant",
     "Crafting Box": "instant",
     "Pet House": "instant",
     "Chef Apron": "onchain",

@@ -2238,6 +2238,10 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
         this.bridge.navigateTo(`/visit/${farmId}/pet-house`);
         return;
       }
+      if (name === "Terrarium") {
+        this.bridge.farmModal.open("terrarium");
+        return;
+      }
       this.bridge.navigateTo(getHomeRoute({ game, isVisiting: true, farmId }));
       return;
     }
@@ -2329,6 +2333,9 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
       }
       case "Aging Shed":
         this.bridge.farmModal.open("agingShed");
+        return;
+      case "Terrarium":
+        this.bridge.farmModal.open("terrarium");
         return;
       case "Crop Machine":
         this.bridge.farmModal.open("cropMachine", { buildingId: id });

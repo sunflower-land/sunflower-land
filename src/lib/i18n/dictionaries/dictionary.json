@@ -582,6 +582,7 @@
   "description.barn": "Nice and cosy house for your four legged friends.",
   "description.pigpen": "A muddy wallow where your pigs root for truffles.",
   "description.cave": "A damp cavern where mushrooms grow in the dark.",
+  "description.terrarium": "A glass cabinet for your farm.",
   "description.bakery": "Bake your favourite cakes",
   "description.greenhouse": "A sanctuary for sensitive crops",
   "description.turbo.composter": "Produces advanced bait & fertiliser on a regular basis.",
@@ -8149,6 +8150,7 @@
   "building.barn": "Barn",
   "building.pigpen": "Pigpen",
   "building.cave": "Cave",
+  "building.terrarium": "Terrarium",
   "building.saltFarm": "Salt Farm",
   "building.deli": "Deli",
   "building.smoothieShack": "Smoothie Shack",
@@ -9306,5 +9308,7 @@
   "playerBadge.description": "Pick a badge to show beside your name in the world. Tap it again to hide it.",
   "playerBadge.error": "That badge isn't unlocked.",
   "playerBadge.faction": "Faction emblem",
-  "playerBadge.locked.vip": "Become a VIP to unlock"
+  "playerBadge.locked.vip": "Become a VIP to unlock",
+  "terrarium.spaceUsed": "{{used}}/{{capacity}} spaces used",
+  "terrarium.spaceFree": "{{free}} free"
 }

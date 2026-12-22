@@ -42,6 +42,18 @@ describe("trivia question generator", () => {
     }
   });
 
+  it("never asks about an unreleased building", () => {
+    for (let g = 0; g < 400; g += 1) {
+      for (let i = 0; i < 10; i += 1) {
+        const q = generateQuestion(`unreleased-${g}`, i, 10);
+        expect(q.question).not.toContain("Terrarium");
+        q.answers.forEach((answer) =>
+          expect(answer).not.toContain("Terrarium"),
+        );
+      }
+    }
+  });
+
   it("never repeats a question within a 10-question round", () => {
     for (let g = 0; g < 60; g += 1) {
       const round = Array.from(

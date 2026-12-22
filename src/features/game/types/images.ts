@@ -1032,6 +1032,7 @@ import brush from "assets/animals/brush.webp";
 import musicBox from "assets/animals/music_box.webp";
 
 import craftingBox from "assets/buildings/crafting_table.webp";
+import terrarium from "assets/terrarium/building.png";
 
 import sturdyBed from "assets/bumpkins/sturdy_bed.webp";
 import desertBed from "assets/bumpkins/desert_bed.webp";
@@ -2849,6 +2850,11 @@ export const ITEM_DETAILS: Items = {
     image: SUNNYSIDE.building.cave,
     description: translate("description.cave"),
     translatedName: translate("building.cave"),
+  },
+  Terrarium: {
+    image: terrarium,
+    description: translate("description.terrarium"),
+    translatedName: translate("building.terrarium"),
   },
   Deli: {
     image: SUNNYSIDE.building.deli,

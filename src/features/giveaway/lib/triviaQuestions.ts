@@ -168,10 +168,19 @@ const CHAPTER_NAMES = Object.keys(
   CHAPTER_ORDER,
 ) as (keyof typeof CHAPTER_ORDER)[];
 
-/** Buildings you can actually unlock and pay for (skips the Infinity entries). */
+/**
+ * Buildings you can actually unlock and pay for (skips the Infinity entries).
+ * Every client must build the same round, so a building that some players
+ * can't build yet is left out for everyone rather than checked per player.
+ */
+const UNRELEASED_BUILDINGS: (keyof typeof BUILDINGS)[] = ["Terrarium"];
 const UNLOCKABLE_BUILDINGS = (
   Object.keys(BUILDINGS) as (keyof typeof BUILDINGS)[]
-).filter((b) => Number.isFinite(BUILDINGS[b].unlocksAtLevel.level));
+).filter(
+  (b) =>
+    Number.isFinite(BUILDINGS[b].unlocksAtLevel.level) &&
+    !UNRELEASED_BUILDINGS.includes(b),
+);
 
 /** Legacy collectible sets — grouped so distractors come from the same shop. */
 const COLLECTIBLE_SETS: string[][] = [
