@@ -118,6 +118,7 @@ import {
 } from "../lib/remoteWalker";
 import { type Area, inAnyArea, remoteInAnyArea } from "../lib/hiddenAreas";
 import type { IdleStrolls } from "../lib/idleStroll";
+import { newPetFollow, type PetFollow, stepPetFollow } from "../lib/petFollow";
 import { worldFramePacer } from "../lib/worldFramePacer";
 import { type DetailCandidate, assignCrowdDetail } from "../lib/crowdDetail";
 import { pickOutfits } from "../lib/outfitLedger";
@@ -192,8 +193,9 @@ const SAMPLE: Sample = { x: 0, y: 0, moving: false };
 /** An away player's stroll [idleStroll.ts], kept apart from SAMPLE. */
 const STROLL_SAMPLE: Sample = { x: 0, y: 0, moving: false };
 
-/** How far behind a strolling owner their pet trots, in world px. */
-const STROLL_PET_OFFSET_X = 13;
+/** Where a pet is this frame [petFollow.ts], kept apart from SAMPLE. */
+const PET_SAMPLE: Sample = { x: 0, y: 0, moving: false };
+
 /** Space between a name and the AFK tag under it, in CSS px. */
 const AFK_TAG_GAP_PX = 1;
 /** Space between the sleep icon and "AFK", in CSS px. */
@@ -391,7 +393,7 @@ export abstract class BaseScene extends Phaser.Scene {
   /** The room last told the local player's badge, and what it was told. */
   private badgeSentTo: Room<PlazaRoomState> | undefined;
   private badgeSent: string | undefined;
-  private petDrawStates = new Map<string, DrawState>();
+  private petDrawStates = new Map<string, DrawState & { follow: PetFollow }>();
   /**
    * Away players strolling on this client [idleStroll.ts]. Set by scenes
    * that have them (the Plaza).
@@ -3201,7 +3203,11 @@ export abstract class BaseScene extends Phaser.Scene {
       this.removePet(key);
       const start = snapshots[snapshots.length - 1] ?? item;
       this.addPet(key, item.id, item.type, start.x, start.y);
-      this.petDrawStates.set(key, newDrawState(start.x, start.y));
+      const drawState = newDrawState(start.x, start.y);
+      this.petDrawStates.set(key, {
+        ...drawState,
+        follow: newPetFollow(drawState.walker),
+      });
     });
 
     const now = performance.now();
@@ -3219,22 +3225,19 @@ export abstract class BaseScene extends Phaser.Scene {
         return;
       }
 
-      // A strolling owner's pet trots after where they are drawn
-      const owner = this.idleStrolls?.drawnAt(sessionId);
-      const sample = owner
-        ? stepWalker(
-            state.walker,
-            {
-              x:
-                owner.x +
-                (owner.facing === "left"
-                  ? STROLL_PET_OFFSET_X
-                  : -STROLL_PET_OFFSET_X),
-              y: owner.y,
-            },
+      // A pet follows its owner as they are drawn here, so it always walks
+      // towards them. Until they are drawn, it is where the room says.
+      const ownerEntity =
+        sessionId === server.sessionId
+          ? this.currentPlayer
+          : this.playerEntities[sessionId];
+      const sample = ownerEntity?.active
+        ? stepPetFollow(
+            state.follow,
+            ownerEntity,
             dtMs,
             WALKING_SPEED,
-            STROLL_SAMPLE,
+            PET_SAMPLE,
           )
         : this.sampleEntry(entry.snapshots, petContainer, state, dtMs);
       this.placeFromSample(petContainer, state, sample, dtMs);
@@ -3249,23 +3252,18 @@ export abstract class BaseScene extends Phaser.Scene {
       if (petContainer.visible !== inView) petContainer.setVisible(inView);
       if (!inView) return;
 
+      if (sample.facing === "right") petContainer.faceRight();
+      else if (sample.facing === "left") petContainer.faceLeft();
+
       if (sample.moving) {
         this.moversInView++;
-        if (sample.facing === "right") petContainer.faceRight();
-        else if (sample.facing === "left") petContainer.faceLeft();
         petContainer.walk();
       } else {
         petContainer.idle();
       }
 
       // Render the pet behind its owner
-      const ownerEntity = this.playerEntities[sessionId];
-      const ownerPlayer = server.state.players.get(sessionId);
-      const ownerDepth = ownerEntity
-        ? Math.floor(ownerEntity.y)
-        : ownerPlayer
-          ? Math.floor(ownerPlayer.y ?? petContainer.y)
-          : Math.floor(petContainer.y);
+      const ownerDepth = Math.floor(ownerEntity?.y ?? petContainer.y);
       const depth = Math.max(0, ownerDepth - 2);
       if (petContainer.depth !== depth) petContainer.setDepth(depth);
     });
