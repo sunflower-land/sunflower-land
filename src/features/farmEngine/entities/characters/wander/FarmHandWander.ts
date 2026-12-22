@@ -6,7 +6,7 @@ import { gridToWorld, WORLD_TILE } from "../../../core/coordinates";
 import { DEPTHS } from "../../../core/depths";
 import type { NPCSprite } from "../../npc/NPCSprite";
 import { canJoinChat } from "./chat";
-import { registerFarmHandTiles } from "./drawnTiles";
+import { registerFarmHandTiles, type HeldAt } from "./drawnTiles";
 import { NPC_GREETED_EVENT, type NpcGreeting } from "./events";
 import { chooseActivity, type NpcSpot } from "./jobs";
 import { chooseDestination, findRoute, stepIsFree } from "./route";
@@ -47,7 +47,8 @@ const between = (min: number, max: number) =>
 export type WanderHand = {
   sprite: NPCSprite;
   zone: Phaser.GameObjects.Zone;
-  home: Tile;
+  /** Its placed tile, with any saved pixel offset. */
+  home: HeldAt;
   /** The saved facing, restored on `stop`. */
   flipped: boolean;
   /** Settles once the sprite is on screen. */
@@ -260,11 +261,11 @@ export class FarmHandWander {
    * the drop all start from the same tile. It carries on afterwards. On its
    * placed tile it stays there, saved pixel offset and all.
    */
-  private holdStill(id: string): Tile | undefined {
+  private holdStill(id: string): HeldAt | undefined {
     const hand = this.hands.get(id);
     if (!hand || !this.isLive(hand)) return undefined;
     const home = this.atHome(hand);
-    const tile = home ? hand.home : this.drawnTile(hand);
+    const tile: HeldAt = home ? hand.home : this.drawnTile(hand);
     this.releasePartner(hand);
     this.halt(hand);
     hand.tile = tile;

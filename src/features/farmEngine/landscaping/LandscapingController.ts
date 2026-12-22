@@ -538,12 +538,19 @@ export class LandscapingController {
           (item) => item.name === placement.name && item.id === placement.id,
         );
         if (!saved) return;
+        // Away from home it's drawn with no pixel offset, so it's lifted
+        // and dropped with none.
         const tile = holdFarmHandStill(this.scene, wanderId);
         this.liftSolo(
           tile
             ? {
                 ...saved,
-                coordinates: { ...saved.coordinates, x: tile.x, y: tile.y },
+                coordinates: {
+                  ...saved.coordinates,
+                  oX: undefined,
+                  oY: undefined,
+                  ...tile,
+                },
               }
             : saved,
           held,
@@ -2331,7 +2338,8 @@ export class LandscapingController {
     let best: { placement: Placement; depth: number } | undefined;
     for (const saved of this.placements()) {
       // Exactly where it's drawn, part-way between tiles mid-step: the hit
-      // box follows the figure, the placement takes the nearest tile.
+      // box follows the figure, the placement takes the nearest tile, with
+      // no pixel offset (it's drawn without one away from home).
       const wanderId = drawn ? wanderIdOf(saved) : undefined;
       const drawnAt =
         wanderId !== undefined
@@ -2344,6 +2352,8 @@ export class LandscapingController {
               ...saved.coordinates,
               x: Math.round(drawnAt.x),
               y: Math.round(drawnAt.y),
+              oX: undefined,
+              oY: undefined,
             },
           }
         : saved;
