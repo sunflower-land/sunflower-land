@@ -6,7 +6,6 @@
   "private": true,
   "scripts": {
     "dev": "set NODE_ENV=development && vite --port 3000 --host",
-    "rsbuild": "set NODE_ENV=development && rsbuild dev --port 3000",
     "dev-telegram": "set NODE_ENV=development && vite --port 443 --host",
     "build": "tsc && vite build",
     "lint": "eslint --quiet --concurrency 4 \"**/*.{ts,tsx}\"",
@@ -134,9 +133,6 @@
   "devDependencies": {
     "@babel/core": "^7.29.0",
     "@rolldown/plugin-babel": "^0.3.2",
-    "@rsbuild/core": "^1.4.5",
-    "@rsbuild/plugin-node-polyfill": "^1.4.2",
-    "@rsbuild/plugin-react": "^1.3.4",
     "@swc/core": "^1.16.18",
     "@swc/jest": "^0.2.39",
     "@types/canvas-confetti": "^1.6.4",
