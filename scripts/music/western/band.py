@@ -1,6 +1,8 @@
 """A small western band played from single-note recordings: picked guitar,
 upright bass, boot stomps, claps, a woodblock and a tambourine.
 
+The music is rootin'-tootin'-shootin'. Read README.md before writing any.
+
 A song is written a bar at a time onto a Song (see its methods), four beats
 to the bar. Run record.py to turn the songs into files.
 """

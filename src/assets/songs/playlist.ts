@@ -13,13 +13,14 @@ export interface Song {
 export type PlaylistName = ThemeName;
 
 /** Each place's songs, in the order they play and are numbered on file. They
- *  are written and recorded by `scripts/music/western`. */
+ *  are written and recorded by `scripts/music/western`, whose README says how
+ *  they should sound (rootin'-tootin'-shootin') and be named (they are not). */
 const SONG_NAMES: Record<PlaylistName, readonly string[]> = {
-  spring: ["Mud Boots", "Hen on the Run", "Puddle Jumper"],
-  summer: ["Hay Bale Derby", "Rattlesnake Rag", "Campfire Caper"],
-  autumn: ["Harvest Hoedown", "Crow Rustlers", "Pumpkin Wagon"],
-  winter: ["Frostbite Trail", "Long Johns", "Cabin Stomp"],
-  village: ["Boot Scuffle", "Chicken at Noon", "Saloon Strut"],
+  spring: ["Sunflower Seeds", "Hen House Morning", "Petal Paradise"],
+  summer: ["Corn Maze", "Honey Harvest", "Around the Fire Pit"],
+  autumn: ["Pumpkin Soup", "Scarecrow on Watch", "Potato Patch"],
+  winter: ["Snow on the Barn", "Kale Stew", "Goblin Brunch"],
+  village: ["Bumpkin Plaza", "Betty's Market", "Goblins and Bumpkins"],
 };
 
 /** About how long a song lasts. Only chooses which song a newcomer starts

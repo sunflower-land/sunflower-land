@@ -3,7 +3,7 @@
 from arrange import ending, play, section, sneak
 from band import Song
 
-HARVEST_HOEDOWN_A = section("""
+PUMPKIN_SOUP_A = section("""
     C | 60! 62 64 . 60 . 55 .
     F | 57 . 60 . 65 . 60 .
     C | 64 . 60 62 64 . - -
@@ -13,7 +13,7 @@ HARVEST_HOEDOWN_A = section("""
     G | 59 . 62 . 55 57 59 .
     C | 60! . 60 . 60! . - -
 """)
-HARVEST_HOEDOWN_B = section("""
+PUMPKIN_SOUP_B = section("""
     F | 65! . 65 64 60 . 57 .
     C | 64 . 60 . 55 . - -
     F | 65! . 65 64 60 . 57 .
@@ -25,21 +25,21 @@ HARVEST_HOEDOWN_B = section("""
 """)
 
 
-def harvest_hoedown():
-    s = Song("autumn_1", "Harvest Hoedown", 124, seed=41)
-    play(s, HARVEST_HOEDOWN_A[:2], "boom_chick", tune=False)
-    play(s, HARVEST_HOEDOWN_A, "boom_chick", wood=True)
-    play(s, HARVEST_HOEDOWN_A, "boom_chick", claps=True)
-    play(s, HARVEST_HOEDOWN_B, "boom_chick", wood=True)
-    play(s, HARVEST_HOEDOWN_A, "boom_chick", stops=True, claps=True)
-    play(s, HARVEST_HOEDOWN_B, "roll", doubled=True)
-    play(s, HARVEST_HOEDOWN_B, "boom_chick", claps=True, jingle=True)
-    play(s, HARVEST_HOEDOWN_A, "boom_chick", claps=True, wood=True, doubled=True)
+def pumpkin_soup():
+    s = Song("autumn_1", "Pumpkin Soup", 124, seed=41)
+    play(s, PUMPKIN_SOUP_A[:2], "boom_chick", tune=False)
+    play(s, PUMPKIN_SOUP_A, "boom_chick", wood=True)
+    play(s, PUMPKIN_SOUP_A, "boom_chick", claps=True)
+    play(s, PUMPKIN_SOUP_B, "boom_chick", wood=True)
+    play(s, PUMPKIN_SOUP_A, "boom_chick", stops=True, claps=True)
+    play(s, PUMPKIN_SOUP_B, "roll", doubled=True)
+    play(s, PUMPKIN_SOUP_B, "boom_chick", claps=True, jingle=True)
+    play(s, PUMPKIN_SOUP_A, "boom_chick", claps=True, wood=True, doubled=True)
     ending(s, "C")
     return s
 
 
-CROW_RUSTLERS_A = section("""
+SCARECROW_ON_WATCH_A = section("""
     Dm | 62! . . 57 53 . 55 57
     Dm | 62 . 65 . 62 . - -
     Bb | 58 . 62 . 65! . 62 .
@@ -49,7 +49,7 @@ CROW_RUSTLERS_A = section("""
     A7 | 61 . 57 . 64 . 61 .
     Dm | 62! . 62 . - - - -
 """)
-CROW_RUSTLERS_B = section("""
+SCARECROW_ON_WATCH_B = section("""
     F | 57 . 60 . 65! . 60 .
     C | 64 . 60 . 55 . - -
     Gm | 58 . 62 . 55 . 58 .
@@ -61,24 +61,24 @@ CROW_RUSTLERS_B = section("""
 """)
 
 
-def crow_rustlers():
-    s = Song("autumn_2", "Crow Rustlers", 119, seed=42)
+def scarecrow_on_watch():
+    s = Song("autumn_2", "Scarecrow on Watch", 119, seed=42)
     # Caw, caw
     caws = ["50 53 55 56! 57 . - -", "65! 64 . . 65! 64 . ."]
     caws += ["50 53 55 56! 57 . - -", "62 61 60 59 58 57 - -"]
-    play(s, CROW_RUSTLERS_A[:2], "gallop", tune=False)
-    play(s, CROW_RUSTLERS_A, "gallop")
+    play(s, SCARECROW_ON_WATCH_A[:2], "gallop", tune=False)
+    play(s, SCARECROW_ON_WATCH_A, "gallop")
     sneak(s, caws)
-    play(s, CROW_RUSTLERS_B, "gallop", claps=True)
-    play(s, CROW_RUSTLERS_A, "gallop", wood=True, doubled=True)
+    play(s, SCARECROW_ON_WATCH_B, "gallop", claps=True)
+    play(s, SCARECROW_ON_WATCH_A, "gallop", wood=True, doubled=True)
     sneak(s, caws)
-    play(s, CROW_RUSTLERS_B, "boom_chick", stops=True)
-    play(s, CROW_RUSTLERS_A, "gallop", claps=True, doubled=True)
+    play(s, SCARECROW_ON_WATCH_B, "boom_chick", stops=True)
+    play(s, SCARECROW_ON_WATCH_A, "gallop", claps=True, doubled=True)
     ending(s, "Dm")
     return s
 
 
-PUMPKIN_WAGON_A = section("""
+POTATO_PATCH_A = section("""
     G | 55 . 59 . 62 . 59 .
     C | 64! . 62 60 55 . - -
     G | 59 . 55 . 62 . 59 .
@@ -88,7 +88,7 @@ PUMPKIN_WAGON_A = section("""
     D7 | 57 . 60 . 62 . 54 .
     G | 55! . . . - - - -
 """)
-PUMPKIN_WAGON_B = section("""
+POTATO_PATCH_B = section("""
     Em | 64 . 59 . 55 . 59 .
     Em | 64 . 62 . 59 . - -
     C | 60 . 64 . 60 . 55 .
@@ -100,18 +100,18 @@ PUMPKIN_WAGON_B = section("""
 """)
 
 
-def pumpkin_wagon():
-    s = Song("autumn_3", "Pumpkin Wagon", 120, swing=0.12, seed=43)
-    play(s, PUMPKIN_WAGON_A[:2], "roll", tune=False, wood=True)
-    play(s, PUMPKIN_WAGON_A, "roll", wood=True)
-    play(s, PUMPKIN_WAGON_B, "roll", claps=True)
-    play(s, PUMPKIN_WAGON_A, "boom_chick", wood=True)
-    play(s, PUMPKIN_WAGON_B, "boom_chick", stops=True)
-    play(s, PUMPKIN_WAGON_A, "roll", doubled=True, jingle=True)
-    play(s, PUMPKIN_WAGON_A, "boom_chick", claps=True, wood=True, doubled=True)
+def potato_patch():
+    s = Song("autumn_3", "Potato Patch", 120, swing=0.12, seed=43)
+    play(s, POTATO_PATCH_A[:2], "roll", tune=False, wood=True)
+    play(s, POTATO_PATCH_A, "roll", wood=True)
+    play(s, POTATO_PATCH_B, "roll", claps=True)
+    play(s, POTATO_PATCH_A, "boom_chick", wood=True)
+    play(s, POTATO_PATCH_B, "boom_chick", stops=True)
+    play(s, POTATO_PATCH_A, "roll", doubled=True, jingle=True)
+    play(s, POTATO_PATCH_A, "boom_chick", claps=True, wood=True, doubled=True)
     ending(s, "G")
     return s
 
 
 def songs():
-    return [harvest_hoedown(), crow_rustlers(), pumpkin_wagon()]
+    return [pumpkin_soup(), scarecrow_on_watch(), potato_patch()]

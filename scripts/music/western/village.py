@@ -15,8 +15,8 @@ A = [45, 57, 61, 64]
 OTHER = {43: 50, 48: 43, 50: 45, 45: 52, 53: 48, 52: 47}
 
 
-def boot_scuffle():
-    s = Song("village_1", "Boot Scuffle", 124, seed=11)
+def bumpkin_plaza():
+    s = Song("village_1", "Bumpkin Plaza", 124, seed=11)
     tune = [
         (G, "67 69 ^71! . 74 71 69 67"),
         (G, "^71 . 74 . 76! 74 71 ."),
@@ -71,8 +71,8 @@ def boot_scuffle():
     return s
 
 
-def chicken_at_noon():
-    s = Song("village_2", "Chicken at Noon", 122, seed=12)
+def bettys_market():
+    s = Song("village_2", "Betty's Market", 122, seed=12)
     tune = [
         (AM, "69! . . 72 . 71 69 ."),
         (AM, "64 . . . - - 67 68"),
@@ -133,8 +133,8 @@ def chicken_at_noon():
     return s
 
 
-def saloon_strut():
-    s = Song("village_3", "Saloon Strut", 120, swing=0.15, seed=13)
+def goblins_and_bumpkins():
+    s = Song("village_3", "Goblins and Bumpkins", 120, swing=0.15, seed=13)
     roots = [45, 45, 45, 45, 50, 50, 45, 45, 52, 50, 45, 52]
     first = [
         "- - 69 72 ^73! . 69 .",
@@ -193,4 +193,4 @@ def saloon_strut():
 
 
 def songs():
-    return [boot_scuffle(), chicken_at_noon(), saloon_strut()]
+    return [bumpkin_plaza(), bettys_market(), goblins_and_bumpkins()]
