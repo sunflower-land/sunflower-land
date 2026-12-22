@@ -9302,5 +9302,8 @@
   "gameOptions.generalSettings.wanderingFarmHands": "Gezinen çiftlik işçileri",
   "description.goldenShrine": "Obsidyen Tapınak ile Efsanevi ve Takas Tapınakları dışındaki tüm hayvan tapınaklarının gücünü veren kalıcı bir altın tapınak",
   "shrine.golden": "Altın tapınak",
-  "description.goldenShrine.buff": "Kalıcı Obsidyen Tapınak ve hayvan tapınağı güçlendirmeleri (Efsanevi ve Takas hariç)"
+  "description.goldenShrine.buff": "Kalıcı Obsidyen Tapınak ve hayvan tapınağı güçlendirmeleri (Efsanevi ve Takas hariç)",
+  "music.songs": "Çalınacak şarkılar",
+  "music.songs.none": "Şarkı seçilmedi",
+  "music.songs.original": "Orijinal şarkılar"
 }

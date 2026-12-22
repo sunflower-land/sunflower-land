@@ -9302,5 +9302,8 @@
   "gameOptions.generalSettings.wanderingFarmHands": "Ajudantes circulando pela fazenda",
   "description.goldenShrine": "Um santuário dourado permanente que concede o poder do Santuário de Obsidiana e de todos os santuários de animais, exceto os Santuários Lendário e de Negociação",
   "shrine.golden": "Santuário Dourado",
-  "description.goldenShrine.buff": "Bônus permanentes do Santuário de Obsidiana e dos santuários de animais (exceto Lendário e de Negociação)"
+  "description.goldenShrine.buff": "Bônus permanentes do Santuário de Obsidiana e dos santuários de animais (exceto Lendário e de Negociação)",
+  "music.songs": "Músicas para tocar",
+  "music.songs.none": "Nenhuma música selecionada",
+  "music.songs.original": "Músicas originais"
 }

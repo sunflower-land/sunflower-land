@@ -9302,5 +9302,8 @@
   "gameOptions.generalSettings.wanderingFarmHands": "歩き回る農場作業員",
   "description.goldenShrine": "伝説の祠と取引の祠を除く、黒曜石の祠とすべての動物の祠の力を授ける恒久的な黄金の祠",
   "shrine.golden": "黄金の祠",
-  "description.goldenShrine.buff": "黒曜石の祠と動物の祠のバフが永続（伝説・取引は除く）"
+  "description.goldenShrine.buff": "黒曜石の祠と動物の祠のバフが永続（伝説・取引は除く）",
+  "music.songs": "再生する曲",
+  "music.songs.none": "曲が選択されていません",
+  "music.songs.original": "オリジナル曲"
 }

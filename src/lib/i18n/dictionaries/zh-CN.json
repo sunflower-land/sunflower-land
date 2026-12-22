@@ -9302,5 +9302,8 @@
   "gameOptions.generalSettings.wanderingFarmHands": "农场帮工四处走动",
   "description.goldenShrine": "一座永久生效的黄金神龛，可提供黑曜石神龛及除传奇神龛和交易神龛外所有动物神龛的力量",
   "shrine.golden": "黄金神龛",
-  "description.goldenShrine.buff": "永久获得黑曜石神龛和动物神龛增益（不含传奇和交易神龛）"
+  "description.goldenShrine.buff": "永久获得黑曜石神龛和动物神龛增益（不含传奇和交易神龛）",
+  "music.songs": "播放曲目",
+  "music.songs.none": "未选择曲目",
+  "music.songs.original": "原创曲目"
 }

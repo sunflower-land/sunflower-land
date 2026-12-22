@@ -9302,5 +9302,8 @@
   "gameOptions.generalSettings.wanderingFarmHands": "Braccianti girovaghi",
   "description.goldenShrine": "Un santuario dorato permanente che conferisce il potere del Santuario d'ossidiana e di tutti i santuari degli animali, tranne quelli Leggendario e dello Scambio",
   "shrine.golden": "Santuario dorato",
-  "description.goldenShrine.buff": "Bonus permanenti del Santuario d'ossidiana e dei santuari degli animali (esclusi Leggendario e Scambio)"
+  "description.goldenShrine.buff": "Bonus permanenti del Santuario d'ossidiana e dei santuari degli animali (esclusi Leggendario e Scambio)",
+  "music.songs": "Brani da riprodurre",
+  "music.songs.none": "Nessun brano selezionato",
+  "music.songs.original": "Brani originali"
 }

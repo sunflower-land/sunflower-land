@@ -9302,5 +9302,8 @@
   "gameOptions.generalSettings.wanderingFarmHands": "Nhân công đi lang thang",
   "description.goldenShrine": "Một đền thờ vàng vĩnh viễn, ban sức mạnh của Obsidian Shrine và mọi đền thờ động vật, trừ đền thờ Huyền thoại và Giao dịch",
   "shrine.golden": "Đền thờ Vàng",
-  "description.goldenShrine.buff": "Hiệu ứng vĩnh viễn của Obsidian Shrine và đền thờ động vật (không gồm Huyền thoại hoặc Giao dịch)"
+  "description.goldenShrine.buff": "Hiệu ứng vĩnh viễn của Obsidian Shrine và đền thờ động vật (không gồm Huyền thoại hoặc Giao dịch)",
+  "music.songs": "Bài hát sẽ phát",
+  "music.songs.none": "Chưa chọn bài hát",
+  "music.songs.original": "Nhạc gốc"
 }

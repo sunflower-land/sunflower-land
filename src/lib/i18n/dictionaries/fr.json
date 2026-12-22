@@ -9302,5 +9302,8 @@
   "gameOptions.generalSettings.wanderingFarmHands": "Ouvriers agricoles itinérants",
   "description.goldenShrine": "Un sanctuaire doré permanent qui confère le pouvoir du sanctuaire d'obsidienne et de tous les sanctuaires d'animaux, sauf les sanctuaires légendaire et d'échange",
   "shrine.golden": "Sanctuaire doré",
-  "description.goldenShrine.buff": "Bonus permanents du sanctuaire d'obsidienne et des sanctuaires d'animaux (hors légendaire et échange)"
+  "description.goldenShrine.buff": "Bonus permanents du sanctuaire d'obsidienne et des sanctuaires d'animaux (hors légendaire et échange)",
+  "music.songs": "Morceaux à écouter",
+  "music.songs.none": "Aucun morceau sélectionné",
+  "music.songs.original": "Morceaux originaux"
 }

@@ -9302,5 +9302,8 @@
   "gameOptions.generalSettings.wanderingFarmHands": "Pekerja tani berkeliaran",
   "description.goldenShrine": "Kuil emas permanen yang memberikan kekuatan Kuil Obsidian dan semua kuil hewan kecuali Kuil Legendaris dan Berdagang",
   "shrine.golden": "Kuil Emas",
-  "description.goldenShrine.buff": "Buff permanen Kuil Obsidian dan kuil hewan (kecuali Legendaris atau Berdagang)"
+  "description.goldenShrine.buff": "Buff permanen Kuil Obsidian dan kuil hewan (kecuali Legendaris atau Berdagang)",
+  "music.songs": "Lagu yang diputar",
+  "music.songs.none": "Tidak ada lagu yang dipilih",
+  "music.songs.original": "Lagu orisinal"
 }

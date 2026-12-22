@@ -9302,5 +9302,8 @@
   "gameOptions.generalSettings.wanderingFarmHands": "Ayudantes de granja ambulantes",
   "description.goldenShrine": "Un santuario dorado permanente que otorga el poder del Santuario de obsidiana y de todos los santuarios de animales, excepto los santuarios legendario y de comercio",
   "shrine.golden": "Santuario dorado",
-  "description.goldenShrine.buff": "Efectos permanentes del Santuario de obsidiana y los santuarios de animales (excepto el legendario y el de comercio)"
+  "description.goldenShrine.buff": "Efectos permanentes del Santuario de obsidiana y los santuarios de animales (excepto el legendario y el de comercio)",
+  "music.songs": "Canciones para reproducir",
+  "music.songs.none": "No hay canciones seleccionadas",
+  "music.songs.original": "Canciones originales"
 }
