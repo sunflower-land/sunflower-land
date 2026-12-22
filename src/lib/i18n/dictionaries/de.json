@@ -9305,5 +9305,9 @@
   "description.goldenShrine.buff": "Dauerhafte Boni des Obsidianschreins und der Tierschreine (außer legendären Schreinen und Handelsschreinen)",
   "music.songs": "Songs auswählen",
   "music.songs.none": "Keine Songs ausgewählt",
-  "music.songs.original": "Originalsongs"
+  "music.songs.original": "Originalsongs",
+  "description.terrarium": "Ein Glasschrank für deine Farm.",
+  "building.terrarium": "Terrarium",
+  "terrarium.spaceUsed": "{{used}}/{{capacity}} Plätze belegt",
+  "terrarium.spaceFree": "{{free}} frei"
 }

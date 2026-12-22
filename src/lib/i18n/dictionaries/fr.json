@@ -9305,5 +9305,9 @@
   "description.goldenShrine.buff": "Bonus permanents du sanctuaire d'obsidienne et des sanctuaires d'animaux (hors légendaire et échange)",
   "music.songs": "Morceaux à écouter",
   "music.songs.none": "Aucun morceau sélectionné",
-  "music.songs.original": "Morceaux originaux"
+  "music.songs.original": "Morceaux originaux",
+  "description.terrarium": "Une vitrine en verre pour ta ferme.",
+  "building.terrarium": "Terrarium",
+  "terrarium.spaceUsed": "{{used}}/{{capacity}} places utilisées",
+  "terrarium.spaceFree": "{{free}} libres"
 }

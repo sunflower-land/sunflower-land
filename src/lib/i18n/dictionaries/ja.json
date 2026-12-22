@@ -9305,5 +9305,9 @@
   "description.goldenShrine.buff": "黒曜石の祠と動物の祠のバフが永続（伝説・取引は除く）",
   "music.songs": "再生する曲",
   "music.songs.none": "曲が選択されていません",
-  "music.songs.original": "オリジナル曲"
+  "music.songs.original": "オリジナル曲",
+  "description.terrarium": "農場用のガラスケース。",
+  "building.terrarium": "テラリウム",
+  "terrarium.spaceUsed": "{{used}}/{{capacity}} 使用中",
+  "terrarium.spaceFree": "空き{{free}}"
 }

@@ -9305,5 +9305,9 @@
   "description.goldenShrine.buff": "Bônus permanentes do Santuário de Obsidiana e dos santuários de animais (exceto Lendário e de Negociação)",
   "music.songs": "Músicas para tocar",
   "music.songs.none": "Nenhuma música selecionada",
-  "music.songs.original": "Músicas originais"
+  "music.songs.original": "Músicas originais",
+  "description.terrarium": "Uma estufa de vidro para sua fazenda.",
+  "building.terrarium": "Terrário",
+  "terrarium.spaceUsed": "{{used}}/{{capacity}} espaços usados",
+  "terrarium.spaceFree": "{{free}} livres"
 }

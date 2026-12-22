@@ -9305,5 +9305,9 @@
   "description.goldenShrine.buff": "永久获得黑曜石神龛和动物神龛增益（不含传奇和交易神龛）",
   "music.songs": "播放曲目",
   "music.songs.none": "未选择曲目",
-  "music.songs.original": "原创曲目"
+  "music.songs.original": "原创曲目",
+  "description.terrarium": "农场里的玻璃生态柜。",
+  "building.terrarium": "生态缸",
+  "terrarium.spaceUsed": "已用 {{used}}/{{capacity}} 格",
+  "terrarium.spaceFree": "剩余 {{free}} 格"
 }

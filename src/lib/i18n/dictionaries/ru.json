@@ -9305,5 +9305,9 @@
   "description.goldenShrine.buff": "Постоянные усиления Святилища обсидиана и святилищ животных (кроме Легендарного и Торгового)",
   "music.songs": "Песни для воспроизведения",
   "music.songs.none": "Песни не выбраны",
-  "music.songs.original": "Оригинальные песни"
+  "music.songs.original": "Оригинальные песни",
+  "description.terrarium": "Стеклянный шкаф для твоей фермы.",
+  "building.terrarium": "Террариум",
+  "terrarium.spaceUsed": "Занято мест: {{used}}/{{capacity}}",
+  "terrarium.spaceFree": "Свободно: {{free}}"
 }

@@ -9305,5 +9305,9 @@
   "description.goldenShrine.buff": "Kalıcı Obsidyen Tapınak ve hayvan tapınağı güçlendirmeleri (Efsanevi ve Takas hariç)",
   "music.songs": "Çalınacak şarkılar",
   "music.songs.none": "Şarkı seçilmedi",
-  "music.songs.original": "Orijinal şarkılar"
+  "music.songs.original": "Orijinal şarkılar",
+  "description.terrarium": "Çiftliğin için cam bir vitrin.",
+  "building.terrarium": "Teraryum",
+  "terrarium.spaceUsed": "{{used}}/{{capacity}} alan dolu",
+  "terrarium.spaceFree": "{{free}} boş"
 }

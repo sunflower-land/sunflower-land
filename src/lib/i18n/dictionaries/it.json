@@ -9305,5 +9305,9 @@
   "description.goldenShrine.buff": "Bonus permanenti del Santuario d'ossidiana e dei santuari degli animali (esclusi Leggendario e Scambio)",
   "music.songs": "Brani da riprodurre",
   "music.songs.none": "Nessun brano selezionato",
-  "music.songs.original": "Brani originali"
+  "music.songs.original": "Brani originali",
+  "description.terrarium": "Una teca di vetro per la tua fattoria.",
+  "building.terrarium": "Terrario",
+  "terrarium.spaceUsed": "{{used}}/{{capacity}} spazi usati",
+  "terrarium.spaceFree": "{{free}} liberi"
 }

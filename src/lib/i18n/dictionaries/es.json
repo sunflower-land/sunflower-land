@@ -9305,5 +9305,9 @@
   "description.goldenShrine.buff": "Efectos permanentes del Santuario de obsidiana y los santuarios de animales (excepto el legendario y el de comercio)",
   "music.songs": "Canciones para reproducir",
   "music.songs.none": "No hay canciones seleccionadas",
-  "music.songs.original": "Canciones originales"
+  "music.songs.original": "Canciones originales",
+  "description.terrarium": "Una vitrina de cristal para tu granja.",
+  "building.terrarium": "Terrario",
+  "terrarium.spaceUsed": "{{used}}/{{capacity}} espacios usados",
+  "terrarium.spaceFree": "{{free}} libres"
 }

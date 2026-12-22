@@ -9305,5 +9305,9 @@
   "description.goldenShrine.buff": "Buff permanen Kuil Obsidian dan kuil hewan (kecuali Legendaris atau Berdagang)",
   "music.songs": "Lagu yang diputar",
   "music.songs.none": "Tidak ada lagu yang dipilih",
-  "music.songs.original": "Lagu orisinal"
+  "music.songs.original": "Lagu orisinal",
+  "description.terrarium": "Lemari kaca untuk pertanianmu.",
+  "building.terrarium": "Terarium",
+  "terrarium.spaceUsed": "{{used}}/{{capacity}} ruang terpakai",
+  "terrarium.spaceFree": "{{free}} kosong"
 }

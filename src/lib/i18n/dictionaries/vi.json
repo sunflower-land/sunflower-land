@@ -9305,5 +9305,9 @@
   "description.goldenShrine.buff": "Hiệu ứng vĩnh viễn của Obsidian Shrine và đền thờ động vật (không gồm Huyền thoại hoặc Giao dịch)",
   "music.songs": "Bài hát sẽ phát",
   "music.songs.none": "Chưa chọn bài hát",
-  "music.songs.original": "Nhạc gốc"
+  "music.songs.original": "Nhạc gốc",
+  "description.terrarium": "Một tủ kính cho nông trại của bạn.",
+  "building.terrarium": "Bể cạn",
+  "terrarium.spaceUsed": "Đã dùng {{used}}/{{capacity}} chỗ",
+  "terrarium.spaceFree": "Còn trống {{free}} chỗ"
 }
