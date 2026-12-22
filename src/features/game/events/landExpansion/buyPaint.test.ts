@@ -123,21 +123,9 @@ describe("paint.bought", () => {
       CONFIG.NETWORK = network;
     });
 
-    it("throws without a Beta Pass", () => {
-      expect(() =>
-        buyPaint({
-          state: GAME_STATE,
-          action: { type: "paint.bought", name: "Red Paint" },
-        }),
-      ).toThrow("Painting is not available");
-    });
-
-    it("lets a Beta Pass holder buy paint", () => {
+    it("lets a player without a Beta Pass buy paint", () => {
       const state = buyPaint({
-        state: {
-          ...GAME_STATE,
-          inventory: { ...GAME_STATE.inventory, "Beta Pass": new Decimal(1) },
-        },
+        state: GAME_STATE,
         action: { type: "paint.bought", name: "Red Paint" },
       });
 
