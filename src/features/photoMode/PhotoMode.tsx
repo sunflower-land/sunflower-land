@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import classNames from "classnames";
 import { Button } from "components/ui/Button";
@@ -39,19 +39,28 @@ const PhotoPreview: React.FC<{ photo: Photo; alt: string }> = ({
   alt,
 }) => {
   const [box, setBox] = useState<HTMLDivElement | null>(null);
-  const [maxWidth, setMaxWidth] = useState(0);
+  const [view, setView] = useState({ maxWidth: 0, maxHeight: 0, dpr: 1 });
 
   useEffect(() => {
     if (!box) return;
-    const measure = () => setMaxWidth(box.clientWidth);
+    const measure = () =>
+      setView({
+        maxWidth: box.clientWidth,
+        maxHeight: window.innerHeight * 0.6,
+        dpr: window.devicePixelRatio || 1,
+      });
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(box);
-    return () => observer.disconnect();
+    // A height or zoom change can leave the box's own size as it was.
+    window.addEventListener("resize", measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+    };
   }, [box]);
 
-  const dpr = window.devicePixelRatio || 1;
-  const maxHeight = window.innerHeight * 0.6;
+  const { maxWidth, maxHeight, dpr } = view;
   const perArtPixel = Math.floor(
     Math.min(
       (maxWidth * dpr) / photo.artWidth,
@@ -94,6 +103,14 @@ export const PhotoMode: React.FC<Props> = ({ getTarget }) => {
   const [photo, setPhoto] = useState<Photo>();
   const [failed, setFailed] = useState(false);
 
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+
   // Each photo's object URL lives as long as the photo is shown.
   useEffect(() => {
     if (!photo) return;
@@ -116,7 +133,10 @@ export const PhotoMode: React.FC<Props> = ({ getTarget }) => {
     setCapturing(true);
     try {
       if (!target || !world) throw new Error("nothing to photograph");
-      setPhoto(await captureWorldRect(target, world));
+      const taken = await captureWorldRect(target, world);
+      // Left landscaping meanwhile: nothing will show the photo or free it.
+      if (mounted.current) setPhoto(taken);
+      else URL.revokeObjectURL(taken.url);
     } catch {
       setFailed(true);
     } finally {

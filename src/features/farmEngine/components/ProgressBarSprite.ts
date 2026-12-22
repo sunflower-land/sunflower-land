@@ -288,9 +288,14 @@ export class ProgressBarSprite {
   private restyle() {
     if (this.destroyed) return;
     this.container.removeAll(true);
-    this.under?.container.destroy();
-    this.under = undefined;
+    // Emptied, not replaced: a rebuild while a photo is being taken must keep
+    // the container the photo hid, or the new one would never be shown again.
+    this.under?.container.removeAll(true);
     this.style = currentStyle();
+    if (this.style.kind !== "frame") {
+      this.under?.container.destroy();
+      this.under = undefined;
+    }
     this.width = Math.max(LEGACY_WIDTH, this.style.minWidth);
     this.parts = this.build();
     this.drawnText = undefined;
@@ -411,14 +416,15 @@ export class ProgressBarSprite {
       underFrame.setScale(LEGACY_WIDTH / underFrame.width);
       const underBackground = rect(colors.backgroundColor);
       const underFill = rect(colors.color);
-      const underContainer = scene.add
-        .container(this.container.x, this.container.y, [
-          underFrame,
-          underBackground,
-          underFill,
-        ])
-        .setDepth(this.ownerDepth)
-        .setVisible(this.container.visible);
+      const underContainer =
+        this.under?.container ??
+        markPhotoUi(
+          scene.add
+            .container(this.container.x, this.container.y)
+            .setDepth(this.ownerDepth)
+            .setVisible(this.container.visible),
+        );
+      underContainer.add([underFrame, underBackground, underFill]);
       this.under = {
         container: underContainer,
         background: underBackground,

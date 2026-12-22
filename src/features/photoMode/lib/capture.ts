@@ -87,6 +87,20 @@ function hideOtherScenes(target: CaptureTarget): () => void {
   return () => hidden.forEach((scene) => scene.sys.setVisible(true));
 }
 
+/**
+ * Landscaping listens on the window for keys and pointer moves, and would move
+ * (and show again) the piece being placed. Keep both from it meanwhile.
+ */
+function blockSceneControls(): () => void {
+  const block = (event: Event) => event.stopImmediatePropagation();
+  window.addEventListener("keydown", block, true);
+  window.addEventListener("pointermove", block, true);
+  return () => {
+    window.removeEventListener("keydown", block, true);
+    window.removeEventListener("pointermove", block, true);
+  };
+}
+
 async function withHidden<T>(
   target: CaptureTarget,
   run: () => Promise<T>,
@@ -158,11 +172,14 @@ export async function captureWorldRect(
     input: game.input.enabled,
   };
 
+  const viewWidth = camera.width;
+  const viewHeight = camera.height;
   // Each screenful covers this many whole world px.
   const tileWidth = Math.floor(camera.width / scale);
   const tileHeight = Math.floor(camera.height / scale);
   const stitched = newCanvas(worldWidth * scale, worldHeight * scale);
 
+  const unblockControls = blockSceneControls();
   game.input.enabled = false;
   camera.removeBounds();
   camera.setZoom(scale);
@@ -191,6 +208,10 @@ export async function captureWorldRect(
             height,
             onActivity,
           );
+          // The screenfuls no longer line up: fail rather than show gaps.
+          if (camera.width !== viewWidth || camera.height !== viewHeight) {
+            throw new Error("resized while capturing");
+          }
           stitched.context.drawImage(image, left * scale, top * scale);
         }
       }
@@ -207,6 +228,7 @@ export async function captureWorldRect(
     }
     camera.setScroll(saved.scrollX, saved.scrollY);
     game.input.enabled = saved.input;
+    unblockControls();
     onActivity?.();
   }
 
