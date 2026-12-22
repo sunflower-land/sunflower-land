@@ -10,6 +10,7 @@ import { ConsentBanner } from "features/auth/components/ConsentBanner";
 import { Forbidden } from "features/auth/components/Forbidden";
 import { LandExpansion } from "features/game/expansion/LandExpansion";
 import { CONFIG } from "lib/config";
+import { lazyPage } from "lib/lazyPage";
 import type { AuthMachineState } from "features/auth/lib/authMachine";
 import { ZoomProvider } from "components/ZoomProvider";
 import { LoadingFallback } from "./LoadingFallback";
@@ -46,67 +47,67 @@ const HallOfFame = lazy(() =>
   })),
 );
 
-const Marketplace = lazy(() =>
+const Marketplace = lazyPage(() =>
   import("features/marketplace/Marketplace").then((m) => ({
     default: m.Marketplace,
   })),
 );
 
-const LedgerDashboardProfile = lazy(() =>
+const LedgerDashboardProfile = lazyPage(() =>
   import("features/ledgerDashboard/LedgerDashboardProfile").then((m) => ({
     default: m.LedgerDashboardProfile,
   })),
 );
 
-const FlowerDashboard = lazy(() =>
+const FlowerDashboard = lazyPage(() =>
   import("features/flowerDashboard/FlowerDashboard").then((m) => ({
     default: m.FlowerDashboard,
   })),
 );
 
-const EconomyDashboard = lazy(() =>
+const EconomyDashboard = lazyPage(() =>
   import("features/economyDashboard/EconomyDashboard").then((m) => ({
     default: m.EconomyDashboard,
   })),
 );
 
-const RetentionDashboard = lazy(() =>
+const RetentionDashboard = lazyPage(() =>
   import("features/retentionDashboard/RetentionDashboard").then((m) => ({
     default: m.RetentionDashboard,
   })),
 );
 
-const ChapterDashboard = lazy(() =>
+const ChapterDashboard = lazyPage(() =>
   import("features/chapterDashboard/ChapterDashboard").then((m) => ({
     default: m.ChapterDashboard,
   })),
 );
 
-const EconomyHub = lazy(() =>
+const EconomyHub = lazyPage(() =>
   import("features/economyHub/EconomyHub").then((m) => ({
     default: m.EconomyHub,
   })),
 );
 
-const MinigameDashboard = lazy(() =>
+const MinigameDashboard = lazyPage(() =>
   import("features/minigame/MinigameDashboard").then((m) => ({
     default: m.MinigameDashboard,
   })),
 );
 
-const PlayerEconomyEditor = lazy(() =>
+const PlayerEconomyEditor = lazyPage(() =>
   import("features/playerEconomyEditor/PlayerEconomyEditor").then((m) => ({
     default: m.PlayerEconomyEditor,
   })),
 );
 
-const PlayerEconomyEditorCreate = lazy(() =>
+const PlayerEconomyEditorCreate = lazyPage(() =>
   import("features/playerEconomyEditor/PlayerEconomyEditor").then((m) => ({
     default: m.PlayerEconomyEditorCreate,
   })),
 );
 
-const PlayerEconomyEditorEdit = lazy(() =>
+const PlayerEconomyEditorEdit = lazyPage(() =>
   import("features/playerEconomyEditor/PlayerEconomyEditor").then((m) => ({
     default: m.PlayerEconomyEditorEdit,
   })),
