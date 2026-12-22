@@ -1344,6 +1344,21 @@
             "sharpnessAcum": 1.43,
             "flags": []
           }
+        },
+        "paint": {
+          "prompt": "one soft squishy splat of thick wet paint patted onto a small clay pot right at the start: a single round plump plip with a clear middle-pitched note, warm, close and dry, ends clean.",
+          "durationS": 0.5,
+          "loop": false,
+          "shipped": {
+            "take": 3,
+            "generator": "elevenlabs:eleven_text_to_sound_v3",
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: one soft squishy splat of thick wet paint patted onto a small clay pot right at the start: a single round plump plip with a clear middle-pitched note, warm, close and dry, ends clean.",
+            "at": "2026-12-22T23:07:45Z",
+            "durationS": 0.48,
+            "lufs": -23.13,
+            "sharpnessAcum": 2.04,
+            "flags": []
+          }
         }
       }
     }

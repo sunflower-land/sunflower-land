@@ -2953,6 +2953,7 @@ export class LoveIslandScene extends BaseScene {
 
     if (myHits <= 0) {
       player.speak(translate("loveBoulder.didNotHelp"));
+      playActionSound("refuse");
       return;
     }
 
@@ -3771,7 +3772,10 @@ export class LoveIslandScene extends BaseScene {
     const myReels = this.getMyKrakenReels(round.roundId);
 
     if (myReels <= 0) {
-      if (!automatic) player.speak(translate("loveKraken.didNotHelp"));
+      if (!automatic) {
+        player.speak(translate("loveKraken.didNotHelp"));
+        playActionSound("refuse");
+      }
       return;
     }
 

@@ -2031,6 +2031,7 @@ export class LandscapingController {
         id: hit.id,
         location: this.location,
       });
+      playActionSound("pickup_item");
       return;
     }
     const paint: PaintName = `${colour} Paint`;
@@ -2042,6 +2043,7 @@ export class LandscapingController {
       location: this.location,
       paint,
     });
+    playActionSound("paint");
   }
 
   /** The grid cell under a world point (y is flipped: a box top is -y*16). */
