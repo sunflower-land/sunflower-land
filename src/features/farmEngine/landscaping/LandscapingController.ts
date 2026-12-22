@@ -3192,7 +3192,11 @@ export class LandscapingController {
     }
     if (selection.solo) this.scene.farmCamera.pressClaimed = false;
     if (this.heldWanderId !== undefined) {
-      releaseFarmHand(this.scene, this.heldWanderId);
+      releaseFarmHand(
+        this.scene,
+        this.heldWanderId,
+        selection.placement.coordinates,
+      );
       this.heldWanderId = undefined;
     }
     selection.tint.destroy();

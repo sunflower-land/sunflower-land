@@ -58,13 +58,20 @@ export type WanderHand = {
    * touch lower than a farm hand.
    */
   spriteDy?: number;
+  /**
+   * Its click zone away from its placed tile, from the tile's top: the main
+   * Bumpkin's taller home zone would take taps meant for the row above.
+   */
+  awayZone?: { dy: number; height: number };
 };
 
 type Hand = WanderHand & {
   id: string;
   tile: Tile;
-  /** The click zone's offset from its tile's world y. */
+  /** The click zone's offset from its tile's world y, at home. */
   zoneDy: number;
+  /** The click zone's height at home. */
+  zoneHeight: number;
   /** Set while it's off doing something; `next` waits until it's clear. */
   busy: boolean;
   mode: "idle" | "walking" | "activity" | "chat";
@@ -122,7 +129,7 @@ export class FarmHandWander {
         return { x: x / WORLD_TILE, y: -y / WORLD_TILE };
       },
       holdStill: (id) => this.holdStill(id),
-      release: (id) => this.release(id),
+      release: (id, at) => this.release(id, at),
     });
   }
 
@@ -160,6 +167,7 @@ export class FarmHandWander {
       id,
       tile: wanderHand.home,
       zoneDy: wanderHand.zone.y - homeWorld.y,
+      zoneHeight: wanderHand.zone.height,
       busy: true,
       mode: "idle",
       epoch: 0,
@@ -282,10 +290,16 @@ export class FarmHandWander {
   }
 
   /** Hold-to-move let go: carry on after a short pause. */
-  private release(id: string) {
+  private release(id: string, at?: HeldAt) {
     const hand = this.hands.get(id);
     if (!hand?.held) return;
     hand.held = false;
+    // Dropped on its placed tile, its saved spot hasn't changed, so nothing
+    // else will put it back there.
+    if (at && tileKey(at) === tileKey(hand.home)) {
+      hand.tile = hand.home;
+      this.moveTo(hand, gridToWorld(hand.home));
+    }
     if (this.isLive(hand)) this.idle(hand, between(1500, 3000));
   }
 
@@ -353,7 +367,14 @@ export class FarmHandWander {
     const depth = DEPTHS.ENTITY_BASE + world.y;
     hand.sprite.setPosition(world.x, world.y + (hand.spriteDy ?? 0));
     hand.sprite.setBaseDepth(depth);
-    hand.zone.setPosition(world.x, world.y + hand.zoneDy);
+    const home = gridToWorld(hand.home);
+    const away =
+      hand.awayZone && (world.x !== home.x || world.y !== home.y)
+        ? hand.awayZone
+        : undefined;
+    const height = away?.height ?? hand.zoneHeight;
+    if (hand.zone.height !== height) hand.zone.setSize(hand.zone.width, height);
+    hand.zone.setPosition(world.x, world.y + (away?.dy ?? hand.zoneDy));
     hand.zone.setDepth(depth);
   }
 

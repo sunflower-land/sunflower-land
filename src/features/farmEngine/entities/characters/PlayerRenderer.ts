@@ -223,6 +223,8 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
   private wander?: FarmHandWander;
   /** Whether the walkable grid needs building before farm hands move. */
   private gridStale = true;
+  /** Whether the main Bumpkin wanders, so the walk grid opens its tile. */
+  private bumpkinWanders = false;
   /** Stops the running walkable-grid scan; set while it runs. */
   private gridBuild?: () => void;
   private unsubscribeUi: (() => void) | undefined;
@@ -316,8 +318,7 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
    * Draw, move or drop the collect heart: width 10, top -8, left 3 of the
    * DOM's `top: -24px` wrapper around the placed bumpkin; not shown while
    * landscaping (the DOM renders the moveable branch, which has no heart).
-   * It follows the bumpkin's click zone every frame, so it stays over a
-   * wandering bumpkin.
+   * It follows the bumpkin every frame, so it stays over a wandering bumpkin.
    */
   private syncHeart() {
     const entry = this.entries.get("bumpkin");
@@ -360,9 +361,10 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
       }
       this.scene.events.on("update", this.followHeart);
     }
-    // The tile's top: the zone starts PLACED_BUMPKIN_BOX.above higher.
-    const tileY = entry.zone.y + PLACED_BUMPKIN_BOX.above;
-    const x = entry.zone.x + 3 + nativeScale(this.heart, 10);
+    // The tile's top: the bumpkin is drawn BUMPKIN_Y_NUDGE lower.
+    const origin = entry.sprite.origin();
+    const tileY = origin.y - BUMPKIN_Y_NUDGE;
+    const x = origin.x + 3 + nativeScale(this.heart, 10);
     const y = tileY - 24 / PIXEL_SCALE - 8;
     // Just in front of the bumpkin's row, as before the zone was trimmed.
     this.heart.setDepth(DEPTHS.ENTITY_BASE + tileY - 14);
@@ -809,7 +811,13 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
     // Tracked by placement key [wanderIdOf], as hold-to-move looks them up.
     const placed = new Set<string>();
     const bumpkin = this.entries.get("bumpkin");
-    if (bumpkin && slice.bumpkin?.coordinates && !slice.showBumpkinHelper) {
+    const bumpkinWanders =
+      !!bumpkin && !!slice.bumpkin.coordinates && !slice.showBumpkinHelper;
+    if (bumpkinWanders !== this.bumpkinWanders) {
+      this.bumpkinWanders = bumpkinWanders;
+      this.gridStale = true;
+    }
+    if (bumpkin && bumpkinWanders && slice.bumpkin.coordinates) {
       placed.add(bumpkin.moveKey);
       wander.track(bumpkin.moveKey, {
         sprite: bumpkin.sprite,
@@ -818,6 +826,12 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
         home: slice.bumpkin.coordinates,
         flipped: !!slice.bumpkin.flipped,
         spriteDy: BUMPKIN_Y_NUDGE,
+        // A farm hand's zone while it's out walking.
+        awayZone: {
+          dy: -PLACED_NPC_FIGURE.above,
+          height:
+            PLACED_NPC_FIGURE.above + WORLD_TILE + PLACED_NPC_FIGURE.below,
+        },
       });
     }
     for (const [id, hand] of Object.entries(slice.farmHands)) {
@@ -857,6 +871,7 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
     wander.setGrid(EMPTY_GRID);
     const builder = walkGridBuilder(
       this.bridge.select((state) => state.context.state),
+      { bumpkinWanders: this.bumpkinWanders },
     );
     const step = () => {
       const until = performance.now() + GRID_BUILD_MS;
