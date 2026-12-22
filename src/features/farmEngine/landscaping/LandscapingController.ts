@@ -522,13 +522,9 @@ export class LandscapingController {
     // Crop plots are moved in landscaping: a hold on a plot is the plot
     // sweep's (drag to harvest or plant in bulk).
     if (!placement || placement.name === "Crop Plot") return undefined;
-    const box = gridRectToWorld(placement.coordinates, placement.dims);
     return {
-      bounds: {
-        ...box,
-        x: box.x + (placement.coordinates.oX ?? 0),
-        y: box.y - (placement.coordinates.oY ?? 0),
-      },
+      // gridRectToWorld already shifts it by its saved pixel offset.
+      bounds: gridRectToWorld(placement.coordinates, placement.dims),
       lift: (held) => {
         const wanderId = wanderIdOf(placement);
         if (wanderId === undefined) {
