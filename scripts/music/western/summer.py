@@ -1,6 +1,6 @@
 """Summer's songs."""
 
-from arrange import ending, play, section, sneak
+from arrange import ending, mayhem, section
 from band import Song
 
 CORN_MAZE_A = section("""
@@ -23,19 +23,27 @@ CORN_MAZE_B = section("""
     B7 | 59 . 63 . 66! . 63 .
     E7 | 64 62 59 . 56 . 52 .
 """)
+# Lost: left, left, dead end
+CORN_MAZE_RIFF = [
+    "45 48 49 52! 54 . - -",
+    "45 48 49 52! 55 . - -",
+    "57 55 54 52 49 . - -",
+    "47 49 50 51 52 . - -",
+]
 
 
 def corn_maze():
     s = Song("summer_1", "Corn Maze", 125, seed=31)
-    play(s, CORN_MAZE_A[:2], "boom_chick", tune=False, claps=True)
-    play(s, CORN_MAZE_A, "boom_chick", claps=True)
-    play(s, CORN_MAZE_B, "boom_chick", wood=True)
-    play(s, CORN_MAZE_A, "boom_chick", doubled=True, jingle=True)
-    play(s, CORN_MAZE_A, "boom_chick", stops=True)
-    play(s, CORN_MAZE_B, "gallop", claps=True)
-    play(s, CORN_MAZE_A, "roll", wood=True)
-    play(s, CORN_MAZE_B, "boom_chick", claps=True, jingle=True)
-    play(s, CORN_MAZE_A, "boom_chick", claps=True, wood=True, doubled=True)
+    mayhem(
+        s,
+        CORN_MAZE_A,
+        CORN_MAZE_B,
+        CORN_MAZE_RIFF,
+        home="boom_chick",
+        away="gallop",
+        order="axptapx",
+        fall=0,
+    )
     ending(s, "A")
     return s
 
@@ -68,19 +76,27 @@ HONEY_HARVEST_B = section("""
     G7 | 55 . 58 59 62 . 59 .
     D7 | 54 . 57 . 62 . - -
 """)
+# A bee, and somebody holding very still
+HONEY_HARVEST_RIFF = [
+    "55 56 55 56 55 . - -",
+    "58 59 58 59 58 . - -",
+    "62 63 62 63 62 . - -",
+    "61 60 59 58 57 . - -",
+]
 
 
 def honey_harvest():
     s = Song("summer_2", "Honey Harvest", 121, swing=0.15, seed=32)
-    # Its tail
-    for beat in (0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5):
-        s.hit(beat, "tambourine", 0.03 + beat * 0.015, 0.4)
-    s.next()
-    play(s, HONEY_HARVEST_A[:1], "boogie", tune=False)
-    play(s, HONEY_HARVEST_A, "boogie", wood=True)
-    play(s, HONEY_HARVEST_B, "boogie", claps=True)
-    play(s, HONEY_HARVEST_A, "boogie", stops=True, jingle=True)
-    play(s, HONEY_HARVEST_B, "boogie", claps=True, jingle=True, doubled=True)
+    mayhem(
+        s,
+        HONEY_HARVEST_A,
+        HONEY_HARVEST_B,
+        HONEY_HARVEST_RIFF,
+        home="boogie",
+        away="roll",
+        order="ptaxa",
+        fall=1,
+    )
     ending(s, "G")
     return s
 
@@ -105,21 +121,27 @@ AROUND_THE_FIRE_PIT_B = section("""
     B7 | 59 . 63 . 66! . 63 .
     B7 | 57 . 54 . 51 . - -
 """)
+# Somebody is after the marshmallows
+AROUND_THE_FIRE_PIT_RIFF = [
+    "52 55 57 58! 59 . - -",
+    "52 55 57 58! 59 . - -",
+    "57 60 62 63! 64 . - -",
+    "59 58 57 55 52 . - -",
+]
 
 
 def around_the_fire_pit():
     s = Song("summer_3", "Around the Fire Pit", 119, seed=33)
-    # Somebody is after the marshmallows
-    creep = ["52 55 57 58! 59 . - -"] * 2
-    creep += ["57 60 62 63! 64 . - -", "59 58 57 55 52 . - -"]
-    sneak(s, creep)
-    play(s, AROUND_THE_FIRE_PIT_A, "roll")
-    play(s, AROUND_THE_FIRE_PIT_B, "gallop", wood=True)
-    sneak(s, creep)
-    play(s, AROUND_THE_FIRE_PIT_A, "gallop", claps=True)
-    play(s, AROUND_THE_FIRE_PIT_B, "boom_chick", stops=True)
-    play(s, AROUND_THE_FIRE_PIT_A, "gallop", claps=True, doubled=True)
-    sneak(s, creep)
+    mayhem(
+        s,
+        AROUND_THE_FIRE_PIT_A,
+        AROUND_THE_FIRE_PIT_B,
+        AROUND_THE_FIRE_PIT_RIFF,
+        home="gallop",
+        away="roll",
+        order="ptxaptx",
+        fall=2,
+    )
     ending(s, "Em")
     return s
 

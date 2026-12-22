@@ -1,194 +1,148 @@
 """The songs of the plaza and the rest of the world."""
 
+from arrange import ending, mayhem, section
 from band import Song
 
-G = [43, 55, 59, 62, 67]
-C = [48, 55, 60, 64, 67]
-D = [50, 57, 62, 66]
-A7 = [45, 55, 61, 64]
-AM = [45, 57, 60, 64]
-F = [53, 57, 60, 65]
-E7 = [52, 56, 62, 64]
-E = [52, 56, 59, 64]
-A = [45, 57, 61, 64]
-# The bass's other note, by the chord's first
-OTHER = {43: 50, 48: 43, 50: 45, 45: 52, 53: 48, 52: 47}
+BUMPKIN_PLAZA_A = section("""
+    G | 55 57 ^59! . 62 59 57 55
+    G | ^59 . 62 . 64! 62 59 .
+    C | 64 . 64 62 60 . 57 .
+    G | 59 57 55 . 50 52 55 .
+    G | 55 57 ^59! . 62 59 57 55
+    G | ^59 . 62 . 64! . 62 .
+    D | 62 60 57 54 57 . 54 .
+    G | 55! . 55 . 55! . - -
+""")
+BUMPKIN_PLAZA_B = section("""
+    C | 64! 64 . 60 64 . 60 .
+    C | 64 62 60 . 57 . 55 .
+    G | 62! 62 . 59 62 . 59 .
+    G | 62 59 57 . 55 . - -
+    A7 | 61! 61 . 57 61 . 57 .
+    A7 | 64 62 61 . 57 . 52 .
+    D | 54 57 62! . 57 . 54 .
+    D | 50 52 54 55 57 59 60 61
+""")
+# Sneaking to the front of the queue
+BUMPKIN_PLAZA_RIFF = [
+    "55 . 57 58 59 . - -",
+    "62 . 61 60 59 . - -",
+    "55 . 57 58 59 . - -",
+    "50 52 53 54 55 . - -",
+]
 
 
 def bumpkin_plaza():
     s = Song("village_1", "Bumpkin Plaza", 124, seed=11)
-    tune = [
-        (G, "67 69 ^71! . 74 71 69 67"),
-        (G, "^71 . 74 . 76! 74 71 ."),
-        (C, "76 . 76 74 72 . 69 ."),
-        (G, "71 69 67 . 62 64 67 ."),
-        (G, "67 69 ^71! . 74 71 69 67"),
-        (G, "^71 . 74 . 76! . 74 ."),
-        (D, "74 72 69 66 69 . 66 ."),
-        (G, "67! . 67 . 67! . - -"),
-    ]
-    bridge = [
-        (C, "76! 76 . 72 76 . 72 ."),
-        (C, "76 74 72 . 69 . 67 ."),
-        (G, "74! 74 . 71 74 . 71 ."),
-        (G, "74 71 69 . 67 . - -"),
-        (A7, "73! 73 . 69 73 . 69 ."),
-        (A7, "76 74 73 . 69 . 64 ."),
-        (D, "66 69 74! . 69 . 66 ."),
-        (D, "62 64 66 67 69 71 72 73"),
-    ]
-
-    def play(section, claps=False, wood=False, stops=False, doubled=False):
-        for i, (chord, line) in enumerate(section):
-            if stops and i % 2 == 0:
-                s.stop(chord)
-            else:
-                s.boom_chick(chord, OTHER[chord[0]])
-                s.feet(claps, wood)
-            s.lick(line, doubled=doubled)
-            s.next()
-
-    for _ in range(2):
-        s.boom_chick(G, 50)
-        s.feet()
-        s.next()
-    play(tune)
-    play(tune, claps=True)
-    play(bridge, wood=True)
-    play(tune, wood=True, doubled=True)
-    play(bridge, stops=True)
-    play(tune, claps=True, wood=True)
-    play(bridge, claps=True, wood=True)
-    play(tune, claps=True, wood=True, doubled=True)
-    for line in ("74 72 69 66 69 . 66 .", "67 69 71 72 74 71 69 66"):
-        s.boom_chick(D, 45)
-        s.feet(True, True)
-        s.lick(line)
-        s.next()
-    s.strum(0, G, 0.8, 0.6, 0)
-    s.hit(0, "stomp", 0.4)
-    s.finish([43, 55, 59, 62, 67, 71])
+    mayhem(
+        s,
+        BUMPKIN_PLAZA_A,
+        BUMPKIN_PLAZA_B,
+        BUMPKIN_PLAZA_RIFF,
+        home="boom_chick",
+        away="roll",
+        order="xaxptax",
+        fall=0,
+    )
+    ending(s, "G")
     return s
+
+
+BETTYS_MARKET_A = section("""
+    Am | 57! . . 60 . 59 57 .
+    Am | 52 . . . - - 55 56
+    G | 55! . . 59 . 57 55 .
+    G | 50 . . . - 52 54 55
+    F | 57! . . 60 . 62 60 .
+    C | 64! . . . 60 . 55 .
+    E7 | 59 . 56 . 59 . 62 .
+    Am | 57! . 57 . - - - -
+""")
+BETTYS_MARKET_B = section("""
+    C | 60! . 64 . 55 . 60 .
+    G | 62 . 59 . 55 . - -
+    F | 57 . 60 . 65! . 60 .
+    C | 64 . 60 . 55 . - -
+    Dm | 57 . 62 . 65 . 62 .
+    Am | 64 . 60 . 57 . - -
+    E7 | 56 . 59 . 62 . 64 .
+    E7 | 59 . 56 . 52 . - -
+""")
+# A chicken, crossing a showdown
+BETTYS_MARKET_RIFF = [
+    "45 48 50 51! 52 . - -",
+    "45 48 50 51! 52 . - -",
+    "57 60 62 63! 64 . - -",
+    "50 53 55 56! 57 . - -",
+]
 
 
 def bettys_market():
     s = Song("village_2", "Betty's Market", 122, seed=12)
-    tune = [
-        (AM, "69! . . 72 . 71 69 ."),
-        (AM, "64 . . . - - 67 68"),
-        (G, "67! . . 71 . 69 67 ."),
-        (G, "62 . . . - 64 66 67"),
-        (F, "69! . . 72 . 74 72 ."),
-        (C, "76! . . . 72 . 67 ."),
-        (E7, "71 . 68 . 71 . 74 ."),
-    ]
-
-    def showdown(claps=False, doubled=False):
-        for chord, line in tune:
-            s.gallop(chord, OTHER[chord[0]])
-            s.lick(line, 0.9, doubled)
-            s.feet(claps)
-            s.next()
-        # It loses its nerve: silence, and three knocks
-        s.strum(0, AM, 0.7, 0.5, 0)
-        s.lick("^69! . - - - - - -")
-        for beat, volume, pan in ((2, 0.16, -0.4), (2.5, 0.12, -0.4), (3, 0.18, 0.4)):
-            s.hit(beat, "woodblock", volume, pan)
-        s.next()
-
-    def sneak():
-        low, high = "45 48 50 51! 52 . - -", "57 60 62 63! 64 . - -"
-        for i, line in enumerate((low, low, high, high, "50 53 55 56! 57 . - -", low)):
-            s.lick(line, 0.9, pan=-0.05)
-            s.hit(0, "stomp", 0.2)
-            if i % 2:
-                s.hit(3, "clap", 0.26, 0.3)
-                s.hit(3.5, "clap", 0.26, -0.3)
-            else:
-                s.hit(3, "woodblock", 0.16, 0.4)
-            s.next()
-        s.strum(0, E, 0.7, 0.5, 0)
-        s.hit(0, "stomp", 0.34)
-        s.lick("- - 52 53 54 55 56 .")
-        s.next()
-        s.feet()
-        s.lick("71 70 69 68 67 66 65 64", 0.9)
-        s.next()
-
-    for _ in range(2):
-        s.gallop(AM, 52)
-        s.hit(0, "stomp", 0.3)
-        s.next()
-    showdown()
-    sneak()
-    showdown(claps=True)
-    sneak()
-    showdown(doubled=True)
-    showdown(claps=True)
-    s.lick("45 48 50 51! 52 . - -", 0.95, pan=0)
-    s.next()
-    s.hit(0, "woodblock", 0.14, -0.4)
-    s.hit(1, "woodblock", 0.14, 0.4)
-    s.finish([45, 52, 57, 60, 64, 69])
+    mayhem(
+        s,
+        BETTYS_MARKET_A,
+        BETTYS_MARKET_B,
+        BETTYS_MARKET_RIFF,
+        home="gallop",
+        away="boom_chick",
+        order="ptaptax",
+        fall=1,
+    )
+    ending(s, "Am")
     return s
+
+
+GOBLINS_AND_BUMPKINS_A = section("""
+    A7 | - - 57 60 ^61! . 57 .
+    A7 | 64! . 62 . 60 57 . .
+    A7 | - - 57 60 ^61! . 57 .
+    A7 | 55 . 57 . . . - -
+    D7 | - - 60 62 ^64! . 60 .
+    D7 | 62 . 60 . 57 . 54 .
+    A7 | - - 57 60 ^61! . 57 .
+    A7 | 64 62 60 . 57 . . .
+    E7 | 59! . 59 62 64 . 59 .
+    D7 | ^57! . 57 60 62 . 57 .
+    A7 | 60 ^61 57 . 55 . 57 .
+    E7 | - - 52 55 56 . 59 .
+""")
+GOBLINS_AND_BUMPKINS_B = section("""
+    A7 | 64! 64 . 64 62 . 61 .
+    A7 | 57 . - - 64 . 61 .
+    A7 | 64! 64 . 64 62 . 61 .
+    A7 | 57 . - - 55 57 60 .
+    D7 | 62! 62 . 62 60 . 57 .
+    D7 | 54 . - - 57 60 62 .
+    A7 | 64! 64 . 64 62 . 61 .
+    A7 | 57 60 ^61 . 57 . - -
+    E7 | 64! 62 59 . 56 . 52 .
+    D7 | 62! 60 57 . 54 . 50 .
+    A7 | ^61 . 57 . 55 57 60 .
+    E7 | ^61! . 57 . 52 . 56 .
+""")
+# Goblins and Bumpkins circling each other
+GOBLINS_AND_BUMPKINS_RIFF = [
+    "57 . 56 . 57 . - -",
+    "60 . 61 . 57 . - -",
+    "57 . 56 . 57 . - -",
+    "52 53 54 55 56 . - -",
+]
 
 
 def goblins_and_bumpkins():
     s = Song("village_3", "Goblins and Bumpkins", 120, swing=0.15, seed=13)
-    roots = [45, 45, 45, 45, 50, 50, 45, 45, 52, 50, 45, 52]
-    first = [
-        "- - 69 72 ^73! . 69 .",
-        "76! . 74 . 72 69 . .",
-        "- - 69 72 ^73! . 69 .",
-        "67 . 69 . . . - -",
-        "- - 72 74 ^76! . 72 .",
-        "74 . 72 . 69 . 66 .",
-        "- - 69 72 ^73! . 69 .",
-        "76 74 72 . 69 . . .",
-        "71! . 71 74 76 . 71 .",
-        "^69! . 69 72 74 . 69 .",
-        "72 ^73 69 . 67 . 69 .",
-        "- - 64 67 68 . 71 .",
-    ]
-    second = [
-        "76! 76 . 76 74 . 73 .",
-        "69 . - - 76 . 73 .",
-        "76! 76 . 76 74 . 73 .",
-        "69 . - - 67 69 72 .",
-        "74! 74 . 74 72 . 69 .",
-        "66 . - - 69 72 74 .",
-        "76! 76 . 76 74 . 73 .",
-        "69 72 ^73 . 69 . - -",
-        "76! 74 71 . 68 . 64 .",
-        "74! 72 69 . 66 . 62 .",
-        "^73 . 69 . 67 69 72 .",
-        "^73! . 69 . 64 . 68 .",
-    ]
-
-    def chorus(lines, claps=True, doubled=False, stops=False):
-        for i, (root, line) in enumerate(zip(roots, lines)):
-            if stops and i < 4:
-                s.stop(A, claps=(3,))
-            else:
-                s.boogie(root)
-                s.feet(claps)
-            s.lick(line, 0.9, doubled)
-            s.next()
-
-    for _ in range(2):
-        s.boogie(45)
-        s.feet()
-        s.next()
-    chorus(first, claps=False)
-    chorus(second)
-    chorus(first, doubled=True)
-    chorus(second, stops=True)
-    s.feet()
-    s.lick("76 75 74 73 72 71 70 69", 0.9)
-    s.next()
-    s.strum(0, [52, 56, 62, 64, 68], 0.7, 0.7, 0)
-    s.hit(0, "stomp", 0.36)
-    s.finish([45, 52, 57, 61, 64, 69])
+    mayhem(
+        s,
+        GOBLINS_AND_BUMPKINS_A,
+        GOBLINS_AND_BUMPKINS_B,
+        GOBLINS_AND_BUMPKINS_RIFF,
+        home="boogie",
+        away="boom_chick",
+        order="xaptx",
+        fall=2,
+    )
+    ending(s, "A")
     return s
 
 

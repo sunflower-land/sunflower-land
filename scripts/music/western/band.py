@@ -128,17 +128,23 @@ class Song:
         self.random = np.random.default_rng(seed)
         self.events = []  # (seconds, player, midi, volume, seconds long, pan)
         self.bar = 0
+        self.bass_rests = False  # while the bass is busy with the tune
         self.log = []  # (bar, "lead" | "chord", beat, midi or notes)
+        self.turns = []  # the variations played, by name
 
     def next(self, bars=1):
         self.bar += bars
 
     def time(self, beat):
-        """An offbeat eighth lands late by the song's swing (0 to 0.17)."""
+        """An offbeat eighth lands late by the song's swing (0 to 0.17), and
+        the sixteenths either side of it move with it."""
         whole = np.floor(beat)
         part = beat - whole
-        if abs(part - 0.5) < 0.01:
-            part += self.swing
+        late = 0.5 + self.swing
+        if part <= 0.5:
+            part *= late / 0.5
+        else:
+            part = late + (part - 0.5) * (1 - late) / 0.5
         return (self.bar * 4 + whole + part) * self.beat_s + 0.1
 
     def _add(self, at, player, midi, volume, beats, pan, loose=0.004):
@@ -152,6 +158,8 @@ class Song:
 
     def low(self, beat, midi, volume=0.58, beats=1.2):
         """One upright bass note, an octave under what is written."""
+        if self.bass_rests:
+            return
         midi = midi - 12 if midi >= 40 else midi
         self._add(self.time(beat), "bass", midi, volume, beats, 0)
 
@@ -166,12 +174,12 @@ class Song:
             at = self.time(beat) + i * 0.011
             self._add(at, "guitar", midi, volume, beats, pan, 0.001)
 
-    def lick(self, text, volume=0.85, doubled=False, pan=0.25):
-        """A bar of tune as eight eighths, in MIDI numbers.
+    def read(self, text):
+        """A bar of tune written as eight eighths, in MIDI numbers.
 
         `.` holds the note before, `-` rests, `^64` slides up into the note
         and `64!` accents it. A bar reaching above HIGHEST_NOTE is played an
-        octave down. `doubled` adds a second guitar on the other side.
+        octave down. Gives (eighth, eighths held, midi, accented, slid).
         """
         steps = text.split()
         if len(steps) != 8:
@@ -179,6 +187,7 @@ class Song:
         written = [int(s.strip("^!")) for s in steps if s not in ".-"]
         shift = -12 if written and max(written) > HIGHEST_NOTE else 0
 
+        notes = []
         for i, step in enumerate(steps):
             if step in ".-":
                 continue
@@ -186,14 +195,46 @@ class Song:
             while i + held < 8 and steps[i + held] == ".":
                 held += 1
             midi = int(step.strip("^!")) + shift
-            loud = volume * (1.12 if "!" in step else 1)
-            self.log.append((self.bar, "lead", i / 2, midi))
-            if "^" in step:
+            notes.append((i, held, midi, "!" in step, "^" in step))
+        return notes
+
+    def lead(self, beat, midi, volume, beats, pan=0.25):
+        """One note of the tune."""
+        self.log.append((self.bar, "lead", beat, midi))
+        self.note(beat, midi, volume, beats, pan)
+
+    def lick(self, text, volume=0.85, doubled=False, pan=0.25):
+        """A bar of tune (see `read`) on the guitar. `doubled` adds a second
+        guitar on the other side."""
+        for i, held, midi, accented, slid in self.read(text):
+            loud = volume * (1.12 if accented else 1)
+            if slid:
                 at = self.time(i / 2) - 0.055
                 self._add(at, "guitar", midi - 1, loud * 0.6, 0.12, pan, 0.001)
-            self.note(i / 2, midi, loud, held / 2, pan)
+            self.lead(i / 2, midi, loud, held / 2, pan)
             if doubled:
                 self.note(i / 2, midi, loud * 0.65, held / 2, -0.45)
+
+    def bass_lick(self, text, volume=0.95):
+        """A bar of tune on the upright bass, an octave down, with a quiet
+        guitar on top so that a phone's speaker still carries it."""
+        for i, held, midi, accented, _ in self.read(text):
+            loud = volume * (1.1 if accented else 1)
+            self.log.append((self.bar, "lead", i / 2, midi))
+            self._add(self.time(i / 2), "bass", midi - 12, loud, held / 2, 0)
+            self.note(i / 2, midi, loud * 0.35, held / 2, -0.45)
+
+    def scramble(self, text, chord, volume=0.8):
+        """A bar of tune in sixteenths: each note is picked over and over,
+        dipping to the chord note below it."""
+        for i, held, midi, accented, _ in self.read(text):
+            under = [m for m in lowered(chord) if 45 <= m < midi]
+            dip = under[-1] if under else midi
+            for k in range(held * 2):
+                loud = volume * (1.25 if k == 0 else 0.8 if k % 2 else 0.95)
+                loud *= 1.1 if accented and k == 0 else 1
+                pitch = dip if k % 4 == 2 else midi
+                self.lead(i / 2 + k / 4, pitch, loud, 0.25)
 
     # Ways to play a bar of accompaniment. `chord` is its notes from the
     # lowest up; `other` is the bass's second note, usually the fifth.

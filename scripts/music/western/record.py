@@ -13,6 +13,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 import band  # noqa: E402
 
+VARIATIONS = ["alternating", "pratfall", "tiptoe", "scramble"]
 SETS = ["spring", "summer", "autumn", "winter", "village"]
 
 
@@ -38,6 +39,17 @@ def check(song):
         rested = (bar - was) * 4 + beat - at >= 1.5
         if abs(a - b) > 12 and not rested:
             problems.append(f"bar {bar} beat {beat}: leaps {abs(a - b)} semitones")
+    turns = song.turns
+    if turns[:1] != ["straight"]:
+        problems.append("does not open straight")
+    for turn in VARIATIONS:
+        if turn not in turns:
+            problems.append(f"has no {turn}")
+    for before, turn in zip(turns, turns[1:]):
+        if before == turn:
+            problems.append(f"plays {turn} twice running")
+        if turn == "tiptoe" and before != "pratfall":
+            problems.append(f"tiptoe comes after {before}, not a pratfall")
     low = [f"bar {b} beat {at}: {m}" for b, at, m in leads if m < 45]
     if low:
         problems.append(f"tune too low at {low[:3]}")
@@ -64,6 +76,10 @@ def main():
 
     player = None if checking else band.Player(band.Recordings())
     failed = False
+    orders = [tuple(song.turns) for in_set in everything.values() for song in in_set]
+    if len(set(orders)) < len(orders):
+        print("    ! two songs take their turns in the same order")
+        failed = True
     for song in songs:
         problems = check(song)
         failed = failed or bool(problems)

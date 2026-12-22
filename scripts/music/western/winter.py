@@ -1,6 +1,6 @@
 """Winter's songs."""
 
-from arrange import ending, play, section, sneak
+from arrange import ending, mayhem, section
 from band import Song
 
 SNOW_ON_THE_BARN_A = section("""
@@ -23,21 +23,27 @@ SNOW_ON_THE_BARN_B = section("""
     Cm | 60 . 63 . 60 . 55 .
     D7 | 54 . 57 60 62 . - -
 """)
+# Teeth chattering
+SNOW_ON_THE_BARN_RIFF = [
+    "55 55 58 58 62 . - -",
+    "63 63 62 62 58 . - -",
+    "55 55 58 58 62 . - -",
+    "60 60 57 57 54 . - -",
+]
 
 
 def snow_on_the_barn():
     s = Song("winter_1", "Snow on the Barn", 120, seed=51)
-    # Teeth chattering
-    shiver = ["55 55 58 58 62 . - -", "63 63 62 62 58 . - -"]
-    shiver += ["55 55 58 58 62 . - -", "60 60 57 57 54 . - -"]
-    play(s, SNOW_ON_THE_BARN_A[:2], "gallop", tune=False, jingle=True)
-    play(s, SNOW_ON_THE_BARN_A, "gallop", jingle=True)
-    play(s, SNOW_ON_THE_BARN_B, "gallop", claps=True, jingle=True)
-    sneak(s, shiver)
-    play(s, SNOW_ON_THE_BARN_A, "roll", jingle=True, doubled=True)
-    play(s, SNOW_ON_THE_BARN_B, "boom_chick", stops=True)
-    sneak(s, shiver)
-    play(s, SNOW_ON_THE_BARN_A, "gallop", claps=True, jingle=True, doubled=True)
+    mayhem(
+        s,
+        SNOW_ON_THE_BARN_A,
+        SNOW_ON_THE_BARN_B,
+        SNOW_ON_THE_BARN_RIFF,
+        home="gallop",
+        away="roll",
+        order="ptxaxpx",
+        fall=0,
+    )
     ending(s, "Gm")
     return s
 
@@ -70,15 +76,27 @@ KALE_STEW_B = section("""
     D7 | ^66! . 62 . 57 . 54 .
     A7 | 52 . 55 . 57 . 61 .
 """)
+# Nobody wants the last spoonful
+KALE_STEW_RIFF = [
+    "50 53 54 57! 59 . - -",
+    "50 53 54 57! 60 . - -",
+    "62 60 59 57 54 . - -",
+    "52 53 54 55 57 . - -",
+]
 
 
 def kale_stew():
     s = Song("winter_2", "Kale Stew", 119, swing=0.15, seed=52)
-    play(s, KALE_STEW_A[:2], "boogie", tune=False, jingle=True)
-    play(s, KALE_STEW_A, "boogie", jingle=True)
-    play(s, KALE_STEW_B, "boogie", claps=True)
-    play(s, KALE_STEW_A, "roll", wood=True, doubled=True)
-    play(s, KALE_STEW_B, "boogie", stops=True, claps=True)
+    mayhem(
+        s,
+        KALE_STEW_A,
+        KALE_STEW_B,
+        KALE_STEW_RIFF,
+        home="boogie",
+        away="boom_chick",
+        order="axptx",
+        fall=1,
+    )
     ending(s, "D")
     return s
 
@@ -103,18 +121,27 @@ GOBLIN_BRUNCH_B = section("""
     F#7 | 58 . 61 . 64 . 61 .
     B7 | 63 . 66 . 63 59 57 54
 """)
+# Goblins, on their way to the table
+GOBLIN_BRUNCH_RIFF = [
+    "52 55 56 59! 61 . - -",
+    "52 55 56 59! 62 . - -",
+    "64 62 61 59 56 . - -",
+    "47 49 50 51 52 . - -",
+]
 
 
 def goblin_brunch():
     s = Song("winter_3", "Goblin Brunch", 123, seed=53)
-    play(s, GOBLIN_BRUNCH_A[:2], "boom_chick", tune=False, jingle=True)
-    play(s, GOBLIN_BRUNCH_A, "boom_chick", jingle=True)
-    play(s, GOBLIN_BRUNCH_B, "boom_chick", claps=True, jingle=True)
-    play(s, GOBLIN_BRUNCH_A, "boom_chick", stops=True)
-    play(s, GOBLIN_BRUNCH_B, "roll", wood=True, doubled=True)
-    play(s, GOBLIN_BRUNCH_A, "boom_chick", claps=True, jingle=True)
-    play(s, GOBLIN_BRUNCH_B, "boom_chick", claps=True, wood=True)
-    play(s, GOBLIN_BRUNCH_A, "boom_chick", claps=True, jingle=True, doubled=True)
+    mayhem(
+        s,
+        GOBLIN_BRUNCH_A,
+        GOBLIN_BRUNCH_B,
+        GOBLIN_BRUNCH_RIFF,
+        home="boom_chick",
+        away="roll",
+        order="xptapax",
+        fall=2,
+    )
     ending(s, "E")
     return s
 

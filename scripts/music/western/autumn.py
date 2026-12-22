@@ -1,6 +1,6 @@
 """Autumn's songs."""
 
-from arrange import ending, play, section, sneak
+from arrange import ending, mayhem, section
 from band import Song
 
 PUMPKIN_SOUP_A = section("""
@@ -23,18 +23,27 @@ PUMPKIN_SOUP_B = section("""
     D7 | 54 . 57 . 60 . 62 .
     G7 | 65! 64 62 . 59 . 55 .
 """)
+# Stealing a taste from the pot
+PUMPKIN_SOUP_RIFF = [
+    "48 . 52 . 55 56 57! -",
+    "48 . 52 . 55 54 53! -",
+    "53 . 57 . 60 61 62! -",
+    "50 . 53 . 55 . - -",
+]
 
 
 def pumpkin_soup():
     s = Song("autumn_1", "Pumpkin Soup", 124, seed=41)
-    play(s, PUMPKIN_SOUP_A[:2], "boom_chick", tune=False)
-    play(s, PUMPKIN_SOUP_A, "boom_chick", wood=True)
-    play(s, PUMPKIN_SOUP_A, "boom_chick", claps=True)
-    play(s, PUMPKIN_SOUP_B, "boom_chick", wood=True)
-    play(s, PUMPKIN_SOUP_A, "boom_chick", stops=True, claps=True)
-    play(s, PUMPKIN_SOUP_B, "roll", doubled=True)
-    play(s, PUMPKIN_SOUP_B, "boom_chick", claps=True, jingle=True)
-    play(s, PUMPKIN_SOUP_A, "boom_chick", claps=True, wood=True, doubled=True)
+    mayhem(
+        s,
+        PUMPKIN_SOUP_A,
+        PUMPKIN_SOUP_B,
+        PUMPKIN_SOUP_RIFF,
+        home="boom_chick",
+        away="roll",
+        order="xaptapx",
+        fall=0,
+    )
     ending(s, "C")
     return s
 
@@ -59,21 +68,27 @@ SCARECROW_ON_WATCH_B = section("""
     A7 | 57 . 61 . 64! . 61 .
     A7 | 55 . 57 . 52 . - -
 """)
+# Caw, caw
+SCARECROW_ON_WATCH_RIFF = [
+    "50 53 55 56! 57 . - -",
+    "65! 64 . . 65! 64 . .",
+    "50 53 55 56! 57 . - -",
+    "62 61 60 59 58 57 - -",
+]
 
 
 def scarecrow_on_watch():
     s = Song("autumn_2", "Scarecrow on Watch", 119, seed=42)
-    # Caw, caw
-    caws = ["50 53 55 56! 57 . - -", "65! 64 . . 65! 64 . ."]
-    caws += ["50 53 55 56! 57 . - -", "62 61 60 59 58 57 - -"]
-    play(s, SCARECROW_ON_WATCH_A[:2], "gallop", tune=False)
-    play(s, SCARECROW_ON_WATCH_A, "gallop")
-    sneak(s, caws)
-    play(s, SCARECROW_ON_WATCH_B, "gallop", claps=True)
-    play(s, SCARECROW_ON_WATCH_A, "gallop", wood=True, doubled=True)
-    sneak(s, caws)
-    play(s, SCARECROW_ON_WATCH_B, "boom_chick", stops=True)
-    play(s, SCARECROW_ON_WATCH_A, "gallop", claps=True, doubled=True)
+    mayhem(
+        s,
+        SCARECROW_ON_WATCH_A,
+        SCARECROW_ON_WATCH_B,
+        SCARECROW_ON_WATCH_RIFF,
+        home="gallop",
+        away="boom_chick",
+        order="aptaxpx",
+        fall=1,
+    )
     ending(s, "Dm")
     return s
 
@@ -98,17 +113,27 @@ POTATO_PATCH_B = section("""
     A7 | 61 . 57 . 64! . 61 .
     D | 62 . 66 . 62 60 57 54
 """)
+# Dig, dig, what is that
+POTATO_PATCH_RIFF = [
+    "50 50 . 53 54 . - -",
+    "50 50 . 53 55 . - -",
+    "57 57 . 56 55 . - -",
+    "50 52 53 54 55 . - -",
+]
 
 
 def potato_patch():
     s = Song("autumn_3", "Potato Patch", 120, swing=0.12, seed=43)
-    play(s, POTATO_PATCH_A[:2], "roll", tune=False, wood=True)
-    play(s, POTATO_PATCH_A, "roll", wood=True)
-    play(s, POTATO_PATCH_B, "roll", claps=True)
-    play(s, POTATO_PATCH_A, "boom_chick", wood=True)
-    play(s, POTATO_PATCH_B, "boom_chick", stops=True)
-    play(s, POTATO_PATCH_A, "roll", doubled=True, jingle=True)
-    play(s, POTATO_PATCH_A, "boom_chick", claps=True, wood=True, doubled=True)
+    mayhem(
+        s,
+        POTATO_PATCH_A,
+        POTATO_PATCH_B,
+        POTATO_PATCH_RIFF,
+        home="roll",
+        away="boom_chick",
+        order="axaptax",
+        fall=2,
+    )
     ending(s, "G")
     return s
 

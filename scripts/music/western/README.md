@@ -10,8 +10,20 @@ Three songs for each season, and three for the plaza and the rest of the world.
 - **119 to 125 BPM.** `Song` refuses anything else.
 - **Warm, never tinny.** Keep the tune at or below F#4 (MIDI 66): higher guitar notes are all twang. `lick` brings a higher bar down an octave.
 - **Clean.** No noise-based reverb: under this many notes it is heard as hiss.
-- **Give each song a joke or a surprise**: a stop, a sneaky riff answered by claps, a knock at the door.
 - **Not** slow, atmospheric or busy for its own sake.
+
+## Mayhem
+
+Every song opens **straight**, its tune played as written, and then goes through four variations (`arrange.py`):
+
+| Turn        | What happens                                                                                            |
+| ----------- | ------------------------------------------------------------------------------------------------------- |
+| Alternating | Another groove, and the guitar and the bass pass the tune back and forth                                |
+| Pratfall    | Stop-time, until the band trips and the tune falls down the stairs: a thud, silence, and on it goes     |
+| Tiptoe      | The band drops out for a sneaky low riff, answered by knocks and claps. Write one for each song: a joke |
+| Scramble    | The chase: the tune in sixteenths over a running woodblock. The tempo stays the same                    |
+
+All four are in every song, never the same one twice running, and a tiptoe only ever follows a pratfall. No two songs take them in the same order. `record.py --check` checks all of this.
 
 ## How to name songs
 
@@ -19,7 +31,7 @@ Name them after things in Sunflower Land (its crops, food, buildings, places and
 
 ## Adding or changing a song
 
-1. Write it in its season's file (`village.py` is the plaza). `arrange.py` has the shapes most songs share.
+1. Write it in its season's file (`village.py` is the plaza). `mayhem` in `arrange.py` plays its tune, bridge and riff through the turns.
 2. Check the writing: `python scripts/music/western/record.py --check`
 3. Record it: `python scripts/music/western/record.py <images repo>/assets/songs/western [song or season ...]`
 4. List it in `src/assets/songs/playlist.ts`, with the same title.
