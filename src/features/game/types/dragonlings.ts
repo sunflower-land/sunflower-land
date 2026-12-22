@@ -1,5 +1,4 @@
 import type { DragonEggName } from "./expeditionItems";
-import type { TerrariumDragonling } from "./terrarium";
 
 type DragonlingBase = {
   /** A UUID. Never shown to the player. */
@@ -11,18 +10,21 @@ type DragonlingBase = {
   readyAt: number;
 };
 
+export type DragonlingTrait = { id: string; rank: number };
+
 export type DragonlingVisual = { sprite: string; colourway: string };
 
 export type IncubatingDragonling = DragonlingBase & { status: "incubating" };
 
-export type HatchedDragonling = DragonlingBase &
-  TerrariumDragonling & {
-    status: "hatched";
-    hatchedAt: number;
-    visual: DragonlingVisual;
-    experience: number;
-    level: number;
-  };
+export type HatchedDragonling = DragonlingBase & {
+  status: "hatched";
+  hatchedAt: number;
+  name: string;
+  traits: DragonlingTrait[];
+  visual: DragonlingVisual;
+  experience: number;
+  level: number;
+};
 
 export type Dragonling = IncubatingDragonling | HatchedDragonling;
 
