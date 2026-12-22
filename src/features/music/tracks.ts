@@ -1,6 +1,7 @@
 /**
- * The recorded soundtrack: what the recording script and the game must agree
- * on. Plain data, so the game can import it without the music generator.
+ * The places that have music, and the songs the band in this folder writes
+ * for them. The game takes only the places from here: what it plays is in
+ * `assets/songs/playlist.ts`.
  */
 
 export const THEME_NAMES = [
@@ -51,12 +52,6 @@ export const SONG_NAMES: Record<ThemeName, readonly string[]> = {
     "String and Sticky Tape",
   ],
 };
-
-/** About how long a song lasts: each is its sections played once through,
- *  so its real length is set by its season's tempo. The game uses this
- *  only to choose which song a newcomer starts on, which moves on this
- *  often; once started, every song plays to its end. */
-export const SONG_SECONDS = 165;
 
 /** What a file carries after its last bar: the strings and the long room
  *  dying away, and a breath before the next song. */
