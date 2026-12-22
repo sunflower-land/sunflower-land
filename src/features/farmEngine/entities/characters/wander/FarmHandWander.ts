@@ -52,6 +52,11 @@ export type WanderHand = {
   flipped: boolean;
   /** Settles once the sprite is on screen. */
   ready: Promise<void>;
+  /**
+   * How far below its tile the sprite is drawn: the main Bumpkin sits a
+   * touch lower than a farm hand.
+   */
+  spriteDy?: number;
 };
 
 type Hand = WanderHand & {
@@ -108,7 +113,7 @@ export class FarmHandWander {
       tileOf: (id) => {
         const hand = this.hands.get(id);
         if (!hand) return undefined;
-        const { x, y } = hand.sprite.origin();
+        const { x, y } = this.drawnAt(hand);
         return { x: x / WORLD_TILE, y: -y / WORLD_TILE };
       },
       holdStill: (id) => this.holdStill(id),
@@ -228,9 +233,15 @@ export class FarmHandWander {
     void hand.sprite.play("idle");
   }
 
+  /** The world point of the tile the sprite is drawn on, mid-step too. */
+  private drawnAt(hand: Hand) {
+    const { x, y } = hand.sprite.origin();
+    return { x, y: y - (hand.spriteDy ?? 0) };
+  }
+
   /** The tile the sprite is drawn nearest to: mid-step, it's between two. */
   private drawnTile(hand: Hand): Tile {
-    const { x, y } = hand.sprite.origin();
+    const { x, y } = this.drawnAt(hand);
     return { x: Math.round(x / WORLD_TILE), y: Math.round(-y / WORLD_TILE) };
   }
 
@@ -313,7 +324,7 @@ export class FarmHandWander {
 
   private moveTo(hand: Hand, world: { x: number; y: number }) {
     const depth = DEPTHS.ENTITY_BASE + world.y;
-    hand.sprite.setPosition(world.x, world.y);
+    hand.sprite.setPosition(world.x, world.y + (hand.spriteDy ?? 0));
     hand.sprite.setBaseDepth(depth);
     hand.zone.setPosition(world.x, world.y + hand.zoneDy);
     hand.zone.setDepth(depth);

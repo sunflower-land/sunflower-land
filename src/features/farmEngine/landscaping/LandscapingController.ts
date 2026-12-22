@@ -102,6 +102,7 @@ import { HoldToMove, type HoldTarget } from "./HoldToMove";
 import {
   farmHandDrawnTile,
   holdFarmHandStill,
+  wanderIdOf,
 } from "../entities/characters/wander/drawnTiles";
 
 /**
@@ -529,11 +530,12 @@ export class LandscapingController {
         y: box.y - (placement.coordinates.oY ?? 0),
       },
       lift: (held) => {
-        // A wandering farm hand may have walked on during the hold: stop it
-        // and lift it from where it stands now.
+        // A wandering Bumpkin or farm hand may have walked on during the
+        // hold: stop it and lift it from where it stands now.
+        const wanderId = wanderIdOf(placement);
         const tile =
-          placement.name === "FarmHand"
-            ? holdFarmHandStill(this.scene, placement.id)
+          wanderId !== undefined
+            ? holdFarmHandStill(this.scene, wanderId)
             : undefined;
         this.liftSolo(
           tile
@@ -2328,9 +2330,10 @@ export class LandscapingController {
     for (const saved of this.placements()) {
       // Exactly where it's drawn, part-way between tiles mid-step: the hit
       // box follows the figure, the placement takes the nearest tile.
+      const wanderId = drawn ? wanderIdOf(saved) : undefined;
       const drawnAt =
-        drawn && saved.name === "FarmHand"
-          ? farmHandDrawnTile(this.scene, saved.id)
+        wanderId !== undefined
+          ? farmHandDrawnTile(this.scene, wanderId)
           : undefined;
       const placement: Placement = drawnAt
         ? {
