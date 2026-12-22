@@ -474,7 +474,7 @@ export const TransactionProgress: React.FC<Props> = ({
 
   // The signature only lasts 5 minutes, so it has always expired by the time the
   // cooldown ends. Claiming asks for a new one, then the player submits it.
-  if (flowerStatus?.status === "ready" && isExpired) {
+  if (flowerStatus?.status === "ready" && expired.totalSeconds <= 0) {
     return (
       <>
         <div className="p-2">
