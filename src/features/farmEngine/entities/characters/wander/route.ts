@@ -1,4 +1,4 @@
-import { JOB_KINDS } from "./jobs";
+import { hasNewTask, JOB_KINDS } from "./jobs";
 import { tileKey, type Tile, type WalkGrid } from "./walkGrid";
 
 /** Cost of stepping onto a Dirt Path tile. */
@@ -15,7 +15,7 @@ export const PATH_REACH = 14;
 export const PATH_GOAL_CHANCE = 0.75;
 /** A walk aims at least this many tiles away, when such a tile is free. */
 export const MIN_WALK = 3;
-/** Chance a new destination is a job spot (beside a tree, crop, NPC...), when one is free. */
+/** Chance a new destination is a job spot (beside a crop, NPC...), when one is free. */
 export const JOB_GOAL_CHANCE = 1 / 3;
 /**
  * A farm hand that can reach fewer tiles than this stays put: pacing a
@@ -126,6 +126,7 @@ export function chooseDestination({
   taken,
   random,
   lastJob,
+  lastTask,
 }: {
   grid: WalkGrid;
   home: Tile;
@@ -134,6 +135,8 @@ export function chooseDestination({
   random: () => number;
   /** The job spot it last walked to, so it doesn't go straight back. */
   lastJob?: string;
+  /** The task it did last: it won't repeat it, so it doesn't walk to one. */
+  lastTask?: string;
 }): Tile | undefined {
   const currentKey = tileKey(current);
   // Only tiles it can actually walk to.
@@ -158,17 +161,18 @@ export function chooseDestination({
 
   let list: Tile[] = [];
   if (grid.jobs.size && random() < JOB_GOAL_CHANCE) {
-    // Pick a kind of job first, so a farm full of buildings doesn't mean
-    // nothing but hammering.
-    const free = preferFar(eligible(grid.jobs.keys(), PATH_REACH));
+    // Pick a kind of job first, so a farm full of crops doesn't mean
+    // nothing but watering.
+    const free = eligible(grid.jobs.keys(), PATH_REACH);
     const hasKind = (tile: Tile, kind: string) =>
       grid.jobs.get(tileKey(tile))?.some((spot) => spot.kind === kind);
-    const kinds = JOB_KINDS.filter((kind) =>
-      free.some((tile) => hasKind(tile, kind)),
+    const kinds = JOB_KINDS.filter(
+      (kind) =>
+        hasNewTask(kind, lastTask) && free.some((tile) => hasKind(tile, kind)),
     );
     if (kinds.length) {
       const kind = kinds[Math.floor(random() * kinds.length)];
-      list = free.filter((tile) => hasKind(tile, kind));
+      list = preferFar(free.filter((tile) => hasKind(tile, kind)));
     }
   }
   if (!list.length && random() < PATH_GOAL_CHANCE) {

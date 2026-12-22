@@ -9,7 +9,7 @@ const grid = (
 ): WalkGrid => ({
   walkable: new Set([...walkable, ...paths, ...jobs]),
   paths: new Set(paths),
-  jobs: new Map(jobs.map((key) => [key, [{ kind: "tree", faceLeft: true }]])),
+  jobs: new Map(jobs.map((key) => [key, [{ kind: "soil", faceLeft: true }]])),
   npcs: [],
 });
 
@@ -229,21 +229,21 @@ describe("chooseDestination", () => {
   });
 
   it("spreads job walks evenly across kinds of job, not spots", () => {
-    // One tree spot against twenty building spots.
-    const buildingSpots = rowKeys(-6, -10, 9);
+    // One soil spot against twenty visit spots.
+    const visitSpots = rowKeys(-6, -10, 9);
     const mixed: WalkGrid = {
       walkable: wide.walkable,
       paths: new Set(),
       jobs: new Map<string, JobSpot[]>([
-        ["6,6", [{ kind: "tree", faceLeft: true }]],
-        ...buildingSpots.map((key): [string, JobSpot[]] => [
+        ["6,6", [{ kind: "soil", faceLeft: true }]],
+        ...visitSpots.map((key): [string, JobSpot[]] => [
           key,
-          [{ kind: "building", faceLeft: true }],
+          [{ kind: "visit", faceLeft: true }],
         ]),
       ]),
       npcs: [],
     };
-    // Kinds in order tree, building: 0.1 lands in the first half.
+    // Kinds in order soil, visit: 0.1 lands in the first half.
     const pick = chooseDestination({
       grid: mixed,
       home,
@@ -252,6 +252,59 @@ describe("chooseDestination", () => {
       random: () => 0.1,
     });
     expect(pick).toEqual({ x: 6, y: 6 });
+  });
+
+  it("doesn't walk to a job whose only task it has just done", () => {
+    const soil = "6,6";
+    const visit = "-6,6";
+    const both: WalkGrid = {
+      walkable: wide.walkable,
+      paths: new Set(),
+      jobs: new Map<string, JobSpot[]>([
+        [soil, [{ kind: "soil", faceLeft: true }]],
+        [visit, [{ kind: "visit" }]],
+      ]),
+      npcs: [],
+    };
+    const pick = (lastTask: string | undefined, roll: number) => {
+      const tile = chooseDestination({
+        grid: both,
+        home,
+        current: home,
+        taken: new Set(),
+        random: () => roll,
+        lastTask,
+      });
+      return `${tile!.x},${tile!.y}`;
+    };
+    // Any roll under 1/3 heads for a job.
+    for (const roll of [0, 0.1, 0.3]) {
+      expect(pick("watering", roll)).toBe(visit);
+      expect(pick("visit", roll)).toBe(soil);
+      expect(pick("dance", roll)).toBe(soil);
+    }
+  });
+
+  it("still considers a kind of job that's only close by", () => {
+    // The visit is 2 tiles away, nearer than a walk usually aims for.
+    const near: WalkGrid = {
+      walkable: wide.walkable,
+      paths: new Set(),
+      jobs: new Map<string, JobSpot[]>([
+        ["6,6", [{ kind: "soil", faceLeft: true }]],
+        ["2,0", [{ kind: "visit" }]],
+      ]),
+      npcs: [],
+    };
+    const pick = chooseDestination({
+      grid: near,
+      home,
+      current: home,
+      taken: new Set(),
+      random: () => 0,
+      lastTask: "watering",
+    });
+    expect(pick).toEqual({ x: 2, y: 0 });
   });
 
   it("only picks tiles it can walk to", () => {

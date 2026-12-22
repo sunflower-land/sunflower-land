@@ -13,15 +13,9 @@ import { tileKey, type Tile } from "./walkGrid";
 type Animation = keyof typeof ANIMATION;
 
 /** What a farm hand can work on from a tile. */
-export type JobKind = "tree" | "soil" | "rock" | "building" | "visit";
+export type JobKind = "soil" | "visit";
 
-export const JOB_KINDS: JobKind[] = [
-  "tree",
-  "soil",
-  "rock",
-  "building",
-  "visit",
-];
+export const JOB_KINDS: JobKind[] = ["soil", "visit"];
 
 /**
  * A job reachable from a tile. `faceLeft` says which way to turn to face
@@ -30,12 +24,14 @@ export const JOB_KINDS: JobKind[] = [
 export type JobSpot = { kind: JobKind; faceLeft?: boolean };
 
 /** Tasks a job can show. */
-const JOB_TASKS: Record<Exclude<JobKind, "visit">, Animation[]> = {
-  tree: ["axe"],
-  soil: ["watering", "dig"],
-  rock: ["mining"],
-  building: ["hammering"],
+const JOB_TASKS: Record<JobKind, (Animation | "visit")[]> = {
+  soil: ["watering"],
+  visit: ["visit"],
 };
+
+/** Whether this kind of job offers a task other than the last one done. */
+export const hasNewTask = (kind: JobKind, last?: string) =>
+  JOB_TASKS[kind].some((task) => task !== last);
 
 /**
  * Tasks that need nothing beside the farm hand. Not "waiting", "casting" or
@@ -82,7 +78,7 @@ const nodes = (
 
 /**
  * Every walkable tile a farm hand can work from, and what it can do there.
- * Work happens from the left or right of a node (sprites only face sideways);
+ * Watering happens from the left or right of the soil (sprites only face sideways);
  * a visit happens on the tile just below a building's NPC.
  */
 export function buildJobSpots(
@@ -102,30 +98,20 @@ export function buildJobSpots(
     }
   };
 
-  nodes(state.trees, "Tree").forEach((node) => sides("tree", node));
   [
     ...nodes(state.crops, "Crop Plot"),
     ...nodes(state.fruitPatches, "Fruit Patch"),
     ...nodes(state.flowers?.flowerBeds, "Flower Bed"),
   ].forEach((node) => sides("soil", node));
-  [
-    ...nodes(state.stones, "Stone Rock"),
-    ...nodes(state.iron, "Iron Rock"),
-    ...nodes(state.gold, "Gold Rock"),
-    ...nodes(state.crimstones, "Crimstone Rock"),
-  ].forEach((node) => sides("rock", node));
 
   Object.entries(state.buildings ?? {}).forEach(([name, placed]) => {
     const dimensions = BUILDINGS_DIMENSIONS[name as BuildingName];
-    if (!dimensions) return;
     const column = NPC_COLUMN[name as BuildingName];
+    if (!dimensions || column === undefined) return;
     (placed ?? []).forEach((building) => {
       if (!building.coordinates) return;
       const { x, y } = building.coordinates;
-      sides("building", { x, y, ...dimensions });
-      if (column !== undefined) {
-        add(x + column, y - dimensions.height, { kind: "visit" });
-      }
+      add(x + column, y - dimensions.height, { kind: "visit" });
     });
   });
 
@@ -164,10 +150,8 @@ const pick = <T>(list: T[], random: () => number) =>
 
 /**
  * What a farm hand does where it stands. One that walked to a job always
- * does it; one that just happens to be beside a job usually does, except
- * hammering: on a busy farm nearly every tile is beside a building, so it
- * only hammers when it went there to. Otherwise it mostly stands, now and
- * then doing a task that needs nothing nearby.
+ * does it; one that just happens to be beside a job usually does. Otherwise
+ * it mostly stands, now and then doing a task that needs nothing nearby.
  */
 export function chooseActivity({
   spots,
@@ -181,17 +165,9 @@ export function chooseActivity({
   /** The task it did last: never the same one twice running. */
   last?: string;
 }): { task: Animation | "visit" | "idle"; faceLeft?: boolean } {
-  const options = atJob
-    ? (spots ?? [])
-    : (spots ?? []).filter((spot) => spot.kind !== "building");
-  const jobs = options
-    .flatMap((spot): { task: Animation | "visit"; faceLeft?: boolean }[] =>
-      spot.kind === "visit"
-        ? [{ task: "visit" }]
-        : JOB_TASKS[spot.kind].map((task) => ({
-            task,
-            faceLeft: spot.faceLeft,
-          })),
+  const jobs = (spots ?? [])
+    .flatMap((spot) =>
+      JOB_TASKS[spot.kind].map((task) => ({ task, faceLeft: spot.faceLeft })),
     )
     .filter((job) => job.task !== last);
   if (jobs.length && (atJob || random() < JOB_TASK_CHANCE)) {
