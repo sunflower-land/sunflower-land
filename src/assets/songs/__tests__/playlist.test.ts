@@ -1,12 +1,9 @@
-import { SOUNDTRACK } from "features/music/soundtrack";
-import {
-  SONG_SECONDS,
-  THEME_NAMES,
-  trackFileName,
-} from "features/music/tracks";
+import { THEME_NAMES } from "features/music/tracks";
+import { readFileSync } from "fs";
 import type { TemperateSeasonName } from "features/game/types/game";
 import {
   ORIGINAL_SONGS,
+  SONG_SECONDS,
   getNextSong,
   getPlayableSongs,
   getPlaylist,
@@ -34,23 +31,28 @@ describe("playlist", () => {
     expect([...PLAYLISTS].sort()).toEqual([...THEME_NAMES].sort());
   });
 
-  it.each(PLAYLISTS)("plays the files %s was recorded to", (playlist) => {
-    const recorded = SOUNDTRACK[playlist].map(
-      (_, index) => `songs/farm/${trackFileName(playlist, index + 1)}`,
+  it.each(PLAYLISTS)("plays the songs written for %s", (playlist) => {
+    const source = readFileSync(
+      `scripts/music/western/${playlist}.py`,
+      "utf-8",
     );
-    const played = getPlaylist(playlist).map(({ path }) =>
-      path.slice(path.indexOf("songs/farm/")),
+    const written = [...source.matchAll(/Song\(\s*"(\w+)",\s*"([^"]+)"/g)].map(
+      ([, file, name]) => [`songs/western/${file}.m4a`, name],
     );
+    const played = getPlaylist(playlist).map(({ path, name }) => [
+      path.slice(path.indexOf("songs/western/")),
+      name,
+    ]);
 
-    expect(played).toEqual(recorded);
-    expect(played[0]).toBe(`songs/farm/${playlist}_1.m4a`);
+    expect(written).toHaveLength(3);
+    expect(played).toEqual(written);
   });
 
   it("gives every song a name of its own", () => {
     const names = PLAYLISTS.flatMap(getPlaylist).map(({ name }) => name);
 
-    expect(names).toHaveLength(25);
-    expect(new Set(names).size).toBe(25);
+    expect(names).toHaveLength(15);
+    expect(new Set(names).size).toBe(15);
   });
 
   it("has the original songs off and all the others on by default", () => {
@@ -74,12 +76,9 @@ describe("playlist", () => {
   });
 
   it("leaves out a song that is turned off", () => {
-    expect(ids(getPlayableSongs("spring", { spring_2: false }))).toEqual([
-      "spring_1",
-      "spring_3",
-      "spring_4",
-      "spring_5",
-    ]);
+    expect(
+      ids(getPlayableSongs("spring", { western_spring_2: false })),
+    ).toEqual(["western_spring_1", "western_spring_3"]);
   });
 
   it("plays the songs that are on elsewhere when none here are", () => {
@@ -91,14 +90,14 @@ describe("playlist", () => {
         ]),
       );
 
-    expect(ids(getPlayableSongs("spring", only("winter_2")))).toEqual([
-      "winter_2",
+    expect(ids(getPlayableSongs("spring", only("western_winter_2")))).toEqual([
+      "western_winter_2",
     ]);
     expect(getPlayableSongs("spring", only())).toEqual([]);
   });
 
   it("steps through the playable songs and round, in both directions", () => {
-    const [first, second, , , last] = getPlaylist("winter");
+    const [first, second, last] = getPlaylist("winter");
     const playable = [...getPlaylist("winter"), ORIGINAL_SONGS[0]];
 
     expect(getNextSong(playable, first, 1)).toEqual(second);
@@ -123,7 +122,7 @@ describe("playlist", () => {
 
   it("starts players who arrive together on the same song", () => {
     const slot = SONG_SECONDS * 1000;
-    const start = 1000 * slot;
+    const start = 999 * slot;
     const songs = getPlaylist("spring");
 
     expect(getStartingSong(songs, start)).toEqual(songs[0]);

@@ -1,10 +1,4 @@
-import {
-  SONG_NAMES,
-  SONG_SECONDS,
-  THEME_NAMES,
-  trackFileName,
-  type ThemeName,
-} from "features/music/tracks";
+import { THEME_NAMES, type ThemeName } from "features/music/tracks";
 import { CONFIG } from "lib/config";
 
 export interface Song {
@@ -18,12 +12,27 @@ export interface Song {
 /** The farm plays its season; the plaza and the rest of the world share one. */
 export type PlaylistName = ThemeName;
 
+/** Each place's songs, in the order they play and are numbered on file. They
+ *  are written and recorded by `scripts/music/western`, whose README says how
+ *  they should sound (rootin'-tootin'-shootin') and be named (they are not). */
+const SONG_NAMES: Record<PlaylistName, readonly string[]> = {
+  spring: ["Sunflower Seeds", "Hen House Morning", "Petal Paradise"],
+  summer: ["Corn Maze", "Honey Harvest", "Around the Fire Pit"],
+  autumn: ["Pumpkin Soup", "Scarecrow on Watch", "Potato Patch"],
+  winter: ["Snow on the Barn", "Kale Stew", "Goblin Brunch"],
+  village: ["Bumpkin Plaza", "Betty's Market", "Goblins and Bumpkins"],
+};
+
+/** About how long a song lasts. Only chooses which song a newcomer starts
+ *  on, which moves on this often; once started, a song plays to its end. */
+export const SONG_SECONDS = 120;
+
 export const getPlaylist = (playlist: PlaylistName): Song[] =>
   SONG_NAMES[playlist].map((name, index) => ({
-    id: `${playlist}_${index + 1}`,
+    id: `western_${playlist}_${index + 1}`,
     artist: "Sunflower Land",
     name,
-    path: `${CONFIG.PROTECTED_IMAGE_URL}/songs/farm/${trackFileName(playlist, index + 1)}`,
+    path: `${CONFIG.PROTECTED_IMAGE_URL}/songs/western/${playlist}_${index + 1}.m4a`,
   }));
 
 /** The game's first soundtrack. Off until the player turns a song on, which
