@@ -122,8 +122,7 @@ These are deliberate, or parked on purpose. They describe the code **as it is on
 ## Dev environment gotchas
 
 - **Git worktrees** (e.g. `.claude/worktrees/<name>`) have no `.env` or `node_modules`. Symlink both from the main checkout (`ln -s <main>/node_modules node_modules`, same for `.env`). Without `.env`, jest and the dev server quietly run with flags off.
-- **ESLint ignores any path containing `/.`**, so inside `.claude/worktrees/` it lints nothing and still exits 0. Pass `--no-ignore`. If the worktree has its own full `node_modules`, ESLint also loads the parent config; use `npx eslint --no-eslintrc -c .eslintrc.js --no-ignore <files>`.
-- Even then, worktree eslint misses `prettier/prettier`. Run `npx prettier --check <changed files>` before pushing.
+- **ESLint works normally inside a worktree** in `.claude/worktrees/`: it uses that worktree's own `eslint.config.js`, so `yarn lint` there needs no extra flags. From the main checkout, dot-directories (and so the worktrees) are ignored.
 - **Art mode** (offline farm): run the dev server with `VITE_API_URL=` (empty). To seed state, put a base64url JSON patch in the real query string before the hash: `http://localhost:3000/?patch=<b64>#/`. Change `location.hash` after the farm loads. A `?patch=` inside the hash is dropped on the first navigation.
 - Never hand-edit `yarn.lock`. Change it only with `yarn add` / `yarn upgrade`.
 
