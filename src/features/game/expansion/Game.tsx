@@ -1,4 +1,4 @@
-import React, { useContext, useEffect } from "react";
+import React, { lazy, useContext, useEffect } from "react";
 import { Modal } from "components/ui/Modal";
 import { useSelector } from "@xstate/react";
 
@@ -70,7 +70,6 @@ import type { TranslationKeys } from "lib/i18n/dictionaries/types";
 import type { PlacedItem } from "../types/game";
 import { Ocean } from "features/world/ui/Ocean";
 import { OffersAcceptedPopup } from "./components/OffersAcceptedPopup";
-import { Marketplace } from "features/marketplace/Marketplace";
 import { CompetitionModal } from "features/competition/CompetitionBoard";
 import { CalendarEvent } from "./components/temperateSeason/CalendarEvent";
 import { DailyReset } from "../components/DailyReset";
@@ -97,6 +96,12 @@ import { DailyRewardClaim } from "../components/DailyReward";
 function camelToDotCase(str: string): string {
   return str.replace(/([a-z])([A-Z])/g, "$1.$2").toLowerCase() as string;
 }
+
+const Marketplace = lazy(() =>
+  import("features/marketplace/Marketplace").then((m) => ({
+    default: m.Marketplace,
+  })),
+);
 
 const land = SUNNYSIDE.land.island;
 
