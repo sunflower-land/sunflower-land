@@ -753,10 +753,13 @@ export const LandscapingQuickPanel: React.FC<Props> = ({
   ]);
 
   const totalPages = Math.ceil(items.length / MOBILE_ITEMS_PER_PAGE);
+  // The list can get shorter without a tab click (buying paint opens the Paint
+  // tab), so keep the page within it.
+  const page = Math.max(0, Math.min(currentPage, totalPages - 1));
   const pagedItems = isMobile
     ? items.slice(
-        currentPage * MOBILE_ITEMS_PER_PAGE,
-        (currentPage + 1) * MOBILE_ITEMS_PER_PAGE,
+        page * MOBILE_ITEMS_PER_PAGE,
+        (page + 1) * MOBILE_ITEMS_PER_PAGE,
       )
     : items;
 
@@ -841,10 +844,10 @@ export const LandscapingQuickPanel: React.FC<Props> = ({
                     <img
                       src={SUNNYSIDE.icons.arrow_left}
                       className={classNames("h-6 flex-shrink-0 mr-1", {
-                        "opacity-30 pointer-events-none": currentPage === 0,
-                        "cursor-pointer": currentPage > 0,
+                        "opacity-30 pointer-events-none": page === 0,
+                        "cursor-pointer": page > 0,
                       })}
-                      onClick={() => setCurrentPage((p) => Math.max(0, p - 1))}
+                      onClick={() => setCurrentPage(page - 1)}
                     />
                   )}
 
@@ -888,12 +891,10 @@ export const LandscapingQuickPanel: React.FC<Props> = ({
                       src={SUNNYSIDE.icons.arrow_right}
                       className={classNames("h-6 flex-shrink-0 ml-1", {
                         "opacity-30 pointer-events-none":
-                          currentPage >= totalPages - 1,
-                        "cursor-pointer": currentPage < totalPages - 1,
+                          page >= totalPages - 1,
+                        "cursor-pointer": page < totalPages - 1,
                       })}
-                      onClick={() =>
-                        setCurrentPage((p) => Math.min(totalPages - 1, p + 1))
-                      }
+                      onClick={() => setCurrentPage(page + 1)}
                     />
                   )}
                 </div>
