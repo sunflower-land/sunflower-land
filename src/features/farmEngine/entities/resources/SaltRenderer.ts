@@ -24,6 +24,7 @@ import { gridToWorld, WORLD_TILE } from "../../core/coordinates";
 import { DEPTHS } from "../../core/depths";
 import { EntityRenderer } from "../EntityRenderer";
 import type { Unsubscribe } from "../../bridge/subscriptions";
+import { playActionSound } from "lib/utils/actionSounds";
 
 /**
  * [Land.tsx] salt placeholders, then salt nodes, render after the sorted
@@ -293,6 +294,7 @@ export class SaltRenderer extends EntityRenderer<Slice> {
       })
     ) {
       this.bridge.dispatch({ type: "salt.harvested", id });
+      playActionSound("dig");
       if (!rakeFree) this.bridge.selectItem("Salt Rake");
     }
   }

@@ -12,9 +12,10 @@ import { useIsAudioMuted } from "lib/utils/hooks/useIsAudioMuted";
 import { useIsMusicPaused } from "lib/utils/hooks/useIsMusicPaused";
 import { useAudioVolume } from "lib/utils/hooks/useAudioVolume";
 import { VolumeSlider } from "components/ui/VolumeSlider";
+import { SongChecklist } from "./SongChecklist";
 
 interface Props {
-  song: Song;
+  song?: Song;
   handlePreviousSong: () => void;
   handleNextSong: () => void;
 }
@@ -46,7 +47,7 @@ export const AudioMenuContent: React.FC<Props> = ({
             animationPlayState: isMusicPaused ? "paused" : "running",
           }}
         >
-          {song.name} {"-"} {song.artist}
+          {song ? `${song.name} - ${song.artist}` : t("music.songs.none")}
         </p>
       </div>
 
@@ -110,6 +111,8 @@ export const AudioMenuContent: React.FC<Props> = ({
           label={t("sound.effects.volume")}
         />
       </div>
+
+      <SongChecklist />
     </div>
   );
 };

@@ -1,4 +1,5 @@
 import Decimal from "decimal.js-light";
+import { CONFIG } from "lib/config";
 import { LEVEL_EXPERIENCE } from "features/game/lib/level";
 import { BUILDINGS, type BuildingName } from "features/game/types/buildings";
 import { INITIAL_FARM, TEST_FARM } from "../../lib/constants";
@@ -958,6 +959,92 @@ describe("constructBuilding: Cave", () => {
         bumpkin: { ...TEST_BUMPKIN, experience: LEVEL_EXPERIENCE[10] },
       }),
     ).toThrow(CONSTRUCT_BUILDING_ERRORS.BUMPKIN_LEVEL_NOT_MET);
+  });
+});
+
+describe("constructBuilding: Terrarium", () => {
+  const dateNow = Date.now();
+
+  const farm: GameState = {
+    ...GAME_STATE,
+    bumpkin: { ...TEST_BUMPKIN, experience: LEVEL_EXPERIENCE[11] },
+    coins: 1_000,
+    island: { ...GAME_STATE.island, type: "spring" },
+    terrarium: undefined,
+    inventory: {
+      ...GAME_STATE.inventory,
+      "Basic Land": new Decimal(9),
+      Wood: new Decimal(100),
+      Stone: new Decimal(100),
+    },
+  };
+
+  const build = (state: GameState) =>
+    constructBuilding({
+      state,
+      action: {
+        type: "building.constructed",
+        name: "Terrarium",
+        id: "1",
+        coordinates: { x: 0, y: 0 },
+      },
+      createdAt: dateNow,
+    });
+
+  it("builds a Terrarium for the placeholder price", () => {
+    const state = build(farm);
+
+    expect(state.buildings.Terrarium).toHaveLength(1);
+    expect(state.inventory.Terrarium).toEqual(new Decimal(1));
+    // 1 hour.
+    expect(state.buildings.Terrarium?.[0].readyAt).toEqual(
+      dateNow + 60 * 60 * 1000,
+    );
+    // 1,000 - 200 coins, 100 - 20 Wood, 100 - 5 Stone.
+    expect(state.coins).toEqual(800);
+    expect(state.inventory.Wood).toEqual(new Decimal(80));
+    expect(state.inventory.Stone).toEqual(new Decimal(95));
+  });
+
+  it("creates the level 1 terrarium state", () => {
+    expect(build(farm).terrarium).toEqual({ level: 1, dragonlings: {} });
+  });
+
+  it("keeps an existing terrarium state", () => {
+    const terrarium: GameState["terrarium"] = { level: 3, dragonlings: {} };
+
+    expect(build({ ...farm, terrarium }).terrarium).toEqual({
+      level: 3,
+      dragonlings: {},
+    });
+  });
+
+  it("rejects a second Terrarium", () => {
+    expect(() => build(build(farm))).toThrow(
+      CONSTRUCT_BUILDING_ERRORS.BUILDING_ALREADY_BUILT,
+    );
+  });
+
+  it("requires Spring Island", () => {
+    expect(() =>
+      build({ ...farm, island: { ...farm.island, type: "basic" } }),
+    ).toThrow("You do not have the required island expansion");
+  });
+
+  describe("with the flag off", () => {
+    const network = CONFIG.NETWORK;
+
+    beforeEach(() => {
+      CONFIG.NETWORK = "mainnet";
+    });
+
+    afterEach(() => {
+      CONFIG.NETWORK = network;
+    });
+
+    it("rejects the Terrarium", () => {
+      expect(() => build(farm)).toThrow("The Terrarium is not available");
+    });
   });
 });
 

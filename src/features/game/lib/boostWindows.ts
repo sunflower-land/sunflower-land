@@ -13,6 +13,8 @@ import type {
 } from "../types/game";
 import {
   getCollectibleExpiry,
+  getGoldenShrinePlacedPeriods,
+  isGoldenShrineBuff,
   type TemporaryCollectibleName,
 } from "./collectibleBuilt";
 import { getCollectiblesAcrossLocations } from "./getCollectiblesAcrossLocations";
@@ -1015,7 +1017,18 @@ export function getBoostWindows({
     speed,
   }));
 
-  return mergeWindows([...live, ...history].filter((w) => w.to > w.from));
+  // A placed Golden Shrine is this shrine too. Merged, not stacked.
+  const golden = isGoldenShrineBuff(name)
+    ? getGoldenShrinePlacedPeriods(game).map(({ from, to }) => ({
+        from,
+        to,
+        speed,
+      }))
+    : [];
+
+  return mergeWindows(
+    [...live, ...history, ...golden].filter((w) => w.to > w.from),
+  );
 }
 
 /** Finalised boost windows older than this (relative to now) can't affect any
@@ -1176,6 +1189,7 @@ export function appendBoostHistory(
     | TemporaryCollectibleName
     | SeasonGuardianName
     | WeatherItemName
+    | "Golden Shrine"
     | "Sunshower"
     | "Power hour",
   window: BoostHistoryWindow,
@@ -1189,7 +1203,8 @@ export function appendBoostHistory(
   // such a window would silently un-do growth a machine already completed.
   const anchor = getEarliestLedgerAnchor(
     game,
-    name in COOKING_BOOST_SPEED,
+    // The Golden Shrine is the Boar Shrine too.
+    name in COOKING_BOOST_SPEED || name === "Golden Shrine",
     now,
   );
   const horizon = Math.min(

@@ -25,7 +25,6 @@ import type { GameState, Inventory } from "features/game/types/game";
 import { Label } from "components/ui/Label";
 import type { CookableName } from "features/game/types/consumables";
 import { useNow } from "lib/utils/hooks/useNow";
-import { useTimeBasedFeatureAccess } from "lib/utils/hooks/useTimeBasedFeatureAccess";
 import { Button } from "components/ui/Button";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import xpIcon from "assets/icons/xp.png";
@@ -133,7 +132,6 @@ export const PetCard: React.FC<Props> = ({
   onAcknowledged,
 }) => {
   const now = useNow({ live: true });
-  const hasPetFoodRebalance = useTimeBasedFeatureAccess("PET_FOOD_REBALANCE");
   const todayDate = new Date(now).toISOString().split("T")[0];
   const { t } = useAppTranslation();
   const { inventory } = state;
@@ -238,7 +236,7 @@ export const PetCard: React.FC<Props> = ({
               (!canFeed && !isSelected) || alreadyFed || isFoodLocked;
 
             const { experience: xp } = getPetExperience({
-              basePetXP: getPetRequestXP(food, hasPetFoodRebalance),
+              basePetXP: getPetRequestXP(food),
               game: state,
               petLevel,
               petData,
@@ -248,7 +246,7 @@ export const PetCard: React.FC<Props> = ({
 
             const { energy } = getPetEnergy({
               game: state,
-              basePetEnergy: getPetRequestXP(food, hasPetFoodRebalance),
+              basePetEnergy: getPetRequestXP(food),
               petLevel,
               petData,
             });

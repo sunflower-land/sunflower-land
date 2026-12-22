@@ -35,6 +35,7 @@ import { SFLDiscount } from "features/game/lib/SFLDiscount";
 
 import { REWARD_BOXES } from "features/game/types/rewardBoxes";
 import { MINIGAME_SHOP_ITEMS } from "features/game/types/minigameShop";
+import { playActionSound } from "lib/utils/actionSounds";
 
 interface ItemOverlayProps {
   item: EventStoreItem | null;
@@ -214,6 +215,7 @@ export const ItemDetail: React.FC<ItemOverlayProps> = ({
       id: "christmas-2026",
       name: itemName,
     });
+    playActionSound("buy");
 
     if (!isWearable) {
       shortcutItem(itemName as InventoryItemName);

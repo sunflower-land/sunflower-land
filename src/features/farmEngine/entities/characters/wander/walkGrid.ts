@@ -1,0 +1,127 @@
+import type { GameState } from "features/game/types/game";
+import { detectCollision } from "features/game/expansion/placeable/lib/collisionDetection";
+import { EXPANSION_ORIGINS } from "features/game/expansion/lib/constants";
+import {
+  buildJobSpots,
+  buildNpcSpots,
+  type JobSpot,
+  type NpcSpot,
+} from "./jobs";
+
+export type Tile = { x: number; y: number };
+
+export const tileKey = (tile: Tile) => `${tile.x},${tile.y}`;
+
+export type WalkGrid = {
+  walkable: ReadonlySet<string>;
+  /** Dirt Path tiles: walkable, and cheaper to route along. */
+  paths: ReadonlySet<string>;
+  /** Walkable tiles beside something to work on, and what. */
+  jobs: ReadonlyMap<string, JobSpot[]>;
+  /** Building NPCs a passing farm hand waves at. */
+  npcs: readonly NpcSpot[];
+};
+
+/** Every tile of the first `expansionCount` expansions. */
+export function landTiles(expansionCount: number): Tile[] {
+  const seen = new Set<string>();
+  const tiles: Tile[] = [];
+  for (let i = 0; i < expansionCount; i++) {
+    const origin = EXPANSION_ORIGINS[i];
+    if (!origin) continue;
+    for (let x = origin.x - 3; x <= origin.x + 2; x++) {
+      for (let y = origin.y - 2; y <= origin.y + 3; y++) {
+        const tile = { x, y };
+        const key = tileKey(tile);
+        if (seen.has(key)) continue;
+        seen.add(key);
+        tiles.push(tile);
+      }
+    }
+  }
+  return tiles;
+}
+
+/**
+ * Which land tiles a farm hand may stand on: anywhere a 1x1 farm hand could
+ * be placed, except that Dirt Paths and other farm hands don't block, and
+ * the player's Bumpkin always does.
+ */
+export function buildWalkGrid(state: GameState): WalkGrid {
+  const builder = walkGridBuilder(state);
+  let result = builder.next();
+  while (!result.done) result = builder.next();
+  return result.value;
+}
+
+/**
+ * `buildWalkGrid`, one land tile at a time: it pauses after each tile so a
+ * caller can spread a big farm over several frames.
+ */
+export function* walkGridBuilder(
+  state: GameState,
+): Generator<void, WalkGrid, void> {
+  const { "Dirt Path": dirtPaths = [], ...collectibles } = state.collectibles;
+  const cleared: GameState = {
+    ...state,
+    collectibles,
+    farmHands: { ...state.farmHands, bumpkins: {} },
+  };
+
+  const expansions = state.inventory["Basic Land"]?.toNumber() ?? 3;
+  const walkable = new Set<string>();
+  for (const tile of landTiles(expansions)) {
+    const blocked = detectCollision({
+      state: cleared,
+      position: { ...tile, width: 1, height: 1 },
+      location: "farm",
+      name: "FarmHand",
+    });
+    if (!blocked) walkable.add(tileKey(tile));
+    yield;
+  }
+
+  const { coordinates, location } = state.bumpkin;
+  if (coordinates && (location ?? "farm") === "farm") {
+    walkable.delete(tileKey(coordinates));
+  }
+
+  const paths = new Set<string>();
+  for (const path of dirtPaths) {
+    if (!path.coordinates) continue;
+    const key = tileKey(path.coordinates);
+    if (walkable.has(key)) paths.add(key);
+  }
+
+  return {
+    walkable,
+    paths,
+    jobs: buildJobSpots(state, walkable),
+    npcs: buildNpcSpots(state),
+  };
+}
+
+/**
+ * What can change the walkable tiles outside landscaping: wild mushrooms
+ * and airdrops appearing, and new land. Rebuild the grid when this changes.
+ */
+export function walkGridKey(state: GameState): string {
+  const land = state.inventory["Basic Land"]?.toNumber() ?? 3;
+  const mushrooms = Object.values(state.mushrooms?.mushrooms ?? {})
+    .map((mushroom) => `${mushroom.x},${mushroom.y}`)
+    .sort();
+  const airdrops = (state.airdrops ?? [])
+    .filter((airdrop) => airdrop.coordinates)
+    .map((airdrop) => tileKey(airdrop.coordinates!))
+    .sort();
+  return `${land}|${mushrooms.join(";")}|${airdrops.join(";")}`;
+}
+
+/**
+ * Whether a game event moved, placed or removed something on the farm, so
+ * the walk grid is out of date. Hold-to-move does this outside landscaping,
+ * and so does re-applying a saved layout after ascending.
+ */
+export function movesPlacement(type: string): boolean {
+  return type === "LAYOUT_APPLIED" || /\.(moved|placed|removed)$/.test(type);
+}

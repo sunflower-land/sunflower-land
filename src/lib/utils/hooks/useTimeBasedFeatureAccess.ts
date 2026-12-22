@@ -14,8 +14,8 @@ const MAX_TIMEOUT_MS = 2 ** 31 - 1;
 
 /**
  * Whether the player has the time-based feature now. It also re-renders at
- * the window's beta start, start and end, so the feature turns on (or off) at
- * that instant without a reload, as the reducers do with `createdAt`. The minute
+ * the window's start and end, so the feature turns on (or off) at that
+ * instant without a reload, as the reducers do with `createdAt`. The minute
  * clock stops after the last edge. Game state changes re-render only when the
  * answer changes (it reads a boolean, not the whole state).
  */
@@ -24,9 +24,6 @@ export function useTimeBasedFeatureAccess(featureName: TimeBasedFeatureName) {
   const window = TIME_BASED_FEATURE_FLAG_WINDOWS[featureName];
   const start = window.start.getTime();
   const end = window.end?.getTime();
-  // Only some windows have an earlier start for Beta Pass holders.
-  const betaStart =
-    "betaStart" in window ? window.betaStart?.getTime() : undefined;
   const now = useNow({
     live: true,
     autoEndAt: end ?? start,
@@ -36,8 +33,7 @@ export function useTimeBasedFeatureAccess(featureName: TimeBasedFeatureName) {
   // The latest edge passed since mount, set by a timeout right at that edge.
   const [edgeReached, setEdgeReached] = useState(0);
   useEffect(() => {
-    // Chronological: betaStart is before start, which is before end.
-    const next = [betaStart, start, end].find(
+    const next = [start, end].find(
       (edge): edge is number => edge !== undefined && edge > now,
     );
     if (next === undefined || next - now > MAX_TIMEOUT_MS) return;
@@ -48,7 +44,7 @@ export function useTimeBasedFeatureAccess(featureName: TimeBasedFeatureName) {
       Math.max(0, next - Date.now()),
     );
     return () => clearTimeout(id);
-  }, [now, betaStart, start, end]);
+  }, [now, start, end]);
 
   const at = Math.max(now, edgeReached);
 

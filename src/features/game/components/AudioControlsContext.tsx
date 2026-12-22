@@ -7,6 +7,8 @@ import {
   getVolumeSetting,
   useAudioVolume,
 } from "lib/utils/hooks/useAudioVolume";
+import { getMusicDuckGain } from "lib/utils/musicDuck";
+import { GESTURE_EVENTS } from "lib/utils/musicPlayer";
 
 // The game's normal music level; the player's music volume scales it
 const MUSIC_BASE_VOLUME = 0.15;
@@ -32,7 +34,10 @@ const getMusicGain = (player: HTMLAudioElement): GainNode | undefined => {
     // An element can only be connected once, hence the cache
     const source = musicContext.createMediaElementSource(player);
     const gain = musicContext.createGain();
-    source.connect(gain).connect(musicContext.destination);
+    // The duck gain dips the music under big sound effects [musicDuck]
+    source
+      .connect(gain)
+      .connect(getMusicDuckGain(musicContext, () => !player.paused));
     musicGains.set(player, gain);
 
     return gain;
@@ -50,11 +55,10 @@ const resumeMusicContext = () => {
   }
 };
 
-const RESUME_EVENTS = ["pointerdown", "touchend", "keydown"] as const;
-
 export interface AudioControls {
   musicPlayer: React.RefObject<HTMLAudioElement | null>;
-  song: Song;
+  /** None with every song turned off. */
+  song?: Song;
   handlePreviousSong: () => void;
   handleNextSong: () => void;
 }
@@ -96,12 +100,12 @@ export const AudioControlsProvider: React.FC<
   }, [musicVolume, musicPlayer]);
 
   useEffect(() => {
-    RESUME_EVENTS.forEach((event) =>
+    GESTURE_EVENTS.forEach((event) =>
       document.addEventListener(event, resumeMusicContext, { capture: true }),
     );
 
     return () => {
-      RESUME_EVENTS.forEach((event) =>
+      GESTURE_EVENTS.forEach((event) =>
         document.removeEventListener(event, resumeMusicContext, {
           capture: true,
         }),
@@ -116,7 +120,7 @@ export const AudioControlsProvider: React.FC<
     if (isMusicPaused) {
       player.pause();
     } else {
-      player.play();
+      player.play().catch(() => undefined);
       // Modifying HTMLAudioElement properties is necessary for audio control
       // eslint-disable-next-line react-hooks/immutability
       player.muted = false;
@@ -132,7 +136,7 @@ export const AudioControlsProvider: React.FC<
       if (document.visibilityState === "visible") {
         resumeMusicContext();
         if (!isMusicPaused) {
-          player.play();
+          player.play().catch(() => undefined);
           player.muted = false;
         }
         Howler.mute(isAudioMuted);

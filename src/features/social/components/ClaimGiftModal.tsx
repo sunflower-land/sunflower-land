@@ -14,6 +14,7 @@ import type { MachineState } from "features/game/lib/gameMachine";
 import type { Gift } from "features/game/types/playerGifts";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { useOnMachineTransition } from "lib/utils/hooks/useOnMachineTransition";
+import { playActionSound } from "lib/utils/actionSounds";
 import { randomID } from "lib/utils/random";
 import type { GiftProfile } from "../actions/giftData";
 import { useGiftAccess } from "../hooks/useGifts";
@@ -60,6 +61,7 @@ export const ClaimGiftModal: React.FC<Props> = ({
     "claimingGiftSuccess",
     () => {
       setClaimed(true);
+      playActionSound("claim_reward");
       if (showAnimations) confetti();
     },
   );
@@ -89,8 +91,10 @@ export const ClaimGiftModal: React.FC<Props> = ({
       });
 
       setThanks("sent");
+      playActionSound("chat");
     } catch {
       setThanks("failed");
+      playActionSound("refuse");
     }
   };
 

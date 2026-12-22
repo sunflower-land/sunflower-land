@@ -19,6 +19,7 @@ import {
   WeatherItemRequirements,
 } from "../expansion/components/temperateSeason/WeatherItemRecipe";
 import { CloseButtonPanel } from "./CloseablePanel";
+import { playActionSound } from "lib/utils/actionSounds";
 
 type Props = {
   show: boolean;
@@ -63,6 +64,7 @@ const UpgradeWildflowerLureContent: React.FC<
       location,
       flower: pick.ingredient as FlowerName,
     });
+    playActionSound("upgrade");
     onUpgraded();
   };
 

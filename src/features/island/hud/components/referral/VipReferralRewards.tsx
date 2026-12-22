@@ -24,6 +24,7 @@ import {
   VIP_REFERRAL_MILESTONES,
 } from "features/game/lib/vipReferralMilestones";
 import classNames from "classnames";
+import { playActionSound } from "lib/utils/actionSounds";
 
 const _referrals = (state: MachineState) => state.context.state.referrals;
 /**
@@ -86,6 +87,7 @@ export const VipReferralRewards: React.FC = () => {
 
   const handleClaim = (milestone: number) => {
     gameService.send({ type: "referral.vipMilestonesClaimed", milestone });
+    playActionSound("claim_reward");
     if (showAnimations) confetti();
   };
 

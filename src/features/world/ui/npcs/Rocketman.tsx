@@ -31,6 +31,7 @@ import { isFaceVerified } from "features/retreat/components/personhood/lib/faceR
 import { FaceRecognition } from "features/retreat/components/personhood/FaceRecognition";
 import { useVipAccess } from "lib/utils/hooks/useVipAccess";
 import { useNow } from "lib/utils/hooks/useNow";
+import { playActionSound } from "lib/utils/actionSounds";
 
 interface Props {
   onClose: () => void;
@@ -147,6 +148,7 @@ export const FlowerExchange: React.FC<FlowerExchangeProps> = ({ onClose }) => {
 
   const handleExchange = () => {
     gameService.send({ type: "exchange.flower", amount: loveCharms });
+    playActionSound("confirm");
     onClose();
   };
 

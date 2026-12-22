@@ -16,6 +16,7 @@ import { SUNNYSIDE } from "assets/sunnyside";
 import {
   faceCooldownUntil,
   getFaceRecognitionAttemptsLeft,
+  isFaceVerified,
 } from "./lib/faceRecognition";
 import { isMobile } from "mobile-device-detect";
 import { HudContainer } from "components/ui/HudContainer";
@@ -163,15 +164,22 @@ export const FaceRecognition: React.FC<{ skipIntro?: boolean }> = ({
 
       const isOnCooldown = now < cooldownUntil;
 
+      // Already verified - only a soft banned player needs to scan again
+      const canTryAgain =
+        !isFaceVerified({ game: gameState.context.state }) ||
+        gameState.context.state.ban.status === "investigating";
+
       return (
         <div>
           <RecognitionAttempt
             game={gameState.context.state}
             event={lastAttempt}
           />
-          <Button disabled={isOnCooldown} onClick={start}>
-            {t("faceRecognition.tryAgain")}
-          </Button>
+          {canTryAgain && (
+            <Button disabled={isOnCooldown} onClick={start}>
+              {t("faceRecognition.tryAgain")}
+            </Button>
+          )}
         </div>
       );
     }

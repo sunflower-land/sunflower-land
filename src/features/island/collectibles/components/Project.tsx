@@ -80,6 +80,7 @@ import { getKeys } from "lib/object";
 import { getCollectiblesAcrossLocations } from "features/game/lib/getCollectiblesAcrossLocations";
 import { RequirementLabel } from "components/ui/RequirementsLabel";
 import { EffectSuccess } from "features/game/expansion/components/effects/EffectSuccess";
+import { playActionSound } from "lib/utils/actionSounds";
 
 export const PROJECT_IMAGES: Record<
   MonumentName,
@@ -399,6 +400,7 @@ const ProjectModal: React.FC<{
 
   const instaGrow = () => {
     gameService.send({ type: "project.instantGrow", project });
+    playActionSound("speed_up");
   };
 
   if (isProjectComplete) {
@@ -570,6 +572,10 @@ export const ProjectDetails: React.FC<{
   );
   const state = useSelector(gameService, (state) => state.context.state);
 
+  useEffect(() => {
+    if (completingProjectSuccess) playActionSound("claim_reward");
+  }, [completingProjectSuccess]);
+
   const handleComplete = () => {
     /**
      * A raffle project also pays out the winner, which is another player's
@@ -591,11 +597,13 @@ export const ProjectDetails: React.FC<{
     // Keep the modal open: collecting clears the project, so it switches to
     // the start prompt and the player can begin the next one right away.
     gameService.send({ type: "project.collected", project });
+    playActionSound("claim_reward");
   };
 
   const handleStartProject = () => {
     onClose();
     gameService.send({ type: "project.started", project });
+    playActionSound("craft_start");
   };
 
   return (

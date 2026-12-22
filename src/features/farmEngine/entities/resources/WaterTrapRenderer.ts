@@ -23,6 +23,7 @@ import { DEPTHS } from "../../core/depths";
 import { ProgressBarSprite } from "../../components/ProgressBarSprite";
 import { EntityRenderer } from "../EntityRenderer";
 import { ensureSheetAnim, queueSheet, type SheetSpec } from "./lib";
+import { playActionSound } from "lib/utils/actionSounds";
 
 /**
  * Crab-trap spots [island/fisherman/WaterTrapSpot.tsx]. Positions derive from
@@ -300,6 +301,7 @@ export class WaterTrapRenderer extends EntityRenderer<Slice> {
       const isNewCatch =
         !!item && (game.farmActivity[`${item} Caught`] ?? 0) === 0;
       this.bridge.dispatch({ type: "waterTrap.collected", trapId: id });
+      playActionSound("fish_catch");
       if (item && isNewCatch) {
         this.bridge.farmModal.open("crustaceanCaught", {
           item,

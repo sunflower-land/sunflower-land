@@ -36,6 +36,7 @@ import { type IPortalDonation, PortalDonation } from "./PortalDonation";
 import { getCachedFont } from "lib/utils/fonts";
 import type { MachineState } from "features/game/lib/gameMachine";
 import type { AuthMachineState } from "features/auth/lib/authMachine";
+import { playActionSound } from "lib/utils/actionSounds";
 
 const _gameMachineState = (state: MachineState) => state;
 const _authMachineState = (state: AuthMachineState) => state;
@@ -137,6 +138,10 @@ export const Portal: React.FC<Props> = ({
 
   const rawToken = authState.context.user.rawToken;
   const farmId = gameState.context.farmId;
+
+  useEffect(() => {
+    playActionSound("portal");
+  }, []);
 
   useEffect(() => {
     rawTokenRef.current = rawToken;
@@ -322,6 +327,7 @@ export const Portal: React.FC<Props> = ({
       items: purchase?.items,
     });
     gameService.send({ type: "SAVE" });
+    playActionSound("buy");
 
     if (iframeRef.current) {
       iframeRef.current.contentWindow?.postMessage(

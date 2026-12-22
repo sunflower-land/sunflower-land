@@ -41,6 +41,7 @@ import { FollowsIndicator } from "./components/FollowsIndicator";
 import { FollowList } from "./components/FollowList";
 import { useFeed } from "./FeedContext";
 import { useOnMachineTransition } from "lib/utils/hooks/useOnMachineTransition";
+import { playActionSound } from "lib/utils/actionSounds";
 import { Button } from "components/ui/Button";
 import socialPointsIcon from "assets/icons/social_score.webp";
 import { discoveryModalManager } from "./lib/discoveryModalManager";
@@ -392,6 +393,16 @@ export const Feed: React.FC<Props> = ({
         type: "farm.followed",
         followedId: id,
       },
+    });
+    const sub = gameService.subscribe((s) => {
+      if (s.matches("followingFarm") || s.matches("followingFarmVisiting"))
+        return;
+      sub.unsubscribe();
+      if (
+        s.matches("followingFarmSuccess") ||
+        s.matches("followingFarmVisitingSuccess")
+      )
+        playActionSound("confirm");
     });
   };
 

@@ -74,6 +74,10 @@ import { getOverCapacityAnimalIds } from "features/game/events/landExpansion/buy
 import { isAnimalCoveredByGoldenAsset } from "features/game/events/landExpansion/feedAllAnimals";
 import { queueImage, queueSpritesheet, runLoader } from "../../core/assets";
 import { NPCSprite } from "../npc/NPCSprite";
+import {
+  NPC_GREETED_EVENT,
+  type NpcGreeting,
+} from "../characters/wander/events";
 import { NPC_WEARABLES } from "lib/npcs";
 import craftingBoxAnimation from "assets/buildings/crafting_box_animation.webp";
 import {
@@ -101,6 +105,7 @@ import { gridRectToWorld, type WorldRect } from "../../core/coordinates";
 import { registerMovableArt } from "../../core/movableArt";
 import { DEPTHS, rowDepth } from "../../core/depths";
 import { playSound } from "../../core/sounds";
+import { playActionSound } from "lib/utils/actionSounds";
 import { ProgressBarSprite } from "../../components/ProgressBarSprite";
 import { EntityRenderer } from "../EntityRenderer";
 import {
@@ -320,6 +325,7 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
 
   mount() {
     super.mount();
+    this.scene.events.on(NPC_GREETED_EVENT, this.onNpcGreeted);
     this.unsubscribeEvents = this.bridge.onGameEvent((event) => {
       this.extrasDirty = true;
       if (event.type === "recipes.collected") {
@@ -2223,12 +2229,17 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
             totalHelpedToday: machine.context.totalHelpedToday ?? 0,
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
           } as any);
+          playActionSound("pet");
           if (isHelpComplete({ game: this.game() })) {
             this.bridge.farmModal.open("farmHelped");
           }
           return;
         }
         this.bridge.navigateTo(`/visit/${farmId}/pet-house`);
+        return;
+      }
+      if (name === "Terrarium") {
+        this.bridge.farmModal.open("terrarium");
         return;
       }
       this.bridge.navigateTo(getHomeRoute({ game, isVisiting: true, farmId }));
@@ -2264,6 +2275,7 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
           building: name,
           buildingId: id,
         });
+        playActionSound("cook_collect");
         // [FirePit.tsx handleCollect] tutorial: first tart in hand, Bruce
         // tells the player to eat it.
         if (
@@ -2313,6 +2325,7 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
             buildingId: id,
             buildingName: "Fish Market",
           });
+          playActionSound("craft_collect");
           return;
         }
         this.bridge.farmModal.open("fishMarket", { buildingId: id });
@@ -2320,6 +2333,9 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
       }
       case "Aging Shed":
         this.bridge.farmModal.open("agingShed");
+        return;
+      case "Terrarium":
+        this.bridge.farmModal.open("terrarium");
         return;
       case "Crop Machine":
         this.bridge.farmModal.open("cropMachine", { buildingId: id });
@@ -2437,7 +2453,18 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
     objects.mailAlert?.destroy();
   }
 
+  /**
+   * A wandering farm hand waved at a building's NPC. Only Neville is a
+   * composed bumpkin with a wave; the other building NPCs are drawn art
+   * with no wave frames, so they don't answer.
+   */
+  private onNpcGreeted = ({ building }: NpcGreeting) => {
+    if (building !== "Fish Market") return;
+    void this.npcSprites.get(`${building}-neville`)?.wave();
+  };
+
   protected onDestroy() {
+    this.scene.events.off(NPC_GREETED_EVENT, this.onNpcGreeted);
     this.movingUnsubscribe?.();
     this.unregisterMovable?.();
     this.npcSprites.forEach((sprite) => sprite.destroy());

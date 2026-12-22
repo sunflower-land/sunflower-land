@@ -28,6 +28,7 @@ import { NPC_WEARABLES } from "lib/npcs";
 import { gameAnalytics } from "lib/gameAnalytics";
 import { getKeys } from "lib/object";
 import { useNow } from "lib/utils/hooks/useNow";
+import { playActionSound } from "lib/utils/actionSounds";
 
 /**
  * Compact modal contents for Phase 4 interactions. These are simplified
@@ -82,6 +83,7 @@ export const FlowerCongratulations: React.FC<{
       onClose={() => {
         onClose();
         gameService.send({ type: "flower.harvested", id });
+        playActionSound("harvest");
       }}
     />
   );

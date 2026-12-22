@@ -1,6 +1,7 @@
 import { BaseScene } from "./BaseScene";
 import { interactableModalManager } from "../ui/InteractableModals";
 import { translate } from "lib/i18n/translate";
+import { playActionSound } from "lib/utils/actionSounds";
 import { getFactionPrize } from "../ui/factions/weeklyPrize/FactionWeeklyPrize";
 import type { Coordinates } from "features/game/expansion/components/MapPlacement";
 import { getWeekKey } from "features/game/lib/factions";
@@ -255,6 +256,7 @@ export abstract class FactionHouseScene extends BaseScene {
             interactableModalManager.open("weekly_faction_prize");
           } else {
             this.currentPlayer?.speak(translate("base.iam.far.away"));
+            playActionSound("refuse");
           }
         });
       this.physics.add.existing(basicChest);

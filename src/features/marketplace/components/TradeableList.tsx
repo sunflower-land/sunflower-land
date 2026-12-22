@@ -50,6 +50,7 @@ import {
   Locked,
   useIsLocked,
 } from "features/retreat/components/personhood/Locked";
+import { playActionSound } from "lib/utils/actionSounds";
 
 const _gameMachineState = (state: MachineState) => state;
 
@@ -181,6 +182,12 @@ export const TradeableListItem: React.FC<TradeableListItemProps> = ({
       },
       authToken,
     });
+    const sub = gameService.subscribe((state) => {
+      if (state.matches("marketplaceListing")) return;
+      sub.unsubscribe();
+      if (state.matches("marketplaceListingSuccess"))
+        playActionSound("confirm");
+    });
 
     onClose();
   };
@@ -217,6 +224,8 @@ export const TradeableListItem: React.FC<TradeableListItemProps> = ({
         }).multipliedPoints;
 
   const isLessThanOffer = price <= highestOffer && !isResource;
+
+  if (locked) return <Locked />;
 
   if (
     showConfirmation &&
@@ -337,8 +346,6 @@ export const TradeableListItem: React.FC<TradeableListItemProps> = ({
       />
     );
   }
-
-  if (locked) return <Locked />;
 
   const usd = gameService.getSnapshot().context.prices.sfl?.usd ?? 0.0;
 

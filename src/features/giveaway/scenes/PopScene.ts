@@ -1,6 +1,7 @@
 // run.json has no Collision/Interactable object layers, so hiding its tilemap
 // (below) leaves nothing behind — see ChopScene for the woodlands.json trap.
 import mapJson from "assets/map/run.json";
+import { playActionSound } from "lib/utils/actionSounds";
 import pumpkinProc from "assets/crops/pumpkin/proc_sprite.png";
 import giantPumpkinUrl from "assets/sfts/giant_pumpkin.png";
 import type { SceneId } from "features/world/mmoMachine";
@@ -659,6 +660,10 @@ export class PopScene extends BaseScene {
     const survived = !poppedSet.has("me");
     const myWaters = byId.get("me") ?? 0;
     if (survived) this.banked += myWaters;
+    if (this.me) {
+      if (!survived) playActionSound("poof");
+      else if (myWaters > 0) playActionSound("claim_reward");
+    }
 
     const controls = this.controls;
     if (controls) {
@@ -865,6 +870,7 @@ export class PopScene extends BaseScene {
 
     this.applyGrowth(me);
     this.pour(player);
+    playActionSound("water");
   }
 
   // --- Frame ----------------------------------------------------------------

@@ -58,6 +58,7 @@ import { BulkMixModal } from "./BulkMixModal";
 import { BEETLES, type BeetleName } from "features/game/types/beetles";
 import { MAX_BULK_MIX_AMOUNT } from "./bulkMixFeed";
 import { PigFeedMixer } from "./PigFeedMixer";
+import { playActionSound } from "lib/utils/actionSounds";
 
 interface Props {
   show: boolean;
@@ -245,6 +246,7 @@ export const FeederMachineModal: React.FC<Props> = ({
       ingredient,
       amount,
     });
+    playActionSound("craft_start");
 
     pinPigFeedInputs([{ item: selectedName, ingredient }]);
 
@@ -361,6 +363,7 @@ export const FeederMachineModal: React.FC<Props> = ({
     const mixedItems = entries.map(({ item }) => item);
 
     gameService.send({ type: "feeds.bulkMixed", feeds: entries });
+    playActionSound("craft_start");
     pinPigFeedInputs(entries);
 
     if (mixedItems.length === 1) {

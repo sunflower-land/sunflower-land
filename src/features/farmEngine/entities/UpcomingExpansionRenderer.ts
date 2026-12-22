@@ -22,6 +22,7 @@ import {
 } from "features/game/lib/level";
 import { getKeys } from "lib/object";
 import { formatNumber } from "lib/utils/formatNumber";
+import { playActionSound } from "lib/utils/actionSounds";
 import { translate } from "lib/i18n/translate";
 import { queueImage, runLoader } from "../core/assets";
 import { fitWidth, nativeScale } from "../core/pixelArt";
@@ -34,6 +35,9 @@ import { LabelBadge } from "../components/LabelBadge";
 import { gridToWorld, WORLD_TILE } from "../core/coordinates";
 import { DEPTHS } from "../core/depths";
 import { EntityRenderer } from "./EntityRenderer";
+
+// How long after a build finishes its "ready" sound still makes sense
+const READY_SOUND_WINDOW_MS = 2000;
 
 /**
  * The next piece of land [UpcomingExpansion.tsx]: the expand icon when idle
@@ -309,11 +313,14 @@ export class UpcomingExpansionRenderer extends EntityRenderer<Slice> {
     // Flip to the reveal state the moment construction finishes.
     // Wall clock, not game time: see core/wallClock.ts.
     this.cancelReadyTimer?.();
-    this.cancelReadyTimer = callAtWallTime(
-      this.scene,
-      readyAt + 100,
-      () => void this.sync(this.bridge.select((state) => this.selector(state))),
-    );
+    this.cancelReadyTimer = callAtWallTime(this.scene, readyAt + 100, () => {
+      // The land arrives in front of the player. A timer that only fires
+      // once the game is back from the background is too late to announce.
+      if (Date.now() - readyAt < READY_SOUND_WINDOW_MS) {
+        playActionSound("ready");
+      }
+      void this.sync(this.bridge.select((state) => this.selector(state)));
+    });
   }
 
   private updatePontoonBar() {
@@ -384,6 +391,7 @@ export class UpcomingExpansionRenderer extends EntityRenderer<Slice> {
     );
     this.bridge.dispatch({ type: "land.revealed" });
     this.bridge.dispatch({ type: "SAVE" });
+    playActionSound("expand_land");
 
     if (this.bridge.ui.get().showAnimations) confetti();
 

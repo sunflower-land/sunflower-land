@@ -228,7 +228,8 @@ export type CollectibleName =
   | MonumentName
   | PetName
   | PetShrineName
-  | "Obsidian Shrine";
+  | "Obsidian Shrine"
+  | "Golden Shrine";
 
 export type ToolName =
   | "Axe"
@@ -1536,6 +1537,7 @@ export const COLLECTIBLES_DIMENSIONS: Record<CollectibleName, Dimensions> = {
   "Stag Shrine": { width: 1, height: 1 },
   "Legendary Shrine": { width: 2, height: 2 },
   "Obsidian Shrine": { width: 1, height: 1 },
+  "Golden Shrine": { width: 2, height: 2 },
   "Mole Shrine": { width: 1, height: 1 },
   "Bear Shrine": { width: 1, height: 1 },
   "Tortoise Shrine": { width: 1, height: 1 },

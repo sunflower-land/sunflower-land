@@ -53,6 +53,7 @@ import type { MachineState } from "features/game/lib/gameMachine";
 import { SKILL_TREE_ICONS } from "./SkillCategoryList";
 import tradeOffs from "src/assets/icons/tradeOffs.png";
 import { getSkillCooldown } from "features/game/events/landExpansion/skillUsed";
+import { playActionSound } from "lib/utils/actionSounds";
 
 interface Props {
   selectedSkillPath: BumpkinRevampSkillTree;
@@ -303,6 +304,7 @@ export const SkillPathDetails: React.FC<Props> = ({
   const handleClaim = () => {
     setShowConfirmation(false);
     gameService.send({ type: "skill.chosen", skill: name });
+    playActionSound("unlock");
     const state = gameService.getSnapshot();
 
     gameAnalytics.trackMilestone({
@@ -319,6 +321,7 @@ export const SkillPathDetails: React.FC<Props> = ({
   const handleUpgrade = () => {
     setShowUpgradeConfirmation(false);
     gameService.send({ type: "skill.upgraded", skill: name });
+    playActionSound("upgrade");
 
     gameAnalytics.trackMilestone({
       event: `Bumpkin:SkillUpgraded:${name}`,

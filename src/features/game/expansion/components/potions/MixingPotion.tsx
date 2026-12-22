@@ -1,4 +1,4 @@
-import React, { useContext, useEffect } from "react";
+import React, { useContext, useEffect, useRef } from "react";
 
 import Spritesheet from "components/animation/SpriteAnimator";
 
@@ -14,6 +14,7 @@ import { Context } from "features/game/GameProvider";
 import { calculateScore } from "features/game/events/landExpansion/mixPotion";
 import { SpeechBubble } from "./SpeechBubble";
 import type { MachineState } from "features/game/lib/gameMachine";
+import { playActionSound } from "lib/utils/actionSounds";
 
 export type DesiredAnimation =
   | "idle"
@@ -109,8 +110,12 @@ export const MixingPotion: React.FC<{
 
   const lastAttempt = useSelector(gameService, _potionHouseLastAttempt);
   const isGuessing = lastAttempt.some((potion) => potion.status === "pending");
+  const wasGuessing = useRef(isGuessing);
 
   useEffect(() => {
+    const justResolved = wasGuessing.current && !isGuessing;
+    wasGuessing.current = isGuessing;
+
     const score = isGuessing ? null : calculateScore(lastAttempt);
 
     if (score === null) return;
@@ -120,6 +125,8 @@ export const MixingPotion: React.FC<{
     } else {
       potionHouseService.send({ type: "BOMB" });
     }
+
+    if (justResolved) playActionSound(score > 0 ? "craft_collect" : "poof");
   }, [isGuessing, lastAttempt, potionHouseService]);
 
   const handleNextAnimation = () => {

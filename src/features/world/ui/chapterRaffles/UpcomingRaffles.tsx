@@ -32,6 +32,7 @@ import type { BudNFTName } from "features/game/types/marketplace";
 import { getPrizeDisplay } from "./prizeDisplay";
 import type { AuthMachineState } from "features/auth/lib/authMachine";
 import type { MachineState } from "features/game/lib/gameMachine";
+import { playActionSound } from "lib/utils/actionSounds";
 
 const _authMachineState = (state: AuthMachineState) => state;
 const _gameMachineState = (state: MachineState) => state;
@@ -165,6 +166,12 @@ export const UpcomingRaffles: React.FC = () => {
                     {} as Partial<Record<InventoryItemName, number>>,
                   ),
                 },
+              });
+              const sub = gameService.subscribe((s) => {
+                if (s.matches("enteringAuctionRaffle")) return;
+                sub.unsubscribe();
+                if (s.matches("enteringAuctionRaffleSuccess"))
+                  playActionSound("confirm");
               });
 
               setShowConfirmation(false);
