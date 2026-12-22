@@ -9314,5 +9314,6 @@
   "photoMode.developing": "照片冲洗中...",
   "photoMode.title": "这是你的照片！",
   "photoMode.download": "下载",
-  "photoMode.failed": "拍照失败。"
+  "photoMode.failed": "拍照失败。",
+  "posting.twitter.relink": "此帖子并非来自与你农场关联的 X 账号 @{{username}}。如果你更改了 X 用户名，请重新连接 X，然后再次验证帖子。"
 }

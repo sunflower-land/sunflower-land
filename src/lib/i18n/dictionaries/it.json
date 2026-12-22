@@ -9314,5 +9314,6 @@
   "photoMode.developing": "Sviluppo della foto...",
   "photoMode.title": "Ecco la tua foto!",
   "photoMode.download": "Scarica",
-  "photoMode.failed": "Impossibile scattare la foto."
+  "photoMode.failed": "Impossibile scattare la foto.",
+  "posting.twitter.relink": "Questo post non proviene da @{{username}}, l'account X collegato alla tua fattoria. Se hai cambiato nome utente su X, ricollega l'account e verifica di nuovo il post."
 }

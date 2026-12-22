@@ -9314,5 +9314,6 @@
   "photoMode.developing": "写真を現像中...",
   "photoMode.title": "写真が撮れたよ！",
   "photoMode.download": "ダウンロード",
-  "photoMode.failed": "写真を撮れませんでした。"
+  "photoMode.failed": "写真を撮れませんでした。",
+  "posting.twitter.relink": "この投稿は、あなたの農場に連携されたXアカウント「@{{username}}」のものではありません。Xのユーザー名を変更した場合は、Xを再連携して投稿をもう一度確認してください。"
 }

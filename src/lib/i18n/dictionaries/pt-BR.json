@@ -9314,5 +9314,6 @@
   "photoMode.developing": "Revelando foto...",
   "photoMode.title": "Aqui está sua foto!",
   "photoMode.download": "Baixar",
-  "photoMode.failed": "Não foi possível tirar a foto."
+  "photoMode.failed": "Não foi possível tirar a foto.",
+  "posting.twitter.relink": "Esta publicação não é de @{{username}}, a conta do X vinculada à sua fazenda. Se você mudou seu nome de usuário no X, reconecte sua conta e verifique a publicação novamente."
 }

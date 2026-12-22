@@ -9314,5 +9314,6 @@
   "photoMode.developing": "Développement de la photo...",
   "photoMode.title": "Voici votre photo !",
   "photoMode.download": "Télécharger",
-  "photoMode.failed": "La photo n’a pas pu être prise."
+  "photoMode.failed": "La photo n’a pas pu être prise.",
+  "posting.twitter.relink": "Cette publication ne vient pas de @{{username}}, le compte X lié à ta ferme. Si tu as changé ton nom d'utilisateur X, reconnecte X et vérifie à nouveau ta publication."
 }

@@ -9314,5 +9314,6 @@
   "photoMode.developing": "Đang xử lý ảnh...",
   "photoMode.title": "Ảnh của bạn đây!",
   "photoMode.download": "Tải xuống",
-  "photoMode.failed": "Không thể chụp ảnh."
+  "photoMode.failed": "Không thể chụp ảnh.",
+  "posting.twitter.relink": "Bài đăng này không phải từ @{{username}}, tài khoản X liên kết với nông trại của bạn. Nếu đã đổi tên người dùng X, hãy liên kết lại X rồi xác minh lại bài đăng."
 }

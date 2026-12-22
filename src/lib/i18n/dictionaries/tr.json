@@ -9314,5 +9314,6 @@
   "photoMode.developing": "Fotoğraf hazırlanıyor...",
   "photoMode.title": "İşte fotoğrafın!",
   "photoMode.download": "İndir",
-  "photoMode.failed": "Fotoğraf çekilemedi."
+  "photoMode.failed": "Fotoğraf çekilemedi.",
+  "posting.twitter.relink": "Bu gönderi, çiftliğine bağlı X hesabı @{{username}} tarafından paylaşılmamış. X kullanıcı adını değiştirdiysen X hesabını yeniden bağla ve gönderini tekrar doğrula."
 }
