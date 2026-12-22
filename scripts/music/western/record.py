@@ -50,15 +50,17 @@ def main():
         sys.exit(__doc__)
     checking = args[0] == "--check"
     wanted = args[1:]
-    songs = []
-    for name in SETS:
-        if not (Path(__file__).parent / f"{name}.py").exists():
-            continue
-        if wanted and not any(w == name or w.startswith(f"{name}_") for w in wanted):
-            continue
-        for song in importlib.import_module(name).songs():
-            if not wanted or name in wanted or song.name in wanted:
-                songs.append(song)
+    everything = {name: importlib.import_module(name).songs() for name in SETS}
+    known = set(SETS) | {song.name for songs in everything.values() for song in songs}
+    unknown = [w for w in wanted if w not in known]
+    if unknown:
+        sys.exit(f"No such song or season: {', '.join(unknown)}")
+    songs = [
+        song
+        for name, in_set in everything.items()
+        for song in in_set
+        if not wanted or name in wanted or song.name in wanted
+    ]
 
     player = None if checking else band.Player(band.Recordings())
     failed = False
