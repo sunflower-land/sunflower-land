@@ -128,10 +128,6 @@ export class TerrariumScene extends Phaser.Scene {
     ].forEach((url) => queueImage(this, url));
     await runLoader(this);
     if (this.closing || !this.sys.isActive()) return;
-    // The loader settles on a failed image too.
-    if (!this.textures.exists(cabinetArt)) {
-      throw new Error("The cabinet art did not load");
-    }
 
     const popup = this.build();
     const { scale } = popup;
@@ -155,7 +151,7 @@ export class TerrariumScene extends Phaser.Scene {
       this.options.onClosed();
       return;
     }
-    this.input.enabled = false;
+    // It keeps taking taps while it fades, so none reach a banner below it.
     this.tweens.killAll();
     if (this.popup) {
       this.tweens.add({
@@ -181,6 +177,33 @@ export class TerrariumScene extends Phaser.Scene {
   }
 
   private build() {
+    // The loader settles on a failed image too.
+    this.popup = this.textures.exists(cabinetArt)
+      ? this.buildCabinet()
+      : this.buildError();
+    return this.popup;
+  }
+
+  /** In place of a cabinet that did not load. A tap anywhere closes it. */
+  private buildError() {
+    const { container, width, height } = new LabelBadge(this, {
+      x: 0,
+      y: 0,
+      text: translate("error.connection.title"),
+      type: "danger",
+      depth: 0,
+    });
+    container.setPosition(-width / 2, -height / 2);
+    return this.add
+      .container(
+        Math.round(this.scale.width / DPR / 2),
+        Math.round(this.scale.height / DPR / 2),
+        [container],
+      )
+      .setScale(PIXEL_SCALE);
+  }
+
+  private buildCabinet() {
     const screen = {
       width: this.scale.width / DPR,
       height: this.scale.height / DPR,
@@ -227,14 +250,13 @@ export class TerrariumScene extends Phaser.Scene {
       PIXEL_SCALE,
       (screen.height - SCREEN_MARGIN * 2) / height,
     );
-    this.popup = this.add
+    return this.add
       .container(
         Math.round(screen.width / 2),
         Math.round(screen.height / 2),
         parts,
       )
       .setScale(scale);
-    return this.popup;
   }
 
   /** The space labels, side by side or stacked where they don't fit. */
