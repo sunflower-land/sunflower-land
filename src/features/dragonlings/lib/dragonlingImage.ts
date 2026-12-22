@@ -59,7 +59,12 @@ export const DRAGONLING_IMAGES: Record<DragonlingImageKey, string> = {
   glide_ember: glideEmber,
 };
 
-/** Drawn for a sprite and colourway pair this client does not know. */
+/**
+ * Drawn for a sprite and colourway pair this client does not know. It is the
+ * existing `SUNNYSIDE.icons.expression_confused` icon, unchanged, on the
+ * Dragonling canvas, so every caller can size and place it like any other
+ * Dragonling image.
+ */
 export const DRAGONLING_FALLBACK_IMAGE = unknownDragonling;
 
 /**
