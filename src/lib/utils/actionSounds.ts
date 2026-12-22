@@ -149,6 +149,8 @@ const CUES = {
   // Things in the world
   place_item: { src: actions.place_item, volume: 0.2, ...tap },
   pickup_item: { src: actions.pickup_item, volume: 0.1, ...tap },
+  // A dab of the landscaping brush; a drag paints several in a row
+  paint: { src: actions.paint, volume: 0.17, ...work },
   equip: { src: actions.equip, volume: 0.08, ...tap },
   poof: { src: actions.poof, volume: 0.07, ...whoosh },
   door: { src: buildings.barn, volume: 0.12, ...tap },

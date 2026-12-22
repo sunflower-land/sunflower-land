@@ -99,6 +99,7 @@ export const SOUNDS = {
     poof: `${CONFIG.PROTECTED_IMAGE_URL}/sfx/clay-farm/poof.m4a`,
     oil: `${CONFIG.PROTECTED_IMAGE_URL}/sfx/clay-farm/oil.m4a`,
     boing: `${CONFIG.PROTECTED_IMAGE_URL}/sfx/clay-farm/boing.m4a`,
+    paint: `${CONFIG.PROTECTED_IMAGE_URL}/sfx/clay-farm/paint.m4a`,
     ready: `${CONFIG.PROTECTED_IMAGE_URL}/sfx/clay-farm/ready.m4a`,
     // Stems layered over a big moment's own sound: see lib/utils/actionSounds
     sparkle: `${CONFIG.PROTECTED_IMAGE_URL}/sfx/clay-farm/sparkle.m4a`,
