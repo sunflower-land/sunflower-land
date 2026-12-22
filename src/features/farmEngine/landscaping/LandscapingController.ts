@@ -2354,9 +2354,10 @@ export class LandscapingController {
       const npc = placement.name === "Bumpkin" || placement.name === "FarmHand";
       const above = npc ? PLACED_NPC_FIGURE.above : 0;
       const below = npc ? PLACED_NPC_FIGURE.below : 0;
-      // MapPlacement shifts an item by its saved pixel offset.
-      const x = box.x + (placement.coordinates.oX ?? 0);
-      const y = box.y - (placement.coordinates.oY ?? 0);
+      // MapPlacement shifts an item by its saved pixel offset; a drawn
+      // position already has it.
+      const x = box.x + (drawnAt ? 0 : (placement.coordinates.oX ?? 0));
+      const y = box.y - (drawnAt ? 0 : (placement.coordinates.oY ?? 0));
       if (
         worldX < x ||
         worldX >= x + box.width ||

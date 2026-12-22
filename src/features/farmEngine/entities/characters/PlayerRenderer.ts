@@ -26,7 +26,6 @@ import { fadeOpacity, pulsate } from "../../core/juice";
 import { EntityRenderer } from "../EntityRenderer";
 import { NPCSprite } from "../npc/NPCSprite";
 import { FarmHandWander } from "./wander/FarmHandWander";
-import { MAIN_BUMPKIN_WANDER_ID } from "./wander/drawnTiles";
 import {
   movesPlacement,
   walkGridBuilder,
@@ -330,15 +329,14 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
     if (!show || !entry) {
       this.scene.events.off("update", this.followHeart);
       // [PlacedBumpkin.tsx] opacity 0 with transition-opacity: fade out.
+      // The float stops now: a heart shown again during the fade starts a
+      // float of its own on the same offset.
       const heart = this.heart;
-      const float = this.heartTween;
+      this.heartTween?.remove();
       this.heart = undefined;
       this.heartTween = undefined;
       if (heart) {
-        fadeOpacity(this.scene, heart, 0, () => {
-          float?.remove();
-          heart.destroy();
-        });
+        fadeOpacity(this.scene, heart, 0, () => heart.destroy());
       }
       return;
     }
@@ -808,11 +806,12 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
       this.buildGrid(wander);
     });
 
+    // Tracked by placement key [wanderIdOf], as hold-to-move looks them up.
     const placed = new Set<string>();
     const bumpkin = this.entries.get("bumpkin");
     if (bumpkin && slice.bumpkin?.coordinates && !slice.showBumpkinHelper) {
-      placed.add(MAIN_BUMPKIN_WANDER_ID);
-      wander.track(MAIN_BUMPKIN_WANDER_ID, {
+      placed.add(bumpkin.moveKey);
+      wander.track(bumpkin.moveKey, {
         sprite: bumpkin.sprite,
         zone: bumpkin.zone,
         ready: bumpkin.ready,
@@ -824,8 +823,8 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
     for (const [id, hand] of Object.entries(slice.farmHands)) {
       const entry = this.entries.get(`hand#${id}`);
       if (!entry || !hand.coordinates) continue;
-      placed.add(id);
-      wander.track(id, {
+      placed.add(entry.moveKey);
+      wander.track(entry.moveKey, {
         sprite: entry.sprite,
         zone: entry.zone,
         ready: entry.ready,

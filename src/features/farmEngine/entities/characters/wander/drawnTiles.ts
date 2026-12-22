@@ -15,21 +15,18 @@ export type DrawnFarmHands = {
   holdStill(id: string): Tile | undefined;
 };
 
-/** The main Bumpkin wanders alongside the farm hands under this id. */
-export const MAIN_BUMPKIN_WANDER_ID = "bumpkin";
-
 /**
- * Which wandering figure a landscaping placement is, if any: a placed farm
- * hand by its id, the placed main Bumpkin by MAIN_BUMPKIN_WANDER_ID.
+ * Which wandering figure a landscaping placement is, if any. Wandering
+ * tracks each figure by its placement key (`FarmHand#<id>`, `Bumpkin#main`),
+ * so a farm hand's id can never stand in for the main Bumpkin.
  */
 export const wanderIdOf = (placement: {
   name: string;
   id: string;
-}): string | undefined => {
-  if (placement.name === "FarmHand") return placement.id;
-  if (placement.name === "Bumpkin") return MAIN_BUMPKIN_WANDER_ID;
-  return undefined;
-};
+}): string | undefined =>
+  placement.name === "FarmHand" || placement.name === "Bumpkin"
+    ? `${placement.name}#${placement.id}`
+    : undefined;
 
 const LOOKUPS = new WeakMap<Phaser.Scene, DrawnFarmHands>();
 

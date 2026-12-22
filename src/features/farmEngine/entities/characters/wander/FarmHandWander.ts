@@ -112,7 +112,9 @@ export class FarmHandWander {
     this.unregisterTiles = registerFarmHandTiles(scene, {
       tileOf: (id) => {
         const hand = this.hands.get(id);
-        if (!hand) return undefined;
+        // On its placed tile it's drawn where it's saved, pixel offset and
+        // all: hold-to-move can use the saved placement as it is.
+        if (!hand || this.atHome(hand)) return undefined;
         const { x, y } = this.drawnAt(hand);
         return { x: x / WORLD_TILE, y: -y / WORLD_TILE };
       },
@@ -239,6 +241,13 @@ export class FarmHandWander {
     return { x, y: y - (hand.spriteDy ?? 0) };
   }
 
+  /** Standing on its placed tile, drawn exactly where it's saved. */
+  private atHome(hand: Hand) {
+    const home = gridToWorld(hand.home);
+    const { x, y } = this.drawnAt(hand);
+    return Math.abs(x - home.x) < 0.01 && Math.abs(y - home.y) < 0.01;
+  }
+
   /** The tile the sprite is drawn nearest to: mid-step, it's between two. */
   private drawnTile(hand: Hand): Tile {
     const { x, y } = this.drawnAt(hand);
@@ -248,18 +257,20 @@ export class FarmHandWander {
   /**
    * Hold-to-move is lifting this farm hand: stop it on the tile it's drawn
    * nearest to and stand there a while, so the lift, its dragged copy and
-   * the drop all start from the same tile. It carries on afterwards.
+   * the drop all start from the same tile. It carries on afterwards. On its
+   * placed tile it stays there, and the lift uses the saved placement.
    */
   private holdStill(id: string): Tile | undefined {
     const hand = this.hands.get(id);
     if (!hand || !this.isLive(hand)) return undefined;
-    const tile = this.drawnTile(hand);
+    const home = this.atHome(hand);
+    const tile = home ? hand.home : this.drawnTile(hand);
     this.releasePartner(hand);
     this.halt(hand);
     hand.tile = tile;
     this.moveTo(hand, gridToWorld(tile));
     this.idle(hand, between(6000, 9000));
-    return tile;
+    return home ? undefined : tile;
   }
 
   /**
