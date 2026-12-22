@@ -16,9 +16,8 @@ import {
   pressLeadMs,
 } from "lib/utils/soundVariation";
 
-const { ui, resources, animals, notifications, buildings, misc, loops } =
-  SOUNDS;
-const { tonal, tap, work, voice, steady } = VARIATION;
+const { ui, resources, animals, buildings, misc } = SOUNDS;
+const { tap, work, voice, steady } = VARIATION;
 
 type UiCue = CueSpec & {
   src: string;
@@ -62,27 +61,11 @@ const CUES = {
   tree_fall: { src: resources.tree_fall, volume: 0.45, ...work },
   mining: { src: resources.mining, volume: 0.21, ...work },
   mining_fall: { src: resources.mining_fall, volume: 0.16, ...work },
-  mushroom_1: { src: resources.mushroom_1, volume: 0.28, ...work },
-  mushroom_2: { src: resources.mushroom_2, volume: 0.15, ...work },
-  mushroom_3: { src: resources.mushroom_3, volume: 0.18, ...work },
   // Animals
-  chicken_collect: { src: animals.chicken_collect, volume: 0.14, ...voice },
-  cow_collect: { src: animals.cow_collect, volume: 0.18, ...voice },
-  sheep_collect: { src: animals.sheep_collect, volume: 0.16, ...voice },
-  pig_collect: { src: animals.pig_collect, volume: 0.14, ...voice },
-  pig_feed: { src: animals.pig_feed, volume: 0.18, ...voice },
-  pig_cure: { src: animals.pig_cure, volume: 0.14, ...voice },
   morning_rooster: { src: animals.morning_rooster, volume: 0.15, ...voice },
-  produce_drop: { src: animals.produce_drop, volume: 0.28, ...work },
   feed_animal: { src: animals.feed_animal, volume: 0.11, ...work },
-  cure_animal: { src: animals.cure_animal, volume: 0.2, ...tap },
-  level_up: { src: notifications.level_up, volume: 0.14, ...tonal },
   // Buildings and decorations
-  shop: { src: buildings.shop, volume: 0.12, ...tap, gesture: "control" },
-  bakery: { src: buildings.kitchen, volume: 0.12, ...tap, gesture: "control" },
   barn: { src: buildings.barn, volume: 0.2, ...tap, gesture: "control" },
-  fountain: { src: misc.fountain, volume: 0.12, ...steady },
-  burning: { src: loops.fire, volume: 0.35, ...steady },
   observatory: {
     src: misc.mom_observatory_animation_sounds,
     volume: 0.12,
@@ -147,25 +130,13 @@ export const registerSound = (howl: Howl) => {
   loadRegistered();
 };
 
-export const useSound = (sound: SoundName, play = false) => {
+export const useSound = (sound: SoundName) => {
   const howl = HOWLERS[sound];
   const cue: UiCue = CUES[sound];
 
   useEffect(() => {
     registered.add(howl);
     loadRegistered();
-
-    // Autoplay
-    if (play && !isSoundSilenced()) {
-      if (howl.state() === "unloaded") howl.load();
-      howl.seek(Math.floor(howl.duration() * Math.random()));
-      howl.play();
-    }
-
-    return () => {
-      // Stop autoplay
-      if (play) howl.stop();
-    };
   }, [sound]);
 
   return {

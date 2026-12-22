@@ -54,13 +54,6 @@ export const VARIATION = {
   steady: { cents: 0, gainJitter: 0, throttleMs: THROTTLE_MS },
 } satisfies Record<string, Variation>;
 
-/**
- * A rising run for counting things up (major pentatonic, one octave), in
- * cents. Each step is wider than any cue's pitch variation, so a rise is
- * always heard as a rise.
- */
-export const TALLY_LADDER = [0, 200, 400, 700, 900, 1200];
-
 export const centsToRate = (cents: number) => 2 ** (cents / 1200);
 
 /** A uniform random value between -range and +range. */

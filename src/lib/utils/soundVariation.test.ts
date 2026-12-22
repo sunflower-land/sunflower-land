@@ -1,7 +1,6 @@
 import {
   PANEL_QUIET_MS,
   PRESS_LEAD_MS,
-  TALLY_LADDER,
   VARIATION,
   centsToRate,
   createThrottle,
@@ -155,26 +154,6 @@ describe("throttles", () => {
 
     expect(throttle("claim_reward", 250, 1000)).toBe(true);
     expect(throttle("sparkle", 250, 1000)).toBe(true);
-  });
-});
-
-describe("TALLY_LADDER", () => {
-  it("is a major pentatonic run up one octave", () => {
-    expect(TALLY_LADDER).toEqual([0, 200, 400, 700, 900, 1200]);
-  });
-
-  it("ends an octave up", () => {
-    expect(centsToRate(TALLY_LADDER[TALLY_LADDER.length - 1])).toBe(2);
-  });
-
-  it("steps further than any cue's pitch variation", () => {
-    const widest = Math.max(
-      ...Object.values(VARIATION).map(({ cents }) => cents),
-    );
-
-    TALLY_LADDER.slice(1).forEach((cents, index) => {
-      expect(cents - TALLY_LADDER[index]).toBeGreaterThan(widest);
-    });
   });
 });
 
