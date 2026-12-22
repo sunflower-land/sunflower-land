@@ -6,256 +6,109 @@ import {
   getAudioMutedSetting,
 } from "lib/utils/hooks/useIsAudioMuted";
 import { isSoundSilenced } from "lib/utils/soundGate";
+import {
+  type CueSpec,
+  VARIATION,
+  centsToRate,
+  claimCue,
+  noteControlSound,
+  playVaried,
+  pressLeadMs,
+} from "lib/utils/soundVariation";
 
-const PITCH_VARIANCE = 0.1;
+const { ui, resources, animals, notifications, buildings, misc, loops } =
+  SOUNDS;
+const { tonal, tap, work, voice, steady } = VARIATION;
 
-const HOWLERS = {
-  open: new Howl({
-    src: [SOUNDS.ui.hud],
-    preload: false,
-    volume: 0.1,
-  }),
-  tab: new Howl({
-    src: [SOUNDS.ui.tab],
-    preload: false,
-    volume: 0.1,
-  }),
-  close: new Howl({
-    src: [SOUNDS.ui.close],
-    preload: false,
-    volume: 0.1,
-  }),
-  travel: new Howl({
-    src: [SOUNDS.ui.travel],
-    preload: false,
-    volume: 0.1,
-  }),
-  profile: new Howl({
-    src: [SOUNDS.ui.profile],
-    preload: false,
-    volume: 0.1,
-  }),
-  inventory: new Howl({
-    src: [SOUNDS.ui.inventory],
-    preload: false,
-    volume: 0.2,
-  }),
-  button: new Howl({
-    src: [SOUNDS.ui.button],
-    preload: false,
-    volume: 0.1,
-  }),
-  copypaste: new Howl({
-    src: [SOUNDS.ui.copypaste],
-    preload: false,
-    volume: 0.1,
-  }),
-  romy_rick: new Howl({
-    src: [SOUNDS.songs.willow_tree],
-    preload: false,
-    volume: 0.06,
-    loop: true,
-    rate: 1,
-  }),
-  desert: new Howl({
-    src: [SOUNDS.loops.desert],
-    preload: false,
-    volume: 0.02,
-    loop: true,
-    rate: 1,
-  }),
-  sfl: new Howl({
-    src: [SOUNDS.ui.sfl],
-    preload: false,
-    volume: 0.05,
-  }),
-  chicken_1: new Howl({
-    src: [SOUNDS.resources.chicken_1],
-    preload: false,
-    volume: 0.05,
-  }),
-  chicken_2: new Howl({
-    src: [SOUNDS.resources.chicken_2],
-    preload: false,
-    volume: 0.05,
-  }),
-  chicken_collect_1: new Howl({
-    src: [SOUNDS.resources.chicken_collect_1],
-    preload: false,
-    volume: 0.05,
-  }),
-  chicken_collect_2: new Howl({
-    src: [SOUNDS.resources.chicken_collect_2],
-    preload: false,
-    volume: 0.05,
-  }),
-  mushroom_1: new Howl({
-    src: [SOUNDS.resources.mushroom_1],
-    preload: false,
-    volume: 0.1,
-  }),
-  mushroom_2: new Howl({
-    src: [SOUNDS.resources.mushroom_2],
-    preload: false,
-    volume: 0.1,
-  }),
-  mushroom_3: new Howl({
-    src: [SOUNDS.resources.mushroom_3],
-    preload: false,
-    volume: 0.1,
-  }),
-  no: new Howl({
-    src: [SOUNDS.ui.no],
-    preload: false,
-    volume: 0.05,
-  }),
-  // Factions
-  barlow: new Howl({
-    src: SOUNDS.faction.barlow,
-    preload: false,
-    volume: 0.07,
-  }),
-  graxle: new Howl({
-    src: SOUNDS.faction.graxle,
-    preload: false,
-    volume: 0.07,
-  }),
-  nyx: new Howl({
-    src: SOUNDS.faction.nyx,
-    preload: false,
-    volume: 0.07,
-  }),
-  reginald: new Howl({
-    src: SOUNDS.faction.reginald,
-    preload: false,
-    volume: 0.07,
-  }),
-  // animals
-  chicken_collect: new Howl({
-    src: SOUNDS.animals.chicken_collect,
-    preload: false,
-    volume: 0.05,
-  }),
-  cow_collect: new Howl({
-    src: SOUNDS.animals.cow_collect,
-    preload: false,
-    volume: 0.05,
-  }),
-  sheep_collect: new Howl({
-    src: SOUNDS.animals.sheep_collect,
-    preload: false,
-    volume: 0.05,
-  }),
-  pig_collect: new Howl({
-    src: SOUNDS.animals.pig_collect,
-    preload: false,
-    volume: 0.05,
-  }),
-  pig_feed: new Howl({
-    src: SOUNDS.animals.pig_feed,
-    preload: false,
-    volume: 0.05,
-  }),
-  pig_cure: new Howl({
-    src: SOUNDS.animals.pig_cure,
-    preload: false,
-    volume: 0.05,
-  }),
-  produce_drop: new Howl({
-    src: SOUNDS.animals.produce_drop,
-    preload: false,
-    volume: 0.1,
-  }),
-  feed_animal: new Howl({
-    src: SOUNDS.animals.feed_animal,
-    preload: false,
-    volume: 0.05,
-  }),
-  level_up: new Howl({
-    src: SOUNDS.notifications.level_up,
-    preload: false,
-    volume: 0.05,
-  }),
-  cure_animal: new Howl({
-    src: SOUNDS.animals.cure_animal,
-    preload: false,
-    volume: 0.05,
-  }),
-  chop: new Howl({
-    src: SOUNDS.resources.chop,
-    preload: false,
-    volume: 0.1,
-  }),
-  tree_fall: new Howl({
-    src: [SOUNDS.resources.tree_fall],
-    preload: false,
-    volume: 0.1,
-  }),
-  mining_fall: new Howl({
-    src: SOUNDS.resources.mining_fall,
-    preload: false,
-    volume: 0.1,
-  }),
-  mining: new Howl({
-    src: SOUNDS.resources.mining,
-    preload: false,
-    volume: 0.1,
-  }),
-  shop: new Howl({
-    src: [SOUNDS.buildings.shop],
-    preload: false,
-    volume: 0.05,
-  }),
-  fountain: new Howl({
-    src: [SOUNDS.misc.fountain],
-    preload: false,
-    volume: 0.1,
-  }),
-  observatory: new Howl({
-    src: [SOUNDS.misc.mom_observatory_animation_sounds],
-    preload: false,
-    volume: 0.15,
-    loop: true,
-  }),
-  burning: new Howl({
-    src: [SOUNDS.loops.fire],
-    preload: false,
-    volume: 0.25,
-    loop: false,
-  }),
-  harvest: new Howl({
-    src: [SOUNDS.resources.harvest],
-    preload: false,
-    volume: 0.05,
-  }),
-  plant: new Howl({
-    src: [SOUNDS.resources.plant],
-    preload: false,
-    volume: 0.05,
-  }),
-  bakery: new Howl({
-    src: [SOUNDS.buildings.kitchen],
-    preload: false,
-    volume: 0.25,
-  }),
-  blacksmith: new Howl({
-    src: [SOUNDS.buildings.blacksmith],
-    preload: false,
-    volume: 0.05,
-  }),
-  barn: new Howl({
-    src: [SOUNDS.buildings.barn],
-    preload: false,
-    volume: 0.05,
-  }),
-  morning_rooster: new Howl({
-    src: [SOUNDS.animals.morning_rooster],
-    preload: false,
-    volume: 0.05,
-  }),
+type UiCue = CueSpec & {
+  src: string;
+  loop?: boolean;
+  /** A fixed pitch shift, for a cue that shares another cue's file. */
+  centsOffset?: number;
+  /**
+   * The sound of a control being pressed [soundVariation]: "press" for a
+   * Button or tab click, "control" for a HUD icon or a tapped building.
+   */
+  gesture?: "press" | "control";
 };
 
-let lastSoundPlayedAt = 0;
+/**
+ * Levels follow one order: interface under farm work, work under what it
+ * pays out. Each number also makes up for how loud its file is, so a quiet
+ * file can carry a higher number than a loud one in the same class.
+ */
+const CUES = {
+  // Interface: one family, within about 4 dB of each other
+  open: { src: ui.hud, volume: 0.16, ...VARIATION.ui },
+  close: { src: ui.close, volume: 0.14, ...VARIATION.ui },
+  button: { src: ui.button, volume: 0.12, ...tap, gesture: "press" },
+  // The button's own sound a little higher, so the two read as one family
+  tab: {
+    src: ui.button,
+    volume: 0.11,
+    ...tap,
+    centsOffset: 300,
+    gesture: "press",
+  },
+  inventory: { src: ui.inventory, volume: 0.14, ...tap, gesture: "control" },
+  profile: { src: ui.profile, volume: 0.18, ...tap, gesture: "control" },
+  sfl: { src: ui.sfl, volume: 0.15, ...tap, gesture: "control" },
+  copypaste: { src: ui.copypaste, volume: 0.11, ...tap },
+  travel: { src: ui.travel, volume: 0.3, ...tap },
+  // Farm work and what it pays out
+  harvest: { src: resources.harvest, volume: 0.24, ...work },
+  plant: { src: resources.plant, volume: 0.25, ...work },
+  chop: { src: resources.chop, volume: 0.23, ...work },
+  tree_fall: { src: resources.tree_fall, volume: 0.45, ...work },
+  mining: { src: resources.mining, volume: 0.21, ...work },
+  mining_fall: { src: resources.mining_fall, volume: 0.16, ...work },
+  mushroom_1: { src: resources.mushroom_1, volume: 0.28, ...work },
+  mushroom_2: { src: resources.mushroom_2, volume: 0.15, ...work },
+  mushroom_3: { src: resources.mushroom_3, volume: 0.18, ...work },
+  // Animals
+  chicken_collect: { src: animals.chicken_collect, volume: 0.14, ...voice },
+  cow_collect: { src: animals.cow_collect, volume: 0.18, ...voice },
+  sheep_collect: { src: animals.sheep_collect, volume: 0.16, ...voice },
+  pig_collect: { src: animals.pig_collect, volume: 0.14, ...voice },
+  pig_feed: { src: animals.pig_feed, volume: 0.18, ...voice },
+  pig_cure: { src: animals.pig_cure, volume: 0.14, ...voice },
+  morning_rooster: { src: animals.morning_rooster, volume: 0.15, ...voice },
+  produce_drop: { src: animals.produce_drop, volume: 0.28, ...work },
+  feed_animal: { src: animals.feed_animal, volume: 0.11, ...work },
+  cure_animal: { src: animals.cure_animal, volume: 0.2, ...tap },
+  level_up: { src: notifications.level_up, volume: 0.14, ...tonal },
+  // Buildings and decorations
+  shop: { src: buildings.shop, volume: 0.12, ...tap, gesture: "control" },
+  bakery: { src: buildings.kitchen, volume: 0.12, ...tap, gesture: "control" },
+  barn: { src: buildings.barn, volume: 0.2, ...tap, gesture: "control" },
+  fountain: { src: misc.fountain, volume: 0.12, ...steady },
+  burning: { src: loops.fire, volume: 0.35, ...steady },
+  observatory: {
+    src: misc.mom_observatory_animation_sounds,
+    volume: 0.12,
+    ...steady,
+    loop: true,
+  },
+} satisfies Record<string, UiCue>;
+
+type SoundName = keyof typeof CUES;
+
+const HOWLERS = Object.fromEntries(
+  (Object.entries(CUES) as [SoundName, UiCue][]).map(
+    ([name, { src, volume, loop, centsOffset = 0 }]) => [
+      name,
+      new Howl({
+        src: [src],
+        preload: false,
+        volume,
+        loop,
+        // The fixed shift is the Howl's own pitch: a play that has to wait
+        // for the file or the audio context then starts already shifted
+        rate: centsToRate(centsOffset),
+      }),
+    ],
+  ),
+) as Record<SoundName, Howl>;
 
 /**
  * Sounds load lazily. Mounting a useSound only registers its Howl; the
@@ -294,20 +147,9 @@ export const registerSound = (howl: Howl) => {
   loadRegistered();
 };
 
-/**
- * The 15ms debounce every sound shares: true when a sound may play now (and
- * claims the slot). The Phaser farm's sounds go through it too, so a click
- * that fires two clips plays one, as it did on the DOM farm.
- */
-export const claimSoundSlot = () => {
-  const now = Date.now();
-  if (now - lastSoundPlayedAt < 15) return false;
-  lastSoundPlayedAt = now;
-  return true;
-};
-
-export const useSound = (sound: keyof typeof HOWLERS, play = false) => {
+export const useSound = (sound: SoundName, play = false) => {
   const howl = HOWLERS[sound];
+  const cue: UiCue = CUES[sound];
 
   useEffect(() => {
     registered.add(howl);
@@ -330,12 +172,13 @@ export const useSound = (sound: keyof typeof HOWLERS, play = false) => {
     play: () => {
       if (isSoundSilenced()) return;
 
-      // Debounce
-      if (!claimSoundSlot()) return;
-      if (howl.state() === "unloaded") howl.load();
-      // Randomize pitch for variety
-      howl.rate(1 - PITCH_VARIANCE / 2 + Math.random() * PITCH_VARIANCE);
-      howl.play();
+      if (cue.gesture) noteControlSound(cue.gesture === "press");
+      // After a Button press this sound is the result, so it waits a beat.
+      // A loop starts at once: stop() could not cancel a start still to come.
+      const delayMs = cue.gesture || cue.loop ? 0 : pressLeadMs();
+      if (!claimCue(sound, cue.throttleMs, delayMs)) return;
+
+      playVaried(howl, cue, { centsOffset: cue.centsOffset, delayMs });
     },
     isPlaying: () => howl.playing(),
     stop: () => howl.stop(),

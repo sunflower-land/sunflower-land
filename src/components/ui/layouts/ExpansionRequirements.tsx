@@ -42,6 +42,7 @@ import {
 import { BoostsDisplay } from "./BoostsDisplay";
 import { getNextExpansionNodePreview } from "features/game/types/expansions";
 import { ExpansionNodePreview } from "./ExpansionNodePreview";
+import { playActionSound } from "lib/utils/actionSounds";
 
 /**
  * The props for the component.
@@ -121,6 +122,8 @@ export const ExpansionRequirements: React.FC<Props> = ({
   const onExpand = () => {
     gameService.send({ type: "land.expanded" });
     gameService.send({ type: "SAVE" });
+    // The land arriving has its own sound; the press only pays for it
+    playActionSound("buy");
 
     const blockBucks = requirements?.resources["Gem"] ?? 0;
     if (blockBucks) {

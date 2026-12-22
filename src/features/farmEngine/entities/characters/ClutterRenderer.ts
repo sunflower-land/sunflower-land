@@ -17,6 +17,7 @@ import { makeClickable } from "../../core/clickable";
 import { gridToWorld, WORLD_TILE } from "../../core/coordinates";
 import { DEPTHS } from "../../core/depths";
 import { EntityRenderer } from "../EntityRenderer";
+import { playActionSound } from "lib/utils/actionSounds";
 
 /**
  * Visiting clutter [island/clutter/Clutter.tsx]: trash/dung/weed + pests on
@@ -162,6 +163,7 @@ export class ClutterRenderer extends EntityRenderer<Slice> {
       totalHelpedToday: machine.context.totalHelpedToday,
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } as any);
+    playActionSound("pickup_item");
     const game = this.bridge.select((state) => state.context.state);
     if (isHelpComplete({ game })) {
       this.bridge.farmModal.open("farmHelped");

@@ -1,3 +1,4 @@
+import { playActionSound } from "lib/utils/actionSounds";
 import mapJson from "assets/map/run.json";
 import type { SceneId } from "features/world/mmoMachine";
 import { BaseScene } from "features/world/scenes/BaseScene";
@@ -175,6 +176,7 @@ export class JumpScene extends BaseScene {
     this.airborne = true;
 
     player.cheer(); // the existing jump animation
+    playActionSound("boing");
     this.tweens.add({
       targets: player,
       y: this.bankedY,

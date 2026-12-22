@@ -12,7 +12,6 @@ import { useAuth } from "features/auth/lib/Provider";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { useNow } from "lib/utils/hooks/useNow";
 import { getRelativeTime } from "lib/utils/time";
-import { hasFeatureAccess } from "lib/flags";
 
 import { twitterOAuth } from "features/auth/actions/oauth";
 import { getOfficialTweets } from "features/game/actions/getOfficialTweets";
@@ -73,7 +72,6 @@ export const OfficialPosts: React.FC<Props> = ({ boostClaim }) => {
   const [checks, setChecks] = useState<{ tweetId: string; count: number }>();
   const { claiming, result } = boostClaim;
 
-  const enabled = hasFeatureAccess(state, "X_BOOST");
   const isLinked = !!state.twitter?.isAuthorised;
   const boosted = state.twitter?.boostedTweetIds ?? [];
   // Everyone gets a Bronze Food Box, VIP or not (matches the API).
@@ -81,7 +79,7 @@ export const OfficialPosts: React.FC<Props> = ({ boostClaim }) => {
   const rewardLabel = t("community.official.reward.bronze");
 
   useEffect(() => {
-    if (!enabled || !token) return;
+    if (!token) return;
 
     let active = true;
 
@@ -100,7 +98,7 @@ export const OfficialPosts: React.FC<Props> = ({ boostClaim }) => {
     return () => {
       active = false;
     };
-  }, [enabled, token]);
+  }, [token]);
 
   // A claim the game can't take yet (another claim, an autosave) stays
   // pending so the player can try again.
@@ -174,7 +172,7 @@ export const OfficialPosts: React.FC<Props> = ({ boostClaim }) => {
   };
 
   // A successful empty list hides the section; a failed load says so.
-  if (!enabled || (!loading && !loadFailed && tweets.length === 0)) {
+  if (!loading && !loadFailed && tweets.length === 0) {
     return null;
   }
 

@@ -1,4 +1,10 @@
-import React, { useState, useContext, useCallback, useEffect } from "react";
+import React, {
+  useState,
+  useContext,
+  useCallback,
+  useEffect,
+  useRef,
+} from "react";
 import { useSelector } from "@xstate/react";
 import { Context } from "features/game/GameProvider";
 import * as AuthProvider from "features/auth/lib/Provider";
@@ -22,6 +28,7 @@ import { gameAnalytics } from "lib/gameAnalytics";
 import { useNow } from "lib/utils/hooks/useNow";
 import { getPlazaNPCLabel, mayorGuideManager } from "./mayorGuide";
 import type { AuthMachineState } from "features/auth/lib/authMachine";
+import { playActionSound } from "lib/utils/actionSounds";
 
 const _authMachineState = (state: AuthMachineState) => state;
 
@@ -113,11 +120,15 @@ export const Mayor: React.FC<MayorProps> = ({ onClose }) => {
     }
   };
 
+  // Only a change that succeeds while open, not a success state left over from before mount
+  const wasUsernameChangeSuccess = useRef(usernameChangeSuccess);
   useEffect(() => {
     if (usernameChangeSuccess) {
+      if (!wasUsernameChangeSuccess.current) playActionSound("confirm");
       setState("success");
       setTab(4);
     }
+    wasUsernameChangeSuccess.current = usernameChangeSuccess;
   }, [usernameChangeSuccess]);
 
   useEffect(() => {

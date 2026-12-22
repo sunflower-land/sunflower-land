@@ -1,8 +1,10 @@
 import type Phaser from "phaser";
+import { markPhotoUi } from "features/photoMode/lib/photoUi";
 import { SUNNYSIDE } from "assets/sunnyside";
 import { PIXEL_SCALE } from "features/game/lib/constants";
 import { formatNumber } from "lib/utils/formatNumber";
 import { queueImage } from "../core/assets";
+import { addNineSlice } from "./nineSlice";
 import { pixelText } from "./pixelText";
 import { trackUiText, uiFontFamily, uiFontPx } from "../core/uiFont";
 
@@ -55,20 +57,13 @@ export class RequestBubbleSprite {
     const children: Phaser.GameObjects.GameObject[] = [];
 
     if (scene.textures.exists(SUNNYSIDE.ui.speechBorder)) {
-      this.bubble = scene.add
-        .nineslice(
-          0,
-          0,
-          SUNNYSIDE.ui.speechBorder,
-          undefined,
-          SLICE.left + SLICE.right,
-          SLICE.top + SLICE.bottom,
-          SLICE.left,
-          SLICE.right,
-          SLICE.top,
-          SLICE.bottom,
-        )
-        .setOrigin(0, 0);
+      this.bubble = addNineSlice(
+        scene,
+        SUNNYSIDE.ui.speechBorder,
+        SLICE.left + SLICE.right,
+        SLICE.top + SLICE.bottom,
+        SLICE,
+      );
       children.push(this.bubble);
     }
 
@@ -114,7 +109,9 @@ export class RequestBubbleSprite {
       }
     }
 
-    this.container = scene.add.container(x, y, children).setDepth(depth);
+    this.container = markPhotoUi(
+      scene.add.container(x, y, children).setDepth(depth),
+    );
   }
 
   /** Fit the nineslice around the content and place the row [RequestBubble]. */

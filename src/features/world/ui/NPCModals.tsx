@@ -42,6 +42,7 @@ import { PetShop } from "features/pets/petShop/PetShop";
 import { Streams } from "features/game/components/modal/components/Streams";
 import { HalloweenGift } from "./HalloweenGift";
 import type { MachineState } from "features/game/lib/gameMachine";
+import { Holiday2026Gift } from "./Holiday2026Gift";
 
 const _gameMachineState = (state: MachineState) => state;
 
@@ -331,6 +332,30 @@ export const NPCModals: React.FC<Props> = ({ id }) => {
               {
                 text: translate("npc.Modal.slimeJoe"),
               },
+            ]}
+          />
+        )}
+
+        {npc === "santa" && (
+          <Holiday2026Gift npc="santa" onClose={closeModal} />
+        )}
+        {npc === "Frosty Jim" && (
+          <SpeakingModal
+            onClose={closeModal}
+            bumpkinParts={NPC_WEARABLES["Frosty Jim"]}
+            message={[
+              { text: translate("npc.Modal.frostyJim.one") },
+              { text: translate("npc.Modal.frostyJim.two") },
+            ]}
+          />
+        )}
+        {npc === "Nutcracker Joe" && (
+          <SpeakingModal
+            onClose={closeModal}
+            bumpkinParts={NPC_WEARABLES["Nutcracker Joe"]}
+            message={[
+              { text: translate("npc.Modal.nutcrackerJoe.one") },
+              { text: translate("npc.Modal.nutcrackerJoe.two") },
             ]}
           />
         )}

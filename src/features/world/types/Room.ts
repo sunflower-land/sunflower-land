@@ -26,6 +26,8 @@ export interface Player extends Schema {
   username: string;
   farmId: number;
   faction?: FactionName;
+  /** The badge beside the name, e.g. "faction:goblins" [playerBadges.ts]. */
+  badge?: string;
   x: number;
   y: number;
   /** Short id in the movement channel's frames (PLAZA_SCALE rooms only). */

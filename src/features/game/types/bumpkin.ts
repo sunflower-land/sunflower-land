@@ -24,7 +24,8 @@ export type BumpkinBackground =
   | "Faulty Barrier Background"
   | "Deep Sea Salt Cave Background"
   | "Slime Wall Background"
-  | "Scary Nights Background";
+  | "Scary Nights Background"
+  | "Silent Night Background";
 
 export type BumpkinBody =
   | "Beige Farmer Potion"
@@ -163,7 +164,9 @@ export type BumpkinShirt =
   | "Slime Splattered Shirt"
   | "Swamp Armor"
   | "Vampire Garments"
-  | "Duende Shirt";
+  | "Duende Shirt"
+  | "Frosty Jacket"
+  | "Nutcracker Jacket";
 
 export type BumpkinCoat =
   | "Chef Apron"
@@ -276,7 +279,9 @@ export type BumpkinShoe =
   | "Sad Slime Slippers"
   | "Crystal Shoes"
   | "Vampire Footwear"
-  | "Duende Shoes";
+  | "Duende Shoes"
+  | "Frosty Boots"
+  | "Nutcracker Boots";
 
 export type BumpkinNecklace =
   | "Sunflower Amulet"
@@ -296,7 +301,8 @@ export type BumpkinNecklace =
   | "Cowbell Necklace"
   | "Obsidian Necklace"
   | "Trick and Treat"
-  | "Training Whistle";
+  | "Training Whistle"
+  | "Cookie Man Necklace";
 
 export type BumpkinHat =
   | "Painter's Cap"
@@ -416,7 +422,9 @@ export type BumpkinHat =
   | "Skeleton Mask"
   | "Beetle Goggles"
   | "Duende Hat"
-  | "Hercules Beetle Hat";
+  | "Hercules Beetle Hat"
+  | "Frosty Earmuffs"
+  | "Nutcracker Hat";
 
 export type BumpkinPant =
   | "Farmer Overalls"
@@ -467,7 +475,9 @@ export type BumpkinPant =
   | "Swamp Pants"
   | "Marble Pants"
   | "Vampire Breeches"
-  | "Duende Pants";
+  | "Duende Pants"
+  | "Frosty Shorts"
+  | "Nutcracker Pants";
 
 export type BumpkinDress =
   | "Royal Dress"
@@ -598,7 +608,8 @@ export type BumpkinWings =
   | "Rainbow Wings"
   | "Ascension Wings"
   | "Sky Tearer Wings"
-  | "Traveling Merchant Bag";
+  | "Traveling Merchant Bag"
+  | "Evergreen Cape";
 
 export type BumpkinBeard =
   | "Wise Beard"
@@ -617,7 +628,8 @@ export type BumpkinAura =
   | "Bubble Aura"
   | "Butterfly Aura"
   | "Bat Aura"
-  | "Firefly Aura";
+  | "Firefly Aura"
+  | "Festive Lights Aura";
 
 export type BumpkinEyes =
   | "Bumpkin Eyes"
@@ -1310,6 +1322,20 @@ export const ITEM_IDS: Record<BumpkinItem, number> = {
 
   // Cave Dwellers
   "Firefly Aura": 607,
+
+  // Holiday 2026
+  "Frosty Earmuffs": 608,
+  "Frosty Jacket": 609,
+  "Frosty Shorts": 610,
+  "Frosty Boots": 611,
+  "Nutcracker Hat": 612,
+  "Nutcracker Jacket": 613,
+  "Nutcracker Pants": 614,
+  "Nutcracker Boots": 615,
+  "Silent Night Background": 616,
+  "Festive Lights Aura": 617,
+  "Evergreen Cape": 618,
+  "Cookie Man Necklace": 619,
 };
 
 // The reverse of above
@@ -1984,6 +2010,19 @@ export const BUMPKIN_ITEM_PART: Record<BumpkinItem, keyof Wallet> = {
   "Hercules Beetle Hat": "hat",
   "Pig Onesie": "onesie",
   "Firefly Aura": "aura",
+
+  "Frosty Earmuffs": "hat",
+  "Frosty Jacket": "shirt",
+  "Frosty Shorts": "pants",
+  "Frosty Boots": "shoes",
+  "Nutcracker Hat": "hat",
+  "Nutcracker Jacket": "shirt",
+  "Nutcracker Pants": "pants",
+  "Nutcracker Boots": "shoes",
+  "Silent Night Background": "background",
+  "Festive Lights Aura": "aura",
+  "Evergreen Cape": "wings",
+  "Cookie Man Necklace": "necklace",
 };
 
 /**Copied from BE just for hoarding checks */

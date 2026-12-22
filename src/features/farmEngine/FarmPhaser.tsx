@@ -37,6 +37,7 @@ import {
   stopScene,
 } from "./core/engineHost";
 import { FarmScene } from "./scenes/FarmScene";
+import { useUpcomingAuctionFeed } from "./eventBanners/upcomingAuction";
 import {
   HOME_RENDERERS,
   PET_HOUSE_RENDERERS,
@@ -69,6 +70,11 @@ import { PetHouseUI } from "./overlay/PetHouseUI";
 import { SftPopoverUI } from "./overlay/SftPopoverUI";
 import { FarmLoading } from "./overlay/FarmLoading";
 import { HardwareAccelerationTip } from "./overlay/HardwareAccelerationTip";
+import { GraphicsLostPrompt } from "./overlay/GraphicsLostPrompt";
+import { PhotoMode } from "features/photoMode/PhotoMode";
+import { HudContainer } from "components/ui/HudContainer";
+import { hasFeatureAccess } from "lib/flags";
+import { farmCaptureTarget } from "features/photoMode/lib/targets";
 
 /**
  * React mount for the Phaser farm — the only place React and the engine meet.
@@ -212,6 +218,8 @@ const takeHeld = (game: Phaser.Game): HeldScene | undefined => {
 
 const _isMachinePaused = (state: MachineState) => !!state.context.paused;
 const _isLandscaping = (state: MachineState) => state.matches("landscaping");
+const _hasPhotoMode = (state: MachineState) =>
+  hasFeatureAccess(state.context.state, "PHOTO_MODE");
 
 const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
   const {
@@ -221,10 +229,12 @@ const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
     showTimers,
     showAnimations,
     enableQuickSelect,
+    wanderingFarmHands,
     gpuAcceleration,
   } = useContext(Context);
   const { openModal } = useContext(ModalContext);
   const isLandscaping = useSelector(gameService, _isLandscaping);
+  const hasPhotoMode = useSelector(gameService, _hasPhotoMode);
   const isMachinePaused = useSelector(gameService, _isMachinePaused);
   const { isVisiting } = useVisiting();
   // [Interior.tsx / LevelOne.tsx] an unavailable floor is only its empty
@@ -240,6 +250,7 @@ const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
   // The camera owns pinch zoom here; the DOM pinch would only rescale the
   // hidden board underneath on every frame of the gesture.
   useSuspendDomPinch();
+  useUpcomingAuctionFeed();
 
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -263,8 +274,15 @@ const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
       showTimers,
       showAnimations,
       enableQuickSelect,
+      wanderingFarmHands,
     }),
-    [selectedItem, showTimers, showAnimations, enableQuickSelect],
+    [
+      selectedItem,
+      showTimers,
+      showAnimations,
+      enableQuickSelect,
+      wanderingFarmHands,
+    ],
   );
 
   useEffect(() => {
@@ -378,6 +396,13 @@ const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
 
   // Gestures that start on overlay DOM drive this surface's camera.
   const getCamera = useCallback(() => sceneRef.current?.farmCamera, []);
+
+  const getCaptureTarget = useCallback(() => {
+    const game = gameRef.current;
+    const scene = sceneRef.current;
+    if (!game || !scene) return undefined;
+    return farmCaptureTarget(game, scene, surface === "farm");
+  }, [surface]);
 
   // While an in-world modal is open — or a nested route like the marketplace
   // has taken the screen — the world must go deaf: Phaser also listens at
@@ -540,6 +565,12 @@ const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
           (marketplace, dashboards), so its state survives the visit; the
           route's body portal below covers it. */}
       {hud}
+      {/* Design mode's camera: a photo of the whole farm (or room). */}
+      {hasPhotoMode && isLandscaping && !hasNestedRoute && (
+        <HudContainer>
+          <PhotoMode getTarget={getCaptureTarget} />
+        </HudContainer>
+      )}
       {/* Nested routes (marketplace, dashboards) render above the canvas
           farm, in the same wrapper the DOM farm gives them [Land.tsx]: a
           full-bleed, opaque-by-its-own-background surface that swallows
@@ -570,6 +601,7 @@ const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
       {/* Boot cover — above the HUD until the engine's first loads settle */}
       <FarmLoading scene={mounted.scene} warm={mounted.warm} />
       <HardwareAccelerationTip revealed={mounted.scene?.revealed} />
+      <GraphicsLostPrompt />
     </div>,
     document.body,
   );

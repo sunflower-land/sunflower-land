@@ -22,6 +22,7 @@ import { CONFIG } from "lib/config";
 import { formatNumber } from "lib/utils/formatNumber";
 import { KNOWN_IDS } from "features/game/types";
 import { getTradeableDisplay } from "features/marketplace/lib/tradeables";
+import { playSceneSound } from "../lib/AudioController";
 
 export const NAME_ALIASES: Partial<Record<NPCName, string>> = {
   "pumpkin' pete": "pete",
@@ -110,6 +111,8 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
   public experience: number | undefined;
   public farmId: number | undefined;
   public faction: FactionName | undefined;
+  /** The badge beside the name [getPlayerBadgeKey]; set by the scene. */
+  public badge: string | undefined;
   public totalDeliveries: number | undefined;
   public dailyStreak: number | undefined;
   public isVip: boolean | undefined;
@@ -1338,7 +1341,7 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
     ) {
       try {
         this.sprite.anims.play(this.digAnimationKey as string, true);
-        this.scene.sound.play("dig", { volume: 0.1 });
+        playSceneSound(this.scene, "dig", { volume: 0.1 });
       } catch (e) {
         // eslint-disable-next-line no-console
         console.log("Bumpkin Container: Error playing dig animation: ", e);
@@ -1359,7 +1362,7 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
     ) {
       try {
         this.sprite.anims.play(this.drillAnimationKey as string, true);
-        this.scene.sound.play("drill", { volume: 0.1 });
+        playSceneSound(this.scene, "drill", { volume: 0.1 });
       } catch (e) {
         // eslint-disable-next-line no-console
         console.log("Bumpkin Container: Error playing drill animation: ", e);

@@ -3,33 +3,44 @@ import { Modal } from "components/ui/Modal";
 import { OuterPanel } from "components/ui/Panel";
 import { CloseButtonPanel } from "features/game/components/CloseablePanel";
 import { NPC_WEARABLES } from "lib/npcs";
-import React, { useContext, useState } from "react";
+import React, { useContext } from "react";
 import { LandscapingDecorations } from "./LandscapingDecorations";
 import { BuyBiomes } from "./BuyBiomes";
+import { BuyPaint } from "./BuyPaint";
 import { ITEM_DETAILS } from "features/game/types/images";
 import { useSelector } from "@xstate/react";
 import { Context } from "features/game/GameProvider";
 import type { MachineState } from "features/game/lib/gameMachine";
+import { useAppTranslation } from "lib/i18n/useAppTranslations";
 
 const _islandType = (state: MachineState) => state.context.state.island.type;
+
+export type DecorationsShopTab = "landscaping" | "biomes" | "paint";
 
 interface Props {
   show: boolean;
   onHide: () => void;
+  tab: DecorationsShopTab;
+  onTabChange: React.Dispatch<React.SetStateAction<DecorationsShopTab>>;
+  onPaintBought: () => void;
 }
 
-export const CraftDecorationsModal: React.FC<Props> = ({ show, onHide }) => {
+export const CraftDecorationsModal: React.FC<Props> = ({
+  show,
+  onHide,
+  tab,
+  onTabChange,
+  onPaintBought,
+}) => {
+  const { t } = useAppTranslation();
   const { gameService } = useContext(Context);
-  type Tab = "landscaping" | "biomes";
   const islandType = useSelector(gameService, _islandType);
-
-  const [tab, setTab] = useState<Tab>("landscaping");
 
   return (
     <Modal show={show} onHide={onHide} size="lg">
       <CloseButtonPanel
         currentTab={tab}
-        setCurrentTab={setTab}
+        setCurrentTab={onTabChange}
         tabs={[
           {
             id: "landscaping",
@@ -39,12 +50,17 @@ export const CraftDecorationsModal: React.FC<Props> = ({ show, onHide }) => {
           ...(islandType !== "basic"
             ? [
                 {
-                  id: "biomes" as Tab,
+                  id: "biomes" as DecorationsShopTab,
                   icon: ITEM_DETAILS["Basic Biome"].image,
                   name: "Biomes",
                 },
               ]
             : []),
+          {
+            id: "paint",
+            icon: ITEM_DETAILS["Red Paint"].image,
+            name: t("landscape.paint"),
+          },
         ]}
         onClose={onHide}
         bumpkinParts={NPC_WEARABLES.grimtooth}
@@ -52,6 +68,7 @@ export const CraftDecorationsModal: React.FC<Props> = ({ show, onHide }) => {
       >
         {tab === "landscaping" && <LandscapingDecorations onClose={onHide} />}
         {tab === "biomes" && <BuyBiomes onClose={onHide} />}
+        {tab === "paint" && <BuyPaint onBought={onPaintBought} />}
       </CloseButtonPanel>
     </Modal>
   );

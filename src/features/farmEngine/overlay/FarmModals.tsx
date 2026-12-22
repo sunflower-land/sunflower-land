@@ -14,6 +14,7 @@ import type {
 import { ProjectDetails } from "features/island/collectibles/components/Project";
 import type { PlaceableLocation } from "features/game/types/collectibles";
 import { useVisiting } from "lib/utils/visitUtils";
+import { playActionSound } from "lib/utils/actionSounds";
 import React, {
   Fragment,
   useCallback,
@@ -401,12 +402,18 @@ const BedFarmhandHost: React.FC<{
           }}
           unlockingFarmhand={unlockingFarmhand}
           unlockingFarmhandSuccess={unlockingFarmhandSuccess}
-          unlockFarmhand={() =>
+          unlockFarmhand={() => {
             gameService.send({
               type: "farmHand.unlocked",
               effect: { type: "farmHand.unlocked" },
-            })
-          }
+            });
+            const sub = gameService.subscribe((s) => {
+              if (s.matches("unlockingFarmhand")) return;
+              sub.unsubscribe();
+              if (s.matches("unlockingFarmhandSuccess"))
+                playActionSound("unlock");
+            });
+          }}
           latestFarmhand={latestFarmhand}
         />
       </CloseButtonPanel>
@@ -450,6 +457,7 @@ const FishingChallengeHost: React.FC<{
             // was caught straight away.
             onMissed?.();
             bridge.dispatch({ type: "map.missed" } as never);
+            playActionSound("fish_escape");
             bridge.dispatch({ type: "SAVE" } as never);
             bridge.farmModal.open("fisherman", { caught: true });
           }}
@@ -514,6 +522,7 @@ const RemoveWarningHost: React.FC<{
       name: data.name,
       location: data.location ?? "farm",
     });
+    playActionSound("pickup_item");
     onClose();
   };
   if (data.name === "Kuebiko") {
@@ -625,6 +634,7 @@ const RestockBoatHost: React.FC<{ show: boolean; onClose: () => void }> = ({
             if (sent.current) return;
             sent.current = true;
             gameService.send({ type: "shipment.restocked" });
+            playActionSound("buy");
             if (showAnimations) confetti();
             onClose();
           }}
@@ -692,6 +702,7 @@ const PontoonHost: React.FC<{ show: boolean; onClose: () => void }> = ({
             readyAt={state.expansionConstruction.readyAt}
             onInstantExpanded={(cost, paymentMethod = "gems") => {
               gameService.send({ type: "expansion.spedUp", paymentMethod });
+              playActionSound("speed_up");
               gameAnalytics.trackSink({
                 currency: paymentMethod === "coins" ? "Coins" : "Gem",
                 amount: cost,
@@ -807,6 +818,7 @@ const WaterTrapHost: React.FC<{ trapId: string; onClose: () => void }> = ({
           waterTrap: trapType,
           chum,
         });
+        playActionSound("place_item");
         gameService.send({ type: "SAVE" });
         onClose();
       }}
@@ -870,6 +882,9 @@ export const FarmModals: React.FC<{
   const { gameService } = useContext(Context);
   useEffect(() => {
     const lifetime = new AbortController();
+    const unsubscribeHarvestSound = bridge.onGameEvent((event) => {
+      if (event.type === "flower.harvested") playActionSound("harvest");
+    });
     const unsubscribe = bridge.farmModal.subscribe((request) => {
       if (request.name !== "flowerHarvest") {
         setOpen(request);
@@ -889,6 +904,7 @@ export const FarmModals: React.FC<{
     return () => {
       lifetime.abort();
       unsubscribe();
+      unsubscribeHarvestSound();
     };
   }, [bridge, gameService]);
   useEffect(
@@ -1036,6 +1052,7 @@ const FarmModalsBody: React.FC<{
     // The scene recentres the camera on the land base when this lands
     // [useScrollIntoView(Section.GenesisBlock)].
     gameService.send({ type: "farm.upgraded" });
+    playActionSound("upgrade");
     gameService.send({ type: "SAVE" });
     await new Promise((resolve) => setTimeout(resolve, 1000));
 
@@ -1154,6 +1171,12 @@ const FarmModalsBody: React.FC<{
     createdAt: number;
     location?: PlaceableLocation;
   }>(open, "obsidianShrine", (data) => data.id, MODAL_EXIT_MS);
+  const goldenShrines = useKeptRequests(
+    open,
+    "goldenShrine",
+    () => "goldenShrine",
+    MODAL_EXIT_MS,
+  );
 
   const closeIcon = (onClick: () => void) => (
     <img
@@ -1543,6 +1566,17 @@ const FarmModalsBody: React.FC<{
         <ObsidianShrineHost key={key} show={show} data={data} onClose={close} />
       ))}
 
+      {/* The Golden Shrine's permanent bulk plant/harvest/fertilise */}
+      {goldenShrines.map(({ key, show }) => (
+        <ObsidianShrineModal
+          key={key}
+          show={show}
+          onClose={close}
+          createdAt={0}
+          golden
+        />
+      ))}
+
       {/* [SaltSculpture.tsx] level buffs + upgrade */}
       <SaltSculptureModal
         show={open?.name === "saltSculpture"}
@@ -1577,6 +1611,7 @@ const FarmModalsBody: React.FC<{
               const hadSwarm =
                 gameService.getSnapshot().context.state.beehives[id]?.swarm;
               const next = bridge.dispatch({ type: "beehive.harvested", id });
+              playActionSound("honey");
               if (
                 hadSwarm &&
                 next.context.state.beehives[id]?.swarm === false

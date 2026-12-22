@@ -21,6 +21,8 @@ import {
   type SeasonGuardianName,
 } from "features/game/lib/getActiveGuardian";
 import {
+  isOneDayWeather,
+  isProtectionThreat,
   WEATHER_EVENTS,
   type ScheduledWeatherEvent,
   type ScheduledWeatherOverlay,
@@ -78,9 +80,9 @@ export const WEATHER_EVENT_ICONS: Record<WeatherEventName, string> = {
   heavyRains: SUNNYSIDE.icons.water,
   bountifulHarvest,
   fishFrenzy,
+  doubleDelivery,
+  fullMoon,
 };
-
-const OVERLAY_ICONS = { fullMoon, doubleDelivery } as const;
 
 const WEEKDAYS = [
   "days.mon",
@@ -156,7 +158,7 @@ const getForecastState = (game: GameState, now: number): ForecastState => {
     ),
     unprotected:
       !!active &&
-      WEATHER_EVENTS[active.name].kind === "threat" &&
+      isProtectionThreat(active.name) &&
       !!getUnprotectedThreat({ game, name: active.name, events, now }),
     guardianCovered: events
       .filter((event) => isCoveredByGuardian(game, event))
@@ -193,6 +195,9 @@ const _home = (state: MachineState) => state.context.state.home;
 const _interior = (state: MachineState) => state.context.state.interior;
 const _boostHistory = (state: MachineState) => state.context.state.boostHistory;
 const _lureTier = (state: MachineState) => getLureTier(state.context.state);
+// The whole state: beta testers get the one-day events earlier, behind a
+// feature flag that may read any of it (see `getOneDayWeatherFrom`).
+const _game = (state: MachineState) => state.context.state;
 // Weather items are sold from the Desert onward.
 const _hasWeatherShop = (state: MachineState) =>
   hasRequiredIslandExpansion(state.context.state.island.type, "desert");
@@ -292,7 +297,7 @@ export const getForecastDays = ({
       event: events.find(
         (event) => event.startAt <= startAt && startAt < event.endAt,
       ),
-      // Overlays can share a day.
+      // Before ONE_DAY_WEATHER_FROM these share a day with a longer event.
       overlays: overlays.filter(
         (overlay) =>
           overlay.startAt >= startAt && overlay.startAt < startAt + DAY_MS,
@@ -317,27 +322,21 @@ export const ForecastDayCard: React.FC<{
       <span className="absolute text-xxs -top-1 -left-0.5">
         {day.dateNumber}
       </span>
-      {day.event && (
-        <img
-          src={WEATHER_EVENT_ICONS[day.event.name]}
-          className="w-5 mt-2.5 mb-1 object-contain"
-        />
-      )}
+      <div className="flex justify-center -space-x-2 mt-2.5 mb-1">
+        {[...(day.event ? [day.event] : []), ...day.overlays].map(
+          ({ name }) => (
+            <img
+              key={name}
+              src={WEATHER_EVENT_ICONS[name]}
+              className="w-5 shrink-0 object-contain"
+            />
+          ),
+        )}
+      </div>
       <img
         src={SEASON_DETAILS[day.season].icon}
         className="absolute h-[20px] -top-[11px] -right-[11px]"
       />
-      {day.overlays.length > 0 && (
-        <div className="absolute flex -space-x-2 -bottom-[7px] -right-[11px]">
-          {day.overlays.map((overlay) => (
-            <img
-              key={overlay.name}
-              src={OVERLAY_ICONS[overlay.name]}
-              className="h-[20px] object-contain"
-            />
-          ))}
-        </div>
-      )}
     </div>
   </ButtonPanel>
 );
@@ -506,10 +505,12 @@ export const ForecastDayDetails: React.FC<
                   t(`weather.effects.${event.name}`)}
               </span>
               <span className="text-xxs">
-                {t("weather.dateRange", {
-                  start: formatDay(event.startAt),
-                  end: formatDay(event.endAt - 1),
-                })}
+                {event.endAt - event.startAt <= DAY_MS
+                  ? formatDay(event.startAt)
+                  : t("weather.dateRange", {
+                      start: formatDay(event.startAt),
+                      end: formatDay(event.endAt - 1),
+                    })}
               </span>
             </div>
           </div>
@@ -530,22 +531,24 @@ export const ForecastDayDetails: React.FC<
         </>
       )}
 
+      {!event && day.overlays.length === 0 && (
+        <span className="text-xs ml-1">{t("weather.noEvents")}</span>
+      )}
+
       {day.overlays.map((overlay) => (
         <React.Fragment key={overlay.name}>
           <div className="flex flex-wrap items-center gap-1">
-            <Label type="vibrant">
-              {t(`calendar.events.${overlay.name}.title`)}
-            </Label>
+            <Label type="vibrant">{t(`weather.events.${overlay.name}`)}</Label>
             <EventTimeLabel event={overlay} now={now} />
           </div>
           <div className="flex items-center gap-2 ml-1">
             <img
-              src={OVERLAY_ICONS[overlay.name]}
+              src={WEATHER_EVENT_ICONS[overlay.name]}
               className="w-8 object-contain"
             />
             <div className="flex flex-col">
               <span className="text-xs">
-                {t(`calendar.events.${overlay.name}.description`)}
+                {t(`weather.effects.${overlay.name}`)}
               </span>
               <span className="text-xxs">{formatDay(overlay.startAt)}</span>
             </div>
@@ -676,6 +679,7 @@ export const ProtectionRow: React.FC<{
   const { t } = useAppTranslation();
   const { gameService } = useContext(Context);
   const lureTier = useSelector(gameService, _lureTier);
+  const farm = useSelector(gameService, _game);
   const hasWeatherShop = useSelector(gameService, _hasWeatherShop);
   const ownedWeatherItems = useSelector(gameService, _ownedWeatherItems);
 
@@ -689,17 +693,18 @@ export const ProtectionRow: React.FC<{
     !!seasonGuardian && !guardianOut && guardiansOwned.includes(seasonGuardian);
   const payoff = (withItem: boolean, withGuardian: boolean) =>
     getWeatherEventPayoff({
-      name: event.name,
+      event,
       item: withItem,
       guardian: withGuardian,
       lureTier,
+      game: farm,
     }) ?? 0;
   // What placing the item or the Guardian adds on top of what's out, so the
   // hint's number adds to the event's label.
   const gain = (
     out: { item: boolean; guardian: boolean },
     add: "item" | "guardian",
-  ) => getWeatherEventGain({ name: event.name, ...out, add, lureTier }) ?? 0;
+  ) => getWeatherEventGain({ event, ...out, add, lureTier, game: farm }) ?? 0;
 
   // The Guardian raising a positive event, shown like it is for threats. A
   // windfall's Guardian counts if it was out at the start; the others count
@@ -737,20 +742,28 @@ export const ProtectionRow: React.FC<{
 
   if (!item) {
     if (boostGuardianRow) return boostGuardianRow;
-    // A windfall only counts a Guardian that is out when it starts.
-    if (!suggestGuardian || isActive) return null;
+    // Double Delivery and the Full Moon have no use for a Guardian. A windfall
+    // only counts one that is out when it starts.
+    if (
+      WEATHER_EVENTS[event.name].kind === "special" ||
+      !suggestGuardian ||
+      isActive
+    )
+      return null;
 
     const amount = gain({ item: false, guardian: false }, "guardian");
     return missingGuardianRow(
-      event.name === "fishFrenzy"
-        ? t("weather.hint.guardianPlaceFishChance", {
-            chance: new Decimal(amount).mul(100).toNumber(),
-          })
-        : t("weather.hint.guardianPlaceWindfall", { amount }),
+      event.name !== "fishFrenzy"
+        ? t("weather.hint.guardianPlaceWindfall", { amount })
+        : isOneDayWeather(event.startAt, farm)
+          ? t("weather.hint.guardianPlaceFish", { amount })
+          : t("weather.hint.guardianPlaceFishChance", {
+              chance: new Decimal(amount).mul(100).toNumber(),
+            }),
     );
   }
 
-  const isThreat = WEATHER_EVENTS[event.name].kind === "threat";
+  const isThreat = isProtectionThreat(event.name);
   const status = items[item];
   const guardian =
     guardianCovered.includes(event.startAt) && getSeasonGuardian(event.startAt);
@@ -803,11 +816,12 @@ export const ProtectionRow: React.FC<{
   // A crafted or renewed Lure takes a new flower, so its gain is a range.
   const lureGain = (lureTier: LureTier) =>
     getWeatherEventGain({
-      name: event.name,
+      event,
       item: false,
       guardian: guardianOut,
       add: "item",
       lureTier,
+      game: farm,
     }) ?? 0;
   const lureRange = { min: lureGain(1), max: lureGain(4) };
 

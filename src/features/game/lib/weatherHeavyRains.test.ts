@@ -14,20 +14,19 @@ import { getHeavyRainsCropYield } from "./weatherHeavyRains";
 
 const HOUR = 60 * 60 * 1000;
 
-// The spring week of 2026-12-14 closes with a four-day Heavy Rains, and the
-// spring week of 2027-02-08 with the next one.
+// The one-day Heavy Rains of two spring weeks, one after the other.
 const RAINS: ScheduledWeatherEvent = {
   name: "heavyRains",
-  startAt: Date.UTC(2026, 11, 17),
-  endAt: Date.UTC(2026, 11, 21),
+  startAt: Date.UTC(2027, 2, 8),
+  endAt: Date.UTC(2027, 2, 9),
 };
 const NEXT_RAINS: ScheduledWeatherEvent = {
   name: "heavyRains",
-  startAt: Date.UTC(2027, 1, 11),
-  endAt: Date.UTC(2027, 1, 15),
+  startAt: Date.UTC(2027, 3, 10),
+  endAt: Date.UTC(2027, 3, 11),
 };
-const MID = RAINS.startAt + 24 * HOUR;
-// One four weeks earlier, before Weather's go-live (Mon 7 Dec 2026).
+const MID = RAINS.startAt + 12 * HOUR;
+// One before Weather's go-live (Mon 7 Dec 2026).
 const EARLY_RAINS: ScheduledWeatherEvent = {
   name: "heavyRains",
   startAt: Date.UTC(2026, 10, 19),
@@ -240,6 +239,33 @@ describe("getHeavyRainsCropYield", () => {
   });
 });
 
+describe("Heavy Rains before the new weather", () => {
+  // The last one, in the autumn week of 2026-11-30 (before Weather's go-live
+  // on mainnet, but jest runs on testnet).
+  const LONG_RAINS: ScheduledWeatherEvent = {
+    name: "heavyRains",
+    startAt: Date.UTC(2026, 10, 30),
+    endAt: Date.UTC(2026, 11, 3),
+  };
+  const placedAt = LONG_RAINS.startAt - HOUR;
+  const guardian = { "Autumn Guardian": [placed({ id: "g", placedAt })] };
+  const during = (collectibles: GameState["collectibles"]) =>
+    change(
+      {
+        ...farm(collectibles),
+        weather: { forecast: [LONG_RAINS], overlays: [] },
+      },
+      LONG_RAINS.startAt + 24 * HOUR,
+    ).amount;
+
+  it("has the same values: -0.2, 0.2 with the item, 0 with the Guardian and 0.3 with both", () => {
+    expect(during({})).toBe(-0.2);
+    expect(during(INSULATION({ placedAt }))).toBe(0.2);
+    expect(during(guardian)).toBe(0);
+    expect(during({ ...INSULATION({ placedAt }), ...guardian })).toBe(0.3);
+  });
+});
+
 describe("crop harvests during Heavy Rains", () => {
   it("leaves crops alone outside the event", () => {
     expect(harvest(farm(), RAINS.endAt + HOUR).amount).toBe(1);
@@ -286,6 +312,44 @@ describe("crop harvests during Heavy Rains", () => {
     // (1 - 0.2) × 2 = 1.6).
     const golden = { "Golden Cauliflower": [placed({ id: "c" })] };
     expect(harvest(farm(golden), MID, "Cauliflower").amount).toBe(1.8);
+  });
+
+  describe("on a crop that yields little", () => {
+    // Acre Farm III: Sunflower 1 - 0.7 = 0.3 before the weather.
+    const acreFarm = (collectibles: GameState["collectibles"] = {}) => {
+      const game = farm(collectibles);
+      return {
+        ...game,
+        bumpkin: { ...game.bumpkin, skills: { "Acre Farm": 3 } },
+      };
+    };
+
+    it("still takes 0.2", () => {
+      // 0.3 - 0.2 = 0.1.
+      expect(harvest(acreFarm()).amount).toBeCloseTo(0.1, 10);
+    });
+
+    it("keeps the item's bonus", () => {
+      // 0.3 + 0.2 = 0.5.
+      expect(harvest(acreFarm(INSULATION())).amount).toBeCloseTo(0.5, 10);
+    });
+
+    it("takes 0.2 from each seed of a Crop Machine pack", () => {
+      const { amount } = getPackYieldAmount({
+        state: acreFarm(),
+        pack: {
+          crop: "Sunflower",
+          seeds: 10,
+          growTimeRemaining: 0,
+          totalGrowTime: 0,
+        },
+        createdAt: MID,
+        prngArgs: { farmId: 1, initialCounter: 0 },
+      });
+
+      // 10 × 0.1.
+      expect(amount).toBeCloseTo(1, 10);
+    });
   });
 
   it("changes each seed of a Crop Machine pack", () => {

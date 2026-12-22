@@ -57,6 +57,7 @@ import { ToolBatchBuyModal } from "./ToolBatchBuyModal";
 import { needsFirstAxes, TUTORIAL_AXE_COUNT } from "../lib/onboarding";
 import { ModalContext } from "features/game/components/modal/ModalProvider";
 import { PIXEL_SCALE } from "features/game/lib/constants";
+import { playActionSound } from "lib/utils/actionSounds";
 
 const isLoveAnimalTool = (
   toolName: WorkbenchToolName | LoveAnimalItem,
@@ -130,6 +131,7 @@ export const Tools: React.FC = () => {
       tool: selectedName,
       amount,
     });
+    playActionSound("buy");
     const state = gameService.getSnapshot();
 
     if (
@@ -157,6 +159,7 @@ export const Tools: React.FC = () => {
   const craftAnimalTool = (event: SyntheticEvent, amount: number) => {
     event.stopPropagation();
     gameService.send({ type: "tool.crafted", tool: selectedName, amount });
+    playActionSound("buy");
     shortcutItem(selectedName);
   };
 

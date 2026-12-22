@@ -1,4 +1,5 @@
-import React, { useContext, useState } from "react";
+import React, { useContext, useEffect, useState } from "react";
+import { analyticsEvents } from "lib/analyticsEvents";
 import {
   getCurrentChapter,
   getChapterTicket,
@@ -47,6 +48,7 @@ import type { GameState, VIP } from "features/game/types/game";
 import { secondsToString } from "lib/utils/time";
 import { VIPSavings } from "./VIPSavings";
 import { useVipAccess } from "lib/utils/hooks/useVipAccess";
+import { playActionSound } from "lib/utils/actionSounds";
 
 const _inventory = (state: MachineState) => state.context.state.inventory;
 const _vip = (state: MachineState) => state.context.state.vip;
@@ -138,6 +140,12 @@ const VIPLabel: React.FC<{
 
 export const VIPItems: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
   const { gameService } = useContext(Context);
+
+  // Funnel step for analytics. Counted here so every way in (the VIP modal,
+  // the currencies modal and the offer shown on load) reports it.
+  useEffect(() => {
+    analyticsEvents.track("vip_upsell.viewed");
+  }, []);
   const [selected, setSelected] = useState<VipBundle>();
   const { t } = useAppTranslation();
   const { authService } = useContext(Auth.Context);
@@ -154,6 +162,11 @@ export const VIPItems: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
       type: "vip.bought",
       effect: { type: "vip.bought", bundle: selected },
       authToken: authService.getSnapshot().context.user.rawToken as string,
+    });
+    const sub = gameService.subscribe((state) => {
+      if (state.matches("buyingVIP")) return;
+      sub.unsubscribe();
+      if (state.matches("buyingVIPSuccess")) playActionSound("buy");
     });
     gameAnalytics.trackSink({
       currency: "Gem",

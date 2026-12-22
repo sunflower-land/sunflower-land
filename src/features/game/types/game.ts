@@ -19,6 +19,7 @@ import type {
   TreeName,
 } from "./resources";
 import type { LegacyBadgeName } from "./skills";
+import type { PlayerBadge } from "./playerBadges";
 import type { BuildingName } from "./buildings";
 import type { GameEvent } from "../events";
 import type { BumpkinItem, Equipped as BumpkinParts } from "./bumpkin";
@@ -89,8 +90,10 @@ import type {
 import type { FermentationProductName } from "./fermentationProducts";
 import type { SpiceRackProductName } from "./spiceRackProducts";
 import type { BeetleName } from "./beetles";
+import type { ExpeditionItemName } from "./expeditionItems";
 import type { CaveTile } from "./cavePatch";
 import type { PickledCropName } from "./pickled";
+import type { PaintColour, PaintName } from "./paint";
 import { translate } from "lib/i18n/translate";
 import { capitalize } from "lib/utils/capitalize";
 import type { SpecialEvents } from "./specialEvents";
@@ -146,6 +149,7 @@ import type {
   WaterTrapName,
 } from "./crustaceans";
 import type { SaltFarm } from "./salt";
+import type { Terrarium } from "./terrarium";
 import type { AgingShed } from "../lib/agingShed";
 import type { SculptureName } from "./saltSculpture";
 
@@ -359,6 +363,8 @@ export type Coupons =
   | "Colors Ticket 2026"
   | "Halloween Token 2026"
   | "Halloween Ticket 2026"
+  | "Holiday Token 2026"
+  | "Holiday Ticket 2026"
   | "Cheer"
   | "CluckCoin"
   | Keys
@@ -553,6 +559,12 @@ export const COUPONS: Record<Coupons, { description: string }> = {
   },
   "Halloween Ticket 2026": {
     description: translate("description.halloweenTicket2025"),
+  },
+  "Holiday Token 2026": {
+    description: translate("description.holidayToken2026"),
+  },
+  "Holiday Ticket 2026": {
+    description: translate("description.holidayTicket2026"),
   },
 };
 
@@ -768,12 +780,15 @@ export type InventoryItemName =
   | PetName
   | PetResourceName
   | PetShopItemName
+  | "Golden Shrine"
   | CrustaceanName
   | ChapterRaffleTicket
   | PickledCropName
   | FermentationProductName
   | SpiceRackProductName
-  | BeetleName;
+  | BeetleName
+  | PaintName
+  | ExpeditionItemName;
 
 export type Inventory = Partial<Record<InventoryItemName, Decimal>>;
 
@@ -1099,6 +1114,8 @@ export type PlacedItem = {
    * Absent while unused; the client derives it until the server stores it.
    */
   usedUntil?: number;
+  /** Collectible painted with this colour (see `collectible.painted`). */
+  paint?: PaintColour;
   /**
    * Weather item: matching events that ended by this time are settled — the
    * copy wasn't used on them (a Guardian covered them). Stored on load, so the
@@ -2535,6 +2552,8 @@ export interface GameState {
     interiorsEnabled?: boolean;
     /** Opt-in experiments; unset falls back to EXPERIMENT_DEFAULTS. */
     experiments?: Partial<Record<ExperimentName, boolean>>;
+    /** The badge shown beside the player's name in the world [playerBadges.ts]. */
+    badge?: PlayerBadge;
     toolShop?: {
       buyAllEnabled?: boolean;
       buyAll?: Partial<
@@ -2842,6 +2861,7 @@ export interface GameState {
   pets?: Pets;
 
   saltFarm: SaltFarm;
+  terrarium?: Terrarium;
   sculptures?: Partial<
     Record<SculptureName, { level: number; upgradedAt?: number }>
   >;

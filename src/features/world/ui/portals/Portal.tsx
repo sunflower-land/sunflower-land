@@ -36,6 +36,7 @@ import { type IPortalDonation, PortalDonation } from "./PortalDonation";
 import { getCachedFont } from "lib/utils/fonts";
 import type { MachineState } from "features/game/lib/gameMachine";
 import type { AuthMachineState } from "features/auth/lib/authMachine";
+import { playActionSound } from "lib/utils/actionSounds";
 
 const _gameMachineState = (state: MachineState) => state;
 const _authMachineState = (state: AuthMachineState) => state;
@@ -52,7 +53,7 @@ type PortalPurchase = {
  */
 const DOMAIN_MAP: Partial<Record<MinigameName, string>> = {
   "festival-of-colors-2025": "festival-of-colors",
-  "halloween-2026-game-2": "halloween",
+  "christmas-2026": "halloween",
   "chaacs-temple": "chaacs-temple.minigames",
   /** Host: `https://chicken-rescue-v2.minigames.sunflower-land.com` */
   "chicken-rescue-v2": "chicken-rescue-v2.minigames",
@@ -137,6 +138,10 @@ export const Portal: React.FC<Props> = ({
 
   const rawToken = authState.context.user.rawToken;
   const farmId = gameState.context.farmId;
+
+  useEffect(() => {
+    playActionSound("portal");
+  }, []);
 
   useEffect(() => {
     rawTokenRef.current = rawToken;
@@ -276,6 +281,10 @@ export const Portal: React.FC<Props> = ({
           type: "minigame.scoreSubmitted",
           score: event.data.score,
           id: portalName,
+          // Only portals with a free-play mode send it
+          ...(typeof event.data.ranked === "boolean" && {
+            ranked: event.data.ranked,
+          }),
         });
         gameService.send({ type: "SAVE" });
       }
@@ -318,6 +327,7 @@ export const Portal: React.FC<Props> = ({
       items: purchase?.items,
     });
     gameService.send({ type: "SAVE" });
+    playActionSound("buy");
 
     if (iframeRef.current) {
       iframeRef.current.contentWindow?.postMessage(

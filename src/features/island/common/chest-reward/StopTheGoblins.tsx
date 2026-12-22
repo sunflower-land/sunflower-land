@@ -14,6 +14,7 @@ import { COMMODITIES } from "features/game/types/resources";
 import { SUNNYSIDE } from "assets/sunnyside";
 import { translate } from "lib/i18n/translate";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
+import { playActionSound } from "lib/utils/actionSounds";
 
 const ITEM_COUNT = 16;
 const MAX_ATTEMPTS = 3;
@@ -126,12 +127,17 @@ export const StopTheGoblins: React.FC<Props> = ({
   const attemptsLeft = MAX_ATTEMPTS - wrongAttempts.size;
 
   const check = (index: number) => {
+    // A tile that is already resolved changes nothing, so it makes no sound
+    const isResolved = correctAttempts.has(index) || wrongAttempts.has(index);
+
     if (items[index].isGoblin) {
       const _correctAttempts = new Set([...correctAttempts, index]);
       setCorrectAttempts(_correctAttempts);
 
       if (_correctAttempts.size === GOBLIN_COUNT) {
         onOpen();
+      } else if (!isResolved) {
+        playActionSound("confirm");
       }
 
       return;
@@ -139,6 +145,7 @@ export const StopTheGoblins: React.FC<Props> = ({
 
     const _wrongAttempts = new Set([...wrongAttempts, index]);
     setWrongAttempts(_wrongAttempts);
+    if (!isResolved) playActionSound("refuse");
 
     if (_wrongAttempts.size >= MAX_ATTEMPTS) {
       onFail();

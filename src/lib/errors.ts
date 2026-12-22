@@ -93,6 +93,10 @@ export const ERRORS = {
   TWITTER_ALREADY_SHOWCASED: "TWITTER_ALREADY_SHOWCASED",
   TWITTER_INVALID_URL: "TWITTER_INVALID_URL",
 
+  // The submitted post is by a handle other than the one stored for the farm,
+  // e.g. the player renamed their X account. Signing in to X again updates it.
+  TWITTER_POST_RELINK_REQUIRED: "TWITTER_POST_RELINK_REQUIRED",
+
   // "Boost for Rewards" (reposting our X posts). Shown inline in the
   // mailbox Community tab.
   TWITTER_BOOST_NOT_LINKED: "TWITTER_BOOST_NOT_LINKED",

@@ -24,21 +24,21 @@ describe("WEATHER_ITEM_RECIPES", () => {
       Feather: 30,
     });
     expect(WEATHER_ITEM_RECIPES["Thaw Stone"].ingredients).toEqual({
-      "Pig Bristles": 25,
+      "Pig Bristles": 15,
       Stone: 5,
       "Merino Wool": 10,
     });
     expect(WEATHER_ITEM_RECIPES["Merino Wool Insulation"].ingredients).toEqual({
-      "Pig Bristles": 25,
+      "Pig Bristles": 15,
       "Merino Wool": 10,
     });
     expect(WEATHER_ITEM_RECIPES["Shade Cloth"].ingredients).toEqual({
-      "Pig Bristles": 25,
+      "Pig Bristles": 8,
       "Merino Wool": 10,
     });
     expect(WEATHER_ITEM_RECIPES["Wildflower Lure"].ingredients).toEqual({
-      Honey: 5,
-      "Green Beetle": 5,
+      Honey: 2,
+      "Green Beetle": 2,
     });
   });
 
@@ -180,8 +180,8 @@ describe("getWeatherItemIngredients", () => {
 
   it("adds the chosen flower to the Wildflower Lure", () => {
     expect(getWeatherItemIngredients("Wildflower Lure", "Red Pansy")).toEqual({
-      Honey: 5,
-      "Green Beetle": 5,
+      Honey: 2,
+      "Green Beetle": 2,
       "Red Pansy": 1,
     });
   });

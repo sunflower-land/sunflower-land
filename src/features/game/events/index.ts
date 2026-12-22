@@ -674,6 +674,10 @@ import {
   type ExperimentToggledAction,
 } from "./updateExperiment";
 import {
+  selectPlayerBadge,
+  type SelectPlayerBadgeAction,
+} from "./selectPlayerBadge";
+import {
   updateToolShopSettings,
   type UpdateToolShopSettingsAction,
 } from "./updateToolShopSettings";
@@ -762,6 +766,15 @@ import {
   flipCollectible,
   type FlipCollectibleAction,
 } from "./landExpansion/flipCollectible";
+import {
+  paintCollectible,
+  type PaintCollectibleAction,
+} from "./landExpansion/paintCollectible";
+import {
+  removeCollectiblePaint,
+  type RemoveCollectiblePaintAction,
+} from "./landExpansion/removeCollectiblePaint";
+import { buyPaint, type BuyPaintAction } from "./landExpansion/buyPaint";
 import {
   flipFarmHand,
   type FlipFarmHandAction,
@@ -1068,6 +1081,7 @@ export type PlayingEvent =
   | EconomiesEnabledAction
   | InteriorsEnabledAction
   | ExperimentToggledAction
+  | SelectPlayerBadgeAction
   | UpdateToolShopSettingsAction
   | BuyMinigameItemAction
   | AcknowledgeRewardBoxAction
@@ -1181,6 +1195,9 @@ export type PlacementEvent =
   | RemoveBeehiveAction
   | RemoveAllAction
   | FlipCollectibleAction
+  | PaintCollectibleAction
+  | RemoveCollectiblePaintAction
+  | BuyPaintAction
   | FlipFarmHandAction
   | FlipBumpkinAction
   | FlipNFTAction
@@ -1393,6 +1410,7 @@ export const PLAYING_EVENTS: Handlers<PlayingEvent> = {
   "economies.enabled": updateEconomiesEnabled,
   "interiors.enabled": updateInteriorsEnabled,
   "experiment.toggled": updateExperiment,
+  "badge.selected": selectPlayerBadge,
   "toolShop.settingsUpdated": updateToolShopSettings,
   "minigameItem.bought": buyEventShopItem,
   "rewardBox.acknowledged": acknowledgeRewardBox,
@@ -1511,6 +1529,9 @@ export const PLACEMENT_EVENTS: Handlers<PlacementEvent> = {
   "beehive.removed": removeBeehive,
   "items.removed": removeAll,
   "collectible.flipped": flipCollectible,
+  "collectible.painted": paintCollectible,
+  "collectible.paintRemoved": removeCollectiblePaint,
+  "paint.bought": buyPaint,
   "farmHand.flipped": flipFarmHand,
   "bumpkin.flipped": flipBumpkin,
 };

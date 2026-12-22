@@ -1,4 +1,5 @@
 import type Phaser from "phaser";
+import { markPhotoUi } from "features/photoMode/lib/photoUi";
 import { SUNNYSIDE } from "assets/sunnyside";
 import { PIXEL_SCALE } from "features/game/lib/constants";
 import { secondsToString, type TimeFormatLength } from "lib/utils/time";
@@ -166,7 +167,7 @@ export class ProgressBarSprite {
     this.formatLength = formatLength;
     this.colors = PROGRESS_COLORS[type];
     this.ownerDepth = depth;
-    this.container = scene.add.container(x, y);
+    this.container = markPhotoUi(scene.add.container(x, y));
     this.applyDepth();
     let bars = liveBars.get(scene);
     if (!bars) liveBars.set(scene, (bars = new Set()));
@@ -287,9 +288,14 @@ export class ProgressBarSprite {
   private restyle() {
     if (this.destroyed) return;
     this.container.removeAll(true);
-    this.under?.container.destroy();
-    this.under = undefined;
+    // Emptied, not replaced: a rebuild while a photo is being taken must keep
+    // the container the photo hid, or the new one would never be shown again.
+    this.under?.container.removeAll(true);
     this.style = currentStyle();
+    if (this.style.kind !== "frame") {
+      this.under?.container.destroy();
+      this.under = undefined;
+    }
     this.width = Math.max(LEGACY_WIDTH, this.style.minWidth);
     this.parts = this.build();
     this.drawnText = undefined;
@@ -410,14 +416,15 @@ export class ProgressBarSprite {
       underFrame.setScale(LEGACY_WIDTH / underFrame.width);
       const underBackground = rect(colors.backgroundColor);
       const underFill = rect(colors.color);
-      const underContainer = scene.add
-        .container(this.container.x, this.container.y, [
-          underFrame,
-          underBackground,
-          underFill,
-        ])
-        .setDepth(this.ownerDepth)
-        .setVisible(this.container.visible);
+      const underContainer =
+        this.under?.container ??
+        markPhotoUi(
+          scene.add
+            .container(this.container.x, this.container.y)
+            .setDepth(this.ownerDepth)
+            .setVisible(this.container.visible),
+        );
+      underContainer.add([underFrame, underBackground, underFill]);
       this.under = {
         container: underContainer,
         background: underBackground,

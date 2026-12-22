@@ -30,6 +30,7 @@ import {
 } from "../lib/collectibleExtension";
 import { Box } from "components/ui/Box";
 import { CloseButtonPanel } from "./CloseablePanel";
+import { playActionSound } from "lib/utils/actionSounds";
 
 type Props = {
   show: boolean;
@@ -76,6 +77,7 @@ export const TemporaryCollectibleModal: React.FC<Props> = ({
       id,
       payWith,
     });
+    playActionSound("confirm");
     onHide();
   };
 

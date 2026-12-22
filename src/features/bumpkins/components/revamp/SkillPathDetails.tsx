@@ -13,6 +13,12 @@ import {
 import { getSkillRankDescription } from "./getSkillRankDescription";
 import { useSelector } from "@xstate/react";
 import { useTimeBasedFeatureAccess } from "lib/utils/hooks/useTimeBasedFeatureAccess";
+import {
+  getOneDayWeatherFrom,
+  isOneDayWeather,
+} from "features/game/types/weather";
+import { PRE_ACTION_TICK_MS } from "features/game/lib/timerDisplay";
+import { useNow } from "lib/utils/hooks/useNow";
 import { Context } from "features/game/GameProvider";
 import { PIXEL_SCALE } from "features/game/lib/constants";
 
@@ -47,6 +53,7 @@ import type { MachineState } from "features/game/lib/gameMachine";
 import { SKILL_TREE_ICONS } from "./SkillCategoryList";
 import tradeOffs from "src/assets/icons/tradeOffs.png";
 import { getSkillCooldown } from "features/game/events/landExpansion/skillUsed";
+import { playActionSound } from "lib/utils/actionSounds";
 
 interface Props {
   selectedSkillPath: BumpkinRevampSkillTree;
@@ -254,9 +261,17 @@ export const SkillPathDetails: React.FC<Props> = ({
     rankSkillName === "Swift Sizzle" ||
     rankSkillName === "Turbo Fry" ||
     rankSkillName === "Fry Frenzy";
-  // With the Weather flag Frenzied Fish has its weather ranks, so it always
-  // takes the ranked wording instead of the static (calendar) copy.
-  const weather = useTimeBasedFeatureAccess("WEATHER");
+  // Until the one-day weather events, Frenzied Fish has other ranks with the
+  // Weather flag, so it always takes the ranked wording instead of the static
+  // copy.
+  const weatherOn = useTimeBasedFeatureAccess("WEATHER");
+  // Live until the one-day events start, so an open skill switches over.
+  const now = useNow({
+    live: true,
+    intervalMs: PRE_ACTION_TICK_MS,
+    autoEndAt: getOneDayWeatherFrom(state),
+  });
+  const weather = weatherOn && !isOneDayWeather(now, state);
   const isWeatherFrenziedFish = weather && rankSkillName === "Frenzied Fish";
   const currentRankDescription =
     rankSkillName &&
@@ -289,6 +304,7 @@ export const SkillPathDetails: React.FC<Props> = ({
   const handleClaim = () => {
     setShowConfirmation(false);
     gameService.send({ type: "skill.chosen", skill: name });
+    playActionSound("unlock");
     const state = gameService.getSnapshot();
 
     gameAnalytics.trackMilestone({
@@ -305,6 +321,7 @@ export const SkillPathDetails: React.FC<Props> = ({
   const handleUpgrade = () => {
     setShowUpgradeConfirmation(false);
     gameService.send({ type: "skill.upgraded", skill: name });
+    playActionSound("upgrade");
 
     gameAnalytics.trackMilestone({
       event: `Bumpkin:SkillUpgraded:${name}`,

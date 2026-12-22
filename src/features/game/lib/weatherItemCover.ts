@@ -1,6 +1,7 @@
 import { getKeys } from "lib/object";
 import type { GameState, PlacedItem } from "../types/game";
 import {
+  isOneDayWeather,
   WEATHER_EVENTS,
   type ScheduledWeatherEvent,
   type WeatherEventName,
@@ -71,7 +72,9 @@ const isGuardianOutAt = (game: Game, startAt: number) =>
 
 /**
  * A threat item isn't used on an event its season's Guardian already covered
- * from the start. Positive-event items stack with the Guardian, so they are.
+ * from the start. Positive-event items stack with the Guardian, so they are,
+ * and so is Merino Wool Insulation: Heavy Rains is a threat, but its item and
+ * the Guardian add up.
  */
 export function isCoveredByGuardian(
   game: Game,
@@ -79,6 +82,7 @@ export function isCoveredByGuardian(
 ): boolean {
   return (
     WEATHER_EVENTS[event.name].kind === "threat" &&
+    event.name !== "heavyRains" &&
     isGuardianOutAt(game, event.startAt)
   );
 }
@@ -321,18 +325,39 @@ export type WindfallName = Extract<
 >;
 
 /**
- * Each windfall's strength before the Guardian: what Bountiful Harvest adds to
- * every crop and fruit harvest, and Fish Frenzy's chance of one more fish per
- * catch (fish are always whole).
+ * What each windfall adds before the Guardian: Bountiful Harvest to every
+ * crop and fruit harvest, Fish Frenzy to every catch.
  */
-export const WINDFALL_BONUS: Record<WindfallName, number> = {
+const WINDFALL_BONUS: Record<WindfallName, number> = {
+  bountifulHarvest: 1,
+  fishFrenzy: 1,
+};
+
+/**
+ * Before ONE_DAY_WEATHER_FROM, where Fish Frenzy's is its chance of one more
+ * fish per catch instead. Delete once nothing reads those events.
+ */
+const MULTI_DAY_WINDFALL_BONUS: Record<WindfallName, number> = {
   bountifulHarvest: 0.4,
   fishFrenzy: 0.4,
 };
 
 /**
- * The windfall `name`'s strength at `now` (WINDFALL_BONUS) while it runs, doubled
- * when its season's Guardian was out when it started (the Guardian is
+ * What `game`'s windfall `name` starting at `startAt` adds before the
+ * Guardian.
+ */
+export const getBaseWindfallBonus = (
+  name: WindfallName,
+  startAt: number,
+  game: GameState,
+) =>
+  (isOneDayWeather(startAt, game) ? WINDFALL_BONUS : MULTI_DAY_WINDFALL_BONUS)[
+    name
+  ];
+
+/**
+ * The windfall `name`'s strength at `now` while it runs, doubled when its
+ * season's Guardian was out when it started (the Guardian is
  * decided at the start, like for threats).
  */
 export function getWindfallBonus({
@@ -351,8 +376,9 @@ export function getWindfallBonus({
   );
   if (!event) return { amount: 0 };
 
+  const amount = getBaseWindfallBonus(name, event.startAt, game);
   const guardian = getGuardianOutAt(game, event.startAt);
-  if (!guardian) return { amount: WINDFALL_BONUS[name] };
+  if (!guardian) return { amount };
 
-  return { amount: WINDFALL_BONUS[name] * 2, guardian };
+  return { amount: amount * 2, guardian };
 }

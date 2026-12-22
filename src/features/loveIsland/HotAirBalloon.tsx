@@ -9,6 +9,7 @@ import React from "react";
 import { getActiveFloatingIsland } from "features/game/types/floatingIsland";
 import { useNavigate } from "react-router";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
+import { playActionSound } from "lib/utils/actionSounds";
 interface Props {
   onClose: () => void;
 }
@@ -102,6 +103,7 @@ export const HotAirBalloon = ({ onClose }: Props) => {
         <Button
           disabled={!isActive}
           onClick={() => {
+            playActionSound("portal");
             navigate("/world/love_island");
             onClose();
           }}

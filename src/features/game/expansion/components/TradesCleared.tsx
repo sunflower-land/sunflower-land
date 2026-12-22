@@ -14,6 +14,7 @@ import type { InventoryItemName } from "features/game/types/game";
 import { tradeToId } from "features/marketplace/lib/offers";
 import { getTradeableDisplay } from "features/marketplace/lib/tradeables";
 import type { MachineState } from "features/game/lib/gameMachine";
+import { playActionSound } from "lib/utils/actionSounds";
 
 const _gameMachineState = (state: MachineState) => state;
 
@@ -30,6 +31,7 @@ export const TradesCleared: React.FC = () => {
 
   const clearAll = () => {
     gameService.send({ type: "trades.cleared" });
+    playActionSound("confirm");
 
     gameService.send({ type: "CLOSE" });
   };

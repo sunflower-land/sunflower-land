@@ -19,6 +19,7 @@ import shadow from "assets/npcs/shadow.png";
 import coins from "assets/icons/coins.webp";
 import potionPoint from "assets/icons/potion_point.png";
 import { getPotionHouseFee } from "features/game/events/landExpansion/startPotion";
+import { playActionSound } from "lib/utils/actionSounds";
 
 interface Props {
   potionHouseService: PotionHouseMachineInterpreter;
@@ -100,6 +101,7 @@ export const Experiment: React.FC<Props> = ({ potionHouseService }) => {
       guessSpot,
       potion: potionName,
     });
+    playActionSound("place_item");
   };
 
   const onSubmit = () => {
@@ -110,11 +112,13 @@ export const Experiment: React.FC<Props> = ({ potionHouseService }) => {
     });
     gameService.send({ type: "SAVE" });
     potionHouseService.send({ type: "MIX_POTION" });
+    playActionSound("cook_start");
   };
 
   const handleStart = () => {
     gameService.send({ type: "potion.started", multiplier });
     potionHouseService.send({ type: "NEW_GAME", multiplier });
+    playActionSound("craft_start");
   };
 
   const showStartButton =

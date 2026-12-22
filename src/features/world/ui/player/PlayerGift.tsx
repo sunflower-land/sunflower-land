@@ -12,6 +12,7 @@ import { Context } from "features/game/GameProvider";
 import giftIcon from "assets/icons/gift.png";
 import { InnerPanel } from "components/ui/Panel";
 import type { MachineState } from "features/game/lib/gameMachine";
+import { playActionSound } from "lib/utils/actionSounds";
 
 const _gameMachineState = (state: MachineState) => state;
 
@@ -30,6 +31,7 @@ export const PlayerGift: React.FC = () => {
 
   const open = async () => {
     setIsPicking(true);
+    playActionSound("chest_open");
 
     await new Promise((resolve) => setTimeout(resolve, 5000));
 

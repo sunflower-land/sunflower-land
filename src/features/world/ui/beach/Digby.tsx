@@ -50,6 +50,7 @@ import { useNow } from "lib/utils/hooks/useNow";
 import { BoostsDisplay } from "components/ui/layouts/BoostsDisplay";
 import classNames from "classnames";
 import type { MachineState } from "features/game/lib/gameMachine";
+import { playActionSound } from "lib/utils/actionSounds";
 
 const _gameMachineState = (state: MachineState) => state;
 
@@ -262,6 +263,7 @@ export const DailyPuzzle: React.FC = () => {
 
   const open = async () => {
     setIsPicking(true);
+    playActionSound("chest_open");
 
     await new Promise((resolve) => setTimeout(resolve, 5000));
 
@@ -587,6 +589,7 @@ export const Digby: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const confirmBuyMoreDigs = () => {
     onClose();
     gameService.send({ type: "desert.digsBought" });
+    playActionSound("buy");
 
     gameAnalytics.trackSink({
       currency: "Gem",

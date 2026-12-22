@@ -27,6 +27,7 @@ import { createActor, waitFor } from "xstate";
 import { requestFlowerHarvest } from "./requestFlowerHarvest";
 
 jest.mock("features/auth/lib/authMachine", () => ({ ART_MODE: false }));
+jest.mock("lib/utils/actionSounds", () => ({ playActionSound: jest.fn() }));
 jest.mock("lib/blockchain/wallet", () => ({ wallet: {} }));
 jest.mock("@wagmi/core", () => ({ getConnection: () => ({}) }));
 jest.mock("features/wallet/WalletProvider", () => ({}));

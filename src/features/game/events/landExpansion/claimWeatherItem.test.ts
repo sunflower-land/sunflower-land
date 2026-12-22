@@ -25,10 +25,12 @@ const UPGRADED_AT = Date.UTC(2026, 11, 11, 1);
 const event = (start: number, end: number) => ({ startAt: start, endAt: end });
 const FLOOD = event(Date.UTC(2026, 11, 14), Date.UTC(2026, 11, 17));
 const BEES = event(Date.UTC(2026, 11, 17), Date.UTC(2026, 11, 21));
-const PLAGUE = event(Date.UTC(2026, 11, 21), Date.UTC(2026, 11, 24));
-const TORNADO = event(Date.UTC(2026, 11, 28), Date.UTC(2026, 11, 31));
-const RAINS = event(Date.UTC(2026, 11, 31), Date.UTC(2027, 0, 4));
-const FREEZE = event(Date.UTC(2027, 0, 8), Date.UTC(2027, 0, 11));
+// Jest runs on testnet, where every farm is a beta tester, with the new
+// weather from 21 December (BETA_ONE_DAY_WEATHER_FROM).
+const PLAGUE = event(Date.UTC(2026, 11, 21), Date.UTC(2026, 11, 23));
+const TORNADO = event(Date.UTC(2027, 0, 2), Date.UTC(2027, 0, 4));
+const FREEZE = event(Date.UTC(2027, 0, 9), Date.UTC(2027, 0, 11));
+const RAINS = event(Date.UTC(2027, 0, 12), Date.UTC(2027, 0, 15));
 
 const MID_FLOOD = FLOOD.startAt + 24 * HOUR;
 
@@ -38,8 +40,8 @@ const FORECAST: ScheduledWeatherEvent[] = [
   { name: "beeMigration", ...BEES },
   { name: "insectPlague", ...PLAGUE },
   { name: "tornado", ...TORNADO },
-  { name: "heavyRains", ...RAINS },
   { name: "greatFreeze", ...FREEZE },
+  { name: "heavyRains", ...RAINS },
 ];
 
 const placed = (fields: Partial<PlacedItem> = {}): PlacedItem => ({
@@ -78,6 +80,7 @@ describe("weatherItem.claimed", () => {
     ["Insect Plague", PLAGUE, "Pest Smoker"],
     ["Tornado", TORNADO, "Balk"],
     ["Great Freeze", FREEZE, "Thaw Stone"],
+    ["Heavy Rains", RAINS, "Merino Wool Insulation"],
   ] as const)("gives the %s's item, the %s", (_name, event, item) => {
     const state = claim(farm(), event.startAt, event.startAt + HOUR);
 
@@ -158,11 +161,8 @@ describe("weatherItem.claimed", () => {
     );
   });
 
-  it.each([
-    ["Bee Migration", BEES],
-    ["Heavy Rains", RAINS],
-  ])("throws during %s, which isn't a threat", (_name, event) => {
-    expect(() => claim(farm(), event.startAt, event.startAt + HOUR)).toThrow(
+  it("throws during Bee Migration, which isn't a threat", () => {
+    expect(() => claim(farm(), BEES.startAt, BEES.startAt + HOUR)).toThrow(
       "No free weather item to claim",
     );
   });

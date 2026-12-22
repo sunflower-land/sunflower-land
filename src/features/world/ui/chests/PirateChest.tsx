@@ -19,6 +19,7 @@ import { ChestRewardsList } from "components/ui/ChestRewardsList";
 import rewardsIcon from "assets/icons/stock.webp";
 import type { PanelTabs } from "features/game/components/CloseablePanel";
 import type { MachineState } from "features/game/lib/gameMachine";
+import { playActionSound } from "lib/utils/actionSounds";
 
 const _gameMachineState = (state: MachineState) => state;
 
@@ -55,6 +56,7 @@ const PirateChestContent: React.FC<PirateChestContentProps> = ({
   const open = async () => {
     setIsLoading && setIsLoading(true);
     setIsPicking(true);
+    playActionSound("chest_open");
 
     await new Promise((resolve) => setTimeout(resolve, 5000));
 

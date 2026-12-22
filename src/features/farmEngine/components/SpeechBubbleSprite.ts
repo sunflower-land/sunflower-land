@@ -1,7 +1,9 @@
 import type Phaser from "phaser";
+import { markPhotoUi } from "features/photoMode/lib/photoUi";
 import { SUNNYSIDE } from "assets/sunnyside";
 import { PIXEL_SCALE } from "features/game/lib/constants";
 import { queueImage } from "../core/assets";
+import { addNineSlice } from "./nineSlice";
 
 /**
  * In-scene speech bubble [TravelTeaser.tsx Pete hint]: the DOM renders a
@@ -49,20 +51,13 @@ export class SpeechBubbleSprite {
     const children: Phaser.GameObjects.GameObject[] = [];
     const borderTexture = SUNNYSIDE.ui.speechBorder;
     if (scene.textures.exists(borderTexture)) {
-      const bubble = scene.add
-        .nineslice(
-          0,
-          0,
-          borderTexture,
-          undefined,
-          this.width,
-          BUBBLE_HEIGHT + SLICE.top + SLICE.bottom,
-          SLICE.left,
-          SLICE.right,
-          SLICE.top,
-          SLICE.bottom,
-        )
-        .setOrigin(0, 0);
+      const bubble = addNineSlice(
+        scene,
+        borderTexture,
+        this.width,
+        BUBBLE_HEIGHT + SLICE.top + SLICE.bottom,
+        SLICE,
+      );
       if (flip) {
         bubble.setScale(-1, 1).setOrigin(1, 0);
       }
@@ -71,7 +66,9 @@ export class SpeechBubbleSprite {
     label.setPosition(SLICE.left + PAD_X - 2, SLICE.top + BUBBLE_HEIGHT / 2);
     children.push(label);
 
-    this.container = scene.add.container(x, y, children).setDepth(depth);
+    this.container = markPhotoUi(
+      scene.add.container(x, y, children).setDepth(depth),
+    );
   }
 
   setPosition(x: number, y: number) {

@@ -1,3 +1,4 @@
+import { playActionSound } from "lib/utils/actionSounds";
 import mapJson from "assets/map/run.json";
 import type { SceneId } from "features/world/mmoMachine";
 import { BaseScene } from "features/world/scenes/BaseScene";
@@ -237,6 +238,7 @@ export class TriviaScene extends BaseScene {
 
     this.currentAnswer = answer;
     if (this.controls) this.controls.picked = answer;
+    playActionSound("confirm");
 
     this.walkTo(player, this.randomSpot(answer));
   }
@@ -271,8 +273,10 @@ export class TriviaScene extends BaseScene {
         this.score += points;
         this.cheerThenIdle(player);
         bridge?.onScoreChange(this.score);
+        playActionSound("claim_reward");
       } else {
         this.showDeath(player);
+        if (this.currentAnswer !== null) playActionSound("refuse");
       }
       if (this.controls) {
         this.controls.lastResult = {

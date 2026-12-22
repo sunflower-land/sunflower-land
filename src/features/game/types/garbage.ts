@@ -47,6 +47,8 @@ export type GarbageName =
       | "Colors Ticket 2026"
       | "Halloween Token 2026"
       | "Halloween Ticket 2026"
+      | "Holiday Token 2026"
+      | "Holiday Ticket 2026"
       | ClutterName
     >
   | WeatherShopItem
@@ -275,6 +277,14 @@ export const GARBAGE: Record<GarbageName, Garbage> = {
     gems: 0,
   },
   "Halloween Ticket 2026": {
+    sellPrice: 1,
+    gems: 0,
+  },
+  "Holiday Token 2026": {
+    sellPrice: 1,
+    gems: 0,
+  },
+  "Holiday Ticket 2026": {
     sellPrice: 1,
     gems: 0,
   },

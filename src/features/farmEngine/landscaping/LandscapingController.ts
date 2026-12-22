@@ -1,4 +1,5 @@
 import { burst, settle } from "../core/juice";
+import { playActionSound } from "lib/utils/actionSounds";
 import { SUNNYSIDE } from "assets/sunnyside";
 import { getAOEExtent } from "features/game/expansion/placeable/lib/collisionDetection";
 import Phaser from "phaser";
@@ -56,6 +57,9 @@ import { PLACED_NPC_FIGURE } from "../entities/characters/PlayerRenderer";
 import { SelectionControls } from "./SelectionControls";
 import type { PlaceableLocation } from "features/game/types/collectibles";
 import { isPlacementSurface } from "../core/surface";
+import { paintBrush } from "features/game/expansion/placeable/lib/paintBrush";
+import type { PaintName } from "features/game/types/paint";
+import { isPetCollectible } from "features/game/events/landExpansion/placeCollectible";
 import {
   getGameboardWorldBounds,
   gridRectToWorld,
@@ -63,6 +67,7 @@ import {
   type WorldRect,
 } from "../core/coordinates";
 import { DEPTHS } from "../core/depths";
+import { markPhotoUi } from "features/photoMode/lib/photoUi";
 import { applyHoverGlow } from "../core/hoverGlow";
 import { DPR } from "../core/rendering";
 import { PAN_DEAD_ZONE_CSS_PX } from "../core/camera";
@@ -94,8 +99,11 @@ import {
   interiorRoomRect,
 } from "../layers/InteriorBackdropLayer";
 import { isCanvasEvent } from "../core/touchCompat";
-import { hasFeatureAccess } from "lib/flags";
 import { HoldToMove, type HoldTarget } from "./HoldToMove";
+import {
+  farmHandDrawnTile,
+  holdFarmHandStill,
+} from "../entities/characters/wander/drawnTiles";
 
 /**
  * Landscaping (edit) mode [Land.tsx landscaping branches + Placeable.tsx +
@@ -372,6 +380,18 @@ export class LandscapingController {
       }
     | undefined;
 
+  /**
+   * A press with a colour picked in the Paint tab: every collectible the
+   * pointer passes over is painted once, until it lifts.
+   */
+  private paintStroke:
+    | {
+        pointer: Phaser.Input.Pointer;
+        painted: Set<string>;
+        last: { x: number; y: number };
+      }
+    | undefined;
+
   private selection:
     | {
         placement: Placement;
@@ -496,8 +516,9 @@ export class LandscapingController {
     if (this.last.active || this.selection || this.ghost) return undefined;
     if (this.scene.visitingActive) return undefined;
     if (!isPlacementSurface(this.scene.location)) return undefined;
-    if (!hasFeatureAccess(this.game(), "HOLD_TO_MOVE")) return undefined;
-    const placement = this.hitTest(pointer.worldX, pointer.worldY);
+    const placement = this.hitTest(pointer.worldX, pointer.worldY, {
+      drawn: true,
+    });
     // Crop plots are moved in landscaping: a hold on a plot is the plot
     // sweep's (drag to harvest or plant in bulk).
     if (!placement || placement.name === "Crop Plot") return undefined;
@@ -508,7 +529,23 @@ export class LandscapingController {
         x: box.x + (placement.coordinates.oX ?? 0),
         y: box.y - (placement.coordinates.oY ?? 0),
       },
-      lift: (held) => this.liftSolo(placement, held),
+      lift: (held) => {
+        // A wandering farm hand may have walked on during the hold: stop it
+        // and lift it from where it stands now.
+        const tile =
+          placement.name === "FarmHand"
+            ? holdFarmHandStill(this.scene, placement.id)
+            : undefined;
+        this.liftSolo(
+          tile
+            ? {
+                ...placement,
+                coordinates: { ...placement.coordinates, ...tile },
+              }
+            : placement,
+          held,
+        );
+      },
     };
   }
 
@@ -708,7 +745,9 @@ export class LandscapingController {
   private showChrome() {
     // [Land.tsx] the grid is the board's background image, under every
     // entity.
-    this.grid = this.scene.add.graphics().setDepth(DEPTHS.ENTITY_BASE - 2999);
+    this.grid = markPhotoUi(
+      this.scene.add.graphics().setDepth(DEPTHS.ENTITY_BASE - 2999),
+    );
     this.drawGrid(this.last.removalMode);
     // [LandscapingGrid.tsx transition-opacity] the grid fades in.
     this.grid.setAlpha(0);
@@ -775,17 +814,19 @@ export class LandscapingController {
       if (!placement) continue;
       const box = gridRectToWorld(placement.coordinates, placement.dims);
       this.conflictOverlays.push(
-        this.scene.add
-          .rectangle(
-            box.x,
-            box.y,
-            box.width,
-            box.height,
-            SELECT_BAD,
-            SELECT_BAD_ALPHA,
-          )
-          .setOrigin(0, 0)
-          .setDepth(selectionTintDepth(box.y)),
+        markPhotoUi(
+          this.scene.add
+            .rectangle(
+              box.x,
+              box.y,
+              box.width,
+              box.height,
+              SELECT_BAD,
+              SELECT_BAD_ALPHA,
+            )
+            .setOrigin(0, 0)
+            .setDepth(selectionTintDepth(box.y)),
+        ),
       );
     }
   }
@@ -980,6 +1021,7 @@ export class LandscapingController {
     const rect = this.scene.add
       .rectangle(0, 0, 16, 16, AOE_FILL, AOE_FILL_ALPHA)
       .setOrigin(0, 0);
+    markPhotoUi(rect);
     // [animate-pulse] opacity 1 -> .5 -> 1 over 2s, cubic-bezier(.4,0,.6,1).
     const pulse = this.scene.tweens.add({
       targets: rect,
@@ -1368,6 +1410,7 @@ export class LandscapingController {
       )
       .setOrigin(0, 0)
       .setDepth(GHOST_TINT_DEPTH);
+    markPhotoUi(tint);
 
     this.ghost = {
       tint,
@@ -1598,6 +1641,10 @@ export class LandscapingController {
         this.endStroke({ apply: false });
         return;
       }
+      if (this.paintStroke) {
+        if (this.paintStroke.pointer !== pointer) this.endPaintStroke();
+        return;
+      }
       const dragging = this.dragPointer;
       if (dragging && dragging !== pointer) return;
       if (this.pendingTap && this.pendingTap.pointer !== pointer) {
@@ -1609,6 +1656,10 @@ export class LandscapingController {
       // closes an open picker (one on its item reopens it below).
       if (this.bridge.overlapMenu.get()) this.closeOverlapMenu();
       if (this.armHomeRow(pointer)) return;
+      if (!this.ghost && paintBrush.get() && !this.last.removalMode) {
+        this.startPaintStroke(pointer);
+        return;
+      }
       if (!this.ghost) {
         this.onEditPointerDown(pointer);
         return;
@@ -1647,6 +1698,10 @@ export class LandscapingController {
       }
       this.releaseHomeRow(pointer);
       this.releaseTap(pointer);
+      if (this.paintStroke?.pointer === pointer) {
+        this.paintAlong(pointer.worldX, pointer.worldY);
+        this.endPaintStroke();
+      }
       // A cancelled touch (the browser took the gesture) is not a tap.
       if (this.stroke?.pointer === pointer) {
         this.endStroke({ apply: !pointer.wasCanceled });
@@ -1716,6 +1771,11 @@ export class LandscapingController {
     // pointer (the first finger) drives a drag [P2-143].
     const onWindowMove = (event: PointerEvent) => {
       if (!event.isPrimary) return;
+      if (this.paintStroke) {
+        const world = this.worldFromClient(event.clientX, event.clientY);
+        this.paintAlong(world.worldX, world.worldY);
+        return;
+      }
       if (this.stroke || this.isPaintGhost()) {
         this.onBrushMove(event);
         return;
@@ -1744,6 +1804,13 @@ export class LandscapingController {
     };
     const onWindowUp = (event: PointerEvent) => {
       if (!event.isPrimary) return;
+      if (this.paintStroke) {
+        // The release point can be past the last move event.
+        const world = this.worldFromClient(event.clientX, event.clientY);
+        this.paintAlong(world.worldX, world.worldY);
+        this.endPaintStroke();
+        return;
+      }
       if (this.stroke) {
         this.endStroke({ apply: true });
         return;
@@ -1753,6 +1820,10 @@ export class LandscapingController {
     };
     const onWindowCancel = (event: PointerEvent) => {
       if (!event.isPrimary) return;
+      if (this.paintStroke) {
+        this.endPaintStroke();
+        return;
+      }
       if (this.stroke) {
         this.endStroke({ apply: false });
         return;
@@ -1876,6 +1947,83 @@ export class LandscapingController {
     return (
       !!this.ghost && isPaintable(this.ghost.name) && this.location === "farm"
     );
+  }
+
+  /** A Paint-tab press: paint what it lands on, then whatever it drags over. */
+  private startPaintStroke(pointer: Phaser.Input.Pointer) {
+    this.clearSelection();
+    this.paintStroke = {
+      pointer,
+      painted: new Set(),
+      last: { x: pointer.worldX, y: pointer.worldY },
+    };
+    this.scene.farmCamera.panSuspended = true;
+    this.paintAt(pointer.worldX, pointer.worldY);
+  }
+
+  private endPaintStroke() {
+    if (!this.paintStroke) return;
+    this.paintStroke = undefined;
+    this.scene.farmCamera.panSuspended = false;
+  }
+
+  /**
+   * Move events arrive far apart on a quick drag, so walk the segment from
+   * the last point in small steps: nothing the stroke crosses is skipped.
+   */
+  private paintAlong(worldX: number, worldY: number) {
+    const stroke = this.paintStroke;
+    if (!stroke) return;
+    const { x, y } = stroke.last;
+    const steps = Math.max(
+      1,
+      Math.ceil(Phaser.Math.Distance.Between(x, y, worldX, worldY) / 4),
+    );
+    for (let i = 1; i <= steps; i++) {
+      const t = i / steps;
+      this.paintAt(x + (worldX - x) * t, y + (worldY - y) * t);
+    }
+    stroke.last = { x: worldX, y: worldY };
+  }
+
+  /** Paint the frontmost collectible under a world point, once per stroke. */
+  private paintAt(worldX: number, worldY: number) {
+    const stroke = this.paintStroke;
+    const colour = paintBrush.get();
+    if (!stroke || !colour) return;
+    const hit = this.hitTest(worldX, worldY);
+    // Only collectibles carry a paint order: buildings, buds, pets and
+    // bumpkins are left alone.
+    if (!hit || hit.order === undefined) return;
+    const key = `${hit.name}#${hit.id}`;
+    if (stroke.painted.has(key)) return;
+    stroke.painted.add(key);
+    const name = hit.name as CollectibleName;
+    if (isPetCollectible(name)) return;
+    const record = this.collectibleOf(hit);
+    if (!record || record.paint === colour) return;
+    // Painting saves straight away, so it needs the item on the saved farm:
+    // something placed in this session can be painted once it's saved.
+    if (!this.isSaved(hit)) return;
+    if (colour === "eraser") {
+      if (!record.paint) return;
+      this.bridge.dispatch({
+        type: "collectible.paintRemoved",
+        name,
+        id: hit.id,
+        location: this.location,
+      });
+      return;
+    }
+    const paint: PaintName = `${colour} Paint`;
+    if (!this.game().inventory[paint]?.gte(1)) return;
+    this.bridge.dispatch({
+      type: "collectible.painted",
+      name,
+      id: hit.id,
+      location: this.location,
+      paint,
+    });
   }
 
   /** The grid cell under a world point (y is flipped: a box top is -y*16). */
@@ -2172,11 +2320,37 @@ export class LandscapingController {
     return DEPTHS.ENTITY_BASE + box.y;
   }
 
-  private hitTest(worldX: number, worldY: number): Placement | undefined {
+  /**
+   * The frontmost placement under a point. `drawn`: test wandering farm
+   * hands where they're standing rather than at their saved tile, and hand
+   * back the placement starting from there, so a hold-to-move lift, its
+   * dragged copy and its drop all line up with what's under the finger.
+   */
+  private hitTest(
+    worldX: number,
+    worldY: number,
+    { drawn = false } = {},
+  ): Placement | undefined {
     let best: { placement: Placement; depth: number } | undefined;
-    for (const placement of this.placements()) {
+    for (const saved of this.placements()) {
+      // Exactly where it's drawn, part-way between tiles mid-step: the hit
+      // box follows the figure, the placement takes the nearest tile.
+      const drawnAt =
+        drawn && saved.name === "FarmHand"
+          ? farmHandDrawnTile(this.scene, saved.id)
+          : undefined;
+      const placement: Placement = drawnAt
+        ? {
+            ...saved,
+            coordinates: {
+              ...saved.coordinates,
+              x: Math.round(drawnAt.x),
+              y: Math.round(drawnAt.y),
+            },
+          }
+        : saved;
       const box = gridRectToWorld(
-        { x: placement.coordinates.x, y: placement.coordinates.y },
+        drawnAt ?? { x: placement.coordinates.x, y: placement.coordinates.y },
         placement.dims,
       );
       // Placed bumpkins' hats rise above their tile [PLACED_NPC_FIGURE], so
@@ -2234,6 +2408,7 @@ export class LandscapingController {
       requirements: { coins: 0, ingredients: {} },
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } as any);
+    playActionSound("pickup_item");
   }
 
   private releaseTap(pointer: Phaser.Input.Pointer) {
@@ -2352,6 +2527,7 @@ export class LandscapingController {
     }
 
     this.bridge.landscaping.send({ type: "MOVE", name: hit.name, id: hit.id });
+    playActionSound("pickup_item");
     this.select(hit);
     // The DOM starts the drag in the same mousedown that selects — arm it so
     // the first gesture moves the item instead of only selecting it. Not on
@@ -2421,9 +2597,21 @@ export class LandscapingController {
       name: placement.name as CollectibleName,
       location: this.location,
     });
+    playActionSound("pickup_item");
   }
 
-  /** The placed collectible record on this surface, for remove/flip gates. */
+  /**
+   * Whether the saved farm has this collectible placed (with coordinates: a
+   * chest copy keeps its id after removal, but the reducers need it placed).
+   */
+  private isSaved(placement: Placement) {
+    const saved =
+      this.bridge.select((state) => state.context.baseState) ?? this.game();
+    return !!collectiblesAt(saved, this.location)[
+      placement.name as CollectibleName
+    ]?.some((item) => item.id === placement.id && !!item.coordinates);
+  }
+
   private collectibleOf(placement: Placement) {
     return collectiblesAt(this.game(), this.location)[
       placement.name as CollectibleName
@@ -2450,6 +2638,7 @@ export class LandscapingController {
       )
       .setOrigin(0, 0)
       .setDepth(selectionTintDepth(box.y));
+    markPhotoUi(tint);
     this.selection = {
       placement,
       tint,
@@ -2751,9 +2940,13 @@ export class LandscapingController {
     if (colliding) {
       this.setTarget(placement.coordinates.x, placement.coordinates.y);
       if (pixelDelta.x === 0 && pixelDelta.y === 0) this.hidePreview();
+      if (thud) playActionSound("refuse");
       return false;
     }
-    if (thud) this.thud(target, placement.dims);
+    if (thud) {
+      this.thud(target, placement.dims);
+      playActionSound("place_item");
+    }
     this.dispatchMove(target, pixelDelta);
     this.hidePreview();
     return true;
@@ -3036,6 +3229,7 @@ export class LandscapingController {
       )
       .setOrigin(0, 0)
       .setDepth(PLACING_DIM_DEPTH);
+    markPhotoUi(this.placingDim);
   }
 
   private originKey() {

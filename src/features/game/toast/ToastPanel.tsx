@@ -19,6 +19,7 @@ import token from "assets/icons/flower_token.webp";
 import levelup from "assets/icons/level_up.png";
 import coins from "assets/icons/coins.webp";
 import { getPetImage } from "features/island/pets/lib/petShared";
+import { useDailyRewardOpening } from "features/rewardBoxes/dailyRewardOpening";
 
 const MAX_TOAST = 6;
 
@@ -108,8 +109,12 @@ export const ToastPanel: React.FC = () => {
     return () => subscription.unsubscribe();
   }, [gameService, setToastState]);
 
+  // The daily reward box lists what was won, so toasts would only repeat it,
+  // and give it away before the box has opened
+  const isOpeningDailyReward = !!useDailyRewardOpening();
+
   // show toast only if there are toasts in the toast list
-  const showToasts = toastsList.length >= 1;
+  const showToasts = toastsList.length >= 1 && !isOpeningDailyReward;
 
   return (
     <>

@@ -24,6 +24,17 @@ import {
 import { BARN_IMAGES } from "features/island/buildings/components/building/barn/Barn";
 import { PIGPEN_IMAGES } from "features/island/buildings/components/building/pigpen/Pigpen";
 import { COMPOSTER_IMAGES } from "features/island/buildings/components/building/composters/ComposterModal";
+import greenhouseLitTopLeft from "assets/buildings/greenhouse/lit_top_left.webp";
+import greenhouseLitTopRight from "assets/buildings/greenhouse/lit_top_right.webp";
+import greenhouseLitBottomLeft from "assets/buildings/greenhouse/lit_bottom_left.webp";
+import greenhouseLitBottomRight from "assets/buildings/greenhouse/lit_bottom_right.webp";
+import greenhouseEmptyTopLeft from "assets/buildings/greenhouse/empty_top_left.webp";
+import greenhouseEmptyTopRight from "assets/buildings/greenhouse/empty_top_right.webp";
+import greenhouseEmptyBottomLeft from "assets/buildings/greenhouse/empty_bottom_left.webp";
+import greenhouseEmptyBottomRight from "assets/buildings/greenhouse/empty_bottom_right.webp";
+import greenhouseSpringOverlay from "assets/buildings/greenhouse/spring_overlay.webp";
+import greenhouseAutumnOverlay from "assets/buildings/greenhouse/autumn_overlay.webp";
+import greenhouseWinterOverlay from "assets/buildings/greenhouse/winter_overlay.webp";
 
 /**
  * Base art per building — the DOM components' art selection + placement,
@@ -164,6 +175,13 @@ export const BUILDING_BASE_ART: Partial<
     bottom: 0,
     left: 0,
   }),
+  // Placeholder 50x67 art drawn at its own width, bottom 0.
+  Terrarium: () => ({
+    texture: ITEM_DETAILS.Terrarium.image,
+    width: 50,
+    bottom: 0,
+    left: 0,
+  }),
   "Town Center": () => ({
     texture: SUNNYSIDE.building.townCenter,
     width: 62,
@@ -216,6 +234,8 @@ export const BUILDING_BASE_ART: Partial<
     left: -1,
     containerWidth: 50,
   }),
+  // A built greenhouse swaps this for its composite with the pot windows
+  // [BuildingRenderer greenhouseTexture].
   Greenhouse: ({ season }) => ({
     texture: GREENHOUSE_VARIANTS[season],
     width: 78,
@@ -303,6 +323,7 @@ export const READONLY_BUILDING_ART: Partial<
   Barn: (ctx) => BUILDING_BASE_ART.Barn!(ctx),
   Pigpen: (ctx) => BUILDING_BASE_ART.Pigpen!(ctx),
   Cave: (ctx) => BUILDING_BASE_ART.Cave!(ctx),
+  Terrarium: (ctx) => BUILDING_BASE_ART.Terrarium!(ctx),
   "Crop Machine": () => ({
     texture: ITEM_DETAILS["Crop Machine"].image,
     width: 80,
@@ -317,6 +338,36 @@ export const READONLY_BUILDING_ART: Partial<
     bottom: 0,
     left: 0,
   }),
+};
+
+/**
+ * The greenhouse's windows, one quadrant per pot (pots 1/2 on the left, 1/3
+ * at the back of the room [GreenhousePotRenderer POT_LAYOUT]). Each overlay
+ * is the full 62x60 canvas of the summer art [GREENHOUSE_SUMMER_ART]: `lit`
+ * shows a steady light while the pot is growing, `empty` darkens the window
+ * of a pot with nothing planted, and a pot ready to harvest shows the plain
+ * window.
+ */
+export const GREENHOUSE_WINDOWS: Record<
+  number,
+  { lit: string; empty: string }
+> = {
+  1: { lit: greenhouseLitTopLeft, empty: greenhouseEmptyTopLeft },
+  2: { lit: greenhouseLitBottomLeft, empty: greenhouseEmptyBottomLeft },
+  3: { lit: greenhouseLitTopRight, empty: greenhouseEmptyTopRight },
+  4: { lit: greenhouseLitBottomRight, empty: greenhouseEmptyBottomRight },
+};
+
+/** The art the window and season overlays are drawn on. */
+export const GREENHOUSE_SUMMER_ART = SUNNYSIDE.building.greenhouse;
+
+/** Drawn over the window overlays; summer has none. */
+export const GREENHOUSE_SEASON_OVERLAY: Partial<
+  Record<TemperateSeasonName, string>
+> = {
+  spring: greenhouseSpringOverlay,
+  autumn: greenhouseAutumnOverlay,
+  winter: greenhouseWinterOverlay,
 };
 
 /** Landscaping art for a built building: READONLY when it has one. */

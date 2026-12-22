@@ -14,6 +14,12 @@ const CAN_WITHDRAW_AND_TRADE: Releases = {
   withdrawAt: new Date("2023-01-01"),
 };
 
+/** Holiday 2026 event items trade and withdraw once the event ends */
+const HOLIDAY_2026_EVENT_END: Releases = {
+  tradeAt: new Date("2027-01-04T00:00:00Z"),
+  withdrawAt: new Date("2027-01-04T00:00:00Z"),
+};
+
 export const WEARABLE_RELEASES: Partial<Record<BumpkinItem, Releases>> = {
   "New Years Crown": CAN_WITHDRAW_AND_TRADE,
   "Painter's Cap": CAN_WITHDRAW_AND_TRADE,
@@ -930,12 +936,30 @@ export const WEARABLE_RELEASES: Partial<Record<BumpkinItem, Releases>> = {
   "Hook and Chain": CAN_WITHDRAW_AND_TRADE,
   "Vampire Footwear": CAN_WITHDRAW_AND_TRADE,
   "Skeleton Costume": CAN_WITHDRAW_AND_TRADE,
+
+  // Holiday 2026 event
+  "Frosty Earmuffs": HOLIDAY_2026_EVENT_END,
+  "Frosty Jacket": HOLIDAY_2026_EVENT_END,
+  "Frosty Shorts": HOLIDAY_2026_EVENT_END,
+  "Frosty Boots": HOLIDAY_2026_EVENT_END,
+  "Nutcracker Hat": HOLIDAY_2026_EVENT_END,
+  "Nutcracker Jacket": HOLIDAY_2026_EVENT_END,
+  "Nutcracker Pants": HOLIDAY_2026_EVENT_END,
+  "Nutcracker Boots": HOLIDAY_2026_EVENT_END,
+  "Silent Night Background": HOLIDAY_2026_EVENT_END,
+  "Festive Lights Aura": HOLIDAY_2026_EVENT_END,
+  "Evergreen Cape": HOLIDAY_2026_EVENT_END,
+  "Cookie Man Necklace": HOLIDAY_2026_EVENT_END,
 };
 
 type InventoryReleases = Partial<Record<InventoryItemName, Releases>>;
 
 export const INVENTORY_RELEASES: InventoryReleases = {
   // Collectibles
+  "Golden Shrine": {
+    tradeAt: new Date("2027-01-07T00:00:00Z"),
+    withdrawAt: new Date("2027-01-07T00:00:00Z"),
+  },
   Observatory: CAN_WITHDRAW_AND_TRADE,
   "Stellar Sunflower": CAN_WITHDRAW_AND_TRADE,
   "Potent Potato": CAN_WITHDRAW_AND_TRADE,
@@ -2225,6 +2249,24 @@ export const INVENTORY_RELEASES: InventoryReleases = {
   "Devil Crow": CAN_WITHDRAW_AND_TRADE,
   "Pharaoh Crow": CAN_WITHDRAW_AND_TRADE,
   "Cultist Crow": CAN_WITHDRAW_AND_TRADE,
+
+  // Holiday 2026 event
+  "Cookie Penguin": HOLIDAY_2026_EVENT_END,
+  "Hot Dog Penguin": HOLIDAY_2026_EVENT_END,
+  "Santa Gnome": HOLIDAY_2026_EVENT_END,
+  "Penguin Ornament": HOLIDAY_2026_EVENT_END,
+  "Pine Penguin": HOLIDAY_2026_EVENT_END,
+  "Reindeer Penguin": HOLIDAY_2026_EVENT_END,
+  "Candy Cane Penguin": HOLIDAY_2026_EVENT_END,
+  "Visor Penguin": HOLIDAY_2026_EVENT_END,
+  "Santa Figurine": HOLIDAY_2026_EVENT_END,
+  "Snow Globe Lamppost": HOLIDAY_2026_EVENT_END,
+  "Santa's Gift Machine": HOLIDAY_2026_EVENT_END,
+  "Dancing Snowman": HOLIDAY_2026_EVENT_END,
+  "Elf and Reindeer": HOLIDAY_2026_EVENT_END,
+  "Golden Penguin Trophy": HOLIDAY_2026_EVENT_END,
+  "Silver Penguin Trophy": HOLIDAY_2026_EVENT_END,
+  "Bronze Penguin Trophy": HOLIDAY_2026_EVENT_END,
 
   // Tutorial marketplace item
   "Stone Beetle": {

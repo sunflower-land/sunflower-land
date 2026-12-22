@@ -80,7 +80,8 @@ export const ErrorMessage: React.FC<Props> = ({ errorCode }) => {
   if (
     errorCode === ERRORS.TWITTER_NOT_CONNECTED ||
     errorCode === ERRORS.TWITTER_ALREADY_SHOWCASED ||
-    errorCode === ERRORS.TWITTER_INVALID_URL
+    errorCode === ERRORS.TWITTER_INVALID_URL ||
+    errorCode === ERRORS.TWITTER_POST_RELINK_REQUIRED
   ) {
     return <TwitterShowcaseError errorCode={errorCode} />;
   }

@@ -1,7 +1,9 @@
 import type Phaser from "phaser";
+import { markPhotoUi } from "features/photoMode/lib/photoUi";
 import { SUNNYSIDE } from "assets/sunnyside";
 import { PIXEL_SCALE } from "features/game/lib/constants";
 import { queueImage } from "../core/assets";
+import { addNineSlice } from "./nineSlice";
 import { fitWidth } from "../core/pixelArt";
 import { pixelText } from "./pixelText";
 
@@ -110,26 +112,21 @@ export class LabelChip {
       // borderImage `url(...) 20%` on a 2px border [style.ts].
       const source = scene.textures.get(borderTexture).get();
       const slice = Math.max(1, Math.round(source.width * 0.2));
-      const border = scene.add
-        .nineslice(
-          -BORDER,
-          -BORDER,
-          borderTexture,
-          undefined,
-          this.width + BORDER * 2,
-          CHIP_HEIGHT + BORDER * 2,
-          slice,
-          slice,
-          slice,
-          slice,
-        )
-        .setOrigin(0, 0);
+      const border = addNineSlice(
+        scene,
+        borderTexture,
+        this.width + BORDER * 2,
+        CHIP_HEIGHT + BORDER * 2,
+        { left: slice, right: slice, top: slice, bottom: slice },
+      ).setPosition(-BORDER, -BORDER);
       children.push(border);
     }
     if (iconImage) children.push(iconImage);
     children.push(label);
 
-    this.container = scene.add.container(x, y, children).setDepth(depth);
+    this.container = markPhotoUi(
+      scene.add.container(x, y, children).setDepth(depth),
+    );
   }
 
   setPosition(x: number, y: number) {

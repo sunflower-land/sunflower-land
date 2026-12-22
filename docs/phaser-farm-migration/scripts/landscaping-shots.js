@@ -1,4 +1,4 @@
-/* eslint-env node, browser */
+/* global require, process */
 /* eslint-disable no-console, @typescript-eslint/no-require-imports */
 /**
  * Landscaping-mode parity shots: captures both engines in landscaping mode
