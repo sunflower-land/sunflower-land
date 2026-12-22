@@ -9309,5 +9309,10 @@
   "description.terrarium": "Một tủ kính cho nông trại của bạn.",
   "building.terrarium": "Bể cạn",
   "terrarium.spaceUsed": "Đã dùng {{used}}/{{capacity}} chỗ",
-  "terrarium.spaceFree": "Còn trống {{free}} chỗ"
+  "terrarium.spaceFree": "Còn trống {{free}} chỗ",
+  "photoMode.open": "Chụp ảnh",
+  "photoMode.developing": "Đang xử lý ảnh...",
+  "photoMode.title": "Ảnh của bạn đây!",
+  "photoMode.download": "Tải xuống",
+  "photoMode.failed": "Không thể chụp ảnh."
 }

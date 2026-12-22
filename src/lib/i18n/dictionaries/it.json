@@ -9309,5 +9309,10 @@
   "description.terrarium": "Una teca di vetro per la tua fattoria.",
   "building.terrarium": "Terrario",
   "terrarium.spaceUsed": "{{used}}/{{capacity}} spazi usati",
-  "terrarium.spaceFree": "{{free}} liberi"
+  "terrarium.spaceFree": "{{free}} liberi",
+  "photoMode.open": "Scatta una foto",
+  "photoMode.developing": "Sviluppo della foto...",
+  "photoMode.title": "Ecco la tua foto!",
+  "photoMode.download": "Scarica",
+  "photoMode.failed": "Impossibile scattare la foto."
 }

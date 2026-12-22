@@ -9309,5 +9309,10 @@
   "description.terrarium": "Uma estufa de vidro para sua fazenda.",
   "building.terrarium": "Terrário",
   "terrarium.spaceUsed": "{{used}}/{{capacity}} espaços usados",
-  "terrarium.spaceFree": "{{free}} livres"
+  "terrarium.spaceFree": "{{free}} livres",
+  "photoMode.open": "Tirar foto",
+  "photoMode.developing": "Revelando foto...",
+  "photoMode.title": "Aqui está sua foto!",
+  "photoMode.download": "Baixar",
+  "photoMode.failed": "Não foi possível tirar a foto."
 }

@@ -9309,5 +9309,10 @@
   "description.terrarium": "Стеклянный шкаф для твоей фермы.",
   "building.terrarium": "Террариум",
   "terrarium.spaceUsed": "Занято мест: {{used}}/{{capacity}}",
-  "terrarium.spaceFree": "Свободно: {{free}}"
+  "terrarium.spaceFree": "Свободно: {{free}}",
+  "photoMode.open": "Сделать фото",
+  "photoMode.developing": "Проявляем фото...",
+  "photoMode.title": "Вот ваше фото!",
+  "photoMode.download": "Скачать",
+  "photoMode.failed": "Не удалось сделать фото."
 }

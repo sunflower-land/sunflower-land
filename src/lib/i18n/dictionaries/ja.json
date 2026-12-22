@@ -9309,5 +9309,10 @@
   "description.terrarium": "農場用のガラスケース。",
   "building.terrarium": "テラリウム",
   "terrarium.spaceUsed": "{{used}}/{{capacity}} 使用中",
-  "terrarium.spaceFree": "空き{{free}}"
+  "terrarium.spaceFree": "空き{{free}}",
+  "photoMode.open": "写真を撮る",
+  "photoMode.developing": "写真を現像中...",
+  "photoMode.title": "写真が撮れたよ！",
+  "photoMode.download": "ダウンロード",
+  "photoMode.failed": "写真を撮れませんでした。"
 }

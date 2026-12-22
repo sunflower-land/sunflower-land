@@ -9309,5 +9309,10 @@
   "description.terrarium": "Lemari kaca untuk pertanianmu.",
   "building.terrarium": "Terarium",
   "terrarium.spaceUsed": "{{used}}/{{capacity}} ruang terpakai",
-  "terrarium.spaceFree": "{{free}} kosong"
+  "terrarium.spaceFree": "{{free}} kosong",
+  "photoMode.open": "Ambil foto",
+  "photoMode.developing": "Memproses foto...",
+  "photoMode.title": "Ini fotomu!",
+  "photoMode.download": "Unduh",
+  "photoMode.failed": "Foto tidak dapat diambil."
 }

@@ -9309,5 +9309,10 @@
   "description.terrarium": "Une vitrine en verre pour ta ferme.",
   "building.terrarium": "Terrarium",
   "terrarium.spaceUsed": "{{used}}/{{capacity}} places utilisées",
-  "terrarium.spaceFree": "{{free}} libres"
+  "terrarium.spaceFree": "{{free}} libres",
+  "photoMode.open": "Prendre une photo",
+  "photoMode.developing": "Développement de la photo...",
+  "photoMode.title": "Voici votre photo !",
+  "photoMode.download": "Télécharger",
+  "photoMode.failed": "La photo n’a pas pu être prise."
 }

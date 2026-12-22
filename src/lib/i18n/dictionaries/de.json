@@ -9309,5 +9309,10 @@
   "description.terrarium": "Ein Glasschrank für deine Farm.",
   "building.terrarium": "Terrarium",
   "terrarium.spaceUsed": "{{used}}/{{capacity}} Plätze belegt",
-  "terrarium.spaceFree": "{{free}} frei"
+  "terrarium.spaceFree": "{{free}} frei",
+  "photoMode.open": "Foto aufnehmen",
+  "photoMode.developing": "Foto wird entwickelt...",
+  "photoMode.title": "Hier ist dein Foto!",
+  "photoMode.download": "Herunterladen",
+  "photoMode.failed": "Das Foto konnte nicht aufgenommen werden."
 }

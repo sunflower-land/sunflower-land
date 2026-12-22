@@ -9309,5 +9309,10 @@
   "description.terrarium": "农场里的玻璃生态柜。",
   "building.terrarium": "生态缸",
   "terrarium.spaceUsed": "已用 {{used}}/{{capacity}} 格",
-  "terrarium.spaceFree": "剩余 {{free}} 格"
+  "terrarium.spaceFree": "剩余 {{free}} 格",
+  "photoMode.open": "拍照",
+  "photoMode.developing": "照片冲洗中...",
+  "photoMode.title": "这是你的照片！",
+  "photoMode.download": "下载",
+  "photoMode.failed": "拍照失败。"
 }

@@ -9309,5 +9309,10 @@
   "description.terrarium": "Una vitrina de cristal para tu granja.",
   "building.terrarium": "Terrario",
   "terrarium.spaceUsed": "{{used}}/{{capacity}} espacios usados",
-  "terrarium.spaceFree": "{{free}} libres"
+  "terrarium.spaceFree": "{{free}} libres",
+  "photoMode.open": "Hacer una foto",
+  "photoMode.developing": "Revelando foto...",
+  "photoMode.title": "¡Aquí tienes tu foto!",
+  "photoMode.download": "Descargar",
+  "photoMode.failed": "No se pudo hacer la foto."
 }

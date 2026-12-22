@@ -9309,5 +9309,10 @@
   "description.terrarium": "Çiftliğin için cam bir vitrin.",
   "building.terrarium": "Teraryum",
   "terrarium.spaceUsed": "{{used}}/{{capacity}} alan dolu",
-  "terrarium.spaceFree": "{{free}} boş"
+  "terrarium.spaceFree": "{{free}} boş",
+  "photoMode.open": "Fotoğraf çek",
+  "photoMode.developing": "Fotoğraf hazırlanıyor...",
+  "photoMode.title": "İşte fotoğrafın!",
+  "photoMode.download": "İndir",
+  "photoMode.failed": "Fotoğraf çekilemedi."
 }

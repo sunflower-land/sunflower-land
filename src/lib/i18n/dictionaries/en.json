@@ -9308,6 +9308,11 @@
   "playerBadge.error": "That badge isn't unlocked.",
   "playerBadge.faction": "Faction emblem",
   "playerBadge.locked.vip": "Become a VIP to unlock",
+  "photoMode.open": "Take a photo",
+  "photoMode.developing": "Developing photo...",
+  "photoMode.title": "Here's your photo!",
+  "photoMode.download": "Download",
+  "photoMode.failed": "The photo couldn't be taken.",
   "terrarium.spaceUsed": "{{used}}/{{capacity}} spaces used",
   "terrarium.spaceFree": "{{free}} free"
 }
