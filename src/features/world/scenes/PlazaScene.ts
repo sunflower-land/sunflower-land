@@ -1,3 +1,4 @@
+import { playActionSound } from "lib/utils/actionSounds";
 import seasonal_plaza from "assets/map/seasonal_plaza.json";
 import seasonal_tileset from "assets/map/seasonal_tileset.json";
 import type { SceneId } from "../mmoMachine";
@@ -6,7 +7,6 @@ import { Label } from "../containers/Label";
 import { interactableModalManager } from "../ui/InteractableModals";
 
 import { PlaceableContainer } from "../containers/PlaceableContainer";
-import { SOUNDS } from "assets/sound-effects/soundEffects";
 import type { NPCName } from "lib/npcs";
 import type { FactionName } from "features/game/types/game";
 import { translate } from "lib/i18n/translate";
@@ -61,6 +61,7 @@ import { IdleStrolls } from "../lib/idleStroll";
 import { PLAZA_STATUE_SPAWN_AREA } from "../lib/spawn";
 import { remoteInAnyArea } from "../lib/hiddenAreas";
 import { getStarterWeatherItem } from "features/game/lib/weatherStarterItem";
+import { hasSceneSound } from "../lib/AudioController";
 
 const CHAPTER_BANNERS: Record<ChapterName, string | undefined> = {
   "Solar Flare": undefined,
@@ -299,8 +300,6 @@ export class PlazaScene extends BaseScene {
   }
 
   preload() {
-    this.load.audio("chime", SOUNDS.notifications.chime);
-
     this.load.image("page", "world/page.png");
     this.load.image("arrows_to_move", "world/arrows_to_move.png");
 
@@ -405,9 +404,9 @@ export class PlazaScene extends BaseScene {
     super.preload();
 
     // Ambience SFX
-    if (!this.sound.get("nature_1")) {
+    if (!this.sound.get("nature_1") && hasSceneSound(this, "nature_1")) {
       const nature1 = this.sound.add("nature_1");
-      nature1.play({ loop: true, volume: 0.01 });
+      nature1.play({ loop: true, volume: 0.02 });
     }
 
     // Shut down the sound when the scene changes
@@ -462,6 +461,7 @@ export class PlazaScene extends BaseScene {
         interactableModalManager.open("weather_shop");
       } else {
         this.currentPlayer?.speak(translate("base.iam.far.away"));
+        playActionSound("refuse");
       }
     });
 
@@ -471,6 +471,7 @@ export class PlazaScene extends BaseScene {
         interactableModalManager.open("pet_shop");
       } else {
         this.currentPlayer?.speak(translate("base.iam.far.away"));
+        playActionSound("refuse");
       }
     });
 
@@ -480,6 +481,7 @@ export class PlazaScene extends BaseScene {
         interactableModalManager.open("chapter_raffles");
       } else {
         this.currentPlayer?.speak(translate("base.iam.far.away"));
+        playActionSound("refuse");
       }
     });
 
@@ -680,6 +682,7 @@ export class PlazaScene extends BaseScene {
         interactableModalManager.open("basic_chest");
       } else {
         this.currentPlayer?.speak(translate("base.iam.far.away"));
+        playActionSound("refuse");
       }
     });
 
@@ -698,6 +701,7 @@ export class PlazaScene extends BaseScene {
         interactableModalManager.open("luxury_chest");
       } else {
         this.currentPlayer?.speak(translate("base.iam.far.away"));
+        playActionSound("refuse");
       }
     });
 
@@ -759,6 +763,7 @@ export class PlazaScene extends BaseScene {
         interactableModalManager.open("fat_chicken");
       } else {
         this.currentPlayer?.speak(translate("base.iam.far.away"));
+        playActionSound("refuse");
       }
     });
 
@@ -781,6 +786,7 @@ export class PlazaScene extends BaseScene {
           interactableModalManager.open("bud");
         } else {
           this.currentPlayer?.speak(translate("base.iam.far.away"));
+          playActionSound("refuse");
         }
       });
 
@@ -895,6 +901,7 @@ export class PlazaScene extends BaseScene {
           interactableModalManager.open("bud");
         } else {
           this.currentPlayer?.speak(translate("base.iam.far.away"));
+          playActionSound("refuse");
         }
       });
 
@@ -919,6 +926,7 @@ export class PlazaScene extends BaseScene {
           );
         } else {
           this.currentPlayer?.speak(translate("base.iam.far.away"));
+          playActionSound("refuse");
         }
       });
 
@@ -944,6 +952,7 @@ export class PlazaScene extends BaseScene {
           interactableModalManager.open("clubhouse_reward");
         } else {
           this.currentPlayer?.speak(translate("base.iam.far.away"));
+          playActionSound("refuse");
         }
       });
 
@@ -1047,6 +1056,7 @@ export class PlazaScene extends BaseScene {
       refreshBudBoxIndicator();
 
       if (wasOpen === isOpen) {
+        playActionSound("door");
         this.mmoService?.getSnapshot().context.server?.send(0, {
           action: "open_clubhouse",
         });
@@ -1099,6 +1109,7 @@ export class PlazaScene extends BaseScene {
         interactableModalManager.open("yakkamon");
       } else {
         this.currentPlayer?.speak(translate("base.iam.far.away"));
+        playActionSound("refuse");
       }
     });
   }
@@ -1129,6 +1140,7 @@ export class PlazaScene extends BaseScene {
     board.setInteractive({ cursor: "pointer" }).on("pointerdown", () => {
       if (!this.checkDistanceToSprite(board, 75)) {
         this.currentPlayer?.speak(translate("base.iam.far.away"));
+        playActionSound("refuse");
         return;
       }
 
@@ -1164,6 +1176,7 @@ export class PlazaScene extends BaseScene {
     board.setInteractive({ cursor: "pointer" }).on("pointerdown", () => {
       if (!this.checkDistanceToSprite(board, 75)) {
         this.currentPlayer?.speak(translate("base.iam.far.away"));
+        playActionSound("refuse");
         return;
       }
 
@@ -1221,6 +1234,7 @@ export class PlazaScene extends BaseScene {
 
           if (distance > 75) {
             this.currentPlayer?.speak(translate("base.iam.far.away"));
+            playActionSound("refuse");
             return;
           }
 
@@ -1441,6 +1455,7 @@ export class PlazaScene extends BaseScene {
     );
     if (distance > NPC_TALK_DISTANCE) {
       mayor.speak(translate("base.far.away"));
+      playActionSound("refuse");
       return;
     }
 

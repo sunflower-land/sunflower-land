@@ -26,6 +26,7 @@ import { InnerPanel, OuterPanel } from "components/ui/Panel";
 import { getObjectEntries } from "lib/object";
 import maleIcon from "assets/icons/male_icon.webp";
 import femaleIcon from "assets/icons/female_icon.webp";
+import { playActionSound } from "lib/utils/actionSounds";
 
 const MALE_HAIRSTYLES: BumpkinHair[] = [
   "Basic Hair",
@@ -87,6 +88,7 @@ export const SignupBumpkinEquip: React.FC<Props> = ({
 
   const selectBody = (body: BumpkinBody) => {
     setEquipped((prev) => ({ ...prev, body }));
+    playActionSound("equip");
   };
 
   const selectHair = (hair: BumpkinHair) => {
@@ -100,6 +102,7 @@ export const SignupBumpkinEquip: React.FC<Props> = ({
       pants: preset.pants,
       shoes: preset.shoes,
     }));
+    playActionSound("equip");
   };
 
   const switchHairGender = (gender: Gender) => {
@@ -199,7 +202,10 @@ export const SignupBumpkinEquip: React.FC<Props> = ({
                     key={hair}
                     image={getWearableImage(hair)}
                     isSelected={equipped.hair === hair}
-                    onClick={() => selectHair(hair)}
+                    onClick={() => {
+                      selectHair(hair);
+                      playActionSound("equip");
+                    }}
                     hideCount
                   />
                 ))}

@@ -40,6 +40,7 @@ import vipIcon from "assets/icons/vip.webp";
 import gemIcon from "assets/icons/gem.webp";
 import walletIcon from "assets/icons/wallet.png";
 import exchangeIcon from "assets/icons/exchange.png";
+import { playActionSound } from "lib/utils/actionSounds";
 
 type TransactionPage = "menu" | "deposit" | "vip" | "gems" | "swap";
 
@@ -165,6 +166,11 @@ export const CurrenciesModal: React.FC<Props> = ({
         bundle,
       },
       authToken: token,
+    });
+    const sub = gameService.subscribe((state) => {
+      if (state.matches("buyingGems")) return;
+      sub.unsubscribe();
+      if (state.matches("buyingGemsSuccess")) playActionSound("buy");
     });
 
     onClose();

@@ -1,6 +1,7 @@
 import type { PetNFTType } from "features/game/types/pets";
 import { SpeechBubble } from "./SpeechBubble";
 import { petImageDomain } from "features/island/pets/lib/petShared";
+import { playActionSound } from "lib/utils/actionSounds";
 
 const LOVE_AURA_KEY = "love_aura";
 const LOVE_AURA_ANIM_KEY = "love_aura_pat";
@@ -118,6 +119,7 @@ export class PetContainer extends Phaser.GameObjects.Container {
 
     this.sprite?.setInteractive({ cursor: "pointer" }).on("pointerdown", () => {
       this.playPatEffect();
+      playActionSound("pet");
       this.speak(this.getRandomSpeech());
     });
   }

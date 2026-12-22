@@ -284,12 +284,12 @@ export const IslandUpgraderModal: React.FC<{
           <Button onClick={() => setShowConfirmation(false)}>{t("no")}</Button>
           <Button
             className="ml-1"
-            onClick={() =>
+            onClick={() => {
               onUpgrade({
                 saveLayout:
                   isAscensionUpgrade && !layoutSlotsFull && saveLayout,
-              })
-            }
+              });
+            }}
           >
             {t("yes")}
           </Button>

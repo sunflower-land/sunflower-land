@@ -28,6 +28,7 @@ import { formatNumber } from "lib/utils/formatNumber";
 import { getObjectEntries } from "lib/object";
 import { gameAnalytics } from "lib/gameAnalytics";
 import { NPC_WEARABLES } from "lib/npcs";
+import { playActionSound } from "lib/utils/actionSounds";
 
 type Props = {
   show: boolean;
@@ -283,6 +284,7 @@ export const ToolBatchBuyModal: React.FC<Props> = ({
 
   const buyAllTools = () => {
     const purchaseFailures: WorkbenchToolName[] = [];
+    let purchased = 0;
     const wasBuyingFirstAxes = needsFirstAxes(
       gameService.getSnapshot().context.state,
     );
@@ -297,6 +299,7 @@ export const ToolBatchBuyModal: React.FC<Props> = ({
           tool: toolName,
           amount,
         });
+        purchased++;
         const result = gameService.getSnapshot();
 
         if (
@@ -314,6 +317,7 @@ export const ToolBatchBuyModal: React.FC<Props> = ({
       }
     });
 
+    if (purchased > 0) playActionSound("buy");
     setFailures(purchaseFailures);
     showConfirmBatchBuyModal(false);
 

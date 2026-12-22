@@ -31,6 +31,7 @@ import {
 import { SkillReset } from "./SkillReset";
 import fruits from "assets/fruit/fruits.png";
 import Decimal from "decimal.js-light";
+import { playActionSound } from "lib/utils/actionSounds";
 export const SKILL_TREE_ICONS: Record<BumpkinRevampSkillTree, string> = {
   Crops: SUNNYSIDE.skills.crops,
   Trees: SUNNYSIDE.skills.trees,
@@ -103,6 +104,7 @@ export const SkillCategoryList: React.FC<{
       type: "skills.reset",
       paymentType: resetType,
     });
+    playActionSound("poof");
     setShowSkillsResetModal(false);
 
     if (resetType === "gems") {

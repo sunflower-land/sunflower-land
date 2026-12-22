@@ -1,0 +1,1242 @@
+{
+  "guitar": [
+    {
+      "file": "guitar_1.m4a",
+      "midi": 45,
+      "cents": -17.1,
+      "lengthS": 3.019,
+      "kind": "pluck"
+    },
+    {
+      "file": "guitar_2.m4a",
+      "midi": 50,
+      "cents": -0.9,
+      "lengthS": 3.019,
+      "kind": "pluck"
+    },
+    {
+      "file": "guitar_3.m4a",
+      "midi": 50,
+      "cents": -1.8,
+      "lengthS": 3.019,
+      "kind": "pluck"
+    },
+    {
+      "file": "guitar_4.m4a",
+      "midi": 52,
+      "cents": 2.5,
+      "lengthS": 3.019,
+      "kind": "pluck"
+    },
+    {
+      "file": "guitar_5.m4a",
+      "midi": 52,
+      "cents": 1.7,
+      "lengthS": 3.019,
+      "kind": "pluck"
+    },
+    {
+      "file": "guitar_6.m4a",
+      "midi": 52,
+      "cents": -0.6,
+      "lengthS": 3.019,
+      "kind": "pluck"
+    },
+    {
+      "file": "guitar_7.m4a",
+      "midi": 55,
+      "cents": -9.2,
+      "lengthS": 3.019,
+      "kind": "pluck"
+    },
+    {
+      "file": "guitar_8.m4a",
+      "midi": 57,
+      "cents": 0.1,
+      "lengthS": 3.019,
+      "kind": "pluck"
+    },
+    {
+      "file": "guitar_9.m4a",
+      "midi": 59,
+      "cents": 13.5,
+      "lengthS": 3.019,
+      "kind": "pluck"
+    },
+    {
+      "file": "guitar_10.m4a",
+      "midi": 62,
+      "cents": 3.6,
+      "lengthS": 3.019,
+      "kind": "pluck"
+    },
+    {
+      "file": "guitar_11.m4a",
+      "midi": 62,
+      "cents": 7.7,
+      "lengthS": 3.019,
+      "kind": "pluck"
+    },
+    {
+      "file": "guitar_12.m4a",
+      "midi": 62,
+      "cents": 9.8,
+      "lengthS": 3.019,
+      "kind": "pluck"
+    },
+    {
+      "file": "guitar_13.m4a",
+      "midi": 64,
+      "cents": 4.9,
+      "lengthS": 3.019,
+      "kind": "pluck"
+    },
+    {
+      "file": "guitar_14.m4a",
+      "midi": 64,
+      "cents": 5.6,
+      "lengthS": 3.019,
+      "kind": "pluck"
+    },
+    {
+      "file": "guitar_15.m4a",
+      "midi": 64,
+      "cents": 5.5,
+      "lengthS": 2.972,
+      "kind": "pluck"
+    },
+    {
+      "file": "guitar_16.m4a",
+      "midi": 67,
+      "cents": 4.3,
+      "lengthS": 3.019,
+      "kind": "pluck"
+    },
+    {
+      "file": "guitar_17.m4a",
+      "midi": 67,
+      "cents": 0.9,
+      "lengthS": 3.019,
+      "kind": "pluck"
+    },
+    {
+      "file": "guitar_18.m4a",
+      "midi": 67,
+      "cents": 2.2,
+      "lengthS": 3.019,
+      "kind": "pluck"
+    },
+    {
+      "file": "guitar_19.m4a",
+      "midi": 69,
+      "cents": 5.3,
+      "lengthS": 3.019,
+      "kind": "pluck"
+    },
+    {
+      "file": "guitar_20.m4a",
+      "midi": 69,
+      "cents": 6.8,
+      "lengthS": 3.019,
+      "kind": "pluck"
+    },
+    {
+      "file": "guitar_21.m4a",
+      "midi": 71,
+      "cents": 6.2,
+      "lengthS": 3.019,
+      "kind": "pluck"
+    },
+    {
+      "file": "guitar_22.m4a",
+      "midi": 71,
+      "cents": 8.3,
+      "lengthS": 3.019,
+      "kind": "pluck"
+    },
+    {
+      "file": "guitar_23.m4a",
+      "midi": 74,
+      "cents": 5.0,
+      "lengthS": 3.019,
+      "kind": "pluck"
+    }
+  ],
+  "bass": [
+    {
+      "file": "bass_1.m4a",
+      "midi": 28,
+      "cents": 12.0,
+      "lengthS": 2.485,
+      "kind": "pluck"
+    },
+    {
+      "file": "bass_2.m4a",
+      "midi": 28,
+      "cents": 5.5,
+      "lengthS": 2.485,
+      "kind": "pluck"
+    },
+    {
+      "file": "bass_3.m4a",
+      "midi": 29,
+      "cents": 2.3,
+      "lengthS": 2.485,
+      "kind": "pluck"
+    },
+    {
+      "file": "bass_4.m4a",
+      "midi": 31,
+      "cents": 9.7,
+      "lengthS": 1.997,
+      "kind": "pluck"
+    },
+    {
+      "file": "bass_5.m4a",
+      "midi": 36,
+      "cents": 4.2,
+      "lengthS": 2.485,
+      "kind": "pluck"
+    },
+    {
+      "file": "bass_6.m4a",
+      "midi": 40,
+      "cents": 10.4,
+      "lengthS": 2.485,
+      "kind": "pluck"
+    },
+    {
+      "file": "bass_7.m4a",
+      "midi": 43,
+      "cents": 46.3,
+      "lengthS": 2.485,
+      "kind": "pluck"
+    },
+    {
+      "file": "bass_8.m4a",
+      "midi": 45,
+      "cents": 16.0,
+      "lengthS": 2.368,
+      "kind": "pluck"
+    },
+    {
+      "file": "bass_9.m4a",
+      "midi": 45,
+      "cents": 21.5,
+      "lengthS": 2.438,
+      "kind": "pluck"
+    },
+    {
+      "file": "bass_10.m4a",
+      "midi": 48,
+      "cents": 16.2,
+      "lengthS": 2.09,
+      "kind": "pluck"
+    },
+    {
+      "file": "bass_11.m4a",
+      "midi": 48,
+      "cents": 10.7,
+      "lengthS": 2.485,
+      "kind": "pluck"
+    },
+    {
+      "file": "bass_12.m4a",
+      "midi": 50,
+      "cents": 17.7,
+      "lengthS": 2.485,
+      "kind": "pluck"
+    },
+    {
+      "file": "bass_13.m4a",
+      "midi": 50,
+      "cents": 8.8,
+      "lengthS": 2.485,
+      "kind": "pluck"
+    },
+    {
+      "file": "bass_14.m4a",
+      "midi": 52,
+      "cents": 15.4,
+      "lengthS": 1.602,
+      "kind": "pluck"
+    }
+  ],
+  "mandolin": [
+    {
+      "file": "mandolin_1.m4a",
+      "midi": 62,
+      "cents": -6.8,
+      "lengthS": 2.485,
+      "kind": "pluck"
+    },
+    {
+      "file": "mandolin_2.m4a",
+      "midi": 62,
+      "cents": -8.5,
+      "lengthS": 2.485,
+      "kind": "pluck"
+    },
+    {
+      "file": "mandolin_3.m4a",
+      "midi": 62,
+      "cents": -1.6,
+      "lengthS": 2.485,
+      "kind": "pluck"
+    },
+    {
+      "file": "mandolin_4.m4a",
+      "midi": 64,
+      "cents": -8.3,
+      "lengthS": 2.485,
+      "kind": "pluck"
+    },
+    {
+      "file": "mandolin_5.m4a",
+      "midi": 64,
+      "cents": 10.3,
+      "lengthS": 2.485,
+      "kind": "pluck"
+    },
+    {
+      "file": "mandolin_6.m4a",
+      "midi": 69,
+      "cents": -1.7,
+      "lengthS": 2.485,
+      "kind": "pluck"
+    },
+    {
+      "file": "mandolin_7.m4a",
+      "midi": 69,
+      "cents": -1.1,
+      "lengthS": 2.485,
+      "kind": "pluck"
+    },
+    {
+      "file": "mandolin_8.m4a",
+      "midi": 74,
+      "cents": 6.2,
+      "lengthS": 2.485,
+      "kind": "pluck"
+    },
+    {
+      "file": "mandolin_9.m4a",
+      "midi": 74,
+      "cents": 11.3,
+      "lengthS": 2.485,
+      "kind": "pluck"
+    },
+    {
+      "file": "mandolin_10.m4a",
+      "midi": 74,
+      "cents": -15.5,
+      "lengthS": 2.461,
+      "kind": "pluck"
+    },
+    {
+      "file": "mandolin_11.m4a",
+      "midi": 76,
+      "cents": 1.1,
+      "lengthS": 2.485,
+      "kind": "pluck"
+    },
+    {
+      "file": "mandolin_12.m4a",
+      "midi": 76,
+      "cents": 4.1,
+      "lengthS": 2.485,
+      "kind": "pluck"
+    },
+    {
+      "file": "mandolin_13.m4a",
+      "midi": 76,
+      "cents": 6.2,
+      "lengthS": 2.485,
+      "kind": "pluck"
+    },
+    {
+      "file": "mandolin_14.m4a",
+      "midi": 79,
+      "cents": 5.4,
+      "lengthS": 2.485,
+      "kind": "pluck"
+    },
+    {
+      "file": "mandolin_15.m4a",
+      "midi": 79,
+      "cents": 6.9,
+      "lengthS": 2.485,
+      "kind": "pluck"
+    },
+    {
+      "file": "mandolin_16.m4a",
+      "midi": 81,
+      "cents": 4.1,
+      "lengthS": 2.485,
+      "kind": "pluck"
+    },
+    {
+      "file": "mandolin_17.m4a",
+      "midi": 81,
+      "cents": 6.5,
+      "lengthS": 2.485,
+      "kind": "pluck"
+    },
+    {
+      "file": "mandolin_18.m4a",
+      "midi": 81,
+      "cents": 0.2,
+      "lengthS": 2.183,
+      "kind": "pluck"
+    }
+  ],
+  "banjo": [
+    {
+      "file": "banjo_1.m4a",
+      "midi": 62,
+      "cents": 12.9,
+      "lengthS": 2.485,
+      "kind": "pluck"
+    },
+    {
+      "file": "banjo_2.m4a",
+      "midi": 62,
+      "cents": 13.8,
+      "lengthS": 2.485,
+      "kind": "pluck"
+    },
+    {
+      "file": "banjo_3.m4a",
+      "midi": 62,
+      "cents": 19.6,
+      "lengthS": 2.461,
+      "kind": "pluck"
+    },
+    {
+      "file": "banjo_4.m4a",
+      "midi": 64,
+      "cents": 0.8,
+      "lengthS": 2.485,
+      "kind": "pluck"
+    },
+    {
+      "file": "banjo_5.m4a",
+      "midi": 64,
+      "cents": 7.3,
+      "lengthS": 2.485,
+      "kind": "pluck"
+    },
+    {
+      "file": "banjo_6.m4a",
+      "midi": 64,
+      "cents": 10.2,
+      "lengthS": 2.485,
+      "kind": "pluck"
+    },
+    {
+      "file": "banjo_7.m4a",
+      "midi": 67,
+      "cents": 5.6,
+      "lengthS": 2.485,
+      "kind": "pluck"
+    },
+    {
+      "file": "banjo_8.m4a",
+      "midi": 67,
+      "cents": 9.9,
+      "lengthS": 2.485,
+      "kind": "pluck"
+    },
+    {
+      "file": "banjo_9.m4a",
+      "midi": 67,
+      "cents": 4.6,
+      "lengthS": 2.485,
+      "kind": "pluck"
+    },
+    {
+      "file": "banjo_10.m4a",
+      "midi": 74,
+      "cents": 2.1,
+      "lengthS": 2.485,
+      "kind": "pluck"
+    },
+    {
+      "file": "banjo_11.m4a",
+      "midi": 76,
+      "cents": 10.5,
+      "lengthS": 1.95,
+      "kind": "pluck"
+    }
+  ],
+  "piano": [
+    {
+      "file": "piano_1.m4a",
+      "midi": 48,
+      "cents": -9.5,
+      "lengthS": 2.624,
+      "kind": "pluck"
+    },
+    {
+      "file": "piano_2.m4a",
+      "midi": 55,
+      "cents": -23.3,
+      "lengthS": 2.647,
+      "kind": "pluck"
+    },
+    {
+      "file": "piano_3.m4a",
+      "midi": 55,
+      "cents": -6.9,
+      "lengthS": 2.74,
+      "kind": "pluck"
+    },
+    {
+      "file": "piano_4.m4a",
+      "midi": 59,
+      "cents": -6.8,
+      "lengthS": 3.019,
+      "kind": "pluck"
+    },
+    {
+      "file": "piano_5.m4a",
+      "midi": 59,
+      "cents": 0.8,
+      "lengthS": 3.019,
+      "kind": "pluck"
+    },
+    {
+      "file": "piano_6.m4a",
+      "midi": 59,
+      "cents": 0.6,
+      "lengthS": 3.019,
+      "kind": "pluck"
+    },
+    {
+      "file": "piano_7.m4a",
+      "midi": 60,
+      "cents": -5.6,
+      "lengthS": 3.019,
+      "kind": "pluck"
+    },
+    {
+      "file": "piano_8.m4a",
+      "midi": 60,
+      "cents": -13.7,
+      "lengthS": 2.601,
+      "kind": "pluck"
+    },
+    {
+      "file": "piano_9.m4a",
+      "midi": 62,
+      "cents": -2.8,
+      "lengthS": 3.019,
+      "kind": "pluck"
+    },
+    {
+      "file": "piano_10.m4a",
+      "midi": 62,
+      "cents": 0.3,
+      "lengthS": 3.019,
+      "kind": "pluck"
+    },
+    {
+      "file": "piano_11.m4a",
+      "midi": 64,
+      "cents": 6.4,
+      "lengthS": 3.019,
+      "kind": "pluck"
+    },
+    {
+      "file": "piano_12.m4a",
+      "midi": 64,
+      "cents": 6.1,
+      "lengthS": 3.019,
+      "kind": "pluck"
+    },
+    {
+      "file": "piano_13.m4a",
+      "midi": 67,
+      "cents": -3.2,
+      "lengthS": 3.019,
+      "kind": "pluck"
+    },
+    {
+      "file": "piano_14.m4a",
+      "midi": 67,
+      "cents": -0.8,
+      "lengthS": 3.019,
+      "kind": "pluck"
+    },
+    {
+      "file": "piano_15.m4a",
+      "midi": 71,
+      "cents": -9.8,
+      "lengthS": 2.995,
+      "kind": "pluck"
+    },
+    {
+      "file": "piano_16.m4a",
+      "midi": 76,
+      "cents": 0.1,
+      "lengthS": 3.019,
+      "kind": "pluck"
+    },
+    {
+      "file": "piano_17.m4a",
+      "midi": 79,
+      "cents": 1.9,
+      "lengthS": 3.019,
+      "kind": "pluck"
+    },
+    {
+      "file": "piano_18.m4a",
+      "midi": 79,
+      "cents": -5.5,
+      "lengthS": 3.019,
+      "kind": "pluck"
+    },
+    {
+      "file": "piano_19.m4a",
+      "midi": 83,
+      "cents": 0.8,
+      "lengthS": 3.019,
+      "kind": "pluck"
+    },
+    {
+      "file": "piano_20.m4a",
+      "midi": 83,
+      "cents": 3.1,
+      "lengthS": 3.019,
+      "kind": "pluck"
+    },
+    {
+      "file": "piano_21.m4a",
+      "midi": 84,
+      "cents": 6.9,
+      "lengthS": 3.019,
+      "kind": "pluck"
+    },
+    {
+      "file": "piano_22.m4a",
+      "midi": 84,
+      "cents": 1.3,
+      "lengthS": 3.019,
+      "kind": "pluck"
+    }
+  ],
+  "fiddle": [
+    {
+      "file": "fiddle_1.m4a",
+      "midi": 55,
+      "cents": 0.2,
+      "lengthS": 2.345,
+      "kind": "sustain",
+      "loopStartS": 1.04,
+      "loopEndS": 1.41771
+    },
+    {
+      "file": "fiddle_2.m4a",
+      "midi": 55,
+      "cents": -0.4,
+      "lengthS": 2.392,
+      "kind": "sustain",
+      "loopStartS": 0.44,
+      "loopEndS": 1.491723
+    },
+    {
+      "file": "fiddle_3.m4a",
+      "midi": 60,
+      "cents": 5.7,
+      "lengthS": 1.788,
+      "kind": "sustain",
+      "loopStartS": 0.22,
+      "loopEndS": 1.188821
+    },
+    {
+      "file": "fiddle_4.m4a",
+      "midi": 62,
+      "cents": 1.4,
+      "lengthS": 2.461,
+      "kind": "sustain",
+      "loopStartS": 0.52,
+      "loopEndS": 2.159524
+    },
+    {
+      "file": "fiddle_5.m4a",
+      "midi": 62,
+      "cents": 1.3,
+      "lengthS": 2.368,
+      "kind": "sustain",
+      "loopStartS": 0.32,
+      "loopEndS": 2.038163
+    },
+    {
+      "file": "fiddle_6.m4a",
+      "midi": 64,
+      "cents": 4.5,
+      "lengthS": 2.276,
+      "kind": "sustain",
+      "loopStartS": 0.72,
+      "loopEndS": 1.04678
+    },
+    {
+      "file": "fiddle_7.m4a",
+      "midi": 64,
+      "cents": 4.5,
+      "lengthS": 2.206,
+      "kind": "sustain",
+      "loopStartS": 1.04,
+      "loopEndS": 1.397098
+    },
+    {
+      "file": "fiddle_8.m4a",
+      "midi": 67,
+      "cents": -0.8,
+      "lengthS": 1.811,
+      "kind": "sustain",
+      "loopStartS": 0.38,
+      "loopEndS": 0.790499
+    },
+    {
+      "file": "fiddle_9.m4a",
+      "midi": 67,
+      "cents": 0.2,
+      "lengthS": 2.02,
+      "kind": "sustain",
+      "loopStartS": 0.38,
+      "loopEndS": 1.570703
+    },
+    {
+      "file": "fiddle_10.m4a",
+      "midi": 69,
+      "cents": -0.7,
+      "lengthS": 2.159,
+      "kind": "sustain",
+      "loopStartS": 0.78,
+      "loopEndS": 1.498299
+    },
+    {
+      "file": "fiddle_11.m4a",
+      "midi": 69,
+      "cents": -0.0,
+      "lengthS": 2.368,
+      "kind": "sustain",
+      "loopStartS": 1.18,
+      "loopEndS": 2.039184
+    },
+    {
+      "file": "fiddle_12.m4a",
+      "midi": 72,
+      "cents": 22.6,
+      "lengthS": 2.276,
+      "kind": "sustain",
+      "loopStartS": 0.94,
+      "loopEndS": 1.405669
+    },
+    {
+      "file": "fiddle_13.m4a",
+      "midi": 72,
+      "cents": 25.5,
+      "lengthS": 2.833,
+      "kind": "sustain",
+      "loopStartS": 0.44,
+      "loopEndS": 2.023424
+    },
+    {
+      "file": "fiddle_14.m4a",
+      "midi": 76,
+      "cents": 2.4,
+      "lengthS": 1.95,
+      "kind": "sustain",
+      "loopStartS": 1.26,
+      "loopEndS": 1.559955
+    },
+    {
+      "file": "fiddle_15.m4a",
+      "midi": 76,
+      "cents": 3.8,
+      "lengthS": 2.02,
+      "kind": "sustain",
+      "loopStartS": 0.74,
+      "loopEndS": 1.330385
+    },
+    {
+      "file": "fiddle_16.m4a",
+      "midi": 71,
+      "cents": 0.1,
+      "lengthS": 2.856,
+      "kind": "sustain",
+      "loopStartS": 0.72,
+      "loopEndS": 2.495488
+    },
+    {
+      "file": "fiddle_17.m4a",
+      "midi": 71,
+      "cents": 1.0,
+      "lengthS": 2.833,
+      "kind": "sustain",
+      "loopStartS": 1.48,
+      "loopEndS": 2.50127
+    }
+  ],
+  "accordion": [
+    {
+      "file": "accordion_1.m4a",
+      "midi": 50,
+      "cents": -0.7,
+      "lengthS": 1.788,
+      "kind": "sustain",
+      "loopStartS": 0.3,
+      "loopEndS": 1.335306
+    },
+    {
+      "file": "accordion_2.m4a",
+      "midi": 50,
+      "cents": 0.2,
+      "lengthS": 1.741,
+      "kind": "sustain",
+      "loopStartS": 0.58,
+      "loopEndS": 1.411179
+    },
+    {
+      "file": "accordion_3.m4a",
+      "midi": 55,
+      "cents": 2.0,
+      "lengthS": 2.763,
+      "kind": "sustain",
+      "loopStartS": 0.28,
+      "loopEndS": 2.460113
+    },
+    {
+      "file": "accordion_4.m4a",
+      "midi": 55,
+      "cents": 2.8,
+      "lengthS": 2.299,
+      "kind": "sustain",
+      "loopStartS": 0.44,
+      "loopEndS": 1.457415
+    },
+    {
+      "file": "accordion_5.m4a",
+      "midi": 57,
+      "cents": 8.2,
+      "lengthS": 2.717,
+      "kind": "sustain",
+      "loopStartS": 0.96,
+      "loopEndS": 1.665397
+    },
+    {
+      "file": "accordion_6.m4a",
+      "midi": 57,
+      "cents": 6.7,
+      "lengthS": 2.368,
+      "kind": "sustain",
+      "loopStartS": 1.26,
+      "loopEndS": 1.708277
+    },
+    {
+      "file": "accordion_7.m4a",
+      "midi": 60,
+      "cents": 5.4,
+      "lengthS": 2.229,
+      "kind": "sustain",
+      "loopStartS": 0.22,
+      "loopEndS": 0.639456
+    },
+    {
+      "file": "accordion_8.m4a",
+      "midi": 60,
+      "cents": 7.2,
+      "lengthS": 2.438,
+      "kind": "sustain",
+      "loopStartS": 0.32,
+      "loopEndS": 2.018322
+    },
+    {
+      "file": "accordion_9.m4a",
+      "midi": 62,
+      "cents": 2.4,
+      "lengthS": 2.206,
+      "kind": "sustain",
+      "loopStartS": 0.34,
+      "loopEndS": 1.90551
+    },
+    {
+      "file": "accordion_10.m4a",
+      "midi": 62,
+      "cents": 4.7,
+      "lengthS": 2.368,
+      "kind": "sustain",
+      "loopStartS": 0.26,
+      "loopEndS": 2.037982
+    },
+    {
+      "file": "accordion_11.m4a",
+      "midi": 64,
+      "cents": 7.0,
+      "lengthS": 2.252,
+      "kind": "sustain",
+      "loopStartS": 0.54,
+      "loopEndS": 1.802426
+    },
+    {
+      "file": "accordion_12.m4a",
+      "midi": 64,
+      "cents": 6.5,
+      "lengthS": 2.624,
+      "kind": "sustain",
+      "loopStartS": 1.0,
+      "loopEndS": 1.934308
+    },
+    {
+      "file": "accordion_13.m4a",
+      "midi": 65,
+      "cents": 3.2,
+      "lengthS": 2.74,
+      "kind": "sustain",
+      "loopStartS": 0.38,
+      "loopEndS": 2.110113
+    },
+    {
+      "file": "accordion_14.m4a",
+      "midi": 72,
+      "cents": 4.5,
+      "lengthS": 2.74,
+      "kind": "sustain",
+      "loopStartS": 0.2,
+      "loopEndS": 2.440499
+    },
+    {
+      "file": "accordion_15.m4a",
+      "midi": 72,
+      "cents": 7.6,
+      "lengthS": 2.531,
+      "kind": "sustain",
+      "loopStartS": 0.28,
+      "loopEndS": 1.450726
+    }
+  ],
+  "harmonica": [
+    {
+      "file": "harmonica_1.m4a",
+      "midi": 62,
+      "cents": 5.0,
+      "lengthS": 2.299,
+      "kind": "sustain",
+      "loopStartS": 1.6,
+      "loopEndS": 1.997234
+    },
+    {
+      "file": "harmonica_2.m4a",
+      "midi": 62,
+      "cents": 7.0,
+      "lengthS": 1.858,
+      "kind": "sustain",
+      "loopStartS": 0.4,
+      "loopEndS": 1.288617
+    },
+    {
+      "file": "harmonica_3.m4a",
+      "midi": 67,
+      "cents": 10.3,
+      "lengthS": 2.206,
+      "kind": "sustain",
+      "loopStartS": 1.34,
+      "loopEndS": 1.816961
+    },
+    {
+      "file": "harmonica_4.m4a",
+      "midi": 67,
+      "cents": 12.5,
+      "lengthS": 1.811,
+      "kind": "sustain",
+      "loopStartS": 0.48,
+      "loopEndS": 0.791678
+    },
+    {
+      "file": "harmonica_5.m4a",
+      "midi": 69,
+      "cents": 6.8,
+      "lengthS": 2.461,
+      "kind": "sustain",
+      "loopStartS": 0.6,
+      "loopEndS": 1.530272
+    },
+    {
+      "file": "harmonica_6.m4a",
+      "midi": 72,
+      "cents": 11.2,
+      "lengthS": 2.229,
+      "kind": "sustain",
+      "loopStartS": 0.42,
+      "loopEndS": 0.729569
+    },
+    {
+      "file": "harmonica_7.m4a",
+      "midi": 72,
+      "cents": 17.4,
+      "lengthS": 2.67,
+      "kind": "sustain",
+      "loopStartS": 0.84,
+      "loopEndS": 1.530431
+    },
+    {
+      "file": "harmonica_8.m4a",
+      "midi": 79,
+      "cents": 11.6,
+      "lengthS": 2.299,
+      "kind": "sustain",
+      "loopStartS": 1.52,
+      "loopEndS": 1.909229
+    },
+    {
+      "file": "harmonica_9.m4a",
+      "midi": 81,
+      "cents": 5.4,
+      "lengthS": 2.322,
+      "kind": "sustain",
+      "loopStartS": 1.44,
+      "loopEndS": 1.991633
+    },
+    {
+      "file": "harmonica_10.m4a",
+      "midi": 84,
+      "cents": 6.5,
+      "lengthS": 2.415,
+      "kind": "sustain",
+      "loopStartS": 0.64,
+      "loopEndS": 1.694671
+    }
+  ],
+  "shaker": [
+    {
+      "file": "shaker_1.m4a",
+      "midi": 0,
+      "cents": 0,
+      "lengthS": 0.302,
+      "kind": "hit"
+    },
+    {
+      "file": "shaker_2.m4a",
+      "midi": 0,
+      "cents": 0,
+      "lengthS": 0.279,
+      "kind": "hit"
+    },
+    {
+      "file": "shaker_3.m4a",
+      "midi": 0,
+      "cents": 0,
+      "lengthS": 0.302,
+      "kind": "hit"
+    }
+  ],
+  "woodblock": [
+    {
+      "file": "woodblock_1.m4a",
+      "midi": 0,
+      "cents": 0,
+      "lengthS": 0.186,
+      "kind": "hit"
+    },
+    {
+      "file": "woodblock_2.m4a",
+      "midi": 0,
+      "cents": 0,
+      "lengthS": 0.186,
+      "kind": "hit"
+    },
+    {
+      "file": "woodblock_3.m4a",
+      "midi": 0,
+      "cents": 0,
+      "lengthS": 0.186,
+      "kind": "hit"
+    }
+  ],
+  "clap": [
+    {
+      "file": "clap_1.m4a",
+      "midi": 0,
+      "cents": 0,
+      "lengthS": 0.255,
+      "kind": "hit"
+    },
+    {
+      "file": "clap_2.m4a",
+      "midi": 0,
+      "cents": 0,
+      "lengthS": 0.302,
+      "kind": "hit"
+    },
+    {
+      "file": "clap_3.m4a",
+      "midi": 0,
+      "cents": 0,
+      "lengthS": 0.302,
+      "kind": "hit"
+    }
+  ],
+  "tambourine": [
+    {
+      "file": "tambourine_1.m4a",
+      "midi": 0,
+      "cents": 0,
+      "lengthS": 0.604,
+      "kind": "hit"
+    },
+    {
+      "file": "tambourine_2.m4a",
+      "midi": 0,
+      "cents": 0,
+      "lengthS": 0.534,
+      "kind": "hit"
+    },
+    {
+      "file": "tambourine_3.m4a",
+      "midi": 0,
+      "cents": 0,
+      "lengthS": 0.604,
+      "kind": "hit"
+    }
+  ],
+  "kick": [
+    {
+      "file": "kick_1.m4a",
+      "midi": 0,
+      "cents": 0,
+      "lengthS": 0.186,
+      "kind": "hit"
+    },
+    {
+      "file": "kick_2.m4a",
+      "midi": 0,
+      "cents": 0,
+      "lengthS": 0.209,
+      "kind": "hit"
+    },
+    {
+      "file": "kick_3.m4a",
+      "midi": 0,
+      "cents": 0,
+      "lengthS": 0.302,
+      "kind": "hit"
+    }
+  ],
+  "brush": [
+    {
+      "file": "brush_1.m4a",
+      "midi": 0,
+      "cents": 0,
+      "lengthS": 0.372,
+      "kind": "hit"
+    },
+    {
+      "file": "brush_2.m4a",
+      "midi": 0,
+      "cents": 0,
+      "lengthS": 0.372,
+      "kind": "hit"
+    },
+    {
+      "file": "brush_3.m4a",
+      "midi": 0,
+      "cents": 0,
+      "lengthS": 0.372,
+      "kind": "hit"
+    }
+  ],
+  "rim": [
+    {
+      "file": "rim_1.m4a",
+      "midi": 0,
+      "cents": 0,
+      "lengthS": 0.209,
+      "kind": "hit"
+    },
+    {
+      "file": "rim_2.m4a",
+      "midi": 0,
+      "cents": 0,
+      "lengthS": 0.209,
+      "kind": "hit"
+    },
+    {
+      "file": "rim_3.m4a",
+      "midi": 0,
+      "cents": 0,
+      "lengthS": 0.209,
+      "kind": "hit"
+    }
+  ],
+  "washboard": [
+    {
+      "file": "washboard_1.m4a",
+      "midi": 0,
+      "cents": 0,
+      "lengthS": 0.348,
+      "kind": "hit"
+    },
+    {
+      "file": "washboard_2.m4a",
+      "midi": 0,
+      "cents": 0,
+      "lengthS": 0.511,
+      "kind": "hit"
+    },
+    {
+      "file": "washboard_3.m4a",
+      "midi": 0,
+      "cents": 0,
+      "lengthS": 0.511,
+      "kind": "hit"
+    }
+  ],
+  "stomp": [
+    {
+      "file": "stomp_1.m4a",
+      "midi": 0,
+      "cents": 0,
+      "lengthS": 0.348,
+      "kind": "hit"
+    },
+    {
+      "file": "stomp_2.m4a",
+      "midi": 0,
+      "cents": 0,
+      "lengthS": 0.325,
+      "kind": "hit"
+    },
+    {
+      "file": "stomp_3.m4a",
+      "midi": 0,
+      "cents": 0,
+      "lengthS": 0.418,
+      "kind": "hit"
+    }
+  ],
+  "spoons": [
+    {
+      "file": "spoons_1.m4a",
+      "midi": 0,
+      "cents": 0,
+      "lengthS": 0.209,
+      "kind": "hit"
+    },
+    {
+      "file": "spoons_2.m4a",
+      "midi": 0,
+      "cents": 0,
+      "lengthS": 0.209,
+      "kind": "hit"
+    },
+    {
+      "file": "spoons_3.m4a",
+      "midi": 0,
+      "cents": 0,
+      "lengthS": 0.209,
+      "kind": "hit"
+    }
+  ]
+}

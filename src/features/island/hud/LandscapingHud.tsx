@@ -43,6 +43,7 @@ import type { PlaceableLocation } from "features/game/types/collectibles";
 import { HudContainer } from "components/ui/HudContainer";
 import { RemoveHungryCaterpillarModal } from "../collectibles/RemoveHungryCaterpillarModal";
 import { useSound } from "lib/utils/hooks/useSound";
+import { playActionSound } from "lib/utils/actionSounds";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { RoundButton } from "components/ui/RoundButton";
 import {
@@ -231,14 +232,19 @@ const LandscapingHudComponent: React.FC<{ location: PlaceableLocation }> = ({
     void commitNow();
   };
 
-  const commitNow = async () => {
+  // fromPlayer is false for the quick-place auto-save: the drop already
+  // played its place sound, so only a failure is heard.
+  const commitNow = async (fromPlayer = true) => {
     if (saving || saveInFlight) return;
     setSaving(true);
     setSaveFailed(false);
     try {
-      await commitArrangement(gameService);
+      const saved = await commitArrangement(gameService);
+      if (!saved) playActionSound("refuse");
+      else if (fromPlayer) playActionSound("confirm");
     } catch {
       setSaveFailed(true);
+      playActionSound("refuse");
     } finally {
       setSaving(false);
     }
@@ -252,7 +258,7 @@ const LandscapingHudComponent: React.FC<{ location: PlaceableLocation }> = ({
   useEffect(() => {
     if (!placementDone || saving || saveInFlight) return;
     child.send({ type: "PLACEMENT_SETTLED" });
-    void commitNow();
+    void commitNow(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [placementDone, saving, saveInFlight]);
 

@@ -21,6 +21,7 @@ import type { TranslationKeys } from "lib/i18n/dictionaries/types";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { useNow } from "lib/utils/hooks/useNow";
 import { secondsToString } from "lib/utils/time";
+import { playActionSound } from "lib/utils/actionSounds";
 import type {
   GiftProfile,
   GiftSearchData,
@@ -275,6 +276,7 @@ export const SendGiftModal: React.FC<Props> = ({
             if (selected === undefined) return;
             if (!canSend) {
               setVipRequired(true);
+              playActionSound("refuse");
               return;
             }
             // "Send a gift back" already named them; a search pick is confirmed

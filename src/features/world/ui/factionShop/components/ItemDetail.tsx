@@ -31,6 +31,7 @@ import {
   type FactionShopItemName,
 } from "features/game/types/factionShop";
 import { getSpeedBoostDescription } from "features/game/lib/getItemDescription";
+import { playActionSound } from "lib/utils/actionSounds";
 
 const _gameMachineState = (state: MachineState) => state;
 
@@ -155,6 +156,7 @@ export const ItemDetail: React.FC<ItemOverlayProps> = ({
     if (!item) return;
 
     gameService.send({ type: "factionShopItem.bought", item: item.name });
+    playActionSound("buy");
 
     if (!isWearable) {
       shortcutItem(item.name as InventoryItemName);

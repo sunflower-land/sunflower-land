@@ -10,6 +10,7 @@ import { ResizableBar } from "components/ui/ProgressBar";
 import { SUNNYSIDE } from "assets/sunnyside";
 import { ITEM_DETAILS } from "features/game/types/images";
 import { getObjectEntries } from "lib/object";
+import { playActionSound } from "lib/utils/actionSounds";
 import type { GameState } from "features/game/types/game";
 import type { CollectibleName } from "features/game/types/craftables";
 import {
@@ -246,6 +247,7 @@ export function useHomeImport(): HomeImport {
     setActiveBatch(-1);
     setImported(summarise(succeeded.map((p) => p.item)));
     setImportedCount(succeeded.length);
+    if (succeeded.length > 0) playActionSound("place_item");
 
     // Inlined rather than shared with digUp via a hook-scoped helper: calling
     // one from here makes react-hooks/purity treat this whole body as
@@ -277,6 +279,7 @@ export function useHomeImport(): HomeImport {
     );
     const stillThere = new Set(remainingItems.map(itemKey));
     const moved = items.filter((item) => !stillThere.has(itemKey(item)));
+    if (moved.length > 0) playActionSound("pickup_item");
 
     setMode("inventory");
     setImported(summarise(moved));
@@ -291,7 +294,9 @@ export function useHomeImport(): HomeImport {
   const digUp = () => {
     if (running.current) return;
     const state = gameService.getSnapshot().context.state;
-    getHomeRemovalEvents(state).forEach((event) => gameService.send(event));
+    const events = getHomeRemovalEvents(state);
+    events.forEach((event) => gameService.send(event));
+    if (events.length > 0) playActionSound("pickup_item");
 
     const remaining = getHomeLeftover(gameService.getSnapshot().context.state);
     setLeftover(remaining.stacks);

@@ -52,6 +52,7 @@ import { applyPaint } from "../../core/paint";
 import { floatBob, pulsate, readyShake, type Pulse } from "../../core/juice";
 import { makeClickable } from "../../core/clickable";
 import { isSoundPlaying, playSound } from "../../core/sounds";
+import { playActionSound } from "lib/utils/actionSounds";
 import type { SftPopoverRequest } from "../../bridge/GameBridge";
 import { fitWidth, grayscaleTexture, nativeScale } from "../../core/pixelArt";
 import {
@@ -1950,6 +1951,7 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
       totalHelpedToday: machine.context.totalHelpedToday ?? 0,
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } as any);
+    playActionSound("confirm");
     if (
       isHelpComplete({
         game: this.bridge.select((state) => state.context.state),
@@ -2092,6 +2094,7 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
         event: { type: "maneki.shook", id, createdAt: new Date() },
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
       } as any);
+      playActionSound("chest_open");
       this.bridge.farmModal.open("manekiNekoReveal");
       return;
     }
@@ -2115,6 +2118,7 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
         },
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
       } as any);
+      playActionSound("chest_open");
       this.bridge.farmModal.open("magicBeanReveal", { id });
       return;
     }
@@ -2197,6 +2201,7 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
           location,
           id,
         });
+        playActionSound("pickup_item");
       }
       return;
     }
@@ -2561,6 +2566,7 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
       event: { type: "festiveTree.shook", id, createdAt: new Date() },
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } as any);
+    playActionSound("chest_open");
     this.bridge.farmModal.open("festiveTreeReveal");
   }
 

@@ -28,6 +28,7 @@ import {
 import { Button } from "components/ui/Button";
 import { BulkRemoveTrades } from "../BulkRemoveListings";
 import { MAX_RESOURCE_LISTINGS } from "../../lib/tradeLimits";
+import { playActionSound } from "lib/utils/actionSounds";
 
 const _isCancellingOffer = (state: MachineState) =>
   state.matches("marketplaceListingCancelling");
@@ -131,6 +132,7 @@ export const MyListings: React.FC<Props> = ({ fullHeight = false }) => {
 
   const claim = (tradeIds: string[]) => {
     gameService.send({ type: "purchase.claimed", tradeIds });
+    playActionSound("coins_gain");
 
     // For on chain items let's fire a refresh
     const hasOnchain = tradeIds.some((id) => !!listings[id]?.signature);

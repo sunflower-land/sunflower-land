@@ -26,6 +26,7 @@ import {
 } from "features/game/events/landExpansion/garbageSold";
 import { getWearableImage } from "features/game/lib/getWearableImage";
 import type { MachineState } from "features/game/lib/gameMachine";
+import { playActionSound } from "lib/utils/actionSounds";
 
 const _gameMachineState = (state: MachineState) => state;
 
@@ -52,6 +53,7 @@ export const GarbageSale: React.FC = () => {
 
   const sell = (amount = 1) => {
     gameService.send({ type: "garbage.sold", item: selectedName, amount });
+    playActionSound("sell");
   };
 
   return (

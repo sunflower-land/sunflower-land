@@ -41,6 +41,7 @@ import { OPEN_SEA_WEARABLES } from "metadata/metadata";
 import { RECIPES } from "features/game/lib/crafting";
 import blueLightning from "assets/icons/blue_lightning.png";
 import { useNow } from "lib/utils/hooks/useNow";
+import { playActionSound } from "lib/utils/actionSounds";
 import { ChestRewardsList } from "components/ui/ChestRewardsList";
 import {
   isDisplayableRewardBoxName,
@@ -93,7 +94,13 @@ export const ClaimReward: React.FC<ClaimRewardProps> = ({
       <div className="flex items-center mt-1">
         {onClose && <Button onClick={onClose}>{t("close")}</Button>}
         {onClaim && (
-          <Button onClick={onClaim} className="ml-0.5">
+          <Button
+            onClick={() => {
+              onClaim();
+              playActionSound("claim_reward");
+            }}
+            className="ml-0.5"
+          >
             {t("claim")}
           </Button>
         )}

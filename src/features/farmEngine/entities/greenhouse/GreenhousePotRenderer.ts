@@ -30,6 +30,7 @@ import { readNodeTimer } from "../../core/clock";
 import { DEPTHS } from "../../core/depths";
 import { ProgressBarSprite } from "../../components/ProgressBarSprite";
 import { EntityRenderer } from "../EntityRenderer";
+import { playActionSound } from "lib/utils/actionSounds";
 
 /**
  * The greenhouse's four pots [greenhouse/GreenhousePot.tsx]. Unlike the farm
@@ -278,6 +279,7 @@ export class GreenhousePotRenderer extends EntityRenderer<Slice> {
         id,
         fertiliser: selected as GreenhouseCompostName,
       });
+      playActionSound("fertilise");
       return true;
     };
 
@@ -308,10 +310,12 @@ export class GreenhousePotRenderer extends EntityRenderer<Slice> {
       const { usage: oilRequired } = getOilUsage({ seed, game });
       if (oilRequired > game.greenhouse.oil) {
         flashPotOilWarning(this.bridge, `greenhouse-pot-${id}`, oilRequired);
+        playActionSound("refuse");
         return;
       }
 
       this.bridge.dispatch({ type: "greenhouse.planted", id, seed });
+      playActionSound("plant");
       return;
     }
 
@@ -342,6 +346,7 @@ export class GreenhousePotRenderer extends EntityRenderer<Slice> {
       return;
     }
     this.bridge.dispatch({ type: "greenhouse.harvested", id });
+    playActionSound("harvest");
   }
 
   /** [GreenhousePotFertiliserBadges] powerup for Goodie, stopwatch for Glow. */

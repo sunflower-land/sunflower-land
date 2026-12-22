@@ -23,6 +23,7 @@ import useSWR from "swr";
 import { getPlayer } from "./actions/getPlayer";
 import { postEffect } from "features/game/actions/effect";
 import { randomID } from "lib/utils/random";
+import { playActionSound } from "lib/utils/actionSounds";
 import { FollowerFeed } from "./components/FollowerFeed";
 import { FollowList } from "./components/FollowList";
 import type { Player } from "./types/types";
@@ -205,12 +206,14 @@ export const PlayerModal: React.FC<Props> = ({
           token: token as string,
           farmId: loggedInFarmId,
         });
+        playActionSound("confirm");
 
         mutate((current) => mergeResponse(current!, response), {
           revalidate: false,
         });
       }
     } catch (e) {
+      playActionSound("refuse");
       /* eslint-disable-next-line no-console */
       console.error(e);
     } finally {

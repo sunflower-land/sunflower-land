@@ -48,6 +48,7 @@ import type { GameState, VIP } from "features/game/types/game";
 import { secondsToString } from "lib/utils/time";
 import { VIPSavings } from "./VIPSavings";
 import { useVipAccess } from "lib/utils/hooks/useVipAccess";
+import { playActionSound } from "lib/utils/actionSounds";
 
 const _inventory = (state: MachineState) => state.context.state.inventory;
 const _vip = (state: MachineState) => state.context.state.vip;
@@ -161,6 +162,11 @@ export const VIPItems: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
       type: "vip.bought",
       effect: { type: "vip.bought", bundle: selected },
       authToken: authService.getSnapshot().context.user.rawToken as string,
+    });
+    const sub = gameService.subscribe((state) => {
+      if (state.matches("buyingVIP")) return;
+      sub.unsubscribe();
+      if (state.matches("buyingVIPSuccess")) playActionSound("buy");
     });
     gameAnalytics.trackSink({
       currency: "Gem",

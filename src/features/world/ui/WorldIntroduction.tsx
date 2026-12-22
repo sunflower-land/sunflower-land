@@ -20,6 +20,7 @@ import { NPCIcon } from "features/island/bumpkin/components/NPC";
 import { Label } from "components/ui/Label";
 import { InlineDialogue } from "./TypingMessage";
 import { CloseButtonPanel } from "features/game/components/CloseablePanel";
+import { playActionSound } from "lib/utils/actionSounds";
 import type { AuthMachineState } from "features/auth/lib/authMachine";
 
 const _authMachineState = (state: AuthMachineState) => state;
@@ -112,6 +113,7 @@ export const WorldIntroduction: React.FC<WorldIntroductionProps> = ({
     if (usernameAssignmentSuccess) {
       setTab(3);
       setState("success");
+      playActionSound("confirm");
 
       // Move out of that state
       gameService.send({ type: "CONTINUE" });

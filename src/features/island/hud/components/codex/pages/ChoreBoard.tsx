@@ -49,6 +49,7 @@ import { useNow } from "lib/utils/hooks/useNow";
 import { pixelVibrantBorderStyle } from "features/game/lib/style";
 import { getChapterTaskPoints } from "features/game/types/tracks";
 import { BoostsDisplay } from "components/ui/layouts/BoostsDisplay";
+import { playActionSound } from "lib/utils/actionSounds";
 
 interface Props {
   state: GameState;
@@ -100,6 +101,7 @@ export const ChoreBoard: React.FC<Props> = ({ state }) => {
       type: "chore.fulfilled",
       npcName,
     });
+    playActionSound("deliver");
   };
 
   const unlockedChores = getKeys(chores).filter((npc) =>

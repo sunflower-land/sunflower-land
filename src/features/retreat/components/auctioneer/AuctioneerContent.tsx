@@ -28,6 +28,7 @@ import { Loading } from "features/auth/components";
 import { useScrollRestoration } from "lib/utils/hooks/useScrollRestoration";
 import { Context } from "features/game/GameProvider";
 import type { MachineState } from "features/game/lib/gameMachine";
+import { playActionSound } from "lib/utils/actionSounds";
 
 const _linkedWallet = (state: MachineState) => state.context.linkedWallet;
 
@@ -131,6 +132,11 @@ export const AuctioneerContent: React.FC<Props> = ({
             type: "BID",
             auctionId: auction.auctionId,
             tickets,
+          });
+          const sub = auctionService.subscribe((state) => {
+            if (state.matches("bidding")) return;
+            sub.unsubscribe();
+            if (state.matches("bidded")) playActionSound("confirm");
           });
         }}
         onBack={() => auctionService.send({ type: "CANCEL" })}

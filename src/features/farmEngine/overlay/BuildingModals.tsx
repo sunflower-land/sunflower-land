@@ -26,6 +26,7 @@ import type {
 } from "features/game/types/game";
 import { CROPS } from "features/game/types/crops";
 import { getKeys } from "lib/object";
+import { playActionSound } from "lib/utils/actionSounds";
 import type { BuildingName } from "features/game/types/buildings";
 import type { CollectibleName } from "features/game/types/craftables";
 import type { ComposterName } from "features/game/types/composters";
@@ -443,6 +444,7 @@ const CookingModalHost: React.FC<{
       // when the event is replayed [FirePit.tsx & siblings].
       recipeId: uuidv4().slice(0, 8),
     });
+    playActionSound("cook_start");
 
     // [FirePit.tsx handleCook] the tutorial's first meal.
     if (building !== "Fire Pit") return;
@@ -494,6 +496,7 @@ const WaterWellModalHost: React.FC<{
       name: "Water Well",
       paymentMethod,
     });
+    playActionSound("speed_up");
     gameAnalytics.trackSink({
       currency: paymentMethod === "coins" ? "Coins" : "Gem",
       amount: cost,
@@ -583,6 +586,7 @@ const ComposterModalHost: React.FC<{
         buildingId: composter.id,
         building: name,
       });
+      playActionSound("compost_start");
     }, 200);
   };
 
@@ -592,6 +596,7 @@ const ComposterModalHost: React.FC<{
       buildingId: composter.id,
       building: name,
     });
+    playActionSound("compost_collect");
     const next = gameService.getSnapshot();
     if (
       name === "Compost Bin" &&
@@ -632,29 +637,32 @@ const FishMarketModalHost: React.FC<{
       isOpen={show}
       buildingId={buildingId}
       onClose={onClose}
-      onProcess={(item: ProcessedResource) =>
+      onProcess={(item: ProcessedResource) => {
         gameService.send({
           type: "processedResource.processed",
           item,
           buildingId,
           buildingName: "Fish Market",
-        })
-      }
-      onCollect={() =>
+        });
+        playActionSound("craft_start");
+      }}
+      onCollect={() => {
         gameService.send({
           type: "processedResource.collected",
           buildingId,
           buildingName: "Fish Market",
-        })
-      }
-      onInstantProcess={(_cost, paymentMethod = "gems") =>
+        });
+        playActionSound("craft_collect");
+      }}
+      onInstantProcess={(_cost, paymentMethod = "gems") => {
         gameService.send({
           type: "processing.spedUp",
           buildingId,
           buildingName: "Fish Market",
           paymentMethod,
-        })
-      }
+        });
+        playActionSound("speed_up");
+      }}
       processing={processing}
       queue={queued ?? []}
       ready={ready}
@@ -718,6 +726,7 @@ const CropMachineModalHost: React.FC<{
   // [CropMachine.tsx handleHarvestAll] harvest every ready pack, one event
   // each; readiness comes from the resolved queue, same as the modal.
   const handleHarvestAll = () => {
+    let harvested = false;
     for (let i = 0; i < 100; i++) {
       const game = gameService.getSnapshot().context.state;
       const machine = (
@@ -739,8 +748,10 @@ const CropMachineModalHost: React.FC<{
         packIndex,
         machineId: buildingId,
       });
+      harvested = true;
     }
 
+    if (harvested) playActionSound("craft_collect");
     syncMachine("HARVEST_CROPS");
   };
 
@@ -770,6 +781,7 @@ const CropMachineModalHost: React.FC<{
           seeds,
           machineId: buildingId,
         });
+        playActionSound("craft_start");
         syncMachine("SUPPLY_MACHINE");
       }}
       onHarvestPack={(packIndex: number) => {
@@ -778,6 +790,7 @@ const CropMachineModalHost: React.FC<{
           packIndex,
           machineId: buildingId,
         });
+        playActionSound("craft_collect");
         syncMachine("HARVEST_CROPS");
       }}
       onRemovePack={(packIndex: number) => {
@@ -786,6 +799,7 @@ const CropMachineModalHost: React.FC<{
           packIndex,
           machineId: buildingId,
         });
+        playActionSound("pickup_item");
         syncMachine("SUPPLY_MACHINE");
       }}
       onAddOil={(oil: number) => {
@@ -794,6 +808,7 @@ const CropMachineModalHost: React.FC<{
           oil,
           machineId: buildingId,
         });
+        playActionSound("oil");
         syncMachine("SUPPLY_MACHINE");
       }}
     />
@@ -824,6 +839,7 @@ const ConstructingModalHost: React.FC<{
     } else {
       gameService.send({ type: "building.spedUp", name, id, paymentMethod });
     }
+    playActionSound("speed_up");
     gameAnalytics.trackSink({
       currency: paymentMethod === "coins" ? "Coins" : "Gem",
       amount: cost,
@@ -876,6 +892,7 @@ const CollectibleConstructingHost: React.FC<{
     paymentMethod: "gems" | "coins" = "gems",
   ) => {
     gameService.send({ type: "collectible.spedUp", name, id, paymentMethod });
+    playActionSound("speed_up");
     gameAnalytics.trackSink({
       currency: paymentMethod === "coins" ? "Coins" : "Gem",
       amount: cost,

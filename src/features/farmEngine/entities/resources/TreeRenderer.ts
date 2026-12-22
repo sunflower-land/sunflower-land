@@ -30,6 +30,7 @@ import { nativeScale } from "../../core/pixelArt";
 import { hitFlash, pulsate, settle } from "../../core/juice";
 import { DEPTHS } from "../../core/depths";
 import { playSound } from "../../core/sounds";
+import { playActionSound } from "lib/utils/actionSounds";
 import { playYieldFloat } from "../../components/YieldFloat";
 import {
   ResourceNodeRenderer,
@@ -376,11 +377,10 @@ export class TreeRenderer extends ResourceNodeRenderer<TreeNode> {
     const now = Date.now();
     // A stump (or one held after a re-stamp) or a missing axe can't chop:
     // show the timer / "Craft axe".
-    if (
-      now <= this.readyAt(node, game) ||
-      this.isRecentlyRestamped(id) ||
-      !this.hasTool(game, id)
-    ) {
+    const resting =
+      now <= this.readyAt(node, game) || this.isRecentlyRestamped(id);
+    if (resting || !this.hasTool(game, id)) {
+      if (!resting) playActionSound("refuse_tree");
       this.showIdleClickPopover(id);
       return;
     }

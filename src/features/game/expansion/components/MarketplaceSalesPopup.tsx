@@ -23,6 +23,7 @@ import { KNOWN_ITEMS } from "features/game/types";
 import { fallbackDisplayNameForMinigameCurrencyKey } from "features/marketplace/lib/minigameMarketplaceCopy";
 import { PendingTransactionClaimNotice } from "features/marketplace/components/PendingTransactionClaimNotice";
 import type { MachineState } from "features/game/lib/gameMachine";
+import { playActionSound } from "lib/utils/actionSounds";
 
 const _gameMachineState = (state: MachineState) => state;
 
@@ -52,6 +53,7 @@ export const MarketplaceSalesPopup: React.FC = () => {
 
   const claimAll = () => {
     gameService.send({ type: "purchase.claimed", tradeIds: soldListingIds });
+    playActionSound("coins_gain");
 
     if (soldListingIds.some((id) => trades.listings?.[id].signature)) {
       gameService.send({ type: "RESET" });

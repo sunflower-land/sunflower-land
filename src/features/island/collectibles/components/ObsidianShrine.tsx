@@ -62,6 +62,7 @@ import { ChestReward } from "features/island/common/chest-reward/ChestReward";
 import type { FarmActivityName } from "features/game/types/farmActivity";
 import { COLLECTIBLE_BUFF_LABELS } from "features/game/types/collectibleItemBuffs";
 import { isWearableActive } from "features/game/lib/wearables";
+import { playActionSound } from "lib/utils/actionSounds";
 
 /**
  * Yield is rolled at harvest time (PRNG + AOE), so dry-run the real event and
@@ -253,6 +254,7 @@ const PlantSection: React.FC<{
       type: "seeds.bulkPlanted",
       seed: effectiveSeed,
     });
+    playActionSound("plant");
     const updatedState = gameService.getSnapshot();
 
     const remainingPlots = getAvailablePlots(updatedState.context.state, now);
@@ -410,6 +412,7 @@ const FertiliseSection: React.FC<{
 
   const applyAll = () => {
     if (!effectiveFertiliser || eligibleCount === 0 || ownedCount === 0) return;
+    playActionSound("fertilise");
 
     if (effectiveFertiliser in CROP_COMPOST) {
       gameService.send({
@@ -633,6 +636,7 @@ export const ObsidianShrineModal: React.FC<{
 
   const doHarvestAll = () => {
     gameService.send({ type: "crops.bulkHarvested" });
+    playActionSound("harvest");
   };
 
   const harvestAll = () => {

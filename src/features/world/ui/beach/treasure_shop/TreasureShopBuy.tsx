@@ -51,6 +51,7 @@ import { computeAffordableAmount } from "features/island/buildings/components/bu
 import { Modal } from "components/ui/Modal";
 import { CloseButtonPanel } from "features/game/components/CloseablePanel";
 import { formatNumber } from "lib/utils/formatNumber";
+import { playActionSound } from "lib/utils/actionSounds";
 
 const _gameMachineState = (state: MachineState) => state;
 
@@ -97,6 +98,7 @@ export const ToolContent: React.FC<ToolContentProps> = ({ selectedName }) => {
   const craft = (event: SyntheticEvent, amount: number) => {
     event.stopPropagation();
     gameService.send({ type: "tool.crafted", tool: selectedName, amount });
+    playActionSound("buy");
 
     shortcutItem(selectedName);
   };
@@ -107,6 +109,7 @@ export const ToolContent: React.FC<ToolContentProps> = ({ selectedName }) => {
       tool: selectedName,
       amount: maxAffordableAmount,
     });
+    playActionSound("buy");
 
     shortcutItem(selectedName);
     setShowMaxConfirm(false);
@@ -259,6 +262,7 @@ const CollectibleContent: React.FC<CollectibleContentProps> = ({
 
   const craft = () => {
     gameService.send({ type: "collectible.crafted", name: selectedName });
+    playActionSound("craft_collect");
 
     const count = inventory[selectedName]?.toNumber() ?? 1;
     gameAnalytics.trackMilestone({
@@ -340,6 +344,7 @@ const WearableContent: React.FC<WearableContentProps> = ({ selectedName }) => {
 
   const craft = () => {
     gameService.send({ type: "wearable.bought", name: selectedName });
+    playActionSound("buy");
 
     if (selected.ingredients["Gem"]) {
       gameAnalytics.trackSink({

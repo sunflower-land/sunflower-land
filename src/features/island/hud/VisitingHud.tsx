@@ -38,6 +38,7 @@ import { WorldFeedButton } from "features/social/components/WorldFeedButton";
 import { QuickCheerButton } from "features/social/components/QuickCheerButton";
 import classNames from "classnames";
 import { isMobile } from "mobile-device-detect";
+import { playActionSound } from "lib/utils/actionSounds";
 
 const _gameMachineState = (state: MachineState) => state;
 
@@ -121,6 +122,7 @@ export const VisitingHud: React.FC = () => {
 
   const handleEndVisit = () => {
     gameService.send({ type: "END_VISIT" });
+    playActionSound("portal");
 
     const target = ENDS_ON_OWN_FARM.some((route) => fromRoute?.includes(route))
       ? "/"

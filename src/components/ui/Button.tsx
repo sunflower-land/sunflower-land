@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useRef } from "react";
 import classnames from "classnames";
 import Decimal from "decimal.js-light";
 import { useSound } from "lib/utils/hooks/useSound";
@@ -38,19 +38,35 @@ export const Button: React.FC<React.PropsWithChildren<Props>> = ({
   "aria-label": ariaLabel,
   autoFocus,
 }) => {
-  const longPressEvents = useLongPress(
-    (e) =>
-      !disabled
-        ? onClick?.(e as React.MouseEvent<HTMLButtonElement, MouseEvent>)
-        : undefined,
+  const button = useSound("button");
+
+  // A held button fires over and over: only the first fire of a press clicks
+  const hasClicked = useRef(false);
+  const repeat = useLongPress(
+    (e) => {
+      if (disabled) return;
+
+      if (!hasClicked.current) button.play();
+      hasClicked.current = true;
+      onClick?.(e as React.MouseEvent<HTMLButtonElement, MouseEvent>);
+    },
     new Decimal(1000000),
     {
       delay: 500,
       interval: longPressInterval,
     },
   );
-
-  const button = useSound("button");
+  const longPressEvents = {
+    ...repeat,
+    onMouseDown: (e: React.MouseEvent) => {
+      hasClicked.current = false;
+      repeat.onMouseDown(e);
+    },
+    onTouchStart: (e: React.TouchEvent) => {
+      hasClicked.current = false;
+      repeat.onTouchStart(e);
+    },
+  };
 
   const onClickWithSound = (
     event: React.MouseEvent<HTMLButtonElement, MouseEvent>,

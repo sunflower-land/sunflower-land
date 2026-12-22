@@ -1,3 +1,4 @@
+import { playActionSound } from "lib/utils/actionSounds";
 import mapJSON from "assets/map/beach.json";
 
 import type { SceneId } from "../mmoMachine";
@@ -30,6 +31,7 @@ import { hasReadDigbyIntro } from "../ui/beach/Digby";
 import { isWearableActive } from "features/game/lib/wearables";
 import { onGameEvent } from "features/game/lib/gameService";
 import type { EventObject } from "xstate";
+import { hasSceneSound, playSceneSound } from "../lib/AudioController";
 
 const convertToSnakeCase = (str: string) => {
   return str.replaceAll(" ", "_").toLowerCase();
@@ -353,6 +355,7 @@ export class BeachScene extends BaseScene {
         interactableModalManager.open("rare_chest");
       } else {
         this.currentPlayer?.speak(translate("base.iam.far.away"));
+        playActionSound("refuse");
       }
     });
 
@@ -384,12 +387,13 @@ export class BeachScene extends BaseScene {
         interactableModalManager.open("pirate_chest");
       } else {
         this.currentPlayer?.speak(translate("base.iam.far.away"));
+        playActionSound("refuse");
       }
     });
 
-    this.sound.add("drill");
-    this.sound.add("dig");
-    this.sound.add("reveal");
+    (["drill", "dig", "reveal"] as const).forEach((key) => {
+      if (hasSceneSound(this, key)) this.sound.add(key);
+    });
 
     this.setUpDigSite();
 
@@ -445,6 +449,7 @@ export class BeachScene extends BaseScene {
         npcModalManager.open("jafar");
       } else {
         this.currentPlayer?.speak(translate("base.iam.far.away"));
+        playActionSound("refuse");
       }
     });
 
@@ -1111,6 +1116,7 @@ export class BeachScene extends BaseScene {
       this.noToolHoverBox
         ?.setPosition(x + this.cellSize - 4, y + this.cellSize - 4)
         .setVisible(true);
+      playActionSound("refuse");
       return;
     }
 
@@ -1125,7 +1131,10 @@ export class BeachScene extends BaseScene {
       this.cannotDig({ rectX, rectY, col: x, row: y }),
     );
 
-    if (noAvailableSpots) return;
+    if (noAvailableSpots) {
+      playActionSound("refuse");
+      return;
+    }
 
     // check if this rectangle is currently the selected one
     if (this.drillConfirmBox?.x === x && this.drillConfirmBox?.y === y) {
@@ -1155,7 +1164,10 @@ export class BeachScene extends BaseScene {
     row: number;
     col: number;
   }) => {
-    if (this.cannotDig({ rectX, rectY, row, col })) return;
+    if (this.cannotDig({ rectX, rectY, row, col })) {
+      playActionSound("refuse");
+      return;
+    }
 
     // check if this rectangle is currently the selected one
     if (this.confirmBox?.x === rectX && this.confirmBox?.y === rectY) {
@@ -1493,7 +1505,7 @@ export class BeachScene extends BaseScene {
     const sfx = this.selectedItem === "Sand Drill" ? "drill" : "dig";
 
     if (!this.digSoundsCooldown) {
-      this.sound.play(sfx, { volume: 0.1 });
+      playSceneSound(this, sfx, { volume: 0.1 });
       this.digSoundsCooldown = true;
       this.time.addEvent({
         delay: 500,
@@ -1506,7 +1518,7 @@ export class BeachScene extends BaseScene {
 
   public handleRevealSFX() {
     if (!this.digSoundsCooldown) {
-      this.sound.play("reveal", { volume: 0.1 });
+      playSceneSound(this, "reveal", { volume: 0.1 });
       this.digSoundsCooldown = true;
       this.time.addEvent({
         delay: 1000,
@@ -1590,14 +1602,10 @@ export class BeachScene extends BaseScene {
       console.error("audioController is undefined");
     }
 
-    if (this.walkAudioController) {
-      this.walkAudioController.handleWalkSound(
-        isMoving || this.isPlayerTweening,
-      );
-    } else {
-      // eslint-disable-next-line no-console
-      console.error("walkAudioController is undefined");
-    }
+    // Unset when the footstep sound didn't load.
+    this.walkAudioController?.handleWalkSound(
+      isMoving || this.isPlayerTweening,
+    );
 
     if (isMoving || this.isPlayerTweening) {
       this.currentPlayer.walk();

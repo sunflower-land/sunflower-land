@@ -36,6 +36,7 @@ import {
 import { SUNNYSIDE } from "assets/sunnyside";
 import { secondsToString } from "lib/utils/time";
 import { formatNumber } from "lib/utils/formatNumber";
+import { playActionSound } from "lib/utils/actionSounds";
 
 import { Button } from "components/ui/Button";
 import { Label } from "components/ui/Label";
@@ -151,6 +152,7 @@ export const CaveMixPicker: React.FC<Props> = ({
       recipe,
       crop: batchCrop,
     });
+    playActionSound("craft_start");
     // The server rolls the patch's board; fetch it straight away.
     gameService.send({ type: "SAVE" });
     onStarted();

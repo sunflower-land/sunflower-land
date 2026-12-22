@@ -85,6 +85,7 @@ import { playYieldFloat } from "../../components/YieldFloat";
 import { pulsate } from "../../core/juice";
 import { ProgressBarSprite } from "../../components/ProgressBarSprite";
 import { EntityRenderer } from "../EntityRenderer";
+import { playActionSound } from "lib/utils/actionSounds";
 import { callAtWallTime } from "../../core/wallClock";
 import {
   sameBoostSources,
@@ -993,6 +994,7 @@ export class CropRenderer extends EntityRenderer<Slice> {
         plotID: id,
         fertiliser: seed,
       });
+      playActionSound("fertilise");
       return;
     }
 

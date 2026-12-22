@@ -20,6 +20,7 @@ import {
 import { NPCIcon } from "features/island/bumpkin/components/NPC";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { useNow } from "lib/utils/hooks/useNow";
+import { playActionSound } from "lib/utils/actionSounds";
 import { secondsToString } from "lib/utils/time";
 import { useBuddies } from "../hooks/useBuddies";
 import type { BuddiesData } from "../actions/buddyData";
@@ -133,7 +134,9 @@ export const BuddyList: React.FC<{
           profile={profiles[removing]}
           onClose={() => setRemoving(undefined)}
           onConfirm={() => {
-            post("buddy.removed", removing);
+            post("buddy.removed", removing).then((ok) => {
+              if (ok) playActionSound("pickup_item");
+            });
             setRemoving(undefined);
           }}
         />
@@ -170,7 +173,10 @@ export const BuddyList: React.FC<{
                     <Button
                       className="w-fit h-9"
                       disabled={!isEligible || !hasFreeSlot || pending}
-                      onClick={() => post("buddy.accepted", farmId)}
+                      onClick={async () => {
+                        const ok = await post("buddy.accepted", farmId);
+                        playActionSound(ok ? "confirm" : "refuse");
+                      }}
                     >
                       <span className="text-xs px-1">{t("accept")}</span>
                     </Button>

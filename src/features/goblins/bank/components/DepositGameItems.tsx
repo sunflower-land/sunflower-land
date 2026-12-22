@@ -39,6 +39,7 @@ import { GameWallet } from "features/wallet/Wallet";
 import { getPetsBalance } from "lib/blockchain/Pets";
 import { getPetImage } from "features/island/pets/lib/petShared";
 import { getBudImage } from "lib/buds/types";
+import { playActionSound } from "lib/utils/actionSounds";
 
 export function transferInventoryItem(
   itemName: InventoryItemName,
@@ -259,6 +260,7 @@ const DepositOptions: React.FC<Props> = ({
       budIds: budsToDeposit,
       petIds: petsToDeposit,
     });
+    playActionSound("confirm");
 
     onClose && onClose();
   };
