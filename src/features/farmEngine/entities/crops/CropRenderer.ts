@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import { v4 as uuidv4 } from "uuid";
 import { SUNNYSIDE } from "assets/sunnyside";
+import { markPhotoUi } from "features/photoMode/lib/photoUi";
 import powerup from "assets/icons/level_up.png";
 import tornadoIcon from "assets/icons/tornado.webp";
 import tsunamiIcon from "assets/icons/tsunami.webp";
@@ -805,7 +806,7 @@ export class CropRenderer extends EntityRenderer<Slice> {
         { x: world.x, y: world.y + WORLD_TILE - 9 - h },
       ];
       image.setPosition(positions[corner].x, positions[corner].y);
-      objects.cornerIcons.push(image);
+      objects.cornerIcons.push(markPhotoUi(image));
     });
   }
 

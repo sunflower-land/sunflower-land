@@ -71,6 +71,10 @@ import { SftPopoverUI } from "./overlay/SftPopoverUI";
 import { FarmLoading } from "./overlay/FarmLoading";
 import { HardwareAccelerationTip } from "./overlay/HardwareAccelerationTip";
 import { GraphicsLostPrompt } from "./overlay/GraphicsLostPrompt";
+import { PhotoMode } from "features/photoMode/PhotoMode";
+import { HudContainer } from "components/ui/HudContainer";
+import { hasFeatureAccess } from "lib/flags";
+import { farmCaptureTarget } from "features/photoMode/lib/targets";
 
 /**
  * React mount for the Phaser farm — the only place React and the engine meet.
@@ -214,6 +218,8 @@ const takeHeld = (game: Phaser.Game): HeldScene | undefined => {
 
 const _isMachinePaused = (state: MachineState) => !!state.context.paused;
 const _isLandscaping = (state: MachineState) => state.matches("landscaping");
+const _hasPhotoMode = (state: MachineState) =>
+  hasFeatureAccess(state.context.state, "PHOTO_MODE");
 
 const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
   const {
@@ -228,6 +234,7 @@ const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
   } = useContext(Context);
   const { openModal } = useContext(ModalContext);
   const isLandscaping = useSelector(gameService, _isLandscaping);
+  const hasPhotoMode = useSelector(gameService, _hasPhotoMode);
   const isMachinePaused = useSelector(gameService, _isMachinePaused);
   const { isVisiting } = useVisiting();
   // [Interior.tsx / LevelOne.tsx] an unavailable floor is only its empty
@@ -390,6 +397,13 @@ const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
   // Gestures that start on overlay DOM drive this surface's camera.
   const getCamera = useCallback(() => sceneRef.current?.farmCamera, []);
 
+  const getCaptureTarget = useCallback(() => {
+    const game = gameRef.current;
+    const scene = sceneRef.current;
+    if (!game || !scene) return undefined;
+    return farmCaptureTarget(game, scene, surface === "farm");
+  }, [surface]);
+
   // While an in-world modal is open — or a nested route like the marketplace
   // has taken the screen — the world must go deaf: Phaser also listens at
   // window level, so a tap on the UI would otherwise land in the scene too
@@ -551,6 +565,12 @@ const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
           (marketplace, dashboards), so its state survives the visit; the
           route's body portal below covers it. */}
       {hud}
+      {/* Design mode's camera: a photo of the whole farm (or room). */}
+      {hasPhotoMode && isLandscaping && !hasNestedRoute && (
+        <HudContainer>
+          <PhotoMode getTarget={getCaptureTarget} />
+        </HudContainer>
+      )}
       {/* Nested routes (marketplace, dashboards) render above the canvas
           farm, in the same wrapper the DOM farm gives them [Land.tsx]: a
           full-bleed, opaque-by-its-own-background surface that swallows
