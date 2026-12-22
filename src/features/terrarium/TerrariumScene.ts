@@ -60,7 +60,8 @@ const POP_FROM = 0.7;
  * TerrariumOverlay.tsx puts it on and takes it off.
  */
 export class TerrariumScene extends Phaser.Scene {
-  private shade!: Phaser.GameObjects.Rectangle;
+  /** Undefined until Phaser starts the scene. */
+  private shade: Phaser.GameObjects.Rectangle | undefined;
   /** All but the shade, in art px around its centre. Rebuilt on a resize. */
   private popup: Phaser.GameObjects.Container | undefined;
   private closing = false;
@@ -80,6 +81,9 @@ export class TerrariumScene extends Phaser.Scene {
   }
 
   create() {
+    // Closed before Phaser had started it.
+    if (this.closing) return;
+
     // Laid out in CSS px, drawn at the canvas's resolution.
     this.cameras.main.setOrigin(0, 0).setZoom(DPR);
     // The canvas was hidden until now, so its place on the page is unknown.
@@ -88,16 +92,15 @@ export class TerrariumScene extends Phaser.Scene {
 
     // A tap anywhere else closes it. Bigger than any screen, so a resize or a
     // turned phone stays covered.
-    this.shade = this.add
+    const shade = this.add
       .rectangle(0, 0, 10000, 10000, 0x000000)
       .setOrigin(0, 0)
       .setAlpha(0)
       .setInteractive();
-    this.shade.on("pointerdown", () =>
-      this.shade.once("pointerup", () => this.close()),
-    );
+    this.shade = shade;
+    shade.on("pointerdown", () => shade.once("pointerup", () => this.close()));
     this.tweens.add({
-      targets: this.shade,
+      targets: shade,
       alpha: SHADE_ALPHA,
       duration: POP_IN_MS,
     });
@@ -125,6 +128,10 @@ export class TerrariumScene extends Phaser.Scene {
     ].forEach((url) => queueImage(this, url));
     await runLoader(this);
     if (this.closing || !this.sys.isActive()) return;
+    // The loader settles on a failed image too.
+    if (!this.textures.exists(cabinetArt)) {
+      throw new Error("The cabinet art did not load");
+    }
 
     const popup = this.build();
     const { scale } = popup;
@@ -142,8 +149,13 @@ export class TerrariumScene extends Phaser.Scene {
   close() {
     if (this.closing) return;
     this.closing = true;
-    this.input.enabled = false;
     this.options.onClosing();
+    if (!this.shade) {
+      // Not started yet, so there is nothing to fade out.
+      this.options.onClosed();
+      return;
+    }
+    this.input.enabled = false;
     this.tweens.killAll();
     if (this.popup) {
       this.tweens.add({

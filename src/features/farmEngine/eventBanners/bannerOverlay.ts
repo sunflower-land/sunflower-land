@@ -97,9 +97,15 @@ export function playOnOverlay(scene: Phaser.Scene): () => void {
     if (released) return;
     released = true;
     playing.delete(key);
-    game.scene.remove(key);
-    tappable.delete(key);
-    applyTappable(parent);
+    const remove = () => {
+      game.scene.remove(key);
+      tappable.delete(key);
+      applyTappable(parent);
+    };
+    remove();
+    // Until the game has started, the scene is only queued, which `remove`
+    // can't undo: take it off once Phaser has started it.
+    if (!game.isRunning) game.events.once(Phaser.Core.Events.READY, remove);
     if (playing.size > 0) return;
     parent.style.display = "none";
     game.loop.sleep();
