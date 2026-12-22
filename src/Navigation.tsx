@@ -30,84 +30,84 @@ import { ModalProvider } from "features/game/components/modal/ModalProvider";
 import { FeedProvider } from "features/social/FeedContext";
 
 // Lazy load routes
-const World = lazyPage(() =>
+const World = lazyPage("World", () =>
   import("features/world/World").then((m) => ({ default: m.World })),
 );
 
-const GiveawayApp = lazyPage(() =>
+const GiveawayApp = lazyPage("GiveawayApp", () =>
   import("features/giveaway/GiveawayApp").then((m) => ({
     default: m.GiveawayApp,
   })),
 );
 
 // Only reached from the Kingdom noticeboard, so keep it out of the startup bundle
-const HallOfFame = lazyPage(() =>
+const HallOfFame = lazyPage("HallOfFame", () =>
   import("features/hallOfFame/HallOfFame").then((m) => ({
     default: m.HallOfFame,
   })),
 );
 
-const Marketplace = lazyPage(() =>
+const Marketplace = lazyPage("Marketplace", () =>
   import("features/marketplace/Marketplace").then((m) => ({
     default: m.Marketplace,
   })),
 );
 
-const LedgerDashboardProfile = lazyPage(() =>
+const LedgerDashboardProfile = lazyPage("LedgerDashboardProfile", () =>
   import("features/ledgerDashboard/LedgerDashboardProfile").then((m) => ({
     default: m.LedgerDashboardProfile,
   })),
 );
 
-const FlowerDashboard = lazyPage(() =>
+const FlowerDashboard = lazyPage("FlowerDashboard", () =>
   import("features/flowerDashboard/FlowerDashboard").then((m) => ({
     default: m.FlowerDashboard,
   })),
 );
 
-const EconomyDashboard = lazyPage(() =>
+const EconomyDashboard = lazyPage("EconomyDashboard", () =>
   import("features/economyDashboard/EconomyDashboard").then((m) => ({
     default: m.EconomyDashboard,
   })),
 );
 
-const RetentionDashboard = lazyPage(() =>
+const RetentionDashboard = lazyPage("RetentionDashboard", () =>
   import("features/retentionDashboard/RetentionDashboard").then((m) => ({
     default: m.RetentionDashboard,
   })),
 );
 
-const ChapterDashboard = lazyPage(() =>
+const ChapterDashboard = lazyPage("ChapterDashboard", () =>
   import("features/chapterDashboard/ChapterDashboard").then((m) => ({
     default: m.ChapterDashboard,
   })),
 );
 
-const EconomyHub = lazyPage(() =>
+const EconomyHub = lazyPage("EconomyHub", () =>
   import("features/economyHub/EconomyHub").then((m) => ({
     default: m.EconomyHub,
   })),
 );
 
-const MinigameDashboard = lazyPage(() =>
+const MinigameDashboard = lazyPage("MinigameDashboard", () =>
   import("features/minigame/MinigameDashboard").then((m) => ({
     default: m.MinigameDashboard,
   })),
 );
 
-const PlayerEconomyEditor = lazyPage(() =>
+const PlayerEconomyEditor = lazyPage("PlayerEconomyEditor", () =>
   import("features/playerEconomyEditor/PlayerEconomyEditor").then((m) => ({
     default: m.PlayerEconomyEditor,
   })),
 );
 
-const PlayerEconomyEditorCreate = lazyPage(() =>
+const PlayerEconomyEditorCreate = lazyPage("PlayerEconomyEditorCreate", () =>
   import("features/playerEconomyEditor/PlayerEconomyEditor").then((m) => ({
     default: m.PlayerEconomyEditorCreate,
   })),
 );
 
-const PlayerEconomyEditorEdit = lazyPage(() =>
+const PlayerEconomyEditorEdit = lazyPage("PlayerEconomyEditorEdit", () =>
   import("features/playerEconomyEditor/PlayerEconomyEditor").then((m) => ({
     default: m.PlayerEconomyEditorEdit,
   })),

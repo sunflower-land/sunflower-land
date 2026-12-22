@@ -98,7 +98,7 @@ function camelToDotCase(str: string): string {
   return str.replace(/([a-z])([A-Z])/g, "$1.$2").toLowerCase() as string;
 }
 
-const Marketplace = lazyPage(() =>
+const Marketplace = lazyPage("Marketplace", () =>
   import("features/marketplace/Marketplace").then((m) => ({
     default: m.Marketplace,
   })),
