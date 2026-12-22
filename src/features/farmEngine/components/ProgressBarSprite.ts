@@ -1,4 +1,5 @@
 import type Phaser from "phaser";
+import { markPhotoUi } from "features/photoMode/lib/photoUi";
 import { SUNNYSIDE } from "assets/sunnyside";
 import { PIXEL_SCALE } from "features/game/lib/constants";
 import { secondsToString, type TimeFormatLength } from "lib/utils/time";
@@ -166,7 +167,7 @@ export class ProgressBarSprite {
     this.formatLength = formatLength;
     this.colors = PROGRESS_COLORS[type];
     this.ownerDepth = depth;
-    this.container = scene.add.container(x, y);
+    this.container = markPhotoUi(scene.add.container(x, y));
     this.applyDepth();
     let bars = liveBars.get(scene);
     if (!bars) liveBars.set(scene, (bars = new Set()));

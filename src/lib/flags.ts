@@ -214,6 +214,8 @@ const FEATURE_FLAGS = {
   // Hold a placed item on the farm to pick it up and move it, without
   // entering landscaping mode.
   HOLD_TO_MOVE: betaFeatureFlag,
+  // The camera button in landscaping mode: a photo of the whole farm.
+  PHOTO_MODE: betaFeatureFlag,
   LEDGER: testnetLocalStorageFeatureFlag("ledger"),
 
   // Plaza rooms built for ~600 players: the compact movement channel and

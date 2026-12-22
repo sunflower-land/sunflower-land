@@ -1,4 +1,5 @@
 import type Phaser from "phaser";
+import { markPhotoUi } from "features/photoMode/lib/photoUi";
 import { SUNNYSIDE } from "assets/sunnyside";
 import { PIXEL_SCALE } from "features/game/lib/constants";
 import { queueImage } from "../core/assets";
@@ -123,7 +124,9 @@ export class LabelChip {
     if (iconImage) children.push(iconImage);
     children.push(label);
 
-    this.container = scene.add.container(x, y, children).setDepth(depth);
+    this.container = markPhotoUi(
+      scene.add.container(x, y, children).setDepth(depth),
+    );
   }
 
   setPosition(x: number, y: number) {

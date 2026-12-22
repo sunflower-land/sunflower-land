@@ -63,6 +63,7 @@ import {
   type WorldRect,
 } from "../core/coordinates";
 import { DEPTHS } from "../core/depths";
+import { markPhotoUi } from "features/photoMode/lib/photoUi";
 import { applyHoverGlow } from "../core/hoverGlow";
 import { DPR } from "../core/rendering";
 import { PAN_DEAD_ZONE_CSS_PX } from "../core/camera";
@@ -708,7 +709,9 @@ export class LandscapingController {
   private showChrome() {
     // [Land.tsx] the grid is the board's background image, under every
     // entity.
-    this.grid = this.scene.add.graphics().setDepth(DEPTHS.ENTITY_BASE - 2999);
+    this.grid = markPhotoUi(
+      this.scene.add.graphics().setDepth(DEPTHS.ENTITY_BASE - 2999),
+    );
     this.drawGrid(this.last.removalMode);
     // [LandscapingGrid.tsx transition-opacity] the grid fades in.
     this.grid.setAlpha(0);
@@ -775,17 +778,19 @@ export class LandscapingController {
       if (!placement) continue;
       const box = gridRectToWorld(placement.coordinates, placement.dims);
       this.conflictOverlays.push(
-        this.scene.add
-          .rectangle(
-            box.x,
-            box.y,
-            box.width,
-            box.height,
-            SELECT_BAD,
-            SELECT_BAD_ALPHA,
-          )
-          .setOrigin(0, 0)
-          .setDepth(selectionTintDepth(box.y)),
+        markPhotoUi(
+          this.scene.add
+            .rectangle(
+              box.x,
+              box.y,
+              box.width,
+              box.height,
+              SELECT_BAD,
+              SELECT_BAD_ALPHA,
+            )
+            .setOrigin(0, 0)
+            .setDepth(selectionTintDepth(box.y)),
+        ),
       );
     }
   }
@@ -980,6 +985,7 @@ export class LandscapingController {
     const rect = this.scene.add
       .rectangle(0, 0, 16, 16, AOE_FILL, AOE_FILL_ALPHA)
       .setOrigin(0, 0);
+    markPhotoUi(rect);
     // [animate-pulse] opacity 1 -> .5 -> 1 over 2s, cubic-bezier(.4,0,.6,1).
     const pulse = this.scene.tweens.add({
       targets: rect,
@@ -1368,6 +1374,7 @@ export class LandscapingController {
       )
       .setOrigin(0, 0)
       .setDepth(GHOST_TINT_DEPTH);
+    markPhotoUi(tint);
 
     this.ghost = {
       tint,
@@ -2450,6 +2457,7 @@ export class LandscapingController {
       )
       .setOrigin(0, 0)
       .setDepth(selectionTintDepth(box.y));
+    markPhotoUi(tint);
     this.selection = {
       placement,
       tint,
@@ -3036,6 +3044,7 @@ export class LandscapingController {
       )
       .setOrigin(0, 0)
       .setDepth(PLACING_DIM_DEPTH);
+    markPhotoUi(this.placingDim);
   }
 
   private originKey() {

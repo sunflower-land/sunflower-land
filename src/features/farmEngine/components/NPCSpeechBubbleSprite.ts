@@ -1,4 +1,5 @@
 import type Phaser from "phaser";
+import { markPhotoUi } from "features/photoMode/lib/photoUi";
 import { SUNNYSIDE } from "assets/sunnyside";
 import { PIXEL_SCALE } from "features/game/lib/constants";
 import { isAsciiText } from "lib/utils/textSupport";
@@ -101,7 +102,9 @@ export class NPCSpeechBubbleSprite {
     }
     children.push(...words);
 
-    this.container = scene.add.container(x, y, children).setDepth(depth);
+    this.container = markPhotoUi(
+      scene.add.container(x, y, children).setDepth(depth),
+    );
 
     // Re-measure once the webfont is in, so it doesn't keep the fallback.
     if (typeof document !== "undefined" && document.fonts?.ready) {
