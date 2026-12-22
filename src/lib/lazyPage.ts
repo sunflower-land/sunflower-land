@@ -38,5 +38,6 @@ export const loadPage = async <T>(
 };
 
 /** `React.lazy` for a route, with the recovery above. */
-export const lazyPage = (load: () => Promise<{ default: ComponentType }>) =>
-  lazy(() => loadPage(load));
+export const lazyPage = <T extends ComponentType<any>>(
+  load: () => Promise<{ default: T }>,
+) => lazy(() => loadPage(load));

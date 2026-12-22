@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useContext, useEffect, useState } from "react";
+import React, { Suspense, useContext, useEffect, useState } from "react";
 import { useSelector } from "@xstate/react";
 import { Routes, Route, HashRouter } from "react-router";
 
@@ -30,18 +30,18 @@ import { ModalProvider } from "features/game/components/modal/ModalProvider";
 import { FeedProvider } from "features/social/FeedContext";
 
 // Lazy load routes
-const World = lazy(() =>
+const World = lazyPage(() =>
   import("features/world/World").then((m) => ({ default: m.World })),
 );
 
-const GiveawayApp = lazy(() =>
+const GiveawayApp = lazyPage(() =>
   import("features/giveaway/GiveawayApp").then((m) => ({
     default: m.GiveawayApp,
   })),
 );
 
 // Only reached from the Kingdom noticeboard, so keep it out of the startup bundle
-const HallOfFame = lazy(() =>
+const HallOfFame = lazyPage(() =>
   import("features/hallOfFame/HallOfFame").then((m) => ({
     default: m.HallOfFame,
   })),
