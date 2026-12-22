@@ -3,7 +3,7 @@
  *
  * A timer wakes often. Whenever the next bar line is close it asks the
  * composer for that bar, with whatever `params()` returns at that moment,
- * and hands notes to the synth only as they come within the lookahead. A
+ * and hands notes to the band only as they come within the lookahead. A
  * change is therefore heard at the next bar line, and a stop leaves at most a
  * fraction of a second already committed.
  */
@@ -15,7 +15,7 @@ import {
   type ComposerParams,
   type NoteEvent,
 } from "./composer";
-import type { Synth } from "./synth";
+import type { Band } from "./band";
 
 const TICK_MS = 25;
 
@@ -38,7 +38,9 @@ export interface ScheduledNote {
 }
 
 interface Options {
-  synth: Synth;
+  /** The band is built on its recordings, so they are loaded before a
+   *  player can exist: see `loadSamples`. */
+  band: Band;
   composer: Composer;
   /** Read once per bar, as that bar is written. */
   params: () => ComposerParams;
@@ -69,7 +71,7 @@ export class MusicPlayer {
   start(): void {
     if (this.timer !== undefined) return;
 
-    this.nextBarTime = this.options.synth.ctx.currentTime + START_DELAY_S;
+    this.nextBarTime = this.options.band.ctx.currentTime + START_DELAY_S;
     this.timer = window.setInterval(() => this.tick(), TICK_MS);
     this.tick();
   }
@@ -81,8 +83,8 @@ export class MusicPlayer {
   }
 
   private tick(): void {
-    const { synth } = this.options;
-    const now = synth.ctx.currentTime;
+    const { band } = this.options;
+    const now = band.ctx.currentTime;
     const lookahead = document.hidden ? HIDDEN_LOOKAHEAD_S : LOOKAHEAD_S;
     const horizon = now + lookahead;
 
@@ -102,7 +104,7 @@ export class MusicPlayer {
     this.pending = this.pending.filter((note) => note.time >= horizon);
 
     for (const { event, level, time, seconds } of due) {
-      synth.play(event, level, time, seconds);
+      band.play(event, level, time, seconds);
     }
   }
 

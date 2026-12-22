@@ -70,6 +70,7 @@ export const SOUNDS = {
     claim_reward: `${CONFIG.PROTECTED_IMAGE_URL}/sfx/clay-farm/claim_reward.m4a`,
     confirm: `${CONFIG.PROTECTED_IMAGE_URL}/sfx/clay-farm/confirm.m4a`,
     refuse: `${CONFIG.PROTECTED_IMAGE_URL}/sfx/clay-farm/refuse.m4a`,
+    refuse_tree: `${CONFIG.PROTECTED_IMAGE_URL}/sfx/clay-farm/refuse_tree.m4a`,
     place_item: `${CONFIG.PROTECTED_IMAGE_URL}/sfx/clay-farm/place_item.m4a`,
     pickup_item: `${CONFIG.PROTECTED_IMAGE_URL}/sfx/clay-farm/pickup_item.m4a`,
     speed_up: `${CONFIG.PROTECTED_IMAGE_URL}/sfx/clay-farm/speed_up.m4a`,
@@ -99,6 +100,11 @@ export const SOUNDS = {
     poof: `${CONFIG.PROTECTED_IMAGE_URL}/sfx/clay-farm/poof.m4a`,
     oil: `${CONFIG.PROTECTED_IMAGE_URL}/sfx/clay-farm/oil.m4a`,
     boing: `${CONFIG.PROTECTED_IMAGE_URL}/sfx/clay-farm/boing.m4a`,
+    ready: `${CONFIG.PROTECTED_IMAGE_URL}/sfx/clay-farm/ready.m4a`,
+    // Stems layered over a big moment's own sound: see lib/utils/actionSounds
+    sparkle: `${CONFIG.PROTECTED_IMAGE_URL}/sfx/clay-farm/sparkle.m4a`,
+    bloom: `${CONFIG.PROTECTED_IMAGE_URL}/sfx/clay-farm/bloom.m4a`,
+    fanfare: `${CONFIG.PROTECTED_IMAGE_URL}/sfx/clay-farm/fanfare.m4a`,
   },
   desert: {
     dig: `${CONFIG.PROTECTED_IMAGE_URL}/sfx/clay-farm/dig.m4a`,

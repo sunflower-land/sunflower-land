@@ -67,7 +67,18 @@ export async function openPage(url: string): Promise<Page> {
     const exited = new Promise((resolve) => child.once("exit", resolve));
     child.kill();
     await exited;
-    rmSync(profile, { recursive: true, force: true, maxRetries: 5 });
+    // Chrome's helpers can still be writing as it exits. A profile left in
+    // the temp folder is not worth failing a finished recording for.
+    try {
+      rmSync(profile, {
+        recursive: true,
+        force: true,
+        maxRetries: 10,
+        retryDelay: 200,
+      });
+    } catch {
+      // Left behind for the system to clear.
+    }
   };
 
   try {

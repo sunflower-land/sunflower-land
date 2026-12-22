@@ -380,7 +380,7 @@ export class TreeRenderer extends ResourceNodeRenderer<TreeNode> {
     const resting =
       now <= this.readyAt(node, game) || this.isRecentlyRestamped(id);
     if (resting || !this.hasTool(game, id)) {
-      if (!resting) playActionSound("refuse");
+      if (!resting) playActionSound("refuse_tree");
       this.showIdleClickPopover(id);
       return;
     }

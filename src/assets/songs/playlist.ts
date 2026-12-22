@@ -1,12 +1,15 @@
 import {
   SONG_NAMES,
   SONG_SECONDS,
+  THEME_NAMES,
   trackFileName,
   type ThemeName,
 } from "features/music/tracks";
 import { CONFIG } from "lib/config";
 
 export interface Song {
+  /** Names the song in the player's saved choices, so it must not change. */
+  id: string;
   artist: string;
   name: string;
   path: string;
@@ -17,22 +20,82 @@ export type PlaylistName = ThemeName;
 
 export const getPlaylist = (playlist: PlaylistName): Song[] =>
   SONG_NAMES[playlist].map((name, index) => ({
+    id: `${playlist}_${index + 1}`,
     artist: "Sunflower Land",
     name,
     path: `${CONFIG.PROTECTED_IMAGE_URL}/songs/farm/${trackFileName(playlist, index + 1)}`,
   }));
 
+/** The game's first soundtrack. Off until the player turns a song on, which
+ *  then plays in every season and in the plaza. */
+export const ORIGINAL_SONGS: Song[] = [
+  {
+    id: "willow_tree",
+    artist: "Romy",
+    name: "Willow Tree",
+    path: `${CONFIG.PROTECTED_IMAGE_URL}/songs/willow_tree.mp3`,
+  },
+  {
+    id: "mountain_escape",
+    artist: "Romy & Rick",
+    name: "Mountain Escape",
+    path: `${CONFIG.PROTECTED_IMAGE_URL}/songs/mountain_escape.mp3`,
+  },
+];
+
+const ALL_SONGS: Song[] = [
+  ...THEME_NAMES.flatMap(getPlaylist),
+  ...ORIGINAL_SONGS,
+];
+
+/** The songs the player has turned on or off, by id. The rest are as they
+ *  come: the original songs off, all others on. */
+export type SongChoices = Record<string, boolean>;
+
+export const isSongIncluded = (song: Song, choices: SongChoices): boolean =>
+  choices[song.id] ?? !ORIGINAL_SONGS.some(({ id }) => id === song.id);
+
+/**
+ * What plays in a place: its own songs and the original ones, less those
+ * turned off. With none of them left it is every song that is on, so there
+ * is only silence when the player has turned them all off.
+ */
+export const getPlayableSongs = (
+  playlist: PlaylistName,
+  choices: SongChoices,
+): Song[] => {
+  const isIncluded = (song: Song) => isSongIncluded(song, choices);
+  const here = [...getPlaylist(playlist), ...ORIGINAL_SONGS].filter(isIncluded);
+
+  return here.length > 0 ? here : ALL_SONGS.filter(isIncluded);
+};
+
 /**
  * The song a visit starts on. It is read off the clock, so players who arrive
  * together hear the same one and a later visit opens on another.
  */
-export const getStartingSong = (now: number): number =>
-  Math.floor(now / (SONG_SECONDS * 1000));
+export const getStartingSong = (
+  playable: Song[],
+  now: number,
+): Song | undefined =>
+  playable[Math.floor(now / (SONG_SECONDS * 1000)) % playable.length];
 
-/** Song numbers count on in either direction and wrap round the playlist. */
-export const getSong = (playlist: PlaylistName, songNumber: number): Song => {
-  const songs = getPlaylist(playlist);
-  const index = ((songNumber % songs.length) + songs.length) % songs.length;
+/**
+ * The playable song after (or, stepping by -1, before) `current`, which need
+ * not be playable itself: it may just have been turned off.
+ */
+export const getNextSong = (
+  playable: Song[],
+  current: Song,
+  step: 1 | -1,
+): Song | undefined => {
+  const from = ALL_SONGS.findIndex(({ id }) => id === current.id);
 
-  return songs[index];
+  for (let away = 1; away <= ALL_SONGS.length; away++) {
+    const index = (from + step * away + ALL_SONGS.length) % ALL_SONGS.length;
+    const song = playable.find(({ id }) => id === ALL_SONGS[index].id);
+    if (song) return song;
+  }
+
+  return undefined;
 };

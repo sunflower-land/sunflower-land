@@ -11,61 +11,65 @@ import {
   type Performance,
   type Voice,
 } from "../composer";
+import { CONFIG } from "lib/config";
+
+import { Band } from "../band";
 import { MusicPlayer } from "../player";
 import { SOUNDTRACK } from "../soundtrack";
-import { Synth } from "../synth";
+import {
+  PERCUSSION,
+  type Instrument,
+  type PercussionInstrument,
+} from "../themes";
 import { SONG_NAMES, THEME_NAMES, type ThemeName } from "../tracks";
-import "./bounce";
+import { loadBank } from "./bounce";
 
 const THEME_NOTES: Record<ThemeName, string> = {
-  spring: "Fresh and curious. Ocarina or toy piano over a clay ukulele.",
-  summer: "Sunny and skipping. Marimba and toy piano over offbeat chops.",
-  autumn: "Mellow and amber, mostly dorian, with a soft reed organ.",
-  winter: "Hushed and snug. Toy piano and bells, hardly a beat.",
-  village: "A friendly toy-band bustle, two to the bar.",
+  spring: "Fresh and light. A guitar or a mandolin over a rolling guitar.",
+  summer: "Sunny and easy, with a little swing. Harmonica and fiddle.",
+  autumn: "Mellow and woody. Fiddle and guitar over a held accordion.",
+  winter: "Hushed, by the fire. Piano and guitar, hardly a tap.",
+  village: "Market day. Mandolin, fiddle and accordion at a bounce.",
 };
 
-const PERFORMANCES: Performance[] = [...TURN_NAMES, "mayhem"];
+const PERFORMANCES: Performance[] = [...TURN_NAMES, GAME_PERFORMANCE];
 
 const PERFORMANCE_NOTES: Record<Performance, string> = {
-  base: "The tune played plainly.",
-  alternating: "The tune passed around, bar about.",
-  tumble: "Slips, and a fall at each section's end.",
-  tiptoe: "A tumble, then a creep on plucks.",
-  scramble: "The tune hurried in quicker notes.",
-  mayhem: "All of them, base first. What the game plays.",
+  base: "The plain tune and a small band.",
+  alternating: "The lead and the answer trade phrases over a slow line.",
+  mayhem: "The tune as a barn dance: banjo, claps and a walking bass.",
+  cycle: "Every turn in the song's own order, ending on a held chord.",
 };
 
 const VOICE_COLOURS: Record<Voice, string> = {
   lead: "#fde047",
-  second: "#86efac",
-  chords: "#7dd3fc",
-  warmth: "#a78bfa",
+  answer: "#86efac",
+  counter: "#bbf7d0",
+  guitar: "#7dd3fc",
+  thumb: "#fdba74",
+  piano: "#f9a8d4",
+  bed: "#a78bfa",
   bass: "#fb923c",
-  pot: "#f87171",
-  pat: "#fca5a5",
-  tick: "#f0abfc",
-  shaker: "#a8a29e",
+  banjo: "#fca5a5",
+  drums: "#a8a29e",
 };
 
-const PERCUSSION_LANES: Partial<Record<Voice, number>> = {
-  shaker: 0,
-  tick: 1,
-  pat: 2,
-  pot: 3,
-};
-const LANES = 4;
+/** The percussion is drawn under the notes, a lane to each few players. */
+const LANES = 3;
+const laneOf = (instrument: Instrument): number =>
+  PERCUSSION.indexOf(instrument as PercussionInstrument) % LANES;
 
 const ROLL_SECONDS = 9;
 const ROLL_PLAYHEAD = 0.3;
 const ROLL_MIDI_LOW = 30;
 const ROLL_MIDI_HIGH = 92;
 
-/** Long enough for the synth's fade before its context is closed. */
+/** Long enough for the band's fade before its context is closed. */
 const CLOSE_MS = 900;
 
 interface RollNote {
   voice: Voice;
+  instrument: Instrument;
   midi: number;
   start: number;
   end: number;
@@ -74,7 +78,7 @@ interface RollNote {
 interface Session {
   ctx: AudioContext;
   analyser: AnalyserNode;
-  synth: Synth;
+  band: Band;
   player: MusicPlayer;
   notes: RollNote[];
   bars: Array<{ bar: Bar; start: number }>;
@@ -92,8 +96,15 @@ const volumeInput = element<HTMLInputElement>("volume");
 const statusLine = element<HTMLParagraphElement>("status");
 const canvas = element<HTMLCanvasElement>("roll");
 
+const query = new URLSearchParams(window.location.search);
+
 /** `?silent` plays without reaching the speakers, for automated checks. */
-const silent = new URLSearchParams(window.location.search).has("silent");
+const silent = query.has("silent");
+
+/** Where the band's recordings are fetched from: the images the game is
+ *  served, or `?samples=<folder url>` for a set that is not uploaded yet. */
+const samplesUrl =
+  query.get("samples") ?? `${CONFIG.PROTECTED_IMAGE_URL}/songs/instruments`;
 
 const state = {
   theme: "spring" as ThemeName,
@@ -104,23 +115,44 @@ const state = {
 };
 
 let session: Session | undefined;
+let starting = false;
 
-function start(): void {
+async function start(): Promise<void> {
+  if (starting) return;
+  starting = true;
+  statusLine.textContent = "Loading the instruments...";
+
+  // Made now, while the click still counts as the player's say-so.
   const ctx = new AudioContext();
-  const analyser = new AnalyserNode(ctx, { fftSize: 2048 });
-  const synth = new Synth(ctx, analyser, state.volume);
 
+  try {
+    // Nothing plays until every recording is in: there is no other sound.
+    const bank = await loadBank(samplesUrl);
+    const analyser = new AnalyserNode(ctx, { fftSize: 2048 });
+
+    play(ctx, analyser, new Band(ctx, analyser, state.volume, bank));
+  } catch (error) {
+    void ctx.close();
+    statusLine.textContent = error instanceof Error ? error.message : "Failed";
+    throw error;
+  } finally {
+    starting = false;
+  }
+}
+
+function play(ctx: AudioContext, analyser: AnalyserNode, band: Band): void {
   if (!silent) analyser.connect(ctx.destination);
 
   const player = new MusicPlayer({
-    synth,
-    composer: new Composer(Math.floor(Math.random() * 2 ** 32)),
+    band,
+    composer: new Composer(),
     params: () => state,
     onBar: (bar, barStart, scheduled) => {
       session?.bars.push({ bar, start: barStart });
       session?.notes.push(
         ...scheduled.map(({ event, time, seconds }) => ({
           voice: event.voice,
+          instrument: event.instrument,
           midi: event.midi,
           start: time,
           end: time + seconds,
@@ -129,7 +161,7 @@ function start(): void {
     },
   });
 
-  session = { ctx, analyser, synth, player, notes: [], bars: [] };
+  session = { ctx, analyser, band, player, notes: [], bars: [] };
   playButton.textContent = "Stop";
   player.start();
 }
@@ -137,9 +169,9 @@ function start(): void {
 function stop(): void {
   if (!session) return;
 
-  const { ctx, synth, player } = session;
+  const { ctx, band, player } = session;
   player.stop();
-  synth.release();
+  band.release();
   window.setTimeout(() => void ctx.close(), CLOSE_MS);
   session = undefined;
   playButton.textContent = "Play";
@@ -168,9 +200,11 @@ function songLabel({ theme, song }: Bar): string {
 function describe(bar: Bar): string {
   return [
     songLabel(bar),
-    bar.performance === "mayhem" ? `mayhem, now ${bar.turn}` : bar.performance,
+    bar.performance === "cycle" ? `cycle, now ${bar.turn}` : bar.performance,
     `section ${bar.sectionIndex + 1} (${bar.part}), bar ${bar.barInSection + 1}`,
     `${bar.bpm} bpm`,
+    `${bar.carrier} has the tune`,
+    bar.lift ? `up ${bar.lift}` : "home key",
     bar.chordName,
     `energy ${bar.energy.toFixed(2)}`,
     [...new Set(bar.events.map(({ voice }) => voice))].join(" + ") || "silence",
@@ -219,7 +253,7 @@ function draw(): void {
 
   for (const note of session.notes) {
     const x = xAt(note.start);
-    const lane = PERCUSSION_LANES[note.voice];
+    const lane = note.midi === 0 ? laneOf(note.instrument) : undefined;
     const sounding = note.start <= now && note.end >= now;
 
     context.globalAlpha = sounding ? 1 : note.end < now ? 0.3 : 0.7;
@@ -289,7 +323,7 @@ function renderPerformances(): void {
   );
 }
 
-playButton.addEventListener("click", () => (session ? stop() : start()));
+playButton.addEventListener("click", () => (session ? stop() : void start()));
 element("previous").addEventListener("click", () => stepSong(-1));
 element("next").addEventListener("click", () => stepSong(1));
 element("random").addEventListener("click", () =>
@@ -305,7 +339,7 @@ intensityInput.addEventListener("input", () => {
 volumeInput.value = String(state.volume);
 volumeInput.addEventListener("input", () => {
   state.volume = Number(volumeInput.value);
-  session?.synth.setVolume(state.volume);
+  session?.band.setVolume(state.volume);
 });
 
 element("legend").replaceChildren(

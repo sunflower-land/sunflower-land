@@ -106,7 +106,8 @@ export const CaveExpansionModal: React.FC<{ onClose: () => void }> = ({
               disabled={!onIsland || !canAfford}
               onClick={() => {
                 gameService.send({ type: "cave.expanded" });
-                playActionSound("expand_land");
+                // The room opening has its own sound; the press pays for it
+                playActionSound("buy");
                 onClose();
               }}
             >

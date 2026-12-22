@@ -3,39 +3,30 @@
  */
 import {
   BARS_PER_SECTION,
-  Composer,
   GAME_PERFORMANCE,
-  barSeconds,
   composeSong,
+  planOf,
+  writeBar,
   type Bar,
   type Performance,
 } from "./composer";
-import { SONG_SECONDS, type ThemeName } from "./tracks";
+import type { ThemeName } from "./tracks";
 
-/** How full the band is when it is recorded: the arc as it was written. */
+/** How full the band is when it is recorded: everyone plays. */
 const RECORDED_INTENSITY = 1;
 
-/** Whole sections until the song has lasted long enough, the last of them
- *  coming to rest. The performance is seeded from the song too, so recording
- *  it again gives the same notes. */
+/** Every section of the performance, once through. What the game plays ends
+ *  on a held chord; a turn recorded on its own simply stops. Nothing here
+ *  is left to chance, so recording a song again gives the same notes. */
 export function writeSong(
   theme: ThemeName,
-  song: number,
+  seed: number,
   performance: Performance = GAME_PERFORMANCE,
 ): Bar[] {
-  const composer = new Composer(song);
-  const sectionSeconds =
-    BARS_PER_SECTION * barSeconds(composeSong(theme, song));
-  const sections = Math.ceil(SONG_SECONDS / sectionSeconds);
+  const song = composeSong(theme, seed);
+  const bars = planOf(song, performance).length * BARS_PER_SECTION;
 
-  return Array.from({ length: sections * BARS_PER_SECTION }, (_, index) =>
-    composer.nextBar({
-      theme,
-      song,
-      performance,
-      intensity: RECORDED_INTENSITY,
-      closing: index >= (sections - 1) * BARS_PER_SECTION,
-      closesNext: index >= (sections - 2) * BARS_PER_SECTION,
-    }),
+  return Array.from({ length: bars }, (_, index) =>
+    writeBar(song, performance, index, RECORDED_INTENSITY),
   );
 }

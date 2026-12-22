@@ -1,780 +1,570 @@
 /**
- * What each theme is made of: its chords, the rhythms its tunes are written
- * in, the little band that plays it and how much mischief its turns get up
- * to. The composer (`composer.ts`) turns one of these and a seed into a song.
+ * The band and its five books of songs: who can play, how far each
+ * instrument reaches, the shapes a picking hand and a pair of shakers go
+ * round, and what each season asks of them. Plain data; the composer
+ * (`composer.ts`) does the writing.
  *
- * Every list is a choice a song makes for itself. What is not a list is what
- * the theme's songs have in common, and why they belong together.
+ * Every instrument here is one that was recorded, under the same name as in
+ * the sample index, so the band can only be asked for what it has.
  */
 import type { ThemeName } from "./tracks";
 
-export type Instrument =
-  | "toyPiano"
-  | "ocarina"
-  | "clayUke"
-  | "kalimba"
-  | "marimba"
-  | "bells"
-  | "rubberBass"
-  | "harmonium"
-  | "claypot"
-  | "potTap"
-  | "thumbPat"
-  | "woodTick"
-  | "paperShaker";
+export const PITCHED = [
+  "guitar",
+  "bass",
+  "mandolin",
+  "banjo",
+  "piano",
+  "fiddle",
+  "accordion",
+  "harmonica",
+] as const;
 
-/** A bar's chord as a scale degree (0 the tonic), or two, the second from
- *  the third beat. */
+export const PERCUSSION = [
+  "shaker",
+  "woodblock",
+  "clap",
+  "tambourine",
+  "kick",
+  "brush",
+  "rim",
+  "washboard",
+  "stomp",
+  "spoons",
+] as const;
+
+export type PitchedInstrument = (typeof PITCHED)[number];
+export type PercussionInstrument = (typeof PERCUSSION)[number];
+export type Instrument = PitchedInstrument | PercussionInstrument;
+
+/** Blown and bowed: a note lasts as long as it is written. The rest are
+ *  struck or plucked and ring on by themselves. */
+export const SUSTAINED: readonly Instrument[] = [
+  "fiddle",
+  "accordion",
+  "harmonica",
+];
+
+/** The notes each instrument is written within, and the note a tune is
+ *  centred on when it has one: high in its voice for those that lead, so
+ *  the tune lies over what goes with it. Every note is one that was
+ *  recorded or lies within three semitones of one. */
+export const RANGES: Record<
+  PitchedInstrument,
+  { low: number; high: number; centre: number }
+> = {
+  guitar: { low: 42, high: 77, centre: 67 },
+  bass: { low: 28, high: 52, centre: 38 },
+  mandolin: { low: 59, high: 84, centre: 73 },
+  banjo: { low: 59, high: 76, centre: 66 },
+  piano: { low: 48, high: 84, centre: 70 },
+  fiddle: { low: 55, high: 79, centre: 71 },
+  accordion: { low: 50, high: 74, centre: 66 },
+  harmonica: { low: 60, high: 86, centre: 73 },
+};
+
+/** The most notes an instrument can sound at once: six strings, two
+ *  hands, one breath, one bow. */
+export const POLYPHONY: Record<PitchedInstrument, number> = {
+  guitar: 6,
+  piano: 6,
+  accordion: 2,
+  bass: 1,
+  mandolin: 1,
+  banjo: 1,
+  fiddle: 1,
+  harmonica: 1,
+};
+
+export type Mode = "major" | "dorian";
+
+export const SCALES: Record<Mode, readonly number[]> = {
+  major: [0, 2, 4, 5, 7, 9, 11],
+  dorian: [0, 2, 3, 5, 7, 9, 10],
+};
+
+/** The five degrees of each scale a folk tune leans on. */
+export const PENTATONIC: Record<Mode, readonly number[]> = {
+  major: [0, 1, 2, 4, 5],
+  dorian: [0, 2, 3, 4, 6],
+};
+
+/** The keys the band is at home in, as pitch classes of the tonic. */
+export const KEYS: Record<Mode, readonly number[]> = {
+  major: [0, 2, 4, 5, 7, 9, 10],
+  dorian: [2, 4, 7, 9, 11],
+};
+
+/** A bar's chord, or its two, by the degree of the scale they stand on
+ *  (1 the tonic). */
 export type BarChord = number | [number, number];
 
-/** A song's chords: eight bars for its tune and eight for its middle. The
- *  tune's fourth bar is left open and its eighth comes home; the middle ends
- *  on a chord that leads back into the tune. */
-export interface Harmony {
-  scale: number[];
-  verse: BarChord[];
-  bridge: BarChord[];
-}
+/** Eight bars of chords for each of a song's two tunes. The tune asks a
+ *  question in its first four bars and comes home in its last; the middle
+ *  starts away from home and leads back to it. */
+export const PROGRESSIONS: Record<
+  Mode,
+  Record<"tune" | "middle", readonly BarChord[][]>
+> = {
+  major: {
+    tune: [
+      [1, 4, 1, 5, 1, 4, [1, 5], 1],
+      [1, 1, 4, 5, 1, 1, [4, 5], 1],
+      [1, 6, 4, 5, 1, 6, [4, 5], 1],
+      [1, 5, 6, 4, 1, 5, [4, 5], 1],
+      [1, 4, 5, 5, 1, 4, [2, 5], 1],
+      [1, 3, 4, 5, 1, 3, [4, 5], 1],
+    ],
+    middle: [
+      [4, 1, 4, 5, 4, 1, 2, 5],
+      [6, 4, 1, 5, 6, 4, 5, 5],
+      [4, 4, 1, 1, 2, 2, 5, 5],
+      [6, 3, 4, 1, 6, 3, 4, 5],
+    ],
+  },
+  dorian: {
+    tune: [
+      [1, 7, 1, 4, 1, 7, [3, 7], 1],
+      [1, 4, 1, 7, 1, 4, 7, 1],
+      [1, 3, 7, 4, 1, 3, [4, 7], 1],
+      [1, 1, 7, 4, 1, 1, [7, 5], 1],
+    ],
+    middle: [
+      [3, 7, 1, 4, 3, 7, 4, 7],
+      [4, 1, 4, 7, 4, 1, 3, 7],
+      [3, 3, 7, 7, 4, 4, 5, 7],
+    ],
+  },
+};
+
+/** The ways a song is played. */
+export const TURN_NAMES = ["base", "alternating", "mayhem"] as const;
+export type TurnName = (typeof TURN_NAMES)[number];
+
+/** Which of the song's two tunes a section plays. */
+export type Part = "tune" | "middle";
+
+/** One section of a song: eight bars of one tune, played one way. */
+export type SectionPlan = [TurnName, Part];
 
 /**
- * Two bars of a tune's rhythm in eighths: `x` starts a note, `-` holds it
- * and `.` rests. A `|` between the bars is only for reading.
+ * What a picking hand does in a bar. `T` is the thumb on the chord's root
+ * and `t` the thumb on its other bass string; 1, 2 and 3 are the fingers on
+ * the three strings above, low to high. `S` brushes down across those three
+ * and stops them, `U` flicks back up across two, and `R` rolls the whole
+ * chord slowly and lets it ring.
  */
-export type Rhythm = string;
+export type PickedString = "T" | "t" | 1 | 2 | 3 | "S" | "U" | "R";
+export type Pluck = [beat: number, string: PickedString, velocity: number];
 
-/** How a phrase moves between the notes it leans on. */
-export type MelodyShape = "arch" | "rise" | "fall" | "valley" | "hover";
-
-/** One bass note: where it lands and how long it is in beats, its chord tone
- *  (in scale steps above the root), and its weight. */
-export type BassNote = [
-  beat: number,
-  beats: number,
-  chordStep: number,
-  velocity: number,
-];
-
-/** One stroke of the accompaniment. `strings` count up from the chord's
- *  lowest note and are struck in the order given. */
-export type Stroke = [
-  beat: number,
-  beats: number,
-  strings: number[],
-  velocity: number,
-];
-
-/** A bar of percussion, in sixteenths: the low clay pot, a tap on its
- *  shoulder, a thumb pat, a wooden tick and a paper shaker. `fill` is
- *  tapped at the end of a phrase. */
-export interface Groove {
-  pot: number[];
-  tap: number[];
-  pat: number[];
-  tick: number[];
-  shaker: number[];
-  fill: number[];
+export interface Pattern {
+  plain: Pluck[];
+  /** How the bar is played where a phrase ends, so no figure goes round
+   *  unchanged for long. */
+  turned: Pluck[];
 }
 
-/** Who plays a song: the tune, the part that answers it, and the chords.
- *  The middle of a song is led by `second`, with `lead` answering. */
-export interface Band {
-  lead: Instrument;
-  second: Instrument;
-  chords: Instrument;
-  /** The lowest note the chords reach for. */
-  chordFloor: number;
-}
+export const PATTERN_NAMES = [
+  "pinch",
+  "roll",
+  "wave",
+  "slow",
+  "lilt",
+  "boomChick",
+] as const;
+export type PatternName = (typeof PATTERN_NAMES)[number];
 
-/** How the answering part keeps the tune company: a third or a sixth under
- *  its held notes, or the end of each phrase echoed in the gap after it. */
-export type SecondPart = "under" | "echo";
+export const PATTERNS: Record<PatternName, Pattern> = {
+  // The thumb walks the beat; the fingers fall between.
+  pinch: {
+    plain: [
+      [0, "T", 0.78],
+      [0, 3, 0.52],
+      [1, "t", 0.6],
+      [1.5, 2, 0.48],
+      [2, "T", 0.7],
+      [2.5, 3, 0.5],
+      [3, "t", 0.6],
+      [3.5, 2, 0.46],
+    ],
+    turned: [
+      [0, "T", 0.78],
+      [0, 3, 0.52],
+      [1, "t", 0.6],
+      [1.5, 2, 0.48],
+      [2, "R", 0.6],
+    ],
+  },
+  // Up through the chord, twice.
+  roll: {
+    plain: [
+      [0, "T", 0.78],
+      [0.5, 1, 0.46],
+      [1, 2, 0.52],
+      [1.5, 3, 0.48],
+      [2, "t", 0.66],
+      [2.5, 1, 0.44],
+      [3, 2, 0.5],
+      [3.5, 3, 0.46],
+    ],
+    turned: [
+      [0, "T", 0.78],
+      [0.5, 1, 0.46],
+      [1, 2, 0.52],
+      [1.5, 3, 0.48],
+      [2, "t", 0.66],
+      [2.5, 3, 0.46],
+      [3, 2, 0.48],
+      [3.5, 1, 0.42],
+    ],
+  },
+  // Up and back down, with a breath at the end.
+  wave: {
+    plain: [
+      [0, "T", 0.78],
+      [0.5, 1, 0.46],
+      [1, 2, 0.5],
+      [1.5, 3, 0.52],
+      [2, 2, 0.48],
+      [2.5, 1, 0.44],
+      [3, "t", 0.62],
+    ],
+    turned: [
+      [0, "T", 0.78],
+      [1, 2, 0.5],
+      [1.5, 3, 0.52],
+      [2, "R", 0.58],
+    ],
+  },
+  // A few notes and a lot of room.
+  slow: {
+    plain: [
+      [0, "T", 0.72],
+      [1, 1, 0.44],
+      [1.5, 2, 0.48],
+      [2, 3, 0.5],
+      [3, 2, 0.42],
+    ],
+    turned: [
+      [0, "T", 0.72],
+      [1, 1, 0.44],
+      [2, "R", 0.55],
+    ],
+  },
+  // Bass note, brushed chord: an easy sway.
+  lilt: {
+    plain: [
+      [0, "T", 0.78],
+      [1, "S", 0.5],
+      [1.5, 3, 0.4],
+      [2, "t", 0.66],
+      [3, "S", 0.5],
+      [3.5, 2, 0.4],
+    ],
+    turned: [
+      [0, "T", 0.78],
+      [1, "S", 0.5],
+      [2, "t", 0.66],
+      [2.5, 1, 0.44],
+      [3, 2, 0.48],
+      [3.5, 3, 0.46],
+    ],
+  },
+  // The barn dance: boom on the beat, chick after it.
+  boomChick: {
+    plain: [
+      [0, "T", 0.86],
+      [1, "S", 0.62],
+      [2, "t", 0.76],
+      [3, "S", 0.62],
+      [3.5, "U", 0.4],
+    ],
+    turned: [
+      [0, "T", 0.86],
+      [1, "S", 0.62],
+      [1.5, "U", 0.4],
+      [2, "t", 0.76],
+      [3, "S", 0.64],
+      [3.5, "U", 0.42],
+    ],
+  },
+};
 
 /**
- * How far a theme's playful turns go. The tune slips into a held note from
- * the step below, the bass climbs into a chord about to change, the tune
- * tumbles at a section's end, creeps on tiptoe, or scurries.
+ * One percussion player's bar: a row of eight eighths or sixteen
+ * sixteenths. `X` is an accent, `x` a plain hit, `o` a soft one and `.`
+ * nothing.
  */
-export interface Mischief {
-  slip: number;
-  walkUp: number;
-  /** How long each note of a tumble is, in beats. */
-  fallStep: number;
-  /** The quickest note of a scramble, in beats, and the shortest note of
-   *  the tune that is broken into a run. */
-  scurryStep: number;
-  scurryFrom: number;
-  /** How hard the tiptoe's plucks and the tumble's hits are played. */
-  touch: number;
-}
+export type KitRow = [
+  instrument: PercussionInstrument,
+  row: string,
+  velocity: number,
+];
+export type Kit = KitRow[];
 
 export interface Theme {
   bpm: number;
-  /** How late an offbeat eighth lands, as a fraction of an eighth. */
+  /** How late the offbeat eighths fall, 0 for straight. */
   swing: number;
-  rootMidi: number;
-  /** The tune's range, in scale steps above the root. */
-  leadRange: [low: number, high: number];
-  /** How many scale steps higher the middle's tune starts than the tune. */
-  bridgeLift: number;
-  /** The middle's fullness against the tune's: under 1 it thins out. */
-  bridgeEnergy: number;
-  /** Whether a soft chord swells under every other bar. */
-  warmth: boolean;
-  /** How often the bass steps into a chord about to change. */
-  bassWalk: number;
-  /** Brings every theme out at the same loudness. */
+  /** The swing of the Mayhem, where it is not the song's own. A banjo
+   *  rolling in sixteenths wants nearly straight time: swung far, its roll
+   *  comes out long-long-short-short instead of even. */
+  mayhemSwing?: number;
+  /** The theme's trim in the mix. */
   level: number;
-  mischief: Mischief;
-  harmonies: Harmony[];
-  motifs: Rhythm[];
-  cadences: Rhythm[];
-  bridges: Rhythm[];
-  bridgeCadences: Rhythm[];
-  shapes: MelodyShape[];
-  bands: Band[];
-  secondParts: SecondPart[];
-  figures: Stroke[][];
-  bassFigures: BassNote[][];
-  grooves: Groove[];
+  /** A mode is picked from these, so one listed twice is twice as likely. */
+  modes: Mode[];
+  leads: PitchedInstrument[];
+  answers: PitchedInstrument[];
+  /** Who may hold the long quiet notes under the band. */
+  beds: PitchedInstrument[];
+  /** The turns in which those long notes are heard. */
+  bedIn: TurnName[];
+  /** Slow tunes of few notes. */
+  sparse: boolean;
+  /** One long bass note to the bar, where the others play two. */
+  longBass: boolean;
+  /** Whether the banjo rolls in sixteenths in the Mayhem or keeps to
+   *  eighths, for a gentler dance. */
+  quickRolls: boolean;
+  patterns: { base: PatternName[]; alternating: PatternName[] };
+  kits: Record<TurnName, Kit>;
+  /** The orders a song's sections may come in. */
+  forms: SectionPlan[][];
 }
 
-const MAJOR = [0, 2, 4, 5, 7, 9, 11];
-const MIXOLYDIAN = [0, 2, 4, 5, 7, 9, 10];
-const DORIAN = [0, 2, 3, 5, 7, 9, 10];
-const AEOLIAN = [0, 2, 3, 5, 7, 8, 10];
+const LONG_FORMS: SectionPlan[][] = [
+  [
+    ["base", "tune"],
+    ["base", "tune"],
+    ["alternating", "tune"],
+    ["alternating", "middle"],
+    ["mayhem", "tune"],
+    ["base", "middle"],
+    ["alternating", "tune"],
+    ["mayhem", "tune"],
+    ["base", "tune"],
+  ],
+  [
+    ["base", "tune"],
+    ["alternating", "tune"],
+    ["alternating", "middle"],
+    ["mayhem", "tune"],
+    ["base", "tune"],
+    ["alternating", "middle"],
+    ["alternating", "tune"],
+    ["mayhem", "tune"],
+    ["base", "tune"],
+  ],
+];
 
-const ALL = [0, 1, 2, 3];
-const HIGH = [1, 2, 3];
-const HIGH_UP = [3, 2, 1];
+/** The most a dance with a sixteenth-note roll is swung. */
+const STRAIGHTISH = 0.06;
 
-const groove = (hits: Partial<Groove>): Groove => ({
-  pot: [],
-  tap: [],
-  pat: [],
-  tick: [],
-  shaker: [],
-  fill: [],
-  ...hits,
-});
-
-/** Fresh and curious: an ocarina or toy piano over a picked clay ukulele. */
 const SPRING: Theme = {
-  bpm: 100,
-  swing: 0.1,
-  rootMidi: 55,
-  leadRange: [5, 13],
-  bridgeLift: 2,
-  bridgeEnergy: 0.9,
-  warmth: false,
-  bassWalk: 0.3,
+  bpm: 96,
+  swing: 0.06,
   level: 1,
-  mischief: {
-    slip: 0.15,
-    walkUp: 0.3,
-    fallStep: 0.25,
-    scurryStep: 0.5,
-    scurryFrom: 1,
-    touch: 0.75,
+  modes: ["major"],
+  leads: ["guitar", "mandolin"],
+  answers: ["mandolin", "harmonica", "piano", "fiddle"],
+  beds: ["accordion", "fiddle"],
+  bedIn: ["alternating"],
+  sparse: false,
+  longBass: false,
+  quickRolls: true,
+  patterns: { base: ["roll", "pinch"], alternating: ["wave", "pinch"] },
+  kits: {
+    base: [
+      ["shaker", ".x.x.x.x", 0.5],
+      ["kick", "x.......", 0.55],
+    ],
+    alternating: [
+      ["shaker", "oxoxoxox", 0.55],
+      ["kick", "x...o...", 0.55],
+      ["rim", "..x...x.", 0.5],
+    ],
+    mayhem: [
+      ["tambourine", ".x.x.x.x", 0.6],
+      ["kick", "X...x...", 0.75],
+      ["clap", "..x...x.", 0.7],
+      ["stomp", "x...x...", 0.6],
+    ],
   },
-  harmonies: [
-    {
-      scale: MAJOR,
-      verse: [0, 0, 3, 4, 0, 0, [3, 4], 0],
-      bridge: [3, 3, 0, 0, 3, 3, 1, 4],
-    },
-    {
-      scale: MAJOR,
-      verse: [0, 5, 3, 4, 0, 5, [1, 4], 0],
-      bridge: [5, 5, 3, 3, 5, 5, 1, 4],
-    },
-    {
-      scale: MAJOR,
-      verse: [0, 3, 0, 4, 0, 3, 4, 0],
-      bridge: [3, 4, 2, 5, 1, 4, [3, 1], 4],
-    },
-    {
-      scale: MIXOLYDIAN,
-      verse: [0, 6, 0, 3, 0, 6, [3, 6], 0],
-      bridge: [3, 3, 6, 6, 3, 3, 1, 6],
-    },
-  ],
-  motifs: [
-    "x-x-x-x-|x-----..",
-    "x.xxx-x-|x---x-..",
-    "xxx-x-x-|x-----x-",
-    "x-xxx-x-|x-x-x---",
-    "x--xx-x-|x-----..",
-  ],
-  cadences: ["x-x-x-x-|x-----..", "xxx-x-x-|x-------", "x--xx-x-|x-----.."],
-  bridges: ["x---x-x-|x-x-x-..", "x-----x-|x---x-..", "x-x-x---|x-x-x---"],
-  bridgeCadences: ["x-x-x-x-|x-------", "x---x---|x-------"],
-  shapes: ["arch", "rise", "valley", "hover", "fall"],
-  bands: [
-    { lead: "ocarina", second: "toyPiano", chords: "clayUke", chordFloor: 55 },
-    { lead: "toyPiano", second: "ocarina", chords: "clayUke", chordFloor: 55 },
-    { lead: "ocarina", second: "kalimba", chords: "marimba", chordFloor: 50 },
-    { lead: "kalimba", second: "ocarina", chords: "clayUke", chordFloor: 55 },
-  ],
-  secondParts: ["under", "echo"],
-  figures: [
-    // A roll up and back, a string an eighth.
-    [
-      [0, 1.5, [0], 0.85],
-      [0.5, 1, [1], 0.6],
-      [1, 1, [2], 0.7],
-      [1.5, 0.5, [3], 0.6],
-      [2, 1.5, [0], 0.8],
-      [2.5, 1, [1], 0.6],
-      [3, 1, [2], 0.7],
-      [3.5, 0.5, [3], 0.6],
-    ],
-    // Two strings pinched, the others picked between.
-    [
-      [0, 1.5, [0, 3], 0.85],
-      [1, 1, [1], 0.6],
-      [1.5, 1, [2], 0.65],
-      [2, 1.5, [0, 3], 0.8],
-      [3, 1, [1], 0.6],
-      [3.5, 0.5, [2], 0.6],
-    ],
-    // A thumb on the beat and a soft brush after it.
-    [
-      [0, 1, [0], 0.9],
-      [1, 0.8, HIGH, 0.6],
-      [2, 1, [0], 0.85],
-      [3, 0.8, HIGH, 0.6],
-      [3.5, 0.4, HIGH_UP, 0.4],
-    ],
-    // Three, three and two.
-    [
-      [0, 1.5, [0], 0.9],
-      [0.5, 1, [2], 0.6],
-      [1, 1, [3], 0.7],
-      [1.5, 1, [1], 0.8],
-      [2, 1, [2], 0.6],
-      [2.5, 1, [3], 0.7],
-      [3, 1, [1], 0.8],
-      [3.5, 0.5, [2], 0.6],
-    ],
-    // Spread open and left to ring, two notes after it.
-    [
-      [0, 3, ALL, 0.7],
-      [2.5, 1, [2], 0.6],
-      [3, 1, [3], 0.6],
-    ],
-  ],
-  bassFigures: [
-    [
-      [0, 1.8, 0, 0.95],
-      [2, 1.6, 4, 0.8],
-    ],
-    [
-      [0, 1.4, 0, 0.95],
-      [1.5, 0.45, 0, 0.6],
-      [2, 1.6, 4, 0.8],
-    ],
-    [
-      [0, 0.9, 0, 0.95],
-      [1, 0.9, 2, 0.7],
-      [2, 0.9, 4, 0.8],
-      [3, 0.9, 2, 0.7],
-    ],
-    [
-      [0, 2.6, 0, 0.95],
-      [3, 0.9, 4, 0.7],
-    ],
-  ],
-  grooves: [
-    groove({ pot: [0], pat: [8], shaker: [2, 6, 10, 14], fill: [14] }),
-    groove({ pot: [0, 10], tap: [4, 12], fill: [12, 14] }),
-    groove({ pot: [0, 8], tick: [4, 12], shaker: [0, 2, 4, 6, 8, 10, 12, 14] }),
-    groove({ pot: [0], tap: [6, 12], shaker: [2, 6, 10, 14], fill: [14] }),
-  ],
+  forms: LONG_FORMS,
 };
 
-/** Sunny and skipping: marimba and toy piano over a chopping ukulele. */
 const SUMMER: Theme = {
-  bpm: 116,
-  swing: 0.3,
-  rootMidi: 53,
-  leadRange: [6, 14],
-  bridgeLift: 2,
-  bridgeEnergy: 1,
-  warmth: false,
-  bassWalk: 0.25,
+  bpm: 100,
+  swing: 0.2,
+  mayhemSwing: STRAIGHTISH,
   level: 1,
-  mischief: {
-    slip: 0.3,
-    walkUp: 0.5,
-    fallStep: 0.25,
-    scurryStep: 0.5,
-    scurryFrom: 1,
-    touch: 0.85,
+  modes: ["major"],
+  leads: ["harmonica", "fiddle"],
+  answers: ["guitar", "mandolin", "piano", "fiddle", "harmonica"],
+  beds: ["accordion"],
+  bedIn: ["alternating"],
+  sparse: false,
+  longBass: false,
+  quickRolls: true,
+  patterns: { base: ["lilt", "pinch"], alternating: ["pinch", "roll"] },
+  kits: {
+    base: [
+      ["shaker", ".x.x.x.x", 0.5],
+      ["kick", "x...o...", 0.55],
+      ["woodblock", "......x.", 0.45],
+    ],
+    alternating: [
+      ["shaker", "oxoxoxox", 0.55],
+      ["kick", "x...o...", 0.55],
+      ["brush", "..x...x.", 0.55],
+    ],
+    mayhem: [
+      ["tambourine", "x.xxx.xx", 0.55],
+      ["kick", "X...x...", 0.75],
+      ["clap", "..x...x.", 0.7],
+      ["stomp", "x...x...", 0.6],
+      ["spoons", "...x...x", 0.5],
+    ],
   },
-  harmonies: [
-    {
-      scale: MAJOR,
-      verse: [0, 3, 0, 4, 0, 3, [4, 4], 0],
-      bridge: [3, 3, 0, 0, 3, 3, 1, 4],
-    },
-    {
-      scale: MAJOR,
-      verse: [0, 5, 1, 4, 0, 5, [1, 4], 0],
-      bridge: [3, 4, 2, 5, 3, 4, 1, 4],
-    },
-    {
-      scale: MIXOLYDIAN,
-      verse: [0, 6, 3, 0, 0, 6, [3, 6], 0],
-      bridge: [3, 3, 0, 0, 3, 3, 6, 6],
-    },
-    {
-      scale: MAJOR,
-      verse: [0, [0, 4], 5, 4, 0, [0, 4], [3, 4], 0],
-      bridge: [5, 5, 3, 3, 5, 5, [1, 3], 4],
-    },
-  ],
-  motifs: [
-    "x-xxx-x-|x-x-x-..",
-    "xx-xx-x-|x-----..",
-    "x-x-x-xx|x-----..",
-    "xxx-xxx-|x-x-x...",
-    "x-xx-xx-|x-x---..",
-  ],
-  cadences: ["x-xxx-x-|x-----..", "xxx-x-x-|x-----..", "x-x-x-x-|x-------"],
-  bridges: ["x---x---|x-x-x-..", "x-x-x---|x-x-x---", "x---x-x-|x-----.."],
-  bridgeCadences: ["x-x-x-x-|x-------", "x---x-x-|x-------"],
-  shapes: ["arch", "rise", "valley", "fall", "hover"],
-  bands: [
-    { lead: "marimba", second: "toyPiano", chords: "clayUke", chordFloor: 57 },
-    { lead: "toyPiano", second: "marimba", chords: "clayUke", chordFloor: 57 },
-    { lead: "ocarina", second: "marimba", chords: "clayUke", chordFloor: 57 },
-    { lead: "marimba", second: "ocarina", chords: "kalimba", chordFloor: 57 },
-  ],
-  secondParts: ["echo", "under"],
-  figures: [
-    // Short on every offbeat.
-    [
-      [0.5, 0.3, ALL, 0.7],
-      [1.5, 0.3, ALL, 0.75],
-      [2.5, 0.3, ALL, 0.7],
-      [3.5, 0.3, ALL, 0.75],
-    ],
-    // Two and four, an upstroke behind.
-    [
-      [1, 0.4, ALL, 0.8],
-      [1.5, 0.3, HIGH_UP, 0.55],
-      [3, 0.4, ALL, 0.8],
-      [3.5, 0.3, HIGH_UP, 0.55],
-    ],
-    // Down, down-up, up-down-up.
-    [
-      [0, 0.8, ALL, 0.7],
-      [1, 0.4, ALL, 0.75],
-      [1.5, 0.4, HIGH_UP, 0.55],
-      [2.5, 0.4, HIGH_UP, 0.6],
-      [3, 0.4, ALL, 0.7],
-      [3.5, 0.4, HIGH_UP, 0.55],
-    ],
-    // Three pushes to the bar.
-    [
-      [0, 0.7, ALL, 0.75],
-      [1.5, 0.7, ALL, 0.75],
-      [3, 0.7, HIGH_UP, 0.65],
-    ],
-    // Picked across, a chop on four.
-    [
-      [0, 0.9, [0], 0.8],
-      [0.5, 0.9, [2], 0.65],
-      [1, 0.9, [3], 0.7],
-      [1.5, 0.9, [1], 0.75],
-      [2, 0.9, [2], 0.65],
-      [2.5, 0.5, [3], 0.7],
-      [3, 0.3, ALL, 0.7],
-    ],
-  ],
-  bassFigures: [
-    [
-      [0, 1.3, 0, 0.95],
-      [1.5, 1.3, 4, 0.75],
-      [3, 0.9, 0, 0.8],
-    ],
-    [
-      [0, 0.9, 0, 0.95],
-      [2, 0.45, 4, 0.8],
-      [2.5, 1.3, 2, 0.7],
-    ],
-    [
-      [0, 1.4, 0, 0.95],
-      [2, 1.4, 4, 0.8],
-      [3.5, 0.45, 4, 0.6],
-    ],
-    [
-      [0, 1.3, 0, 0.95],
-      [1.5, 0.45, 0, 0.6],
-      [2.5, 0.9, 2, 0.7],
-      [3.5, 0.45, 4, 0.7],
-    ],
-  ],
-  grooves: [
-    groove({ pot: [0, 8], shaker: [0, 2, 4, 6, 8, 10, 12, 14] }),
-    groove({ pot: [0, 6, 12], tap: [4], shaker: [2, 6, 10, 14] }),
-    groove({ pot: [0], tap: [4, 12], shaker: [2, 6, 10, 14], fill: [10, 14] }),
-    groove({ pot: [0, 8], tick: [6, 12], shaker: [0, 4, 8, 12], fill: [14] }),
-  ],
+  forms: LONG_FORMS,
 };
 
-/** Mellow and amber: mostly dorian, slow, with a soft reed chord swelling. */
 const AUTUMN: Theme = {
   bpm: 88,
-  swing: 0.18,
-  rootMidi: 50,
-  leadRange: [6, 15],
-  bridgeLift: 2,
-  bridgeEnergy: 0.85,
-  warmth: true,
-  bassWalk: 0.25,
-  level: 1.1,
-  mischief: {
-    slip: 0.12,
-    walkUp: 0.25,
-    fallStep: 0.5,
-    scurryStep: 0.5,
-    scurryFrom: 1,
-    touch: 0.7,
+  swing: 0.1,
+  mayhemSwing: STRAIGHTISH,
+  level: 1,
+  modes: ["major", "dorian", "dorian"],
+  leads: ["fiddle", "guitar"],
+  answers: ["mandolin", "piano", "harmonica", "fiddle"],
+  beds: ["accordion"],
+  bedIn: ["base", "alternating", "mayhem"],
+  sparse: false,
+  longBass: false,
+  quickRolls: true,
+  patterns: { base: ["pinch", "wave"], alternating: ["roll", "wave"] },
+  kits: {
+    base: [
+      ["brush", "..x...x.", 0.5],
+      ["kick", "x.......", 0.5],
+    ],
+    alternating: [
+      ["brush", "..x...x.", 0.55],
+      ["kick", "x...o...", 0.5],
+      ["shaker", ".x.x.x.x", 0.45],
+    ],
+    mayhem: [
+      ["tambourine", "..x...x.", 0.6],
+      ["kick", "X...x...", 0.72],
+      ["clap", "..x...x.", 0.65],
+      ["stomp", "x...x...", 0.6],
+      ["washboard", ".x...x..", 0.5],
+    ],
   },
-  harmonies: [
-    {
-      scale: DORIAN,
-      verse: [0, 3, 0, 6, 0, 3, 6, 0],
-      bridge: [2, 6, 3, 0, 2, 6, 3, 3],
-    },
-    {
-      scale: AEOLIAN,
-      verse: [0, 5, 2, 6, 0, 5, [3, 6], 0],
-      bridge: [5, 5, 2, 2, 3, 3, 6, 6],
-    },
-    {
-      scale: MAJOR,
-      verse: [0, 5, 3, 4, 0, 5, [1, 4], 0],
-      bridge: [3, 3, 0, 5, 1, 1, [3, 4], 4],
-    },
-    {
-      scale: DORIAN,
-      verse: [0, 0, 3, 3, 0, 0, [6, 3], 0],
-      bridge: [6, 6, 3, 3, 6, 6, [2, 3], 3],
-    },
-  ],
-  motifs: [
-    "x---x-x-|x-----..",
-    "x-x-x---|x-----..",
-    "x--xx-x-|x-x---..",
-    "x-----x-|x-x-x-..",
-    "x-x-x-x-|x-------",
-  ],
-  cadences: ["x---x-x-|x-------", "x-x-x-x-|x-----..", "x--xx-x-|x-------"],
-  bridges: ["x-------|x-x-x-..", "x-----x-|x-------", "x---x---|x-----.."],
-  bridgeCadences: ["x---x---|x-------", "x-x-x-x-|x-------"],
-  shapes: ["arch", "fall", "valley", "hover", "rise"],
-  bands: [
-    { lead: "ocarina", second: "kalimba", chords: "clayUke", chordFloor: 52 },
-    { lead: "kalimba", second: "ocarina", chords: "marimba", chordFloor: 50 },
-    { lead: "toyPiano", second: "ocarina", chords: "clayUke", chordFloor: 52 },
-    { lead: "ocarina", second: "marimba", chords: "kalimba", chordFloor: 55 },
-  ],
-  secondParts: ["under", "echo"],
-  figures: [
-    // A slow roll up, a string a beat.
+  forms: [
     [
-      [0, 2, [0], 0.85],
-      [1, 1.5, [1], 0.6],
-      [2, 1.5, [2], 0.7],
-      [3, 1, [3], 0.6],
-    ],
-    // Rolled up the strings and left to ring.
-    [
-      [0, 3.5, [0, 1, 2, 3], 0.7],
-      [3, 1, [2], 0.55],
-    ],
-    // Up and back down in eighths.
-    [
-      [0, 1, [0], 0.85],
-      [0.5, 1, [1], 0.55],
-      [1, 1, [2], 0.6],
-      [1.5, 1, [3], 0.6],
-      [2, 1, [2], 0.7],
-      [2.5, 1, [1], 0.55],
-      [3, 1, [2], 0.6],
-    ],
-    // A thumb and two pinches.
-    [
-      [0, 1.5, [0], 0.9],
-      [1, 0.9, [2, 3], 0.6],
-      [2, 1.5, [1], 0.8],
-      [3, 0.9, [2, 3], 0.6],
-    ],
-    // Long, then a soft touch on the and of three.
-    [
-      [0, 2.5, [0, 2], 0.8],
-      [2.5, 1.5, [1, 3], 0.6],
-    ],
-  ],
-  bassFigures: [
-    [
-      [0, 1.8, 0, 0.95],
-      [2, 1.6, 4, 0.8],
-    ],
-    [[0, 3.4, 0, 0.95]],
-    [
-      [0, 2.6, 0, 0.95],
-      [3, 0.9, 4, 0.7],
+      ["base", "tune"],
+      ["base", "tune"],
+      ["alternating", "middle"],
+      ["alternating", "tune"],
+      ["mayhem", "tune"],
+      ["base", "middle"],
+      ["mayhem", "tune"],
+      ["base", "tune"],
     ],
     [
-      [0, 1.4, 0, 0.95],
-      [1.5, 0.9, 4, 0.65],
-      [3, 0.9, 2, 0.7],
+      ["base", "tune"],
+      ["alternating", "tune"],
+      ["alternating", "middle"],
+      ["mayhem", "tune"],
+      ["base", "tune"],
+      ["alternating", "middle"],
+      ["mayhem", "tune"],
+      ["base", "tune"],
     ],
-  ],
-  grooves: [
-    groove({ pat: [0, 8], shaker: [4, 12] }),
-    groove({ pot: [0], tap: [12], shaker: [2, 6, 10, 14] }),
-    groove({ pot: [0, 10], tick: [4, 12], fill: [14] }),
-    groove({ pat: [0], tap: [8], shaker: [4, 12], fill: [12, 14] }),
   ],
 };
 
-/** Hushed and snug: toy piano and bells in the snow, hardly a beat. */
 const WINTER: Theme = {
   bpm: 76,
-  swing: 0.12,
-  rootMidi: 51,
-  leadRange: [7, 15],
-  bridgeLift: 0,
-  bridgeEnergy: 0.8,
-  warmth: true,
-  bassWalk: 0.15,
-  level: 1.15,
-  mischief: {
-    slip: 0.06,
-    walkUp: 0.15,
-    fallStep: 0.5,
-    scurryStep: 0.5,
-    scurryFrom: 2,
-    touch: 0.55,
+  swing: 0.08,
+  mayhemSwing: 0.3,
+  level: 1,
+  modes: ["major", "major", "dorian"],
+  leads: ["piano", "guitar"],
+  answers: ["guitar", "piano", "harmonica", "fiddle", "mandolin"],
+  beds: ["accordion", "fiddle"],
+  bedIn: ["alternating"],
+  sparse: true,
+  longBass: true,
+  quickRolls: false,
+  patterns: { base: ["slow"], alternating: ["wave"] },
+  kits: {
+    base: [],
+    alternating: [["brush", "......x.", 0.4]],
+    mayhem: [
+      ["shaker", ".x.x.x.x", 0.45],
+      ["rim", "..x...x.", 0.5],
+      ["kick", "x.......", 0.5],
+      ["tambourine", "......x.", 0.4],
+    ],
   },
-  harmonies: [
-    {
-      scale: MAJOR,
-      verse: [0, 3, 0, 4, 0, 3, [1, 4], 0],
-      bridge: [5, 5, 3, 3, 1, 1, 4, 4],
-    },
-    {
-      scale: MAJOR,
-      verse: [0, [0, 3], 5, 4, 0, [0, 3], [3, 4], 0],
-      bridge: [3, 3, 2, 5, 1, 1, 3, 4],
-    },
-    {
-      scale: MAJOR,
-      verse: [0, 2, 3, 4, 0, 2, [3, 4], 0],
-      bridge: [5, 3, 5, 3, 1, 4, 1, 4],
-    },
-    {
-      scale: AEOLIAN,
-      verse: [0, 5, 3, 4, 0, 5, [3, 6], 0],
-      bridge: [2, 2, 5, 5, 3, 3, 6, 6],
-    },
-  ],
-  motifs: [
-    "x---x---|x-----..",
-    "x-x-x---|x-----..",
-    "x-----x-|x-----..",
-    "x---x-x-|x-------",
-    "x-x-x-x-|x-----..",
-  ],
-  cadences: ["x---x---|x-------", "x-x-x---|x-------"],
-  bridges: ["x-------|x-------", "x-----x-|x-------", "x-------|x---x-.."],
-  bridgeCadences: ["x---x---|x-------", "x-------|x-------"],
-  shapes: ["arch", "hover", "fall", "valley"],
-  bands: [
-    { lead: "toyPiano", second: "bells", chords: "kalimba", chordFloor: 55 },
-    { lead: "ocarina", second: "toyPiano", chords: "kalimba", chordFloor: 55 },
-    { lead: "kalimba", second: "bells", chords: "marimba", chordFloor: 50 },
-    { lead: "toyPiano", second: "ocarina", chords: "clayUke", chordFloor: 55 },
-  ],
-  secondParts: ["echo", "under"],
-  figures: [
-    // One note a beat, up the chord.
+  forms: [
     [
-      [0, 2, [0], 0.75],
-      [1, 1.5, [1], 0.5],
-      [2, 1.5, [2], 0.6],
-      [3, 1, [3], 0.5],
-    ],
-    // The chord spread open and left to ring.
-    [[0, 4, [0, 1, 2, 3], 0.6]],
-    // Two notes, a breath, two more.
-    [
-      [0, 1.5, [0], 0.7],
-      [0.5, 1.5, [2], 0.5],
-      [2, 1.5, [1], 0.65],
-      [2.5, 1.5, [3], 0.5],
-    ],
-    // A falling ripple from the top.
-    [
-      [0, 1.5, [3], 0.6],
-      [0.5, 1.5, [2], 0.5],
-      [1, 1.5, [1], 0.5],
-      [1.5, 2.5, [0], 0.6],
-    ],
-    // Low and high, rocking.
-    [
-      [0, 1, [0], 0.7],
-      [1, 1, [3], 0.5],
-      [2, 1, [1], 0.6],
-      [3, 1, [3], 0.5],
-    ],
-  ],
-  bassFigures: [
-    [[0, 3.6, 0, 0.85]],
-    [
-      [0, 1.8, 0, 0.85],
-      [2, 1.6, 4, 0.7],
+      ["base", "tune"],
+      ["base", "tune"],
+      ["alternating", "middle"],
+      ["alternating", "tune"],
+      ["mayhem", "tune"],
+      ["base", "tune"],
     ],
     [
-      [0, 2.8, 0, 0.85],
-      [3, 0.9, 2, 0.6],
+      ["base", "tune"],
+      ["alternating", "tune"],
+      ["alternating", "middle"],
+      ["mayhem", "tune"],
+      ["base", "middle"],
+      ["base", "tune"],
     ],
-  ],
-  grooves: [
-    groove({ pat: [0, 8] }),
-    groove({ pat: [0], shaker: [8] }),
-    groove({ pat: [0, 8], tick: [12] }),
   ],
 };
 
-/** A friendly toy-band bustle: two to the bar, everyone joining in. */
 const VILLAGE: Theme = {
-  bpm: 120,
-  swing: 0.06,
-  rootMidi: 48,
-  leadRange: [8, 16],
-  bridgeLift: 2,
-  bridgeEnergy: 1,
-  warmth: false,
-  bassWalk: 0.35,
+  bpm: 104,
+  swing: 0.14,
+  mayhemSwing: STRAIGHTISH,
   level: 1,
-  mischief: {
-    slip: 0.3,
-    walkUp: 0.6,
-    fallStep: 0.25,
-    scurryStep: 0.25,
-    scurryFrom: 1,
-    touch: 0.85,
+  modes: ["major"],
+  leads: ["mandolin", "fiddle", "accordion"],
+  answers: ["fiddle", "mandolin", "accordion", "harmonica"],
+  beds: ["accordion", "fiddle"],
+  bedIn: ["alternating", "mayhem"],
+  sparse: false,
+  longBass: false,
+  quickRolls: true,
+  patterns: { base: ["pinch", "lilt"], alternating: ["roll", "lilt"] },
+  kits: {
+    base: [
+      ["shaker", "x.x.x.x.", 0.5],
+      ["kick", "x...x...", 0.55],
+      ["woodblock", "..x...x.", 0.45],
+    ],
+    alternating: [
+      ["shaker", "xoxoxoxo", 0.55],
+      ["kick", "x...x...", 0.55],
+      ["rim", "..x...x.", 0.5],
+      ["brush", "......x.", 0.45],
+    ],
+    mayhem: [
+      ["tambourine", ".x.x.x.x", 0.6],
+      ["kick", "X...x...", 0.75],
+      ["clap", "..x...x.", 0.7],
+      ["stomp", "x...x...", 0.6],
+      ["spoons", ".x.x.xxx", 0.5],
+    ],
   },
-  harmonies: [
-    {
-      scale: MAJOR,
-      verse: [0, 0, 4, 4, 0, 0, [4, 4], 0],
-      bridge: [3, 3, 0, 0, 1, 1, [4, 4], 4],
-    },
-    {
-      scale: MAJOR,
-      verse: [0, 5, 1, 4, 0, 5, [1, 4], 0],
-      bridge: [3, 3, 0, 5, 1, 4, [0, 1], 4],
-    },
-    {
-      scale: MAJOR,
-      verse: [0, 3, 0, 4, 0, 3, [4, 4], 0],
-      bridge: [5, 5, 1, 1, 4, 4, 0, 4],
-    },
-    {
-      scale: MIXOLYDIAN,
-      verse: [0, 0, 6, 3, 0, 0, [6, 3], 0],
-      bridge: [3, 3, 6, 6, 3, 3, 1, 6],
-    },
-  ],
-  motifs: [
-    "x-xxx-x-|x-x-x-..",
-    "xxx-xxx-|x---x-..",
-    "x-x-xxx-|x-x-x---",
-    "xxxxx-x-|x-----..",
-    "x-xx-xx-|x-x-x-..",
-  ],
-  cadences: ["x-x-x-x-|x-----..", "xxx-x-x-|x-------", "x-xxx-x-|x-----.."],
-  bridges: ["x-x-x-x-|x---x---", "x---x-x-|x-x-x-..", "x-x-x---|x-x-x---"],
-  bridgeCadences: ["x-x-x-x-|x-------", "xxx-x-x-|x-------"],
-  shapes: ["arch", "rise", "valley", "hover", "fall"],
-  bands: [
-    { lead: "ocarina", second: "toyPiano", chords: "clayUke", chordFloor: 55 },
-    { lead: "toyPiano", second: "ocarina", chords: "marimba", chordFloor: 52 },
-    { lead: "marimba", second: "toyPiano", chords: "clayUke", chordFloor: 55 },
-    { lead: "ocarina", second: "bells", chords: "marimba", chordFloor: 52 },
-  ],
-  secondParts: ["echo", "under"],
-  figures: [
-    // The off-beats of a two-step.
-    [
-      [1, 0.45, ALL, 0.8],
-      [3, 0.45, ALL, 0.8],
-    ],
-    // Two and four, a skip before four.
-    [
-      [1, 0.45, ALL, 0.8],
-      [2.5, 0.3, HIGH, 0.55],
-      [3, 0.45, ALL, 0.8],
-    ],
-    // Every off-beat eighth.
-    [
-      [0.5, 0.3, HIGH, 0.65],
-      [1.5, 0.3, HIGH, 0.7],
-      [2.5, 0.3, HIGH, 0.65],
-      [3.5, 0.3, HIGH, 0.7],
-    ],
-    // Picked across the strings.
-    [
-      [0, 0.5, [0], 0.8],
-      [0.5, 0.5, [2], 0.6],
-      [1, 0.5, [3], 0.7],
-      [1.5, 0.5, [1], 0.6],
-      [2, 0.5, [0], 0.8],
-      [2.5, 0.5, [2], 0.6],
-      [3, 0.5, [3], 0.7],
-      [3.5, 0.5, [2], 0.6],
-    ],
-    // Two, three and the and of four.
-    [
-      [1, 0.45, ALL, 0.75],
-      [2, 0.45, HIGH, 0.6],
-      [3.5, 0.3, ALL, 0.7],
-    ],
-  ],
-  bassFigures: [
-    [
-      [0, 0.9, 0, 0.95],
-      [2, 0.9, 4, 0.8],
-    ],
-    [
-      [0, 0.9, 0, 0.95],
-      [1.5, 0.45, 2, 0.6],
-      [2, 0.9, 4, 0.8],
-    ],
-    [
-      [0, 0.9, 0, 0.95],
-      [1, 0.9, 2, 0.7],
-      [2, 0.9, 4, 0.8],
-      [3, 0.9, 2, 0.7],
-    ],
-    [
-      [0, 0.9, 0, 0.95],
-      [2, 0.9, 0, 0.75],
-      [3, 0.9, 4, 0.7],
-    ],
-  ],
-  grooves: [
-    groove({ pot: [0, 8], tick: [4, 12], shaker: [2, 6, 10, 14] }),
-    groove({ pot: [0, 6, 8], tap: [4, 12], fill: [14] }),
-    groove({ pot: [0, 8], tap: [12], shaker: [0, 2, 4, 6, 8, 10, 12, 14] }),
-    groove({ pot: [0], pat: [8], tick: [4, 12], fill: [12, 14] }),
-  ],
+  forms: LONG_FORMS,
 };
 
 export const THEMES: Record<ThemeName, Theme> = {

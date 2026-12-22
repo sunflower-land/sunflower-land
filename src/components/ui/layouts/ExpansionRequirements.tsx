@@ -122,7 +122,8 @@ export const ExpansionRequirements: React.FC<Props> = ({
   const onExpand = () => {
     gameService.send({ type: "land.expanded" });
     gameService.send({ type: "SAVE" });
-    playActionSound("expand_land");
+    // The land arriving has its own sound; the press only pays for it
+    playActionSound("buy");
 
     const blockBucks = requirements?.resources["Gem"] ?? 0;
     if (blockBucks) {

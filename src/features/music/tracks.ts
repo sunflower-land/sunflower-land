@@ -52,13 +52,15 @@ export const SONG_NAMES: Record<ThemeName, readonly string[]> = {
   ],
 };
 
-/** The least a song lasts. It then plays on to the end of its section, so
- *  a file always finishes on a cadence. */
+/** About how long a song lasts: each is its sections played once through,
+ *  so its real length is set by its season's tempo. The game uses this
+ *  only to choose which song a newcomer starts on, which moves on this
+ *  often; once started, every song plays to its end. */
 export const SONG_SECONDS = 165;
 
-/** What a file carries after its last bar: the strings and the room dying
- *  away, and a breath before the next song. */
-export const TRACK_TAIL_S = 1.5;
+/** What a file carries after its last bar: the strings and the long room
+ *  dying away, and a breath before the next song. */
+export const TRACK_TAIL_S = 3;
 
 /** `song` counts from 1, as the files do. */
 export function trackFileName(theme: ThemeName, song: number): string {

@@ -1,70 +1,71 @@
 /**
  * The soundtrack's composer. Pure and seeded: no audio, no clock.
  *
- * A SONG is everything one seed decides: a key and tempo within its theme,
- * a band, its figures, and two written tunes of eight bars each - the TUNE
- * itself and a MIDDLE that contrasts with it. Each tune is built the way a
- * song is sung: a two-bar motif, an answer that leaves it open, the motif
- * again, and a cadence home. A section plays one of them; the song goes
- * tune, tune, middle, tune and round.
+ * The band is a few friends on a farm porch. A guitar is picked all the
+ * way through, its thumb keeping the low strings going; an upright
+ * bass plays the root and the fifth; a piano drops in a soft chord; and one
+ * instrument at a time has the tune, with a second answering where a phrase
+ * ends.
  *
- * A song can be PERFORMED in turns. Played straight it is the base; the
- * alternating turn passes the tune around bar about; the tumble slips and
- * stumbles and ends each section with the band stopped while the tune falls
- * down the stairs; the tiptoe creeps through on short plucks; the scramble
- * hurries the tune in quicker notes. The mayhem is all of them on one song,
- * a section at a time: the base first, then the others in no fixed order.
+ * A SONG is everything one seed decides: a key, who leads and who answers,
+ * the chords, and two written tunes of eight bars each - the TUNE itself
+ * and a MIDDLE that contrasts with it. Each is built the way a song is
+ * sung: a two-bar motif, an answer that leaves it open, the motif again,
+ * and a cadence home.
+ *
+ * A song is PERFORMED in turns, a section of eight bars at a time. The
+ * BASE is the plain tune and a small band. In the ALTERNATING turn the
+ * lead and the answering instrument trade phrases, the guitar changes its
+ * picking and a slow line appears under the tune, where the one waiting can
+ * get under it. The MAYHEM is the same
+ * tune as a short barn dance: the banjo rolls, the tune is dressed in
+ * quicker notes, the bass walks, hands clap and feet stomp, and the last
+ * bar stops for the banjo to break. Then the band settles back to the base
+ * to end on a chord that is left to ring.
  */
 import {
+  KEYS,
+  PATTERNS,
+  PENTATONIC,
+  PROGRESSIONS,
+  RANGES,
+  SCALES,
+  SUSTAINED,
   THEMES,
-  type Band,
   type BarChord,
-  type BassNote,
-  type Groove,
-  type Harmony,
   type Instrument,
-  type MelodyShape,
-  type Mischief,
-  type Rhythm,
-  type SecondPart,
-  type Stroke,
+  type Mode,
+  type Part,
+  type PatternName,
+  type PitchedInstrument,
+  type Pluck,
+  type SectionPlan,
   type Theme,
+  type TurnName,
 } from "./themes";
 import type { ThemeName } from "./tracks";
 
+export { TURN_NAMES } from "./themes";
+export type { Part, TurnName } from "./themes";
+
 export type Voice =
   | "lead"
-  | "second"
-  | "chords"
-  | "warmth"
+  | "answer"
+  | "counter"
+  | "guitar"
+  | "thumb"
+  | "piano"
+  | "bed"
   | "bass"
-  | "pot"
-  | "pat"
-  | "tick"
-  | "shaker";
+  | "banjo"
+  | "drums";
 
-/** The ways a song can be played. */
-export const TURN_NAMES = [
-  "base",
-  "alternating",
-  "tumble",
-  "tiptoe",
-  "scramble",
-] as const;
-export type TurnName = (typeof TURN_NAMES)[number];
-
-/** A turn played on its own, or the mayhem: all of them in one song. */
-export type Performance = TurnName | "mayhem";
+/** One turn played on its own, or the cycle: every turn in one song, as the
+ *  song's form has them. */
+export type Performance = TurnName | "cycle";
 
 /** What the game plays. */
-export const GAME_PERFORMANCE: Performance = "mayhem";
-
-/** Who has the tune for a bar: its lead, the chords plucking it short in
- *  octaves, or nobody, and the band plays the bar alone. */
-export type Carrier = "lead" | "plucks" | "band";
-
-/** Which of the song's two tunes a section plays. */
-export type Part = "tune" | "middle";
+export const GAME_PERFORMANCE: Performance = "cycle";
 
 export interface NoteEvent {
   voice: Voice;
@@ -78,6 +79,9 @@ export interface NoteEvent {
   velocity: number;
   /** Its turn in a strum: how many strings the hand has already passed. */
   strum: number;
+  /** The semitones below itself a note is slid into from. The band does
+   *  not slide; this is always 0. */
+  glide: number;
 }
 
 export interface Bar {
@@ -89,15 +93,18 @@ export interface Bar {
   performance: Performance;
   turn: TurnName;
   part: Part;
-  carrier: Carrier;
+  /** Who has the tune in this bar. */
+  carrier: PitchedInstrument;
   bpm: number;
   swing: number;
   level: number;
-  rootMidi: number;
-  scale: number[];
+  /** The semitones this bar is lifted above the song's own key. */
+  lift: number;
   chordName: string;
-  /** 0-1: the section's energy scaled by the requested intensity. */
+  /** 0-1: how full the band is. */
   energy: number;
+  /** The last bar of the song, held. */
+  final: boolean;
   events: NoteEvent[];
 }
 
@@ -106,17 +113,15 @@ export interface ComposerParams {
   /** The seed of the song. A change of song, theme or performance starts
    *  the new one at the next bar line. */
   song: number;
-  /** 0-1. Read every bar, so a change is heard at the next bar line. */
+  /** 0-1. Read every bar: turned down, the percussion and the long notes
+   *  drop out first and the piano after them. */
   intensity: number;
   performance?: Performance;
-  /** Set for a song's last section, which comes to rest. */
-  closing?: boolean;
-  /** The section after this one is the closing one. */
-  closesNext?: boolean;
 }
 
 /** A note of a written tune: where it starts in its eight bars and how
- *  long it is, in beats, and its scale index (0 the root, 7 the octave). */
+ *  long it is, in beats, and its place in the scale (0 the tonic, 7 the
+ *  octave above, -1 the note below the tonic). */
 export interface TuneNote {
   beat: number;
   beats: number;
@@ -124,166 +129,123 @@ export interface TuneNote {
   strong: boolean;
 }
 
-/** Who answers the lead, on the odd bars of an alternating turn. */
-export type Cast = Carrier[];
-
 /** Everything a seed decides. */
 export interface Song {
   themeName: ThemeName;
   seed: number;
-  rootMidi: number;
   bpm: number;
-  harmony: Harmony;
-  band: Band;
-  figure: Stroke[];
-  bassFigure: BassNote[];
-  groove: Groove;
-  secondPart: SecondPart;
-  cast: Cast;
-  rhythms: { motif: Rhythm; bridge: Rhythm };
+  mode: Mode;
+  /** The tonic's pitch class. */
+  rootPc: number;
+  scale: readonly number[];
+  lead: PitchedInstrument;
+  answer: PitchedInstrument;
+  /** Who holds long quiet notes under the band, if anyone. */
+  bed?: PitchedInstrument;
+  progressions: Record<Part, readonly BarChord[]>;
   tunes: Record<Part, TuneNote[]>;
-  /** The tunes hurried, for the scramble. */
-  scrambled: Record<Part, TuneNote[]>;
-  /** The answering part's notes for each tune. */
-  seconds: Record<Part, TuneNote[]>;
+  /** The lowest and highest places in the scale either tune reaches. */
+  span: [number, number];
+  patterns: Record<"base" | "alternating", PatternName>;
+  form: SectionPlan[];
+  /** The semitones the Mayhem is lifted by: two, or none. */
+  lift: number;
 }
-
-type Fall = "tumble" | "stagger" | "scurry";
-
-interface Gags {
-  slip: number;
-  walkUp: number;
-  /** Whether the section ends with the band stopped and the tune falling. */
-  stopTime: boolean;
-}
-
-interface Section {
-  song: Song;
-  index: number;
-  part: Part;
-  turn: TurnName;
-  energy: [number, number];
-  carriers: Carrier[];
-  gags?: Gags;
-  sneaking: boolean;
-  /** Whether the back of the fourth bar is left to the bass. */
-  bassBreak: boolean;
-  fall: Fall;
-  closing: boolean;
-  /** The chord the section after this one opens on. */
-  leadsTo: number;
-}
-
-export const BEATS_PER_BAR = 4;
-export const BARS_PER_SECTION = 8;
-const BEATS_PER_PHRASE = 2 * BEATS_PER_BAR;
-
-/** How far a song may move its theme's key, in semitones, and its tempo. */
-const KEY_SHIFTS = [-2, -1, 0, 1, 2, 3];
-export const TEMPO_SPREAD = 0.04;
-
-/** After its first section a song goes round these. */
-const FORM: Part[] = ["tune", "middle", "tune", "tune", "middle", "tune"];
-
-/** How full the band is in each half of a section, from the first. A song
- *  longer than this goes round it again without the first. */
-const ARC: Array<[number, number]> = [
-  [0.3, 0.5],
-  [0.7, 0.8],
-  [0.85, 0.9],
-  [0.9, 1],
-  [0.55, 0.65],
-  [0.85, 0.95],
-  [1, 0.9],
-];
-const CLOSING_ENERGY: [number, number] = [0.85, 0.65];
-
-/** The energy at which each layer joins. */
-const LAYER_THRESHOLDS: Array<[Voice, number]> = [
-  ["chords", 0.1],
-  ["bass", 0.3],
-  ["lead", 0.4],
-  ["warmth", 0.5],
-  ["shaker", 0.55],
-  ["pot", 0.6],
-  ["pat", 0.6],
-  ["tick", 0.7],
-  ["second", 0.85],
-];
-
-/** The bass plays within the octave above this note: round, but never
- *  down where a small speaker cannot follow. */
-export const BASS_FLOOR = 40;
-const WARMTH_FLOOR = 53;
-const WARMTH_BEATS = 3;
-const CHORD_STRINGS = 4;
-
-/** The touch across a 4-bar phrase: it leans into the third bar. */
-const PHRASE_TOUCH = [0.94, 0.98, 1.04, 0.96];
-
-/** Who answers the lead on the odd bars of an alternating turn. */
-const CASTS: Cast[] = [
-  ["plucks", "plucks", "plucks", "plucks"],
-  ["band", "band", "band", "band"],
-  ["plucks", "band", "plucks", "band"],
-  ["band", "plucks", "band", "plucks"],
-];
-
-/** The turns of the mayhem. The tiptoe is only reached from a tumble: the
- *  fall at the end of the tumble is its lead-in. */
-const ACTS: Array<{ turn: TurnName; follows?: TurnName }> = [
-  { turn: "base" },
-  { turn: "alternating" },
-  { turn: "tumble" },
-  { turn: "tiptoe", follows: "tumble" },
-  { turn: "scramble" },
-];
-
-const TIPTOE = ACTS.findIndex(({ turn }) => turn === "tiptoe");
-
-/** Turns a song may end on: they come to rest on the tonic. */
-const CLOSING_TURNS: TurnName[] = ["base", "alternating"];
-
-const FALLS: Fall[] = ["tumble", "stagger", "scurry"];
-const STAGGER_STEPS = [0, -2, -1, -3, -2, -4, -3, -5];
-const FALL_START_BEAT = 0.5;
-const FALL_BEATS = 2;
-const THUMP_BEATS = [3, 3.5];
-const BREAK_BEAT = 2;
-
-/** A tiptoed note, plucked in octaves. */
-const PLUCK_BEATS = 0.45;
-const PLUCK_OCTAVES = [-12, 0];
-
-const SLIP_BEATS = 0.125;
-const SLIP_MIN_BEATS = 0.9;
-
-/** How a note of the tune is struck: firmer where it leans. */
-const STRONG_TOUCH = 0.9;
-const WEAK_TOUCH = 0.72;
-
-const NOTE_NAMES = [
-  "C",
-  "C#",
-  "D",
-  "Eb",
-  "E",
-  "F",
-  "F#",
-  "G",
-  "Ab",
-  "A",
-  "Bb",
-  "B",
-];
 
 type Random = () => number;
 
-const mod = (value: number, modulus: number) =>
-  ((value % modulus) + modulus) % modulus;
+export const BEATS_PER_BAR = 4;
+export const BARS_PER_SECTION = 8;
 
-const clamp = (value: number, low: number, high: number) =>
-  Math.min(high, Math.max(low, value));
+/** How full the band is in each turn. */
+const ENERGY: Record<TurnName, number> = {
+  base: 0.45,
+  alternating: 0.65,
+  mayhem: 1,
+};
+
+/** Below these the players drop out as the intensity is turned down. */
+const DRUMS_FROM = 0.5;
+const PIANO_FROM = 0.25;
+
+/** The semitones a Mayhem may be lifted by. */
+const LIFT = 2;
+const LIFT_CHANCE = 0.6;
+
+/** Where a tune may lie against its tonic: from the fifth below to the
+ *  sixth above, a third lower to a seventh above, or the tonic to the
+ *  ninth. Each is a ninth wide, which a voice can sing. */
+const SPANS: Array<[number, number]> = [
+  [-3, 5],
+  [-2, 6],
+  [0, 8],
+];
+
+/** The rhythms of one bar of a tune, in beats; a rest is negative. */
+const MOVING = [
+  [1, 1, 1, 1],
+  [1, 0.5, 0.5, 1, 1],
+  [1.5, 0.5, 1, 1],
+  [0.5, 0.5, 1, 1, 1],
+  [1, 1, 0.5, 0.5, 1],
+  [1, 1, 2],
+  [2, 1, 1],
+  [1.5, 0.5, 2],
+];
+const RESTING = [
+  [2, 2],
+  [3, -1],
+  [1, 1, 2],
+  [2, 1, -1],
+  [1.5, 0.5, 2],
+];
+const SPARSE_MOVING = [
+  [1, 1, 2],
+  [2, 1, 1],
+  [1.5, 0.5, 2],
+  [1, 1, 1, 1],
+  [3, 1],
+  [2, 2],
+];
+const SPARSE_RESTING = [[2, 2], [3, -1], [2, -2], [4]];
+/** A phrase ends on a long note and takes a breath. */
+const ENDINGS = [
+  [3, -1],
+  [2, -2],
+  [1, 2, -1],
+];
+
+/** How many tunes are written for each one kept. */
+const DRAFTS = 36;
+
+/** A held note that grates: a semitone from a note of the chord under it
+ *  and this long or longer, in beats. */
+const HELD_BEATS = 1.5;
+const CLASH_COST = 8;
+
+/** The most the banjo's break is swung: it is sixteenths, which swung far
+ *  come out long-long-short-short instead of even. */
+const BREAK_SWING = 0.06;
+
+/** The slow line stays this many semitones or more clear of the tune. */
+const COUNTER_CLEAR = 3;
+
+/** The chords, the picking fingers and the long notes are usually voiced
+ *  from these notes up, and come down as far as the second of each pair to
+ *  stay under a tune that lies low. */
+const PIANO_CHORDS_FROM: [usual: number, least: number] = [57, 48];
+const FINGERS_FROM: [usual: number, least: number] = [55, 50];
+const BED_FROM: Record<string, [usual: number, least: number]> = {
+  accordion: [57, 50],
+  fiddle: [60, 55],
+};
+
+/** A tune that comes down to this note or lower is in among the banjo's
+ *  roll, which then lies back by this much. */
+const BANJO_SHARES_BELOW = 66;
+const BANJO_LAID_BACK = 0.82;
+
+const mod = (value: number, by: number) => ((value % by) + by) % by;
 
 const pick = <T>(options: readonly T[], random: Random): T =>
   options[Math.floor(random() * options.length)];
@@ -301,15 +263,29 @@ export function createRng(seed: number): Random {
   };
 }
 
-/** Where a beat actually lands once offbeat eighths are swung late. */
-export function swungBeat(beat: number, swing: number): number {
-  const isOffbeatEighth = Math.abs(mod(beat * 2, 2) - 1) < 1e-6;
-  return isOffbeatEighth ? beat + swing / 2 : beat;
+/** A generator of its own for one bar's one part, so a bar can be written
+ *  without the bars before it. */
+function rngFor(seed: number, place: number, salt: number): Random {
+  const mixed =
+    Math.imul(seed ^ 0x9e3779b9, 0x85ebca6b) ^
+    Math.imul(place + 1, 0xc2b2ae35) ^
+    Math.imul(salt + 1, 0x27d4eb2f);
+  return createRng(mixed >>> 0);
 }
 
-export function layersForEnergy(energy: number): Voice[] {
-  return LAYER_THRESHOLDS.filter(([, threshold]) => energy >= threshold).map(
-    ([voice]) => voice,
+/**
+ * Where a beat lands once the bar is swung: the first half of every beat
+ * is stretched and the second squeezed, so an offbeat eighth falls
+ * `swing / 2` of a beat late and quicker notes keep their places around it.
+ */
+export function swungBeat(beat: number, swing: number): number {
+  const whole = Math.floor(beat);
+  const part = beat - whole;
+  const half = 0.5 + swing / 2;
+
+  return (
+    whole +
+    (part < 0.5 ? part * 2 * half : half + (part - 0.5) * 2 * (1 - half))
   );
 }
 
@@ -317,973 +293,119 @@ export function barSeconds(bar: Pick<Bar, "bpm">): number {
   return (BEATS_PER_BAR * 60) / bar.bpm;
 }
 
-/** The chord under a beat of a bar. */
-function chordOf(chord: BarChord, beat: number): number {
+// ---------------------------------------------------------------------------
+// Scales and chords
+// ---------------------------------------------------------------------------
+
+/** The semitones a place in the scale lies above the tonic. */
+export function semitonesOf(scale: readonly number[], index: number): number {
+  return scale[mod(index, 7)] + 12 * Math.floor(index / 7);
+}
+
+/** The chord a bar has on one of its beats. */
+export function chordAt(chord: BarChord, beat: number): number {
   return Array.isArray(chord) ? chord[beat < 2 ? 0 : 1] : chord;
 }
 
-/** The chord under a beat of a tune, counted from its first bar line. */
-function chordAt(progression: BarChord[], beat: number): number {
-  const bar = clamp(
-    Math.floor(beat / BEATS_PER_BAR),
-    0,
-    progression.length - 1,
-  );
-  return chordOf(progression[bar], beat - bar * BEATS_PER_BAR);
+/** A bar's chords and the beats each lasts. */
+function spansOf(chord: BarChord): Array<[beat: number, beats: number]> {
+  return Array.isArray(chord)
+    ? [
+        [0, 2],
+        [2, 2],
+      ]
+    : [[0, 4]];
 }
 
-/** The same seed is the same song, whatever came before it. */
-export function composeSong(themeName: ThemeName, seed: number): Song {
-  const theme = THEMES[themeName];
-  const random = createRng(seed);
-
-  const rootMidi = theme.rootMidi + pick(KEY_SHIFTS, random);
-  const tempo = 1 - TEMPO_SPREAD + random() * 2 * TEMPO_SPREAD;
-  const harmony = pick(theme.harmonies, random);
-  const band = pick(theme.bands, random);
-  const figure = pick(theme.figures, random);
-  const bassFigure = pick(theme.bassFigures, random);
-  const groove = pick(theme.grooves, random);
-  const secondPart = pick(theme.secondParts, random);
-  const cast = pick(CASTS, random);
-  const motif = pick(theme.motifs, random);
-  const bridge = pick(theme.bridges, random);
-
-  const tune = composeTune(
-    harmony.verse,
-    theme,
-    {
-      motif,
-      cadence: pick(theme.cadences, random),
-      shape: pick(theme.shapes, random),
-      lift: 0,
-      endsOpen: false,
-    },
-    random,
-  );
-  const middle = composeTune(
-    harmony.bridge,
-    theme,
-    {
-      motif: bridge,
-      cadence: pick(theme.bridgeCadences, random),
-      shape: pick(theme.shapes, random),
-      lift: theme.bridgeLift,
-      from: tune[0].index,
-      endsOpen: true,
-    },
-    random,
-  );
-  const scramble = (notes: TuneNote[]) => scrambleTune(notes, theme, random);
-  const second = (notes: TuneNote[], progression: BarChord[]) =>
-    secondLine(notes, progression, secondPart);
-
-  return {
-    themeName,
-    seed,
-    rootMidi,
-    bpm: Math.round(theme.bpm * tempo),
-    harmony,
-    band,
-    figure,
-    bassFigure,
-    groove,
-    secondPart,
-    cast,
-    rhythms: { motif, bridge },
-    tunes: { tune, middle },
-    scrambled: {
-      tune: scramble(tune),
-      middle: scramble(middle),
-    },
-    seconds: {
-      tune: second(tune, harmony.verse),
-      middle: second(middle, harmony.bridge),
-    },
-  };
-}
-
-export class Composer {
-  private readonly random: Random;
-  private section: Section | undefined;
-  private playing: {
-    theme: ThemeName;
-    song: number;
-    performance: Performance;
-  } = { theme: "spring", song: -1, performance: "base" };
-  private barInSection = 0;
-  private barIndex = 0;
-  private sectionsInSong = 0;
-  private actIndex = 0;
-  private actsPlayed = new Set<number>();
-
-  /** This seed only varies the performance: the touch on a note, where the
-   *  bass trips, the order of the mayhem's turns. The songs come from
-   *  `params`. */
-  constructor(seed: number) {
-    this.random = createRng(seed);
-  }
-
-  nextBar(params: ComposerParams): Bar {
-    const section = this.sectionFor(params);
-    const { song } = section;
-    const theme = THEMES[song.themeName];
-    const barInSection = this.barInSection;
-    const progression = progressionOf(song, section.part);
-    const degree = chordOf(progression[barInSection], 0);
-    const half = barInSection < BARS_PER_SECTION / 2 ? 0 : 1;
-    const energy = clamp(params.intensity * section.energy[half], 0, 1);
-    const layers = layersForEnergy(energy);
-    const resting = section.closing && barInSection === BARS_PER_SECTION - 1;
-    const carrier: Carrier = section.sneaking
-      ? "plucks"
-      : section.carriers[barInSection];
-
-    let events: NoteEvent[];
-
-    if (resting) {
-      events = this.restingBar(song, section.part).filter((event) =>
-        layers.includes(event.voice),
-      );
-    } else {
-      const written = [
-        ...this.tuneBar(song, section),
-        ...this.secondBar(song, section),
-        ...this.chordBar(song, progression),
-        ...this.bassBar(theme, section, progression),
-        ...this.warmthBar(theme, song, degree),
-        ...this.grooveBar(song.groove),
-      ].filter((event) => layers.includes(event.voice));
-      const shared = section.sneaking
-        ? written
-        : shareTune(carrier, written, song.band);
-
-      events = section.gags
-        ? this.stageBar(section, section.gags, theme, shared)
-        : shared;
-    }
-
-    const bar: Bar = {
-      index: this.barIndex,
-      sectionIndex: section.index,
-      barInSection,
-      theme: song.themeName,
-      song: song.seed,
-      performance: this.playing.performance,
-      turn: section.turn,
-      part: section.part,
-      carrier: resting ? "lead" : carrier,
-      bpm: song.bpm,
-      swing: theme.swing,
-      level: theme.level,
-      rootMidi: song.rootMidi,
-      scale: song.harmony.scale,
-      chordName: chordName(song, degree),
-      energy,
-      events,
-    };
-
-    this.barIndex += 1;
-    this.barInSection += 1;
-    return bar;
-  }
-
-  private sectionFor(params: ComposerParams): Section {
-    const performance = params.performance ?? GAME_PERFORMANCE;
-    const changed =
-      this.playing.theme !== params.theme ||
-      this.playing.song !== params.song ||
-      this.playing.performance !== performance;
-
-    if (this.section && !changed && this.barInSection < BARS_PER_SECTION) {
-      return this.section;
-    }
-
-    if (changed || !this.section) {
-      this.sectionsInSong = 0;
-      this.playing = { theme: params.theme, song: params.song, performance };
-    }
-
-    this.section = this.composeSection(
-      changed || !this.section
-        ? composeSong(params.theme, params.song)
-        : this.section.song,
-      performance,
-      params.closing ?? false,
-      params.closesNext ?? false,
-    );
-    this.barInSection = 0;
-    this.sectionsInSong += 1;
-    return this.section;
-  }
-
-  private composeSection(
-    song: Song,
-    performance: Performance,
-    closing: boolean,
-    closesNext: boolean,
-  ): Section {
-    const theme = THEMES[song.themeName];
-    const index = this.sectionsInSong;
-    const part: Part =
-      closing || index === 0 ? "tune" : FORM[(index - 1) % FORM.length];
-    const nextPart: Part = closesNext ? "tune" : FORM[index % FORM.length];
-    const arc = closing
-      ? CLOSING_ENERGY
-      : ARC[index < ARC.length ? index : 1 + ((index - 1) % (ARC.length - 1))];
-    const scale = part === "middle" ? theme.bridgeEnergy : 1;
-    const { turn, sneaking } = this.turnFor(performance, index, closing);
-    const gags = gagsFor(turn, performance, theme.mischief);
-
-    const section: Section = {
-      song,
-      index,
-      part,
-      turn,
-      energy: [arc[0] * scale, arc[1] * scale],
-      carriers: Array.from({ length: BARS_PER_SECTION }, (_, bar) =>
-        turn === "alternating" && bar % 2 === 1
-          ? song.cast[(bar >> 1) % song.cast.length]
-          : "lead",
-      ),
-      gags,
-      sneaking,
-      bassBreak: false,
-      fall: "tumble",
-      closing,
-      leadsTo: chordOf(progressionOf(song, nextPart)[0], 0),
-    };
-
-    // Drawn only where the section has gags, so the base and the
-    // alternating turn write the sections they always wrote.
-    if (gags) {
-      section.bassBreak = this.chance(0.5);
-      section.fall = pick(FALLS, this.random);
-    }
-
-    return section;
-  }
-
-  /** The turn a section is played in. On its own a turn plays every
-   *  section, except the tiptoe, which creeps after each tumble. */
-  private turnFor(
-    performance: Performance,
-    index: number,
-    closing: boolean,
-  ): { turn: TurnName; sneaking: boolean } {
-    if (performance === "mayhem") {
-      const turn = this.nextAct(index, closing);
-      return { turn, sneaking: turn === "tiptoe" };
-    }
-
-    if (performance === "tiptoe") {
-      const sneaking = index % 2 === 1 && !closing;
-      return { turn: sneaking ? "tiptoe" : "tumble", sneaking };
-    }
-
-    return { turn: performance, sneaking: false };
-  }
-
-  /** The base opens, so the song is heard plain before anything is done to
-   *  it; after that any turn but the one just played, the tiptoe only after
-   *  a tumble, and the last section one that comes to rest. */
-  private nextAct(index: number, closing: boolean): TurnName {
-    if (index === 0) {
-      this.actIndex = 0;
-      this.actsPlayed = new Set([0]);
-      return ACTS[0].turn;
-    }
-
-    const playing = ACTS[this.actIndex].turn;
-    const open = ACTS.map((_, i) => i).filter(
-      (i) =>
-        i !== this.actIndex &&
-        (ACTS[i].follows ?? playing) === playing &&
-        (!closing || CLOSING_TURNS.includes(ACTS[i].turn)),
-    );
-    // Each turn is heard once before any comes round again, so even a
-    // short song plays them all. The tiptoe is waited for after a tumble.
-    const fresh = open.filter((i) => !this.actsPlayed.has(i));
-    const waiting = !this.actsPlayed.has(TIPTOE);
-    const next =
-      fresh.length === 0
-        ? open
-        : waiting && open.includes(TIPTOE)
-          ? [TIPTOE]
-          : fresh;
-
-    this.actIndex = pick(next, this.random);
-    this.actsPlayed.add(this.actIndex);
-    return ACTS[this.actIndex].turn;
-  }
-
-  private tuneBar(song: Song, section: Section): NoteEvent[] {
-    const notes =
-      section.turn === "scramble"
-        ? song.scrambled[section.part]
-        : song.tunes[section.part];
-    const instrument = leadOf(song, section.part);
-    const phraseBar = this.barInSection % 4;
-
-    return notesInBar(notes, this.barInSection).map(
-      ({ beat, beats, index, strong }) => ({
-        voice: "lead",
-        instrument,
-        beat,
-        beats,
-        midi: scaleMidi(song, index),
-        velocity:
-          (strong ? STRONG_TOUCH : WEAK_TOUCH + this.random() * 0.1) *
-          PHRASE_TOUCH[phraseBar],
-        strum: 0,
-      }),
-    );
-  }
-
-  private secondBar(song: Song, section: Section): NoteEvent[] {
-    const instrument = answerOf(song, section.part);
-
-    return notesInBar(song.seconds[section.part], this.barInSection).map(
-      ({ beat, beats, index }) => ({
-        voice: "second",
-        instrument,
-        beat,
-        beats,
-        midi: scaleMidi(song, index),
-        velocity: 0.62 + this.random() * 0.08,
-        strum: 0,
-      }),
-    );
-  }
-
-  private chordBar(song: Song, progression: BarChord[]): NoteEvent[] {
-    const chord = progression[this.barInSection];
-
-    return song.figure.flatMap(([beat, beats, strings, velocity]) => {
-      const voicing = voiceChord(song, chordOf(chord, beat));
-      const touch = velocity * (0.94 + this.random() * 0.12);
-
-      return strings.map((string, strum) => ({
-        voice: "chords" as const,
-        instrument: song.band.chords,
-        beat,
-        beats,
-        midi: voicing[string],
-        velocity: touch,
-        strum,
-      }));
-    });
-  }
-
-  private bassBar(
-    theme: Theme,
-    section: Section,
-    progression: BarChord[],
-  ): NoteEvent[] {
-    const { song } = section;
-    const chord = progression[this.barInSection];
-    const figure = song.bassFigure.map(([beat, beats, chordStep, velocity]) =>
-      bassNote(
-        beat,
-        beats,
-        bassMidi(song, chordOf(chord, beat) + chordStep),
-        velocity,
-      ),
-    );
-    const last = chordOf(chord, BEATS_PER_BAR - 1);
-    const next =
-      this.barInSection === BARS_PER_SECTION - 1
-        ? section.leadsTo
-        : chordOf(progression[this.barInSection + 1], 0);
-
-    if (next === last || !this.chance(theme.bassWalk)) return figure;
-
-    // The last beat steps into the next chord's root from beside it.
-    const lastBeat = BEATS_PER_BAR - 1;
-    const side = this.chance(0.5) ? 1 : -1;
-
-    return [
-      ...figure
-        .filter((note) => note.beat < lastBeat)
-        .map((note) => ({
-          ...note,
-          beats: Math.min(note.beats, lastBeat - note.beat),
-        })),
-      bassNote(
-        lastBeat,
-        0.9,
-        scaleNeighbour(song, bassMidi(song, next), side),
-        0.72,
-      ),
-    ];
-  }
-
-  /** A soft chord that swells and is gone, under every other bar. */
-  private warmthBar(theme: Theme, song: Song, degree: number): NoteEvent[] {
-    if (!theme.warmth || this.barInSection % 2 === 1) return [];
-
-    return [0, 2, 4].map((step) => ({
-      voice: "warmth" as const,
-      instrument: "harmonium" as const,
-      beat: 0,
-      beats: WARMTH_BEATS,
-      midi: foldMidi(scaleMidi(song, degree + step), WARMTH_FLOOR),
-      velocity: 0.7,
-      strum: 0,
-    }));
-  }
-
-  private grooveBar(groove: Groove): NoteEvent[] {
-    const phraseEnd = this.barInSection % 4 === 3;
-    const hit = (
-      voice: Voice,
-      instrument: Instrument,
-      step: number,
-      velocity: number,
-    ): NoteEvent =>
-      percussion(voice, instrument, step, velocity + this.random() * 0.1);
-
-    return [
-      ...groove.pot.map((step) =>
-        hit("pot", "claypot", step, step === 0 ? 0.85 : 0.65),
-      ),
-      ...groove.tap.map((step) => hit("pot", "potTap", step, 0.6)),
-      ...(phraseEnd ? groove.fill : []).map((step) =>
-        hit("pot", "potTap", step, 0.45),
-      ),
-      ...groove.pat.map((step) => hit("pat", "thumbPat", step, 0.75)),
-      ...groove.tick.map((step) => hit("tick", "woodTick", step, 0.6)),
-      ...groove.shaker.map((step) =>
-        hit("shaker", "paperShaker", step, step % 4 === 2 ? 0.8 : 0.5),
-      ),
-    ];
-  }
-
-  /** The song's last bar: the tonic, spread open and left to ring. */
-  private restingBar(song: Song, part: Part): NoteEvent[] {
-    const tonic = nearestTonic(
-      song.tunes[part].at(-1)?.index ?? 7,
-      THEMES[song.themeName].leadRange,
-    );
-
-    return [
-      ...voiceChord(song, 0).map((midi, strum) => ({
-        voice: "chords" as const,
-        instrument: song.band.chords,
-        beat: 0,
-        beats: BEATS_PER_BAR,
-        midi,
-        velocity: 0.65,
-        strum,
-      })),
-      bassNote(0, BEATS_PER_BAR, bassMidi(song, 0), 0.8),
-      {
-        voice: "lead",
-        instrument: leadOf(song, part),
-        beat: 0,
-        beats: BEATS_PER_BAR,
-        midi: scaleMidi(song, tonic),
-        velocity: 0.75,
-        strum: 0,
-      },
-    ];
-  }
-
-  /** A bar as a playful turn plays it. A creeping section is all creep;
-   *  otherwise the section's last bar may be a tumble, the back of its
-   *  fourth may be left to the bass, and any other bar may trip into the
-   *  next chord. */
-  private stageBar(
-    section: Section,
-    gags: Gags,
-    theme: Theme,
-    written: NoteEvent[],
-  ): NoteEvent[] {
-    const { song } = section;
-    const progression = progressionOf(song, section.part);
-    const bar = this.barInSection;
-    const sectionEnd = bar === BARS_PER_SECTION - 1;
-    const degree = chordOf(progression[bar], BEATS_PER_BAR - 1);
-    const next = sectionEnd
-      ? section.leadsTo
-      : chordOf(progression[bar + 1], 0);
-
-    if (section.sneaking) {
-      return this.sneakBar(section, theme.mischief, written, sectionEnd);
-    }
-    if (gags.stopTime && sectionEnd) {
-      return this.tumbleBar(
-        section,
-        theme,
-        chordOf(progression[bar], 0),
-        written,
-      );
-    }
-    if (gags.stopTime && bar === 3 && section.bassBreak) {
-      return this.slipInto(
-        song,
-        this.bassBreakBar(song, degree, next, written),
-        gags.slip,
-      );
-    }
-
-    const trips = next !== degree && this.chance(gags.walkUp);
-    const band = trips
-      ? [
-          ...written
-            .filter(
-              (event) => event.voice !== "bass" || event.beat < THUMP_BEATS[0],
-            )
-            .map((event) =>
-              event.voice === "bass"
-                ? {
-                    ...event,
-                    beats: Math.min(event.beats, THUMP_BEATS[0] - event.beat),
-                  }
-                : event,
-            ),
-          ...climbInto(song, next),
-        ]
-      : written;
-
-    return this.slipInto(song, band, gags.slip);
-  }
-
-  /** On tiptoe: the tune plucked short in octaves where the chords were,
-   *  the bass a soft step behind it and a tick on each beat. The section
-   *  ends with a paper roll rising and the bass climbing into what comes
-   *  next. The creep never stops: it keeps time to its last beat. */
-  private sneakBar(
-    section: Section,
-    mischief: Mischief,
-    written: NoteEvent[],
-    sectionEnd: boolean,
-  ): NoteEvent[] {
-    const { song } = section;
-    const climbs = (event: NoteEvent) => sectionEnd && event.beat >= BREAK_BEAT;
-
-    const creep: NoteEvent[] = [
-      ...written
-        .filter((event) => event.voice === "lead")
-        .flatMap((event) => tiptoed(event))
-        .flatMap((event) => plucked(event, song.band, mischief.touch)),
-      ...written
-        .filter((event) => event.voice === "bass" && !climbs(event))
-        .map((event) => ({
-          ...event,
-          beats: Math.min(event.beats, 0.4),
-          velocity: event.velocity * mischief.touch,
-        })),
-      ...Array.from({ length: BEATS_PER_BAR }, (_, beat) =>
-        percussion("tick", "woodTick", beat * 4, 0.45 * mischief.touch),
-      ),
-    ];
-
-    if (!sectionEnd) {
-      // A paper shuffle between the ticks, and a bass note late in every
-      // bar, so the creep walks on without a hole.
-      creep.push(
-        ...[2, 6, 10, 14].map((step) =>
-          percussion("shaker", "paperShaker", step, 0.3 * mischief.touch),
-        ),
-      );
-      const late = creep.some(
-        (event) => event.voice === "bass" && event.beat >= BREAK_BEAT,
-      );
-      const root = written.find((event) => event.voice === "bass");
-      return late || !root
-        ? creep
-        : [
-            ...creep,
-            {
-              ...root,
-              beat: BREAK_BEAT,
-              beats: 0.4,
-              velocity: root.velocity * mischief.touch * 0.9,
-            },
-          ];
-    }
-
-    const rollSteps = (BEATS_PER_BAR - BREAK_BEAT) * 4;
-
-    return [
-      ...creep,
-      ...Array.from({ length: rollSteps }, (_, step) =>
-        percussion(
-          "shaker",
-          "paperShaker",
-          BREAK_BEAT * 4 + step,
-          (0.25 + (step / rollSteps) * 0.6) * mischief.touch,
-        ),
-      ),
-      ...climbInto(song, section.leadsTo, 4).map((note) => ({
-        ...note,
-        velocity: note.velocity * mischief.touch,
-      })),
-    ];
-  }
-
-  /** The band hits the downbeat and drops out; the tune goes over with only
-   *  the beat under it; two thumps on the chord, and the next bar picks
-   *  everyone up again. The percussion plays on: a gap is the tune and the
-   *  chords leaving, never the beat. */
-  private tumbleBar(
-    section: Section,
-    theme: Theme,
-    degree: number,
-    written: NoteEvent[],
-  ): NoteEvent[] {
-    const { song } = section;
-    const { mischief, leadRange } = theme;
-    const [low, high] = leadRange;
-    const touch = mischief.touch;
-    const chord = (beat: number, velocity: number): NoteEvent[] =>
-      voiceChord(song, degree).map((midi, strum) => ({
-        voice: "chords" as const,
-        instrument: song.band.chords,
-        beat,
-        beats: 0.3,
-        midi,
-        velocity,
-        strum,
-      }));
-    const top = clamp(nearestChordTone(high - 1, degree), low + 6, high);
-    const instrument = leadOf(song, section.part);
-    const kit = written.filter(isPercussion);
-    const [thump, landing] = THUMP_BEATS;
-
-    return [
-      ...(kit.length > 0
-        ? kit
-        : [0, 4, 8, 12].map((step) =>
-            percussion("pat", "thumbPat", step, 0.5 * touch),
-          )),
-      bassNote(0, 0.4, bassMidi(song, degree), touch),
-      ...chord(0, 0.85 * touch),
-      {
-        voice: "lead",
-        instrument,
-        beat: 0,
-        beats: 0.4,
-        midi: scaleMidi(song, top),
-        velocity: 0.95 * touch,
-        strum: 0,
-      },
-      ...fallRun(section.fall, mischief.fallStep, top).map((index, step) => ({
-        voice: "lead" as const,
-        instrument,
-        beat: FALL_START_BEAT + step * mischief.fallStep,
-        beats: mischief.fallStep * 0.9,
-        midi: scaleMidi(song, index),
-        velocity: (0.9 - step * 0.03) * touch,
-        strum: 0,
-      })),
-      bassNote(thump, 0.3, bassMidi(song, degree + 4), 0.85 * touch),
-      bassNote(landing, 0.4, bassMidi(song, degree), touch),
-      ...chord(landing, 0.8 * touch),
-      percussion("pot", "potTap", landing * 4, 0.8 * touch),
-    ];
-  }
-
-  /** The tune and the chords play half the bar and leave the rest to the
-   *  bass, which answers and climbs into the next chord. */
-  private bassBreakBar(
-    song: Song,
-    degree: number,
-    next: number,
-    written: NoteEvent[],
-  ): NoteEvent[] {
-    return [
-      ...written
-        .filter((event) => isPercussion(event) || event.beat < BREAK_BEAT)
-        .map((event) =>
-          isPercussion(event)
-            ? event
-            : {
-                ...event,
-                beats: Math.min(event.beats, BREAK_BEAT - event.beat),
-              },
-        ),
-      bassNote(BREAK_BEAT, 0.4, bassMidi(song, degree), 0.9),
-      ...climbInto(song, next),
-    ];
-  }
-
-  /** A held note of the tune slipped into from the step below. */
-  private slipInto(
-    song: Song,
-    events: NoteEvent[],
-    chance: number,
-  ): NoteEvent[] {
-    return events.flatMap((event) => {
-      const slips =
-        event.voice === "lead" &&
-        event.beats >= SLIP_MIN_BEATS &&
-        this.chance(chance);
-      if (!slips) return [event];
-
-      return [
-        {
-          ...event,
-          beats: SLIP_BEATS * 0.9,
-          midi: scaleNeighbour(song, event.midi, -1),
-          velocity: event.velocity * 0.65,
-        },
-        {
-          ...event,
-          beat: event.beat + SLIP_BEATS,
-          beats: event.beats - SLIP_BEATS,
-        },
-      ];
-    });
-  }
-
-  private chance(probability: number): boolean {
-    return this.random() < probability;
-  }
-}
-
-function gagsFor(
-  turn: TurnName,
-  performance: Performance,
-  mischief: Mischief,
-): Gags | undefined {
-  switch (turn) {
-    case "base":
-    case "alternating":
-      return undefined;
-    case "tumble":
-      return { slip: mischief.slip, walkUp: mischief.walkUp, stopTime: true };
-    case "tiptoe":
-      return { slip: 0, walkUp: 0, stopTime: false };
-    case "scramble":
-      // On its own the scramble runs on; in the mayhem it falls over too.
-      return {
-        slip: mischief.slip,
-        walkUp: Math.min(1, mischief.walkUp * 1.2),
-        stopTime: performance === "mayhem",
-      };
-  }
-}
-
-const progressionOf = (song: Song, part: Part) =>
-  part === "tune" ? song.harmony.verse : song.harmony.bridge;
-
-/** The tune's player: the band's lead, and its second in the middle. */
-const leadOf = (song: Song, part: Part) =>
-  part === "tune" ? song.band.lead : song.band.second;
-
-const answerOf = (song: Song, part: Part) =>
-  part === "tune" ? song.band.second : song.band.lead;
-
-function notesInBar(notes: TuneNote[], bar: number): TuneNote[] {
-  const start = bar * BEATS_PER_BAR;
-
-  return notes
-    .filter((note) => note.beat >= start && note.beat < start + BEATS_PER_BAR)
-    .map((note) => ({ ...note, beat: note.beat - start }));
-}
-
-/** A held note crept through: plucked again on each beat it lasts, softer
- *  each time, so the creep never leaves a hole. */
-function tiptoed(event: NoteEvent): NoteEvent[] {
-  const steps = Math.max(1, Math.floor(event.beats));
-
-  return Array.from({ length: steps }, (_, step) => ({
-    ...event,
-    beat: event.beat + step,
-    beats: step === steps - 1 ? event.beats - step : 1,
-    velocity: event.velocity * (1 - step * 0.12),
-  }));
-}
-
-/** A note of the tune plucked short, in octaves, by the chords' player. */
-function plucked(event: NoteEvent, band: Band, touch: number): NoteEvent[] {
-  return PLUCK_OCTAVES.map((octave) => ({
-    ...event,
-    voice: "chords" as const,
-    instrument: band.chords,
-    midi: event.midi + octave,
-    beats: Math.min(event.beats, PLUCK_BEATS),
-    velocity:
-      (octave === 0 ? 0.9 : 0.7) * touch * Math.min(1, event.velocity / 0.8),
-    strum: 0,
-  }));
-}
-
-/** A bar with its tune given to whoever has it. The chords put their own
- *  part down to pluck it; a bar left to the band keeps everything but the
- *  tune and its answer. The beat and the chords never leave. */
-function shareTune(
-  carrier: Carrier,
-  written: NoteEvent[],
-  band: Band,
-): NoteEvent[] {
-  switch (carrier) {
-    case "lead":
-      return written;
-    case "plucks":
-      return written
-        .filter((event) => event.voice !== "chords" && event.voice !== "second")
-        .flatMap((event) =>
-          event.voice === "lead" ? plucked(event, band, 1) : [event],
-        );
-    case "band":
-      return written.filter(
-        (event) => event.voice !== "lead" && event.voice !== "second",
-      );
-  }
-}
-
-const PERCUSSION: Voice[] = ["pot", "pat", "tick", "shaker"];
-const isPercussion = (event: NoteEvent) => PERCUSSION.includes(event.voice);
-
-const percussion = (
-  voice: Voice,
-  instrument: Instrument,
-  step: number,
-  velocity: number,
-): NoteEvent => ({
-  voice,
-  instrument,
-  beat: step / 4,
-  beats: 0.25,
-  midi: 0,
-  velocity,
-  strum: 0,
-});
-
-/** The tune going over: down the stairs, reeling two down and one back, or
- *  up and straight off the edge. As scale indices from the top. */
-function fallRun(fall: Fall, step: number, top: number): number[] {
-  const count = Math.round(FALL_BEATS / step);
-
-  switch (fall) {
-    case "tumble":
-      return Array.from({ length: count }, (_, i) => top - 1 - i);
-    case "stagger":
-      return STAGGER_STEPS.slice(0, count).map((steps) => top + steps);
-    case "scurry": {
-      const run = Array.from(
-        { length: count - 1 },
-        (_, i) => top - count + 2 + i,
-      );
-      return [...run, top - 7];
-    }
-  }
-}
-
-/** The bass's last notes of a bar, climbing the scale into the root of the
- *  chord that follows. */
-function climbInto(song: Song, degree: number, notes = 2): NoteEvent[] {
-  const target = bassMidi(song, degree);
-  const below: number[] = [];
-  let midi = target;
-
-  for (let i = 0; i < notes; i++) {
-    midi = scaleNeighbour(song, midi, -1);
-    below.unshift(midi);
-  }
-
-  const start = BEATS_PER_BAR - notes / 2;
-  return below.map((note, i) =>
-    bassNote(start + i / 2, 0.4, note, 0.7 + (i / notes) * 0.2),
+const isChordTone = (index: number, degree: number) =>
+  [0, 2, 4].includes(mod(index - (degree - 1), 7));
+
+/** The pitch classes of a chord's root, third and fifth. */
+function chordPcs(song: Song, degree: number, lift: number): number[] {
+  return [0, 2, 4].map((step) =>
+    mod(song.rootPc + lift + semitonesOf(song.scale, degree - 1 + step), 12),
   );
 }
 
-/** The MIDI note at a scale index, where 0 is the root and 7 the octave. */
-function scaleMidi(song: Song, index: number): number {
-  return (
-    song.rootMidi +
-    12 * Math.floor(index / 7) +
-    song.harmony.scale[mod(index, 7)]
-  );
+/** The lowest note at or above `low` with the pitch class `pc`. */
+const noteFrom = (pc: number, low: number) => low + mod(pc - low, 12);
+
+/** The chord's notes going up from `low`, however many are asked for. */
+function tonesFrom(pcs: number[], low: number, count: number): number[] {
+  const tones: number[] = [];
+
+  for (let midi = low; tones.length < count; midi++) {
+    if (pcs.includes(mod(midi, 12))) tones.push(midi);
+  }
+  return tones;
 }
 
-/** Octave-shift a note into the octave that starts at `floor`. */
-const foldMidi = (midi: number, floor: number) => floor + mod(midi - floor, 12);
+const NUMERALS = ["I", "II", "III", "IV", "V", "VI", "VII"];
 
-const bassMidi = (song: Song, index: number) =>
-  foldMidi(scaleMidi(song, index), BASS_FLOOR);
-
-const bassNote = (
-  beat: number,
-  beats: number,
-  midi: number,
-  velocity: number,
-): NoteEvent => ({
-  voice: "bass",
-  instrument: "rubberBass",
-  beat,
-  beats,
-  midi,
-  velocity,
-  strum: 0,
-});
-
-/** The nearest note of the song's scale above or below one that is in it. */
-function scaleNeighbour(song: Song, midi: number, side: 1 | -1): number {
-  const inScale = (note: number) =>
-    song.harmony.scale.includes(mod(note - song.rootMidi, 12));
-  return inScale(midi + side) ? midi + side : midi + side * 2;
+function chordName(chord: BarChord): string {
+  return (Array.isArray(chord) ? chord : [chord])
+    .map((degree) => NUMERALS[degree - 1])
+    .join(" ");
 }
 
-/** A chord as a small instrument holds it: the root at the bottom, then
- *  whichever chord tones lie above it, close together. */
-function voiceChord(song: Song, degree: number): number[] {
-  const floor = song.band.chordFloor;
-  const root = foldMidi(scaleMidi(song, degree), floor);
-  const tones = new Set(
-    [0, 2, 4].map((step) => mod(scaleMidi(song, degree + step), 12)),
-  );
-  const strings = [root];
-  let midi = root + 3;
+/** Brings a note into an instrument's range by octaves. */
+function within(instrument: PitchedInstrument, midi: number): number {
+  const { low, high } = RANGES[instrument];
+  let note = midi;
 
-  while (strings.length < CHORD_STRINGS) {
-    if (tones.has(mod(midi, 12))) strings.push(midi);
-    midi += 1;
+  while (note < low) note += 12;
+  while (note > high) note -= 12;
+  return note;
+}
+
+/**
+ * The tonic an instrument plays a tune from: the octave that keeps the
+ * whole of the tune's span inside the instrument and nearest the middle of
+ * its voice. Nothing if no octave holds it.
+ */
+export function tonicFor(
+  song: Pick<Song, "rootPc" | "scale" | "span">,
+  instrument: PitchedInstrument,
+  lift = 0,
+): number | undefined {
+  const { low, high, centre } = RANGES[instrument];
+  const bottom = semitonesOf(song.scale, song.span[0]);
+  const top = semitonesOf(song.scale, song.span[1]);
+  let best: number | undefined;
+
+  for (let tonic = noteFrom(mod(song.rootPc + lift, 12), 12); ; tonic += 12) {
+    if (tonic + top > high) break;
+    if (tonic + bottom < low) continue;
+
+    const middle = tonic + (bottom + top) / 2;
+    if (
+      best === undefined ||
+      Math.abs(middle - centre) < Math.abs(best + (bottom + top) / 2 - centre)
+    ) {
+      best = tonic;
+    }
   }
 
-  return strings;
+  return best;
 }
 
-function isChordTone(index: number, degree: number): boolean {
-  return [0, 2, 4].includes(mod(index - degree, 7));
-}
+/** The note an instrument plays for a place in the song's scale. */
+function pitchFor(
+  song: Song,
+  instrument: PitchedInstrument,
+  index: number,
+  lift: number,
+): number {
+  const tonic =
+    tonicFor(song, instrument, lift) ??
+    noteFrom(mod(song.rootPc + lift, 12), RANGES[instrument].centre - 6);
 
-/** A triad's tones are never more than one scale step from any note. */
-function nearestChordTone(index: number, degree: number, lean = 1): number {
-  return (
-    [index, index + lean, index - lean].find((near) =>
-      isChordTone(near, degree),
-    ) ?? index
-  );
-}
-
-function nearestTonic(index: number, [low, high]: [number, number]): number {
-  const tonic = Math.round(index / 7) * 7;
-  if (tonic > high) return tonic - 7;
-  return tonic < low ? tonic + 7 : tonic;
-}
-
-/** A tune that runs past its range turns back, rather than jumping an
- *  octave. */
-function intoRange(index: number, [low, high]: [number, number]): number {
-  const turned =
-    index > high ? 2 * high - index : index < low ? 2 * low - index : index;
-  return clamp(turned, low, high);
-}
-
-function chordName(song: Song, degree: number): string {
-  const root = scaleMidi(song, degree);
-  const third = scaleMidi(song, degree + 2) - root;
-  const fifth = scaleMidi(song, degree + 4) - root;
-  const quality = fifth === 6 ? "dim" : third === 3 ? "m" : "";
-  return `${NOTE_NAMES[mod(root, 12)]}${quality}`;
+  return within(instrument, tonic + semitonesOf(song.scale, index));
 }
 
 // ---------------------------------------------------------------------------
-// Writing the tunes
+// Writing a tune
+// ---------------------------------------------------------------------------
 
 interface Slot {
   beat: number;
@@ -1291,467 +413,1330 @@ interface Slot {
   strong: boolean;
 }
 
-/** Two bars of a rhythm as notes. A note leans (is strong) where it falls
- *  on the first or third beat, where it is held, and at either end. */
-export function parseRhythm(rhythm: Rhythm): Slot[] {
-  const eighths = rhythm.replace(/\|/g, "");
-  const slots: Slot[] = [];
+function slotsOf(cells: number[][]): Slot[] {
+  return cells.flatMap((cell, bar) => {
+    let beat = 0;
 
-  for (let i = 0; i < eighths.length; i++) {
-    if (eighths[i] !== "x") continue;
+    return cell.flatMap((length) => {
+      const at = beat;
+      beat += Math.abs(length);
+      if (length < 0) return [];
 
-    let length = 1;
-    while (eighths[i + length] === "-") length += 1;
-    slots.push({
-      beat: i / 2,
-      beats: length / 2,
-      strong: i % 4 === 0 || length >= 3,
+      return [
+        {
+          beat: bar * BEATS_PER_BAR + at,
+          beats: length,
+          strong: at === 0 || at === 2 || length >= 2,
+        },
+      ];
     });
-  }
-
-  slots[0].strong = true;
-  slots[slots.length - 1].strong = true;
-  return slots;
+  });
 }
 
-interface TunePlan {
-  motif: Rhythm;
-  cadence: Rhythm;
-  shape: MelodyShape;
-  /** Scale steps above the tune's first note that this one starts. */
-  lift: number;
-  from?: number;
-  /** Whether the last phrase ends away from home, to lead back. */
-  endsOpen: boolean;
-}
+const sameCell = (a: number[], b: number[]) => a.join() === b.join();
 
-/**
- * Eight bars of tune in four two-bar phrases: the motif; an answer in its
- * rhythm, moved a step and left open; the motif again; and a cadence. The
- * notes that lean sit on the chord and the others pass between them by
- * step, so the line can be sung.
- */
-function composeTune(
-  progression: BarChord[],
-  theme: Theme,
-  plan: TunePlan,
+/** A tune's rhythm: the motif's two bars, a bar that moves and a long
+ *  note, the motif again, and a bar that moves into the last long note. */
+function writeRhythm(
   random: Random,
-): TuneNote[] {
-  const range = theme.leadRange;
-  const [low, high] = range;
-  const motif = parseRhythm(plan.motif);
-  const cadence = parseRhythm(plan.cadence);
-  const chordsFrom = (offset: number) => (beat: number) =>
-    chordAt(progression, offset + beat);
-
-  // The first note: a tone of the opening chord in the lower middle of the
-  // range, or a lift above the tune's own first note.
-  const opening = chordOf(progression[0], 0);
-  const start =
-    plan.from === undefined
-      ? nearestChordTone(startFor(plan.shape, range, random), opening)
-      : clamp(
-          nearestChordTone(plan.from + plan.lift, opening),
-          low + 1,
-          high - 2,
-        );
-
-  const first = shapeSkeleton(
-    motif,
-    chordsFrom(0),
-    start,
-    plan.shape,
-    range,
+  sparse: boolean,
+  unlike?: number[],
+): number[][] {
+  const moving = sparse ? SPARSE_MOVING : MOVING;
+  const resting = sparse ? SPARSE_RESTING : RESTING;
+  const opening = pick(
+    moving.filter((cell) => !unlike || !sameCell(cell, unlike)),
     random,
   );
-  const phrase1 = realize(motif, first, range, random);
+  const reply = pick(resting, random);
+  const third = random() < 0.6 ? opening : pick(moving, random);
 
-  // The answer: the motif a step away, its last note left open.
-  const shift = plan.from === undefined ? pick([1, -1], random) : -1;
-  const answerChords = chordsFrom(BEATS_PER_PHRASE);
-  const answerSkeleton = first.map((index, i) =>
-    intoRange(
-      nearestChordTone(
-        index + shift,
-        answerChords(strongSlots(motif)[i].beat),
-        Math.sign(shift) || 1,
-      ),
-      range,
-    ),
-  );
-  const answerEnd = strongSlots(motif).at(-1) as Slot;
-  answerSkeleton[answerSkeleton.length - 1] = openTone(
-    answerSkeleton.at(-1) as number,
-    answerChords(answerEnd.beat),
-    range,
-  );
-  const phrase2 = realize(motif, answerSkeleton, range, random);
-
-  // The motif again: the same notes where the chords are the same.
-  const againChords = chordsFrom(2 * BEATS_PER_PHRASE);
-  const againSkeleton = first.map((index, i) =>
-    intoRange(
-      nearestChordTone(index, againChords(strongSlots(motif)[i].beat)),
-      range,
-    ),
-  );
-  const phrase3 = againSkeleton.every((index, i) => index === first[i])
-    ? phrase1.map((note) => ({ ...note }))
-    : realize(motif, againSkeleton, range, random);
-
-  // The cadence: from where the motif left off, down to the tonic, or to an
-  // open tone that leads back.
-  const cadenceChords = chordsFrom(3 * BEATS_PER_PHRASE);
-  const cadenceStrong = strongSlots(cadence);
-  const lastChord = cadenceChords(cadenceStrong.at(-1)?.beat ?? 0);
-  const from = (phrase3.at(-1) as TuneNote).index;
-  const end = plan.endsOpen
-    ? openTone(from - 1, lastChord, range)
-    : nearestTonic(from - 2, range);
-  // The cadence comes down into its last note, a step at a time between
-  // the notes it leans on.
-  const fall = Math.max(2, cadenceStrong.length - 1);
-  const cadenceStart = clamp(
-    nearestChordTone(end + fall, cadenceChords(0)),
-    end + 1,
-    high + 1,
-  );
-  const cadenceSkeleton = cadenceStrong.map((slot, i) => {
-    if (i === 0) return cadenceStart;
-    if (i === cadenceStrong.length - 1) return end;
-    const along = i / (cadenceStrong.length - 1);
-    return nearestChordTone(
-      Math.round(cadenceStart + (end - cadenceStart) * along),
-      cadenceChords(slot.beat),
-      -1,
-    );
-  });
-  for (let i = cadenceSkeleton.length - 2; i > 0; i--) {
-    cadenceSkeleton[i] = Math.max(
-      cadenceSkeleton[i],
-      cadenceSkeleton[i + 1] + 1,
-    );
-  }
-  for (let i = 1; i < cadenceSkeleton.length - 1; i++) {
-    cadenceSkeleton[i] = Math.min(
-      cadenceSkeleton[i],
-      cadenceSkeleton[i - 1] - 1,
-    );
-  }
-  const phrase4 = realize(cadence, cadenceSkeleton, range, random);
-
-  return [phrase1, phrase2, phrase3, phrase4].flatMap((phrase, i) =>
-    phrase.map((note) => ({ ...note, beat: note.beat + i * BEATS_PER_PHRASE })),
-  );
+  return [
+    opening,
+    reply,
+    third,
+    pick(ENDINGS, random),
+    opening,
+    reply,
+    pick(moving, random),
+    pick(ENDINGS, random),
+  ];
 }
 
-const strongSlots = (slots: Slot[]) => slots.filter((slot) => slot.strong);
+interface Walk {
+  mode: Mode;
+  span: [number, number];
+  chords: readonly BarChord[];
+}
 
-/** Where a tune of a shape starts: a rising one low, a falling one high. */
-function startFor(
-  shape: MelodyShape,
-  [low, high]: [number, number],
+const degreeAt = (chords: readonly BarChord[], beat: number) =>
+  chordAt(chords[Math.floor(beat / BEATS_PER_BAR)], beat % BEATS_PER_BAR);
+
+/** The step weights of a sung line: mostly the next note, sometimes a
+ *  third, seldom a fourth, and a repeat now and then. */
+const STEP_WEIGHTS = [1, 5, 2.4, 0.6];
+
+/**
+ * Walks a run of notes from `from`: chord notes where the beat is strong,
+ * the pentatonic between them, by step and small leap, turning back after
+ * a leap, and arriving on one of `goals` if there are any.
+ */
+function walk(
   random: Random,
-): number {
-  const middle = Math.round((low + high) / 2);
-  const wobble = Math.floor(random() * 3) - 1;
-
-  switch (shape) {
-    case "rise":
-    case "valley":
-      return low + 3 + wobble + (shape === "valley" ? 2 : 0);
-    case "fall":
-      return high - 3 + wobble;
-    case "arch":
-      return middle - 2 + wobble;
-    case "hover":
-      return middle + wobble;
-  }
-}
-
-/** A tone of the chord to leave a phrase on: anything but the tonic. */
-function openTone(
-  index: number,
-  degree: number,
-  range: [number, number],
-): number {
-  const options = [0, 1, -1, 2, -2, 3, -3]
-    .map((by) => intoRange(index + by, range))
-    .filter((near) => isChordTone(near, degree) && mod(near, 7) !== 0);
-  return options[0] ?? intoRange(nearestChordTone(index, degree), range);
-}
-
-/** The notes a phrase leans on, moving in its shape over its chords. */
-function shapeSkeleton(
+  { mode, span, chords }: Walk,
   slots: Slot[],
-  chords: (beat: number) => number,
-  start: number,
-  shape: MelodyShape,
-  range: [number, number],
-  random: Random,
+  from: number | undefined,
+  goals: number[] | undefined,
+  rising: boolean,
 ): number[] {
-  const strong = strongSlots(slots);
-  const skeleton = [start];
-  const count = strong.length;
-
-  for (let i = 1; i < count; i++) {
-    const firstHalf = i <= count / 2;
-    const step = pick([1, 2, 2], random);
-    let move: number;
-
-    switch (shape) {
-      case "arch":
-        move = firstHalf ? step : -step;
-        break;
-      case "valley":
-        move = firstHalf ? -step : step;
-        break;
-      case "rise":
-        move = i === count - 1 ? -1 : step;
-        break;
-      case "fall":
-        move = i === 1 ? 1 : -step;
-        break;
-      case "hover":
-        move = pick([-1, 1, 0], random);
-        break;
-    }
-
-    const previous = skeleton[i - 1];
-    let next = intoRange(
-      nearestChordTone(
-        previous + move,
-        chords(strong[i].beat),
-        Math.sign(move) || 1,
-      ),
-      range,
-    );
-
-    // A note that leans should move, unless the shape hovers.
-    if (next === previous && shape !== "hover") {
-      const lean = Math.sign(move) || 1;
-      next = intoRange(
-        nearestChordTone(previous + 2 * lean, chords(strong[i].beat), lean),
-        range,
-      );
-    }
-    const kept = clamp(next, start - 4, start + 5);
-    skeleton.push(
-      nearestChordTone(
-        kept,
-        chords(strong[i].beat),
-        Math.sign(start - kept) || 1,
-      ),
-    );
-  }
-
-  // A motif comes back near where it set out, so it can go round again.
-  const last = skeleton.length - 1;
-  if (last > 0 && Math.abs(skeleton[last] - start) > 3) {
-    const lean = Math.sign(start - skeleton[last]);
-    skeleton[last] = nearestChordTone(
-      start - 3 * Math.sign(start - skeleton[last]),
-      chords(strong[last].beat),
-      lean,
-    );
-  }
-
-  return skeleton;
-}
-
-/** The notes between the ones that lean, found by trying every short path
- *  and keeping a smooth one: steps over skips, a skip turned back by a step,
- *  and few repeated notes. */
-function realize(
-  slots: Slot[],
-  skeleton: number[],
-  range: [number, number],
-  random: Random,
-): TuneNote[] {
-  const indices: number[] = [];
-  let strongAt = 0;
-  let previous = skeleton[0];
-  let weak: number[] = [];
-
-  const flush = (target: number) => {
-    indices.push(...passing(previous, target, weak.length, range, random));
-    weak = [];
-  };
+  const line: number[] = [];
+  let last = from;
+  let step = 0;
 
   slots.forEach((slot, i) => {
-    if (!slot.strong) {
-      weak.push(i);
-      return;
+    const degree = degreeAt(chords, slot.beat);
+    const left = slots.length - 1 - i;
+    const options: number[] = [];
+    const weights: number[] = [];
+
+    for (let index = span[0]; index <= span[1]; index++) {
+      const move = last === undefined ? 0 : index - last;
+      const size = Math.abs(move);
+      const chordTone = isChordTone(index, degree);
+      const pentatonic = PENTATONIC[mode].includes(mod(index, 7));
+      let weight: number;
+
+      if (goals && left === 0) {
+        if (!goals.includes(index)) continue;
+        weight = size > 3 ? 0.05 : STEP_WEIGHTS[size] + (size === 1 ? 4 : 0);
+      } else if (last === undefined) {
+        // A tune opens on a note of its chord, in the middle of its span.
+        if (!chordTone || !pentatonic) continue;
+        weight = 1 / (1 + Math.abs(index - (span[0] + span[1]) / 2));
+        if (rising) weight *= index > (span[0] + span[1]) / 2 ? 3 : 1;
+      } else {
+        if (size > 3) continue;
+        weight = STEP_WEIGHTS[size];
+        if (size === 0 && step === 0) weight *= 0.1;
+        weight *= slot.strong ? (chordTone ? 5 : 0.2) : pentatonic ? 2.5 : 0.45;
+        // A leap is answered by a step back the other way.
+        if (Math.abs(step) >= 3 && Math.sign(move) === Math.sign(step)) {
+          weight *= 0.15;
+        }
+        // The first half of a phrase leans one way, the second the other.
+        const lean = i < slots.length / 2 === rising ? 1 : -1;
+        if (Math.sign(move) === lean) weight *= 1.5;
+        // It must still be able to reach where the phrase ends.
+        if (goals) {
+          const away = Math.min(...goals.map((goal) => Math.abs(goal - index)));
+          if (away > 2 * left) continue;
+          if (left === 1 && away === 1) weight *= 2.5;
+        }
+      }
+
+      options.push(index);
+      weights.push(weight);
     }
 
-    const target = skeleton[strongAt];
-    if (i > 0) flush(target);
-    indices.push(target);
-    previous = target;
-    strongAt += 1;
+    let chosen = options[0] ?? last ?? 0;
+    let roll = random() * weights.reduce((sum, weight) => sum + weight, 0);
+
+    for (let option = 0; option < options.length; option++) {
+      roll -= weights[option];
+      if (roll <= 0) {
+        chosen = options[option];
+        break;
+      }
+    }
+
+    step = last === undefined ? 0 : chosen - last;
+    last = chosen;
+    line.push(chosen);
   });
 
-  return slots.map((slot, i) => ({
-    beat: slot.beat,
-    beats: slot.beats,
-    index: indices[i],
-    strong: slot.strong,
+  return line;
+}
+
+/** Whether a place in the scale lies a semitone from a note of the chord
+ *  on `degree` without being one itself. */
+function grates(mode: Mode, index: number, degree: number): boolean {
+  if (isChordTone(index, degree)) return false;
+
+  const scale = SCALES[mode];
+  const own = mod(semitonesOf(scale, index), 12);
+
+  return [0, 2, 4].some((step) => {
+    const apart = mod(own - semitonesOf(scale, degree - 1 + step), 12);
+    return apart === 1 || apart === 11;
+  });
+}
+
+/** How far a tune is from one that sings: too many leaps or repeats, too
+ *  narrow, too far outside the pentatonic, or, where its `chords` are
+ *  given, holding a note a semitone from one of theirs. Lower is better. */
+export function tuneCost(
+  tune: TuneNote[],
+  mode: Mode,
+  chords?: readonly BarChord[],
+): number {
+  const moves = tune.slice(1).map((note, i) => note.index - tune[i].index);
+  const sizes = moves.map(Math.abs);
+  const count = (test: (size: number, i: number) => boolean) =>
+    sizes.filter(test).length;
+  const indices = tune.map(({ index }) => index);
+  const width = Math.max(...indices) - Math.min(...indices);
+  const outside = indices.filter(
+    (index) => !PENTATONIC[mode].includes(mod(index, 7)),
+  ).length;
+  const clashes = chords
+    ? tune.filter(
+        ({ beat, beats, index }) =>
+          beats >= HELD_BEATS && grates(mode, index, degreeAt(chords, beat)),
+      ).length
+    : 0;
+
+  return (
+    CLASH_COST * clashes +
+    2 * Math.max(0, count((size) => size === 3) - 3) +
+    5 * count((size) => size > 4) +
+    2 * count((size) => size === 4) +
+    1.5 * Math.max(0, count((size) => size === 0) - 3) +
+    4 * count((size, i) => size === 0 && sizes[i + 1] === 0) +
+    (width < 4 ? 6 : width < 5 ? 2 : 0) +
+    0.8 * outside
+  );
+}
+
+/** One draft of a tune over its chords. */
+function draftTune(
+  random: Random,
+  walked: Walk,
+  cells: number[][],
+  part: Part,
+): TuneNote[] {
+  const { span, chords } = walked;
+  const slots = slotsOf(cells);
+  const inBars = (first: number, last: number) =>
+    slots.filter(
+      ({ beat }) =>
+        beat >= first * BEATS_PER_BAR && beat < (last + 1) * BEATS_PER_BAR,
+    );
+  const places = Array.from(
+    { length: span[1] - span[0] + 1 },
+    (_, i) => span[0] + i,
+  );
+  const chordTones = (bar: number) =>
+    places.filter((index) => isChordTone(index, degreeAt(chords, bar * 4 + 3)));
+  const home = places.filter((index) => mod(index, 7) === 0);
+  // The question ends away from home; the answer on it. The middle ends
+  // wherever its last chord leaves it, to lead back to the tune.
+  const away = chordTones(3).filter((index) => mod(index, 7) !== 0);
+  const open = away.length > 0 ? away : chordTones(3);
+  const close =
+    part === "tune" || degreeAt(chords, 31) === 1 ? home : chordTones(7);
+  const rising = random() < 0.6;
+
+  const motif = walk(
+    random,
+    walked,
+    inBars(0, 1),
+    undefined,
+    undefined,
+    rising,
+  );
+  const question = walk(
+    random,
+    walked,
+    inBars(2, 3),
+    motif.at(-1),
+    open,
+    !rising,
+  );
+  // The motif comes back as it was, moved only where the chord under a
+  // strong note has changed.
+  const again = inBars(4, 5).map((slot, i) => {
+    const degree = degreeAt(chords, slot.beat);
+    if (!slot.strong || isChordTone(motif[i], degree)) return motif[i];
+
+    return (
+      [1, -1, 2, -2]
+        .map((move) => motif[i] + move)
+        .find(
+          (index) =>
+            index >= span[0] && index <= span[1] && isChordTone(index, degree),
+        ) ?? motif[i]
+    );
+  });
+  const cadence = walk(
+    random,
+    walked,
+    inBars(6, 7),
+    again.at(-1),
+    close,
+    rising,
+  );
+
+  return [...motif, ...question, ...again, ...cadence].map((index, i) => ({
+    ...slots[i],
+    index,
   }));
 }
 
-/** `count` notes taking a line from `from` to `to`. */
-export function passing(
-  from: number,
-  to: number,
-  count: number,
-  [low, high]: [number, number],
+function writeTune(
   random: Random,
-): number[] {
-  if (count === 0) return [];
+  walked: Walk,
+  cells: number[][],
+  part: Part,
+): TuneNote[] {
+  let best: TuneNote[] = [];
+  let bestCost = Infinity;
 
-  const paths: Array<{ path: number[]; cost: number }> = [];
-  const walk = (path: number[], at: number) => {
-    if (path.length === count) {
-      paths.push({ path, cost: lineCost([from, ...path, to]) });
-      return;
-    }
-    for (let by = -2; by <= 2; by++) {
-      const next = at + by;
-      if (next < low - 1 || next > high + 1) continue;
-      walk([...path, next], next);
-    }
-  };
+  for (let draft = 0; draft < DRAFTS; draft++) {
+    const tune = draftTune(random, walked, cells, part);
+    const cost = tuneCost(tune, walked.mode, walked.chords);
 
-  walk([], from);
-
-  const best = Math.min(...paths.map(({ cost }) => cost));
-  const good = paths.filter(({ cost }) => cost <= best + 0.4);
-  return pick(good, random).path;
-}
-
-/** How hard a line is to sing. */
-export function lineCost(line: number[]): number {
-  let cost = 0;
-
-  for (let i = 1; i < line.length; i++) {
-    const step = line[i] - line[i - 1];
-    const before = i > 1 ? line[i - 1] - line[i - 2] : 0;
-    const size = Math.abs(step);
-
-    cost += size === 0 ? 1.3 : size === 1 ? 0 : size === 2 ? 0.6 : size * 1.2;
-    // A skip should be turned back by a step the other way.
-    if (Math.abs(before) >= 2 && Math.sign(step) === Math.sign(before)) {
-      cost += size >= 2 ? 1.5 : 0.5;
-    }
-    if (before !== 0 && step !== 0 && Math.sign(step) !== Math.sign(before)) {
-      cost += 0.2;
+    if (cost < bestCost) {
+      best = tune;
+      bestCost = cost;
     }
   }
 
-  return cost;
+  return best;
 }
 
-/** The tune hurried: a held note gives the back of its length to a run of
- *  quicker notes into the note that follows it. */
-function scrambleTune(
-  notes: TuneNote[],
-  theme: Theme,
+// ---------------------------------------------------------------------------
+// A song
+// ---------------------------------------------------------------------------
+
+const THEME_SALT: Record<ThemeName, number> = {
+  spring: 0x51,
+  summer: 0x52,
+  autumn: 0x53,
+  winter: 0x54,
+  village: 0x55,
+};
+
+function shuffled<T>(items: readonly T[], random: Random): T[] {
+  const copy = [...items];
+
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+/** Who dresses the tune in the Mayhem: a fiddle or a mandolin if the song
+ *  has one, for theirs are the hands for quick notes. */
+export function mayhemCarrier(
+  song: Pick<Song, "lead" | "answer">,
+): PitchedInstrument {
+  const nimble: PitchedInstrument[] = ["fiddle", "mandolin"];
+
+  if (nimble.includes(song.lead)) return song.lead;
+  if (nimble.includes(song.answer)) return song.answer;
+  return song.lead;
+}
+
+export function composeSong(themeName: ThemeName, seed: number): Song {
+  const theme = THEMES[themeName];
+  const random = createRng(Math.imul(seed ^ THEME_SALT[themeName], 0x9e3779b1));
+
+  const mode = pick(theme.modes, random);
+  const scale = SCALES[mode];
+  const lead = pick(theme.leads, random);
+  const answer = pick(
+    theme.answers.filter((instrument) => instrument !== lead),
+    random,
+  );
+  const beds = theme.beds.filter(
+    (instrument) => instrument !== lead && instrument !== answer,
+  );
+  const bed = beds.length > 0 ? pick(beds, random) : undefined;
+  const span = pick(SPANS, random);
+
+  // A key in which both the lead and the answer can play any tune that
+  // might be written in the span.
+  const keys = shuffled(KEYS[mode], random);
+  const rootPc =
+    keys.find((pc) =>
+      [lead, answer].every(
+        (instrument) =>
+          tonicFor({ rootPc: pc, scale, span }, instrument) !== undefined,
+      ),
+    ) ?? keys[0];
+  const wantsLift = random() < LIFT_CHANCE;
+
+  const progressions: Record<Part, readonly BarChord[]> = {
+    tune: pick(PROGRESSIONS[mode].tune, random),
+    middle: pick(PROGRESSIONS[mode].middle, random),
+  };
+  const tuneCells = writeRhythm(random, theme.sparse);
+  const middleCells = writeRhythm(random, theme.sparse, tuneCells[0]);
+  const tunes: Record<Part, TuneNote[]> = {
+    tune: writeTune(
+      random,
+      { mode, span, chords: progressions.tune },
+      tuneCells,
+      "tune",
+    ),
+    middle: writeTune(
+      random,
+      { mode, span, chords: progressions.middle },
+      middleCells,
+      "middle",
+    ),
+  };
+
+  // What the tunes turned out to reach, which may be less than the span
+  // they were given: each instrument then takes them in the octave that
+  // suits it best, a lead as high as it sounds well.
+  const places = [...tunes.tune, ...tunes.middle].map(({ index }) => index);
+  const reach: [number, number] = [Math.min(...places), Math.max(...places)];
+
+  // The Mayhem goes up a tone where the one who plays it can follow.
+  const carrier = mayhemCarrier({ lead, answer });
+  const home = tonicFor({ rootPc, scale, span: reach }, carrier);
+  const lifted = tonicFor({ rootPc, scale, span: reach }, carrier, LIFT);
+  const lift =
+    wantsLift && home !== undefined && lifted === home + LIFT ? LIFT : 0;
+
+  const base = pick(theme.patterns.base, random);
+  const alternating = pick(
+    theme.patterns.alternating.filter((name) => name !== base),
+    random,
+  );
+
+  return {
+    themeName,
+    seed,
+    bpm: theme.bpm,
+    mode,
+    rootPc,
+    scale,
+    lead,
+    answer,
+    bed,
+    progressions,
+    tunes,
+    span: reach,
+    patterns: { base, alternating },
+    form: pick(theme.forms, random),
+    lift,
+  };
+}
+
+/** The sections a performance goes round. On its own a turn plays the tune
+ *  twice, the middle and the tune again, and never ends. */
+export function planOf(song: Song, performance: Performance): SectionPlan[] {
+  if (performance === "cycle") return song.form;
+
+  return [
+    [performance, "tune"],
+    [performance, "tune"],
+    [performance, "middle"],
+    [performance, "tune"],
+  ];
+}
+
+// ---------------------------------------------------------------------------
+// A section
+// ---------------------------------------------------------------------------
+
+interface Section {
+  song: Song;
+  theme: Theme;
+  index: number;
+  turn: TurnName;
+  part: Part;
+  lift: number;
+  /** The song opens here: the band comes in a few at a time. */
+  opening: boolean;
+  /** The song ends here, on a held chord. */
+  closing: boolean;
+  chords: readonly BarChord[];
+  tune: TuneNote[];
+  /** Who has the tune in each bar. */
+  carriers: PitchedInstrument[];
+  /** The lowest note each bar's carrier plays anywhere in the section's
+   *  tune: what is played under the tune keeps below it. */
+  tuneLow: number[];
+  pattern: PatternName;
+  /** The first note of whatever comes next, for a fill to lead into. */
+  leadsTo: number;
+  /** The chord whatever comes next opens on. */
+  nextDegree: number;
+}
+
+const clampTo = (value: number, [low, high]: [number, number]) =>
+  Math.min(high, Math.max(low, value));
+
+/**
+ * Dresses a tune for the dance: a quarter note becomes two eighths that
+ * pass or lean towards the next note, and a half note turns about itself.
+ * The long notes where phrases end are left alone.
+ */
+export function ornament(
+  tune: TuneNote[],
+  span: [number, number],
   random: Random,
 ): TuneNote[] {
-  const { scurryStep, scurryFrom } = theme.mischief;
+  return tune.flatMap((note, i) => {
+    const next = tune[i + 1]?.index ?? note.index;
+    const towards = Math.sign(next - note.index);
+    const far = Math.abs(next - note.index) >= 2;
 
-  return notes.flatMap((note, i) => {
-    const next = notes[i + 1];
-    const joined =
-      next && Math.abs(next.beat - (note.beat + note.beats)) < 1e-6;
-    if (!joined || note.beats < scurryFrom) return [note];
+    if (note.beats === 1 && random() < 0.65) {
+      // Through the gap to a note a third away; round a neighbour to one
+      // that is next door or the same.
+      const second = far
+        ? note.index + towards
+        : note.index + (towards > 0 ? -1 : 1);
 
-    const runBeats = Math.min(
-      note.beats - scurryStep,
-      note.beats >= 2 ? 1 : 0.5,
+      return [
+        { ...note, beats: 0.5 },
+        {
+          beat: note.beat + 0.5,
+          beats: 0.5,
+          index: clampTo(second, span),
+          strong: false,
+        },
+      ];
+    }
+
+    if (note.beats === 2 && random() < 0.8) {
+      const neighbour = note.index + 1 <= span[1] ? 1 : -1;
+
+      return [
+        { ...note, beats: 1 },
+        {
+          beat: note.beat + 1,
+          beats: 0.5,
+          index: note.index + neighbour,
+          strong: false,
+        },
+        { beat: note.beat + 1.5, beats: 0.5, index: note.index, strong: false },
+      ];
+    }
+
+    return [note];
+  });
+}
+
+const SALT = { section: 1, fill: 2, bass: 3, shape: 4 };
+
+function sectionOf(
+  song: Song,
+  performance: Performance,
+  index: number,
+): Section {
+  const theme = THEMES[song.themeName];
+  const plan = planOf(song, performance);
+  const [turn, part] = plan[index];
+  const [, nextPart] = plan[(index + 1) % plan.length];
+  const random = rngFor(song.seed, index, SALT.section);
+  const lift = turn === "mayhem" ? song.lift : 0;
+  const { lead, answer } = song;
+
+  // The lead and the answer take a phrase each, two bars or four.
+  const trades =
+    random() < 0.6
+      ? [lead, lead, answer, answer, lead, lead, answer, answer]
+      : [lead, lead, lead, lead, answer, answer, answer, answer];
+  const carriers =
+    turn === "alternating"
+      ? trades
+      : Array.from({ length: BARS_PER_SECTION }, () =>
+          turn === "mayhem" ? mayhemCarrier(song) : lead,
+        );
+
+  const written = song.tunes[part];
+  const tune =
+    turn === "mayhem" ? ornament(written, song.span, random) : written;
+
+  const lowestFor = (instrument: PitchedInstrument) =>
+    Math.min(
+      ...tune.map((written) => pitchFor(song, instrument, written.index, lift)),
     );
-    const count = Math.round(runBeats / scurryStep);
-    if (count < 1) return [note];
 
-    const held = note.beats - count * scurryStep;
-    const run = passing(note.index, next.index, count, theme.leadRange, random);
+  return {
+    song,
+    theme,
+    index,
+    turn,
+    part,
+    lift,
+    opening: performance === "cycle" && index === 0,
+    closing: performance === "cycle" && index === plan.length - 1,
+    chords: song.progressions[part],
+    tune,
+    carriers,
+    tuneLow: carriers.map(lowestFor),
+    pattern: turn === "mayhem" ? "boomChick" : song.patterns[turn],
+    leadsTo: song.tunes[nextPart][0].index,
+    nextDegree: chordAt(song.progressions[nextPart][0], 0),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// A bar
+// ---------------------------------------------------------------------------
+
+interface Writing {
+  section: Section;
+  /** The bar's place in its section. */
+  bar: number;
+  chord: BarChord;
+  /** The last bar of the song: everyone lands and lets it ring. */
+  final: boolean;
+  /** The last bar of a Mayhem: the band stops and the banjo breaks. */
+  stopped: boolean;
+  /** Where a phrase ends: the figures turn. */
+  turned: boolean;
+  /** Who plays a fill in this bar and the beat it starts on. */
+  fill?: { instrument: PitchedInstrument; beat: number };
+  random: Random;
+}
+
+const note = (
+  voice: Voice,
+  instrument: Instrument,
+  beat: number,
+  beats: number,
+  midi: number,
+  velocity: number,
+  strum = 0,
+): NoteEvent => ({
+  voice,
+  instrument,
+  beat,
+  beats,
+  midi,
+  velocity,
+  strum,
+  glide: 0,
+});
+
+const isSustained = (instrument: Instrument) => SUSTAINED.includes(instrument);
+
+/** Where a part that usually starts from `usual` starts instead to stay
+ *  under a tune whose lowest note is `tuneLow`: an octave under that note,
+ *  but no lower than `least`. */
+const under = (tuneLow: number, [usual, least]: [number, number]) =>
+  Math.min(usual, Math.max(least, tuneLow - 12));
+
+/** The tune's notes that start in a bar, as beats from its bar line. */
+function tuneIn(section: Section, bar: number): TuneNote[] {
+  const first = bar * BEATS_PER_BAR;
+
+  return section.tune
+    .filter(({ beat }) => beat >= first && beat < first + BEATS_PER_BAR)
+    .map((written) => ({ ...written, beat: written.beat - first }));
+}
+
+/** The tune's notes in this bar, from whoever has it. Whoever that is,
+ *  the tune is the lead voice: the answer is what is played around it. */
+function tuneBar(writing: Writing): NoteEvent[] {
+  const { section, bar, final, stopped } = writing;
+  const { song, lift } = section;
+  const instrument = section.carriers[bar];
+  const voice: Voice = "lead";
+
+  return tuneIn(section, bar).flatMap((written, i, inBar) => {
+    const { beat } = written;
+    // The band has stopped: only the downbeat is sung, and cut short.
+    if (stopped && beat >= 1) return [];
+
+    const midi = pitchFor(song, instrument, written.index, lift);
+    const last = i === inBar.length - 1;
+    const velocity = (written.strong ? 0.86 : 0.72) + (beat === 0 ? 0.04 : 0);
+    const length = stopped ? Math.min(1, written.beats) : written.beats;
+
+    if (final && last) {
+      // The last note of the song is held under the ringing chord: blown
+      // or bowed to the bar line, or plucked and left to ring.
+      return [
+        note(
+          voice,
+          instrument,
+          beat,
+          isSustained(instrument) ? 4 : 8,
+          midi,
+          velocity,
+        ),
+      ];
+    }
+
+    if (isSustained(instrument)) {
+      // A breath before a rest, a bow change before another note.
+      const held = length >= 2 ? length * 0.9 : length * 0.95;
+      return [note(voice, instrument, beat, held, midi, velocity)];
+    }
+
+    return [note(voice, instrument, beat, length, midi, velocity)];
+  });
+}
+
+/** The pentatonic notes of the tune's span, bottom to top. */
+function ladderOf(song: Song): number[] {
+  const rungs: number[] = [];
+
+  for (let index = song.span[0]; index <= song.span[1]; index++) {
+    if (PENTATONIC[song.mode].includes(mod(index, 7))) rungs.push(index);
+  }
+  return rungs;
+}
+
+/** The ways a fill arrives beside the note it leads to, as steps along the
+ *  ladder from that note. */
+const FILL_SHAPES = [
+  [-3, -2, -1],
+  [3, 2, 1],
+  [1, 2, 1],
+  [-1, -2, -1],
+  [-4, -3, -2, -1],
+  [4, 3, 2, 1],
+  [-2, -1, 1],
+];
+
+/** Who answers where this bar's phrase ends, if anyone does. */
+function fillFor(
+  section: Section,
+  bar: number,
+  random: Random,
+): Writing["fill"] {
+  const { song, turn, closing } = section;
+  const idle = section.carriers[bar] === song.lead ? song.answer : song.lead;
+  const ends = bar === 3 || bar === 7;
+
+  if (!ends || (closing && bar === 7)) return undefined;
+  // The Mayhem's last bar is the banjo's; the first section is left bare.
+  if (turn === "mayhem" && bar === 7) return undefined;
+  if (turn !== "mayhem" && bar === 3 && random() < 0.4) return undefined;
+  if (section.opening && bar === 3) return undefined;
+
+  return { instrument: idle, beat: random() < 0.5 ? 2 : 2.5 };
+}
+
+/** A few notes from the answering instrument, up or down the pentatonic
+ *  to stop beside the note the tune takes up on. */
+function fillBar(writing: Writing): NoteEvent[] {
+  const { section, bar, fill, random } = writing;
+  if (!fill) return [];
+
+  const { song, lift } = section;
+  const { instrument } = fill;
+  const voice: Voice = "answer";
+  const ladder = ladderOf(song);
+  const target =
+    bar === 7
+      ? section.leadsTo
+      : (section.tune.find(({ beat }) => beat >= (bar + 1) * BEATS_PER_BAR)
+          ?.index ?? 0);
+  const rung = ladder.reduce(
+    (best, index, i) =>
+      Math.abs(index - target) < Math.abs(ladder[best] - target) ? i : best,
+    0,
+  );
+  const count = Math.round((BEATS_PER_BAR - fill.beat) * 2);
+  const shapes = FILL_SHAPES.filter(
+    (shape) =>
+      shape.length <= count &&
+      shape.every((move) => ladder[rung + move] !== undefined),
+  );
+  if (shapes.length === 0) return [];
+
+  const shape = pick(shapes, random);
+  const start = BEATS_PER_BAR - shape.length / 2;
+
+  return shape.map((move, i) =>
+    note(
+      voice,
+      instrument,
+      start + i / 2,
+      isSustained(instrument) ? 0.47 : 0.5,
+      pitchFor(song, instrument, ladder[rung + move], lift),
+      i === shape.length - 1 ? 0.7 : 0.62,
+    ),
+  );
+}
+
+/** The slow line under the tune in the alternating turn's second phrase:
+ *  a note of the chord a third or more below what the tune is sounding,
+ *  from whoever is waiting. Nothing where their instrument cannot get
+ *  under the tune. */
+function counterBar(writing: Writing): NoteEvent[] {
+  const { section, bar, chord, fill, final } = writing;
+  const { song, lift } = section;
+  if (section.turn !== "alternating" || bar < 4 || final) return [];
+
+  const carrier = section.carriers[bar];
+  const idle = carrier === song.lead ? song.answer : song.lead;
+  // The guitar is busy picking.
+  if (idle === "guitar") return [];
+
+  const first = bar * BEATS_PER_BAR;
+
+  return spansOf(chord).flatMap(([beat, beats]) => {
+    const end = fill ? Math.min(beat + beats, fill.beat) : beat + beats;
+    if (end - beat < 1) return [];
+
+    // Everything the tune sounds while the line is held.
+    const sung = section.tune.filter(
+      (written) =>
+        written.beat < first + end &&
+        written.beat + written.beats > first + beat,
+    );
+    if (sung.length === 0) return [];
+
+    const heard = sung.map(({ index }) => pitchFor(song, carrier, index, lift));
+    const pcs = chordPcs(song, chordAt(chord, beat), lift);
+    const { low, high } = RANGES[idle];
+
+    // Under the tune where the one waiting can get under it, and over it
+    // where it cannot: never among the tune's own notes.
+    let midi = Math.min(Math.min(...heard) - COUNTER_CLEAR, high);
+    while (!pcs.includes(mod(midi, 12))) midi--;
+
+    if (midi < low) {
+      midi = Math.max(Math.max(...heard) + COUNTER_CLEAR, low);
+      while (!pcs.includes(mod(midi, 12))) midi++;
+      if (midi > high) return [];
+    }
 
     return [
-      { ...note, beats: held },
-      ...run.map((index, step) => ({
-        beat: note.beat + held + step * scurryStep,
-        beats: scurryStep,
-        index,
-        strong: false,
-      })),
+      note(
+        "counter",
+        idle,
+        beat,
+        (end - beat) * (isSustained(idle) ? 0.92 : 1),
+        midi,
+        0.5,
+      ),
     ];
   });
 }
 
-/** The answering part: a third or sixth under the tune's held notes, or
- *  the end of each phrase echoed in the gap after it. */
-function secondLine(
-  notes: TuneNote[],
-  progression: BarChord[],
-  part: SecondPart,
-): TuneNote[] {
-  if (part === "under") {
-    return notes
-      .filter((note) => note.beats >= 1)
-      .map((note) => {
-        const degree = chordAt(progression, note.beat);
-        let below = note.index - 2;
-        while (!isChordTone(below, degree)) below -= 1;
-        return { ...note, index: below, strong: false };
+/** A chord as the guitar holds it: two bass strings for the thumb, three
+ *  strings for the fingers, from `from` up, and one more on top. */
+function guitarShape(pcs: number[], from: number) {
+  const root = noteFrom(pcs[0], RANGES.guitar.low);
+  const other = root + 7 <= 54 ? root + 7 : root - 5;
+  const [first, second, third, top] = tonesFrom(pcs, from, 4);
+
+  return { root, other, fingers: [first, second, third], top };
+}
+
+function guitarBar(writing: Writing): NoteEvent[] {
+  const { section, bar, chord, final, stopped, turned, fill } = writing;
+  const { song, lift } = section;
+  const carrying = section.carriers[bar] === "guitar";
+  const sung = tuneIn(section, bar);
+  const sungMidis = carrying
+    ? sung.map(({ index }) => pitchFor(song, "guitar", index, lift))
+    : [];
+  const shapeAt = (beat: number) =>
+    guitarShape(
+      chordPcs(song, chordAt(chord, beat), lift),
+      under(section.tuneLow[bar], FINGERS_FROM),
+    );
+  const roll = (beat: number, beats: number, velocity: number) => {
+    const { root, other, fingers, top } = shapeAt(beat);
+
+    return [...new Set([root, other, ...fingers, top])]
+      .sort((a, b) => a - b)
+      .map((midi, strum) =>
+        note("guitar", "guitar", beat, beats, midi, velocity, strum),
+      );
+  };
+
+  if (final) {
+    const strings = roll(0, 8, 0.8);
+    if (!carrying) return strings;
+
+    // The last note of the tune is under a finger: its string is left out
+    // of the roll, or the top one if the tune is on none of them.
+    const held = strings.filter(({ midi }) => !sungMidis.includes(midi));
+    return (held.length < strings.length ? held : strings.slice(0, -1)).map(
+      (event, strum) => ({ ...event, strum }),
+    );
+  }
+  if (stopped) {
+    // One brushed chord, stopped at once.
+    return shapeAt(0).fingers.map((midi, strum) =>
+      note("guitar", "guitar", 0, 0.5, midi, 0.7, strum),
+    );
+  }
+
+  const filling = fill?.instrument === "guitar" ? fill.beat : BEATS_PER_BAR;
+  const pattern = PATTERNS[section.pattern][turned ? "turned" : "plain"];
+  // With the tune in its fingers the guitar keeps its thumb going and
+  // picks in the gaps: a finger plucks only where the tune has no note of
+  // its own to start, and nothing is brushed or rolled.
+  const plucks: Pluck[] = pattern.filter(([beat, string]) => {
+    if (string === "T" || string === "t") return true;
+    if (beat >= filling - 0.01) return false;
+    if (!carrying) return string !== "R" || fill?.instrument !== "guitar";
+
+    return (
+      typeof string === "number" &&
+      !sung.some((written) => Math.abs(written.beat - beat) < 0.01)
+    );
+  });
+  const rolled = plucks.find(([, string]) => string === "R")?.[0];
+  const until = Math.min(BEATS_PER_BAR, rolled ?? BEATS_PER_BAR);
+  const twoChords = Array.isArray(chord);
+
+  return plucks.flatMap(([beat, string, velocity]) => {
+    const { root, other, fingers } = shapeAt(beat);
+
+    switch (string) {
+      case "T":
+      case "t": {
+        // A new chord is met on its root.
+        const onRoot = string === "T" || (twoChords && beat >= 2);
+        const beats = Math.min(2, until - beat);
+
+        return beats > 0
+          ? [
+              note(
+                "thumb",
+                "guitar",
+                beat,
+                beats,
+                onRoot ? root : other,
+                velocity,
+              ),
+            ]
+          : [];
+      }
+      case "S":
+        return fingers.map((midi, strum) =>
+          note("guitar", "guitar", beat, 0.4, midi, velocity, strum),
+        );
+      case "U":
+        return [fingers[2], fingers[1]].map((midi, strum) =>
+          note("guitar", "guitar", beat, 0.3, midi, velocity, strum),
+        );
+      case "R":
+        return roll(beat, BEATS_PER_BAR - beat, velocity);
+      default: {
+        const beats = Math.min(1.5, until - beat);
+        const midi = fingers[string - 1];
+        // A string the tune is on is left to the tune.
+        if (beats <= 0 || sungMidis.includes(midi)) return [];
+
+        return [note("guitar", "guitar", beat, beats, midi, velocity)];
+      }
+    }
+  });
+}
+
+/** The piano: a soft chord now and then, the tune an octave up in places,
+ *  and a light offbeat in the dance. Nothing if it has the tune. */
+function pianoBar(writing: Writing): NoteEvent[] {
+  const { section, bar, chord, final, stopped } = writing;
+  const { song, lift, turn } = section;
+  if (song.lead === "piano" || song.answer === "piano") return [];
+
+  const chordFrom = (
+    beat: number,
+    beats: number,
+    velocity: number,
+    rolled = true,
+  ) =>
+    tonesFrom(
+      chordPcs(song, chordAt(chord, beat), lift),
+      under(section.tuneLow[bar], PIANO_CHORDS_FROM),
+      3,
+    ).map((midi, strum) =>
+      note("piano", "piano", beat, beats, midi, velocity, rolled ? strum : 0),
+    );
+
+  if (final) {
+    const [root] = chordPcs(song, 1, lift);
+    return [
+      note("piano", "piano", 0, 8, noteFrom(root, 48), 0.55),
+      ...chordFrom(0, 8, 0.55).map((event) => ({
+        ...event,
+        strum: event.strum + 1,
+      })),
+    ];
+  }
+  if (stopped) return chordFrom(0, 0.5, 0.6, false);
+  if (section.opening && bar < 4) return [];
+
+  if (turn === "mayhem") {
+    return [1, 3].flatMap((beat) => chordFrom(beat, 0.5, 0.5, false));
+  }
+
+  // The second phrase of a later verse: the tune again, an octave up.
+  const doubles =
+    turn === "base" && section.index > 0 && section.part === "tune" && bar >= 4;
+  if (doubles) {
+    const lead = section.carriers[bar];
+    const first = bar * BEATS_PER_BAR;
+
+    return section.tune
+      .filter(({ beat }) => beat >= first && beat < first + BEATS_PER_BAR)
+      .map((written) => {
+        const sung = pitchFor(song, lead, written.index, lift);
+        const above = sung + 12 <= RANGES.piano.high ? sung + 12 : sung - 12;
+
+        return note(
+          "piano",
+          "piano",
+          written.beat - first,
+          written.beats,
+          within("piano", above),
+          written.strong ? 0.5 : 0.42,
+        );
       });
   }
 
-  // While the tune holds a phrase's last note, the answer sings the turn
-  // that led to it back, coming to rest a third below.
-  const echoes: TuneNote[] = [];
+  // More of it when the guitar's fingers are busy with the tune.
+  const everyBar = turn === "alternating" || section.carriers[bar] === "guitar";
+  if (!everyBar && bar % 2 === 1) return [];
 
-  for (let phrase = 0; phrase < BARS_PER_SECTION / 2; phrase++) {
-    const end = (phrase + 1) * BEATS_PER_PHRASE;
-    const inPhrase = notes.filter(
-      (note) => note.beat >= end - BEATS_PER_PHRASE && note.beat < end,
+  return spansOf(chord)
+    .filter(([beat]) => beat === 0 || everyBar)
+    .flatMap(([beat, beats]) => chordFrom(beat, Math.min(3, beats), 0.44));
+}
+
+/** Long quiet notes under the band. */
+function bedBar(writing: Writing): NoteEvent[] {
+  const { section, bar, chord, final, stopped } = writing;
+  const { song, theme, lift, turn } = section;
+  const { bed } = song;
+
+  if (!bed || stopped || section.opening) return [];
+  if (!theme.bedIn.includes(turn)) return [];
+
+  return spansOf(chord).flatMap(([beat, beats]) => {
+    const pcs = chordPcs(song, chordAt(chord, beat), lift);
+    const from = under(section.tuneLow[bar], BED_FROM[bed] ?? BED_FROM.fiddle);
+    const tones = tonesFrom(pcs, from, bed === "accordion" ? 2 : 1);
+
+    return tones.map((midi) =>
+      note("bed", bed, beat, final ? 4.5 : beats * 0.96, midi, 0.5),
     );
-    const held = inPhrase.at(-1);
-    if (!held || held.beats < 2 || inPhrase.length < 3) continue;
+  });
+}
 
-    const start = held.beat + 1;
-    const room = Math.min(end, Math.floor(held.beat / 4) * 4 + 4) - start;
-    const count = room >= 2 ? 3 : room >= 1.5 ? 2 : 0;
-    if (count === 0) continue;
+/** The scale note just under `midi`, for the bass to step up from. */
+function stepBelow(song: Song, midi: number, lift: number): number {
+  for (let below = midi - 1; ; below--) {
+    const pc = mod(below - song.rootPc - lift, 12);
+    if (song.scale.includes(pc)) return below;
+  }
+}
 
-    const degree = chordAt(progression, held.beat);
-    let below = held.index - 2;
-    while (!isChordTone(below, degree)) below -= 1;
-    const turn = [
-      ...inPhrase.slice(-count, -1).map(({ index }) => index),
-      below,
+/** The scale note just over `midi`. */
+function stepAbove(song: Song, midi: number, lift: number): number {
+  for (let above = midi + 1; ; above++) {
+    const pc = mod(above - song.rootPc - lift, 12);
+    if (song.scale.includes(pc)) return above;
+  }
+}
+
+/** The furthest the bass drops to the note it steps into the next bar
+ *  from: a fifth. Further than that it comes down from over the note. */
+const BASS_DROP = 7;
+
+/** The scale note beside `target` that the bass steps into it from: the one
+ *  under it, unless that is a long way down from where the bass is. */
+function approach(song: Song, from: number, target: number, lift: number) {
+  const below = stepBelow(song, target, lift);
+  return from - below > BASS_DROP ? stepAbove(song, target, lift) : below;
+}
+
+function bassBar(writing: Writing): NoteEvent[] {
+  const { section, bar, chord, final, stopped, random } = writing;
+  const { song, theme, lift, turn } = section;
+  // The roots lie from A up to the G sharp above it: low enough to be a
+  // bass and high enough to be heard on a small speaker.
+  const rootOf = (degree: number) =>
+    noteFrom(chordPcs(song, degree, lift)[0], 33);
+  const toneOf = (degree: number, step: 1 | 2) => {
+    const root = rootOf(degree);
+    const tone = noteFrom(chordPcs(song, degree, lift)[step], root);
+    // The fifth goes under a high root, as a bass player's hand would.
+    return step === 2 && root >= 40 ? tone - 12 : tone;
+  };
+  const play = (beat: number, beats: number, midi: number, velocity: number) =>
+    note("bass", "bass", beat, beats, within("bass", midi), velocity);
+
+  const first = chordAt(chord, 0);
+  const second = chordAt(chord, 2);
+  const next =
+    bar === 7 ? section.nextDegree : chordAt(section.chords[bar + 1], 0);
+
+  if (final) return [play(0, 8, rootOf(first), 0.85)];
+  if (stopped) {
+    // Down on the one, then by way of the home key's fifth to wherever the
+    // song goes next.
+    const homeRoot = (degree: number) =>
+      noteFrom(chordPcs(song, degree, 0)[0], 33);
+
+    return [
+      play(0, 0.75, rootOf(first), 0.9),
+      play(2, 0.9, homeRoot(5), 0.75),
+      play(
+        3,
+        0.9,
+        approach(song, homeRoot(5), homeRoot(section.nextDegree), 0),
+        0.8,
+      ),
     ];
+  }
 
-    turn.forEach((index, i) =>
-      echoes.push({
-        beat: start + i * 0.5,
-        beats: i === turn.length - 1 ? 1 : 0.5,
-        index,
-        strong: false,
-      }),
+  if (turn === "mayhem") {
+    // Walking: root, third, fifth and a step into the next bar.
+    const into = approach(
+      song,
+      first === second ? toneOf(first, 2) : rootOf(second),
+      rootOf(next),
+      lift,
+    );
+
+    return first === second
+      ? [
+          play(0, 0.95, rootOf(first), 0.88),
+          play(1, 0.95, toneOf(first, 1), 0.72),
+          play(2, 0.95, toneOf(first, 2), 0.8),
+          play(3, 0.95, next === first ? toneOf(first, 1) : into, 0.72),
+        ]
+      : [
+          play(0, 0.95, rootOf(first), 0.88),
+          play(1, 0.95, toneOf(first, 2), 0.72),
+          play(2, 0.95, rootOf(second), 0.8),
+          play(3, 0.95, into, 0.72),
+        ];
+  }
+
+  if (first !== second) {
+    return [
+      play(0, 1.9, rootOf(first), 0.85),
+      play(2, 1.9, rootOf(second), 0.8),
+    ];
+  }
+
+  if (theme.longBass && turn === "base") {
+    return [play(0, 3.6, rootOf(first), 0.82)];
+  }
+
+  // Two to the bar, and now and then a step up into a new chord.
+  const steps = next !== first && random() < 0.5;
+
+  return [
+    play(0, 1.9, rootOf(first), 0.86),
+    play(2, steps ? 1.45 : 1.9, toneOf(first, 2), 0.74),
+    ...(steps
+      ? [
+          play(
+            3.5,
+            0.5,
+            approach(song, toneOf(first, 2), rootOf(next), lift),
+            0.66,
+          ),
+        ]
+      : []),
+  ];
+}
+
+/** The banjo's roll through the chord. */
+function banjoBar(writing: Writing): NoteEvent[] {
+  const { section, bar, chord, final, stopped } = writing;
+  const { song, theme, lift } = section;
+  if (section.turn !== "mayhem" || final) return [];
+
+  if (stopped) {
+    // The break: up and over the chord that leads home, getting louder.
+    const pcs = chordPcs(song, 5, 0);
+    const tones = tonesFrom(pcs, 59, 5);
+    const order = [0, 1, 2, 1, 2, 3, 2, 3, 4, 3, 2, 1];
+
+    return order.map((tone, i) =>
+      note(
+        "banjo",
+        "banjo",
+        1 + i / 4,
+        0.25,
+        within("banjo", tones[tone]),
+        0.55 + 0.03 * i,
+      ),
     );
   }
 
-  return echoes;
+  // Sixteenths, forwards through the chord and back by turns, so no two
+  // bars running roll the same way; eighths where the dance is a gentle one.
+  const quick = theme.quickRolls;
+  const step = quick ? 0.25 : 0.5;
+  const order = !quick
+    ? [0, 1, 2, 1]
+    : bar % 2 === 0
+      ? [0, 1, 2, 0, 1, 2, 0, 1]
+      : [2, 1, 0, 2, 1, 0, 1, 2];
+
+  // With the tune down among its notes the banjo lies back.
+  const touch =
+    section.tuneLow[bar] <= BANJO_SHARES_BELOW ? BANJO_LAID_BACK : 1;
+
+  return Array.from({ length: BEATS_PER_BAR / step }, (_, i) => {
+    const beat = i * step;
+    const tones = tonesFrom(chordPcs(song, chordAt(chord, beat), lift), 59, 3);
+    const onBeat = Number.isInteger(beat);
+
+    return note(
+      "banjo",
+      "banjo",
+      beat,
+      step,
+      tones[order[i % order.length]],
+      (onBeat ? 0.66 : 0.52) * touch,
+    );
+  });
 }
 
-/** A tune as note names, for reading. */
-export function tuneNames(song: Song, part: Part): string {
-  return song.tunes[part]
-    .map(({ index, beats }) => {
-      const midi = scaleMidi(song, index);
-      return `${NOTE_NAMES[mod(midi, 12)]}${Math.floor(midi / 12) - 1}${
-        beats >= 2 ? "-" : ""
-      }`;
-    })
-    .join(" ");
+const HIT_VELOCITY: Record<string, number> = { X: 1.2, x: 1, o: 0.6 };
+
+function drumsBar(writing: Writing): NoteEvent[] {
+  const { section, bar, final, stopped, turned } = writing;
+  const kit = section.theme.kits[section.turn];
+  if (section.opening && bar < 4) return [];
+
+  const hits = kit.flatMap(([instrument, row, velocity]) =>
+    [...row].flatMap((mark, i) => {
+      const beat = (i * BEATS_PER_BAR) / row.length;
+      const weight = HIT_VELOCITY[mark];
+
+      return weight === undefined
+        ? []
+        : [note("drums", instrument, beat, 0.25, 0, velocity * weight)];
+    }),
+  );
+
+  // Everyone lands together and leaves the chord alone.
+  if (final) return hits.filter(({ beat }) => beat === 0);
+  if (stopped) {
+    return [
+      ...hits.filter(({ beat }) => beat === 0),
+      ...hits
+        .filter(({ instrument, beat }) => instrument === "clap" && beat === 1)
+        .flatMap((clap) => [
+          { ...clap, beat: 2 },
+          { ...clap, beat: 3 },
+        ]),
+    ];
+  }
+  if (!turned || kit.length === 0) return hits;
+
+  // Where a phrase ends the first player adds a little run to the bar line.
+  const [instrument, , velocity] = kit[0];
+  return [
+    ...hits,
+    note("drums", instrument, 3.25, 0.25, 0, velocity * 0.55),
+    note("drums", instrument, 3.75, 0.25, 0, velocity * 0.7),
+  ];
+}
+
+/** One string, key or reed sounds a note once: where two parts of a bar ask
+ *  the same instrument for the same note on the same beat, the first to
+ *  ask - the tune before what goes with it - has it. */
+function withoutDoubles(events: NoteEvent[]): NoteEvent[] {
+  const asked = new Set<string>();
+
+  return events.filter(({ instrument, midi, beat }) => {
+    if (midi === 0) return true;
+
+    const key = `${instrument}:${midi}:${beat}`;
+    if (asked.has(key)) return false;
+    asked.add(key);
+    return true;
+  });
+}
+
+/** One bar of a song, wherever it is: `index` counts from the song's first
+ *  bar and goes round when the performance has been played through. */
+export function writeBar(
+  song: Song,
+  performance: Performance,
+  index: number,
+  intensity = 1,
+): Bar {
+  const plan = planOf(song, performance);
+  const sectionIndex = Math.floor(index / BARS_PER_SECTION) % plan.length;
+  const bar = index % BARS_PER_SECTION;
+  const section = sectionOf(song, performance, sectionIndex);
+  const { theme, turn } = section;
+  const place = sectionIndex * BARS_PER_SECTION + bar;
+  const last = bar === BARS_PER_SECTION - 1;
+
+  const writing: Writing = {
+    section,
+    bar,
+    chord: section.chords[bar],
+    final: section.closing && last,
+    stopped: turn === "mayhem" && last && !section.closing,
+    turned: bar === 3 || bar === 7,
+    fill: fillFor(section, bar, rngFor(song.seed, place, SALT.fill)),
+    random: rngFor(song.seed, place, SALT.bass),
+  };
+  const filling = { ...writing, random: rngFor(song.seed, place, SALT.shape) };
+
+  const swing =
+    turn === "mayhem" ? (theme.mayhemSwing ?? theme.swing) : theme.swing;
+
+  const events = withoutDoubles([
+    ...tuneBar(writing),
+    ...fillBar(filling),
+    ...counterBar(writing),
+    ...guitarBar(writing),
+    ...bassBar(writing),
+    ...banjoBar(writing),
+    ...(intensity >= PIANO_FROM ? pianoBar(writing) : []),
+    ...(intensity >= DRUMS_FROM
+      ? [...bedBar(writing), ...drumsBar(writing)]
+      : []),
+  ]);
+
+  return {
+    index,
+    sectionIndex,
+    barInSection: bar,
+    theme: song.themeName,
+    song: song.seed,
+    performance,
+    turn,
+    part: section.part,
+    carrier: section.carriers[bar],
+    bpm: song.bpm,
+    swing: writing.stopped ? Math.min(swing, BREAK_SWING) : swing,
+    level: theme.level,
+    lift: section.lift,
+    chordName: chordName(section.chords[bar]),
+    energy: ENERGY[turn] * (0.5 + 0.5 * intensity),
+    final: writing.final,
+    events,
+  };
+}
+
+/** Writes a song a bar at a time, for the live player. */
+export class Composer {
+  private playing = "";
+  private song: Song | undefined;
+  private index = 0;
+
+  nextBar(params: ComposerParams): Bar {
+    const performance = params.performance ?? GAME_PERFORMANCE;
+    const playing = `${params.theme}:${params.song}:${performance}`;
+
+    if (!this.song || playing !== this.playing) {
+      this.playing = playing;
+      this.song = composeSong(params.theme, params.song);
+      this.index = 0;
+    }
+
+    return writeBar(this.song, performance, this.index++, params.intensity);
+  }
 }

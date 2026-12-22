@@ -80,6 +80,9 @@ const NPC_BOX = { width: 16, height: 32 };
 /** [Cave.tsx] how long Gloomwick "types" before a new line shows. */
 const TYPING_MS = 1000;
 
+// How long after a build finishes its "ready" sound still makes sense
+const READY_SOUND_WINDOW_MS = 2000;
+
 type BinObjects = {
   art: Phaser.GameObjects.Image;
   zone: Phaser.GameObjects.Zone;
@@ -114,6 +117,8 @@ export class CaveRoomRenderer extends EntityRenderer<Slice> {
 
   private bins = new Map<number, BinObjects>();
   private site: SiteObjects | undefined;
+  /** The readyAt of a build seen still running, for its "ready" sound. */
+  private buildingReadyAt: number | undefined;
 
   private unsubscribes: (() => void)[] = [];
 
@@ -461,6 +466,20 @@ export class CaveRoomRenderer extends EntityRenderer<Slice> {
     const { modal } = this.bridge.caveUi.get();
     const construction = cave.construction;
     const constructionReady = !!construction && construction.readyAt <= now;
+
+    // A build that runs out while the player watches gets a sound. Not one
+    // that was already done on arrival, sped up, or finished while the game
+    // was in the background.
+    if (
+      construction &&
+      constructionReady &&
+      construction.readyAt === this.buildingReadyAt &&
+      now - construction.readyAt < READY_SOUND_WINDOW_MS
+    ) {
+      playActionSound("ready");
+    }
+    this.buildingReadyAt =
+      construction && !constructionReady ? construction.readyAt : undefined;
 
     let type: LabelBadgeType;
     let icon: string;
