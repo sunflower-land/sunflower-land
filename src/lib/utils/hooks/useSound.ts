@@ -61,7 +61,7 @@ const CUES = {
   chop: { src: resources.chop, volume: 0.23, ...work },
   tree_fall: { src: resources.tree_fall, volume: 0.45, ...work },
   mining: { src: resources.mining, volume: 0.21, ...work },
-  mining_fall: { src: resources.mining_fall, volume: 0.16, ...work },
+  mining_fall: { src: resources.mining_fall, volume: 0.22, ...work },
   mushroom_1: { src: resources.mushroom_1, volume: 0.28, ...work },
   mushroom_2: { src: resources.mushroom_2, volume: 0.15, ...work },
   mushroom_3: { src: resources.mushroom_3, volume: 0.18, ...work },
@@ -80,7 +80,7 @@ const CUES = {
   // Buildings and decorations
   shop: { src: buildings.shop, volume: 0.12, ...tap, gesture: "control" },
   bakery: { src: buildings.kitchen, volume: 0.12, ...tap, gesture: "control" },
-  barn: { src: buildings.barn, volume: 0.2, ...tap, gesture: "control" },
+  barn: { src: buildings.barn, volume: 0.09, ...tap, gesture: "control" },
   fountain: { src: misc.fountain, volume: 0.12, ...steady },
   burning: { src: loops.fire, volume: 0.35, ...steady },
   observatory: {

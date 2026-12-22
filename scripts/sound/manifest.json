@@ -226,19 +226,19 @@
           }
         },
         "mining_fall": {
-          "prompt": "little rock crumbles apart.",
+          "prompt": "a little pile of chunky clay lumps collapses at once: a quick overlapping tumble of round hollow clay clunks starting right away, thinning out to one last soft clunk; warm and low, close and dry, ends clean.",
           "durationS": 1.2,
           "loop": false,
           "trimDb": -22,
           "shipped": {
-            "take": 3,
+            "take": 2,
             "generator": "elevenlabs:eleven_text_to_sound_v3",
-            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: little rock crumbles apart.",
-            "at": "2026-12-16T23:28:51Z",
-            "durationS": 1.138,
-            "lufs": -20.12,
-            "sharpnessAcum": 3.15,
-            "flags": ["hiss"]
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: a little pile of chunky clay lumps collapses at once: a quick overlapping tumble of round hollow clay clunks starting right away, thinning out to one last soft clunk; warm and low, close and dry, ends clean.",
+            "at": "2026-12-22T02:32:46Z",
+            "durationS": 1.2,
+            "lufs": -23.68,
+            "sharpnessAcum": 1.36,
+            "flags": []
           }
         },
         "plant": {
@@ -857,19 +857,19 @@
           }
         },
         "unlock": {
-          "prompt": "little wooden key turns with a soft click, then a warm low chime.",
+          "prompt": "one round hollow wooden knock right at the start, then straight after it one warm low note plucked on a mellow kalimba, gently ringing out; soft, round and happy, close and dry, ends clean.",
           "durationS": 0.9,
           "loop": false,
           "trimDb": -22,
           "shipped": {
             "take": 3,
             "generator": "elevenlabs:eleven_text_to_sound_v3",
-            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: little wooden key turns with a soft click, then a warm low chime.",
-            "at": "2026-12-17T05:43:28Z",
-            "durationS": 0.638,
-            "lufs": -24.88,
-            "sharpnessAcum": 3.35,
-            "flags": ["sharp"]
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: one round hollow wooden knock right at the start, then straight after it one warm low note plucked on a mellow kalimba, gently ringing out; soft, round and happy, close and dry, ends clean.",
+            "at": "2026-12-22T02:32:26Z",
+            "durationS": 0.861,
+            "lufs": -27.28,
+            "sharpnessAcum": 1.56,
+            "flags": []
           }
         },
         "expand_land": {
@@ -939,19 +939,19 @@
           }
         },
         "cook_start": {
-          "prompt": "tiny pan sizzles softly as food goes in, short and gentle.",
+          "prompt": "thick stew bubbling in a small clay pot: five or six round glooping bubbles popping one after another, starting right away and slowing down; warm, low and cozy, close and dry, ends clean.",
           "durationS": 1.0,
           "loop": false,
           "trimDb": -22,
           "shipped": {
-            "take": 1,
+            "take": 2,
             "generator": "elevenlabs:eleven_text_to_sound_v3",
-            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: tiny pan sizzles softly as food goes in, short and gentle.",
-            "at": "2026-12-17T05:34:20Z",
-            "durationS": 0.966,
-            "lufs": -18.66,
-            "sharpnessAcum": 3.19,
-            "flags": ["hiss"]
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: thick stew bubbling in a small clay pot: five or six round glooping bubbles popping one after another, starting right away and slowing down; warm, low and cozy, close and dry, ends clean.",
+            "at": "2026-12-22T02:33:10Z",
+            "durationS": 0.962,
+            "lufs": -22.9,
+            "sharpnessAcum": 1.03,
+            "flags": []
           }
         },
         "cook_collect": {

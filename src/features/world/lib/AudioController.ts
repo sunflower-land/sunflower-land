@@ -8,7 +8,7 @@ export type Sound =
 
 // The wooden floor file is the louder recording of the two.
 const WALK_VOLUME = 0.09;
-const WOOD_WALK_VOLUME = 0.02;
+const WOOD_WALK_VOLUME = 0.045;
 
 export class WalkAudioController {
   // private music: Sound;
