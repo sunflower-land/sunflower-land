@@ -270,7 +270,9 @@ export function useHomeImport(): HomeImport {
 
     const state = gameService.getSnapshot().context.state;
     const items = getHomeItems(state);
-    getHomeRemovalEvents(state).forEach((event) => gameService.send(event));
+    getHomeRemovalEvents(state, Date.now()).forEach((event) =>
+      gameService.send(event),
+    );
 
     // Anything still in the old home afterwards refused to move, so report only
     // what actually reached the inventory.
@@ -294,7 +296,7 @@ export function useHomeImport(): HomeImport {
   const digUp = () => {
     if (running.current) return;
     const state = gameService.getSnapshot().context.state;
-    const events = getHomeRemovalEvents(state);
+    const events = getHomeRemovalEvents(state, Date.now());
     events.forEach((event) => gameService.send(event));
     if (events.length > 0) playActionSound("pickup_item");
 
