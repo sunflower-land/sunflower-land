@@ -102,6 +102,7 @@ import { HoldToMove, type HoldTarget } from "./HoldToMove";
 import {
   farmHandDrawnTile,
   holdFarmHandStill,
+  releaseFarmHand,
   wanderIdOf,
 } from "../entities/characters/wander/drawnTiles";
 
@@ -392,6 +393,8 @@ export class LandscapingController {
       }
     | undefined;
 
+  /** The wandering figure hold-to-move is holding still, if any. */
+  private heldWanderId: string | undefined;
   private selection:
     | {
         placement: Placement;
@@ -555,6 +558,10 @@ export class LandscapingController {
             : saved,
           held,
         );
+        // It stands still while it's selected [clearSelection lets go].
+        if (!tile) return;
+        if (this.selection?.solo) this.heldWanderId = wanderId;
+        else releaseFarmHand(this.scene, wanderId);
       },
     };
   }
@@ -2379,8 +2386,11 @@ export class LandscapingController {
         continue;
       }
       // [P2-103] frontmost wins, as the DOM's stacking decides: the paint
-      // order, so a chair on a rug beats the rug.
-      const depth = this.paintDepth(placement);
+      // order, so a chair on a rug beats the rug. A wandering figure is
+      // painted by where it's drawn, part-way between tiles too.
+      const depth = drawnAt
+        ? DEPTHS.ENTITY_BASE + box.y
+        : this.paintDepth(placement);
       if (!best || depth >= best.depth) best = { placement, depth };
     }
     return best?.placement;
@@ -3181,6 +3191,10 @@ export class LandscapingController {
       this.scene.input.setDefaultCursor("default");
     }
     if (selection.solo) this.scene.farmCamera.pressClaimed = false;
+    if (this.heldWanderId !== undefined) {
+      releaseFarmHand(this.scene, this.heldWanderId);
+      this.heldWanderId = undefined;
+    }
     selection.tint.destroy();
     selection.snapshot?.destroy();
     this.selection = undefined;

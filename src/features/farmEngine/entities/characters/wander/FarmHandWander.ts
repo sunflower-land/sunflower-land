@@ -83,6 +83,8 @@ type Hand = WanderHand & {
   pending?: () => void;
   tween?: Phaser.Tweens.Tween;
   bubble?: Phaser.GameObjects.Image;
+  /** Held by hold-to-move: it stands where it is until released. */
+  held?: boolean;
   /** Bumped on every halt, so stray one-off callbacks know they're stale. */
   epoch: number;
   /** The last task or visit it did, so it doesn't do it twice running. */
@@ -120,6 +122,7 @@ export class FarmHandWander {
         return { x: x / WORLD_TILE, y: -y / WORLD_TILE };
       },
       holdStill: (id) => this.holdStill(id),
+      release: (id) => this.release(id),
     });
   }
 
@@ -257,9 +260,9 @@ export class FarmHandWander {
 
   /**
    * Hold-to-move is lifting this farm hand: stop it on the tile it's drawn
-   * nearest to and stand there a while, so the lift, its dragged copy and
-   * the drop all start from the same tile. It carries on afterwards. On its
-   * placed tile it stays there, saved pixel offset and all.
+   * nearest to and keep it there until `release`, so the lift, its dragged
+   * copy and the drop all start from the same tile. On its placed tile it
+   * stays there, saved pixel offset and all.
    */
   private holdStill(id: string): HeldAt | undefined {
     const hand = this.hands.get(id);
@@ -270,8 +273,20 @@ export class FarmHandWander {
     this.halt(hand);
     hand.tile = tile;
     this.moveTo(hand, gridToWorld(tile));
-    this.idle(hand, between(6000, 9000));
+    hand.held = true;
+    hand.busy = true;
+    hand.mode = "idle";
+    hand.task = undefined;
+    void hand.sprite.play("idle");
     return tile;
+  }
+
+  /** Hold-to-move let go: carry on after a short pause. */
+  private release(id: string) {
+    const hand = this.hands.get(id);
+    if (!hand?.held) return;
+    hand.held = false;
+    if (this.isLive(hand)) this.idle(hand, between(1500, 3000));
   }
 
   /**
@@ -363,7 +378,7 @@ export class FarmHandWander {
 
   /** Decide what this farm hand does next. */
   private next(hand: Hand) {
-    if (!this.isLive(hand) || hand.busy) return;
+    if (!this.isLive(hand) || hand.busy || hand.held) return;
     const roll = Math.random();
     if (roll < 0.12 && this.tryChat(hand)) return;
     if (roll < 0.5) {
@@ -680,7 +695,7 @@ export class FarmHandWander {
   private tryChat(hand: Hand) {
     const taken = this.takenTiles(hand);
     for (const partner of this.hands.values()) {
-      if (partner === hand || !canJoinChat(partner)) continue;
+      if (partner === hand || partner.held || !canJoinChat(partner)) continue;
       const spots = [-1, 1]
         .map((dx) => ({ x: partner.tile.x + dx, y: partner.tile.y }))
         .filter(

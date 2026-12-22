@@ -19,6 +19,8 @@ export type DrawnFarmHands = {
    * say which tile that is: a lift has to start from where it stands.
    */
   holdStill(id: string): HeldAt | undefined;
+  /** Hold-to-move let go of it: it can wander on. */
+  release(id: string): void;
 };
 
 /**
@@ -61,3 +63,7 @@ export const holdFarmHandStill = (
   scene: Phaser.Scene,
   id: string,
 ): HeldAt | undefined => LOOKUPS.get(scene)?.holdStill(id);
+
+/** Hold-to-move let go of a figure it held still. */
+export const releaseFarmHand = (scene: Phaser.Scene, id: string) =>
+  LOOKUPS.get(scene)?.release(id);
