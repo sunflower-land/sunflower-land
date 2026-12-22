@@ -82,7 +82,6 @@ import { useSound } from "lib/utils/hooks/useSound";
 import { detectCollision } from "features/game/expansion/placeable/lib/collisionDetection";
 import { RESOURCE_DIMENSIONS } from "features/game/types/resources";
 import type { MachineState } from "features/game/lib/gameMachine";
-import { hasFeatureAccess } from "lib/flags";
 import { PAINTS, type PaintName } from "features/game/types/paint";
 import { paintBrush } from "features/game/expansion/placeable/lib/paintBrush";
 
@@ -465,7 +464,7 @@ export const LandscapingQuickPanel: React.FC<Props> = ({
 
   // Paint is always offered (pets can't be painted, so not in the Pet
   // House): with no paint it says where to get some.
-  const canPaint = hasFeatureAccess(state, "PAINT") && location !== "petHouse";
+  const canPaint = location !== "petHouse";
   if (canPaint) {
     visibleTabs.push({
       id: "paint",
