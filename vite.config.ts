@@ -28,6 +28,22 @@ const isPhaserPreviewBuild = () =>
       (arg === "--base" && PREVIEW_BASES.includes(args[index + 1])),
   );
 
+/**
+ * Chunks left out of the startup preload.
+ * - Locales are loaded on demand (lib/i18n): preloading them would make every
+ *   player download all of them again.
+ * - wagmi fetches the wallet SDKs itself as soon as the app mounts (it looks
+ *   for a wallet to reconnect). Preloading them as well only made them compete
+ *   with the farm for bandwidth.
+ */
+const NOT_PRELOADED = [
+  /\/i18n\/dictionaries\/[^/]+\.json$/,
+  /\/node_modules\/@metamask\/sdk\//,
+  /\/node_modules\/@walletconnect\/ethereum-provider\//,
+  /\/node_modules\/@coinbase\/wallet-sdk\//,
+  /\/node_modules\/@reown\/appkit\/dist\/esm\/exports\/core\.js$/,
+];
+
 export default defineConfig(({ command }) => {
   const port = getPortFromCLI();
   const phaserPreview = isPhaserPreviewBuild();
@@ -43,14 +59,10 @@ export default defineConfig(({ command }) => {
             babel({ presets: [reactCompilerPreset()], parallel: true }),
           ]),
       preload({
-        // Locales are loaded on demand (lib/i18n): preloading them would make
-        // every player download all of them again.
         shouldPreload: (chunk) =>
           !(
             chunk.type === "chunk" &&
-            /\/i18n\/dictionaries\/[^/]+\.json$/.test(
-              chunk.facadeModuleId ?? "",
-            )
+            NOT_PRELOADED.some((id) => id.test(chunk.facadeModuleId ?? ""))
           ),
       }),
       ...(port === 443
