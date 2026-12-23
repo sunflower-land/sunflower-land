@@ -24,10 +24,11 @@ import { makeClickable } from "../../core/clickable";
 import { nativeScale } from "../../core/pixelArt";
 import { fadeOpacity, pulsate } from "../../core/juice";
 import { EntityRenderer } from "../EntityRenderer";
-import { NPCSprite } from "../npc/NPCSprite";
+import { MANUALLY_PLACED_LIFT, NPCSprite } from "../npc/NPCSprite";
 import { FarmHandWander } from "./wander/FarmHandWander";
 import {
   movesPlacement,
+  tileInFrontOf,
   walkGridBuilder,
   walkGridKey,
   type WalkGrid,
@@ -205,6 +206,8 @@ type Entry = {
   signature: string;
   /** The outfit the sprite was built for. */
   partsKey: string;
+  /** Where it was drawn: its tile, or its slot in the home row. */
+  world: { x: number; y: number };
 };
 
 export class PlayerRenderer extends EntityRenderer<Slice> {
@@ -667,6 +670,7 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
         signature,
         partsKey: JSON.stringify(config.parts),
         moveKey: config.moveKey,
+        world,
       };
       // [PlayerNPC.tsx showHelper] pulsating click icon (18px, right -8,
       // top 20 of the NPC box).
@@ -790,8 +794,8 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
   }
 
   /**
-   * The placed Bumpkin and farm hands wander the farm while you play. Only
-   * `bumpkin` and `hand#` entries (placed on this surface) are handed over;
+   * The Bumpkin and placed farm hands wander the farm while you play. Only
+   * `bumpkin`, `home-bumpkin` and `hand#` entries on this surface are handed over;
    * everything snaps back for landscaping or with animations off. While the
    * click helper points a new player at the Bumpkin, it stays put.
    */
@@ -833,6 +837,35 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
         flipped: !!slice.bumpkin.flipped,
         spriteDy: BUMPKIN_Y_NUDGE,
         // A farm hand's zone while it's out walking.
+        awayZone: {
+          dy: -PLACED_NPC_FIGURE.above,
+          height:
+            PLACED_NPC_FIGURE.above + WORLD_TILE + PLACED_NPC_FIGURE.below,
+        },
+      });
+    }
+    // The Bumpkin in the row in front of the house steps down onto the tile
+    // below it and wanders from there.
+    const homeBumpkin = this.entries.get("home-bumpkin");
+    if (homeBumpkin && slice.home && !slice.showBumpkinHelper) {
+      placed.add("home-bumpkin");
+      // A row figure is drawn lower than one on a tile: lift it to match
+      // the farm hands while it's out, and keep its slot as its rest spot.
+      wander.track("home-bumpkin", {
+        sprite: homeBumpkin.sprite,
+        zone: homeBumpkin.zone,
+        ready: homeBumpkin.ready,
+        home: tileInFrontOf(
+          slice.home,
+          BUILDINGS_DIMENSIONS[slice.home.name],
+          homeBumpkin.world.x,
+        ),
+        rest: {
+          x: homeBumpkin.world.x,
+          y: homeBumpkin.world.y + MANUALLY_PLACED_LIFT,
+        },
+        flipped: false,
+        spriteDy: -MANUALLY_PLACED_LIFT,
         awayZone: {
           dy: -PLACED_NPC_FIGURE.above,
           height:

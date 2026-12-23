@@ -63,6 +63,11 @@ export type WanderHand = {
    * Bumpkin's taller home zone would take taps meant for the row above.
    */
   awayZone?: { dy: number; height: number };
+  /**
+   * Where it stands at home, when that isn't its tile: the Bumpkin in the
+   * row in front of the house, whose `home` is the tile it steps off from.
+   */
+  rest?: { x: number; y: number };
 };
 
 type Hand = WanderHand & {
@@ -153,15 +158,20 @@ export class FarmHandWander {
   track(id: string, wanderHand: WanderHand) {
     const existing = this.hands.get(id);
     if (existing?.sprite === wanderHand.sprite) {
-      if (tileKey(existing.home) !== tileKey(wanderHand.home)) {
+      if (
+        tileKey(existing.home) !== tileKey(wanderHand.home) ||
+        existing.rest?.x !== wanderHand.rest?.x ||
+        existing.rest?.y !== wanderHand.rest?.y
+      ) {
         existing.home = wanderHand.home;
+        existing.rest = wanderHand.rest;
         this.rehome(existing);
       }
       return;
     }
     if (existing) this.untrack(id);
 
-    const homeWorld = gridToWorld(wanderHand.home);
+    const homeWorld = wanderHand.rest ?? gridToWorld(wanderHand.home);
     const hand: Hand = {
       ...wanderHand,
       id,
@@ -242,7 +252,7 @@ export class FarmHandWander {
     hand.busy = false;
     hand.mode = "idle";
     hand.tile = hand.home;
-    this.moveTo(hand, gridToWorld(hand.home));
+    this.moveTo(hand, this.homeWorld(hand));
     hand.sprite.setFlip(hand.flipped);
     void hand.sprite.play("idle");
   }
@@ -253,9 +263,14 @@ export class FarmHandWander {
     return { x, y: y - (hand.spriteDy ?? 0) };
   }
 
+  /** Where it's drawn at home: its rest spot, or its placed tile. */
+  private homeWorld(hand: Hand) {
+    return hand.rest ?? gridToWorld(hand.home);
+  }
+
   /** Standing on its placed tile, drawn exactly where it's saved. */
   private atHome(hand: Hand) {
-    const home = gridToWorld(hand.home);
+    const home = this.homeWorld(hand);
     const { x, y } = this.drawnAt(hand);
     return Math.abs(x - home.x) < 0.01 && Math.abs(y - home.y) < 0.01;
   }
@@ -280,7 +295,7 @@ export class FarmHandWander {
     this.releasePartner(hand);
     this.halt(hand);
     hand.tile = tile;
-    this.moveTo(hand, gridToWorld(tile));
+    this.moveTo(hand, home ? this.homeWorld(hand) : gridToWorld(tile));
     hand.held = true;
     hand.busy = true;
     hand.mode = "idle";
@@ -298,7 +313,7 @@ export class FarmHandWander {
     // else will put it back there.
     if (at && tileKey(at) === tileKey(hand.home)) {
       hand.tile = hand.home;
-      this.moveTo(hand, gridToWorld(hand.home));
+      this.moveTo(hand, this.homeWorld(hand));
       this.clearHomeTile(hand);
     }
     if (this.isLive(hand)) this.idle(hand, between(1500, 3000));
@@ -368,7 +383,7 @@ export class FarmHandWander {
     const depth = DEPTHS.ENTITY_BASE + world.y;
     hand.sprite.setPosition(world.x, world.y + (hand.spriteDy ?? 0));
     hand.sprite.setBaseDepth(depth);
-    const home = gridToWorld(hand.home);
+    const home = this.homeWorld(hand);
     const away =
       hand.awayZone && (world.x !== home.x || world.y !== home.y)
         ? hand.awayZone
@@ -569,7 +584,10 @@ export class FarmHandWander {
       }
       blocked = 0;
       hand.stepping = tileKey(to);
-      const from = gridToWorld(hand.tile);
+      // From a rest spot off its tile, the first step sets out from there.
+      const from = this.atHome(hand)
+        ? this.homeWorld(hand)
+        : gridToWorld(hand.tile);
       const target = gridToWorld(to);
       if (target.x !== from.x) hand.sprite.setFlip(target.x < from.x);
       const proxy = { x: from.x, y: from.y };

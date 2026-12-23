@@ -6,6 +6,7 @@ import {
   buildWalkGrid,
   landTiles,
   movesPlacement,
+  tileInFrontOf,
   tileKey,
   walkGridBuilder,
   walkGridKey,
@@ -231,5 +232,23 @@ describe("movesPlacement", () => {
     ]) {
       expect(movesPlacement(type)).toBe(false);
     }
+  });
+});
+
+describe("tileInFrontOf", () => {
+  // A 3x3 house with its top-left tile at (0, 5) covers rows 5, 4 and 3, so
+  // the row in front of it is y = 5 - 3 = 2.
+  const house = { x: 0, y: 5 };
+  const dimensions = { width: 3, height: 3 };
+
+  it("is the tile below the building, under the figure's slot", () => {
+    // World x 4 is a quarter into column 0; 20 is a quarter into column 1.
+    expect(tileInFrontOf(house, dimensions, 4)).toEqual({ x: 0, y: 2 });
+    expect(tileInFrontOf(house, dimensions, 20)).toEqual({ x: 1, y: 2 });
+  });
+
+  it("stays under the building for a slot past its last column", () => {
+    // World x 44 rounds to column 3, one past the house's last column (2).
+    expect(tileInFrontOf(house, dimensions, 44)).toEqual({ x: 2, y: 2 });
   });
 });

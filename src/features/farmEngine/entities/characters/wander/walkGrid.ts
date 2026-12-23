@@ -12,6 +12,23 @@ export type Tile = { x: number; y: number };
 
 export const tileKey = (tile: Tile) => `${tile.x},${tile.y}`;
 
+/**
+ * The tile just below a building (top-left tile `at`), under the column
+ * nearest world x `worldX`: where a figure standing in the row in front of
+ * the home building steps off from.
+ */
+export function tileInFrontOf(
+  at: Tile,
+  dimensions: { width: number; height: number },
+  worldX: number,
+): Tile {
+  const column = Math.round(worldX / 16);
+  return {
+    x: Math.min(Math.max(column, at.x), at.x + dimensions.width - 1),
+    y: at.y - dimensions.height,
+  };
+}
+
 export type WalkGrid = {
   walkable: ReadonlySet<string>;
   /** Dirt Path tiles: walkable, and cheaper to route along. */

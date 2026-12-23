@@ -59,7 +59,7 @@ const NPC_Y_OFFSET = 8;
  * hand draws its body at top -0.31 of the 16px box instead of +0.31, and its
  * auras at -2 / -4.8 instead of +2 / +4.8: 0.62 x 16 source px higher.
  */
-const MANUALLY_PLACED_LIFT = 0.62 * NPC_BOX;
+export const MANUALLY_PLACED_LIFT = 0.62 * NPC_BOX;
 
 type NPCSpriteOptions = {
   parts: BumpkinParts;
