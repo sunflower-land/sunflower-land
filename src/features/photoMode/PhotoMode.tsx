@@ -134,6 +134,10 @@ export const PhotoMode: React.FC<Props> = ({ getTarget }) => {
   const [banner, setBanner] = useState(false);
   /** The banner setting the photo on show was framed with. */
   const [framedBanner, setFramedBanner] = useState<boolean>();
+  /** The same, for the framing effect to read without re-running on it. */
+  const lastFramed = useRef<boolean | undefined>(undefined);
+  /** The stored setting is read once; after that the switch itself holds it. */
+  const bannerRead = useRef(false);
 
   const { gameService } = useContext(Context);
   const username = useSelector(gameService, _username);
@@ -163,6 +167,15 @@ export const PhotoMode: React.FC<Props> = ({ getTarget }) => {
     return () => URL.revokeObjectURL(photo.url);
   }, [photo]);
 
+  const saveBanner = (next: boolean) => {
+    setBanner(next);
+    try {
+      localStorage.setItem(BANNER_KEY, String(next));
+    } catch {
+      // Not remembered past this visit, then.
+    }
+  };
+
   // The capture is framed again whenever the banner is switched.
   useEffect(() => {
     if (!capture) return;
@@ -176,10 +189,16 @@ export const PhotoMode: React.FC<Props> = ({ getTarget }) => {
         else {
           setPhoto(framed);
           setFramedBanner(banner);
+          lastFramed.current = banner;
         }
       })
       .catch(() => {
-        if (!stale) setFailed(true);
+        if (stale) return;
+        // The switch was flipped and its photo couldn't be made (the banner
+        // art didn't load, say): back to the photo that is still on show.
+        const shown = lastFramed.current;
+        if (shown !== undefined && shown !== banner) saveBanner(shown);
+        else setFailed(true);
       });
     return () => {
       stale = true;
@@ -198,7 +217,12 @@ export const PhotoMode: React.FC<Props> = ({ getTarget }) => {
     const target = getTarget();
     const world = target?.wholeRect?.();
     setFailed(false);
-    setBanner(readBanner());
+    // Only the first time: storage that can't be written would otherwise
+    // undo the player's choice on every new photo.
+    if (!bannerRead.current) {
+      bannerRead.current = true;
+      setBanner(readBanner());
+    }
     setFlash(true);
     setCapturing(true);
     try {
@@ -225,19 +249,13 @@ export const PhotoMode: React.FC<Props> = ({ getTarget }) => {
     link.click();
   };
 
-  const toggleBanner = () => {
-    const next = !banner;
-    setBanner(next);
-    try {
-      localStorage.setItem(BANNER_KEY, String(next));
-    } catch {
-      // Not remembered, then.
-    }
-  };
+  const toggleBanner = () => saveBanner(!banner);
 
   const close = () => {
     setCapture(undefined);
     setPhoto(undefined);
+    setFramedBanner(undefined);
+    lastFramed.current = undefined;
     setFailed(false);
   };
 
