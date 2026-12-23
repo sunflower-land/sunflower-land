@@ -75,7 +75,7 @@ export const WorldIntroduction: React.FC<WorldIntroductionProps> = ({
   const { t } = useAppTranslation();
 
   // debounced function to check if username is available
-  // oxlint-disable-next-line react-hooks/exhaustive-deps
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   const debouncedCheckUsername = useCallback(
     debounce(async (token: string, username: string) => {
       try {

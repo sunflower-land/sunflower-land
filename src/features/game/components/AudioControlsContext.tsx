@@ -92,7 +92,7 @@ export const AudioControlsProvider: React.FC<
     if (gain) {
       gain.gain.value = volume;
       // Modifying HTMLAudioElement properties is necessary for audio control
-      // oxlint-disable-next-line react-hooks/immutability
+      // eslint-disable-next-line react-hooks/immutability
       player.volume = 1;
     } else {
       player.volume = volume;
@@ -122,7 +122,7 @@ export const AudioControlsProvider: React.FC<
     } else {
       player.play().catch(() => undefined);
       // Modifying HTMLAudioElement properties is necessary for audio control
-      // oxlint-disable-next-line react-hooks/immutability
+      // eslint-disable-next-line react-hooks/immutability
       player.muted = false;
     }
   }, [isMusicPaused, musicPlayer]);

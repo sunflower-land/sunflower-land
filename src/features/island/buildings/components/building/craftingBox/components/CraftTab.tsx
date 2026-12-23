@@ -1,4 +1,4 @@
-/* oxlint-disable react-hooks/exhaustive-deps */
+/* eslint-disable react-hooks/exhaustive-deps */
 import React, { useContext, useState, useEffect, useMemo, useRef } from "react";
 import { useSelector } from "@xstate/react";
 import type {

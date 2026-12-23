@@ -83,7 +83,7 @@ export const SeasonalCrops: React.FC = () => {
     if (!isSelectedRetired) return;
 
     // One-off reset at the retirement boundary, not a render loop.
-    // oxlint-disable-next-line react-hooks/set-state-in-effect
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setShowConfirmationModal(false);
     showCustomSellModal(false);
     setPendingSale(undefined);

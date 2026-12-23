@@ -569,7 +569,7 @@ export const SeasonalSeeds: React.FC = () => {
         ],
         now,
       ),
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [state, currentSeasonSeeds, cropMachineSeeds, isCropWeek, now],
   );
 

@@ -101,7 +101,7 @@ export const BumpkinAvatar: React.FC<AvatarProps> = ({
 
   useEffect(() => {
     goToProgress();
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [level, experience, ascensionLevel]);
 
   const goToProgress = () => {
@@ -252,7 +252,7 @@ export const BumpkinProfile: React.FC = () => {
 
   useEffect(() => {
     goToProgress();
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [level, experience]);
 
   const handleShowHomeModal = () => {

@@ -86,7 +86,7 @@ export const FollowList: React.FC<Props> = ({
     observer.observe(el);
 
     return () => observer.disconnect();
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [network]);
 
   useEffect(() => {

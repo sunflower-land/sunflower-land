@@ -55,7 +55,7 @@ export const RaceButtons: React.FC<{
         { duration: 650, easing: "ease-out" },
       );
     }
-  }, [feedback?.nonce]); // oxlint-disable-line react-hooks/exhaustive-deps
+  }, [feedback?.nonce]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 flex gap-3 sm:gap-4 pointer-events-auto">

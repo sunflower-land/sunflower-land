@@ -58,6 +58,6 @@ export function useServiceWorkerUpdate() {
     return () => {
       lifecycle.removeEventListener("statechange", handleStateChange);
     };
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 }

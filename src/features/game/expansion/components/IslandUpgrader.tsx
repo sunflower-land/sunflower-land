@@ -236,7 +236,7 @@ export const IslandUpgraderModal: React.FC<{
     return () => {
       cancelled = true;
     };
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAscensionUpgrade]);
 
   if (showConfirmation) {

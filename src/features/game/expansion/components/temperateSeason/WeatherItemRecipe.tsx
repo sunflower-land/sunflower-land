@@ -131,7 +131,7 @@ export function useWeatherItemPick(
   // moves the options under the player.
   const options = useMemo(
     () => sortOptions(game, item),
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [item],
   );
 

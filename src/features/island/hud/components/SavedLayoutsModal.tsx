@@ -105,7 +105,7 @@ export const SavedLayoutsModal: React.FC<Props> = ({ show, onHide }) => {
     return () => {
       cancelled = true;
     };
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [show, layoutsData, loadAttempt]);
 
   const flash = (message: string) => {

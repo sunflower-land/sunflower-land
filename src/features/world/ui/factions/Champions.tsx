@@ -102,7 +102,7 @@ export const ChampionsLeaderboard: React.FC = () => {
     };
 
     load();
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   if (isLoading || !leaderboard) {

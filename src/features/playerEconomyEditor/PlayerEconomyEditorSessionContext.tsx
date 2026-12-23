@@ -246,7 +246,7 @@ export function PlayerEconomyEditorSessionProvider({
   useEffect(() => {
     if (!createdPrivateKey) return;
     navigate(location.pathname, { replace: true, state: null });
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- run once on mount
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once on mount
   }, []);
 
   const loadGenRef = useRef(0);

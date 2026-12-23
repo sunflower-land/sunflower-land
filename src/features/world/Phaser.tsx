@@ -1,4 +1,4 @@
-/* oxlint-disable react-hooks/exhaustive-deps */
+/* eslint-disable react-hooks/exhaustive-deps */
 import { analyticsEvents } from "lib/analyticsEvents";
 import { WORLD_SCENE_CREATED } from "./scenes/BaseScene";
 import React, { useContext, useEffect, useRef, useState } from "react";

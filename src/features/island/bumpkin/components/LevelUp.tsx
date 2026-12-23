@@ -172,7 +172,7 @@ export const LevelUp: React.FC<Props> = ({
 
   useEffect(() => {
     mfTrack("bumpkin_leveled_up", { new_level: level });
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const shareMessage = ascension

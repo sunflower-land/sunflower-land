@@ -182,7 +182,7 @@ export const CropMachineModalContent: React.FC<Props> = ({
   useLayoutEffect(() => {
     if (show) {
       // We intentionally reset modal UI state when it opens / active pack changes.
-      // oxlint-disable-next-line react-hooks/set-state-in-effect
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setSelectedPackIndex(growingCropPackIndex ?? 0);
       setSelectedSeed(undefined);
       setTotalSeeds(0);

@@ -107,7 +107,7 @@ export const SearchBar: React.FC<Props> = ({ onSearchResults, context }) => {
 
   useEffect(() => {
     onSearchResults(results);
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [results]);
 
   const getIcon = () => {

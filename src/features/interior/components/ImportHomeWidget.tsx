@@ -159,7 +159,7 @@ const ImportHomeFlow: React.FC<{ open: boolean; onClose: () => void }> = ({
     reset();
     setChoice("place");
     setPlan(getHomeImportPlan(gameService.getSnapshot().context.state));
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
   const handleClose = () => {

@@ -131,7 +131,7 @@ export const AuctionsSection: React.FC<Props> = ({
       setIsLoading(false);
     };
     load();
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   if (isLoading) {

@@ -449,7 +449,7 @@ const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
     onCount(openModals.get());
     return openModals.subscribe(onCount);
     // applyInputGate reads refs only.
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mounted.scene]);
 
   // [Land.tsx `!paused && islandElements`] PAUSE/PLAY (the island upgrade,
@@ -490,7 +490,7 @@ const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
       setEnginePaused(game, "route", false);
     };
     // applyInputGate reads refs only; the gate value is the dependency.
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hasNestedRoute]);
 
   // Memoised: FarmPhaserSurface re-renders on every game-context change

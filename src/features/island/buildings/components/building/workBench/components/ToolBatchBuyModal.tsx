@@ -193,7 +193,7 @@ export const ToolBatchBuyModal: React.FC<Props> = ({
     setAmountDraft({ ...maxAmounts });
     setFailures([]);
     showConfirmBatchBuyModal(false);
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [show]);
 
   const toggleExcluded = (toolName: WorkbenchToolName) => {

@@ -19,7 +19,7 @@ export const InfoPopover: React.FC<React.PropsWithChildren<Props>> = ({
 
   useEffect(() => {
     if (showPopover) {
-      // oxlint-disable-next-line react-hooks/exhaustive-deps
+      // eslint-disable-next-line react-hooks/exhaustive-deps
       setContent(children);
     } else {
       const timer = setTimeout(() => {

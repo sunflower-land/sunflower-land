@@ -54,7 +54,7 @@ export const TransactionCountdown: React.FC = () => {
     // Only show transaction modal if we have a transaction and we've initialized
     // We intentionally open the modal when a new transaction arrives.
     if (transaction) {
-      // oxlint-disable-next-line react-hooks/set-state-in-effect
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setShowTransaction(true);
     }
   }, [transaction]);

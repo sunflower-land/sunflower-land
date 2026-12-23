@@ -87,7 +87,7 @@ const ObservatoryModal: React.FC<{ show: boolean; onClose: () => void }> = ({
       stop();
       window.clearTimeout(timer.current);
     },
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [],
   );
 

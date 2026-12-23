@@ -131,7 +131,7 @@ export const GiveawayPhaser: React.FC<{
     };
     // Intentionally mount once — `bridge` is a stable object whose getters read
     // the latest data, so the game never needs re-creating on data changes.
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (

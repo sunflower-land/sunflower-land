@@ -8,6 +8,6 @@ export function useDeepEffect(callback: () => void, dependencies: any[]) {
     ref.current = dependencies;
   }
 
-  // oxlint-disable-next-line react-hooks/exhaustive-deps
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(callback, [ref.current]);
 }
