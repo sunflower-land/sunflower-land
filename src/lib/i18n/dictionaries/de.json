@@ -9276,5 +9276,10 @@
   "photoMode.title": "Hier ist dein Foto!",
   "photoMode.download": "Herunterladen",
   "photoMode.failed": "Das Foto konnte nicht aufgenommen werden.",
-  "posting.twitter.relink": "Dieser Post stammt nicht von @{{username}}, dem mit deiner Farm verknüpften X-Konto. Falls du deinen X-Benutzernamen geändert hast, verbinde X erneut und bestätige deinen Post noch einmal."
+  "posting.twitter.relink": "Dieser Post stammt nicht von @{{username}}, dem mit deiner Farm verknüpften X-Konto. Falls du deinen X-Benutzernamen geändert hast, verbinde X erneut und bestätige deinen Post noch einmal.",
+  "photoMode.banner": "Banner anzeigen",
+  "photoMode.farmOf": "{{name}}s Farm",
+  "photoMode.myFarm": "Meine Farm",
+  "photoMode.day": "Tag {{day}}",
+  "photoMode.year": "Jahr {{year}}"
 }

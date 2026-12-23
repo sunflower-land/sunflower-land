@@ -9276,5 +9276,10 @@
   "photoMode.title": "Voici votre photo !",
   "photoMode.download": "Télécharger",
   "photoMode.failed": "La photo n’a pas pu être prise.",
-  "posting.twitter.relink": "Cette publication ne vient pas de @{{username}}, le compte X lié à ta ferme. Si tu as changé ton nom d'utilisateur X, reconnecte X et vérifie à nouveau ta publication."
+  "posting.twitter.relink": "Cette publication ne vient pas de @{{username}}, le compte X lié à ta ferme. Si tu as changé ton nom d'utilisateur X, reconnecte X et vérifie à nouveau ta publication.",
+  "photoMode.banner": "Afficher la bannière",
+  "photoMode.farmOf": "Ferme de {{name}}",
+  "photoMode.myFarm": "Ma ferme",
+  "photoMode.day": "Jour {{day}}",
+  "photoMode.year": "Année {{year}}"
 }

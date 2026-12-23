@@ -9276,5 +9276,10 @@
   "photoMode.title": "¡Aquí tienes tu foto!",
   "photoMode.download": "Descargar",
   "photoMode.failed": "No se pudo hacer la foto.",
-  "posting.twitter.relink": "Esta publicación no es de @{{username}}, la cuenta de X vinculada a tu granja. Si cambiaste tu nombre de usuario de X, vuelve a conectar X y verifica de nuevo la publicación."
+  "posting.twitter.relink": "Esta publicación no es de @{{username}}, la cuenta de X vinculada a tu granja. Si cambiaste tu nombre de usuario de X, vuelve a conectar X y verifica de nuevo la publicación.",
+  "photoMode.banner": "Mostrar banner",
+  "photoMode.farmOf": "Granja de {{name}}",
+  "photoMode.myFarm": "Mi granja",
+  "photoMode.day": "Día {{day}}",
+  "photoMode.year": "Año {{year}}"
 }

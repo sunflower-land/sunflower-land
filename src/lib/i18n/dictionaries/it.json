@@ -9276,5 +9276,10 @@
   "photoMode.title": "Ecco la tua foto!",
   "photoMode.download": "Scarica",
   "photoMode.failed": "Impossibile scattare la foto.",
-  "posting.twitter.relink": "Questo post non proviene da @{{username}}, l'account X collegato alla tua fattoria. Se hai cambiato nome utente su X, ricollega l'account e verifica di nuovo il post."
+  "posting.twitter.relink": "Questo post non proviene da @{{username}}, l'account X collegato alla tua fattoria. Se hai cambiato nome utente su X, ricollega l'account e verifica di nuovo il post.",
+  "photoMode.banner": "Mostra banner",
+  "photoMode.farmOf": "Fattoria di {{name}}",
+  "photoMode.myFarm": "La mia fattoria",
+  "photoMode.day": "Giorno {{day}}",
+  "photoMode.year": "Anno {{year}}"
 }

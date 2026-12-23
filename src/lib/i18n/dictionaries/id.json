@@ -9276,5 +9276,10 @@
   "photoMode.title": "Ini fotomu!",
   "photoMode.download": "Unduh",
   "photoMode.failed": "Foto tidak dapat diambil.",
-  "posting.twitter.relink": "Postingan ini bukan dari @{{username}}, akun X yang terhubung ke kebunmu. Jika kamu mengubah nama pengguna X, hubungkan kembali X lalu verifikasi lagi postinganmu."
+  "posting.twitter.relink": "Postingan ini bukan dari @{{username}}, akun X yang terhubung ke kebunmu. Jika kamu mengubah nama pengguna X, hubungkan kembali X lalu verifikasi lagi postinganmu.",
+  "photoMode.banner": "Tampilkan banner",
+  "photoMode.farmOf": "Pertanian {{name}}",
+  "photoMode.myFarm": "Pertanianku",
+  "photoMode.day": "Hari ke-{{day}}",
+  "photoMode.year": "Tahun ke-{{year}}"
 }

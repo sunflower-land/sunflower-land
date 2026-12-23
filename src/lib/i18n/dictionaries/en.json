@@ -9275,6 +9275,11 @@
   "photoMode.title": "Here's your photo!",
   "photoMode.download": "Download",
   "photoMode.failed": "The photo couldn't be taken.",
+  "photoMode.banner": "Show banner",
+  "photoMode.farmOf": "{{name}}'s Farm",
+  "photoMode.myFarm": "My Farm",
+  "photoMode.day": "Day {{day}}",
+  "photoMode.year": "Year {{year}}",
   "terrarium.spaceUsed": "{{used}}/{{capacity}} spaces used",
   "terrarium.spaceFree": "{{free}} free"
 }
