@@ -61,8 +61,10 @@ const isPastDay = (date: Date, today: Date) => {
 
 export const getCalendarDays = ({
   game,
+  now,
 }: {
   game: GameState;
+  now: Date;
 }): LocalCalendarDetails[] => {
   const { season, calendar } = game;
 
@@ -74,7 +76,7 @@ export const getCalendarDays = ({
     {} as Record<string, CalendarEventName>,
   );
 
-  const today = new Date();
+  const today = new Date(now);
   today.setUTCHours(0, 0, 0, 0);
 
   // Get Monday by subtracting days since last Monday
@@ -330,11 +332,13 @@ export const GameCalendar: React.FC = () => {
           <div className="grid grid-cols-7 gap-1 sm:gap-2">
             {getCalendarDays({
               game: gameService.getSnapshot().context.state,
+              now,
             }).map((details, index) => (
               <DateCard
                 key={index}
                 index={index}
                 details={details}
+                now={now}
                 onClick={() => setSelectedDate(details)}
               />
             ))}

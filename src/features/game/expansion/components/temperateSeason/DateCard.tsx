@@ -1,4 +1,3 @@
-import { useNow } from "lib/utils/hooks/useNow";
 import React from "react";
 import { SEASON_DETAILS } from "features/game/types/calendar";
 import { CALENDAR_EVENT_ICONS } from "features/game/types/calendar";
@@ -9,16 +8,15 @@ import { ButtonPanel } from "components/ui/Panel";
 type Props = {
   index: number;
   details: LocalCalendarDetails;
+  now: Date;
   onClick: () => void;
 };
 
-export const DateCard: React.FC<Props> = ({ details, onClick }) => {
+export const DateCard: React.FC<Props> = ({ details, now, onClick }) => {
   const { specialEvent } = details;
   const seasonIcon = SEASON_DETAILS[details.season].icon;
 
-  const now = useNow();
-  const isToday =
-    new Date(now).toISOString().slice(0, 10) === details.dateString;
+  const isToday = now.toISOString().slice(0, 10) === details.dateString;
 
   return (
     <ButtonPanel
