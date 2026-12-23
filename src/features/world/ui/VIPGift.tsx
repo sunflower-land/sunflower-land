@@ -1,3 +1,4 @@
+import { useNow } from "lib/utils/hooks/useNow";
 import { useSelector } from "@xstate/react";
 import { SUNNYSIDE } from "assets/sunnyside";
 import { Button } from "components/ui/Button";
@@ -72,7 +73,7 @@ export const VIPGiftContent: React.FC<Props> = ({ onClose }) => {
     setIsPicking(false);
   };
 
-  const currentDate = new Date();
+  const currentDate = new Date(useNow());
 
   const rewardEntry = MONTHLY_REWARDS_DATES.sort(
     (a, b) => new Date(b).getTime() - new Date(a).getTime(),

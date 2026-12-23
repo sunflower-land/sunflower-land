@@ -155,7 +155,7 @@ export const Tradeable: React.FC<{ hideLimited?: boolean }> = ({
 
   const count = tradeable?.balance ?? 0;
 
-  const currentWeek = getWeekKey({ date: new Date() });
+  const currentWeek = getWeekKey({ date: new Date(now) });
   // Weekly sales count
   const weeklySalesCount =
     trades.weeklySales?.[currentWeek]?.[display.name] ?? 0;

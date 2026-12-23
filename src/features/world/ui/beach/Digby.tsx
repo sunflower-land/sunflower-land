@@ -253,7 +253,7 @@ export const DailyPuzzle: React.FC = () => {
   const percentage = Math.round((artefactsFound / 3) * 100);
 
   const hasClaimedReward =
-    new Date().toISOString().substring(0, 10) ===
+    new Date(now).toISOString().substring(0, 10) ===
     new Date(streak.collectedAt).toISOString().substring(0, 10);
 
   const streakCount = getStreaks({

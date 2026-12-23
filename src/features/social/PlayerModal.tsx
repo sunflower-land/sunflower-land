@@ -3,7 +3,7 @@ import {
   CloseButtonPanel,
   type PanelTabs,
 } from "features/game/components/CloseablePanel";
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { Modal } from "components/ui/Modal";
 import cheer from "assets/icons/cheer.webp";
@@ -60,7 +60,9 @@ export const PlayerModal: React.FC<Props> = ({
   hasAirdropAccess,
 }) => {
   const { t } = useAppTranslation();
-  const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const [scrollContainer, setScrollContainer] = useState<HTMLDivElement | null>(
+    null,
+  );
   const [tab, setTab] = useState<Tab>("Player");
   const { hasAccess: hasBuddiesAccess } = useBuddyAccess();
 
@@ -124,9 +126,11 @@ export const PlayerModal: React.FC<Props> = ({
     return unsubscribe;
   }, [loggedInFarmId, setInitialPlayer]);
 
-  useEffect(() => {
+  const [prevPlayerId, setPrevPlayerId] = useState(currentPlayerId);
+  if (prevPlayerId !== currentPlayerId) {
+    setPrevPlayerId(currentPlayerId);
     setTab("Player");
-  }, [currentPlayerId]);
+  }
 
   const iAmFollowing = (player?.followedBy ?? []).includes(loggedInFarmId);
   const theyAreFollowingMe = (player?.following ?? []).includes(loggedInFarmId);
@@ -214,7 +218,7 @@ export const PlayerModal: React.FC<Props> = ({
       }
     } catch (e) {
       playActionSound("refuse");
-      /* eslint-disable-next-line no-console */
+      /* oxlint-disable-next-line no-console */
       console.error(e);
     } finally {
       setFollowLoading(false);
@@ -268,7 +272,7 @@ export const PlayerModal: React.FC<Props> = ({
             )}
             {tab === "Followers" && (
               <InnerPanel
-                divRef={scrollContainerRef}
+                divRef={setScrollContainer}
                 className="overflow-y-auto scrollable max-h-[350px]"
                 style={{ padding: 0 }}
               >
@@ -281,13 +285,13 @@ export const PlayerModal: React.FC<Props> = ({
                   playerLoading={playerLoading}
                   networkType="followers"
                   navigateToPlayer={navigateToPlayer}
-                  scrollContainerRef={scrollContainerRef}
+                  scrollContainer={scrollContainer}
                 />
               </InnerPanel>
             )}
             {tab === "Following" && (
               <InnerPanel
-                divRef={scrollContainerRef}
+                divRef={setScrollContainer}
                 className="overflow-y-auto scrollable max-h-[350px]"
               >
                 <FollowList
@@ -299,7 +303,7 @@ export const PlayerModal: React.FC<Props> = ({
                   playerLoading={playerLoading}
                   networkType="following"
                   navigateToPlayer={navigateToPlayer}
-                  scrollContainerRef={scrollContainerRef}
+                  scrollContainer={scrollContainer}
                 />
               </InnerPanel>
             )}

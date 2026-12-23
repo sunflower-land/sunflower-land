@@ -68,7 +68,8 @@ export const PET_SLEEP_DURATION = 7 * 24 * 60 * 60 * 1000;
 
 const PetSleeping = ({ onWake }: { onWake: () => void }) => {
   const { t } = useAppTranslation();
-  const week = getWeekKey({ date: new Date() });
+  const now = useNow();
+  const week = getWeekKey({ date: new Date(now) });
   const beginningOfWeek = new Date(week).getTime();
   const wakeTime = beginningOfWeek + PET_SLEEP_DURATION;
 

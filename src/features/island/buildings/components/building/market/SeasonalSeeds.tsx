@@ -1,10 +1,4 @@
-import React, {
-  useContext,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import React, { useContext, useLayoutEffect, useRef, useState } from "react";
 import { useSelector } from "@xstate/react";
 import { Box } from "components/ui/Box";
 import { Button } from "components/ui/Button";
@@ -557,20 +551,15 @@ export const SeasonalSeeds: React.FC = () => {
     ...(isCropWeek ? [CHAPTER_CROP_WEEK_SEED] : []),
   ];
 
-  const buyAllPlan = useMemo(
-    () =>
-      planSeedPurchases(
-        state,
-        [
-          ...currentSeasonSeeds,
-          ...cropMachineSeeds,
-          ...FULL_MOON_SEEDS,
-          ...(isCropWeek ? [CHAPTER_CROP_WEEK_SEED] : []),
-        ],
-        now,
-      ),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [state, currentSeasonSeeds, cropMachineSeeds, isCropWeek, now],
+  const buyAllPlan = planSeedPurchases(
+    state,
+    [
+      ...currentSeasonSeeds,
+      ...cropMachineSeeds,
+      ...FULL_MOON_SEEDS,
+      ...(isCropWeek ? [CHAPTER_CROP_WEEK_SEED] : []),
+    ],
+    now,
   );
 
   const buyAllSeeds = () => {

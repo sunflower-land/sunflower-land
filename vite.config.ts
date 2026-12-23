@@ -44,6 +44,14 @@ const NOT_PRELOADED = [
   /\/node_modules\/@reown\/appkit\/dist\/esm\/exports\/core\.js$/,
 ];
 
+/**
+ * React Compiler, for the dev server and for builds. By default it also skips
+ * any component that holds an `eslint-disable` comment for a react-hooks rule,
+ * so editing a lint comment changes the build. Turned off: to skip a component,
+ * start it with "use no memo".
+ */
+const REACT_COMPILER = { eslintSuppressionRules: [] };
+
 export default defineConfig(({ command }) => {
   const port = getPortFromCLI();
   const phaserPreview = isPhaserPreviewBuild();
@@ -148,121 +156,6 @@ export default defineConfig(({ command }) => {
         "unicorn/no-useless-fallback-in-spread": "warn",
         "unicorn/no-useless-spread": "warn",
       },
-      // React Compiler rules are errors. These files broke them before Oxlint,
-      // which is stricter than the ESLint plugin was, so there they only warn.
-      // Remove a file once it is fixed; do not add new ones.
-      overrides: [
-        {
-          files: [
-            "src/features/farmEngine/FarmPhaser.tsx",
-            "src/features/island/hud/components/bumpkinProfile/BumpkinProfile.tsx",
-            "src/features/island/hud/components/deposit/DepositFlower.tsx",
-            "src/features/social/Feed.tsx",
-            "src/features/social/components/FollowerFeed.tsx",
-          ],
-          rules: { "react/immutability": "warn" },
-        },
-        {
-          files: [
-            "src/features/island/buildings/components/building/market/SeasonalSeeds.tsx",
-          ],
-          rules: { "react/preserve-manual-memoization": "warn" },
-        },
-        {
-          files: [
-            "src/features/auth/components/Twitter/Twitter.tsx",
-            "src/features/economyDashboard/EconomyDashboard.tsx",
-            "src/features/game/expansion/components/temperateSeason/DateCard.tsx",
-            "src/features/game/expansion/components/temperateSeason/GameCalendar.tsx",
-            "src/features/island/buildings/components/building/craftingBox/components/CraftTab.tsx",
-            "src/features/island/collectibles/components/ManekiNeko.tsx",
-            "src/features/island/hud/Transaction.tsx",
-            "src/features/island/hud/components/bumpkinProfile/BumpkinProfile.tsx",
-            "src/features/island/hud/components/codex/pages/ChoreBoard.tsx",
-            "src/features/island/hud/components/streamCountdown/StreamCountdown.tsx",
-            "src/features/marketplace/components/Tradeable.tsx",
-            "src/features/retentionDashboard/RetentionDashboard.tsx",
-            "src/features/retreat/components/auctioneer/AuctionDetails.tsx",
-            "src/features/world/ui/VIPGift.tsx",
-            "src/features/world/ui/beach/Digby.tsx",
-            "src/features/world/ui/beach/treasure_shop/TreasureShopBuy.tsx",
-            "src/features/world/ui/chests/BudBox.tsx",
-            "src/features/world/ui/chests/PirateChest.tsx",
-            "src/features/world/ui/factionShop/components/ItemDetail.tsx",
-            "src/features/world/ui/factions/FactionPetPanel.tsx",
-            "src/features/world/ui/factions/JoinFaction.tsx",
-            "src/features/world/ui/npcs/Rocketman.tsx",
-            "src/features/world/ui/player/PlayerGift.tsx",
-            "src/features/world/ui/portals/AprilFools.tsx",
-            "src/features/world/ui/portals/ChaacsTemple.tsx",
-            "src/features/world/ui/portals/ChickenRescue.tsx",
-            "src/features/world/ui/portals/ChristmasPortal.tsx",
-            "src/features/world/ui/portals/Colors2026.tsx",
-            "src/features/world/ui/portals/CropsAndChickens.tsx",
-            "src/features/world/ui/portals/EasterEggstravaganza.tsx",
-            "src/features/world/ui/portals/FestivalOfColors.tsx",
-            "src/features/world/ui/portals/FestivalOfColors2025.tsx",
-            "src/features/world/ui/portals/FruitDash.tsx",
-            "src/features/world/ui/portals/Halloween.tsx",
-            "src/features/world/ui/portals/Halloween2026.tsx",
-            "src/features/world/ui/portals/HolidayPuzzles2025.tsx",
-            "src/features/world/ui/portals/Memory.tsx",
-            "src/features/world/ui/portals/MineWhack.tsx",
-          ],
-          rules: { "react/purity": "warn" },
-        },
-        {
-          files: [
-            "src/features/game/expansion/components/resources/crimstone/Crimstone.tsx",
-            "src/features/game/expansion/components/resources/gold/Gold.tsx",
-            "src/features/game/expansion/components/resources/iron/Iron.tsx",
-            "src/features/game/expansion/components/resources/stone/Stone.tsx",
-            "src/features/game/expansion/components/resources/sunstone/Sunstone.tsx",
-            "src/features/game/expansion/components/resources/tree/Tree.tsx",
-            "src/features/island/fruit/FruitPatch.tsx",
-            "src/features/social/Feed.tsx",
-            "src/features/social/components/FollowList.tsx",
-            "src/lib/utils/hooks/useDeepEffect.ts",
-          ],
-          rules: { "react/refs": "warn" },
-        },
-        {
-          files: [
-            "src/components/ui/CountLabel.tsx",
-            "src/features/game/expansion/components/potions/Experiment.tsx",
-            "src/features/game/expansion/components/potions/Intro.tsx",
-            "src/features/game/expansion/components/resources/beehive/Beehive.tsx",
-            "src/features/interior/components/ImportHomeWidget.tsx",
-            "src/features/island/buildings/components/building/workBench/components/ToolBatchBuyModal.tsx",
-            "src/features/island/common/InfoPopover.tsx",
-            "src/features/island/hud/LandscapingHud.tsx",
-            "src/features/island/hud/components/SavedLayoutsModal.tsx",
-            "src/features/island/hud/components/settings-menu/general-settings/InstallAppModal.tsx",
-            "src/features/marketplace/components/TradeableInfo.tsx",
-            "src/features/marketplace/lib/marketplaceFavorites.ts",
-            "src/features/minigame/MinigameDashboard.tsx",
-            "src/features/playerEconomyEditor/components/EconomySiteFilesUpload.tsx",
-            "src/features/playerEconomyEditor/tabs/DataTab.tsx",
-            "src/features/social/Feed.tsx",
-            "src/features/social/PlayerModal.tsx",
-            "src/features/social/components/FollowerFeed.tsx",
-            "src/features/social/components/SearchBar.tsx",
-            "src/features/world/Phaser.tsx",
-            "src/features/world/ui/WorldIntroduction.tsx",
-            "src/features/world/ui/eventmegastore/eventmegastore_components/ItemDetail.tsx",
-            "src/features/world/ui/npcs/Mayor.tsx",
-            "src/lib/utils/hooks/useImagePreload.ts",
-          ],
-          rules: { "react/set-state-in-effect": "warn" },
-        },
-        {
-          files: [
-            "src/features/world/ui/WorldIntroduction.tsx",
-            "src/features/world/ui/npcs/Mayor.tsx",
-          ],
-          rules: { "react/use-memo": "warn" },
-        },
-      ],
     },
     staged: { "*": "vp check --fix" },
     test: {
@@ -291,10 +184,13 @@ export default defineConfig(({ command }) => {
       // The dev server runs the Rust port of React Compiler, which is far
       // faster but still experimental. Builds keep the Babel compiler.
       ...(command === "serve"
-        ? [react({ compiler: true })]
+        ? [react({ compiler: REACT_COMPILER })]
         : [
             react(),
-            babel({ presets: [reactCompilerPreset()], parallel: true }),
+            babel({
+              presets: [reactCompilerPreset(REACT_COMPILER)],
+              parallel: true,
+            }),
           ]),
       preload({
         shouldPreload: (chunk) =>

@@ -1,3 +1,4 @@
+import { useNow } from "lib/utils/hooks/useNow";
 import React, { useContext, useState } from "react";
 import { Button } from "components/ui/Button";
 import { useSelector } from "@xstate/react";
@@ -31,6 +32,7 @@ export const FestivalOfColors: React.FC<Props> = ({ onClose }) => {
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
 
   const { t } = useAppTranslation();
+  const now = useNow();
 
   if (showIntro) {
     return (
@@ -60,7 +62,7 @@ export const FestivalOfColors: React.FC<Props> = ({ onClose }) => {
     );
   }
 
-  const dateKey = new Date().toISOString().slice(0, 10);
+  const dateKey = new Date(now).toISOString().slice(0, 10);
   const history = minigame?.history ?? {};
 
   const dailyAttempt = history[dateKey] ?? {

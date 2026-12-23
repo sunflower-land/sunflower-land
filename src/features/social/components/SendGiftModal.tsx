@@ -69,6 +69,8 @@ export const SendGiftModal: React.FC<Props> = ({
   onSearch,
   onClose,
 }) => {
+  "use no memo";
+
   const { t } = useAppTranslation();
   const { openModal } = useContext(ModalContext);
   const now = useNow({ live: true, intervalMs: 60_000 });
@@ -111,7 +113,7 @@ export const SendGiftModal: React.FC<Props> = ({
       clearTimeout(timeout);
     };
     // onSearch is a new function each render; only a new search re-runs it
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [search]);
 
   const profiles = { ...foundProfiles, ...gifts?.profiles };

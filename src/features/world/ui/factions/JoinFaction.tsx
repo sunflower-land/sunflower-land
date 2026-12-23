@@ -192,8 +192,8 @@ export const JoinFaction: React.FC<Props> = ({ faction, onClose }) => {
               factionPoints: 0,
               items: { [FACTION_BANNERS[faction]]: 1 },
               coins: 0,
-              createdAt: new Date().getTime(),
-              id: `${new Date().getTime()}`,
+              createdAt: now,
+              id: `${now}`,
               wearables: {},
             }}
             onClaim={handlePledge}

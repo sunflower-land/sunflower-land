@@ -1,3 +1,4 @@
+import { useNow } from "lib/utils/hooks/useNow";
 import React from "react";
 import { useSelector } from "@xstate/react";
 import { SUNNYSIDE } from "assets/sunnyside";
@@ -49,10 +50,11 @@ export const PlayerGift: React.FC = () => {
   const openedAt = pumpkinPlaza.giftGiver?.openedAt ?? 0;
 
   // Have they opened one today already?
+  const now = useNow();
   const hasOpened =
     !!openedAt &&
     new Date(openedAt).toISOString().substring(0, 10) ===
-      new Date().toISOString().substring(0, 10);
+      new Date(now).toISOString().substring(0, 10);
 
   if (isPicking || (gameState.matches("revealing") && isRevealing)) {
     return (

@@ -81,6 +81,8 @@ export const Champions: React.FC<Props> = ({ onClose }) => {
 };
 
 export const ChampionsLeaderboard: React.FC = () => {
+  "use no memo";
+
   const { gameService } = useContext(Context);
   const gameState = useSelector(gameService, _gameMachineState);
 
@@ -102,7 +104,7 @@ export const ChampionsLeaderboard: React.FC = () => {
     };
 
     load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   if (isLoading || !leaderboard) {

@@ -874,6 +874,8 @@ export const FarmModals: React.FC<{
   /** A nested page (marketplace, dashboards) is covering the farm. */
   hasNestedRoute?: boolean;
 }> = ({ bridge, onOpenChange, hasNestedRoute }) => {
+  "use no memo";
+
   const [open, setOpen] = useState<FarmModalRequest | undefined>();
   // Flows inside the body that outlive `open` (the island-upgrade sequence).
   const [busy, setBusy] = useState(false);
@@ -899,7 +901,7 @@ export const FarmModals: React.FC<{
   const anyOpen = open !== undefined || busy;
   useEffect(() => {
     onOpenChange?.(anyOpen);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [anyOpen]);
 
   const [everOpened, setEverOpened] = useState(false);

@@ -112,7 +112,8 @@ export const BudBox: React.FC<Props> = ({ onClose, setIsLoading }) => {
   const openedAt = gameState.context.state.pumpkinPlaza.budBox?.openedAt ?? 0;
 
   if (openedAt) {
-    hasOpened = getDayOfYear(new Date()) === getDayOfYear(new Date(openedAt));
+    hasOpened =
+      getDayOfYear(new Date(now)) === getDayOfYear(new Date(openedAt));
   }
 
   return (

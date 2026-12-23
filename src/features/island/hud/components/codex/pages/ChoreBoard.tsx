@@ -82,7 +82,7 @@ export const ChoreBoard: React.FC<Props> = ({ state }) => {
   const messages = CHORE_DIALOGUES[previewNpc];
 
   // Pick random message based on day of week
-  const dayOfWeek = new Date().getDate();
+  const dayOfWeek = new Date(now).getDate();
   const dialogue = messages?.[dayOfWeek % messages.length];
 
   const nextUnlock = getKeys(NPC_CHORE_UNLOCKS)
@@ -116,7 +116,7 @@ export const ChoreBoard: React.FC<Props> = ({ state }) => {
   const { items: rewards } = generateChoreRewards({
     game: state,
     chore: previewChore as NpcChore,
-    now: new Date(),
+    now: new Date(now),
   });
   const tickets = rewards[chapterTicket] ?? 0;
 
@@ -451,7 +451,7 @@ export const ChoreRewardLabel: React.FC<{
     const { items, boostsUsed } = generateChoreRewards({
       game: state,
       chore,
-      now: new Date(),
+      now: new Date(now),
     });
     const isBoosted = boostsUsed.length > 0;
     const canOpenBoosts = interactive && isBoosted;
