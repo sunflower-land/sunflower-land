@@ -16051,16 +16051,6 @@ export const OPEN_SEA_COLLECTIBLES: Record<InventoryItemName, Metadata> = {
     external_url: "https://docs.sunflower-land.com/getting-started/about",
     name: "Rare Dragon Egg",
   },
-  "Legendary Dragon Egg": {
-    description: "A legendary dragon egg.",
-    decimals: 18,
-    attributes: [
-      { trait_type: "Purpose", value: "Resource" },
-      { trait_type: "Tradable", value: "No" },
-    ],
-    external_url: "https://docs.sunflower-land.com/getting-started/about",
-    name: "Legendary Dragon Egg",
-  },
   "Expedition Relic": {
     description: "A relic brought back from an expedition.",
     decimals: 18,

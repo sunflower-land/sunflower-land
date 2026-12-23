@@ -1656,7 +1656,6 @@ export const ITEM_TRADE_TYPES: {
 
     "Common Dragon Egg": "instant",
     "Rare Dragon Egg": "instant",
-    "Legendary Dragon Egg": "instant",
     "Expedition Relic": "instant",
   },
   wearables: {

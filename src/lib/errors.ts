@@ -81,6 +81,8 @@ export const ERRORS = {
 
   MISSING_PROVIDER: "MISSING_PROVIDER",
 
+  NO_LEGENDARY_EGGS_LEFT: "NO_LEGENDARY_EGGS_LEFT",
+
   // Player has disabled Google as a login method on this farm
   GOOGLE_LOGIN_DISABLED: "GOOGLE_LOGIN_DISABLED",
 

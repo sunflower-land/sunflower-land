@@ -32,6 +32,13 @@ describe("makeGame", () => {
     const terrarium: Terrarium = {
       level: 3,
       dragonlings: {
+        c: {
+          id: "c",
+          farmId: 1,
+          eggTier: "Legendary Dragon Egg",
+          status: "egg",
+          awardedAt: 500,
+        },
         a: {
           id: "a",
           farmId: 1,

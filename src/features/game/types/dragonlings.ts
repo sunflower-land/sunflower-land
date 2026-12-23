@@ -1,11 +1,21 @@
-import type { DragonEggName } from "./expeditionItems";
+import type { EggTier } from "./expeditionItems";
 
-type DragonlingBase = {
+type DragonlingOwner = {
   /** A UUID. Never shown to the player. */
   id: string;
   /** The owner. */
   farmId: number;
-  eggTier: DragonEggName;
+};
+
+/** The other tiers are inventory items until they incubate. */
+export type LegendaryEgg = DragonlingOwner & {
+  status: "egg";
+  eggTier: Extract<EggTier, "Legendary Dragon Egg">;
+  awardedAt: number;
+};
+
+type DragonlingBase = DragonlingOwner & {
+  eggTier: EggTier;
   startedAt: number;
   readyAt: number;
 };
@@ -26,6 +36,9 @@ export type HatchedDragonling = DragonlingBase & {
   level: number;
 };
 
-export type Dragonling = IncubatingDragonling | HatchedDragonling;
+export type Dragonling =
+  | LegendaryEgg
+  | IncubatingDragonling
+  | HatchedDragonling;
 
 export type DragonlingStatus = Dragonling["status"];
