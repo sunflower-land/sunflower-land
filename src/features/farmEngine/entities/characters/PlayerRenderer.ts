@@ -350,9 +350,9 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
       this.heartTween?.remove();
       this.heart = undefined;
       this.heartTween = undefined;
-      // Still due: the house takes it over, so it goes at once rather than
-      // fade out beside the house's.
-      if (heart && due) heart.destroy();
+      // Still due (landscaping can bring it home too): the house takes it
+      // over, so it goes at once rather than fade out beside the house's.
+      if (heart && this.heartHide) heart.destroy();
       else if (heart) fadeOpacity(this.scene, heart, 0, () => heart.destroy());
       return;
     }
@@ -846,8 +846,9 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
     const holdHome =
       !!home && home.moveKey === movingKey && !this.outOnFarm(home);
     if (holdHome && !this.homeHeldForMove) {
-      this.homeHeldForMove = true;
-      holdFarmHandStill(this.scene, HOME_BUMPKIN_WANDER_ID);
+      // Not wandering, it can't be held: tried again when it starts.
+      this.homeHeldForMove =
+        holdFarmHandStill(this.scene, HOME_BUMPKIN_WANDER_ID) !== undefined;
     } else if (!holdHome && this.homeHeldForMove) {
       this.homeHeldForMove = false;
       releaseFarmHand(this.scene, HOME_BUMPKIN_WANDER_ID);
@@ -1009,6 +1010,9 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
       this.wander.stop();
     } else {
       this.wander.start();
+      // A house drag under way holds the Bumpkin at its slot before it can
+      // set off.
+      this.applyMovingVisibility();
     }
   }
 
