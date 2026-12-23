@@ -462,7 +462,11 @@ export class FarmHandWander {
    */
   private doTask(hand: Hand, atJob = false) {
     const { task, faceLeft } = chooseActivity({
-      spots: this.grid.jobs.get(tileKey(hand.tile)),
+      // At a rest spot it's drawn a row above its tile: nothing there to
+      // work on.
+      spots: this.fromRest(hand)
+        ? undefined
+        : this.grid.jobs.get(tileKey(hand.tile)),
       atJob,
       random: Math.random,
       last: hand.lastTask,

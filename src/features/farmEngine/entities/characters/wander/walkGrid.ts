@@ -48,7 +48,8 @@ export function setOutTile({
   const distance = (tile: Tile) =>
     (tile.x * 16 - rest.x) ** 2 + (-tile.y * 16 - rest.y) ** 2;
   const around: Tile[] = [];
-  for (let dy = -1; dy <= 1; dy++) {
+  // Not the row below `home`: a step there would cross the tiles in front.
+  for (let dy = 0; dy <= 1; dy++) {
     for (let dx = -1; dx <= 1; dx++) {
       around.push({ x: home.x + dx, y: home.y + dy });
     }

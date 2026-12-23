@@ -305,6 +305,13 @@ describe("setOutTile", () => {
     ).toEqual({ x: -1, y: 2 });
   });
 
+  it("doesn't step past a blocked row in front onto the row below it", () => {
+    // Fences along the whole row in front (y = 2), open grass below (y = 1):
+    // a step to y = 1 would cross the fences, so it stays at its slot.
+    const fenced = new Set(["-1,2", "0,2", "1,2"]);
+    expect(setOutTile({ home, rest, walkable, taken: fenced })).toBeUndefined();
+  });
+
   it("is undefined when every tile beside it is blocked", () => {
     expect(
       setOutTile({ home, rest, walkable, taken: new Set(walkable) }),
