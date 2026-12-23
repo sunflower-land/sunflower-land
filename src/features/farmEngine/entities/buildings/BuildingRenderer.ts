@@ -1764,7 +1764,12 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
       const float = this.heartFloat;
       this.heart = undefined;
       this.heartFloat = undefined;
-      if (heart) {
+      // Still due, the Bumpkin out walking takes it over: it goes at once
+      // rather than fade out beside the one over the Bumpkin.
+      if (heart && this.heartHide && homeBumpkinIsAway(this.scene)) {
+        float?.remove();
+        heart.destroy();
+      } else if (heart) {
         fadeOpacity(this.scene, heart, 0, () => {
           float?.remove();
           heart.destroy();

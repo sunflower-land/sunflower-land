@@ -25,7 +25,12 @@ import { nativeScale } from "../../core/pixelArt";
 import { fadeOpacity, pulsate } from "../../core/juice";
 import { EntityRenderer } from "../EntityRenderer";
 import { MANUALLY_PLACED_LIFT, NPCSprite } from "../npc/NPCSprite";
-import { HOME_BUMPKIN_WANDER_ID, homeBumpkinIsAway } from "./wander/drawnTiles";
+import {
+  HOME_BUMPKIN_WANDER_ID,
+  holdFarmHandStill,
+  homeBumpkinIsAway,
+  releaseFarmHand,
+} from "./wander/drawnTiles";
 import { FarmHandWander } from "./wander/FarmHandWander";
 import {
   movesPlacement,
@@ -345,9 +350,10 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
       this.heartTween?.remove();
       this.heart = undefined;
       this.heartTween = undefined;
-      if (heart) {
-        fadeOpacity(this.scene, heart, 0, () => heart.destroy());
-      }
+      // Still due: the house takes it over, so it goes at once rather than
+      // fade out beside the house's.
+      if (heart && due) heart.destroy();
+      else if (heart) fadeOpacity(this.scene, heart, 0, () => heart.destroy());
       return;
     }
     if (!this.heart) {
@@ -392,6 +398,8 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
     return home && { entry: home, nudge: -MANUALLY_PLACED_LIFT };
   }
 
+  /** Whether the home Bumpkin is held at its slot for a house drag. */
+  private homeHeldForMove = false;
   /** Whether `followHeart` runs every frame. */
   private followingHeart = false;
   /** The heart's float, as an offset, so it can follow a moving bumpkin. */
@@ -831,6 +839,19 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
   private applyMovingVisibility() {
     const moving = this.bridge.landscapingMoving.get();
     const movingKey = moving?.dragging ? `${moving.name}#${moving.id}` : "";
+    // The house is dragged with the Bumpkin at its slot, so the dragged copy
+    // shows it there: it stays put until the drag ends, rather than walk off
+    // hidden.
+    const home = this.entries.get(HOME_BUMPKIN_WANDER_ID);
+    const holdHome =
+      !!home && home.moveKey === movingKey && !this.outOnFarm(home);
+    if (holdHome && !this.homeHeldForMove) {
+      this.homeHeldForMove = true;
+      holdFarmHandStill(this.scene, HOME_BUMPKIN_WANDER_ID);
+    } else if (!holdHome && this.homeHeldForMove) {
+      this.homeHeldForMove = false;
+      releaseFarmHand(this.scene, HOME_BUMPKIN_WANDER_ID);
+    }
     for (const entry of this.entries.values()) {
       const hidden = entry.moveKey === movingKey && !this.outOnFarm(entry);
       entry.sprite.setVisible(!hidden);
