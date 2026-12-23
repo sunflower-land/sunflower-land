@@ -163,9 +163,16 @@ export class FarmHandWander {
         existing.rest?.x !== wanderHand.rest?.x ||
         existing.rest?.y !== wanderHand.rest?.y
       ) {
+        // Its rest spot moved (the house did) while it's out walking: it
+        // walks on, and settles at the new spot when it goes home.
+        const walksOn =
+          !!existing.rest &&
+          !!wanderHand.rest &&
+          !existing.held &&
+          !this.atHome(existing);
         existing.home = wanderHand.home;
         existing.rest = wanderHand.rest;
-        this.rehome(existing);
+        if (!walksOn) this.rehome(existing);
       }
       return;
     }
@@ -498,37 +505,56 @@ export class FarmHandWander {
    * The steps to `to`. From a rest spot off its tile, the walk sets out
    * onto a free tile beside it first, the tile in front where it can.
    */
-  private routeTo(hand: Hand, to: Tile): Tile[] | undefined {
-    if (!hand.rest || !this.atHome(hand)) {
-      return findRoute(this.grid, hand.tile, to);
-    }
-    const taken = this.takenTiles(hand);
-    this.hands.forEach((other) => {
-      if (other !== hand && other.stepping) taken.add(other.stepping);
-    });
-    const start = setOutTile({
-      home: hand.home,
-      rest: hand.rest,
-      walkable: this.grid.walkable,
-      taken,
-    });
+  private routeTo(
+    hand: Hand,
+    to: Tile,
+    start = this.startTile(hand),
+  ): Tile[] | undefined {
     if (!start) return undefined;
+    if (!this.fromRest(hand)) return findRoute(this.grid, start, to);
     if (tileKey(start) === tileKey(to)) return [start];
     const route = findRoute(this.grid, start, to);
     return route && [start, ...route];
   }
 
+  /** At a rest spot off its tile: a walk sets out onto a tile beside it. */
+  private fromRest(hand: Hand) {
+    return !!hand.rest && this.atHome(hand);
+  }
+
+  /**
+   * The tile a walk starts from: the one it stands on, or from a rest spot,
+   * the free tile it sets out onto. Undefined when that's all blocked.
+   */
+  private startTile(hand: Hand): Tile | undefined {
+    if (!hand.rest || !this.atHome(hand)) return hand.tile;
+    const taken = this.takenTiles(hand);
+    this.hands.forEach((other) => {
+      if (other !== hand && other.stepping) taken.add(other.stepping);
+    });
+    return setOutTile({
+      home: hand.home,
+      rest: hand.rest,
+      walkable: this.grid.walkable,
+      taken,
+    });
+  }
+
   private tryWalk(hand: Hand) {
+    // Reachable from where the walk starts: a rest spot's set-out tile can
+    // lead somewhere its home tile doesn't.
+    const start = this.startTile(hand);
+    if (!start) return false;
     const destination = chooseDestination({
       grid: this.grid,
       home: hand.home,
-      current: hand.tile,
+      current: start,
       taken: this.takenTiles(hand),
       random: Math.random,
       lastJob: hand.lastJob,
       lastTask: hand.lastTask,
     });
-    const route = destination && this.routeTo(hand, destination);
+    const route = destination && this.routeTo(hand, destination, start);
     if (!destination || !route?.length) return false;
     // Get to work if it came for a job; otherwise rest a while.
     const forJob = this.grid.jobs.has(tileKey(destination));
@@ -779,7 +805,7 @@ export class FarmHandWander {
         );
       for (const spot of spots) {
         const route = this.routeTo(hand, spot);
-        if (!route?.length) continue;
+        if (!route) continue;
         this.chatWith(hand, partner, route);
         return true;
       }

@@ -288,8 +288,7 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
   private heart?: Phaser.GameObjects.Image;
   private heartFloat?: OverlayMotion;
   private heartHide?: Phaser.Time.TimerEvent;
-  /** Whether this collect's heart is over the house: picked on collect. */
-  private heartAtHouse = true;
+  private followHouseHeart = () => this.syncHouseHeart();
   /** Where the home building wants the heart, set by refreshHomeExtras. */
   private heartAnchor?: { x: number; y: number; depth: number };
   /** Extra keys re-added by the pass in flight; the rest are swept after it. */
@@ -332,12 +331,14 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
     this.unsubscribeEvents = this.bridge.onGameEvent((event) => {
       this.extrasDirty = true;
       if (event.type === "recipes.collected") {
-        // The Bumpkin from in front of the house is out on the farm: the
-        // heart goes over it there [PlayerRenderer], not over the house.
-        this.heartAtHouse = !homeBumpkinIsAway(this.scene);
         this.heartHide?.remove();
+        // Checked every frame while it's due: the Bumpkin from in front of
+        // the house can walk off or come home meanwhile.
+        this.scene.events.off("update", this.followHouseHeart);
+        this.scene.events.on("update", this.followHouseHeart);
         this.heartHide = this.scene.time.delayedCall(3000, () => {
           this.heartHide = undefined;
+          this.scene.events.off("update", this.followHouseHeart);
           this.syncHouseHeart();
         });
         this.syncHouseHeart();
@@ -1755,7 +1756,8 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
       !!this.heartHide &&
       !!anchor &&
       !placed &&
-      this.heartAtHouse &&
+      // Out on the farm, it has the heart over it [PlayerRenderer].
+      !homeBumpkinIsAway(this.scene) &&
       this.scene.textures.exists(SUNNYSIDE.icons.heart);
     if (!show || !anchor) {
       const heart = this.heart;
@@ -2479,6 +2481,7 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
     this.unsubscribeEvents?.();
     this.unsubscribeEvents = undefined;
     this.heartHide?.remove();
+    this.scene.events.off("update", this.followHouseHeart);
     this.heartFloat?.remove();
     this.heart?.destroy();
     this.nodes.forEach((objects) => this.destroyNode(objects));
