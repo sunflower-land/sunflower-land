@@ -9281,5 +9281,10 @@
   "photoMode.farmOf": "{{name}}的农场",
   "photoMode.myFarm": "我的农场",
   "photoMode.day": "第{{day}}天",
-  "photoMode.year": "第{{year}}年"
+  "photoMode.year": "第{{year}}年",
+  "legendaryEgg.tab": "鸡蛋",
+  "legendaryEgg.noneLeft": "传说级龙蛋已售罄",
+  "legendaryEgg.noneLeft.description": "你没有获得龙蛋，因为目前已经没有了。",
+  "buying.legendary.egg": "购买传说级龙蛋",
+  "buying.legendary.egg.success": "你获得了一个传说级龙蛋！"
 }

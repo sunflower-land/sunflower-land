@@ -9281,5 +9281,10 @@
   "photoMode.farmOf": "Fazenda de {{name}}",
   "photoMode.myFarm": "Minha fazenda",
   "photoMode.day": "Dia {{day}}",
-  "photoMode.year": "Ano {{year}}"
+  "photoMode.year": "Ano {{year}}",
+  "legendaryEgg.tab": "Ovos",
+  "legendaryEgg.noneLeft": "Não há mais ovos de dragão lendários",
+  "legendaryEgg.noneLeft.description": "Você não recebeu um ovo porque não há nenhum disponível no momento.",
+  "buying.legendary.egg": "Comprando um ovo de dragão lendário",
+  "buying.legendary.egg.success": "Você recebeu um ovo de dragão lendário!"
 }

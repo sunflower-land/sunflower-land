@@ -9281,5 +9281,10 @@
   "photoMode.farmOf": "Ферма {{name}}",
   "photoMode.myFarm": "Моя ферма",
   "photoMode.day": "День {{day}}",
-  "photoMode.year": "Год {{year}}"
+  "photoMode.year": "Год {{year}}",
+  "legendaryEgg.tab": "Яйца",
+  "legendaryEgg.noneLeft": "Легендарных яиц дракона больше нет",
+  "legendaryEgg.noneLeft.description": "Вы не получили яйцо, потому что сейчас их не осталось.",
+  "buying.legendary.egg": "Покупка легендарного яйца дракона",
+  "buying.legendary.egg.success": "Вы получили легендарное яйцо дракона!"
 }

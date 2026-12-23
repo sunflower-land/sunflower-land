@@ -9281,5 +9281,10 @@
   "photoMode.day": "Day {{day}}",
   "photoMode.year": "Year {{year}}",
   "terrarium.spaceUsed": "{{used}}/{{capacity}} spaces used",
-  "terrarium.spaceFree": "{{free}} free"
+  "terrarium.spaceFree": "{{free}} free",
+  "legendaryEgg.tab": "Eggs",
+  "legendaryEgg.noneLeft": "No Legendary Dragon Eggs left",
+  "legendaryEgg.noneLeft.description": "You did not get an egg, because there are none left right now.",
+  "buying.legendary.egg": "Buying a Legendary Dragon Egg",
+  "buying.legendary.egg.success": "You got a Legendary Dragon Egg!"
 }

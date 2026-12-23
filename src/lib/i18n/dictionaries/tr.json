@@ -9281,5 +9281,10 @@
   "photoMode.farmOf": "{{name}} adlı oyuncunun çiftliği",
   "photoMode.myFarm": "Çiftliğim",
   "photoMode.day": "{{day}}. gün",
-  "photoMode.year": "{{year}}. yıl"
+  "photoMode.year": "{{year}}. yıl",
+  "legendaryEgg.tab": "Yumurta",
+  "legendaryEgg.noneLeft": "Efsanevi Ejderha Yumurtası kalmadı",
+  "legendaryEgg.noneLeft.description": "Şu anda hiç kalmadığı için yumurta alamadın.",
+  "buying.legendary.egg": "Efsanevi Ejderha Yumurtası satın alınıyor",
+  "buying.legendary.egg.success": "Efsanevi Ejderha Yumurtası aldın!"
 }

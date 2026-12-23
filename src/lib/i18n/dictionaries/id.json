@@ -9281,5 +9281,10 @@
   "photoMode.farmOf": "Pertanian {{name}}",
   "photoMode.myFarm": "Pertanianku",
   "photoMode.day": "Hari ke-{{day}}",
-  "photoMode.year": "Tahun ke-{{year}}"
+  "photoMode.year": "Tahun ke-{{year}}",
+  "legendaryEgg.tab": "Telur",
+  "legendaryEgg.noneLeft": "Telur Naga Legendaris sudah habis",
+  "legendaryEgg.noneLeft.description": "Kamu tidak mendapatkan telur karena saat ini sudah habis.",
+  "buying.legendary.egg": "Membeli Telur Naga Legendaris",
+  "buying.legendary.egg.success": "Kamu mendapatkan Telur Naga Legendaris!"
 }

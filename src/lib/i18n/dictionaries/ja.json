@@ -9281,5 +9281,10 @@
   "photoMode.farmOf": "{{name}}の農場",
   "photoMode.myFarm": "私の農場",
   "photoMode.day": "{{day}}日目",
-  "photoMode.year": "{{year}}年目"
+  "photoMode.year": "{{year}}年目",
+  "legendaryEgg.tab": "卵",
+  "legendaryEgg.noneLeft": "伝説のドラゴンの卵は売り切れです",
+  "legendaryEgg.noneLeft.description": "現在、卵の在庫がないため入手できませんでした。",
+  "buying.legendary.egg": "伝説のドラゴンの卵を購入中",
+  "buying.legendary.egg.success": "伝説のドラゴンの卵を手に入れました！"
 }

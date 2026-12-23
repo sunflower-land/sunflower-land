@@ -9281,5 +9281,10 @@
   "photoMode.farmOf": "{{name}}s Farm",
   "photoMode.myFarm": "Meine Farm",
   "photoMode.day": "Tag {{day}}",
-  "photoMode.year": "Jahr {{year}}"
+  "photoMode.year": "Jahr {{year}}",
+  "legendaryEgg.tab": "Eier",
+  "legendaryEgg.noneLeft": "Keine legendären Dracheneier mehr übrig",
+  "legendaryEgg.noneLeft.description": "Du hast kein Ei bekommen, weil gerade keine mehr übrig sind.",
+  "buying.legendary.egg": "Legendäres Drachenei wird gekauft",
+  "buying.legendary.egg.success": "Du hast ein legendäres Drachenei bekommen!"
 }

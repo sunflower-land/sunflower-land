@@ -9281,5 +9281,10 @@
   "photoMode.farmOf": "Fattoria di {{name}}",
   "photoMode.myFarm": "La mia fattoria",
   "photoMode.day": "Giorno {{day}}",
-  "photoMode.year": "Anno {{year}}"
+  "photoMode.year": "Anno {{year}}",
+  "legendaryEgg.tab": "Uova",
+  "legendaryEgg.noneLeft": "Non ci sono più Uova di drago leggendarie",
+  "legendaryEgg.noneLeft.description": "Non hai ricevuto un uovo perché al momento non ce ne sono più.",
+  "buying.legendary.egg": "Acquisto di un Uovo di drago leggendario",
+  "buying.legendary.egg.success": "Hai ottenuto un Uovo di drago leggendario!"
 }

@@ -9281,5 +9281,10 @@
   "photoMode.farmOf": "Granja de {{name}}",
   "photoMode.myFarm": "Mi granja",
   "photoMode.day": "Día {{day}}",
-  "photoMode.year": "Año {{year}}"
+  "photoMode.year": "Año {{year}}",
+  "legendaryEgg.tab": "Huevos",
+  "legendaryEgg.noneLeft": "No quedan huevos de dragón legendarios",
+  "legendaryEgg.noneLeft.description": "No recibiste un huevo porque ahora mismo no queda ninguno.",
+  "buying.legendary.egg": "Comprando un huevo de dragón legendario",
+  "buying.legendary.egg.success": "¡Conseguiste un huevo de dragón legendario!"
 }

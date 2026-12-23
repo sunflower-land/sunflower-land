@@ -9281,5 +9281,10 @@
   "photoMode.farmOf": "Nông trại của {{name}}",
   "photoMode.myFarm": "Nông trại của tôi",
   "photoMode.day": "Ngày {{day}}",
-  "photoMode.year": "Năm {{year}}"
+  "photoMode.year": "Năm {{year}}",
+  "legendaryEgg.tab": "Trứng",
+  "legendaryEgg.noneLeft": "Đã hết Trứng rồng huyền thoại",
+  "legendaryEgg.noneLeft.description": "Bạn không nhận được trứng vì hiện tại đã hết.",
+  "buying.legendary.egg": "Đang mua Trứng rồng huyền thoại",
+  "buying.legendary.egg.success": "Bạn đã nhận được Trứng rồng huyền thoại!"
 }
