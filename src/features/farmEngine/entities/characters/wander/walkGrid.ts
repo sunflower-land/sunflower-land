@@ -31,8 +31,8 @@ export function tileInFrontOf(
 
 /**
  * The tile a figure at a rest spot off the grid (`rest`, a world point)
- * first steps onto: `home`, or the free walkable tile beside it nearest the
- * rest spot. Undefined when all of them are blocked or `taken`.
+ * first steps onto: `home` when it's free, or else the free walkable tile
+ * beside it nearest the rest spot. Undefined when all of them are blocked or `taken`.
  */
 export function setOutTile({
   home,
@@ -53,9 +53,12 @@ export function setOutTile({
       around.push({ x: home.x + dx, y: home.y + dy });
     }
   }
-  return around
-    .filter((tile) => walkable.has(tileKey(tile)) && !taken.has(tileKey(tile)))
-    .sort((a, b) => distance(a) - distance(b))[0];
+  const free = (tile: Tile) =>
+    walkable.has(tileKey(tile)) && !taken.has(tileKey(tile));
+  // Straight down from the slot where it can: a side tile can be nearer a
+  // slot at the house's edge, but it would slide out past the house.
+  if (free(home)) return home;
+  return around.filter(free).sort((a, b) => distance(a) - distance(b))[0];
 }
 
 export type WalkGrid = {

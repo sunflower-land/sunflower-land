@@ -276,6 +276,21 @@ describe("setOutTile", () => {
     );
   });
 
+  it("is the tile in front even when a side tile is nearer the slot", () => {
+    // A slot at the house's left edge, drawn at (-4, -46): the tile left of
+    // the house's bottom row, (-1, 3) at world (-16, -48), is 148 px² away,
+    // nearer than the tile in front (0, 2) at (0, -32), 212 px² away.
+    const besideHouse = new Set([...walkable, tileKey({ x: -1, y: 3 })]);
+    expect(
+      setOutTile({
+        home,
+        rest: { x: -4, y: -46 },
+        walkable: besideHouse,
+        taken: new Set(),
+      }),
+    ).toEqual(home);
+  });
+
   it("is the free tile nearest the slot when that tile is taken", () => {
     // (1, 2) is 12 px from the slot's x and level with (0, 2); (-1, 2) is 20.
     expect(
