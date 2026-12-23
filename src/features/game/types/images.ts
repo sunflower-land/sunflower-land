@@ -6352,11 +6352,6 @@ export const ITEM_DETAILS: Items = {
     description: translate("description.rareDragonEgg"),
     translatedName: translate("resource.rareDragonEgg"),
   },
-  "Legendary Dragon Egg": {
-    image: SUNNYSIDE.icons.expression_confused, // TODO: final art
-    description: translate("description.legendaryDragonEgg"),
-    translatedName: translate("resource.legendaryDragonEgg"),
-  },
   "Expedition Relic": {
     image: SUNNYSIDE.icons.expression_confused, // TODO: final art
     description: translate("description.expeditionRelic"),

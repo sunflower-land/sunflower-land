@@ -1742,7 +1742,7 @@ export const KNOWN_IDS: Record<InventoryItemName, number> = {
   // Placeholder names
   "Common Dragon Egg": 3308,
   "Rare Dragon Egg": 3309,
-  "Legendary Dragon Egg": 3310,
+  // 3310 was used by an item that no longer exists. Never reuse it.
   "Expedition Relic": 3311,
   "Golden Shrine": 3318,
 };
