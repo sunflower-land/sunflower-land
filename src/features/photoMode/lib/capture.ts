@@ -27,6 +27,16 @@ export type CaptureTarget = {
   onActivity?: () => void;
 };
 
+/** The farm as photographed, before it is framed [frame.ts]. */
+export type Capture = {
+  canvas: HTMLCanvasElement;
+  /** Photo pixels per art pixel. */
+  scale: number;
+  /** Size in art pixels, before upscaling. */
+  artWidth: number;
+  artHeight: number;
+};
+
 export type Photo = {
   /** Object URL of the PNG; whoever shows the photo revokes it. */
   url: string;
@@ -121,7 +131,7 @@ async function withHidden<T>(
   }
 }
 
-const newCanvas = (width: number, height: number) => {
+export const newCanvas = (width: number, height: number) => {
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
@@ -140,7 +150,7 @@ const upscaleFor = (artWidth: number, artHeight: number) =>
     ),
   );
 
-const toPng = (canvas: HTMLCanvasElement) =>
+export const toPng = (canvas: HTMLCanvasElement) =>
   new Promise<Blob>((resolve, reject) =>
     canvas.toBlob(
       (blob) => (blob ? resolve(blob) : reject(new Error("encoding failed"))),
@@ -157,7 +167,7 @@ const toPng = (canvas: HTMLCanvasElement) =>
 export async function captureWorldRect(
   target: CaptureTarget,
   world: WorldRect,
-): Promise<Photo> {
+): Promise<Capture> {
   const { game, scene, onActivity } = target;
   const camera = scene.cameras.main;
   const scale = upscaleFor(world.width, world.height);
@@ -233,7 +243,8 @@ export async function captureWorldRect(
   }
 
   return {
-    url: URL.createObjectURL(await toPng(stitched.canvas)),
+    canvas: stitched.canvas,
+    scale,
     artWidth: worldWidth,
     artHeight: worldHeight,
   };

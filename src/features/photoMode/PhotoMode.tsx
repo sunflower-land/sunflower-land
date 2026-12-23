@@ -1,26 +1,53 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useContext, useEffect, useRef, useState } from "react";
+import { useSelector } from "@xstate/react";
 import { createPortal } from "react-dom";
 import classNames from "classnames";
 import { Button } from "components/ui/Button";
 import { Modal } from "components/ui/Modal";
 import { Panel } from "components/ui/Panel";
 import { RoundButton } from "components/ui/RoundButton";
+import Switch from "components/ui/Switch";
 import { CloseButtonPanel } from "features/game/components/CloseablePanel";
+import { Context } from "features/game/GameProvider";
+import type { MachineState } from "features/game/lib/gameMachine";
 import { PIXEL_SCALE } from "features/game/lib/constants";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
+import { useNow } from "lib/utils/hooks/useNow";
 import { useSound } from "lib/utils/hooks/useSound";
 import cameraIcon from "assets/icons/camera.png";
 import {
   captureWorldRect,
+  type Capture,
   type CaptureTarget,
   type Photo,
 } from "./lib/capture";
+import { framePhoto } from "./lib/frame";
 
 /**
  * Photo of the whole farm (prototype, front end only): a small camera button
  * in design mode. One tap photographs the whole island (or the whole room)
- * without the HUD or any in-world UI, then shows the photo to download.
+ * without the HUD or any in-world UI, then shows the photo to download,
+ * framed with the game's address and, if the player likes, a banner naming
+ * the farm.
  */
+
+/** Printed on every photo, so whoever is shown one knows what it is. */
+const WEBSITE = "sunflower-land.com";
+/** The banner switch is remembered between photos. */
+const BANNER_KEY = "photoMode.banner";
+const DAY_MS = 24 * 60 * 60 * 1000;
+const YEAR_DAYS = 365;
+
+const _username = (state: MachineState) => state.context.state.username;
+const _createdAt = (state: MachineState) => state.context.state.createdAt;
+
+const readBanner = () => {
+  try {
+    return localStorage.getItem(BANNER_KEY) === "true";
+  } catch {
+    return false;
+  }
+};
 
 /** Smaller than the HUD's 22-wide round buttons: it is a side feature. */
 const BUTTON_SIZE = 18;
@@ -100,8 +127,24 @@ export const PhotoMode: React.FC<Props> = ({ getTarget }) => {
   const button = useSound("button");
   const [capturing, setCapturing] = useState(false);
   const [flash, setFlash] = useState(false);
+  const [capture, setCapture] = useState<Capture>();
   const [photo, setPhoto] = useState<Photo>();
   const [failed, setFailed] = useState(false);
+  const [banner, setBanner] = useState(readBanner);
+
+  const { gameService } = useContext(Context);
+  const username = useSelector(gameService, _username);
+  const createdAt = useSelector(gameService, _createdAt);
+  const now = useNow();
+  const title = username
+    ? t("photoMode.farmOf", { name: username })
+    : t("photoMode.myFarm");
+  // Counted in days for the first year, then in whole years.
+  const day = Math.max(1, Math.floor((now - createdAt) / DAY_MS) + 1);
+  const caption =
+    day > YEAR_DAYS
+      ? t("photoMode.year", { year: Math.floor((day - 1) / YEAR_DAYS) })
+      : t("photoMode.day", { day });
 
   const mounted = useRef(false);
   useEffect(() => {
@@ -116,6 +159,26 @@ export const PhotoMode: React.FC<Props> = ({ getTarget }) => {
     if (!photo) return;
     return () => URL.revokeObjectURL(photo.url);
   }, [photo]);
+
+  // The capture is framed again whenever the banner is switched.
+  useEffect(() => {
+    if (!capture) return;
+    let stale = false;
+    framePhoto(capture, {
+      footer: WEBSITE,
+      banner: banner ? { title, caption } : undefined,
+    })
+      .then((framed) => {
+        if (stale) URL.revokeObjectURL(framed.url);
+        else setPhoto(framed);
+      })
+      .catch(() => {
+        if (!stale) setFailed(true);
+      });
+    return () => {
+      stale = true;
+    };
+  }, [capture, banner, title, caption]);
 
   useEffect(() => {
     if (!flash) return;
@@ -134,9 +197,8 @@ export const PhotoMode: React.FC<Props> = ({ getTarget }) => {
     try {
       if (!target || !world) throw new Error("nothing to photograph");
       const taken = await captureWorldRect(target, world);
-      // Left landscaping meanwhile: nothing will show the photo or free it.
-      if (mounted.current) setPhoto(taken);
-      else URL.revokeObjectURL(taken.url);
+      // Left landscaping meanwhile: nothing will show the photo.
+      if (mounted.current) setCapture(taken);
     } catch {
       setFailed(true);
     } finally {
@@ -152,7 +214,18 @@ export const PhotoMode: React.FC<Props> = ({ getTarget }) => {
     link.click();
   };
 
+  const toggleBanner = () => {
+    const next = !banner;
+    setBanner(next);
+    try {
+      localStorage.setItem(BANNER_KEY, String(next));
+    } catch {
+      // Not remembered, then.
+    }
+  };
+
   const close = () => {
+    setCapture(undefined);
     setPhoto(undefined);
     setFailed(false);
   };
@@ -206,6 +279,11 @@ export const PhotoMode: React.FC<Props> = ({ getTarget }) => {
           {photo && (
             <div className="flex flex-col gap-2 p-1">
               <PhotoPreview photo={photo} alt={t("photoMode.title")} />
+              <Switch
+                checked={banner}
+                onChange={toggleBanner}
+                label={t("photoMode.banner")}
+              />
               <Button onClick={download}>{t("photoMode.download")}</Button>
             </div>
           )}
