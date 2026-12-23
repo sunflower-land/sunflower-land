@@ -130,7 +130,10 @@ export const PhotoMode: React.FC<Props> = ({ getTarget }) => {
   const [capture, setCapture] = useState<Capture>();
   const [photo, setPhoto] = useState<Photo>();
   const [failed, setFailed] = useState(false);
-  const [banner, setBanner] = useState(readBanner);
+  // Read from storage when a photo is taken [takePhoto], not while rendering.
+  const [banner, setBanner] = useState(false);
+  /** The banner setting the photo on show was framed with. */
+  const [framedBanner, setFramedBanner] = useState<boolean>();
 
   const { gameService } = useContext(Context);
   const username = useSelector(gameService, _username);
@@ -170,7 +173,10 @@ export const PhotoMode: React.FC<Props> = ({ getTarget }) => {
     })
       .then((framed) => {
         if (stale) URL.revokeObjectURL(framed.url);
-        else setPhoto(framed);
+        else {
+          setPhoto(framed);
+          setFramedBanner(banner);
+        }
       })
       .catch(() => {
         if (!stale) setFailed(true);
@@ -192,6 +198,7 @@ export const PhotoMode: React.FC<Props> = ({ getTarget }) => {
     const target = getTarget();
     const world = target?.wholeRect?.();
     setFailed(false);
+    setBanner(readBanner());
     setFlash(true);
     setCapturing(true);
     try {
@@ -206,8 +213,12 @@ export const PhotoMode: React.FC<Props> = ({ getTarget }) => {
     }
   };
 
+  // After a switch the old photo stays up until the new one is framed: it
+  // isn't the one the switch describes, so it can't be downloaded meanwhile.
+  const upToDate = framedBanner === banner;
+
   const download = () => {
-    if (!photo) return;
+    if (!photo || !upToDate) return;
     const link = document.createElement("a");
     link.href = photo.url;
     link.download = `sunflower-land-${Date.now()}.png`;
@@ -284,7 +295,9 @@ export const PhotoMode: React.FC<Props> = ({ getTarget }) => {
                 onChange={toggleBanner}
                 label={t("photoMode.banner")}
               />
-              <Button onClick={download}>{t("photoMode.download")}</Button>
+              <Button disabled={!upToDate} onClick={download}>
+                {t("photoMode.download")}
+              </Button>
             </div>
           )}
         </CloseButtonPanel>
