@@ -14,6 +14,7 @@ import {
 } from "features/game/lib/level";
 import { useNow } from "lib/utils/hooks/useNow";
 import { CHAPTERS, getCurrentChapter } from "features/game/types/chapters";
+import { useSound } from "lib/utils/hooks/useSound";
 
 const CHAPTER_REWARDS_ACK_KEY = "chapterRewardsAcknowledged";
 
@@ -34,6 +35,7 @@ const _ascensionLevel = (state: MachineState) =>
   state.context.state.island.ascensionLevel ?? 0;
 
 export const RewardsButton: React.FC = () => {
+  const button = useSound("button");
   const { gameService } = useGame();
   const { setFromRoute } = useContext(Context);
   const navigate = useNavigate();
@@ -72,6 +74,7 @@ export const RewardsButton: React.FC = () => {
       <RoundButton
         buttonSize={isMobile ? 15 : 18}
         onClick={() => {
+          button.play();
           if (latestEventAt > 0) {
             setChapterRewardsAcknowledged(latestEventAt);
           }

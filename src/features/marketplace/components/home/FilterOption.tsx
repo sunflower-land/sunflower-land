@@ -3,6 +3,7 @@ import { SUNNYSIDE } from "assets/sunnyside";
 import { SquareIcon } from "components/ui/SquareIcon";
 import classNames from "classnames";
 import { Checkbox } from "components/ui/Checkbox";
+import { useSound } from "lib/utils/hooks/useSound";
 
 export interface FilterOptionProps {
   icon?: string;
@@ -29,7 +30,10 @@ export const FilterOption: React.FC<FilterOptionProps> = ({
   const isCheckbox = !!onToggle;
   const showChevron = !isCheckbox;
 
+  const button = useSound("button");
+
   const handleClick = () => {
+    button.play();
     if (isCheckbox) {
       onToggle(!checked);
     } else {

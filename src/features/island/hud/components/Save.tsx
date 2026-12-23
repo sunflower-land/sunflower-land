@@ -9,6 +9,7 @@ import { SUNNYSIDE } from "assets/sunnyside";
 import type { MachineState } from "features/game/lib/gameMachine";
 import { RoundButton } from "components/ui/RoundButton";
 import classNames from "classnames";
+import { useSound } from "lib/utils/hooks/useSound";
 
 type ButtonState = "unsaved" | "inProgress" | "saved";
 
@@ -19,6 +20,7 @@ const _hasUnsavedProgress = (state: MachineState) =>
 
 export const Save: React.FC = () => {
   const { gameService } = useContext(Context);
+  const button = useSound("button");
 
   const playing = useSelector(gameService, _playing);
   const autoSaving = useSelector(gameService, _autosaving);
@@ -69,6 +71,7 @@ export const Save: React.FC = () => {
   }, [showSaved]);
 
   const save = () => {
+    button.play();
     gameService.send({ type: "SAVE" });
   };
 

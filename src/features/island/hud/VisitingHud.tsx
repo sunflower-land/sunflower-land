@@ -39,6 +39,7 @@ import { QuickCheerButton } from "features/social/components/QuickCheerButton";
 import classNames from "classnames";
 import { isMobile } from "mobile-device-detect";
 import { playActionSound } from "lib/utils/actionSounds";
+import { useSound } from "lib/utils/hooks/useSound";
 
 const _gameMachineState = (state: MachineState) => state;
 
@@ -74,6 +75,7 @@ const _autosaving = (state: MachineState) => state.matches("autosaving");
  * Balances, Inventory, actions etc.
  */
 export const VisitingHud: React.FC = () => {
+  const button = useSound("button");
   const { gameService, fromRoute } = useContext(Context);
   const gameState = useSelector(gameService, _gameMachineState);
 
@@ -258,6 +260,7 @@ export const VisitingHud: React.FC = () => {
           onClick={(e) => {
             e.stopPropagation();
             e.preventDefault();
+            button.play();
             gameService.send({ type: "SAVE" });
           }}
         >
@@ -300,6 +303,7 @@ export const VisitingHud: React.FC = () => {
             onClick={(e) => {
               e.stopPropagation();
               e.preventDefault();
+              button.play();
               surfaceNavigate(getInteriorExitRoute({ visitedFarmId }));
             }}
           >

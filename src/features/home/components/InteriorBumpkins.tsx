@@ -19,6 +19,7 @@ import type {
   MachineInterpreter,
 } from "features/game/expansion/placeable/landscapingMachine";
 import type { PlaceableLocation } from "features/game/types/collectibles";
+import { useSound } from "lib/utils/hooks/useSound";
 
 const _bumpkin = (state: MachineState) => state.context.state.bumpkin;
 const _farmHands = (state: MachineState) =>
@@ -30,6 +31,7 @@ type Props = {
 };
 
 export const InteriorBumpkins: React.FC<Props> = ({ location = "home" }) => {
+  const button = useSound("button");
   const { t } = useAppTranslation();
   const { gameService } = useContext(Context);
 
@@ -87,6 +89,7 @@ export const InteriorBumpkins: React.FC<Props> = ({ location = "home" }) => {
               )}
               onClick={() => {
                 if (isLandscaping && !bumpkin.coordinates) {
+                  button.play();
                   handlePlaceBumpkin();
                 } else if (!isLandscaping) {
                   setShowBumpkinModal(true);
@@ -133,6 +136,7 @@ export const InteriorBumpkins: React.FC<Props> = ({ location = "home" }) => {
               className="mr-2 cursor-pointer relative"
               onClick={() => {
                 if (isLandscaping) {
+                  button.play();
                   handlePlaceFarmHand(id);
                 } else if (!isLandscaping) {
                   setSelectedFarmHandId(id);

@@ -32,6 +32,7 @@ import spookyIsland from "assets/icons/islands/spooky.webp";
 import crystalIsland from "assets/icons/islands/crystal.webp";
 import galaxyIsland from "assets/icons/islands/galaxy.webp";
 import marbleIsland from "assets/icons/islands/marble.webp";
+import { playActionSound } from "lib/utils/actionSounds";
 
 const FACTION_EMBLEM_IMAGES: Record<FactionName, string> = {
   goblins: goblinEmblem,
@@ -84,9 +85,11 @@ export const PlayerBadgePicker: React.FC = () => {
         type: "badge.selected",
         badge: badge === selected ? undefined : badge,
       });
+      playActionSound("equip");
       setFailed(false);
     } catch {
       // Not unlocked any more (VIP ran out between clock ticks)
+      playActionSound("refuse");
       setFailed(true);
     }
   };

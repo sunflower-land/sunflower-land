@@ -29,6 +29,7 @@ import { BinTask } from "features/island/collectibles/components/communityBin/Bi
 import helpIcon from "assets/icons/help.webp";
 import clutterIcon from "assets/clutter/clutter.webp";
 import { playActionSound } from "lib/utils/actionSounds";
+import { useSound } from "lib/utils/hooks/useSound";
 
 interface VisitorGuideProps {
   farmHelpRequired: number;
@@ -61,6 +62,7 @@ export const VisitorGuide: React.FC<VisitorGuideProps> = ({
   const { gameState, gameService } = useGame();
 
   const [showConfirmation, setShowConfirmation] = useState(false);
+  const button = useSound("button");
   const [skipConfirmation, setSkipConfirmation] = useState(false);
 
   const { t } = useAppTranslation();
@@ -134,7 +136,10 @@ export const VisitorGuide: React.FC<VisitorGuideProps> = ({
             />
             <span
               className="text-xs sm:text-sm cursor-pointer"
-              onClick={() => setSkipConfirmation((prev) => !prev)}
+              onClick={() => {
+                button.play();
+                setSkipConfirmation((prev) => !prev);
+              }}
             >
               {t("help.increaseLimit.dontAskAgain")}
             </span>
