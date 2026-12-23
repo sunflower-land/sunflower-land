@@ -3,6 +3,7 @@ on:
   pull_request:
     branches:
       - main
+      - expedition-chapter
 # The static checks and the tests are independent, so they run as parallel jobs
 # instead of one after another.
 jobs:
