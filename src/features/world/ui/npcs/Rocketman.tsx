@@ -153,13 +153,13 @@ export const FlowerExchange: React.FC<FlowerExchangeProps> = ({ onClose }) => {
   };
 
   const state = useSelector(gameService, _state);
+  const now = useNow();
   const loveCharmsSpent =
-    state.flower?.history?.[new Date().toISOString().split("T")[0]]
+    state.flower?.history?.[new Date(now).toISOString().split("T")[0]]
       ?.loveCharmsSpent ?? 0;
   const willExceedDailyLimit = loveCharmsSpent + loveCharms > DAILY_LIMIT;
   const isVIP = useVipAccess({ game: state, type: "full" });
 
-  const now = useNow();
   const exchangeRate = getExchangeFlowerPrice(now);
   const formatDate = (date: number) =>
     new Date(date).toLocaleDateString(undefined, {

@@ -1,4 +1,4 @@
-/* eslint-disable react-hooks/exhaustive-deps */
+/* oxlint-disable react-hooks/exhaustive-deps */
 import React, { useContext, useState, useEffect, useMemo, useRef } from "react";
 import { useSelector } from "@xstate/react";
 import type {
@@ -89,7 +89,7 @@ export const CraftTab: React.FC<Props> = ({
     now,
   } = useCraftingQueue(craftingBox);
 
-  const currentChapter = getCurrentChapter(Date.now());
+  const currentChapter = getCurrentChapter(now);
   const isVIP = useVipAccess({ game: state });
   const availableSlots = isVIP ? MAX_CRAFTING_SLOTS : 1;
   const isQueueFull = craftingQueue.length >= availableSlots;

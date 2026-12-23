@@ -13,6 +13,8 @@ const CHECK_FOR_UPDATE_INTERVAL = 1000 * 60 * 30; // 30 minutes
  * the service worker will be updated.
  */
 export function useServiceWorkerUpdate() {
+  "use no memo";
+
   const {
     needRefresh: [needRefresh],
     updateServiceWorker,
@@ -58,6 +60,6 @@ export function useServiceWorkerUpdate() {
     return () => {
       lifecycle.removeEventListener("statechange", handleStateChange);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 }

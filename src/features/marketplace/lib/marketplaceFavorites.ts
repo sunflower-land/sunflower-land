@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 
 import type { CollectionName } from "features/game/types/marketplace";
 import { readLocalStorageJSON, writeLocalStorageJSON } from "lib/localStorage";
@@ -79,9 +79,11 @@ export function useMarketplaceFavorites(farmId: number) {
     readMarketplaceFavorites(farmId),
   );
 
-  useEffect(() => {
+  const [prevFarmId, setPrevFarmId] = useState(farmId);
+  if (prevFarmId !== farmId) {
+    setPrevFarmId(farmId);
     setItems(readMarketplaceFavorites(farmId));
-  }, [farmId]);
+  }
 
   const favoriteKeys = useMemo(
     () => new Set(items.map(getMarketplaceFavoriteKey)),

@@ -1,4 +1,4 @@
-/* eslint-disable react-hooks/exhaustive-deps */
+/* oxlint-disable react-hooks/exhaustive-deps */
 import { analyticsEvents } from "lib/analyticsEvents";
 import { WORLD_SCENE_CREATED } from "./scenes/BaseScene";
 import React, { useContext, useEffect, useRef, useState } from "react";
@@ -113,6 +113,8 @@ export const PhaserComponent: React.FC<Props> = ({
   route,
   isCommunity,
 }) => {
+  "use no memo";
+
   const { t } = useAppTranslation();
 
   const { authService } = useContext(AuthProvider.Context);
@@ -272,6 +274,8 @@ export const PhaserComponent: React.FC<Props> = ({
 
     const removeListener = onGameEvent(gameService, listener);
 
+    // Only once the game exists
+    // oxlint-disable-next-line react-hooks/set-state-in-effect
     setLoaded(true);
 
     return () => {

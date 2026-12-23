@@ -1,3 +1,4 @@
+import { useNow } from "lib/utils/hooks/useNow";
 import { useSelector } from "@xstate/react";
 import { SUNNYSIDE } from "assets/sunnyside";
 import { Label } from "components/ui/Label";
@@ -48,10 +49,11 @@ const PirateChestContent: React.FC<PirateChestContentProps> = ({
   });
 
   const openedAt = state.pumpkinPlaza.pirateChest?.openedAt ?? 0;
+  const now = useNow();
   const hasOpened =
     !!openedAt &&
     new Date(openedAt).toISOString().substring(0, 10) ===
-      new Date().toISOString().substring(0, 10);
+      new Date(now).toISOString().substring(0, 10);
 
   const open = async () => {
     setIsLoading && setIsLoading(true);

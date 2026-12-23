@@ -362,7 +362,7 @@ export const Tools: React.FC = () => {
         ...LAND_TOOLS.map(([toolName]) => toolName),
         ...WATER_TOOLS.map(([toolName]) => toolName),
       ]),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
     [state],
   );
 

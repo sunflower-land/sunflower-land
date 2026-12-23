@@ -1,4 +1,4 @@
-import React, { useContext, useEffect, useMemo, useState } from "react";
+import React, { useContext, useMemo, useState } from "react";
 import { getPurchaseCost } from "../lib/planToolPurchases";
 import { needsFirstAxes, TUTORIAL_AXE_COUNT } from "../lib/onboarding";
 import { ModalContext } from "features/game/components/modal/ModalProvider";
@@ -182,19 +182,21 @@ export const ToolBatchBuyModal: React.FC<Props> = ({
   // so the draft needs to be re-synced from the latest plan/settings each
   // time it's reopened - otherwise it keeps showing whatever was in the
   // draft the last time this instance was mounted.
-  useEffect(() => {
-    if (!show) return;
+  const [wasShown, setWasShown] = useState(false);
+  if (show !== wasShown) {
+    setWasShown(show);
 
-    const blockedTools = getObjectEntries(settings)
-      .filter(([, setting]) => setting?.blocked)
-      .map(([toolName]) => toolName);
+    if (show) {
+      const blockedTools = getObjectEntries(settings)
+        .filter(([, setting]) => setting?.blocked)
+        .map(([toolName]) => toolName);
 
-    setExcluded(new Set(blockedTools));
-    setAmountDraft({ ...maxAmounts });
-    setFailures([]);
-    showConfirmBatchBuyModal(false);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [show]);
+      setExcluded(new Set(blockedTools));
+      setAmountDraft({ ...maxAmounts });
+      setFailures([]);
+      showConfirmBatchBuyModal(false);
+    }
+  }
 
   const toggleExcluded = (toolName: WorkbenchToolName) => {
     const isNowExcluded = !excluded.has(toolName);

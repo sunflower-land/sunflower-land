@@ -167,12 +167,14 @@ export const LevelUp: React.FC<Props> = ({
   wearables,
   ascension,
 }) => {
+  "use no memo";
+
   const { t } = useAppTranslation();
   const hasTerrarium = useTimeBasedFeatureAccess("DRAGONLINGS");
 
   useEffect(() => {
     mfTrack("bumpkin_leveled_up", { new_level: level });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const shareMessage = ascension

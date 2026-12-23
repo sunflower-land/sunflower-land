@@ -247,10 +247,11 @@ const CollectibleContent: React.FC<CollectibleContentProps> = ({
 
   const keysBoughtAt =
     pumpkinPlaza.keysBought?.treasureShop[selectedName as Keys]?.boughtAt;
+  const now = useNow();
   const keysBoughtToday =
     !!keysBoughtAt &&
     new Date(keysBoughtAt).toISOString().substring(0, 10) ===
-      new Date().toISOString().substring(0, 10);
+      new Date(now).toISOString().substring(0, 10);
   const keysAmountBoughtToday = keysBoughtToday ? 1 : 0;
 
   const lessIngredients = () =>

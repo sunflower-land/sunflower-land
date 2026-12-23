@@ -6,7 +6,8 @@ React + TypeScript + Phaser game client, built with [Vite+](https://viteplus.dev
 
 - Format, lint and type-check: `yarn vp check` (`--fix` to fix, `--quiet` to hide warnings). CI runs this and the tests. `yarn check` is a Yarn built-in, not this.
 - One at a time: `yarn vp fmt`, `yarn lint`, `yarn tsc`
-- Lint comments say `oxlint-disable`, except for `react-hooks/*` rules, which must keep `eslint-disable`: React Compiler looks for that exact text to skip a component, so changing it changes the build.
+- Lint comments say `oxlint-disable`, on the one line that needs it and with the reason. They never change the build. To make React Compiler skip a component, start it with `"use no memo"`.
+- Don't turn a lint rule down for a list of files in `vite.config.ts`: fix the code, or disable the rule on that line.
 - Tests: `VITE_NETWORK=amoy yarn test src/features/...`, **always from the repo root** (see Testing). CI sets `VITE_NETWORK=amoy` the same way. In PowerShell: `$env:VITE_NETWORK="amoy"; yarn test src/features/...`
 - Dev server: `yarn dev`
 - Vite+ needs Node 24.11 or newer (`.nvmrc`).

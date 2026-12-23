@@ -1,4 +1,4 @@
-import React, { useState, useContext, useCallback, useEffect } from "react";
+import React, { useState, useContext, useMemo, useEffect } from "react";
 import { useSelector } from "@xstate/react";
 import { Context } from "features/game/GameProvider";
 import * as AuthProvider from "features/auth/lib/Provider";
@@ -75,18 +75,18 @@ export const WorldIntroduction: React.FC<WorldIntroductionProps> = ({
   const { t } = useAppTranslation();
 
   // debounced function to check if username is available
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const debouncedCheckUsername = useCallback(
-    debounce(async (token: string, username: string) => {
-      try {
-        const result = await checkUsername(token, username);
-        setValidationState(result.success ? null : "Username already taken");
-      } catch {
-        setValidationState("Error checking username, please try again");
-      } finally {
-        setState("idle");
-      }
-    }, 300),
+  const debouncedCheckUsername = useMemo(
+    () =>
+      debounce(async (token: string, username: string) => {
+        try {
+          const result = await checkUsername(token, username);
+          setValidationState(result.success ? null : "Username already taken");
+        } catch {
+          setValidationState("Error checking username, please try again");
+        } finally {
+          setState("idle");
+        }
+      }, 300),
     [],
   );
 
@@ -111,6 +111,8 @@ export const WorldIntroduction: React.FC<WorldIntroductionProps> = ({
 
   useEffect(() => {
     if (usernameAssignmentSuccess) {
+      // Follows the game machine's result
+      // oxlint-disable-next-line react-hooks/set-state-in-effect
       setTab(3);
       setState("success");
       playActionSound("confirm");
@@ -122,6 +124,8 @@ export const WorldIntroduction: React.FC<WorldIntroductionProps> = ({
 
   useEffect(() => {
     if (usernameAssignmentFailed) {
+      // Follows the game machine's result
+      // oxlint-disable-next-line react-hooks/set-state-in-effect
       setState("error");
 
       // Move out of that state

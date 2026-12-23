@@ -121,7 +121,7 @@ export const StreamCountdown: React.FC = () => {
     loadDiscordStreams({ token, now });
   }, [token, now]);
 
-  const today = new Date().toISOString().split("T")[0];
+  const today = new Date(now).toISOString().split("T")[0];
   const hasAcknowledged = getStreamCountdownLastRead() === today;
 
   if (

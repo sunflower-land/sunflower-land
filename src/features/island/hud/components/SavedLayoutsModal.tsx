@@ -88,6 +88,8 @@ export const SavedLayoutsModal: React.FC<Props> = ({ show, onHide }) => {
     if (!show || layoutsData) return;
 
     let cancelled = false;
+    // A new attempt clears the last failure
+    // oxlint-disable-next-line react-hooks/set-state-in-effect
     setLoadFailed(false);
 
     const token = gameService.getSnapshot().context.rawToken as string;
@@ -105,7 +107,7 @@ export const SavedLayoutsModal: React.FC<Props> = ({ show, onHide }) => {
     return () => {
       cancelled = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [show, layoutsData, loadAttempt]);
 
   const flash = (message: string) => {

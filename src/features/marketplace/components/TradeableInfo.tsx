@@ -210,9 +210,11 @@ export const TradeableImage: React.FC<{
     return () => window.clearTimeout(timeout);
   }, [favoriteFeedback]);
 
-  React.useEffect(() => {
+  const [prevName, setPrevName] = useState(display.name);
+  if (prevName !== display.name) {
+    setPrevName(display.name);
     setFavoriteFeedback(undefined);
-  }, [display.name]);
+  }
 
   const isBumpkinBackground = display.name.includes("Background");
   const itemBackground = useResourceBackdrop ? brownBg : grassBg;

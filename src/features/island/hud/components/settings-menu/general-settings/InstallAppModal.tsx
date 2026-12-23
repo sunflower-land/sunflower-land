@@ -1,4 +1,4 @@
-/* eslint-disable react-hooks/exhaustive-deps */
+/* oxlint-disable react-hooks/exhaustive-deps */
 import React, { useContext, useEffect, useState } from "react";
 import {
   isMobile,
@@ -35,6 +35,8 @@ const _token = (state: AuthMachineState) =>
   state.context.user.rawToken as string;
 
 export const InstallAppModal: React.FC = () => {
+  "use no memo";
+
   const { authService } = useContext(AuthProvider.Context);
   const { gameService } = useContext(Context);
 
@@ -74,6 +76,8 @@ export const InstallAppModal: React.FC = () => {
     if (magicLink) return;
 
     if (showMagicLinkFlow || showQRCodeFlow) {
+      // Loads on opening
+      // oxlint-disable-next-line react-hooks/set-state-in-effect
       fetchMagicLink();
     }
   }, []);
@@ -87,6 +91,8 @@ export const InstallAppModal: React.FC = () => {
 };
 
 export const QRCodeFlow = ({ magicLink }: { magicLink?: string | null }) => {
+  "use no memo";
+
   const { t } = useAppTranslation();
 
   return (
@@ -138,6 +144,8 @@ export const MagicLinkFlow = ({
   magicLink?: string | null;
   showInstructions?: boolean;
 }) => {
+  "use no memo";
+
   const [showLabel, setShowLabel] = useState(false);
   const [tooltipMessage, setTooltipMessage] = useState(TOOL_TIP_MESSAGE);
   const { t } = useAppTranslation();

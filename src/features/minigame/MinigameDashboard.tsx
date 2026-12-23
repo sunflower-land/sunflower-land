@@ -182,7 +182,7 @@ export const MinigameDashboard: React.FC = () => {
         setShowWelcomeModal(true);
       });
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- use activity primitive, not full runtime object
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- use activity primitive, not full runtime object
   }, [slug, runtime?.activity]);
 
   useEffect(() => {
@@ -218,6 +218,8 @@ export const MinigameDashboard: React.FC = () => {
   useEffect(() => {
     if (!slug) return;
     let cancelled = false;
+    // Shown while the request below runs
+    // oxlint-disable-next-line react-hooks/set-state-in-effect
     setLeaderboardLoading(true);
     setLeaderboardError(null);
     (async () => {

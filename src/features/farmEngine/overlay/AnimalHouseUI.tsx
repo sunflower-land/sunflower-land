@@ -224,6 +224,8 @@ const ApplyMudHost: React.FC<{ bridge: GameBridge; requested: boolean }> = ({
   bridge,
   requested,
 }) => {
+  "use no memo";
+
   const { request, confirm } = useApplyMud();
 
   useEffect(() => {
@@ -231,7 +233,7 @@ const ApplyMudHost: React.FC<{ bridge: GameBridge; requested: boolean }> = ({
     bridge.animalHouseModal.set(null);
     request();
     // Only a new request from the disc should run it, not a re-render.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [bridge, requested]);
 
   return confirm;

@@ -7,7 +7,6 @@ import calendarIcon from "assets/icons/calendar.webp";
 import { PIXEL_SCALE } from "../../../lib/constants";
 import { Modal } from "components/ui/Modal";
 import { Panel } from "components/ui/Panel";
-import useUiRefresher from "lib/utils/hooks/useUiRefresher";
 import { SUNNYSIDE } from "assets/sunnyside";
 import {
   type CalendarEventName,
@@ -211,9 +210,8 @@ export const GameCalendar: React.FC = () => {
   );
 
   const { t } = useAppTranslation();
-  useUiRefresher({ delay: ONE_MINUTE });
 
-  const now = new Date();
+  const now = new Date(useNow({ live: true, intervalMs: ONE_MINUTE }));
   const utcDay = now.toLocaleString(navigator.language, {
     weekday: "short",
     timeZone: "UTC",
