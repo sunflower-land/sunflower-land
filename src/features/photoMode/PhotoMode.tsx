@@ -130,6 +130,8 @@ export const PhotoMode: React.FC<Props> = ({ getTarget }) => {
   const [capture, setCapture] = useState<Capture>();
   const [photo, setPhoto] = useState<Photo>();
   const [failed, setFailed] = useState(false);
+  /** The switch was flipped but its photo couldn't be made [framing effect]. */
+  const [bannerFailed, setBannerFailed] = useState(false);
   // Read from storage when a photo is taken [takePhoto], not while rendering.
   const [banner, setBanner] = useState(false);
   /** The banner setting the photo on show was framed with. */
@@ -197,8 +199,10 @@ export const PhotoMode: React.FC<Props> = ({ getTarget }) => {
         // The switch was flipped and its photo couldn't be made (the banner
         // art didn't load, say): back to the photo that is still on show.
         const shown = lastFramed.current;
-        if (shown !== undefined && shown !== banner) saveBanner(shown);
-        else setFailed(true);
+        if (shown !== undefined && shown !== banner) {
+          saveBanner(shown);
+          setBannerFailed(true);
+        } else setFailed(true);
       });
     return () => {
       stale = true;
@@ -249,7 +253,10 @@ export const PhotoMode: React.FC<Props> = ({ getTarget }) => {
     link.click();
   };
 
-  const toggleBanner = () => saveBanner(!banner);
+  const toggleBanner = () => {
+    setBannerFailed(false);
+    saveBanner(!banner);
+  };
 
   const close = () => {
     setCapture(undefined);
@@ -257,6 +264,7 @@ export const PhotoMode: React.FC<Props> = ({ getTarget }) => {
     setFramedBanner(undefined);
     lastFramed.current = undefined;
     setFailed(false);
+    setBannerFailed(false);
   };
 
   return (
@@ -313,6 +321,9 @@ export const PhotoMode: React.FC<Props> = ({ getTarget }) => {
                 onChange={toggleBanner}
                 label={t("photoMode.banner")}
               />
+              {bannerFailed && (
+                <p className="text-xs px-1">{t("photoMode.bannerFailed")}</p>
+              )}
               <Button disabled={!upToDate} onClick={download}>
                 {t("photoMode.download")}
               </Button>
