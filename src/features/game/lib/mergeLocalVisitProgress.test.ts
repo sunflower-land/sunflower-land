@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import { INITIAL_FARM } from "./constants";
 import type { GameState } from "../types/game";
 import type { PetName } from "../types/pets";

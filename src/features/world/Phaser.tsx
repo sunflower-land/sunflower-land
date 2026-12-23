@@ -1,4 +1,4 @@
-/* eslint-disable react-hooks/exhaustive-deps */
+/* oxlint-disable react-hooks/exhaustive-deps */
 import { analyticsEvents } from "lib/analyticsEvents";
 import { WORLD_SCENE_CREATED } from "./scenes/BaseScene";
 import React, { useContext, useEffect, useRef, useState } from "react";
@@ -156,7 +156,7 @@ export const PhaserComponent: React.FC<Props> = ({
 
   useEffect(() => {
     // Set up community APIs
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    // oxlint-disable-next-line @typescript-eslint/no-explicit-any
     (window as any).CommunityAPI = prepareAPI({
       farmId: loggedInFarmId,
       jwt: rawToken,

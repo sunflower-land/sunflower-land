@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import { INITIAL_FARM } from "features/game/lib/constants";
 import { SHIPMENT_STOCK, shipmentRestock } from "./shipmentRestocked";
 import Decimal from "decimal.js-light";

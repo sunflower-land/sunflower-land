@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import { SUNNYSIDE } from "assets/sunnyside";
 import type { GameState } from "features/game/types/game";
 import { getDirtTiles, sameDirtInputs } from "./dirtTiles";

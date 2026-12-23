@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import { INITIAL_FARM, TEST_FARM } from "features/game/lib/constants";
 import type { GameState, InventoryItemName } from "features/game/types/game";
 import {

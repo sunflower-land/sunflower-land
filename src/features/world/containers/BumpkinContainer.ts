@@ -926,7 +926,7 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
 
     if (this.clothing?.aura) {
       if (!this.clothing?.aura) return; // Returns when no aura equipped
-      // eslint-disable-next-line @typescript-eslint/no-this-alias
+      // oxlint-disable-next-line @typescript-eslint/no-this-alias
       const container = this;
       const auraName = this.clothing.aura;
       const auraID = ITEM_IDS[auraName];
@@ -1343,7 +1343,7 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
         this.sprite.anims.play(this.digAnimationKey as string, true);
         playSceneSound(this.scene, "dig", { volume: 0.1 });
       } catch (e) {
-        // eslint-disable-next-line no-console
+        // oxlint-disable-next-line no-console
         console.log("Bumpkin Container: Error playing dig animation: ", e);
       }
     }
@@ -1364,7 +1364,7 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
         this.sprite.anims.play(this.drillAnimationKey as string, true);
         playSceneSound(this.scene, "drill", { volume: 0.1 });
       } catch (e) {
-        // eslint-disable-next-line no-console
+        // oxlint-disable-next-line no-console
         console.log("Bumpkin Container: Error playing drill animation: ", e);
       }
     }
@@ -1385,7 +1385,7 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
       try {
         this.sprite.anims.play(this.walkingAnimationKey as string, true);
       } catch (e) {
-        // eslint-disable-next-line no-console
+        // oxlint-disable-next-line no-console
         console.log("Bumpkin Container: Error playing walk animation: ", e);
       }
     }
@@ -1461,7 +1461,7 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
       try {
         this.sprite.anims.play(this.idleAnimationKey as string, true);
       } catch (e) {
-        // eslint-disable-next-line no-console
+        // oxlint-disable-next-line no-console
         console.log("Bumpkin Container: Error playing idle animation: ", e);
       }
     }
@@ -1863,7 +1863,7 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
         this.sprite.anims.chain(this.waitingAnimationKey);
       }
     } catch (e) {
-      // eslint-disable-next-line no-console
+      // oxlint-disable-next-line no-console
       console.log("Bumpkin Container: Error playing fishing animation: ", e);
     }
   }
@@ -2018,7 +2018,7 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
 
   private destroyed = false;
   public disappear() {
-    // eslint-disable-next-line @typescript-eslint/no-this-alias
+    // oxlint-disable-next-line @typescript-eslint/no-this-alias
     const container = this;
 
     if (container.destroyed || !container.scene || !container.active) {
@@ -2065,7 +2065,7 @@ export class BumpkinContainer extends Phaser.GameObjects.Container {
   }
 
   public showSmoke() {
-    // eslint-disable-next-line @typescript-eslint/no-this-alias
+    // oxlint-disable-next-line @typescript-eslint/no-this-alias
     const container = this;
 
     if (container.destroyed || !container.scene) {

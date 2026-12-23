@@ -1,4 +1,4 @@
-/* eslint-disable react-hooks/exhaustive-deps */
+/* oxlint-disable react-hooks/exhaustive-deps */
 import { Label } from "components/ui/Label";
 import { InnerPanel } from "components/ui/Panel";
 import React, {

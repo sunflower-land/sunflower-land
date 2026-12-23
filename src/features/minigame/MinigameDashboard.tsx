@@ -182,7 +182,7 @@ export const MinigameDashboard: React.FC = () => {
         setShowWelcomeModal(true);
       });
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- use activity primitive, not full runtime object
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- use activity primitive, not full runtime object
   }, [slug, runtime?.activity]);
 
   useEffect(() => {

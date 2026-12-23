@@ -569,7 +569,7 @@ export const SeasonalSeeds: React.FC = () => {
         ],
         now,
       ),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
     [state, currentSeasonSeeds, cropMachineSeeds, isCropWeek, now],
   );
 
@@ -587,7 +587,7 @@ export const SeasonalSeeds: React.FC = () => {
         // Don't let one seed's edge case (e.g. a race with a state change
         // since the plan was computed) abort the rest of the purchases.
         failures.push(seedName);
-        // eslint-disable-next-line no-console
+        // oxlint-disable-next-line no-console
         console.error(`[BuyAllSeeds] Failed to buy ${seedName}:`, error);
       }
     });

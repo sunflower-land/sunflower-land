@@ -345,7 +345,7 @@ export async function fetchLeaderboardData(
       socialPoints: socialPointsLeaderboard,
     };
   } catch (error) {
-    // eslint-disable-next-line no-console
+    // oxlint-disable-next-line no-console
     console.error("error", error);
     return null;
   }
@@ -376,7 +376,7 @@ export async function fetchSocialLeaderboardData(
 
     return data ?? null;
   } catch (error) {
-    // eslint-disable-next-line no-console
+    // oxlint-disable-next-line no-console
     console.error("error", error);
     return null;
   }

@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import { TOTAL_EXPANSION_NODES } from "features/game/types/expansions";
 import type { Nodes } from "./expansionNodes";
 

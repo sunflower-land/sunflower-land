@@ -13,7 +13,7 @@ const RELOADED_KEY = "app-chunk-reloaded";
  * leave an empty page. Reload once to pick up the current build.
  */
 const recoverFromChunkError = (error: unknown) => {
-  // eslint-disable-next-line no-console
+  // oxlint-disable-next-line no-console
   console.error("Failed to load the app", error);
   try {
     if (sessionStorage.getItem(RELOADED_KEY)) return;

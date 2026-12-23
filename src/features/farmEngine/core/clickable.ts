@@ -317,7 +317,7 @@ export function makeClickable(
       onClick();
     } catch (error) {
       playActionSound("refuse");
-      // eslint-disable-next-line no-console
+      // oxlint-disable-next-line no-console
       console.error("[farmEngine] click handler failed", error);
     }
     // A click that acted is followed by no fresh mouseenter, so the hover

@@ -175,7 +175,7 @@ export const Beehive: React.FC<Props> = ({ id }) => {
 
     beehiveService.send({ type: "UPDATE_HIVE", updatedHive: hive });
 
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [hive, beehiveService]);
 
   useEffect(() => {

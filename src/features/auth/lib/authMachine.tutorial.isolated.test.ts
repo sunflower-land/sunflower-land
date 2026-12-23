@@ -1,46 +1,44 @@
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { createActor, fromPromise } from "xstate";
 import { CONFIG } from "lib/config";
 
-jest.mock("lib/moonforgeTutorial", () => ({
+vi.mock("lib/moonforgeTutorial", () => ({
   TUTORIAL_STEPS: ["auth", "login", "expand_to_3_land"],
-  trackTutorialStep: jest.fn(),
+  trackTutorialStep: vi.fn(),
 }));
 
-jest.mock("lib/onboardingAnalytics", () => ({
-  onboardingAnalytics: { logEvent: jest.fn() },
+vi.mock("lib/onboardingAnalytics", () => ({
+  onboardingAnalytics: { logEvent: vi.fn() },
 }));
 
-// authMachine transitively imports @wagmi/core, which ships ESM that this
-// repo's jest transform cannot parse. Only the auth transitions are under
-// test here, so the wallet/network layer is stubbed out.
-jest.mock("features/auth/actions/login", () => ({
-  login: jest.fn(async () => ({ token: "token" })),
-  decodeToken: jest.fn(() => ({ farmId: 1 })),
+// Only the auth transitions are under test here, so the wallet/network layer
+// is stubbed out.
+vi.mock("features/auth/actions/login", () => ({
+  login: vi.fn(async () => ({ token: "token" })),
+  decodeToken: vi.fn(() => ({ farmId: 1 })),
 }));
-jest.mock("features/auth/actions/signup", () => ({ signUp: jest.fn() }));
-jest.mock("features/auth/actions/claimFarm", () => ({ claimFarm: jest.fn() }));
-jest.mock("features/auth/actions/createAccount", () => ({
-  saveReferrerId: jest.fn(),
-  getReferrerId: jest.fn(),
+vi.mock("features/auth/actions/signup", () => ({ signUp: vi.fn() }));
+vi.mock("features/auth/actions/claimFarm", () => ({ claimFarm: vi.fn() }));
+vi.mock("features/auth/actions/createAccount", () => ({
+  saveReferrerId: vi.fn(),
+  getReferrerId: vi.fn(),
 }));
-jest.mock("features/auth/actions/social", () => ({
-  getToken: jest.fn(() => null),
-  removeJWT: jest.fn(),
-  saveJWT: jest.fn(),
+vi.mock("features/auth/actions/social", () => ({
+  getToken: vi.fn(() => null),
+  removeJWT: vi.fn(),
+  saveJWT: vi.fn(),
 }));
-jest.mock("features/world/ui/community/actions/portal", () => ({
-  removeMinigameJWTs: jest.fn(),
+vi.mock("features/world/ui/community/actions/portal", () => ({
+  removeMinigameJWTs: vi.fn(),
 }));
 
 // ART_MODE (no API_URL) short-circuits the machine straight to `connected`,
 // making the welcome -> authorising flow unreachable. It is read once at
-// module load, so this must happen before authMachine is required.
+// module load, so this must happen before authMachine is imported.
 (CONFIG as unknown as { API_URL: string }).API_URL = "https://api.test";
 
-/* eslint-disable @typescript-eslint/no-require-imports */
-const { trackTutorialStep } = require("lib/moonforgeTutorial");
-const { authMachine } = require("./authMachine");
-/* eslint-enable @typescript-eslint/no-require-imports */
+const { trackTutorialStep } = await import("lib/moonforgeTutorial");
+const { authMachine } = await import("./authMachine");
 
 /**
  * `tutorial_step_completed` used to fire on the SIGN_IN / SIGNUP transitions -
@@ -49,7 +47,15 @@ const { authMachine } = require("./authMachine");
  * completed tutorial step, inflating every rate downstream of it.
  */
 describe("authMachine tutorial instrumentation", () => {
-  const startAtWelcome = (loginResult: () => Promise<{ token: string }>) =>
+  const CONNECTED = {
+    type: "CONNECTED",
+    address: "0x0",
+    signature: "0x0",
+  } as const;
+
+  const startAtWelcome = (
+    loginResult: () => Promise<{ token: string | null }>,
+  ) =>
     createActor(
       authMachine.provide({
         actors: { login: fromPromise(loginResult) },
@@ -58,7 +64,7 @@ describe("authMachine tutorial instrumentation", () => {
     ).start();
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   it("does not report the auth step when the player merely presses sign in", () => {
@@ -78,7 +84,7 @@ describe("authMachine tutorial instrumentation", () => {
     const service = startAtWelcome(async () => ({ token: "token" }));
 
     service.send({ type: "SIGN_IN" });
-    service.send({ type: "CONNECTED" });
+    service.send(CONNECTED);
 
     await new Promise((r) => setTimeout(r, 0));
 
@@ -98,7 +104,7 @@ describe("authMachine tutorial instrumentation", () => {
     const service = startAtWelcome(async () => ({ token: "token" }));
 
     service.send({ type: "SIGNUP" });
-    service.send({ type: "CONNECTED" });
+    service.send(CONNECTED);
 
     await new Promise((r) => setTimeout(r, 0));
 
@@ -113,7 +119,7 @@ describe("authMachine tutorial instrumentation", () => {
     });
 
     service.send({ type: "SIGN_IN" });
-    service.send({ type: "CONNECTED" });
+    service.send(CONNECTED);
 
     await new Promise((r) => setTimeout(r, 0));
 

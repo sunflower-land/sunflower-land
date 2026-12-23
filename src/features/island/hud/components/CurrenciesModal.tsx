@@ -198,7 +198,7 @@ export const CurrenciesModal: React.FC<Props> = ({
       setShowXsolla(url);
       setLoading(false);
     } catch (e) {
-      // eslint-disable-next-line no-console
+      // oxlint-disable-next-line no-console
       console.error(e);
       setLoading(false);
     }

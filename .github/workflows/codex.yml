@@ -71,7 +71,7 @@ jobs:
 
             You may run read-only commands freely (`grep`, `git log`, `git blame`, opening files). You may also execute standalone scripts with the `node` and `python3` already on the runner: reproducing a suspected bug in a throwaway script beats reasoning your way to it, so do that when it settles a question, and delete the scratch file before you finish.
 
-            What you cannot do is run the project's own tooling. Dependencies are **not** installed, so `jest`, `tsc`, `yarn` and anything from `node_modules` are unavailable — do not attempt them, and reason from the source instead. Never claim you ran something you did not.
+            What you cannot do is run the project's own tooling. Dependencies are **not** installed, so `vp`, `tsc`, `yarn` and anything from `node_modules` are unavailable — do not attempt them, and reason from the source instead. Never claim you ran something you did not.
 
             ## What counts as a finding
 

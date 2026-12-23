@@ -62,7 +62,7 @@ export const OffersAcceptedPopup: React.FC = () => {
           <InlineDialogue message={t("marketplace.offersWereAccepted")} />
         </div>
         {offersAcceptedIds.map((listingId) => {
-          // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+          // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
           const offer = trades.offers![listingId];
           const itemName = getKeys(offer.items)[0];
           const itemId = tradeToId({ details: offer });

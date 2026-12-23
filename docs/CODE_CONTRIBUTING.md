@@ -15,7 +15,7 @@ You confirm you have the right to submit everything you contribute.
 ## Prerequisites
 
 - A [GitHub](https://github.com) account
-- **Node.js 24** (matches [CI](../.github/workflows/ci.yml))
+- **Node.js 24.11 or newer** (matches [CI](../.github/workflows/ci.yml))
 - **Yarn** — install globally if needed: `npm install -g yarn`
 - **Git** — install from [git-scm.com](https://git-scm.com/downloads). On Windows, **Git Bash** works well with the GitHub Desktop + VS Code steps below; on macOS or Linux, use your system terminal and the [command-line workflow](#git-workflow-with-the-command-line) as needed.
 - Optional: [Visual Studio Code](https://code.visualstudio.com/Download) and [GitHub Desktop](https://desktop.github.com/)
@@ -61,11 +61,11 @@ The app is served on port **3000** by default (see [`package.json`](../package.j
 
 Before opening a PR, run the same kinds of checks [CI](../.github/workflows/ci.yml) runs:
 
-| Command     | Purpose                  |
-| ----------- | ------------------------ |
-| `yarn tsc`  | TypeScript compile check |
-| `yarn test` | Jest unit tests          |
-| `yarn lint` | ESLint                   |
+| Command         | Purpose                    |
+| --------------- | -------------------------- |
+| `yarn vp check` | Formatting, lint and types |
+| `yarn test`     | Vitest unit tests          |
+| `yarn lint`     | Oxlint                     |
 
 CI sets `VITE_NETWORK=amoy` when running tests. If tests behave differently locally, try:
 
@@ -176,7 +176,7 @@ Open a pull request from your fork’s branch against `sunflower-land/sunflower-
 - Add or update **tests** for business logic you change.
 - Comment **non-obvious** code where it helps future readers.
 - **Manually test** your change with `yarn dev`.
-- Run **`yarn tsc`**, **`yarn test`**, and **`yarn lint`** locally.
+- Run **`yarn vp check`** and **`yarn test`** locally.
 
 Use our [pull request template](PULL_REQUEST_TEMPLATE.md) as a guide: short summary, motivation, **how to test**, screenshots or recording for **UI** changes (attach those **in the PR**, not required in this doc), and linked issues.
 
@@ -225,9 +225,8 @@ After you submit:
 
 We run **GitHub Actions** on PRs, including:
 
-- TypeScript (`yarn tsc`)
-- Jest (`yarn test`)
-- ESLint (`yarn lint`)
+- Formatting, Oxlint and TypeScript (`yarn vp check`)
+- Vitest (`yarn test`)
 
 ## Related repositories and docs
 

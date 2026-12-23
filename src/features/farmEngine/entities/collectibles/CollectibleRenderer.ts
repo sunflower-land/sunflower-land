@@ -1949,7 +1949,7 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
       type: "project.helped",
       project: name,
       totalHelpedToday: machine.context.totalHelpedToday ?? 0,
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      // oxlint-disable-next-line @typescript-eslint/no-explicit-any
     } as any);
     playActionSound("confirm");
     if (
@@ -2092,7 +2092,7 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
       this.bridge.dispatch({
         type: "REVEAL",
         event: { type: "maneki.shook", id, createdAt: new Date() },
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        // oxlint-disable-next-line @typescript-eslint/no-explicit-any
       } as any);
       playActionSound("chest_open");
       this.bridge.farmModal.open("manekiNekoReveal");
@@ -2116,7 +2116,7 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
           name,
           createdAt: new Date(),
         },
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        // oxlint-disable-next-line @typescript-eslint/no-explicit-any
       } as any);
       playActionSound("chest_open");
       this.bridge.farmModal.open("magicBeanReveal", { id });
@@ -2564,7 +2564,7 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
     this.bridge.dispatch({
       type: "REVEAL",
       event: { type: "festiveTree.shook", id, createdAt: new Date() },
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      // oxlint-disable-next-line @typescript-eslint/no-explicit-any
     } as any);
     playActionSound("chest_open");
     this.bridge.farmModal.open("festiveTreeReveal");

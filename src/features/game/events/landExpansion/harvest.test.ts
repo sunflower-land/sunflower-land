@@ -1,3 +1,13 @@
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vite-plus/test";
 import { CONFIG } from "lib/config";
 import Decimal from "decimal.js-light";
 import { TEST_BUMPKIN } from "features/game/lib/bumpkinData";
@@ -4003,17 +4013,17 @@ describe("harvest", () => {
       expect(state.inventory.Cabbage).toEqual(new Decimal(2));
     });
 
-    // The calendar Bountiful Harvest: with the Weather flag (on in jest) it comes
+    // The calendar Bountiful Harvest: with the Weather flag (on in the tests) it comes
     // from the weather schedule instead (weatherWindfalls.test.ts).
     describe("calendar Bountiful Harvest (Weather flag off)", () => {
       // Weather is on for everyone from Mon 7 Dec 2026, so it's off here only
       // before then.
       const BEFORE_GO_LIVE = Date.UTC(2026, 11, 6, 12);
       beforeEach(() => {
-        jest.useFakeTimers({ now: BEFORE_GO_LIVE });
+        vi.useFakeTimers({ now: BEFORE_GO_LIVE });
       });
       afterEach(() => {
-        jest.useRealTimers();
+        vi.useRealTimers();
       });
 
       const network = CONFIG.NETWORK;
@@ -4068,17 +4078,17 @@ describe("harvest", () => {
       });
     });
 
-    // The calendar plague: with the Weather flag (on in jest) the plague comes
+    // The calendar plague: with the Weather flag (on in the tests) the plague comes
     // from the weather schedule instead (harvestInsectPlague.test.ts).
     describe("calendar insect plague (Weather flag off)", () => {
       // Weather is on for everyone from Mon 7 Dec 2026, so it's off here only
       // before then.
       const BEFORE_GO_LIVE = Date.UTC(2026, 11, 6, 12);
       beforeEach(() => {
-        jest.useFakeTimers({ now: BEFORE_GO_LIVE });
+        vi.useFakeTimers({ now: BEFORE_GO_LIVE });
       });
       afterEach(() => {
-        jest.useRealTimers();
+        vi.useRealTimers();
       });
 
       const network = CONFIG.NETWORK;

@@ -259,7 +259,7 @@ const LandscapingHudComponent: React.FC<{ location: PlaceableLocation }> = ({
     if (!placementDone || saving || saveInFlight) return;
     child.send({ type: "PLACEMENT_SETTLED" });
     void commitNow(false);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [placementDone, saving, saveInFlight]);
 
   /**
@@ -332,7 +332,7 @@ const LandscapingHudComponent: React.FC<{ location: PlaceableLocation }> = ({
     return () => {
       mounted.current = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => {
     if (!arrivalPending || arrivalStarted.current) return;
@@ -357,7 +357,7 @@ const LandscapingHudComponent: React.FC<{ location: PlaceableLocation }> = ({
       // failed and commit the same rejected arrangement again.
       navigate(SURFACE_ROUTES[source], { replace: true, state });
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [arrivalPending, saving, saveInFlight, commitPending]);
 
   // While a save or a floor arrival is settling, nothing may change the draft:

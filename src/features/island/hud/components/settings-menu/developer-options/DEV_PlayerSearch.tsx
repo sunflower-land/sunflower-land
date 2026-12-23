@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
+/* oxlint-disable @typescript-eslint/no-explicit-any */
 import { Button } from "components/ui/Button";
 import React, { useState } from "react";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";

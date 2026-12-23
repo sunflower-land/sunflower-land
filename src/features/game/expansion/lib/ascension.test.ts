@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import type { Layout } from "features/game/types/expansions";
 import {
   SWAMP_BASE_NODES,

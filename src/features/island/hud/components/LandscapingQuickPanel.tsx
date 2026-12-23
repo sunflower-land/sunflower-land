@@ -420,7 +420,7 @@ export const LandscapingQuickPanel: React.FC<Props> = ({
       getKeys(chestMap)
         .filter((item) => chestMap[item]?.gt(0))
         .filter((item) => (location === "petHouse" ? item in PET_TYPES : true)),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
     [chestMap, location],
   );
 
@@ -737,7 +737,7 @@ export const LandscapingQuickPanel: React.FC<Props> = ({
         alreadyPlaced,
       );
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [
     effectiveTab,
     chestMap,

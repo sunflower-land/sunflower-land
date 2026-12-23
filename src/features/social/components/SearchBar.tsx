@@ -86,10 +86,10 @@ export const SearchBar: React.FC<Props> = ({ onSearchResults, context }) => {
         })
         .catch((error) => {
           if (error.name === "AbortError") {
-            // eslint-disable-next-line no-console
+            // oxlint-disable-next-line no-console
             console.log("Search aborted by the user.");
           } else {
-            // eslint-disable-next-line no-console
+            // oxlint-disable-next-line no-console
             console.error("Failed to search players:", error);
           }
         })
@@ -107,7 +107,7 @@ export const SearchBar: React.FC<Props> = ({ onSearchResults, context }) => {
 
   useEffect(() => {
     onSearchResults(results);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [results]);
 
   const getIcon = () => {

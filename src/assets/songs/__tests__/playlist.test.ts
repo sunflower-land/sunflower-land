@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import { THEME_NAMES } from "features/music/tracks";
 import { readFileSync } from "fs";
 import type { TemperateSeasonName } from "features/game/types/game";

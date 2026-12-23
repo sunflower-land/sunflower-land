@@ -1,5 +1,5 @@
 import { fileURLToPath } from "node:url";
-import { defineConfig } from "vite";
+import { configDefaults, defineConfig, lazyPlugins } from "vite-plus";
 import babel from "@rolldown/plugin-babel";
 import react, { reactCompilerPreset } from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
@@ -49,7 +49,136 @@ export default defineConfig(({ command }) => {
   const phaserPreview = isPhaserPreviewBuild();
 
   return {
-    plugins: [
+    fmt: {
+      printWidth: 80,
+      sortPackageJson: false,
+      ignorePatterns: [
+        "public/erc1155/*.json",
+        "public/erc1155/images/.manifest.json",
+        "public/wearables/*.json",
+        // Tiled exports
+        "src/assets/map/*.json",
+      ],
+    },
+    lint: {
+      plugins: ["oxc", "typescript", "unicorn", "react"],
+      jsPlugins: [{ name: "vite-plus", specifier: "vite-plus/oxlint-plugin" }],
+      categories: { correctness: "error" },
+      options: { typeAware: true, typeCheck: true },
+      ignorePatterns: [
+        "**/*.{js,mjs}", // standalone Node scripts
+        "**/*.typegen.ts",
+        // wasm-bindgen generated output — not hand-written code
+        "src/lib/requestToken/wasm/",
+      ],
+      rules: {
+        "vite-plus/prefer-vite-plus-imports": "error",
+
+        // Project rules
+        "no-console": "error",
+        "react/jsx-no-literals": "error",
+        "no-constant-condition": ["error", { checkLoops: "all" }],
+        "no-unused-vars": "warn",
+        "no-unused-expressions": [
+          "error",
+          { allowShortCircuit: true, allowTernary: true },
+        ],
+        "typescript/no-explicit-any": "warn",
+        "typescript/consistent-type-imports": [
+          "error",
+          {
+            prefer: "type-imports",
+            fixStyle: "inline-type-imports",
+            disallowTypeAnnotations: true,
+          },
+        ],
+        "typescript/no-import-type-side-effects": "error",
+        "react/rules-of-hooks": "error",
+        "react/exhaustive-deps": "warn",
+
+        // Recommended by ESLint and typescript-eslint, but outside Oxlint's
+        // default "correctness" category
+        "no-array-constructor": "error",
+        "no-case-declarations": "error",
+        "no-empty": "error",
+        "no-fallthrough": "error",
+        "no-inner-declarations": "error",
+        "no-prototype-builtins": "error",
+        "no-regex-spaces": "error",
+        "no-var": "error",
+        "prefer-const": "error",
+        "prefer-rest-params": "error",
+        "prefer-spread": "error",
+        "react/display-name": "error",
+        "react/jsx-no-comment-textnodes": "error",
+        "react/jsx-no-target-blank": "error",
+        "react/no-unescaped-entities": "error",
+        "react/no-unknown-property": "error",
+        "typescript/ban-ts-comment": "error",
+        "typescript/no-empty-object-type": "error",
+        "typescript/no-namespace": "error",
+        "typescript/no-require-imports": "error",
+        "typescript/no-unnecessary-type-constraint": "error",
+        "typescript/no-unsafe-function-type": "error",
+
+        // "correctness" rules that existing code still breaks. Remove a line
+        // once its warnings are fixed.
+        "no-constant-binary-expression": "warn",
+        "no-eval": "warn",
+        "no-setter-return": "warn",
+        "no-unreachable": "warn",
+        "no-unused-private-class-members": "warn",
+        "no-useless-rename": "warn",
+        "oxc/const-comparisons": "warn",
+        "oxc/erasing-op": "warn",
+        "oxc/only-used-in-recursion": "warn",
+        "react/immutability": "warn",
+        "react/preserve-manual-memoization": "warn",
+        "react/purity": "warn",
+        "react/refs": "warn",
+        "react/set-state-in-effect": "warn",
+        "react/use-memo": "warn",
+        "typescript/no-base-to-string": "warn",
+        "typescript/no-duplicate-type-constituents": "warn",
+        "typescript/no-floating-promises": "warn",
+        "typescript/no-meaningless-void-operator": "warn",
+        "typescript/no-misused-spread": "warn",
+        "typescript/no-redundant-type-constituents": "warn",
+        "typescript/no-useless-default-assignment": "warn",
+        "typescript/no-useless-empty-export": "warn",
+        "typescript/require-array-sort-compare": "warn",
+        "typescript/restrict-template-expressions": "warn",
+        "typescript/unbound-method": "warn",
+        "unicorn/no-empty-file": "warn",
+        "unicorn/no-new-array": "warn",
+        "unicorn/no-useless-fallback-in-spread": "warn",
+        "unicorn/no-useless-spread": "warn",
+      },
+    },
+    staged: { "*": "vp check --fix" },
+    test: {
+      environment: "jsdom",
+      setupFiles: ["./test/setup.ts"],
+      exclude: [...configDefaults.exclude, ".claude/**"],
+      // Sharing modules between test files is about 8x faster than reloading
+      // the game for each one. Files that mock modules, or need a module in its
+      // just-loaded state, are named *.isolated.test.ts and get their own.
+      projects: [
+        {
+          extends: true,
+          test: {
+            name: "shared",
+            isolate: false,
+            exclude: ["**/*.isolated.test.ts"],
+          },
+        },
+        {
+          extends: true,
+          test: { name: "isolated", include: ["**/*.isolated.test.ts"] },
+        },
+      ],
+    },
+    plugins: lazyPlugins(() => [
       // The dev server runs the Rust port of React Compiler, which is far
       // faster but still experimental. Builds keep the Babel compiler.
       ...(command === "serve"
@@ -153,7 +282,7 @@ export default defineConfig(({ command }) => {
               ],
             },
       }),
-    ],
+    ]),
     // Addresses web3 issue
     resolve: {
       tsconfigPaths: true,

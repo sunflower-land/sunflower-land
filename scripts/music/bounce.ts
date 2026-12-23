@@ -15,7 +15,7 @@
  * `scale_<instrument>.wav` and `.json`: each recorded instrument playing
  * every semitone it can, plainly, for checking the index's tuning.
  */
-/* eslint-disable no-console */
+/* oxlint-disable no-console */
 import { spawnSync } from "node:child_process";
 import {
   createReadStream,

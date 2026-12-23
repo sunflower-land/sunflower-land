@@ -1,5 +1,5 @@
-// Relative: jest maps the `assets/*` alias to a file stub.
-import mapJSON from "../../../../../assets/map/cave_interior.json";
+import { describe, expect, it } from "vite-plus/test";
+import mapJSON from "assets/map/cave_interior.json";
 import {
   getCaveConstructionSite,
   getCaveMerchantAlcove,

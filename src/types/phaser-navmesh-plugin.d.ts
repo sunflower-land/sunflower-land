@@ -1,5 +1,5 @@
 declare module "phaser-navmesh" {
-  import Phaser from "phaser";
+  import type Phaser from "phaser";
 
   export class PhaserNavMeshPlugin extends Phaser.Plugins.ScenePlugin {
     constructor(

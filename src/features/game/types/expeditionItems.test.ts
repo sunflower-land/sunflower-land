@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import { KNOWN_IDS } from "./index";
 import { ITEM_DETAILS } from "./images";
 import {

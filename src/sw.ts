@@ -1,4 +1,4 @@
-/* eslint-disable no-console */
+/* oxlint-disable no-console */
 /// <reference lib="webworker" />
 /// <reference no-default-lib="true"/>
 

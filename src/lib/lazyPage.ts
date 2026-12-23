@@ -41,7 +41,7 @@ export const loadPage = async <T>(
     } catch {
       throw error;
     }
-    // eslint-disable-next-line no-console
+    // oxlint-disable-next-line no-console
     console.error("Failed to load the page", error);
     reload();
     // Wait, so the error screen doesn't flash before the reload. Still here

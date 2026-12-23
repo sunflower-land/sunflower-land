@@ -1,19 +1,29 @@
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+  type Mock,
+} from "vite-plus/test";
 import { CONFIG } from "lib/config";
 import { portal } from "features/world/ui/community/actions/portal";
 import { loadMinigameDashboard } from "./loadMinigameDashboard";
 import { getMinigameSession } from "./minigameSessionApi";
 
-jest.mock("features/world/ui/community/actions/portal", () => ({
-  portal: jest.fn(),
+vi.mock("features/world/ui/community/actions/portal", () => ({
+  portal: vi.fn(),
 }));
 
-jest.mock("./minigameSessionApi", () => ({
-  ...jest.requireActual("./minigameSessionApi"),
-  getMinigameSession: jest.fn(),
+vi.mock(import("./minigameSessionApi"), async (importOriginal) => ({
+  ...(await importOriginal()),
+  getMinigameSession: vi.fn(),
 }));
 
-const portalMock = portal as jest.Mock;
-const sessionMock = getMinigameSession as jest.Mock;
+const portalMock = portal as Mock;
+const sessionMock = getMinigameSession as Mock;
 
 const SESSION = {
   farm: { balance: "0", bumpkin: {} },

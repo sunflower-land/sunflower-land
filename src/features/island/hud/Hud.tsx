@@ -1,4 +1,4 @@
-/* eslint-disable react/jsx-no-undef */
+/* oxlint-disable react/jsx-no-undef */
 import React, { useContext, useState } from "react";
 import { Balances } from "components/Balances";
 import { useSelector } from "@xstate/react";

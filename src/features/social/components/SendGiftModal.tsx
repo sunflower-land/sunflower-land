@@ -111,7 +111,7 @@ export const SendGiftModal: React.FC<Props> = ({
       clearTimeout(timeout);
     };
     // onSearch is a new function each render; only a new search re-runs it
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [search]);
 
   const profiles = { ...foundProfiles, ...gifts?.profiles };

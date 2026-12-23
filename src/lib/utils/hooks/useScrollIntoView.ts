@@ -38,7 +38,7 @@ export enum Section {
   "Speed Chicken" = "speed-chicken",
   "Rich Chicken" = "rich-chicken",
   "Fat Chicken" = "fat-chicken",
-  "Rooster" = "rooster",
+  Rooster = "rooster",
   "Wicker Man" = "wicker-man",
   "War Recruiter" = "war-recruiter",
   "Christmas Bear" = "christmas-bear",

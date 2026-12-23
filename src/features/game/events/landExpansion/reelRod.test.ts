@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import { TEST_FARM } from "features/game/lib/constants";
 import { reelRod } from "./reelRod";
 import Decimal from "decimal.js-light";

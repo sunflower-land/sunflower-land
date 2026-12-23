@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import { harvestCropMachine, getPackYieldAmount } from "./harvestCropMachine";
 import { INITIAL_BUMPKIN, TEST_FARM } from "features/game/lib/constants";
 import type { GameState } from "features/game/types/game";

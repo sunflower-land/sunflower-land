@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import {
   ALLOWED_BUMPKIN_ITEMS,
   BUMPKIN_ITEM_PART,

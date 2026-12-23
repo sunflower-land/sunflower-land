@@ -10,10 +10,10 @@ interface Props {
 
 export const JoinFactionModal: React.FC<Props> = ({ npc, onClose }) => {
   enum Faction {
-    "graxle" = "goblins",
-    "reginald" = "sunflorians",
-    "barlow" = "bumpkins",
-    "nyx" = "nightshades",
+    graxle = "goblins",
+    reginald = "sunflorians",
+    barlow = "bumpkins",
+    nyx = "nightshades",
   }
 
   return (

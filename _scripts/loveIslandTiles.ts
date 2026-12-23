@@ -116,5 +116,5 @@ const lines = [
 ];
 
 fs.writeFileSync(outPath, lines.join("\n"));
-// eslint-disable-next-line no-console
+// oxlint-disable-next-line no-console
 console.log(`${outPath}: ${walkable} walkable tiles`);

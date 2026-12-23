@@ -1,9 +1,10 @@
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import Decimal from "decimal.js-light";
 import { INITIAL_FARM } from "features/game/lib/constants";
 import { CHAPTERS } from "features/game/types/chapters";
 import { openRewardBox } from "./openRewardBox";
 
-jest.mock("lib/config", () => ({
+vi.mock("lib/config", () => ({
   CONFIG: {
     NETWORK: "mainnet",
     API_URL: "",
@@ -12,11 +13,11 @@ jest.mock("lib/config", () => ({
 
 describe("openRewardBox", () => {
   afterEach(() => {
-    jest.restoreAllMocks();
+    vi.restoreAllMocks();
   });
 
   it("swaps Fermented Fish for Surimi Rice Bowl after Crabs and Traps (bronze)", () => {
-    jest.spyOn(Math, "random").mockReturnValue(0.81);
+    vi.spyOn(Math, "random").mockReturnValue(0.81);
     const now = CHAPTERS["Crabs and Traps"].startDate.getTime() + 1000;
 
     const result = openRewardBox({
@@ -36,7 +37,7 @@ describe("openRewardBox", () => {
   });
 
   it("swaps Fermented Fish for Surimi Rice Bowl after Crabs and Traps (silver)", () => {
-    jest.spyOn(Math, "random").mockReturnValue(0.6);
+    vi.spyOn(Math, "random").mockReturnValue(0.6);
     const now = CHAPTERS["Crabs and Traps"].startDate.getTime() + 1000;
 
     const result = openRewardBox({
@@ -59,7 +60,7 @@ describe("openRewardBox", () => {
     const now = Date.now();
     // Sweep the whole roll range: none of it may land on a VIP (Gem) reward.
     [0.01, 0.25, 0.49, 0.51, 0.75, 0.99].forEach((roll) => {
-      jest.spyOn(Math, "random").mockReturnValue(roll);
+      vi.spyOn(Math, "random").mockReturnValue(roll);
       const result = openRewardBox({
         state: {
           ...INITIAL_FARM,
@@ -77,7 +78,7 @@ describe("openRewardBox", () => {
 
   const openMegaBox = (verified: boolean, roll: number) => {
     const now = Date.now();
-    jest.spyOn(Math, "random").mockReturnValue(roll);
+    vi.spyOn(Math, "random").mockReturnValue(roll);
     const result = openRewardBox({
       state: {
         ...INITIAL_FARM,

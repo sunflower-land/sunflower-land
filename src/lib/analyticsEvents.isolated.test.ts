@@ -1,9 +1,18 @@
 import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+  type Mock,
+} from "vite-plus/test";
+import { secureFetch } from "lib/requestToken";
+import {
   alreadySent,
   markSent,
   parseSentLog,
   unmarkSent,
-  type analyticsEvents,
 } from "./analyticsEvents";
 
 const TODAY = "2026-12-21";
@@ -40,11 +49,11 @@ describe("analyticsEvents dedupe", () => {
   });
 });
 
-jest.mock("lib/requestToken", () => ({
-  secureFetch: jest.fn(async () => ({ ok: true, status: 200 })),
+vi.mock("lib/requestToken", () => ({
+  secureFetch: vi.fn(async () => ({ ok: true, status: 200 })),
 }));
 
-jest.mock("lib/config", () => ({
+vi.mock("lib/config", () => ({
   CONFIG: { API_URL: "https://api.test" },
 }));
 
@@ -77,46 +86,39 @@ describe("stored log", () => {
 });
 
 describe("analyticsEvents client", () => {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const { secureFetch } = require("lib/requestToken") as {
-    secureFetch: jest.Mock;
-  };
+  const secureFetchMock = secureFetch as Mock;
 
   beforeEach(() => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     localStorage.clear();
-    secureFetch.mockClear();
+    secureFetchMock.mockClear();
   });
 
-  afterEach(() => jest.useRealTimers());
+  afterEach(() => vi.useRealTimers());
 
-  const freshClient = () => {
-    let client!: typeof analyticsEvents;
-    jest.isolateModules(() => {
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
-      client = require("./analyticsEvents").analyticsEvents;
-    });
-    return client;
+  const freshClient = async () => {
+    vi.resetModules();
+    return (await import("./analyticsEvents")).analyticsEvents;
   };
 
-  it("sends nothing before the session is known", () => {
-    const client = freshClient();
+  it("sends nothing before the session is known", async () => {
+    const client = await freshClient();
     client.track("gem_shop.viewed");
-    jest.runAllTimers();
-    expect(secureFetch).not.toHaveBeenCalled();
+    vi.runAllTimers();
+    expect(secureFetchMock).not.toHaveBeenCalled();
   });
 
-  it("batches events into one request with the session token", () => {
-    const client = freshClient();
+  it("batches events into one request with the session token", async () => {
+    const client = await freshClient();
     client.initialise({ token: "jwt", farmId: 7 });
     client.track("gem_shop.viewed");
     client.track("world.first_visit");
     // A repeat inside the same day is dropped before it reaches the queue.
     client.track("gem_shop.viewed");
-    jest.runAllTimers();
+    vi.runAllTimers();
 
-    expect(secureFetch).toHaveBeenCalledTimes(1);
-    const [url, init] = secureFetch.mock.calls[0];
+    expect(secureFetchMock).toHaveBeenCalledTimes(1);
+    const [url, init] = secureFetchMock.mock.calls[0];
     expect(url).toBe("https://api.test/analytics/events");
     expect(init.headers.Authorization).toBe("Bearer jwt");
     expect(JSON.parse(init.body)).toEqual({
@@ -124,18 +126,18 @@ describe("analyticsEvents client", () => {
     });
   });
 
-  it("never sends a farm's waiting events under another session", () => {
-    const client = freshClient();
+  it("never sends a farm's waiting events under another session", async () => {
+    const client = await freshClient();
     client.initialise({ token: "jwt-a", farmId: 7 });
     client.track("gem_shop.viewed");
     // Farm B signs in before farm A's batch has gone out.
     client.initialise({ token: "jwt-b", farmId: 8 });
     client.track("world.first_visit");
-    jest.runAllTimers();
+    vi.runAllTimers();
 
     // Only farm B's event goes out, with farm B's token.
-    expect(secureFetch).toHaveBeenCalledTimes(1);
-    const [, init] = secureFetch.mock.calls[0];
+    expect(secureFetchMock).toHaveBeenCalledTimes(1);
+    const [, init] = secureFetchMock.mock.calls[0];
     expect(init.headers.Authorization).toBe("Bearer jwt-b");
     expect(JSON.parse(init.body).events).toEqual([
       { name: "world.first_visit" },
@@ -144,54 +146,54 @@ describe("analyticsEvents client", () => {
     // Farm A's dropped event is unmarked, so it goes out on its next session.
     client.initialise({ token: "jwt-a2", farmId: 7 });
     client.track("gem_shop.viewed");
-    jest.runAllTimers();
-    expect(secureFetch).toHaveBeenCalledTimes(2);
+    vi.runAllTimers();
+    expect(secureFetchMock).toHaveBeenCalledTimes(2);
   });
 
   it("tries again later when the endpoint is not deployed yet", async () => {
-    secureFetch.mockResolvedValueOnce({ ok: false, status: 404 });
-    const client = freshClient();
+    secureFetchMock.mockResolvedValueOnce({ ok: false, status: 404 });
+    const client = await freshClient();
     client.initialise({ token: "jwt", farmId: 7 });
     client.track("world.first_visit");
-    jest.runAllTimers();
+    vi.runAllTimers();
     // Let the response settle.
     await Promise.resolve();
     await Promise.resolve();
 
     client.track("world.first_visit");
-    jest.runAllTimers();
-    expect(secureFetch).toHaveBeenCalledTimes(2);
+    vi.runAllTimers();
+    expect(secureFetchMock).toHaveBeenCalledTimes(2);
   });
 
-  it("sends nothing at or after sign-out", () => {
-    const client = freshClient();
+  it("sends nothing at or after sign-out", async () => {
+    const client = await freshClient();
     client.initialise({ token: "jwt", farmId: 7 });
     client.track("gem_shop.viewed");
     client.reset();
     client.track("world.first_visit");
-    jest.runAllTimers();
-    expect(secureFetch).not.toHaveBeenCalled();
+    vi.runAllTimers();
+    expect(secureFetchMock).not.toHaveBeenCalled();
   });
 
-  it("remembers what it sent across page loads", () => {
-    const first = freshClient();
+  it("remembers what it sent across page loads", async () => {
+    const first = await freshClient();
     first.initialise({ token: "jwt", farmId: 7 });
     first.track("world.first_visit");
-    jest.runAllTimers();
+    vi.runAllTimers();
 
-    const second = freshClient();
+    const second = await freshClient();
     second.initialise({ token: "jwt", farmId: 7 });
     second.track("world.first_visit");
-    jest.runAllTimers();
+    vi.runAllTimers();
 
-    expect(secureFetch).toHaveBeenCalledTimes(1);
+    expect(secureFetchMock).toHaveBeenCalledTimes(1);
   });
 
-  it("ignores an exposure to a test that is not configured", () => {
-    const client = freshClient();
+  it("ignores an exposure to a test that is not configured", async () => {
+    const client = await freshClient();
     client.initialise({ token: "jwt", farmId: 7 });
     client.exposeABTest("noSuchTest");
-    jest.runAllTimers();
-    expect(secureFetch).not.toHaveBeenCalled();
+    vi.runAllTimers();
+    expect(secureFetchMock).not.toHaveBeenCalled();
   });
 });

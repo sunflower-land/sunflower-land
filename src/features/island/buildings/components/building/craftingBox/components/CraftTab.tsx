@@ -1,4 +1,4 @@
-/* eslint-disable react-hooks/exhaustive-deps */
+/* oxlint-disable react-hooks/exhaustive-deps */
 import React, { useContext, useState, useEffect, useMemo, useRef } from "react";
 import { useSelector } from "@xstate/react";
 import type {
@@ -298,7 +298,7 @@ export const CraftTab: React.FC<Props> = ({
       setSelectedItems(newSelectedItems);
       playActionSound("place_item");
     } catch (error) {
-      // eslint-disable-next-line no-console
+      // oxlint-disable-next-line no-console
       console.error("Invalid drag data", error);
     }
   };

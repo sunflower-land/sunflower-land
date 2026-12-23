@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import {
   MAX_RECONNECT_ATTEMPTS,
   reconnectDelayMs,

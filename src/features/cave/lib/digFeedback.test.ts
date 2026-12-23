@@ -1,3 +1,4 @@
+import { expect, it } from "vite-plus/test";
 import Decimal from "decimal.js-light";
 import { TEST_FARM } from "features/game/lib/constants";
 import type { GameState, Skills } from "features/game/types/game";

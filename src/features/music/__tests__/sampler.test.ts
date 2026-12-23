@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import { crossfadeLoop, planNote, softTopHz } from "../sampler";
 
 describe("crossfadeLoop", () => {

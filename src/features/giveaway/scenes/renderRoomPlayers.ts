@@ -61,7 +61,7 @@ export function renderRoomPlayers(
         });
         scene.playerEntities[sessionId] = entity;
       } catch (e) {
-        // eslint-disable-next-line no-console
+        // oxlint-disable-next-line no-console
         console.error("[giveaway] failed to render remote player", e, {
           sessionId,
           sceneId: player.sceneId,

@@ -1,3 +1,4 @@
+import { describe, expect, it, vi } from "vite-plus/test";
 import { readFileSync, readdirSync } from "fs";
 import path from "path";
 
@@ -144,8 +145,8 @@ describe("a song", () => {
   );
 
   it("is written without the clock or the dice", () => {
-    const random = jest.spyOn(Math, "random");
-    const now = jest.spyOn(Date, "now");
+    const random = vi.spyOn(Math, "random");
+    const now = vi.spyOn(Date, "now");
 
     writeSong("spring", SOUNDTRACK.spring[0]);
     writeSong("winter", SOUNDTRACK.winter[0]);

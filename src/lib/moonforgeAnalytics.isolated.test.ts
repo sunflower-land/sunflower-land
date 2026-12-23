@@ -1,3 +1,13 @@
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+  type Mock,
+} from "vite-plus/test";
 import { MoonForgeAnalytics, MoonForgeErrorTracker } from "lib/moonforge";
 import {
   mfExperiment,
@@ -10,21 +20,21 @@ import {
 const TEST_GAME_ID = "00000000-0000-4000-8000-000000000000";
 
 describe("moonforgeAnalytics", () => {
-  let fetchMock: jest.Mock;
+  let fetchMock: Mock;
 
   beforeEach(() => {
-    fetchMock = jest.fn(async () => ({
+    fetchMock = vi.fn(async () => ({
       ok: true,
       status: 200,
       json: async () => ({ cache: "token" }),
     }));
     (globalThis as { fetch?: unknown }).fetch = fetchMock;
-    jest.spyOn(console, "warn").mockImplementation(() => undefined);
-    jest.spyOn(console, "log").mockImplementation(() => undefined);
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    vi.spyOn(console, "log").mockImplementation(() => undefined);
   });
 
   afterEach(() => {
-    jest.restoreAllMocks();
+    vi.restoreAllMocks();
   });
 
   describe("before the SDK is initialised", () => {
@@ -102,7 +112,7 @@ describe("moonforgeAnalytics", () => {
     });
 
     it("never throws into game code even if the SDK throws", () => {
-      const spy = jest
+      const spy = vi
         .spyOn(MoonForgeAnalytics, "trackEvent")
         .mockImplementation(() => {
           throw new Error("boom");
@@ -114,7 +124,7 @@ describe("moonforgeAnalytics", () => {
     });
 
     it("identifies with a farm-scoped id so sessions join across visits", () => {
-      const spy = jest.spyOn(MoonForgeAnalytics, "identify");
+      const spy = vi.spyOn(MoonForgeAnalytics, "identify");
 
       mfIdentify("account123", { farmId: 456 });
 
@@ -149,7 +159,7 @@ describe("moonforgeAnalytics", () => {
     // rather than throwing. A try/catch alone leaves that unhandled in the
     // player's browser.
     it("mfExperiment handles a rejected trackEvent without an unhandled rejection", async () => {
-      const spy = jest
+      const spy = vi
         .spyOn(MoonForgeAnalytics, "trackEvent")
         .mockReturnValue(Promise.reject(new Error("collector down")) as never);
 
@@ -167,7 +177,7 @@ describe("moonforgeAnalytics", () => {
     });
 
     it("mfExperiment never throws into game code even if the SDK throws", () => {
-      const spy = jest
+      const spy = vi
         .spyOn(MoonForgeAnalytics, "trackEvent")
         .mockImplementation(() => {
           throw new Error("boom");

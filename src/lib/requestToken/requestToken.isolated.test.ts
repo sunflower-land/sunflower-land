@@ -1,14 +1,23 @@
-const initSession = jest.fn();
-const clearSession = jest.fn();
-const signRequest = jest.fn(
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+  type Mock,
+} from "vite-plus/test";
+const initSession = vi.fn();
+const clearSession = vi.fn();
+const signRequest = vi.fn(
   (method: string, path: string, body: string) =>
     // Stands in for the real signer: "{timestamp}:{token}".
     `1787695409:tok(${method}|${path}|${body.length})`,
 );
 let codeSet = false;
 
-// Register the mock explicitly before requiring the module under test.
-jest.doMock("./loader", () => ({
+// Register the mock explicitly before importing the module under test.
+vi.doMock("./loader", () => ({
   SIGNER_URL: "https://sunflower-land.com/wasm",
   loadTokenModule: () =>
     Promise.resolve({
@@ -25,14 +34,12 @@ jest.doMock("./loader", () => ({
     }),
 }));
 
-/* eslint-disable @typescript-eslint/no-require-imports, @typescript-eslint/consistent-type-imports */
 const {
   clearRequestTokens,
   initRequestTokens,
   requestTokensActive,
   secureFetch,
-} = require("./index") as typeof import("./index");
-/* eslint-enable @typescript-eslint/no-require-imports, @typescript-eslint/consistent-type-imports */
+} = await import("./index");
 
 const SESSION_CODE = "a".repeat(64);
 const EXPIRES_AT = Math.floor(Date.now() / 1000) + 24 * 60 * 60;
@@ -40,12 +47,12 @@ const EXPIRES_AT = Math.floor(Date.now() / 1000) + 24 * 60 * 60;
 const session = { sessionCode: SESSION_CODE, sessionCodeExpiresAt: EXPIRES_AT };
 
 describe("requestToken", () => {
-  let fetchMock: jest.Mock;
+  let fetchMock: Mock;
 
   beforeEach(() => {
     clearRequestTokens();
     // jsdom doesn't provide window.fetch; install a mock directly.
-    fetchMock = jest.fn().mockResolvedValue({ ok: true });
+    fetchMock = vi.fn().mockResolvedValue({ ok: true });
     (window as unknown as { fetch: unknown }).fetch = fetchMock;
   });
 
@@ -188,22 +195,20 @@ describe("requestToken", () => {
 });
 
 describe("requestToken when the signer cannot be loaded", () => {
-  let fetchMock: jest.Mock;
+  let fetchMock: Mock;
 
   beforeEach(() => {
-    jest.resetModules();
-    fetchMock = jest.fn().mockResolvedValue({ ok: true });
+    vi.resetModules();
+    fetchMock = vi.fn().mockResolvedValue({ ok: true });
     (window as unknown as { fetch: unknown }).fetch = fetchMock;
   });
 
   it("still sends the request, flagged so the API can count these players", async () => {
-    jest.doMock("./loader", () => ({
+    vi.doMock("./loader", () => ({
       loadTokenModule: () => Promise.reject(new Error("offline")),
     }));
 
-    /* eslint-disable @typescript-eslint/no-require-imports, @typescript-eslint/consistent-type-imports */
-    const tokens = require("./index") as typeof import("./index");
-    /* eslint-enable @typescript-eslint/no-require-imports, @typescript-eslint/consistent-type-imports */
+    const tokens = await import("./index");
 
     await tokens.initRequestTokens(session);
     await tokens.secureFetch("https://api.test/autosave/1", {
@@ -225,13 +230,11 @@ describe("requestToken when the signer cannot be loaded", () => {
   });
 
   it("distinguishes no-code-issued from a browser that failed", async () => {
-    jest.doMock("./loader", () => ({
+    vi.doMock("./loader", () => ({
       loadTokenModule: () => Promise.reject(new Error("offline")),
     }));
 
-    /* eslint-disable @typescript-eslint/no-require-imports, @typescript-eslint/consistent-type-imports */
-    const tokens = require("./index") as typeof import("./index");
-    /* eslint-enable @typescript-eslint/no-require-imports, @typescript-eslint/consistent-type-imports */
+    const tokens = await import("./index");
 
     // No code means the API never offered one — that is not this
     // browser failing, so it must not be reported as one.
@@ -248,24 +251,22 @@ describe("requestToken when the signer cannot be loaded", () => {
 });
 
 describe("requestToken signer load failures", () => {
-  let fetchMock: jest.Mock;
+  let fetchMock: Mock;
 
   beforeEach(() => {
-    jest.resetModules();
-    fetchMock = jest.fn().mockResolvedValue({ ok: true });
+    vi.resetModules();
+    fetchMock = vi.fn().mockResolvedValue({ ok: true });
     (window as unknown as { fetch: unknown }).fetch = fetchMock;
   });
 
   /** Boots the layer against a loader that rejects with `rejection`, fires
    * one protected request, and returns the headers it went out with. */
   const headersAfterLoadFailure = async (rejection: unknown) => {
-    jest.doMock("./loader", () => ({
+    vi.doMock("./loader", () => ({
       loadTokenModule: () => Promise.reject(rejection),
     }));
 
-    /* eslint-disable @typescript-eslint/no-require-imports, @typescript-eslint/consistent-type-imports */
-    const tokens = require("./index") as typeof import("./index");
-    /* eslint-enable @typescript-eslint/no-require-imports, @typescript-eslint/consistent-type-imports */
+    const tokens = await import("./index");
 
     await tokens.initRequestTokens(session);
     await tokens.secureFetch("https://api.test/autosave/1", { method: "POST" });
@@ -319,7 +320,7 @@ describe("requestToken signer load failures", () => {
     });
     expect(glue["X-Token"]).toBe("incompatible_wasm:import-failed");
 
-    jest.resetModules();
+    vi.resetModules();
     fetchMock.mockClear();
 
     const wasm = await headersAfterLoadFailure({
@@ -364,13 +365,11 @@ describe("requestToken signer load failures", () => {
   });
 
   it("never sends X-Token-Detail when the layer is merely unsigned", async () => {
-    jest.doMock("./loader", () => ({
+    vi.doMock("./loader", () => ({
       loadTokenModule: () => Promise.resolve({}),
     }));
 
-    /* eslint-disable @typescript-eslint/no-require-imports, @typescript-eslint/consistent-type-imports */
-    const tokens = require("./index") as typeof import("./index");
-    /* eslint-enable @typescript-eslint/no-require-imports, @typescript-eslint/consistent-type-imports */
+    const tokens = await import("./index");
 
     await tokens.initRequestTokens({});
     await tokens.secureFetch("https://api.test/marketplace");
@@ -384,7 +383,7 @@ describe("requestToken signer load failures", () => {
   });
 
   it("flags a signer that traps at sign time instead of failing the request", async () => {
-    jest.doMock("./loader", () => ({
+    vi.doMock("./loader", () => ({
       loadTokenModule: () =>
         Promise.resolve({
           initSession: () => undefined,
@@ -398,9 +397,7 @@ describe("requestToken signer load failures", () => {
         }),
     }));
 
-    /* eslint-disable @typescript-eslint/no-require-imports, @typescript-eslint/consistent-type-imports */
-    const tokens = require("./index") as typeof import("./index");
-    /* eslint-enable @typescript-eslint/no-require-imports, @typescript-eslint/consistent-type-imports */
+    const tokens = await import("./index");
 
     await tokens.initRequestTokens(session);
     // The signer loaded fine and only fails when asked to sign — the
@@ -420,16 +417,14 @@ describe("requestToken signer load failures", () => {
 
   it("retries the load on the next session rather than staying broken", async () => {
     let attempts = 0;
-    jest.doMock("./loader", () => ({
+    vi.doMock("./loader", () => ({
       loadTokenModule: () => {
         attempts += 1;
         return Promise.reject(new Error("offline"));
       },
     }));
 
-    /* eslint-disable @typescript-eslint/no-require-imports, @typescript-eslint/consistent-type-imports */
-    const tokens = require("./index") as typeof import("./index");
-    /* eslint-enable @typescript-eslint/no-require-imports, @typescript-eslint/consistent-type-imports */
+    const tokens = await import("./index");
 
     await tokens.initRequestTokens(session);
     await tokens.initRequestTokens(session);
@@ -440,20 +435,20 @@ describe("requestToken signer load failures", () => {
 });
 
 describe("requestToken retrying a failed signer load", () => {
-  let fetchMock: jest.Mock;
+  let fetchMock: Mock;
   let now: number;
 
   beforeEach(() => {
-    jest.resetModules();
-    fetchMock = jest.fn().mockResolvedValue({ ok: true });
+    vi.resetModules();
+    fetchMock = vi.fn().mockResolvedValue({ ok: true });
     (window as unknown as { fetch: unknown }).fetch = fetchMock;
     // The retry is gated on a minimum interval, so the clock has to move.
     now = Date.now();
-    jest.spyOn(Date, "now").mockImplementation(() => now);
+    vi.spyOn(Date, "now").mockImplementation(() => now);
   });
 
   afterEach(() => {
-    jest.restoreAllMocks();
+    vi.restoreAllMocks();
   });
 
   const sentHeaders = (call: number) =>
@@ -464,22 +459,20 @@ describe("requestToken retrying a failed signer load", () => {
     now += 10 * 60 * 1000;
   };
 
-  const bootWithLoader = (loadTokenModule: jest.Mock) => {
-    jest.doMock("./loader", () => ({ loadTokenModule }));
+  const bootWithLoader = (loadTokenModule: Mock) => {
+    vi.doMock("./loader", () => ({ loadTokenModule }));
 
-    /* eslint-disable @typescript-eslint/no-require-imports, @typescript-eslint/consistent-type-imports */
-    return require("./index") as typeof import("./index");
-    /* eslint-enable @typescript-eslint/no-require-imports, @typescript-eslint/consistent-type-imports */
+    return import("./index");
   };
 
-  const save = (tokens: ReturnType<typeof bootWithLoader>) =>
+  const save = (tokens: Awaited<ReturnType<typeof bootWithLoader>>) =>
     tokens.secureFetch("https://api.test/autosave/1", { method: "POST" });
 
   it("recovers from a transient failure and signs from then on", async () => {
     // The 84 accounts this is for: the module never arrived — a blocker, a
     // captive portal, a dropped mobile connection — and the connection is
     // fine again a minute later.
-    const loadTokenModule = jest
+    const loadTokenModule = vi
       .fn()
       .mockRejectedValueOnce({
         stage: "init",
@@ -492,7 +485,7 @@ describe("requestToken retrying a failed signer load", () => {
         signRequest,
       });
 
-    const tokens = bootWithLoader(loadTokenModule);
+    const tokens = await bootWithLoader(loadTokenModule);
 
     await tokens.initRequestTokens(session);
     await save(tokens);
@@ -515,7 +508,7 @@ describe("requestToken retrying a failed signer load", () => {
   });
 
   it("does not retry a failure this engine will never resolve", async () => {
-    const loadTokenModule = jest
+    const loadTokenModule = vi
       .fn()
       .mockRejectedValue(
         new Error(
@@ -525,7 +518,7 @@ describe("requestToken retrying a failed signer load", () => {
         ),
       );
 
-    const tokens = bootWithLoader(loadTokenModule);
+    const tokens = await bootWithLoader(loadTokenModule);
 
     await tokens.initRequestTokens(session);
     for (let i = 0; i < 3; i++) {
@@ -540,11 +533,11 @@ describe("requestToken retrying a failed signer load", () => {
   });
 
   it("shares one attempt across concurrent requests, and stops at the cap", async () => {
-    const loadTokenModule = jest
+    const loadTokenModule = vi
       .fn()
       .mockRejectedValue(new TypeError("Failed to fetch"));
 
-    const tokens = bootWithLoader(loadTokenModule);
+    const tokens = await bootWithLoader(loadTokenModule);
 
     await tokens.initRequestTokens(session);
 
@@ -569,11 +562,11 @@ describe("requestToken retrying a failed signer load", () => {
 });
 
 describe("requestToken while the signer is still loading", () => {
-  let fetchMock: jest.Mock;
+  let fetchMock: Mock;
 
   beforeEach(() => {
-    jest.resetModules();
-    fetchMock = jest.fn().mockResolvedValue({ ok: true });
+    vi.resetModules();
+    fetchMock = vi.fn().mockResolvedValue({ ok: true });
     (window as unknown as { fetch: unknown }).fetch = fetchMock;
   });
 
@@ -581,7 +574,7 @@ describe("requestToken while the signer is still loading", () => {
     let releaseLoad!: () => void;
     const slowLoad = new Promise<void>((res) => (releaseLoad = res));
 
-    jest.doMock("./loader", () => ({
+    vi.doMock("./loader", () => ({
       SIGNER_URL: "https://sunflower-land.com/wasm",
       loadTokenModule: async () => {
         await slowLoad;
@@ -594,9 +587,7 @@ describe("requestToken while the signer is still loading", () => {
       },
     }));
 
-    /* eslint-disable @typescript-eslint/no-require-imports, @typescript-eslint/consistent-type-imports */
-    const tokens = require("./index") as typeof import("./index");
-    /* eslint-enable @typescript-eslint/no-require-imports, @typescript-eslint/consistent-type-imports */
+    const tokens = await import("./index");
 
     // Session starts, signer is still downloading.
     const initing = tokens.initRequestTokens(session);
@@ -621,22 +612,20 @@ describe("requestToken while the signer is still loading", () => {
 });
 
 describe("requestToken before /session has completed", () => {
-  let fetchMock: jest.Mock;
+  let fetchMock: Mock;
 
   beforeEach(() => {
-    jest.resetModules();
-    fetchMock = jest.fn().mockResolvedValue({ ok: true });
+    vi.resetModules();
+    fetchMock = vi.fn().mockResolvedValue({ ok: true });
     (window as unknown as { fetch: unknown }).fetch = fetchMock;
   });
 
   it("labels a request that beat the session handshake", async () => {
-    jest.doMock("./loader", () => ({
+    vi.doMock("./loader", () => ({
       loadTokenModule: () => Promise.resolve({}),
     }));
 
-    /* eslint-disable @typescript-eslint/no-require-imports, @typescript-eslint/consistent-type-imports */
-    const tokens = require("./index") as typeof import("./index");
-    /* eslint-enable @typescript-eslint/no-require-imports, @typescript-eslint/consistent-type-imports */
+    const tokens = await import("./index");
 
     // Deep-linking to the marketplace fires a protected read before the
     // game machine has loaded a session. Previously this sent no headers
@@ -652,7 +641,7 @@ describe("requestToken before /session has completed", () => {
 });
 
 describe("requestToken refreshing the session code", () => {
-  let fetchMock: jest.Mock;
+  let fetchMock: Mock;
   let now: number;
 
   const API_URL = "https://api.test";
@@ -664,19 +653,19 @@ describe("requestToken refreshing the session code", () => {
   const serverNow = () => Math.floor(now / 1000);
 
   beforeEach(() => {
-    jest.resetModules();
+    vi.resetModules();
     now = Date.now();
-    jest.spyOn(Date, "now").mockImplementation(() => now);
-    fetchMock = jest.fn();
+    vi.spyOn(Date, "now").mockImplementation(() => now);
+    fetchMock = vi.fn();
     (window as unknown as { fetch: unknown }).fetch = fetchMock;
   });
 
   afterEach(() => {
-    jest.restoreAllMocks();
+    vi.restoreAllMocks();
   });
 
   const boot = () => {
-    jest.doMock("./loader", () => ({
+    vi.doMock("./loader", () => ({
       loadTokenModule: () =>
         Promise.resolve({
           initSession: (code: string) => {
@@ -692,14 +681,12 @@ describe("requestToken refreshing the session code", () => {
         }),
     }));
 
-    /* eslint-disable @typescript-eslint/no-require-imports, @typescript-eslint/consistent-type-imports */
-    return require("./index") as typeof import("./index");
-    /* eslint-enable @typescript-eslint/no-require-imports, @typescript-eslint/consistent-type-imports */
+    return import("./index");
   };
 
   /** A session whose code expires `secondsLeft` from now, server time. */
   const startSession = (
-    tokens: ReturnType<typeof boot>,
+    tokens: Awaited<ReturnType<typeof boot>>,
     {
       secondsLeft,
       serverTime = now,
@@ -746,7 +733,7 @@ describe("requestToken refreshing the session code", () => {
       string
     >;
 
-  const save = (tokens: ReturnType<typeof boot>) =>
+  const save = (tokens: Awaited<ReturnType<typeof boot>>) =>
     tokens.secureFetch(`${API_URL}/autosave/1`, {
       method: "POST",
       headers: { Authorization: JWT },
@@ -754,7 +741,7 @@ describe("requestToken refreshing the session code", () => {
     });
 
   it("refreshes a code that is about to expire, and signs with the new one", async () => {
-    const tokens = boot();
+    const tokens = await boot();
     answerWith(freshCode);
 
     // Half an hour left: inside the refresh margin.
@@ -787,7 +774,7 @@ describe("requestToken refreshing the session code", () => {
   });
 
   it("leaves a code with plenty of life alone", async () => {
-    const tokens = boot();
+    const tokens = await boot();
     answerWith(freshCode);
 
     await startSession(tokens, { secondsLeft: DAY });
@@ -797,7 +784,7 @@ describe("requestToken refreshing the session code", () => {
   });
 
   it("shares one refresh across a burst of requests", async () => {
-    const tokens = boot();
+    const tokens = await boot();
     let release!: () => void;
     const slow = new Promise<void>((res) => (release = res));
     answerWith(() => slow.then(freshCode));
@@ -817,16 +804,16 @@ describe("requestToken refreshing the session code", () => {
   });
 
   it("refreshes once and replays once when the API rejects an expired code", async () => {
-    jest.useFakeTimers({ now });
+    vi.useFakeTimers({ now });
     try {
-      const tokens = boot();
+      const tokens = await boot();
       await startSession(tokens, { secondsLeft: DAY });
 
       // A tab asleep for a day: the code aged out without a request going
       // through, and the refresh is slow enough that the request gives up
       // waiting for it and goes out with the old code.
       now += (DAY + 60) * 1000;
-      jest.setSystemTime(now);
+      vi.setSystemTime(now);
       let releaseRefresh!: () => void;
       const slowRefresh = new Promise<void>((res) => (releaseRefresh = res));
       let rejections = 0;
@@ -842,7 +829,7 @@ describe("requestToken refreshing the session code", () => {
       });
 
       const saving = save(tokens);
-      await jest.advanceTimersByTimeAsync(2_500);
+      await vi.advanceTimersByTimeAsync(2_500);
       releaseRefresh();
       const response = await saving;
 
@@ -858,12 +845,12 @@ describe("requestToken refreshing the session code", () => {
       );
       expect(initSession).toHaveBeenLastCalledWith(NEW_CODE);
     } finally {
-      jest.useRealTimers();
+      vi.useRealTimers();
     }
   });
 
   it("does not refresh or replay on a rejection of a fresh code", async () => {
-    const tokens = boot();
+    const tokens = await boot();
     answerWith(freshCode);
     fetchMock.mockImplementation((url: string) =>
       Promise.resolve(
@@ -884,7 +871,7 @@ describe("requestToken refreshing the session code", () => {
   });
 
   it("still sends the request when the refresh fails, and backs off", async () => {
-    const tokens = boot();
+    const tokens = await boot();
     answerWith(() => jsonResponse(500, {}));
 
     await startSession(tokens, { secondsLeft: 30 * 60 });
@@ -909,7 +896,7 @@ describe("requestToken refreshing the session code", () => {
   });
 
   it("still sends the request when the refresh throws", async () => {
-    const tokens = boot();
+    const tokens = await boot();
     fetchMock.mockImplementation((url: string) =>
       url === REFRESH_URL
         ? Promise.reject(new TypeError("Failed to fetch"))
@@ -924,7 +911,7 @@ describe("requestToken refreshing the session code", () => {
   });
 
   it("stops asking an API that does not have the route", async () => {
-    const tokens = boot();
+    const tokens = await boot();
     answerWith(() => jsonResponse(404, {}));
 
     await startSession(tokens, { secondsLeft: 30 * 60 });
@@ -938,7 +925,7 @@ describe("requestToken refreshing the session code", () => {
   });
 
   it("judges expiry by the server's clock, not the device's", async () => {
-    const tokens = boot();
+    const tokens = await boot();
     answerWith(freshCode);
 
     // The device clock is five hours behind the server. The code has half
@@ -952,7 +939,7 @@ describe("requestToken refreshing the session code", () => {
   });
 
   it("does not install a refreshed code over a newer session's", async () => {
-    const tokens = boot();
+    const tokens = await boot();
     let release!: () => void;
     const slow = new Promise<void>((res) => (release = res));
     answerWith(() => slow.then(freshCode));
@@ -978,20 +965,20 @@ describe("requestToken refreshing the session code", () => {
 });
 
 describe("requestToken when a session is expected but has not started", () => {
-  let fetchMock: jest.Mock;
+  let fetchMock: Mock;
 
   beforeEach(() => {
-    jest.resetModules();
-    fetchMock = jest.fn().mockResolvedValue({ ok: true });
+    vi.resetModules();
+    fetchMock = vi.fn().mockResolvedValue({ ok: true });
     (window as unknown as { fetch: unknown }).fetch = fetchMock;
   });
 
   afterEach(() => {
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 
   const boot = () => {
-    jest.doMock("./loader", () => ({
+    vi.doMock("./loader", () => ({
       loadTokenModule: () =>
         Promise.resolve({
           initSession: () => undefined,
@@ -1001,16 +988,14 @@ describe("requestToken when a session is expected but has not started", () => {
         }),
     }));
 
-    /* eslint-disable @typescript-eslint/no-require-imports, @typescript-eslint/consistent-type-imports */
-    return require("./index") as typeof import("./index");
-    /* eslint-enable @typescript-eslint/no-require-imports, @typescript-eslint/consistent-type-imports */
+    return import("./index");
   };
 
   const headers = (call: number) =>
     (fetchMock.mock.calls[call][1]?.headers ?? {}) as Record<string, string>;
 
   it("holds a request made before /session, and signs it once the handshake lands", async () => {
-    const tokens = boot();
+    const tokens = await boot();
 
     // The game has booted (the marketplace under /world mounts in the same
     // commit) but loadSession has not even been called yet — the 377
@@ -1031,7 +1016,7 @@ describe("requestToken when a session is expected but has not started", () => {
   });
 
   it("releases every waiting request on the one handshake", async () => {
-    const tokens = boot();
+    const tokens = await boot();
     tokens.expectRequestTokens();
 
     const burst = Promise.all(
@@ -1052,15 +1037,15 @@ describe("requestToken when a session is expected but has not started", () => {
   });
 
   it("gives up waiting and sends unsigned if the session never comes", async () => {
-    jest.useFakeTimers();
-    const tokens = boot();
+    vi.useFakeTimers();
+    const tokens = await boot();
     tokens.expectRequestTokens();
 
     const inFlight = tokens.secureFetch("https://api.test/marketplace");
-    await jest.advanceTimersByTimeAsync(29_000);
+    await vi.advanceTimersByTimeAsync(29_000);
     expect(fetchMock).not.toHaveBeenCalled();
 
-    await jest.advanceTimersByTimeAsync(2_000);
+    await vi.advanceTimersByTimeAsync(2_000);
     await inFlight;
 
     // Still labelled honestly, and still sent: the layer never fails a
@@ -1070,7 +1055,7 @@ describe("requestToken when a session is expected but has not started", () => {
   });
 
   it("does not wait when no session is expected", async () => {
-    const tokens = boot();
+    const tokens = await boot();
 
     // A surface that never loads a game session has nothing to wait for.
     await tokens.secureFetch("https://api.test/marketplace");
@@ -1080,8 +1065,8 @@ describe("requestToken when a session is expected but has not started", () => {
   });
 
   it("notifies subscribers exactly once, on the first handshake", async () => {
-    const tokens = boot();
-    const listener = jest.fn();
+    const tokens = await boot();
+    const listener = vi.fn();
     const unsubscribe = tokens.subscribeRequestTokens(listener);
 
     // Whatever the handshake produced — a code, or none — the layer now
@@ -1098,22 +1083,20 @@ describe("requestToken when a session is expected but has not started", () => {
 });
 
 describe("requestToken classifying delivery failures", () => {
-  let fetchMock: jest.Mock;
+  let fetchMock: Mock;
 
   beforeEach(() => {
-    jest.resetModules();
-    fetchMock = jest.fn().mockResolvedValue({ ok: true });
+    vi.resetModules();
+    fetchMock = vi.fn().mockResolvedValue({ ok: true });
     (window as unknown as { fetch: unknown }).fetch = fetchMock;
   });
 
   const headersAfterLoadFailure = async (rejection: unknown) => {
-    jest.doMock("./loader", () => ({
+    vi.doMock("./loader", () => ({
       loadTokenModule: () => Promise.reject(rejection),
     }));
 
-    /* eslint-disable @typescript-eslint/no-require-imports, @typescript-eslint/consistent-type-imports */
-    const tokens = require("./index") as typeof import("./index");
-    /* eslint-enable @typescript-eslint/no-require-imports, @typescript-eslint/consistent-type-imports */
+    const tokens = await import("./index");
 
     await tokens.initRequestTokens(session);
     await tokens.secureFetch("https://api.test/autosave/1", { method: "POST" });
@@ -1178,27 +1161,25 @@ describe("requestToken classifying delivery failures", () => {
 });
 
 describe("requestToken retrying when the connection returns", () => {
-  let fetchMock: jest.Mock;
+  let fetchMock: Mock;
   let now: number;
 
   beforeEach(() => {
-    jest.resetModules();
-    fetchMock = jest.fn().mockResolvedValue({ ok: true });
+    vi.resetModules();
+    fetchMock = vi.fn().mockResolvedValue({ ok: true });
     (window as unknown as { fetch: unknown }).fetch = fetchMock;
     now = Date.now();
-    jest.spyOn(Date, "now").mockImplementation(() => now);
+    vi.spyOn(Date, "now").mockImplementation(() => now);
   });
 
   afterEach(() => {
-    jest.restoreAllMocks();
+    vi.restoreAllMocks();
   });
 
-  const bootWithLoader = (loadTokenModule: jest.Mock) => {
-    jest.doMock("./loader", () => ({ loadTokenModule }));
+  const bootWithLoader = (loadTokenModule: Mock) => {
+    vi.doMock("./loader", () => ({ loadTokenModule }));
 
-    /* eslint-disable @typescript-eslint/no-require-imports, @typescript-eslint/consistent-type-imports */
-    return require("./index") as typeof import("./index");
-    /* eslint-enable @typescript-eslint/no-require-imports, @typescript-eslint/consistent-type-imports */
+    return import("./index");
   };
 
   const headers = (call: number) =>
@@ -1210,7 +1191,7 @@ describe("requestToken retrying when the connection returns", () => {
   };
 
   it("retries a delivery failure as soon as the browser comes back online", async () => {
-    const loadTokenModule = jest
+    const loadTokenModule = vi
       .fn()
       .mockRejectedValueOnce({
         stage: "import",
@@ -1224,7 +1205,7 @@ describe("requestToken retrying when the connection returns", () => {
         signRequest,
       });
 
-    const tokens = bootWithLoader(loadTokenModule);
+    const tokens = await bootWithLoader(loadTokenModule);
     await tokens.initRequestTokens(session);
     expect(loadTokenModule).toHaveBeenCalledTimes(1);
 
@@ -1240,12 +1221,12 @@ describe("requestToken retrying when the connection returns", () => {
   });
 
   it("retries on reconnect even after the lazy budget is spent", async () => {
-    const loadTokenModule = jest.fn().mockRejectedValue({
+    const loadTokenModule = vi.fn().mockRejectedValue({
       stage: "init",
       cause: new TypeError("Failed to fetch"),
     });
 
-    const tokens = bootWithLoader(loadTokenModule);
+    const tokens = await bootWithLoader(loadTokenModule);
     await tokens.initRequestTokens(session);
     for (let i = 0; i < 3; i++) {
       now += 10 * 60 * 1000;
@@ -1273,7 +1254,7 @@ describe("requestToken retrying when the connection returns", () => {
   it("shares the reconnect attempt with a request that arrives during it", async () => {
     let release!: () => void;
     const slow = new Promise<void>((res) => (release = res));
-    const loadTokenModule = jest
+    const loadTokenModule = vi
       .fn()
       .mockRejectedValueOnce({
         stage: "import",
@@ -1289,7 +1270,7 @@ describe("requestToken retrying when the connection returns", () => {
         };
       });
 
-    const tokens = bootWithLoader(loadTokenModule);
+    const tokens = await bootWithLoader(loadTokenModule);
     await tokens.initRequestTokens(session);
     await goOnline();
 
@@ -1307,11 +1288,11 @@ describe("requestToken retrying when the connection returns", () => {
   it("does not retry an engine failure on reconnect", async () => {
     const compile = new Error("WebAssembly.instantiate(): expected magic word");
     compile.name = "CompileError";
-    const loadTokenModule = jest
+    const loadTokenModule = vi
       .fn()
       .mockRejectedValue({ stage: "init", cause: compile });
 
-    const tokens = bootWithLoader(loadTokenModule);
+    const tokens = await bootWithLoader(loadTokenModule);
     await tokens.initRequestTokens(session);
     await goOnline();
 

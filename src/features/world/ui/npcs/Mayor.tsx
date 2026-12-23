@@ -80,7 +80,7 @@ export const Mayor: React.FC<MayorProps> = ({ onClose }) => {
   const { t } = useAppTranslation();
 
   // debounced function to check if username is available
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+  // oxlint-disable-next-line react-hooks/exhaustive-deps
   const debouncedCheckUsername = useCallback(
     debounce(async (token: string, username: string) => {
       try {

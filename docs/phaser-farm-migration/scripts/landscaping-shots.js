@@ -1,5 +1,5 @@
 /* global require, process */
-/* eslint-disable no-console, @typescript-eslint/no-require-imports */
+/* oxlint-disable no-console, @typescript-eslint/no-require-imports */
 /**
  * Landscaping-mode parity shots: captures both engines in landscaping mode
  * (fixture default combo) to /tmp/landscaping-{phaser,react}.png.

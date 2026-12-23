@@ -1,4 +1,4 @@
-/* eslint-disable react-hooks/exhaustive-deps */
+/* oxlint-disable react-hooks/exhaustive-deps */
 import React, { useContext, useEffect, useState } from "react";
 import {
   isMobile,
@@ -64,7 +64,7 @@ export const InstallAppModal: React.FC = () => {
       });
       setMagicLink(link);
     } catch (e) {
-      // eslint-disable-next-line no-console
+      // oxlint-disable-next-line no-console
       console.error(e);
       setMagicLink(null);
     }

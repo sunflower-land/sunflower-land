@@ -42,7 +42,7 @@ import greenhouseWinterOverlay from "assets/buildings/greenhouse/winter_overlay.
  * Offsets are source px relative to the building's placement box
  * (bottom/left anchored, exactly like the DOM's `absolute bottom-0` imgs).
  *
- * Pure module (no Phaser import) so it stays jest-testable.
+ * Pure module (no Phaser import) so it stays testable.
  */
 
 export type BuildingArtContext = {

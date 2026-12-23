@@ -899,7 +899,7 @@ export const FarmModals: React.FC<{
   const anyOpen = open !== undefined || busy;
   useEffect(() => {
     onOpenChange?.(anyOpen);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [anyOpen]);
 
   const [everOpened, setEverOpened] = useState(false);

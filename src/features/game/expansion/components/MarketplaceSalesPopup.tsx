@@ -74,7 +74,7 @@ export const MarketplaceSalesPopup: React.FC = () => {
         </div>
         <div className="max-h-[450px] overflow-y-auto scrollable">
           {soldListingIds.map((listingId) => {
-            // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+            // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
             const listing = trades.listings![listingId];
             const itemName = getKeys(listing.items)[0];
             const itemId = tradeToId({ details: listing });

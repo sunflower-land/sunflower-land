@@ -62,7 +62,7 @@ export type PreviewWarning = { param: string; message: string };
 const warn = (warnings: PreviewWarning[], param: string, error: unknown) => {
   const message = error instanceof Error ? error.message : String(error);
   warnings.push({ param, message });
-  // eslint-disable-next-line no-console
+  // oxlint-disable-next-line no-console
   console.warn(`[preview] ignoring ?${param}: ${message}`);
 };
 

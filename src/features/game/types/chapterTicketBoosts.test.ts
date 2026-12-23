@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import ENGLISH_TERMS from "lib/i18n/dictionaries/dictionary.json";
 import { CHAPTER_ORDER, CHAPTER_TICKET_NAME } from "./chapters";
 import { getKeys } from "lib/object";

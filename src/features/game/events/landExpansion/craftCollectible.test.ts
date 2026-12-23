@@ -1,3 +1,11 @@
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vite-plus/test";
 import Decimal from "decimal.js-light";
 
 import { TEST_FARM } from "../../lib/constants";
@@ -10,7 +18,7 @@ const GAME_STATE: GameState = TEST_FARM;
 
 describe("craftCollectible", () => {
   beforeEach(() => {
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 
   it("throws an error if item is not craftable", () => {

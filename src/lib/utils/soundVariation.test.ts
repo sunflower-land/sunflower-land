@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import {
   PANEL_QUIET_MS,
   PRESS_LEAD_MS,
