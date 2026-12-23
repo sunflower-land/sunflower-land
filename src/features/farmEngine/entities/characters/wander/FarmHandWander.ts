@@ -380,7 +380,11 @@ export class FarmHandWander {
   }
 
   private moveTo(hand: Hand, world: { x: number; y: number }) {
-    const depth = DEPTHS.ENTITY_BASE + world.y;
+    // At a rest spot it's sorted by where it's drawn there, as before it
+    // wandered: under the landscaping icon of its slot.
+    const atRest = hand.rest?.x === world.x && hand.rest?.y === world.y;
+    const depth =
+      DEPTHS.ENTITY_BASE + world.y + (atRest ? (hand.spriteDy ?? 0) : 0);
     hand.sprite.setPosition(world.x, world.y + (hand.spriteDy ?? 0));
     hand.sprite.setBaseDepth(depth);
     const home = this.homeWorld(hand);
