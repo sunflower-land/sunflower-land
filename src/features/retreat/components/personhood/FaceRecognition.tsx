@@ -294,7 +294,7 @@ export const FaceRecognition: React.FC<{ skipIntro?: boolean }> = ({
         onAnalysisComplete={handleAnalysisComplete}
         // Never throw here: it stops the detector from leaving the camera view
         onError={({ state, error }) => {
-          // eslint-disable-next-line no-console
+          // oxlint-disable-next-line no-console
           console.error("Face recognition error", state, error?.name);
 
           if (!CAMERA_ERRORS.includes(state)) {

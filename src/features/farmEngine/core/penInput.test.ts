@@ -1,6 +1,12 @@
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import type {} from "vite-plus/test/jsdom";
 import { installPenInput } from "./penInput";
 
 describe("installPenInput", () => {
+  // jsdom only accepts its own window as an event's `view`, and Vitest's
+  // `window` is the Node global.
+  vi.stubGlobal("window", jsdom.window);
+
   const canvas = document.createElement("canvas");
   document.body.appendChild(canvas);
   installPenInput(canvas);

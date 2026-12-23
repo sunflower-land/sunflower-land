@@ -1,4 +1,11 @@
-/* eslint-disable @typescript-eslint/no-require-imports */
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vite-plus/test";
 import Decimal from "decimal.js-light";
 import {
   INITIAL_BUMPKIN,
@@ -17,30 +24,27 @@ import {
 import type { GameState } from "features/game/types/game";
 import { getChapterTaskPoints } from "features/game/types/tracks";
 import { CONFIG } from "lib/config";
+import { hasTimeBasedFeatureAccess } from "lib/flags";
 import type * as FlagsModule from "lib/flags";
-import type * as DeliverModule from "./deliver";
-import type { QuestNPCName } from "./deliver";
-
-jest.mock("lib/flags", () => {
-  const actual = jest.requireActual<typeof FlagsModule>("lib/flags");
-  return {
-    ...actual,
-    hasTimeBasedFeatureAccess: jest.fn(actual.hasTimeBasedFeatureAccess),
-  };
-});
-
-// Load the flags module and the SUT via require *after* the mock is
-// registered so the SUT binds the jest.fn wrapper rather than the real
-// function.
-const flags = require("lib/flags") as typeof FlagsModule & {
-  hasTimeBasedFeatureAccess: jest.Mock;
-};
-const {
+import {
   QUEST_NPC_NAMES,
   TICKET_REWARDS,
   deliverOrder,
   generateDeliveryTickets,
-} = require("./deliver") as typeof DeliverModule;
+  type QuestNPCName,
+} from "./deliver";
+
+vi.mock("lib/flags", async (importOriginal) => {
+  const actual = await importOriginal<typeof FlagsModule>();
+  return {
+    ...actual,
+    hasTimeBasedFeatureAccess: vi.fn(actual.hasTimeBasedFeatureAccess),
+  };
+});
+
+const hasTimeBasedFeatureAccessMock = vi.mocked(hasTimeBasedFeatureAccess);
+const { hasTimeBasedFeatureAccess: actualHasTimeBasedFeatureAccess } =
+  await vi.importActual<typeof FlagsModule>("lib/flags");
 
 const FIRST_DAY_OF_SEASON = new Date("2024-11-01T16:00:00Z").getTime();
 const MID_SEASON = new Date("2023-08-15T15:00:00Z").getTime();
@@ -55,25 +59,24 @@ describe("deliver", () => {
     // so orders with createdAt: 0 do not hit getCurrentChapter(0).
     previousNetwork = CONFIG.NETWORK;
     CONFIG.NETWORK = "mainnet";
-    jest.useRealTimers();
+    vi.useRealTimers();
     const now = new Date().getTime();
     const nowDate = new Date(now).toISOString().split("T")[0];
 
     if (getBumpkinHoliday({ now }).holiday === nowDate) {
-      jest.useFakeTimers();
+      vi.useFakeTimers();
       const period = getCurrentChapterHolidayPeriod(now);
       if (period) {
         // Set the system time to the first instant after the chapter's holiday window
-        jest.setSystemTime(period.end);
+        vi.setSystemTime(period.end);
       }
     }
   });
 
   afterEach(() => {
     CONFIG.NETWORK = previousNetwork;
-    flags.hasTimeBasedFeatureAccess.mockImplementation(
-      jest.requireActual<typeof FlagsModule>("lib/flags")
-        .hasTimeBasedFeatureAccess,
+    hasTimeBasedFeatureAccessMock.mockImplementation(
+      actualHasTimeBasedFeatureAccess,
     );
   });
 
@@ -1033,8 +1036,8 @@ describe("deliver", () => {
 
   it("provides +1 tickets when Cowboy Hat is worn at Bull Run Season", () => {
     const mockDate = new Date(2024, 11, 11);
-    jest.useFakeTimers();
-    jest.setSystemTime(mockDate);
+    vi.useFakeTimers();
+    vi.setSystemTime(mockDate);
     const state = deliverOrder({
       state: {
         ...TEST_FARM,
@@ -1079,8 +1082,8 @@ describe("deliver", () => {
 
   it("provides +1 tickets when Cowboy Shirt is worn at Bull Run Season", () => {
     const mockDate = new Date(2024, 11, 11);
-    jest.useFakeTimers();
-    jest.setSystemTime(mockDate);
+    vi.useFakeTimers();
+    vi.setSystemTime(mockDate);
     const state = deliverOrder({
       state: {
         ...TEST_FARM,
@@ -1125,8 +1128,8 @@ describe("deliver", () => {
 
   it("provides +1 tickets when Cowboy Trouser is worn at Bull Run Season", () => {
     const mockDate = new Date(2024, 11, 11);
-    jest.useFakeTimers();
-    jest.setSystemTime(mockDate);
+    vi.useFakeTimers();
+    vi.setSystemTime(mockDate);
     const state = deliverOrder({
       state: {
         ...TEST_FARM,
@@ -1171,8 +1174,8 @@ describe("deliver", () => {
 
   it("stacks Cowboy Set boost at Bull Run Season", () => {
     const mockDate = new Date(2024, 11, 11);
-    jest.useFakeTimers();
-    jest.setSystemTime(mockDate);
+    vi.useFakeTimers();
+    vi.setSystemTime(mockDate);
     const state = deliverOrder({
       state: {
         ...TEST_FARM,
@@ -1219,8 +1222,8 @@ describe("deliver", () => {
 
   it("does not provide +1 tickets when Cowboy Hat is worn outside Bull Run Season", () => {
     const mockDate = new Date("2024-10-30T15:00:00Z");
-    jest.useFakeTimers();
-    jest.setSystemTime(mockDate);
+    vi.useFakeTimers();
+    vi.setSystemTime(mockDate);
     const state = deliverOrder({
       state: {
         ...TEST_FARM,
@@ -1265,8 +1268,8 @@ describe("deliver", () => {
 
   it("provides +1 tickets when Acorn Hat is worn at Winds of Change Chapter", () => {
     const mockDate = new Date(2025, 2, 5);
-    jest.useFakeTimers();
-    jest.setSystemTime(mockDate);
+    vi.useFakeTimers();
+    vi.setSystemTime(mockDate);
     const state = deliverOrder({
       state: {
         ...INITIAL_FARM,
@@ -1311,8 +1314,8 @@ describe("deliver", () => {
 
   it("provides +1 tickets when Igloo is placed at Winds of Change Chapter", () => {
     const mockDate = new Date(2025, 2, 5);
-    jest.useFakeTimers();
-    jest.setSystemTime(mockDate);
+    vi.useFakeTimers();
+    vi.setSystemTime(mockDate);
     const state = deliverOrder({
       state: {
         ...INITIAL_FARM,
@@ -1366,8 +1369,8 @@ describe("deliver", () => {
 
   it("provides +1 tickets when Hammock is placed at Winds of Change Chapter", () => {
     const mockDate = new Date(2025, 2, 5);
-    jest.useFakeTimers();
-    jest.setSystemTime(mockDate);
+    vi.useFakeTimers();
+    vi.setSystemTime(mockDate);
     const state = deliverOrder({
       state: {
         ...INITIAL_FARM,
@@ -1421,8 +1424,8 @@ describe("deliver", () => {
 
   it("stacks Timeshard boost collectibles and wearables", () => {
     const mockDate = new Date(2025, 2, 5);
-    jest.useFakeTimers();
-    jest.setSystemTime(mockDate);
+    vi.useFakeTimers();
+    vi.setSystemTime(mockDate);
     const state = deliverOrder({
       state: {
         ...INITIAL_FARM,
@@ -1484,8 +1487,8 @@ describe("deliver", () => {
   });
   it("does not provides +1 tickets when Hammock is placed outside the WoC Chapter", () => {
     const mockDate = new Date(2025, 0, 5);
-    jest.useFakeTimers();
-    jest.setSystemTime(mockDate);
+    vi.useFakeTimers();
+    vi.setSystemTime(mockDate);
     const state = deliverOrder({
       state: {
         ...INITIAL_FARM,
@@ -2183,7 +2186,7 @@ describe("deliver", () => {
   it("gives 100% more Coins profit on completed deliveries if double delivery is active", () => {
     // The calendar's Double Delivery: before Weather is on for everyone (Mon
     // 7 Dec 2026), which takes it from the forecast instead.
-    jest.useFakeTimers({ now: BEFORE_WEATHER });
+    vi.useFakeTimers({ now: BEFORE_WEATHER });
     const state = deliverOrder({
       state: {
         ...TEST_FARM,
@@ -2234,7 +2237,7 @@ describe("deliver", () => {
   it("gives 100% more SFL profit on completed deliveries if double delivery is active", () => {
     // The calendar's Double Delivery: before Weather is on for everyone (Mon
     // 7 Dec 2026), which takes it from the forecast instead.
-    jest.useFakeTimers({ now: BEFORE_WEATHER });
+    vi.useFakeTimers({ now: BEFORE_WEATHER });
     const state = deliverOrder({
       state: {
         ...TEST_FARM,
@@ -2289,7 +2292,7 @@ describe("deliver", () => {
   it("gives 100% more seasonal ticket on completed deliveries if double delivery is active", () => {
     // The calendar's Double Delivery: before Weather is on for everyone (Mon
     // 7 Dec 2026), which takes it from the forecast instead.
-    jest.useFakeTimers({ now: BEFORE_WEATHER });
+    vi.useFakeTimers({ now: BEFORE_WEATHER });
     const now = new Date().getTime();
     if (getBumpkinHoliday({ now }).holiday) {
       return;
@@ -2364,8 +2367,8 @@ describe("deliver", () => {
     // the finally so this test does not leak state into later tests.
     const mockDate = new Date("2024-11-25T00:00:01Z");
     const now = mockDate.getTime();
-    jest.useFakeTimers();
-    jest.setSystemTime(mockDate);
+    vi.useFakeTimers();
+    vi.setSystemTime(mockDate);
 
     try {
       const game: GameState = {
@@ -2413,7 +2416,7 @@ describe("deliver", () => {
       );
       expect(boostsUsed).toHaveLength(3);
     } finally {
-      jest.useRealTimers();
+      vi.useRealTimers();
     }
   });
 
@@ -2591,7 +2594,7 @@ describe("deliver", () => {
 
   it("does not award coinDelivery chapter points during holiday freeze even when flag is active", () => {
     // Use real holiday 2026-02-02; order created on holiday so no points (uses order.createdAt)
-    flags.hasTimeBasedFeatureAccess.mockReturnValue(true);
+    hasTimeBasedFeatureAccessMock.mockReturnValue(true);
     const now = new Date("2026-02-02T00:00:00.000Z").getTime();
     const chapter = getCurrentChapter(now);
 

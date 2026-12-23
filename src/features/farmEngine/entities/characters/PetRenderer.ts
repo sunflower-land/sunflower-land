@@ -704,7 +704,7 @@ export class PetRenderer extends EntityRenderer<Slice> {
       type: "pet.visitingPets",
       pet: petId,
       totalHelpedToday: machine.context.totalHelpedToday ?? 0,
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      // oxlint-disable-next-line @typescript-eslint/no-explicit-any
     } as any);
     playActionSound("pet");
     if (isHelpComplete({ game: this.game() })) {

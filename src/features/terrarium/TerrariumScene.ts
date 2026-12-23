@@ -112,7 +112,7 @@ export class TerrariumScene extends Phaser.Scene {
     );
 
     this.begin().catch((error) => {
-      // eslint-disable-next-line no-console
+      // oxlint-disable-next-line no-console
       console.error("[terrarium] failed to open", error);
       this.close();
     });

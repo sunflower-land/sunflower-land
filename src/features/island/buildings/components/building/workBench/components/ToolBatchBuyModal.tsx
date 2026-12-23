@@ -312,7 +312,7 @@ export const ToolBatchBuyModal: React.FC<Props> = ({
         }
       } catch (error) {
         purchaseFailures.push(toolName);
-        // eslint-disable-next-line no-console
+        // oxlint-disable-next-line no-console
         console.error(`[BatchBuyTools] Failed to buy ${toolName}:`, error);
       }
     });

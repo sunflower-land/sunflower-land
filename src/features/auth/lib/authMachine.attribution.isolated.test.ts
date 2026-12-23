@@ -1,53 +1,52 @@
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { createActor } from "xstate";
 import { CONFIG } from "lib/config";
 
-jest.mock("lib/moonforgeTutorial", () => ({
+vi.mock("lib/moonforgeTutorial", () => ({
   TUTORIAL_STEPS: ["auth", "login", "expand_to_3_land"],
-  trackTutorialStep: jest.fn(),
+  trackTutorialStep: vi.fn(),
 }));
-jest.mock("lib/onboardingAnalytics", () => ({
-  onboardingAnalytics: { logEvent: jest.fn() },
+vi.mock("lib/onboardingAnalytics", () => ({
+  onboardingAnalytics: { logEvent: vi.fn() },
 }));
-jest.mock("lib/analytics/meta", () => ({
+vi.mock("lib/analytics/meta", () => ({
   META_EVENT_IDS: { completeRegistration: (id: number) => `signup-${id}` },
-  trackMetaEvent: jest.fn(),
+  trackMetaEvent: vi.fn(),
 }));
-jest.mock("features/auth/actions/login", () => ({
-  login: jest.fn(async () => ({ token: "token" })),
-  decodeToken: jest.fn(() => ({ farmId: undefined })),
+vi.mock("features/auth/actions/login", () => ({
+  login: vi.fn(async () => ({ token: "token" })),
+  decodeToken: vi.fn(() => ({ farmId: undefined })),
 }));
-jest.mock("features/auth/actions/signup", () => ({
-  signUp: jest.fn(async () => ({ token: "new-token", farm: { id: 77 } })),
+vi.mock("features/auth/actions/signup", () => ({
+  signUp: vi.fn(async () => ({ token: "new-token", farm: { id: 77 } })),
 }));
-jest.mock("features/auth/actions/claimFarm", () => ({ claimFarm: jest.fn() }));
-jest.mock("features/auth/actions/createAccount", () => ({
-  saveReferrerId: jest.fn(),
-  getReferrerId: jest.fn(),
+vi.mock("features/auth/actions/claimFarm", () => ({ claimFarm: vi.fn() }));
+vi.mock("features/auth/actions/createAccount", () => ({
+  saveReferrerId: vi.fn(),
+  getReferrerId: vi.fn(),
 }));
-jest.mock("features/auth/actions/social", () => ({
-  getToken: jest.fn(() => null),
-  removeJWT: jest.fn(),
-  saveJWT: jest.fn(),
+vi.mock("features/auth/actions/social", () => ({
+  getToken: vi.fn(() => null),
+  removeJWT: vi.fn(),
+  saveJWT: vi.fn(),
 }));
-jest.mock("features/world/ui/community/actions/portal", () => ({
-  removeMinigameJWTs: jest.fn(),
+vi.mock("features/world/ui/community/actions/portal", () => ({
+  removeMinigameJWTs: vi.fn(),
 }));
 
 (CONFIG as unknown as { API_URL: string }).API_URL = "https://api.test";
 
-/* eslint-disable @typescript-eslint/no-require-imports */
-const { signUp } = require("features/auth/actions/signup");
-const { trackMetaEvent } = require("lib/analytics/meta");
-const { FIRST_TOUCH_KEY } = require("lib/analytics/attribution");
-const { setConsent } = require("lib/analytics/consent");
-const { authMachine } = require("./authMachine");
-/* eslint-enable @typescript-eslint/no-require-imports */
+const { signUp } = await import("features/auth/actions/signup");
+const { trackMetaEvent } = await import("lib/analytics/meta");
+const { FIRST_TOUCH_KEY } = await import("lib/analytics/attribution");
+const { setConsent } = await import("lib/analytics/consent");
+const { authMachine } = await import("./authMachine");
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
 describe("authMachine attribution at signup", () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     localStorage.clear();
   });
 
@@ -93,19 +92,19 @@ describe("authMachine attribution at signup", () => {
         context: { user: {} },
       }),
     }).start();
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    // oxlint-disable-next-line @typescript-eslint/no-explicit-any
     svc.send({ type: "CREATE_FARM", equipment: {} } as any);
     await flush();
     await flush();
 
     expect(signUp).toHaveBeenCalledTimes(1);
-    const args = signUp.mock.calls[0][0];
+    const args = vi.mocked(signUp).mock.calls[0][0];
     expect(args.utm).toMatchObject({ source: "meta", medium: "paid_social" });
-    expect(args.attribution.first_touch).toMatchObject({
+    expect(args.attribution?.first_touch).toMatchObject({
       sl_cid: "c1",
       sl_aid: "ad1",
     });
-    expect(args.attribution.consent).toBe(true);
+    expect(args.attribution?.consent).toBe(true);
     expect(trackMetaEvent).toHaveBeenCalledWith(
       "CompleteRegistration",
       "signup-77",

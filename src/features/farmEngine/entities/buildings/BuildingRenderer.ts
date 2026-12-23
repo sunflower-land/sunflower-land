@@ -2227,7 +2227,7 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
           this.bridge.dispatch({
             type: "pet.helpAllPetsInHouse",
             totalHelpedToday: machine.context.totalHelpedToday ?? 0,
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            // oxlint-disable-next-line @typescript-eslint/no-explicit-any
           } as any);
           playActionSound("pet");
           if (isHelpComplete({ game: this.game() })) {

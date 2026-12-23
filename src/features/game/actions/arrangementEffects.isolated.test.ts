@@ -1,3 +1,11 @@
+import {
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+  type Mock,
+} from "vite-plus/test";
 import { commitArrangement, ARRANGEMENT_CONFLICT } from "./arrangementEffects";
 import { flushPendingActions } from "./layoutEffects";
 import { postEffect, createEffectError } from "./effect";
@@ -7,22 +15,21 @@ import { ERRORS } from "lib/errors";
 import type { MachineInterpreter } from "features/game/lib/gameMachine";
 import { INITIAL_FARM } from "features/game/lib/constants";
 
-// authMachine transitively imports ESM this repo's jest transform cannot
-// parse; only its ART_MODE flag is needed here.
-jest.mock("features/auth/lib/authMachine", () => ({ ART_MODE: false }));
+// Only authMachine's ART_MODE flag is needed here.
+vi.mock("features/auth/lib/authMachine", () => ({ ART_MODE: false }));
 
-jest.mock("./layoutEffects", () => ({
-  flushPendingActions: jest.fn(),
+vi.mock("./layoutEffects", () => ({
+  flushPendingActions: vi.fn(),
 }));
 
-jest.mock("./effect", () => ({
-  ...jest.requireActual("./effect"),
-  postEffect: jest.fn(),
+vi.mock(import("./effect"), async (importOriginal) => ({
+  ...(await importOriginal()),
+  postEffect: vi.fn(),
 }));
 
-jest.mock("lib/errorLogger", () => ({
-  ...jest.requireActual("lib/errorLogger"),
-  createErrorLogger: jest.fn(),
+vi.mock(import("lib/errorLogger"), async (importOriginal) => ({
+  ...(await importOriginal()),
+  createErrorLogger: vi.fn(),
 }));
 
 const FARM_ID = 123;
@@ -40,20 +47,20 @@ const makeService = (errorCode?: string) =>
         errorCode,
       },
     }),
-    send: jest.fn(),
+    send: vi.fn(),
   }) as unknown as MachineInterpreter;
 
 describe("commitArrangement", () => {
-  const report = jest.fn();
+  const report = vi.fn();
 
   beforeEach(() => {
-    jest.clearAllMocks();
-    (createErrorLogger as jest.Mock).mockReturnValue(report);
-    (flushPendingActions as jest.Mock).mockResolvedValue(undefined);
+    vi.clearAllMocks();
+    (createErrorLogger as Mock).mockReturnValue(report);
+    (flushPendingActions as Mock).mockResolvedValue(undefined);
   });
 
   it("reports a failure to sync queued actions before the save", async () => {
-    (flushPendingActions as jest.Mock).mockRejectedValue(
+    (flushPendingActions as Mock).mockRejectedValue(
       new Error("SAVE_TIMED_OUT"),
     );
 
@@ -76,9 +83,7 @@ describe("commitArrangement", () => {
   });
 
   it("reports what made the sync fail", async () => {
-    (flushPendingActions as jest.Mock).mockRejectedValue(
-      new Error("SAVE_FAILED"),
-    );
+    (flushPendingActions as Mock).mockRejectedValue(new Error("SAVE_FAILED"));
 
     await expect(commitArrangement(makeService("AS-001"))).rejects.toThrow(
       "SAVE_FAILED",
@@ -90,9 +95,7 @@ describe("commitArrangement", () => {
   });
 
   it("does not report a sync that failed on a connection problem", async () => {
-    (flushPendingActions as jest.Mock).mockRejectedValue(
-      new Error("SAVE_FAILED"),
-    );
+    (flushPendingActions as Mock).mockRejectedValue(new Error("SAVE_FAILED"));
 
     await expect(
       commitArrangement(makeService("Failed to fetch")),
@@ -102,7 +105,7 @@ describe("commitArrangement", () => {
   });
 
   it("reports a sync timeout whatever error the machine last held", async () => {
-    (flushPendingActions as jest.Mock).mockRejectedValue(
+    (flushPendingActions as Mock).mockRejectedValue(
       new Error("SAVE_TIMED_OUT"),
     );
 
@@ -115,9 +118,7 @@ describe("commitArrangement", () => {
   });
 
   it("does not report a sync that failed on an expected outcome", async () => {
-    (flushPendingActions as jest.Mock).mockRejectedValue(
-      new Error("SAVE_FAILED"),
-    );
+    (flushPendingActions as Mock).mockRejectedValue(new Error("SAVE_FAILED"));
 
     await expect(
       commitArrangement(makeService(ERRORS.MULTIPLE_DEVICES_OPEN)),
@@ -137,11 +138,11 @@ describe("commitArrangement", () => {
     };
     const service = {
       getSnapshot: () => ({ value: "error", context }),
-      send: jest.fn(),
+      send: vi.fn(),
     } as unknown as MachineInterpreter;
 
     // A failed sync leaves landscaping: the machine clears both on the way.
-    (flushPendingActions as jest.Mock).mockImplementation(async () => {
+    (flushPendingActions as Mock).mockImplementation(async () => {
       context.landscapingLocation = undefined;
       context.actions = [];
       context.errorCode = "AS-001";
@@ -156,7 +157,7 @@ describe("commitArrangement", () => {
   });
 
   it("reports a failed save request", async () => {
-    (postEffect as jest.Mock).mockRejectedValue(new Error("EF-001"));
+    (postEffect as Mock).mockRejectedValue(new Error("EF-001"));
 
     await expect(commitArrangement(makeService())).rejects.toThrow("EF-001");
 
@@ -169,7 +170,7 @@ describe("commitArrangement", () => {
   });
 
   it("passes on the request details of a failed save request", async () => {
-    (postEffect as jest.Mock).mockRejectedValue(
+    (postEffect as Mock).mockRejectedValue(
       createApiError({
         code: "EF-001",
         status: 500,
@@ -189,7 +190,7 @@ describe("commitArrangement", () => {
   });
 
   it("does not report a save request that met an expected outcome", async () => {
-    (postEffect as jest.Mock).mockRejectedValue(
+    (postEffect as Mock).mockRejectedValue(
       createApiError({
         code: "EF-001",
         status: 401,
@@ -203,7 +204,7 @@ describe("commitArrangement", () => {
   });
 
   it("does not report a conflict", async () => {
-    (postEffect as jest.Mock).mockRejectedValue(
+    (postEffect as Mock).mockRejectedValue(
       createEffectError(ARRANGEMENT_CONFLICT, { conflicts: [] }),
     );
     const service = makeService();
@@ -218,9 +219,7 @@ describe("commitArrangement", () => {
   });
 
   it("does not report a connection problem", async () => {
-    (postEffect as jest.Mock).mockRejectedValue(
-      new TypeError("Failed to fetch"),
-    );
+    (postEffect as Mock).mockRejectedValue(new TypeError("Failed to fetch"));
 
     await expect(commitArrangement(makeService())).rejects.toThrow(
       "Failed to fetch",

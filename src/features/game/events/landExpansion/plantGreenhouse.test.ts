@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import { INITIAL_BUMPKIN, TEST_FARM } from "features/game/lib/constants";
 import { getGreenhouseCropTime, plantGreenhouse } from "./plantGreenhouse";
 import Decimal from "decimal.js-light";

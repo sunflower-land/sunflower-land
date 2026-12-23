@@ -4,64 +4,23 @@
   "author": "developer@sunflower-land.com",
   "license": "UNLICENSED",
   "private": true,
+  "packageManager": "yarn@1.22.22",
+  "engines": {
+    "node": ">=24.11.0"
+  },
   "scripts": {
-    "dev": "set NODE_ENV=development && vite --port 3000 --host",
-    "dev-telegram": "set NODE_ENV=development && vite --port 443 --host",
-    "build": "tsc && vite build",
-    "lint": "eslint --quiet --concurrency 4 \"**/*.{ts,tsx}\"",
-    "format": "yarn lint --fix",
-    "preview": "vite preview",
-    "test": "jest",
+    "dev": "vp dev --port 3000 --host",
+    "dev-telegram": "vp dev --port 443 --host",
+    "build": "tsc && vp build",
+    "lint": "vp lint",
+    "format": "vp fmt",
+    "preview": "vp preview",
+    "test": "vp test",
     "metadata": "NODE_PATH=./src NODE_ENV=metadata vite-node --project metadata/node.tsconfig.json metadata/generateMetadata.ts",
     "images": "NODE_PATH=./src NODE_ENV=metadata vite-node --project metadata/node.tsconfig.json metadata/generateImages.ts",
     "translate": "NODE_PATH=./src NODE_ENV=metadata vite-node --project metadata/node.tsconfig.json _scripts/translate.ts",
     "music:bounce": "vite-node scripts/music/bounce.ts",
-    "prepare": "husky install"
-  },
-  "jest": {
-    "clearMocks": true,
-    "coverageProvider": "v8",
-    "testEnvironment": "jsdom",
-    "moduleNameMapper": {
-      "^lib/(.*)": "<rootDir>/src/lib/$1",
-      "^features/(.*)": "<rootDir>/src/features/$1",
-      "^components/(.*)": "<rootDir>/src/components/$1",
-      "^assets/(.*)": "<rootDir>/test/fileTransform.js",
-      ".+\\.(css|styl|less|sass|scss|png|jpg|ttf|woff|woff2)$": "identity-obj-proxy"
-    },
-    "transform": {
-      "^.+\\.(js|jsx|ts|tsx)$": [
-        "@swc/jest",
-        {
-          "jsc": {
-            "parser": {
-              "syntax": "typescript",
-              "tsx": true
-            },
-            "transform": {
-              "react": {
-                "runtime": "automatic"
-              },
-              "optimizer": {
-                "globals": {
-                  "vars": {
-                    "import.meta.env": "process.env"
-                  }
-                }
-              }
-            }
-          }
-        }
-      ]
-    },
-    "testPathIgnorePatterns": [
-      "/node_modules/",
-      "<rootDir>/.claude/worktrees/"
-    ],
-    "setupFiles": [
-      "<rootDir>/test/env.ts",
-      "<rootDir>/test/setup.ts"
-    ]
+    "prepare": "vp config --no-agent"
   },
   "browserslist": [
     ">0.2%",
@@ -131,11 +90,8 @@
   "devDependencies": {
     "@babel/core": "^7.29.0",
     "@rolldown/plugin-babel": "^0.3.2",
-    "@swc/core": "^1.16.18",
-    "@swc/jest": "^0.2.39",
     "@types/canvas-confetti": "^1.6.4",
     "@types/howler": "^2.2.6",
-    "@types/jest": "^29.5.12",
     "@types/lodash.clonedeep": "^4.5.7",
     "@types/lodash.debounce": "^4.0.7",
     "@types/lodash.isequal": "^4.5.8",
@@ -145,33 +101,21 @@
     "@types/react-dom": "^19.0.0",
     "@types/react-window": "^1.8.8",
     "@types/uuid": "^9.0.0",
-    "@typescript-eslint/eslint-plugin": "^8.59.0",
-    "@typescript-eslint/parser": "^8.59.0",
     "@vitejs/plugin-react": "^6.3.1",
     "autoprefixer": "^10.4.12",
     "babel-plugin-react-compiler": "^1.0.0",
-    "dotenv": "^16.0.0",
     "esbuild": "^0.27.0",
-    "eslint": "^9.39.5",
-    "eslint-config-prettier": "^8.5.0",
-    "eslint-plugin-prettier": "5.0.0",
-    "eslint-plugin-react": "^7.37.2",
-    "eslint-plugin-react-hooks": "^7.0.1",
-    "eslint-plugin-unused-imports": "^4.4.1",
-    "husky": ">=6",
-    "jest": "^29.7.0",
-    "jest-environment-jsdom": "^29.7.0",
-    "lint-staged": ">=10",
+    "jsdom": "^31.3.0",
     "oxc-transform-react": "^0.156.0",
     "page-lifecycle": "^0.1.2",
     "postcss": "^8.4.17",
-    "prettier": "^3.3.2",
     "sharp": "^0.33.5",
     "tailwindcss": "^3.4.17",
-    "typescript": "^6.0.3",
-    "vite": "^8.4.5",
+    "typescript": "^7.1.2",
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.4001",
     "vite-node": "^6.0.0",
     "vite-plugin-preload": "^0.4.2",
+    "vite-plus": "1.11.1",
     "workbox-cacheable-response": "^7.4.1",
     "workbox-expiration": "^7.4.1",
     "workbox-precaching": "^7.4.1",
@@ -189,10 +133,7 @@
     "ws": "^8.17.1",
     "elliptic": "^6.6.1",
     "preact": "^10.27.3",
-    "qs": "^6.14.1"
-  },
-  "lint-staged": {
-    "*.{js,jsx,ts,tsx}": "eslint --fix",
-    "*": "prettier -u --write"
+    "qs": "^6.14.1",
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.4001"
   }
 }

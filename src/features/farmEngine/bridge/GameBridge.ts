@@ -612,7 +612,7 @@ export function createGameBridge({
         try {
           listener(event);
         } catch (error) {
-          // eslint-disable-next-line no-console
+          // oxlint-disable-next-line no-console
           console.error("[farmEngine] game event listener threw", error);
         }
       }),

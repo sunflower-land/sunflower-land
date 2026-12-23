@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import Decimal from "decimal.js-light";
 import {
   applyPatch,
@@ -73,7 +74,7 @@ describe("resolveTimeToken", () => {
 });
 
 describe("applyPatch", () => {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  // oxlint-disable-next-line @typescript-eslint/no-explicit-any
   const base: Record<string, any> = {
     coins: 10,
     balance: new Decimal(1),

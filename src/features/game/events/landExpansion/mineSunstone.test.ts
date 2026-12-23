@@ -1,3 +1,4 @@
+import { beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import Decimal from "decimal.js-light";
 import {
   TEST_FARM,
@@ -37,7 +38,7 @@ const GAME_STATE: GameState = {
 
 describe("mineSunstone", () => {
   beforeAll(() => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
   });
 
   it("throws an error if sunstone does not exist", () => {

@@ -1,3 +1,4 @@
+import { beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import Decimal from "decimal.js-light";
 import {
   TEST_FARM,
@@ -41,7 +42,7 @@ const FARM_ID = 1;
 
 describe("mineCrimstone", () => {
   beforeAll(() => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
   });
 
   it("throws an error if no gold pickaxes are left", () => {
@@ -405,7 +406,7 @@ describe("mineCrimstone", () => {
 
       function getCounter() {
         let counter = 0;
-        // eslint-disable-next-line no-constant-condition
+        // oxlint-disable-next-line no-constant-condition
         while (true) {
           if (
             prngChance({

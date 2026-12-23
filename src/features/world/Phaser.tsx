@@ -156,7 +156,7 @@ export const PhaserComponent: React.FC<Props> = ({
 
   useEffect(() => {
     // Set up community APIs
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    // oxlint-disable-next-line @typescript-eslint/no-explicit-any
     (window as any).CommunityAPI = prepareAPI({
       farmId: loggedInFarmId,
       jwt: rawToken,

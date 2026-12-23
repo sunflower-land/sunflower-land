@@ -1,3 +1,4 @@
+import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import Decimal from "decimal.js-light";
 import { CONFIG } from "lib/config";
 import { LEVEL_EXPERIENCE } from "features/game/lib/level";
@@ -780,7 +781,7 @@ describe("constructBuilding: Pigpen gating", () => {
       createdAt: dateNow,
     });
 
-  // The Pigpen is testnet-only, and jest runs on amoy, so the flag is on for
+  // The Pigpen is testnet-only, and the tests run on amoy, so the flag is on for
   // every test below without any inventory item granting it.
   it("builds a Pigpen", () => {
     expect(build(farm).buildings.Pigpen).toHaveLength(1);

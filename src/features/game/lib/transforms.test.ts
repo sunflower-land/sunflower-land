@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import { TEST_FARM } from "./constants";
 import { makeGame } from "./transforms";
 import type { Terrarium } from "../types/terrarium";

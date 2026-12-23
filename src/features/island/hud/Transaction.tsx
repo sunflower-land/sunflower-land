@@ -321,7 +321,7 @@ export const TransactionProgress: React.FC<Props> = ({
       const handler = ONCHAIN_TRANSACTIONS[transaction.event];
       await handler(transaction.data as any);
     } catch (e) {
-      // eslint-disable-next-line no-console
+      // oxlint-disable-next-line no-console
       console.error(e);
       setError((e as any)?.shortMessage ?? "Something went wrong");
     } finally {

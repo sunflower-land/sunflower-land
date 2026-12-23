@@ -27,7 +27,7 @@ export function acknowledgeCalendarEvent({
       throw new Error("Event not found");
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+    // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
     stateCopy.calendar[event as SeasonalEventName]!.acknowledgedAt = createdAt;
 
     return stateCopy;

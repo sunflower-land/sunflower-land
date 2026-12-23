@@ -2434,7 +2434,7 @@ export class LandscapingController {
       placeable: select,
       action: select.name === "Bumpkin" ? "bumpkin.placed" : "farmHand.placed",
       requirements: { coins: 0, ingredients: {} },
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      // oxlint-disable-next-line @typescript-eslint/no-explicit-any
     } as any);
     playActionSound("pickup_item");
   }
@@ -3006,7 +3006,7 @@ export class LandscapingController {
         : { x: target.x, y: target.y, oX, oY },
       ...(placement.name === "Bumpkin" ? {} : { id: placement.id }),
       ...(isResource ? {} : { location: this.location }),
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      // oxlint-disable-next-line @typescript-eslint/no-explicit-any
     } as any);
 
     // Track the new saved position locally so further moves chain.

@@ -1295,7 +1295,7 @@ export class CropRenderer extends EntityRenderer<Slice> {
       } else this.plantSeed(id, sweep.seed);
     } catch (error) {
       // A reducer that rejects the action throws out of bridge.dispatch.
-      // eslint-disable-next-line no-console
+      // oxlint-disable-next-line no-console
       console.error("[farmEngine] sweep action failed", error);
       this.endSweep();
     }

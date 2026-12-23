@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import { CHAPTERS, getCurrentChapter, getChapterTicket } from "./chapters";
 import { CHAPTER_MUTANTS } from "./chapterMutants";
 import { KNOWN_IDS } from "./index";

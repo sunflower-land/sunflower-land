@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import { INITIAL_FARM } from "features/game/lib/constants";
 
 // Established farms are past the Water Well era, keeping these fixtures

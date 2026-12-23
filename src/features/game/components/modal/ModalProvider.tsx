@@ -53,7 +53,7 @@ export type GlobalModal =
 
 export const ModalContext = createContext<{
   openModal: (type: GlobalModal) => void;
-  // eslint-disable-next-line no-console
+  // oxlint-disable-next-line no-console
 }>({ openModal: console.log });
 
 export const ModalProvider: FC<React.PropsWithChildren> = ({ children }) => {

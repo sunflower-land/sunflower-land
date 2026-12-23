@@ -1,8 +1,14 @@
+import {
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+  type Mock,
+} from "vite-plus/test";
 import type { LoaderDeps } from "./loader";
 
-/* eslint-disable @typescript-eslint/no-require-imports, @typescript-eslint/consistent-type-imports */
-const load = () => require("./loader") as typeof import("./loader");
-/* eslint-enable @typescript-eslint/no-require-imports, @typescript-eslint/consistent-type-imports */
+const load = () => import("./loader");
 
 const GLUE_URL = "https://sunflower-land.com/wasm/request_token.js";
 const WASM_URL = "https://sunflower-land.com/wasm/request_token_bg.wasm";
@@ -19,7 +25,7 @@ const wasmResponse = (status = 200) =>
 
 /** A glue module whose init records what it was handed. */
 const glue = () => {
-  const init = jest.fn(() => Promise.resolve());
+  const init = vi.fn(() => Promise.resolve());
 
   return {
     module: {
@@ -33,12 +39,12 @@ const glue = () => {
   };
 };
 
-type MockDeps = { [K in keyof LoaderDeps]: jest.Mock };
+type MockDeps = { [K in keyof LoaderDeps]: Mock };
 
 const deps = (overrides: Partial<MockDeps>): MockDeps => ({
-  importModule: jest.fn(() => Promise.resolve(glue().module)),
-  fetch: jest.fn(() => Promise.resolve(wasmResponse())),
-  sleep: jest.fn(() => Promise.resolve()),
+  importModule: vi.fn(() => Promise.resolve(glue().module)),
+  fetch: vi.fn(() => Promise.resolve(wasmResponse())),
+  sleep: vi.fn(() => Promise.resolve()),
   ...overrides,
 });
 
@@ -49,14 +55,14 @@ describe("loader", () => {
   beforeEach(() => {
     // The loader caches a successful load and counts attempts across the
     // page session; each test gets its own page.
-    jest.resetModules();
+    vi.resetModules();
   });
 
   it("fetches the wasm itself and hands the glue the bytes", async () => {
     const { module, init } = glue();
-    const d = deps({ importModule: jest.fn(() => Promise.resolve(module)) });
+    const d = deps({ importModule: vi.fn(() => Promise.resolve(module)) });
 
-    const loaded = await load().loadTokenModule(d);
+    const loaded = await (await load()).loadTokenModule(d);
 
     expect(loaded).toBe(module);
     expect(d.importModule).toHaveBeenCalledWith(GLUE_URL);
@@ -70,13 +76,13 @@ describe("loader", () => {
   it("retries a failed glue import with a cache-busting URL", async () => {
     const { module } = glue();
     const d = deps({
-      importModule: jest
+      importModule: vi
         .fn()
         .mockImplementationOnce(networkFailure)
         .mockImplementation(() => Promise.resolve(module)),
     });
 
-    await load().loadTokenModule(d);
+    await (await load()).loadTokenModule(d);
 
     // The first load keeps the plain URL and the HTTP cache with it. The
     // retry must not: the module map has recorded the plain URL as failed
@@ -90,7 +96,7 @@ describe("loader", () => {
 
   it("retries a wasm fetch that drops, about a second then three apart", async () => {
     const d = deps({
-      fetch: jest
+      fetch: vi
         .fn()
         .mockRejectedValueOnce(new TypeError("Failed to fetch"))
         .mockRejectedValueOnce(
@@ -99,7 +105,7 @@ describe("loader", () => {
         .mockResolvedValue(wasmResponse()),
     });
 
-    await load().loadTokenModule(d);
+    await (await load()).loadTokenModule(d);
 
     expect(d.fetch).toHaveBeenCalledTimes(3);
     expect(d.sleep.mock.calls.map(([ms]) => ms)).toEqual([1_000, 3_000]);
@@ -107,12 +113,10 @@ describe("loader", () => {
 
   it("retries a 5xx from the wasm origin, then gives up with the status", async () => {
     const d = deps({
-      fetch: jest.fn(() => Promise.resolve(wasmResponse(522))),
+      fetch: vi.fn(() => Promise.resolve(wasmResponse(522))),
     });
 
-    const failure = await load()
-      .loadTokenModule(d)
-      .catch((e) => e);
+    const failure = await (await load()).loadTokenModule(d).catch((e) => e);
 
     expect(d.fetch).toHaveBeenCalledTimes(3);
     expect(failure.stage).toBe("init");
@@ -125,12 +129,10 @@ describe("loader", () => {
 
   it("does not retry a 4xx from the wasm origin", async () => {
     const d = deps({
-      fetch: jest.fn(() => Promise.resolve(wasmResponse(404))),
+      fetch: vi.fn(() => Promise.resolve(wasmResponse(404))),
     });
 
-    const failure = await load()
-      .loadTokenModule(d)
-      .catch((e) => e);
+    const failure = await (await load()).loadTokenModule(d).catch((e) => e);
 
     expect(d.fetch).toHaveBeenCalledTimes(1);
     expect(failure.stage).toBe("init");
@@ -141,12 +143,10 @@ describe("loader", () => {
     const compile = new Error("WebAssembly.instantiate(): expected magic word");
     compile.name = "CompileError";
     const { module } = glue();
-    module.default = jest.fn(() => Promise.reject(compile));
-    const d = deps({ importModule: jest.fn(() => Promise.resolve(module)) });
+    module.default = vi.fn(() => Promise.reject(compile));
+    const d = deps({ importModule: vi.fn(() => Promise.resolve(module)) });
 
-    const failure = await load()
-      .loadTokenModule(d)
-      .catch((e) => e);
+    const failure = await (await load()).loadTokenModule(d).catch((e) => e);
 
     // The bytes arrived and this engine will not run them; fetching them
     // again cannot change that.
@@ -157,11 +157,9 @@ describe("loader", () => {
   });
 
   it("gives up on a glue import after three attempts, reporting the last", async () => {
-    const d = deps({ importModule: jest.fn(networkFailure) });
+    const d = deps({ importModule: vi.fn(networkFailure) });
 
-    const failure = await load()
-      .loadTokenModule(d)
-      .catch((e) => e);
+    const failure = await (await load()).loadTokenModule(d).catch((e) => e);
 
     expect(d.importModule).toHaveBeenCalledTimes(3);
     expect(failure.name).toBe("SignerLoadError");
@@ -172,8 +170,8 @@ describe("loader", () => {
 
   it("busts the import URL on a later load too, and does not cache a failure", async () => {
     const { module } = glue();
-    const loader = load();
-    const failing = deps({ importModule: jest.fn(networkFailure) });
+    const loader = await load();
+    const failing = deps({ importModule: vi.fn(networkFailure) });
 
     await expect(loader.loadTokenModule(failing)).rejects.toMatchObject({
       stage: "import",
@@ -183,7 +181,7 @@ describe("loader", () => {
     // its first import must not be the URL the module map already holds
     // as failed. Attempts keep counting across loads.
     const recovering = deps({
-      importModule: jest.fn(() => Promise.resolve(module)),
+      importModule: vi.fn(() => Promise.resolve(module)),
     });
     await expect(loader.loadTokenModule(recovering)).resolves.toBe(module);
     expect(recovering.importModule).toHaveBeenCalledWith(
@@ -192,7 +190,7 @@ describe("loader", () => {
   });
 
   it("caches a successful load", async () => {
-    const loader = load();
+    const loader = await load();
     const d = deps({});
 
     const first = await loader.loadTokenModule(d);

@@ -1,3 +1,4 @@
+import { describe, expect, it, vi, type Mock } from "vite-plus/test";
 import type Phaser from "phaser";
 import { FONT_CHANGE_EVENT } from "lib/utils/fonts";
 import { retierUiText, trackUiText, uiFontPx } from "./uiFont";
@@ -5,11 +6,11 @@ import { retierUiText, trackUiText, uiFontPx } from "./uiFont";
 const fakeText = () =>
   ({
     active: true,
-    setFontFamily: jest.fn(),
-    setFontSize: jest.fn(),
-    once: jest.fn(),
+    setFontFamily: vi.fn(),
+    setFontSize: vi.fn(),
+    once: vi.fn(),
   }) as unknown as Phaser.GameObjects.Text & {
-    setFontSize: jest.Mock;
+    setFontSize: Mock;
   };
 
 describe("trackUiText", () => {

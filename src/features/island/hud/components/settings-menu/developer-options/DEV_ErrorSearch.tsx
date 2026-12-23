@@ -109,7 +109,7 @@ export const DEV_ErrorSearch: React.FC<ContentComponentProps> = () => {
       }
 
       setResult(parsed);
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      // oxlint-disable-next-line @typescript-eslint/no-explicit-any
     } catch (fetchError: any) {
       setError(fetchError?.message ?? t("transaction.somethingWentWrong"));
     } finally {

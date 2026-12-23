@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import {
   INTERIOR_CANVAS,
   INTERIOR_LAYOUTS,

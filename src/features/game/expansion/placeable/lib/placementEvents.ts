@@ -2,7 +2,7 @@
  * What the landscaping machine sends to the game machine when the player drops
  * something. Kept out of landscapingMachine.ts so it can be unit-tested: that
  * module pulls in the game machine (and through it the wallet) and cannot be
- * loaded under jest.
+ * loaded under Vitest.
  */
 
 import { v4 as uuidv4 } from "uuid";

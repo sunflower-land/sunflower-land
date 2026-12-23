@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import fs from "fs";
 import path from "path";
 import {
@@ -14,8 +15,7 @@ import {
   type PlazaRect,
 } from "./plazaGuide";
 
-// The map is aliased away by jest's `assets/` moduleNameMapper, so read it off
-// disk instead.
+// Read the real map off disk.
 const plazaMap: {
   width: number;
   height: number;

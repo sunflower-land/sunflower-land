@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-non-null-assertion */
+/* oxlint-disable @typescript-eslint/no-non-null-assertion */
 import React, { useContext, useState, useSyncExternalStore } from "react";
 import { Context } from "../../../GameProvider";
 import type { MachineState } from "../../../lib/gameMachine";
@@ -349,11 +349,9 @@ export const GameCalendar: React.FC = () => {
         >
           <SeasonDayDetails
             season={selectedDate?.season as TemperateSeasonName}
-            event={
-              calendar.dates.find(
-                (date) => date.date === selectedDate?.dateString,
-              )!
-            }
+            event={calendar.dates.find(
+              (date) => date.date === selectedDate?.dateString,
+            )!}
             timestamp={
               selectedDate ? new Date(selectedDate.dateString).getTime() : 0
             }

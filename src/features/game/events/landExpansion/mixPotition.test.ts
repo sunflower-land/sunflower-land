@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import { INITIAL_BUMPKIN, TEST_FARM } from "features/game/lib/constants";
 import { mixPotion } from "./mixPotion";
 import Decimal from "decimal.js-light";

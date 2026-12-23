@@ -2562,7 +2562,7 @@ export class LoveIslandScene extends BaseScene {
     this.colliders?.add(collider);
 
     // Just the number, on a label so it reads over the cliff art
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    // oxlint-disable-next-line @typescript-eslint/no-explicit-any
     const patch = (this.add as any).rexNinePatch2({
       x: 0,
       y: LABEL_HEIGHT / 2 - 2,

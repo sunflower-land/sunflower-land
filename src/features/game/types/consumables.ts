@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
+/* oxlint-disable @typescript-eslint/no-explicit-any */
 import Decimal from "decimal.js-light";
 import type { BuildingName } from "./buildings";
 import type { Cake } from "./craftables";

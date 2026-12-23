@@ -63,7 +63,7 @@ class GameAnalyticTracker {
 
       GameAnalytics.startSession();
     } catch (e) {
-      // eslint-disable-next-line no-console
+      // oxlint-disable-next-line no-console
       console.log(`Game analytics error: `, e);
     }
   }
@@ -202,7 +202,7 @@ class GameAnalyticTracker {
     try {
       GameAnalytics.addDesignEvent(`Tracks:Viewed:${chapter}`, hasVip ? 1 : 0);
     } catch (e) {
-      // eslint-disable-next-line no-console
+      // oxlint-disable-next-line no-console
       console.log(`Game analytics error: `, e);
     }
   }
@@ -222,7 +222,7 @@ class GameAnalyticTracker {
         inactiveDays,
       );
     } catch (e) {
-      // eslint-disable-next-line no-console
+      // oxlint-disable-next-line no-console
       console.log(`Game analytics error: `, e);
     }
   }
@@ -231,7 +231,7 @@ class GameAnalyticTracker {
     try {
       GameAnalytics.addDesignEvent(`Tracks:Premium:UpsellOpened:${chapter}`);
     } catch (e) {
-      // eslint-disable-next-line no-console
+      // oxlint-disable-next-line no-console
       console.log(`Game analytics error: `, e);
     }
   }
@@ -240,7 +240,7 @@ class GameAnalyticTracker {
     try {
       GameAnalytics.addDesignEvent(`Tracks:Premium:Activated:${chapter}`, 1);
     } catch (e) {
-      // eslint-disable-next-line no-console
+      // oxlint-disable-next-line no-console
       console.log(`Game analytics error: `, e);
     }
   }
@@ -255,7 +255,7 @@ class GameAnalyticTracker {
     try {
       GameAnalytics.addDesignEvent(`Tracks:Activated:${chapter}:${source}`);
     } catch (e) {
-      // eslint-disable-next-line no-console
+      // oxlint-disable-next-line no-console
       console.log(`Game analytics error: `, e);
     }
   }
@@ -275,7 +275,7 @@ class GameAnalyticTracker {
         points,
       );
     } catch (e) {
-      // eslint-disable-next-line no-console
+      // oxlint-disable-next-line no-console
       console.log(`Game analytics error: `, e);
     }
   }
@@ -295,7 +295,7 @@ class GameAnalyticTracker {
         daysSinceStart,
       );
     } catch (e) {
-      // eslint-disable-next-line no-console
+      // oxlint-disable-next-line no-console
       console.log(`Game analytics error: `, e);
     }
   }
@@ -317,7 +317,7 @@ class GameAnalyticTracker {
         daysSinceStart,
       );
     } catch (e) {
-      // eslint-disable-next-line no-console
+      // oxlint-disable-next-line no-console
       console.log(`Game analytics error: `, e);
     }
   }
@@ -335,7 +335,7 @@ class GameAnalyticTracker {
         daysSinceStart,
       );
     } catch (e) {
-      // eslint-disable-next-line no-console
+      // oxlint-disable-next-line no-console
       console.log(`Game analytics error: `, e);
     }
   }

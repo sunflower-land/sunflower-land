@@ -1,3 +1,4 @@
+import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import Decimal from "decimal.js-light";
 import { CONFIG } from "lib/config";
 import { TEST_FARM } from "features/game/lib/constants";

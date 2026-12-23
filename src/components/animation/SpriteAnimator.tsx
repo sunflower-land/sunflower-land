@@ -1,5 +1,5 @@
-/* eslint-disable @typescript-eslint/no-empty-function */
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+/* oxlint-disable @typescript-eslint/no-empty-function */
+// oxlint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-nocheck
 
 /**
@@ -7,7 +7,6 @@
  * Implementation of this package which is no longer maintained
  */
 import React from "react";
-import PropTypes from "prop-types";
 import { randomID } from "lib/utils/random";
 
 export declare class SpriteSheetInstance extends React.Component<Props> {
@@ -473,49 +472,6 @@ class Spritesheet extends React.Component<Props> {
     return this.renderElements();
   }
 }
-
-Spritesheet.propTypes = {
-  className: PropTypes.string,
-  style: PropTypes.object,
-  image: PropTypes.string.isRequired,
-  widthFrame: PropTypes.number.isRequired,
-  heightFrame: PropTypes.number.isRequired,
-  steps: PropTypes.number.isRequired,
-  fps: PropTypes.number.isRequired,
-  direction: PropTypes.string,
-  timeout: PropTypes.number,
-  autoplay: PropTypes.bool,
-  loop: PropTypes.bool,
-  startAt: PropTypes.number,
-  endAt: PropTypes.oneOfType([PropTypes.oneOf([false]), PropTypes.number]),
-  background: PropTypes.string,
-  backgroundSize: PropTypes.string,
-  backgroundRepeat: PropTypes.string,
-  backgroundPosition: PropTypes.string,
-  getInstance: PropTypes.func,
-  onClick: PropTypes.func,
-  onDoubleClick: PropTypes.func,
-  onMouseMove: PropTypes.func,
-  onMouseEnter: PropTypes.func,
-  onMouseLeave: PropTypes.func,
-  onMouseOver: PropTypes.func,
-  onMouseOut: PropTypes.func,
-  onMouseDown: PropTypes.func,
-  onMouseUp: PropTypes.func,
-  onInit: PropTypes.func,
-  onResize: PropTypes.oneOfType([PropTypes.oneOf([false]), PropTypes.func]),
-  onPlay: PropTypes.func,
-  onPause: PropTypes.func,
-  onLoopComplete: PropTypes.oneOfType([
-    PropTypes.oneOf([false]),
-    PropTypes.func,
-  ]),
-  onEachFrame: PropTypes.oneOfType([PropTypes.oneOf([false]), PropTypes.func]),
-  onEnterFrame: PropTypes.oneOfType([
-    PropTypes.oneOf([false]),
-    PropTypes.array,
-  ]),
-};
 
 Spritesheet.defaultProps = {
   className: "",

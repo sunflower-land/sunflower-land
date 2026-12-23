@@ -161,7 +161,7 @@ export class ClutterRenderer extends EntityRenderer<Slice> {
       visitedFarmId: machine.context.farmId,
       // [Clutter.tsx] sent as the machine holds it.
       totalHelpedToday: machine.context.totalHelpedToday,
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      // oxlint-disable-next-line @typescript-eslint/no-explicit-any
     } as any);
     playActionSound("pickup_item");
     const game = this.bridge.select((state) => state.context.state);

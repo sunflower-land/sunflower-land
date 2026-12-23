@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import type { Equipped } from "features/game/types/bumpkin";
 import { type EquipBumpkinAction, availableWardrobe, equip } from "./equip";
 import { INITIAL_BUMPKIN, TEST_FARM } from "features/game/lib/constants";

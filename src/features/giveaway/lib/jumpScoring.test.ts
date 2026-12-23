@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import { jumpQuality, JUMP_HEIGHT, PERFECT_ARC, GOOD_ARC } from "./jumpScoring";
 
 describe("jumpQuality", () => {

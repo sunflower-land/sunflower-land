@@ -1,8 +1,11 @@
+import { describe, expect, it } from "vite-plus/test";
 import { canInstantHarvestSaltNode, getSaltNodeSprite } from "./saltNodeStage";
-import saltNodeEmpty from "assets/buildings/salt/salt_node_empty.png";
-import saltNodeStage1 from "assets/buildings/salt/salt_node_stage_1.png";
-import saltNodeStage2 from "assets/buildings/salt/salt_node_stage_2.png";
-import saltNodeStage3 from "assets/buildings/salt/salt_node_stage_3.png";
+import saltNodeEmpty from "assets/buildings/salt/salt_node_empty.webp";
+import saltNodeStage1 from "assets/buildings/salt/salt_node_stage_1.webp";
+import saltNodeStage2 from "assets/buildings/salt/salt_node_stage_2.webp";
+import saltNodeStage3 from "assets/buildings/salt/salt_node_stage_3.webp";
+import saltNodeStage4 from "assets/buildings/salt/salt_node_stage_4.webp";
+import saltNodeStage5 from "assets/buildings/salt/salt_node_stage_5.webp";
 
 describe("getSaltNodeSprite", () => {
   it("maps charge counts to expected stage sprites", () => {
@@ -10,7 +13,8 @@ describe("getSaltNodeSprite", () => {
     expect(getSaltNodeSprite(1)).toBe(saltNodeStage1);
     expect(getSaltNodeSprite(2)).toBe(saltNodeStage2);
     expect(getSaltNodeSprite(3)).toBe(saltNodeStage3);
-    expect(getSaltNodeSprite(5)).toBe(saltNodeStage3);
+    expect(getSaltNodeSprite(4)).toBe(saltNodeStage4);
+    expect(getSaltNodeSprite(5)).toBe(saltNodeStage5);
   });
 });
 

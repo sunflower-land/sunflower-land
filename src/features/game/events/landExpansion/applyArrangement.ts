@@ -1485,9 +1485,9 @@ function placedElsewhere(
       return otherSurfaces.some(([, surface]) =>
         surface
           .getCollectibles(state)
-          ?.[
-            entry.name as CollectibleName
-          ]?.some((item) => item.id === entry.id && !!item.coordinates),
+          ?.[entry.name as CollectibleName]?.some(
+            (item) => item.id === entry.id && !!item.coordinates,
+          ),
       );
     case "bud": {
       const bud = state.buds?.[Number(entry.id)];
@@ -1550,9 +1550,13 @@ function placeEntry(
         .map((c) => c.id);
       const item = SURFACES[location]
         .getCollectibles(next)!
-        [
-          name
-        ]!.find((c) => !!c.coordinates && c.coordinates.x === coordinates.x && c.coordinates.y === coordinates.y && !alreadyPlaced.includes(c.id))!;
+        [name]!.find(
+          (c) =>
+            !!c.coordinates &&
+            c.coordinates.x === coordinates.x &&
+            c.coordinates.y === coordinates.y &&
+            !alreadyPlaced.includes(c.id),
+        )!;
       // The reducer may have reused another unplaced instance; the arrangement
       // is the contract, so the placed instance takes the requested id.
       item.id = entry.id;

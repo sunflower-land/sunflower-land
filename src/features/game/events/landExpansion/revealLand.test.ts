@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import Decimal from "decimal.js-light";
 import { getRewards, revealLand } from "./revealLand";
 import {
@@ -159,7 +160,7 @@ describe("totalExpansions", () => {
 
   it("should have the correct amount of nodes for each spring expansion", () => {
     // Starting nodes
-    const nodes = TOTAL_EXPANSION_NODES.spring[4];
+    const nodes = { ...TOTAL_EXPANSION_NODES.spring[4] };
 
     let expansion = 5;
     while (SPRING_LAYOUTS()[expansion]) {

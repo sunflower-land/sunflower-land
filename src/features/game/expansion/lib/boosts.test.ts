@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import { getSellPrice } from "./boosts";
 import { TEST_FARM } from "features/game/lib/constants";
 import { CROPS } from "features/game/types/crops";

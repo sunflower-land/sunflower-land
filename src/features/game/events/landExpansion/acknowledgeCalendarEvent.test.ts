@@ -1,3 +1,11 @@
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vite-plus/test";
 import { TEST_FARM } from "features/game/lib/constants";
 import type { GameState } from "features/game/types/game";
 import { acknowledgeCalendarEvent } from "./acknowledgeCalendarEvent";
@@ -9,12 +17,12 @@ const NOW = new Date("2026-04-22T12:00:00.000Z").getTime();
 
 describe("acknowledgeCalendarEvent", () => {
   beforeEach(() => {
-    jest.useFakeTimers();
-    jest.setSystemTime(NOW);
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW);
   });
 
   afterEach(() => {
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 
   it("throws an error if no event is not found", () => {

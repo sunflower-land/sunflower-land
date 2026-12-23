@@ -341,7 +341,7 @@ export const generateImages = async () => {
       : allNames;
 
   if (nameArgs.length > 0 && targets.length === 0) {
-    // eslint-disable-next-line no-console
+    // oxlint-disable-next-line no-console
     console.log(`No matches for: ${nameArgs.join(", ")}`);
     return;
   }
@@ -367,7 +367,7 @@ export const generateImages = async () => {
   );
   const boostedCount = ok.filter((o) => o.boosted).length;
 
-  // eslint-disable-next-line no-console
+  // oxlint-disable-next-line no-console
   console.log(
     `Generated ${ok.length}/${outcomes.length} (${boostedCount} with boost overlay)`,
   );
@@ -379,13 +379,13 @@ export const generateImages = async () => {
       list.push(s.name);
       byReason.set(s.reason, list);
     }
-    // eslint-disable-next-line no-console
+    // oxlint-disable-next-line no-console
     console.log(`\nSkipped (${skipped.length}):`);
     for (const [reason, items] of byReason) {
-      // eslint-disable-next-line no-console
+      // oxlint-disable-next-line no-console
       console.log(`  [${items.length}] ${reason}`);
       if (items.length <= 12) {
-        // eslint-disable-next-line no-console
+        // oxlint-disable-next-line no-console
         console.log(`       ${items.join(", ")}`);
       }
     }
@@ -393,7 +393,7 @@ export const generateImages = async () => {
 };
 
 generateImages().catch((err) => {
-  // eslint-disable-next-line no-console
+  // oxlint-disable-next-line no-console
   console.error(err);
   process.exit(1);
 });

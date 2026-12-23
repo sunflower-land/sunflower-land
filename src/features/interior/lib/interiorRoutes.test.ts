@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import { getInteriorExitRoute, getInteriorRoute } from "./interiorRoutes";
 
 describe("getInteriorRoute", () => {

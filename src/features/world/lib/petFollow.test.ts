@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import { newPetFollow, PET_CROWDED_PX, stepPetFollow } from "./petFollow";
 import { newWalker } from "./remoteWalker";
 import type { Sample } from "./snapshotInterpolation";

@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import { buildUserMessage, SYSTEM_PROMPT } from "./prompt";
 
 const stringsIn = (message: string) =>

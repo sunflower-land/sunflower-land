@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import { chooseDestination, findRoute, stepIsFree } from "./route";
 import type { JobSpot } from "./jobs";
 import type { WalkGrid } from "./walkGrid";

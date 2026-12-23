@@ -20,7 +20,7 @@ export const ToastContext = createContext<{
   setToastState: (state: ToastState) => void;
 }>({
   toastsList: [],
-  // eslint-disable-next-line no-console
+  // oxlint-disable-next-line no-console
   setToastState: console.log,
 });
 

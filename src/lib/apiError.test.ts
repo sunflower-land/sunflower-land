@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import { apiError, createApiError, getApiErrorDetail } from "./apiError";
 import { ERRORS } from "./errors";
 import { buildErrorReport, isExpectedErrorCode } from "./errorLogger";

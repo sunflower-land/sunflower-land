@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import { INITIAL_FARM } from "features/game/lib/constants";
 import { neglectPet } from "./neglectPet";
 import { isPetNeglected } from "features/game/types/pets";

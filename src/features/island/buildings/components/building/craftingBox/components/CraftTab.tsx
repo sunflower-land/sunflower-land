@@ -298,7 +298,7 @@ export const CraftTab: React.FC<Props> = ({
       setSelectedItems(newSelectedItems);
       playActionSound("place_item");
     } catch (error) {
-      // eslint-disable-next-line no-console
+      // oxlint-disable-next-line no-console
       console.error("Invalid drag data", error);
     }
   };

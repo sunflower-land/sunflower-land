@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import Decimal from "decimal.js-light";
 import type { GameState } from "../../types/game";
 import { type CropName, CROPS } from "../../types/crops";

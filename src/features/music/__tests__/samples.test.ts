@@ -1,3 +1,4 @@
+import { describe, expect, it, vi } from "vite-plus/test";
 import {
   MAX_STRETCH_SEMITONES,
   RoundRobin,
@@ -143,7 +144,7 @@ describe("RoundRobin", () => {
   });
 
   it("does not use Math.random", () => {
-    const spy = jest.spyOn(Math, "random");
+    const spy = vi.spyOn(Math, "random");
 
     new RoundRobin(9).next("g:60", takes);
     expect(spy).not.toHaveBeenCalled();

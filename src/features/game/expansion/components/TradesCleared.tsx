@@ -55,7 +55,7 @@ export const TradesCleared: React.FC = () => {
           <>
             <Label type="default">{t("marketplace.listings")}</Label>
             {clearedListings.map((listingId) => {
-              // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+              // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
               const listing = trades.listings![listingId];
               const itemName = getKeys(listing.items)[0];
               const itemId = tradeToId({ details: listing });
@@ -96,7 +96,7 @@ export const TradesCleared: React.FC = () => {
           <>
             <Label type="default">{t("marketplace.offers")}</Label>
             {clearedOffers.map((offerId) => {
-              // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+              // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
               const offer = trades.offers![offerId];
               const itemName = getKeys(offer.items)[0];
               const itemId = tradeToId({ details: offer });

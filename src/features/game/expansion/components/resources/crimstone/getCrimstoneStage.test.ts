@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import { CRIMSTONE_RECOVERY_TIME } from "features/game/lib/constants";
 import { getCrimstoneResetAt } from "features/game/lib/resourceNodes";
 import { getCrimstoneStage } from "./getCrimstoneStage";

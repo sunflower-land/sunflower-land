@@ -1,3 +1,4 @@
+import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import Decimal from "decimal.js-light";
 import { CONFIG } from "lib/config";
 import { TEST_FARM } from "./constants";
@@ -241,7 +242,7 @@ describe("getHeavyRainsCropYield", () => {
 
 describe("Heavy Rains before the new weather", () => {
   // The last one, in the autumn week of 2026-11-30 (before Weather's go-live
-  // on mainnet, but jest runs on testnet).
+  // on mainnet, but the tests run on testnet).
   const LONG_RAINS: ScheduledWeatherEvent = {
     name: "heavyRains",
     startAt: Date.UTC(2026, 10, 30),

@@ -1,3 +1,11 @@
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vite-plus/test";
 import { loadPage } from "./lazyPage";
 
 const isPending = async (promise: Promise<unknown>) => {
@@ -6,7 +14,7 @@ const isPending = async (promise: Promise<unknown>) => {
     promise,
     new Promise((resolve) => setTimeout(() => resolve(pending), 1)),
   ]);
-  await jest.advanceTimersByTimeAsync(1);
+  await vi.advanceTimersByTimeAsync(1);
   return (await result) === pending;
 };
 
@@ -16,28 +24,28 @@ describe("loadPage", () => {
   const fails = () => Promise.reject(error);
 
   beforeEach(() => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     sessionStorage.clear();
     location.hash = "#/marketplace";
   });
-  afterEach(() => jest.useRealTimers());
+  afterEach(() => vi.useRealTimers());
 
   it("returns the page without reloading", async () => {
-    const reload = jest.fn();
+    const reload = vi.fn();
 
     await expect(loadPage("Marketplace", loads, reload)).resolves.toBe("page");
     expect(reload).not.toHaveBeenCalled();
   });
 
   it("reloads on a failed download, without showing the error meanwhile", async () => {
-    const reload = jest.fn();
+    const reload = vi.fn();
 
     expect(await isPending(loadPage("Marketplace", fails, reload))).toBe(true);
     expect(reload).toHaveBeenCalledTimes(1);
   });
 
   it("throws instead of reloading again when the reload did not help", async () => {
-    const reload = jest.fn();
+    const reload = vi.fn();
     await isPending(loadPage("Marketplace", fails, reload));
 
     await expect(loadPage("Marketplace", fails, reload)).rejects.toBe(error);
@@ -45,7 +53,7 @@ describe("loadPage", () => {
   });
 
   it("can reload again once the page has loaded", async () => {
-    const reload = jest.fn();
+    const reload = vi.fn();
     await isPending(loadPage("Marketplace", fails, reload));
     await loadPage("Marketplace", loads, reload);
 
@@ -55,7 +63,7 @@ describe("loadPage", () => {
 
   // World loads on every reload of /world/hall-of-fame, before the page in it.
   it("does not reload forever when a page inside a working page fails", async () => {
-    const reload = jest.fn();
+    const reload = vi.fn();
     await isPending(loadPage("HallOfFame", fails, reload));
     await loadPage("World", loads, reload);
 
@@ -64,7 +72,7 @@ describe("loadPage", () => {
   });
 
   it("does not reload a player who has moved to another page", async () => {
-    const reload = jest.fn();
+    const reload = vi.fn();
     let fail: (error: unknown) => void = () => undefined;
     const page = loadPage(
       "Marketplace",
@@ -79,16 +87,16 @@ describe("loadPage", () => {
   });
 
   it("throws if the player cancels the reload", async () => {
-    const page = loadPage("Marketplace", fails, jest.fn());
+    const page = loadPage("Marketplace", fails, vi.fn());
     const result = expect(page).rejects.toBe(error);
 
-    await jest.advanceTimersByTimeAsync(10_000);
+    await vi.advanceTimersByTimeAsync(10_000);
     await result;
   });
 
   it("throws when session storage is blocked, as it could loop", async () => {
-    const reload = jest.fn();
-    const getItem = jest
+    const reload = vi.fn();
+    const getItem = vi
       .spyOn(Storage.prototype, "getItem")
       .mockImplementation(() => {
         throw new Error("blocked");

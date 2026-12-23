@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import Decimal from "decimal.js-light";
 import { burnCollectible } from "./burnCollectible";
 import { TEST_FARM } from "features/game/lib/constants";

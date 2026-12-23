@@ -1,16 +1,17 @@
+import { describe, expect, it, vi, type Mock } from "vite-plus/test";
 import { TEST_FARM } from "features/game/lib/constants";
 import { createEffectError, postEffect, stripRemovedStateKeys } from "./effect";
 import { secureFetch } from "lib/requestToken";
 import { ERRORS } from "lib/errors";
 
-jest.mock("lib/requestToken", () => ({
-  ...jest.requireActual("lib/requestToken"),
-  secureFetch: jest.fn(),
+vi.mock(import("lib/requestToken"), async (importOriginal) => ({
+  ...(await importOriginal()),
+  secureFetch: vi.fn(),
 }));
 
 describe("postEffect", () => {
   it("keeps the request details on an unexpected response", async () => {
-    (secureFetch as jest.Mock).mockResolvedValue({ status: 500, ok: false });
+    (secureFetch as Mock).mockResolvedValue({ status: 500, ok: false });
 
     await expect(
       postEffect({
@@ -42,7 +43,7 @@ describe("postEffect expected outcomes", () => {
     [409, undefined, ERRORS.MULTIPLE_DEVICES_OPEN],
     [503, { message: "Temporary maintenance" }, ERRORS.MAINTENANCE],
   ])("names what a %i means", async (status, body, outcome) => {
-    (secureFetch as jest.Mock).mockResolvedValue({
+    (secureFetch as Mock).mockResolvedValue({
       status,
       ok: false,
       json: async () => body,
@@ -56,7 +57,7 @@ describe("postEffect expected outcomes", () => {
   });
 
   it("leaves an unplanned 503 as a plain failure", async () => {
-    (secureFetch as jest.Mock).mockResolvedValue({
+    (secureFetch as Mock).mockResolvedValue({
       status: 503,
       ok: false,
       json: async () => ({}),

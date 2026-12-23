@@ -171,7 +171,7 @@ export const FactionPetPanel: React.FC<Props> = ({ onClose }) => {
 
       setPetState(getPetState(data));
     } catch (e) {
-      // eslint-disable-next-line no-console
+      // oxlint-disable-next-line no-console
       console.error("Error fetching updated pet data: ", e);
     } finally {
       setRefreshing(false);

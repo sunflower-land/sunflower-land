@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import {
   DUCK_ATTACK_S,
   DUCK_DEPTH,
