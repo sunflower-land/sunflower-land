@@ -25,6 +25,7 @@ import { nativeScale } from "../../core/pixelArt";
 import { fadeOpacity, pulsate } from "../../core/juice";
 import { EntityRenderer } from "../EntityRenderer";
 import { MANUALLY_PLACED_LIFT, NPCSprite } from "../npc/NPCSprite";
+import { HOME_BUMPKIN_WANDER_ID, homeBumpkinIsAway } from "./wander/drawnTiles";
 import { FarmHandWander } from "./wander/FarmHandWander";
 import {
   movesPlacement,
@@ -243,6 +244,11 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
     super.mount();
     this.unsubscribeEvents = this.bridge.onGameEvent((event) => {
       if (event.type !== "recipes.collected") return;
+      // Out on the farm, the Bumpkin from in front of the house gets the
+      // heart a placed Bumpkin would; at its slot the house shows it.
+      this.heartOn = homeBumpkinIsAway(this.scene)
+        ? HOME_BUMPKIN_WANDER_ID
+        : "bumpkin";
       this.heartHide?.remove();
       this.heartHide = this.scene.time.delayedCall(3000, () => {
         this.heartHide = undefined;
@@ -324,7 +330,7 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
    * It follows the bumpkin every frame, so it stays over a wandering bumpkin.
    */
   private syncHeart() {
-    const entry = this.entries.get("bumpkin");
+    const entry = this.entries.get(this.heartOn);
     const show =
       !!this.heartHide &&
       !!entry &&
@@ -364,9 +370,12 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
       }
       this.scene.events.on("update", this.followHeart);
     }
-    // The tile's top: the bumpkin is drawn BUMPKIN_Y_NUDGE lower.
+    // The tile's top: a placed bumpkin is drawn BUMPKIN_Y_NUDGE lower, and
+    // the one from the house row MANUALLY_PLACED_LIFT higher.
     const origin = entry.sprite.origin();
-    const tileY = origin.y - BUMPKIN_Y_NUDGE;
+    const tileY =
+      origin.y -
+      (this.heartOn === "bumpkin" ? BUMPKIN_Y_NUDGE : -MANUALLY_PLACED_LIFT);
     const x = origin.x + 3 + nativeScale(this.heart, 10);
     const y = tileY - 24 / PIXEL_SCALE - 8;
     // Just in front of the bumpkin's row, as before the zone was trimmed.
@@ -374,6 +383,8 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
     this.heart.setPosition(x, y + this.heartFloat.dy);
   }
 
+  /** The entry the heart is over: picked when the recipe is collected. */
+  private heartOn: "bumpkin" | typeof HOME_BUMPKIN_WANDER_ID = "bumpkin";
   /** The heart's float, as an offset, so it can follow a moving bumpkin. */
   private heartFloat = { dy: 0 };
   private followHeart = () => this.syncHeart();
@@ -452,7 +463,7 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
       const key = `${name}#${id}`;
       const objects: (Phaser.GameObjects.GameObject | undefined)[] = [];
       for (const entry of this.entries.values()) {
-        if (entry.moveKey !== key) continue;
+        if (entry.moveKey !== key || this.outOnFarm(entry)) continue;
         objects.push(
           ...entry.sprite.displayObjects(),
           entry.helper,
@@ -553,7 +564,7 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
       };
 
       if (bumpkin && !bumpkin.coordinates) {
-        wanted.set("home-bumpkin", {
+        wanted.set(HOME_BUMPKIN_WANDER_ID, {
           parts: bumpkin.equipped,
           moveKey: homeKey,
           placeIcon: slice.landscaping,
@@ -778,6 +789,17 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
   }
 
   /**
+   * The Bumpkin from the row in front of the house, out walking the farm:
+   * moving the house leaves it be, as it isn't standing in front of it.
+   */
+  private outOnFarm(entry: Entry) {
+    return (
+      entry === this.entries.get(HOME_BUMPKIN_WANDER_ID) &&
+      homeBumpkinIsAway(this.scene)
+    );
+  }
+
+  /**
    * [MovableComponent] while a bumpkin or farm hand (or the house the row
    * stands in front of) is dragged, the controller moves a copy of it
    * [movableArt] — hide the original.
@@ -786,7 +808,7 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
     const moving = this.bridge.landscapingMoving.get();
     const movingKey = moving?.dragging ? `${moving.name}#${moving.id}` : "";
     for (const entry of this.entries.values()) {
-      const hidden = entry.moveKey === movingKey;
+      const hidden = entry.moveKey === movingKey && !this.outOnFarm(entry);
       entry.sprite.setVisible(!hidden);
       entry.helper?.setVisible(!hidden);
       entry.placeIcon?.setVisible(!hidden);
@@ -846,12 +868,12 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
     }
     // The Bumpkin in the row in front of the house steps down onto the tile
     // below it and wanders from there.
-    const homeBumpkin = this.entries.get("home-bumpkin");
+    const homeBumpkin = this.entries.get(HOME_BUMPKIN_WANDER_ID);
     if (homeBumpkin && slice.home && !slice.showBumpkinHelper) {
-      placed.add("home-bumpkin");
+      placed.add(HOME_BUMPKIN_WANDER_ID);
       // A row figure is drawn lower than one on a tile: lift it to match
       // the farm hands while it's out, and keep its slot as its rest spot.
-      wander.track("home-bumpkin", {
+      wander.track(HOME_BUMPKIN_WANDER_ID, {
         sprite: homeBumpkin.sprite,
         zone: homeBumpkin.zone,
         ready: homeBumpkin.ready,

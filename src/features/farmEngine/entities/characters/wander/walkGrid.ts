@@ -29,6 +29,35 @@ export function tileInFrontOf(
   };
 }
 
+/**
+ * The tile a figure at a rest spot off the grid (`rest`, a world point)
+ * first steps onto: `home`, or the free walkable tile beside it nearest the
+ * rest spot. Undefined when all of them are blocked or `taken`.
+ */
+export function setOutTile({
+  home,
+  rest,
+  walkable,
+  taken,
+}: {
+  home: Tile;
+  rest: { x: number; y: number };
+  walkable: ReadonlySet<string>;
+  taken: ReadonlySet<string>;
+}): Tile | undefined {
+  const distance = (tile: Tile) =>
+    (tile.x * 16 - rest.x) ** 2 + (-tile.y * 16 - rest.y) ** 2;
+  const around: Tile[] = [];
+  for (let dy = -1; dy <= 1; dy++) {
+    for (let dx = -1; dx <= 1; dx++) {
+      around.push({ x: home.x + dx, y: home.y + dy });
+    }
+  }
+  return around
+    .filter((tile) => walkable.has(tileKey(tile)) && !taken.has(tileKey(tile)))
+    .sort((a, b) => distance(a) - distance(b))[0];
+}
+
 export type WalkGrid = {
   walkable: ReadonlySet<string>;
   /** Dirt Path tiles: walkable, and cheaper to route along. */

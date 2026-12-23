@@ -10,7 +10,7 @@ import { registerFarmHandTiles, type HeldAt } from "./drawnTiles";
 import { NPC_GREETED_EVENT, type NpcGreeting } from "./events";
 import { chooseActivity, type NpcSpot } from "./jobs";
 import { chooseDestination, findRoute, stepIsFree } from "./route";
-import { tileKey, type Tile, type WalkGrid } from "./walkGrid";
+import { setOutTile, tileKey, type Tile, type WalkGrid } from "./walkGrid";
 
 /**
  * Placed farm hands wander the farm while you play: they stroll (preferring
@@ -490,6 +490,30 @@ export class FarmHandWander {
     return taken;
   }
 
+  /**
+   * The steps to `to`. From a rest spot off its tile, the walk sets out
+   * onto a free tile beside it first, the tile in front where it can.
+   */
+  private routeTo(hand: Hand, to: Tile): Tile[] | undefined {
+    if (!hand.rest || !this.atHome(hand)) {
+      return findRoute(this.grid, hand.tile, to);
+    }
+    const taken = this.takenTiles(hand);
+    this.hands.forEach((other) => {
+      if (other !== hand && other.stepping) taken.add(other.stepping);
+    });
+    const start = setOutTile({
+      home: hand.home,
+      rest: hand.rest,
+      walkable: this.grid.walkable,
+      taken,
+    });
+    if (!start) return undefined;
+    if (tileKey(start) === tileKey(to)) return [start];
+    const route = findRoute(this.grid, start, to);
+    return route && [start, ...route];
+  }
+
   private tryWalk(hand: Hand) {
     const destination = chooseDestination({
       grid: this.grid,
@@ -500,7 +524,7 @@ export class FarmHandWander {
       lastJob: hand.lastJob,
       lastTask: hand.lastTask,
     });
-    const route = destination && findRoute(this.grid, hand.tile, destination);
+    const route = destination && this.routeTo(hand, destination);
     if (!destination || !route?.length) return false;
     // Get to work if it came for a job; otherwise rest a while.
     const forJob = this.grid.jobs.has(tileKey(destination));
@@ -591,11 +615,13 @@ export class FarmHandWander {
       const target = gridToWorld(to);
       if (target.x !== from.x) hand.sprite.setFlip(target.x < from.x);
       const proxy = { x: from.x, y: from.y };
+      // A tile apart, or further from a rest spot: the same pace either way.
+      const distance = Math.hypot(target.x - from.x, target.y - from.y);
       hand.tween = this.scene.tweens.add({
         targets: proxy,
         x: target.x,
         y: target.y,
-        duration: (WORLD_TILE / WALK_SPEED) * 1000,
+        duration: (distance / WALK_SPEED) * 1000,
         onUpdate: () => this.moveTo(hand, proxy),
         onComplete: () => {
           hand.tween = undefined;
@@ -748,8 +774,8 @@ export class FarmHandWander {
           (a, b) => Math.abs(a.x - hand.tile.x) - Math.abs(b.x - hand.tile.x),
         );
       for (const spot of spots) {
-        const route = findRoute(this.grid, hand.tile, spot);
-        if (!route) continue;
+        const route = this.routeTo(hand, spot);
+        if (!route?.length) continue;
         this.chatWith(hand, partner, route);
         return true;
       }
@@ -836,7 +862,8 @@ export class FarmHandWander {
 
   private showBubble(hand: Hand) {
     if (!this.scene.textures.exists(SUNNYSIDE.icons.expression_chat)) return;
-    const world = gridToWorld(hand.tile);
+    // Where it's drawn: at a rest spot, that's off its tile.
+    const world = this.drawnAt(hand);
     hand.bubble = this.scene.add
       .image(
         world.x + WORLD_TILE / 2,

@@ -39,6 +39,9 @@ export const wanderIdOf = (placement: {
     ? `${placement.name}#${placement.id}`
     : undefined;
 
+/** The wander id of the Bumpkin in the row in front of the house. */
+export const HOME_BUMPKIN_WANDER_ID = "home-bumpkin";
+
 const LOOKUPS = new WeakMap<Phaser.Scene, DrawnFarmHands>();
 
 /**
@@ -70,3 +73,7 @@ export const holdFarmHandStill = (
 /** Hold-to-move let go of a figure it held still, now saved `at` there. */
 export const releaseFarmHand = (scene: Phaser.Scene, id: string, at?: HeldAt) =>
   LOOKUPS.get(scene)?.release(id, at);
+
+/** The Bumpkin from the row in front of the house is out on the farm. */
+export const homeBumpkinIsAway = (scene: Phaser.Scene) =>
+  farmHandDrawnTile(scene, HOME_BUMPKIN_WANDER_ID) !== undefined;

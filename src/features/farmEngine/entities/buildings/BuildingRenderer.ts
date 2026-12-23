@@ -108,6 +108,7 @@ import { playSound } from "../../core/sounds";
 import { playActionSound } from "lib/utils/actionSounds";
 import { ProgressBarSprite } from "../../components/ProgressBarSprite";
 import { EntityRenderer } from "../EntityRenderer";
+import { homeBumpkinIsAway } from "../characters/wander/drawnTiles";
 import {
   BUILDING_BASE_ART,
   GREENHOUSE_SEASON_OVERLAY,
@@ -287,6 +288,8 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
   private heart?: Phaser.GameObjects.Image;
   private heartFloat?: OverlayMotion;
   private heartHide?: Phaser.Time.TimerEvent;
+  /** Whether this collect's heart is over the house: picked on collect. */
+  private heartAtHouse = true;
   /** Where the home building wants the heart, set by refreshHomeExtras. */
   private heartAnchor?: { x: number; y: number; depth: number };
   /** Extra keys re-added by the pass in flight; the rest are swept after it. */
@@ -329,6 +332,9 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
     this.unsubscribeEvents = this.bridge.onGameEvent((event) => {
       this.extrasDirty = true;
       if (event.type === "recipes.collected") {
+        // The Bumpkin from in front of the house is out on the farm: the
+        // heart goes over it there [PlayerRenderer], not over the house.
+        this.heartAtHouse = !homeBumpkinIsAway(this.scene);
         this.heartHide?.remove();
         this.heartHide = this.scene.time.delayedCall(3000, () => {
           this.heartHide = undefined;
@@ -1749,6 +1755,7 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
       !!this.heartHide &&
       !!anchor &&
       !placed &&
+      this.heartAtHouse &&
       this.scene.textures.exists(SUNNYSIDE.icons.heart);
     if (!show || !anchor) {
       const heart = this.heart;
