@@ -3,6 +3,7 @@ import { useSelector } from "@xstate/react";
 import { createPortal } from "react-dom";
 import classNames from "classnames";
 import { Button } from "components/ui/Button";
+import { Label } from "components/ui/Label";
 import { Modal } from "components/ui/Modal";
 import { Panel } from "components/ui/Panel";
 import { RoundButton } from "components/ui/RoundButton";
@@ -322,7 +323,7 @@ export const PhotoMode: React.FC<Props> = ({ getTarget }) => {
                 label={t("photoMode.banner")}
               />
               {bannerFailed && (
-                <p className="text-xs px-1">{t("photoMode.bannerFailed")}</p>
+                <Label type="danger">{t("photoMode.bannerFailed")}</Label>
               )}
               <Button disabled={!upToDate} onClick={download}>
                 {t("photoMode.download")}
