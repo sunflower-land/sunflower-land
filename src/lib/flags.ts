@@ -187,14 +187,13 @@ const FEATURE_FLAGS = {
   // The one-day weather events, and their values, from 21 December 2026
   // instead of 28 December (BETA_ONE_DAY_WEATHER_FROM). Mirrored in the server.
   ONE_DAY_WEATHER_EARLY_ACCESS: betaFeatureFlag,
+  // The camera button in landscaping mode: a photo of the whole farm.
+  PHOTO_MODE: betaFeatureFlag,
   LEDGER: testnetLocalStorageFeatureFlag("ledger"),
 
   // Plaza rooms built for ~600 players: the compact movement channel and
   // reconnection. Mirrored on the server.
   PLAZA_SCALE: testnetFeatureFlag,
-
-  // Paint items that recolour placed collectibles. Mirrored on the server.
-  PAINT: betaFeatureFlag,
 
   EASTER: () => false,
 

@@ -203,8 +203,6 @@ type Entry = {
   zone: Phaser.GameObjects.Zone;
   /** Recreate when this changes (position/equipment/flip). */
   signature: string;
-  /** The grid tile's top, in world px. */
-  tileY: number;
   /** The outfit the sprite was built for. */
   partsKey: string;
 };
@@ -225,6 +223,8 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
   private wander?: FarmHandWander;
   /** Whether the walkable grid needs building before farm hands move. */
   private gridStale = true;
+  /** Whether the main Bumpkin wanders, so the walk grid opens its tile. */
+  private bumpkinWanders = false;
   /** Stops the running walkable-grid scan; set while it runs. */
   private gridBuild?: () => void;
   private unsubscribeUi: (() => void) | undefined;
@@ -318,6 +318,7 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
    * Draw, move or drop the collect heart: width 10, top -8, left 3 of the
    * DOM's `top: -24px` wrapper around the placed bumpkin; not shown while
    * landscaping (the DOM renders the moveable branch, which has no heart).
+   * It follows the bumpkin every frame, so it stays over a wandering bumpkin.
    */
   private syncHeart() {
     const entry = this.entries.get("bumpkin");
@@ -327,48 +328,52 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
       !this.bridge.select((state) => state.matches("landscaping")) &&
       this.scene.textures.exists(SUNNYSIDE.icons.heart);
     if (!show || !entry) {
+      this.scene.events.off("update", this.followHeart);
       // [PlacedBumpkin.tsx] opacity 0 with transition-opacity: fade out.
+      // The float stops now: a heart shown again during the fade starts a
+      // float of its own on the same offset.
       const heart = this.heart;
-      const float = this.heartTween;
+      this.heartTween?.remove();
       this.heart = undefined;
       this.heartTween = undefined;
       if (heart) {
-        fadeOpacity(this.scene, heart, 0, () => {
-          float?.remove();
-          heart.destroy();
-        });
+        fadeOpacity(this.scene, heart, 0, () => heart.destroy());
       }
       return;
     }
-    const tileY = entry.tileY;
-    const y = tileY - 24 / PIXEL_SCALE - 8;
     if (!this.heart) {
       this.heart = this.scene.add
         .image(0, 0, SUNNYSIDE.icons.heart)
         .setOrigin(0, 0)
         .setAlpha(0);
       fadeOpacity(this.scene, this.heart, 1);
+      this.heartFloat.dy = 0;
+      // [animate-float] 0 -> 6 CSS px -> 0 over 3s, ease-in-out.
+      if (this.bridge.ui.get().showAnimations) {
+        this.heartTween = this.scene.tweens.add({
+          targets: this.heartFloat,
+          dy: 6 / PIXEL_SCALE,
+          duration: 1500,
+          ease: "Sine.easeInOut",
+          yoyo: true,
+          repeat: -1,
+        });
+      }
+      this.scene.events.on("update", this.followHeart);
     }
-    const x = entry.zone.x + 3 + nativeScale(this.heart, 10);
+    // The tile's top: the bumpkin is drawn BUMPKIN_Y_NUDGE lower.
+    const origin = entry.sprite.origin();
+    const tileY = origin.y - BUMPKIN_Y_NUDGE;
+    const x = origin.x + 3 + nativeScale(this.heart, 10);
+    const y = tileY - 24 / PIXEL_SCALE - 8;
     // Just in front of the bumpkin's row, as before the zone was trimmed.
     this.heart.setDepth(DEPTHS.ENTITY_BASE + tileY - 14);
-    // Already floating at this spot (the tween owns y, so compare the rest y).
-    if (this.heart.x === x && this.heart.getData("restY") === y) return;
-    this.heartTween?.remove();
-    this.heartTween = undefined;
-    this.heart.setPosition(x, y).setData("restY", y);
-    // [animate-float] 0 -> 6 CSS px -> 0 over 3s, ease-in-out.
-    if (this.bridge.ui.get().showAnimations) {
-      this.heartTween = this.scene.tweens.add({
-        targets: this.heart,
-        y: y + 6 / PIXEL_SCALE,
-        duration: 1500,
-        ease: "Sine.easeInOut",
-        yoyo: true,
-        repeat: -1,
-      });
-    }
+    this.heart.setPosition(x, y + this.heartFloat.dy);
   }
+
+  /** The heart's float, as an offset, so it can follow a moving bumpkin. */
+  private heartFloat = { dy: 0 };
+  private followHeart = () => this.syncHeart();
 
   selector(state: MachineState): Slice {
     const game = state.context.state;
@@ -601,6 +606,12 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
         }
         if (existing.partsKey !== JSON.stringify(config.parts)) {
           outgoing = existing.sprite;
+          // It may be out wandering: wait on its placed tile, standing,
+          // where the new outfit and its click zone will appear.
+          outgoing.setPosition(world.x, world.y);
+          outgoing.setBaseDepth(DEPTHS.ENTITY_BASE + world.y);
+          outgoing.setFlip(config.flipped);
+          void outgoing.play("idle");
         } else {
           existing.sprite.destroy();
         }
@@ -654,7 +665,6 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
         ready,
         zone,
         signature,
-        tileY,
         partsKey: JSON.stringify(config.parts),
         moveKey: config.moveKey,
       };
@@ -780,9 +790,10 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
   }
 
   /**
-   * Placed farm hands wander the farm while you play. Only `hand#` entries
-   * (farm hands placed on this surface) are handed over; everything snaps
-   * back for landscaping or with animations off.
+   * The placed Bumpkin and farm hands wander the farm while you play. Only
+   * `bumpkin` and `hand#` entries (placed on this surface) are handed over;
+   * everything snaps back for landscaping or with animations off. While the
+   * click helper points a new player at the Bumpkin, it stays put.
    */
   private syncWander(slice: Slice) {
     if (this.scene.location !== "farm") return;
@@ -803,12 +814,37 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
       this.buildGrid(wander);
     });
 
+    // Tracked by placement key [wanderIdOf], as hold-to-move looks them up.
     const placed = new Set<string>();
+    const bumpkin = this.entries.get("bumpkin");
+    const bumpkinWanders =
+      !!bumpkin && !!slice.bumpkin.coordinates && !slice.showBumpkinHelper;
+    if (bumpkinWanders !== this.bumpkinWanders) {
+      this.bumpkinWanders = bumpkinWanders;
+      this.gridStale = true;
+    }
+    if (bumpkin && bumpkinWanders && slice.bumpkin.coordinates) {
+      placed.add(bumpkin.moveKey);
+      wander.track(bumpkin.moveKey, {
+        sprite: bumpkin.sprite,
+        zone: bumpkin.zone,
+        ready: bumpkin.ready,
+        home: slice.bumpkin.coordinates,
+        flipped: !!slice.bumpkin.flipped,
+        spriteDy: BUMPKIN_Y_NUDGE,
+        // A farm hand's zone while it's out walking.
+        awayZone: {
+          dy: -PLACED_NPC_FIGURE.above,
+          height:
+            PLACED_NPC_FIGURE.above + WORLD_TILE + PLACED_NPC_FIGURE.below,
+        },
+      });
+    }
     for (const [id, hand] of Object.entries(slice.farmHands)) {
       const entry = this.entries.get(`hand#${id}`);
       if (!entry || !hand.coordinates) continue;
-      placed.add(id);
-      wander.track(id, {
+      placed.add(entry.moveKey);
+      wander.track(entry.moveKey, {
         sprite: entry.sprite,
         zone: entry.zone,
         ready: entry.ready,
@@ -841,6 +877,7 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
     wander.setGrid(EMPTY_GRID);
     const builder = walkGridBuilder(
       this.bridge.select((state) => state.context.state),
+      { bumpkinWanders: this.bumpkinWanders },
     );
     const step = () => {
       const until = performance.now() + GRID_BUILD_MS;
@@ -906,6 +943,7 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
     this.stopGreeting?.();
     this.heartHide?.remove();
     this.heartHide = undefined;
+    this.scene.events.off("update", this.followHeart);
     this.heartTween?.remove();
     this.heart?.destroy();
     this.heart = undefined;

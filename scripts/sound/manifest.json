@@ -27,22 +27,6 @@
           },
           "influence": 0.75
         },
-        "tab": {
-          "prompt": "one soft little card tap, low and round.",
-          "durationS": 0.5,
-          "loop": false,
-          "trimDb": -12,
-          "shipped": {
-            "take": 3,
-            "generator": "elevenlabs:eleven_text_to_sound_v3",
-            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: one soft little card tap, low and round.",
-            "at": "2026-12-16T23:49:17Z",
-            "durationS": 0.226,
-            "lufs": -23.31,
-            "sharpnessAcum": 2.07,
-            "flags": []
-          }
-        },
         "ui_open": {
           "prompt": "one small clay pot tapped once so its note bends quickly upward: a single short round bloop rising in pitch, landing right at the start, close and dry; one note, ends clean.",
           "durationS": 0.5,
@@ -1342,6 +1326,21 @@
             "durationS": 2.378,
             "lufs": -21.61,
             "sharpnessAcum": 1.43,
+            "flags": []
+          }
+        },
+        "paint": {
+          "prompt": "one soft squishy splat of thick wet paint patted onto a small clay pot right at the start: a single round plump plip with a clear middle-pitched note, warm, close and dry, ends clean.",
+          "durationS": 0.5,
+          "loop": false,
+          "shipped": {
+            "take": 3,
+            "generator": "elevenlabs:eleven_text_to_sound_v3",
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: one soft squishy splat of thick wet paint patted onto a small clay pot right at the start: a single round plump plip with a clear middle-pitched note, warm, close and dry, ends clean.",
+            "at": "2026-12-22T23:07:45Z",
+            "durationS": 0.48,
+            "lufs": -23.13,
+            "sharpnessAcum": 2.04,
             "flags": []
           }
         }

@@ -11,12 +11,9 @@ import { ITEM_DETAILS } from "features/game/types/images";
 import { useSelector } from "@xstate/react";
 import { Context } from "features/game/GameProvider";
 import type { MachineState } from "features/game/lib/gameMachine";
-import { hasFeatureAccess } from "lib/flags";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 
 const _islandType = (state: MachineState) => state.context.state.island.type;
-const _canBuyPaint = (state: MachineState) =>
-  hasFeatureAccess(state.context.state, "PAINT");
 
 export type DecorationsShopTab = "landscaping" | "biomes" | "paint";
 
@@ -38,7 +35,6 @@ export const CraftDecorationsModal: React.FC<Props> = ({
   const { t } = useAppTranslation();
   const { gameService } = useContext(Context);
   const islandType = useSelector(gameService, _islandType);
-  const canBuyPaint = useSelector(gameService, _canBuyPaint);
 
   return (
     <Modal show={show} onHide={onHide} size="lg">
@@ -60,15 +56,11 @@ export const CraftDecorationsModal: React.FC<Props> = ({
                 },
               ]
             : []),
-          ...(canBuyPaint
-            ? [
-                {
-                  id: "paint" as DecorationsShopTab,
-                  icon: ITEM_DETAILS["Red Paint"].image,
-                  name: t("landscape.paint"),
-                },
-              ]
-            : []),
+          {
+            id: "paint",
+            icon: ITEM_DETAILS["Red Paint"].image,
+            name: t("landscape.paint"),
+          },
         ]}
         onClose={onHide}
         bumpkinParts={NPC_WEARABLES.grimtooth}
@@ -76,9 +68,7 @@ export const CraftDecorationsModal: React.FC<Props> = ({
       >
         {tab === "landscaping" && <LandscapingDecorations onClose={onHide} />}
         {tab === "biomes" && <BuyBiomes onClose={onHide} />}
-        {tab === "paint" && canBuyPaint && (
-          <BuyPaint onBought={onPaintBought} />
-        )}
+        {tab === "paint" && <BuyPaint onBought={onPaintBought} />}
       </CloseButtonPanel>
     </Modal>
   );

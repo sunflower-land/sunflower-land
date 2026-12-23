@@ -1,7 +1,7 @@
+import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
-import react from "@vitejs/plugin-react";
-import tsconfigPaths from "vite-tsconfig-paths";
-import { minifyHtml, injectHtml } from "vite-plugin-html";
+import babel from "@rolldown/plugin-babel";
+import react, { reactCompilerPreset } from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
 import preload from "vite-plugin-preload";
 import mkcert from "vite-plugin-mkcert";
@@ -28,33 +28,42 @@ const isPhaserPreviewBuild = () =>
       (arg === "--base" && PREVIEW_BASES.includes(args[index + 1])),
   );
 
-export default defineConfig(() => {
+/**
+ * Chunks left out of the startup preload.
+ * - Locales are loaded on demand (lib/i18n): preloading them would make every
+ *   player download all of them again.
+ * - wagmi fetches the wallet SDKs itself as soon as the app mounts (it looks
+ *   for a wallet to reconnect). Preloading them as well only made them compete
+ *   with the farm for bandwidth.
+ */
+const NOT_PRELOADED = [
+  /\/i18n\/dictionaries\/[^/]+\.json$/,
+  /\/node_modules\/@metamask\/sdk\//,
+  /\/node_modules\/@walletconnect\/ethereum-provider\//,
+  /\/node_modules\/@coinbase\/wallet-sdk\//,
+  /\/node_modules\/@reown\/appkit\/dist\/esm\/exports\/core\.js$/,
+];
+
+export default defineConfig(({ command }) => {
   const port = getPortFromCLI();
   const phaserPreview = isPhaserPreviewBuild();
 
   return {
     plugins: [
-      react({
-        babel: {
-          plugins: ["babel-plugin-react-compiler"],
-        },
-      }),
+      // The dev server runs the Rust port of React Compiler, which is far
+      // faster but still experimental. Builds keep the Babel compiler.
+      ...(command === "serve"
+        ? [react({ compiler: true })]
+        : [
+            react(),
+            babel({ presets: [reactCompilerPreset()], parallel: true }),
+          ]),
       preload({
-        // Locales are loaded on demand (lib/i18n): preloading them would make
-        // every player download all of them again.
         shouldPreload: (chunk) =>
           !(
             chunk.type === "chunk" &&
-            /\/i18n\/dictionaries\/[^/]+\.json$/.test(
-              chunk.facadeModuleId ?? "",
-            )
+            NOT_PRELOADED.some((id) => id.test(chunk.facadeModuleId ?? ""))
           ),
-      }),
-      tsconfigPaths(),
-      minifyHtml(),
-      injectHtml({
-        // TODO with API environment variables
-        injectData: {},
       }),
       ...(port === 443
         ? [
@@ -147,11 +156,15 @@ export default defineConfig(() => {
     ],
     // Addresses web3 issue
     resolve: {
+      tsconfigPaths: true,
       alias: {
         process: "process/browser",
         stream: "stream-browserify",
         zlib: "browserify-zlib",
         util: "util",
+        "@mediapipe/face_detection": fileURLToPath(
+          new URL("./src/lib/mediapipeFaceDetectionStub.ts", import.meta.url),
+        ),
       },
     },
     css: {
@@ -159,12 +172,15 @@ export default defineConfig(() => {
     },
     base: "./",
     build: {
+      // Vite 5's default targets. Vite 8's defaults would drop players on
+      // older devices, such as iOS 14 to 16.3.
+      target: ["es2020", "edge88", "firefox78", "chrome87", "safari14"],
       chunkSizeWarningLimit: 1000,
       assetsDir: "assets",
-      rollupOptions: {
+      rolldownOptions: {
         output: {
-          manualChunks: {
-            phaser: ["phaser"],
+          codeSplitting: {
+            groups: [{ name: "phaser", test: /node_modules[\\/]phaser[\\/]/ }],
           },
         },
       },

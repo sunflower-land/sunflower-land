@@ -119,6 +119,21 @@ describe("buildWalkGrid", () => {
     expect(buildWalkGrid(state).walkable.has("0,0")).toBe(false);
   });
 
+  it("opens up the Bumpkin tile when the Bumpkin wanders too", () => {
+    const land = emptyLand();
+    const state = {
+      ...land,
+      bumpkin: {
+        ...land.bumpkin,
+        coordinates: { x: 0, y: 0 },
+        location: "farm",
+      },
+    } as GameState;
+    expect(
+      buildWalkGrid(state, { bumpkinWanders: true }).walkable.has("0,0"),
+    ).toBe(true);
+  });
+
   it("does not count sea as walkable", () => {
     expect(buildWalkGrid(emptyLand()).walkable.has("40,40")).toBe(false);
   });

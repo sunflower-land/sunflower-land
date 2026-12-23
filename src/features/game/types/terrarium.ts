@@ -1,10 +1,9 @@
-export type TerrariumTrait = { id: string; rank: number };
-
-export type TerrariumDragonling = { name: string; traits: TerrariumTrait[] };
+import type { Dragonling } from "./dragonlings";
 
 export type Terrarium = {
   level: number;
-  dragonlings: Record<string, TerrariumDragonling>;
+  /** By id, incubating and hatched. */
+  dragonlings: Record<string, Dragonling>;
 };
 
 export const createInitialTerrarium = (): Terrarium => ({

@@ -6,7 +6,7 @@ import { gridToWorld, WORLD_TILE } from "../../../core/coordinates";
 import { DEPTHS } from "../../../core/depths";
 import type { NPCSprite } from "../../npc/NPCSprite";
 import { canJoinChat } from "./chat";
-import { registerFarmHandTiles } from "./drawnTiles";
+import { registerFarmHandTiles, type HeldAt } from "./drawnTiles";
 import { NPC_GREETED_EVENT, type NpcGreeting } from "./events";
 import { chooseActivity, type NpcSpot } from "./jobs";
 import { chooseDestination, findRoute, stepIsFree } from "./route";
@@ -47,18 +47,31 @@ const between = (min: number, max: number) =>
 export type WanderHand = {
   sprite: NPCSprite;
   zone: Phaser.GameObjects.Zone;
-  home: Tile;
+  /** Its placed tile, with any saved pixel offset. */
+  home: HeldAt;
   /** The saved facing, restored on `stop`. */
   flipped: boolean;
   /** Settles once the sprite is on screen. */
   ready: Promise<void>;
+  /**
+   * How far below its tile the sprite is drawn: the main Bumpkin sits a
+   * touch lower than a farm hand.
+   */
+  spriteDy?: number;
+  /**
+   * Its click zone away from its placed tile, from the tile's top: the main
+   * Bumpkin's taller home zone would take taps meant for the row above.
+   */
+  awayZone?: { dy: number; height: number };
 };
 
 type Hand = WanderHand & {
   id: string;
   tile: Tile;
-  /** The click zone's offset from its tile's world y. */
+  /** The click zone's offset from its tile's world y, at home. */
   zoneDy: number;
+  /** The click zone's height at home. */
+  zoneHeight: number;
   /** Set while it's off doing something; `next` waits until it's clear. */
   busy: boolean;
   mode: "idle" | "walking" | "activity" | "chat";
@@ -77,6 +90,8 @@ type Hand = WanderHand & {
   pending?: () => void;
   tween?: Phaser.Tweens.Tween;
   bubble?: Phaser.GameObjects.Image;
+  /** Held by hold-to-move: it stands where it is until released. */
+  held?: boolean;
   /** Bumped on every halt, so stray one-off callbacks know they're stale. */
   epoch: number;
   /** The last task or visit it did, so it doesn't do it twice running. */
@@ -107,11 +122,14 @@ export class FarmHandWander {
     this.unregisterTiles = registerFarmHandTiles(scene, {
       tileOf: (id) => {
         const hand = this.hands.get(id);
-        if (!hand) return undefined;
-        const { x, y } = hand.sprite.origin();
+        // On its placed tile it's drawn where it's saved, pixel offset and
+        // all: hold-to-move can use the saved placement as it is.
+        if (!hand || this.atHome(hand)) return undefined;
+        const { x, y } = this.drawnAt(hand);
         return { x: x / WORLD_TILE, y: -y / WORLD_TILE };
       },
       holdStill: (id) => this.holdStill(id),
+      release: (id, at) => this.release(id, at),
     });
   }
 
@@ -149,6 +167,7 @@ export class FarmHandWander {
       id,
       tile: wanderHand.home,
       zoneDy: wanderHand.zone.y - homeWorld.y,
+      zoneHeight: wanderHand.zone.height,
       busy: true,
       mode: "idle",
       epoch: 0,
@@ -228,27 +247,61 @@ export class FarmHandWander {
     void hand.sprite.play("idle");
   }
 
+  /** The world point of the tile the sprite is drawn on, mid-step too. */
+  private drawnAt(hand: Hand) {
+    const { x, y } = hand.sprite.origin();
+    return { x, y: y - (hand.spriteDy ?? 0) };
+  }
+
+  /** Standing on its placed tile, drawn exactly where it's saved. */
+  private atHome(hand: Hand) {
+    const home = gridToWorld(hand.home);
+    const { x, y } = this.drawnAt(hand);
+    return Math.abs(x - home.x) < 0.01 && Math.abs(y - home.y) < 0.01;
+  }
+
   /** The tile the sprite is drawn nearest to: mid-step, it's between two. */
   private drawnTile(hand: Hand): Tile {
-    const { x, y } = hand.sprite.origin();
+    const { x, y } = this.drawnAt(hand);
     return { x: Math.round(x / WORLD_TILE), y: Math.round(-y / WORLD_TILE) };
   }
 
   /**
    * Hold-to-move is lifting this farm hand: stop it on the tile it's drawn
-   * nearest to and stand there a while, so the lift, its dragged copy and
-   * the drop all start from the same tile. It carries on afterwards.
+   * nearest to and keep it there until `release`, so the lift, its dragged
+   * copy and the drop all start from the same tile. On its placed tile it
+   * stays there, saved pixel offset and all.
    */
-  private holdStill(id: string): Tile | undefined {
+  private holdStill(id: string): HeldAt | undefined {
     const hand = this.hands.get(id);
     if (!hand || !this.isLive(hand)) return undefined;
-    const tile = this.drawnTile(hand);
+    const home = this.atHome(hand);
+    const tile: HeldAt = home ? hand.home : this.drawnTile(hand);
     this.releasePartner(hand);
     this.halt(hand);
     hand.tile = tile;
     this.moveTo(hand, gridToWorld(tile));
-    this.idle(hand, between(6000, 9000));
+    hand.held = true;
+    hand.busy = true;
+    hand.mode = "idle";
+    hand.task = undefined;
+    void hand.sprite.play("idle");
     return tile;
+  }
+
+  /** Hold-to-move let go: carry on after a short pause. */
+  private release(id: string, at?: HeldAt) {
+    const hand = this.hands.get(id);
+    if (!hand?.held) return;
+    hand.held = false;
+    // Dropped on its placed tile, its saved spot hasn't changed, so nothing
+    // else will put it back there.
+    if (at && tileKey(at) === tileKey(hand.home)) {
+      hand.tile = hand.home;
+      this.moveTo(hand, gridToWorld(hand.home));
+      this.clearHomeTile(hand);
+    }
+    if (this.isLive(hand)) this.idle(hand, between(1500, 3000));
   }
 
   /**
@@ -313,9 +366,16 @@ export class FarmHandWander {
 
   private moveTo(hand: Hand, world: { x: number; y: number }) {
     const depth = DEPTHS.ENTITY_BASE + world.y;
-    hand.sprite.setPosition(world.x, world.y);
+    hand.sprite.setPosition(world.x, world.y + (hand.spriteDy ?? 0));
     hand.sprite.setBaseDepth(depth);
-    hand.zone.setPosition(world.x, world.y + hand.zoneDy);
+    const home = gridToWorld(hand.home);
+    const away =
+      hand.awayZone && (world.x !== home.x || world.y !== home.y)
+        ? hand.awayZone
+        : undefined;
+    const height = away?.height ?? hand.zoneHeight;
+    if (hand.zone.height !== height) hand.zone.setSize(hand.zone.width, height);
+    hand.zone.setPosition(world.x, world.y + (away?.dy ?? hand.zoneDy));
     hand.zone.setDepth(depth);
   }
 
@@ -340,7 +400,7 @@ export class FarmHandWander {
 
   /** Decide what this farm hand does next. */
   private next(hand: Hand) {
-    if (!this.isLive(hand) || hand.busy) return;
+    if (!this.isLive(hand) || hand.busy || hand.held) return;
     const roll = Math.random();
     if (roll < 0.12 && this.tryChat(hand)) return;
     if (roll < 0.5) {
@@ -657,7 +717,7 @@ export class FarmHandWander {
   private tryChat(hand: Hand) {
     const taken = this.takenTiles(hand);
     for (const partner of this.hands.values()) {
-      if (partner === hand || !canJoinChat(partner)) continue;
+      if (partner === hand || partner.held || !canJoinChat(partner)) continue;
       const spots = [-1, 1]
         .map((dx) => ({ x: partner.tile.x + dx, y: partner.tile.y }))
         .filter(

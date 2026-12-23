@@ -34,11 +34,7 @@ import type { BumpkinParts } from "lib/utils/tokenUriBuilder";
 import type { EventObject } from "xstate";
 import { isTouchDevice } from "../lib/device";
 import { SPAWNS, type SpawnFromId } from "../lib/spawn";
-import {
-  type AudioController,
-  WalkAudioController,
-  hasSceneSound,
-} from "../lib/AudioController";
+import { WalkAudioController, hasSceneSound } from "../lib/AudioController";
 import { createErrorLogger } from "lib/errorLogger";
 import type { Coordinates } from "features/game/expansion/components/MapPlacement";
 import type { Footsteps } from "assets/sound-effects/soundEffects";
@@ -426,7 +422,6 @@ export abstract class BaseScene extends Phaser.Scene {
   triggerColliders?: Phaser.GameObjects.Group;
   hiddenColliders?: Phaser.GameObjects.Group;
 
-  soundEffects: AudioController[] = [];
   walkAudioController?: WalkAudioController;
 
   cursorKeys:
@@ -3017,18 +3012,6 @@ export abstract class BaseScene extends Phaser.Scene {
 
     this.sendPositionToServer();
     this.updateInteractionTargetProximity();
-
-    if (this.soundEffects) {
-      this.soundEffects.forEach((audio) =>
-        audio.setVolumeAndPan(
-          this.currentPlayer?.x ?? 0,
-          this.currentPlayer?.y ?? 0,
-        ),
-      );
-    } else {
-      // eslint-disable-next-line no-console
-      console.error("audioController is undefined");
-    }
 
     // Unset when the footstep sound didn't load.
     this.walkAudioController?.handleWalkSound(isMoving && !isInteracting);

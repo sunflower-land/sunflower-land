@@ -12,7 +12,6 @@ export type Footsteps = "dirt_footstep" | "wood_footstep";
 export const SOUNDS = {
   ui: {
     hud: `${CONFIG.PROTECTED_IMAGE_URL}/sfx/clay-farm/ui_open.m4a`,
-    tab: `${CONFIG.PROTECTED_IMAGE_URL}/sfx/clay-farm/tab.m4a`,
     button: `${CONFIG.PROTECTED_IMAGE_URL}/sfx/clay-farm/button.m4a`,
     close: `${CONFIG.PROTECTED_IMAGE_URL}/sfx/clay-farm/ui_close.m4a`,
     travel: `${CONFIG.PROTECTED_IMAGE_URL}/sfx/clay-farm/travel.m4a`,
@@ -100,6 +99,7 @@ export const SOUNDS = {
     poof: `${CONFIG.PROTECTED_IMAGE_URL}/sfx/clay-farm/poof.m4a`,
     oil: `${CONFIG.PROTECTED_IMAGE_URL}/sfx/clay-farm/oil.m4a`,
     boing: `${CONFIG.PROTECTED_IMAGE_URL}/sfx/clay-farm/boing.m4a`,
+    paint: `${CONFIG.PROTECTED_IMAGE_URL}/sfx/clay-farm/paint.m4a`,
     ready: `${CONFIG.PROTECTED_IMAGE_URL}/sfx/clay-farm/ready.m4a`,
     // Stems layered over a big moment's own sound: see lib/utils/actionSounds
     sparkle: `${CONFIG.PROTECTED_IMAGE_URL}/sfx/clay-farm/sparkle.m4a`,

@@ -2,16 +2,15 @@
 
 Every effect under `sfx/clay-farm` is generated with ElevenLabs from a prompt
 in `manifest.json`, so any of them can be re-made or extended in the same
-style. The audio itself lives in the images repository
-(`assets/sfx/clay-farm`), never here.
+style. The audio itself is kept and released separately, never here.
 
 ## Setup
 
 - `uv`, `ffmpeg` and Node on the path.
 - Sign in once: `npx -y @elevenlabs/cli@latest auth login`. Shipped audio must
   be made on a paid plan ([details](elevenlabs.md)).
-- `export SG3_ASSETS=<images repo>/assets/sfx/clay-farm` (default:
-  `../images/assets/sfx/clay-farm`).
+- `export SG3_ASSETS=<your copy of the audio folder>`: where finished sounds
+  are written.
 
 ## Making a sound
 
