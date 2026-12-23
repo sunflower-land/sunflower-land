@@ -1363,7 +1363,7 @@ export const NPC_WEARABLES: Record<NPCName, Equipped> = {
     body: "Light Brown Farmer Potion",
     background: "Pumpkin Plaza Background",
     hair: "Buzz Cut",
-    hat: "2026 Tiara",
+    hat: "2027 Tiara",
     shirt: "Yellow Farmer Shirt",
     pants: "Lumberjack Overalls",
     shoes: "Black Farmer Boots",

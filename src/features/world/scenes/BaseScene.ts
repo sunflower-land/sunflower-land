@@ -1590,14 +1590,14 @@ export abstract class BaseScene extends Phaser.Scene {
 
           // Show tiara claim prompt to the sender when waving at a tiara-wearing player
           const senderIsCurrentPlayer = currentFarmId === senderId;
-          const receiverHasTiara = receiver.clothing?.hat === "2026 Tiara";
+          const receiverHasTiara = receiver.clothing?.hat === "2027 Tiara";
           const wardrobe = this.getLatestWardrobe();
           const previousWardrobe = this.getLatestPreviousWardrobe();
           const alreadyHasTiara =
-            !!wardrobe?.["2026 Tiara"] || !!previousWardrobe?.["2026 Tiara"];
+            !!wardrobe?.["2027 Tiara"] || !!previousWardrobe?.["2027 Tiara"];
           const isEventActive =
-            BONUSES["2026-tiara-wave"].expiresAt &&
-            BONUSES["2026-tiara-wave"].expiresAt > Date.now();
+            BONUSES["2027-tiara-wave"].expiresAt &&
+            BONUSES["2027-tiara-wave"].expiresAt > Date.now();
 
           if (
             isEventActive &&
@@ -1611,8 +1611,8 @@ export abstract class BaseScene extends Phaser.Scene {
               const latestWardrobe = this.getLatestWardrobe();
               const latestPreviousWardrobe = this.getLatestPreviousWardrobe();
               const ownsTiara =
-                !!latestWardrobe?.["2026 Tiara"] ||
-                !!latestPreviousWardrobe?.["2026 Tiara"];
+                !!latestWardrobe?.["2027 Tiara"] ||
+                !!latestPreviousWardrobe?.["2027 Tiara"];
 
               if (!ownsTiara && !waveModalManager.isOpen) {
                 waveModalManager.open({
