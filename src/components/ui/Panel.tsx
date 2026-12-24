@@ -17,6 +17,7 @@ import type { Equipped } from "features/game/types/bumpkin";
 import { SUNNYSIDE } from "assets/sunnyside";
 import { useIsDarkMode } from "lib/utils/hooks/useIsDarkMode";
 import { LABEL_STYLES, type LabelType } from "./Label";
+import { useSound } from "lib/utils/hooks/useSound";
 
 export interface PanelProps extends React.HTMLAttributes<HTMLDivElement> {
   hasTabs?: boolean;
@@ -177,10 +178,13 @@ export const ButtonPanel: React.FC<
       disabled?: boolean;
       selected?: boolean;
       variant?: "primary" | "secondary" | "card";
+      /** For a card whose tap does nothing: no press sound. */
+      silent?: boolean;
     }
   >
-> = ({ children, disabled, variant, ...divProps }) => {
+> = ({ children, disabled, variant, silent, ...divProps }) => {
   const { className, style, selected, onClick, ...otherDivProps } = divProps;
+  const button = useSound("button");
 
   let borderImage = SUNNYSIDE.ui.primaryButton;
   let borderImagePressed = SUNNYSIDE.ui.primaryButtonPressed;
@@ -233,7 +237,14 @@ export const ButtonPanel: React.FC<
         color: "#674544",
         ...style,
       }}
-      onClick={interactive ? onClick : undefined}
+      onClick={
+        interactive
+          ? (event) => {
+              if (!silent) button.play();
+              onClick(event);
+            }
+          : undefined
+      }
       {...otherDivProps}
     >
       {children}

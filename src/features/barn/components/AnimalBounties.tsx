@@ -721,6 +721,7 @@ const BountyCard: React.FC<BountyCardProps> = ({
     >
       <ButtonPanel
         variant={isSold ? "secondary" : "primary"}
+        silent={readonly}
         onClick={() => onExchanging(deal)}
       >
         <div className="flex justify-center items-center my-2 mb-6">

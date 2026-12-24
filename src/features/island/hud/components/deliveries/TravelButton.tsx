@@ -19,6 +19,7 @@ import {
   getHasReadTemperateSeasonTutorial,
   subscribeTemperateSeasonTutorial,
 } from "features/game/lib/temperateSeason";
+import { useSound } from "lib/utils/hooks/useSound";
 
 interface Props {
   location?: PlaceableLocation;
@@ -43,6 +44,7 @@ const _nudge = (state: MachineState): TutorialNudge | undefined =>
 export const Travel: React.FC<Props> = ({ location }) => {
   const [showModal, setShowModal] = useState(false);
   const navigate = useSurfaceNavigate();
+  const button = useSound("button");
 
   const { gameService } = useContext(Context);
   const nudge = useSelector(gameService, _nudge);
@@ -75,6 +77,7 @@ export const Travel: React.FC<Props> = ({ location }) => {
         onClick={(e) => {
           e.stopPropagation();
           e.preventDefault();
+          button.play();
           navigate("/");
         }}
       >

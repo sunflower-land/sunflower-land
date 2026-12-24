@@ -5,6 +5,7 @@ import { RoundButton } from "components/ui/RoundButton";
 import { PIXEL_SCALE } from "features/game/lib/constants";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { useGifts } from "../hooks/useGifts";
+import { useSound } from "lib/utils/hooks/useSound";
 
 type Props = {
   setShowFeed: (showFeed: boolean) => void;
@@ -17,6 +18,7 @@ type Props = {
 export const GiftWaitingButton: React.FC<Props> = ({ setShowFeed }) => {
   const { t } = useAppTranslation();
   const { gifts, isVisiting } = useGifts();
+  const button = useSound("button");
   const waiting = gifts?.received.length ?? 0;
 
   // A gift is claimed into your own farm, so not while visiting
@@ -26,6 +28,7 @@ export const GiftWaitingButton: React.FC<Props> = ({ setShowFeed }) => {
     <RoundButton
       onClick={(e) => {
         e.stopPropagation();
+        button.play();
         setShowFeed(true);
       }}
     >

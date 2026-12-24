@@ -108,6 +108,7 @@ const ApplyMudConfirm: React.FC<{
   const { gameService } = useContext(Context);
   const { t } = useAppTranslation();
   const game = useSelector(gameService, (state) => state.context.state);
+  const button = useSound("button");
   const [dontAskAgain, setDontAskAgain] = useState(false);
 
   const mud = game.inventory.Mud ?? new Decimal(0);
@@ -155,7 +156,10 @@ const ApplyMudConfirm: React.FC<{
           />
           <span
             className="cursor-pointer"
-            onClick={() => setDontAskAgain((prev) => !prev)}
+            onClick={() => {
+              button.play();
+              setDontAskAgain((prev) => !prev);
+            }}
           >
             {t("pigs.applyMud.dontAskAgain")}
           </span>
