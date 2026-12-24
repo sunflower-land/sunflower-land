@@ -5,6 +5,7 @@ import flippedIcon from "assets/icons/flipped.webp";
 import pixelPerfectIcon from "assets/icons/pixel_perfect.webp";
 import { ITEM_DETAILS } from "features/game/types/images";
 import { PIXEL_SCALE } from "features/game/lib/constants";
+import { playActionSound } from "lib/utils/actionSounds";
 import type { LandscapingControls } from "../bridge/GameBridge";
 import { queueImage } from "../core/assets";
 import type { WorldRect } from "../core/coordinates";
@@ -190,14 +191,24 @@ export class SelectionControls {
             ? { icon: flippedIcon, width: 12, right: 3, top: 4 }
             : { icon: flipIcon, width: 13, right: 2.5, top: 4 },
           // [MovableComponent] onClick: a press and release on the disc.
-          { onClick: () => this.handlers.onFlip() },
+          {
+            onClick: () => {
+              playActionSound("press");
+              this.handlers.onFlip();
+            },
+          },
         );
       }
       if (controls && state.hasPixelPerfect) {
         this.addDisc(
           nextSlot(),
           { icon: pixelPerfectIcon, width: 12, right: 3, top: 3 },
-          { onPress: () => this.handlers.onTogglePixelPerfect() },
+          {
+            onPress: () => {
+              playActionSound("press");
+              this.handlers.onTogglePixelPerfect();
+            },
+          },
         );
       }
       if (state.canRemove) {
@@ -217,6 +228,7 @@ export class SelectionControls {
               // first click on Kuebiko / Hungry Caterpillar also mounts
               // their warning, whose Remove commits.
               if (!this.confirmRemove) {
+                playActionSound("press");
                 this.confirmRemove = true;
                 this.signature = "";
                 if (this.state) this.sync(this.state);
@@ -301,7 +313,10 @@ export class SelectionControls {
       .setDepth(CONTROL_DEPTH);
     fitWidth(arrow, ARROW);
     this.wire(arrow, {
-      onPress: () => this.state?.controls?.nudge(dx, dy),
+      onPress: () => {
+        playActionSound("press");
+        this.state?.controls?.nudge(dx, dy);
+      },
     });
     this.controls.push({
       object: arrow,
@@ -342,7 +357,12 @@ export class SelectionControls {
     if (icon) fitWidth(icon, 8);
     this.wire(
       disc,
-      { onPress: () => this.state?.controls?.reset() },
+      {
+        onPress: () => {
+          playActionSound("press");
+          this.state?.controls?.reset();
+        },
+      },
       () => icon,
     );
     this.controls.push({ object: disc, place });

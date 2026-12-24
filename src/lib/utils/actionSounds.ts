@@ -160,6 +160,9 @@ const CUES = {
   gift: { src: actions.gift, volume: 0.13, ...tap },
   chat: { src: actions.chat, volume: 0.08, ...tap },
   cheer: { src: actions.cheer, volume: 0.15, ...voice },
+  // A control drawn in a Phaser scene: the same click as a Button. A panel it
+  // opens stays silent.
+  press: { src: ui.button, volume: 0.12, ...tap, quietsPanel: true },
   // A plain yes or no
   confirm: { src: actions.confirm, volume: 0.14, ...VARIATION.ui },
   refuse: { src: actions.refuse, volume: 0.16, ...VARIATION.refuse },
@@ -189,6 +192,7 @@ const STEM_HOWLS = Object.fromEntries(
 // The layered cues are fetched up front all the same: loaded late, they
 // would start after their own stems.
 const SHARED = new Set<ActionCue>([
+  "press",
   "sell",
   "coins_gain",
   "plant",

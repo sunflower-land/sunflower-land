@@ -426,6 +426,7 @@ const LandscapingHudComponent: React.FC<{ location: PlaceableLocation }> = ({
 
   const flip = () => {
     if (selectedItem && isFlippable(selectedItem.name)) {
+      button.play();
       child.send({
         type: "FLIP",
         id: selectedItem.id,

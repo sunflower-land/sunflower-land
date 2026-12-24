@@ -1035,7 +1035,7 @@ export abstract class BaseScene extends Phaser.Scene {
     buttonImage.setDisplaySize(14, 14);
     buttonImage.setInteractive();
     buttonImage.on("pointerdown", () => {
-      this.sound.play("button");
+      playActionSound("press");
       buttonImage.setTexture("round_button_pressed");
     });
     buttonImage.on("pointerup", () => {
@@ -1115,6 +1115,7 @@ export abstract class BaseScene extends Phaser.Scene {
     // 2. Container positioned above the head, in *local* coordinates
     const menu = this.add.container(0, -20);
     menu.setName("interactionMenu");
+    playActionSound("press");
     this.activeInteractionMenu = menu;
     this.activeInteractionTarget = target;
 
