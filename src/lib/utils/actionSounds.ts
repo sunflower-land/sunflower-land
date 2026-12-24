@@ -126,7 +126,7 @@ const CUES = {
   // Making things
   craft_start: { src: actions.craft_start, volume: 0.22, ...tap },
   craft_collect: { src: actions.craft_collect, volume: 0.2, ...tap },
-  cook_start: { src: actions.cook_start, volume: 0.1, ...tap },
+  cook_start: { src: actions.cook_start, volume: 0.14, ...tap },
   cook_collect: { src: actions.cook_collect, volume: 0.21, ...tap },
   compost_start: { src: actions.compost_start, volume: 0.16, ...tap },
   compost_collect: { src: actions.compost_collect, volume: 0.13, ...tap },
@@ -161,7 +161,7 @@ const CUES = {
   chat: { src: actions.chat, volume: 0.08, ...tap },
   cheer: { src: actions.cheer, volume: 0.15, ...voice },
   // A plain yes or no
-  confirm: { src: actions.confirm, volume: 0.14, ...VARIATION.ui },
+  confirm: { src: actions.confirm, volume: 0.1, ...VARIATION.ui },
   refuse: { src: actions.refuse, volume: 0.16, ...VARIATION.refuse },
   // A tree that can't be chopped: knuckles on the trunk
   refuse_tree: {

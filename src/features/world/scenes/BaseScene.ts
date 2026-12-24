@@ -560,7 +560,7 @@ export abstract class BaseScene extends Phaser.Scene {
     const defaultedOptions: Required<BaseSceneOptions> = {
       ...options,
       name: options.name,
-      audio: options.audio ?? { fx: { walk_key: "wood_footstep" } },
+      audio: options.audio ?? { fx: { walk_key: "dirt_footstep" } },
       controls: options.controls ?? { enabled: true },
       mmo: options.mmo ?? { enabled: true },
       player: options.player ?? { spawn: { x: 0, y: 0 } },
