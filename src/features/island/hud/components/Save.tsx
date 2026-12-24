@@ -71,7 +71,7 @@ export const Save: React.FC = () => {
   }, [showSaved]);
 
   const save = () => {
-    button.play();
+    if (buttonState === "unsaved") button.play();
     gameService.send({ type: "SAVE" });
   };
 

@@ -260,7 +260,7 @@ export const VisitingHud: React.FC = () => {
           onClick={(e) => {
             e.stopPropagation();
             e.preventDefault();
-            button.play();
+            if (!saving) button.play();
             gameService.send({ type: "SAVE" });
           }}
         >

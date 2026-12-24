@@ -178,9 +178,11 @@ export const ButtonPanel: React.FC<
       disabled?: boolean;
       selected?: boolean;
       variant?: "primary" | "secondary" | "card";
+      /** For a card whose tap does nothing: no press sound. */
+      silent?: boolean;
     }
   >
-> = ({ children, disabled, variant, ...divProps }) => {
+> = ({ children, disabled, variant, silent, ...divProps }) => {
   const { className, style, selected, onClick, ...otherDivProps } = divProps;
   const button = useSound("button");
 
@@ -238,7 +240,7 @@ export const ButtonPanel: React.FC<
       onClick={
         interactive
           ? (event) => {
-              button.play();
+              if (!silent) button.play();
               onClick(event);
             }
           : undefined
