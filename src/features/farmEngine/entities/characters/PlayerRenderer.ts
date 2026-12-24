@@ -24,10 +24,17 @@ import { makeClickable } from "../../core/clickable";
 import { nativeScale } from "../../core/pixelArt";
 import { fadeOpacity, pulsate } from "../../core/juice";
 import { EntityRenderer } from "../EntityRenderer";
-import { NPCSprite } from "../npc/NPCSprite";
+import { MANUALLY_PLACED_LIFT, NPCSprite } from "../npc/NPCSprite";
+import {
+  HOME_BUMPKIN_WANDER_ID,
+  holdFarmHandStill,
+  homeBumpkinIsAway,
+  releaseFarmHand,
+} from "./wander/drawnTiles";
 import { FarmHandWander } from "./wander/FarmHandWander";
 import {
   movesPlacement,
+  tileInFrontOf,
   walkGridBuilder,
   walkGridKey,
   type WalkGrid,
@@ -205,6 +212,8 @@ type Entry = {
   signature: string;
   /** The outfit the sprite was built for. */
   partsKey: string;
+  /** Where it was drawn: its tile, or its slot in the home row. */
+  world: { x: number; y: number };
 };
 
 export class PlayerRenderer extends EntityRenderer<Slice> {
@@ -321,14 +330,19 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
    * It follows the bumpkin every frame, so it stays over a wandering bumpkin.
    */
   private syncHeart() {
-    const entry = this.entries.get("bumpkin");
-    const show =
+    const due =
       !!this.heartHide &&
-      !!entry &&
       !this.bridge.select((state) => state.matches("landscaping")) &&
       this.scene.textures.exists(SUNNYSIDE.icons.heart);
-    if (!show || !entry) {
-      this.scene.events.off("update", this.followHeart);
+    // While it's due, check every frame: it follows a walking Bumpkin, and
+    // the one from the house row can walk off or come home meanwhile.
+    if (due !== this.followingHeart) {
+      this.followingHeart = due;
+      if (due) this.scene.events.on("update", this.followHeart);
+      else this.scene.events.off("update", this.followHeart);
+    }
+    const target = due ? this.heartTarget() : undefined;
+    if (!target) {
       // [PlacedBumpkin.tsx] opacity 0 with transition-opacity: fade out.
       // The float stops now: a heart shown again during the fade starts a
       // float of its own on the same offset.
@@ -336,9 +350,10 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
       this.heartTween?.remove();
       this.heart = undefined;
       this.heartTween = undefined;
-      if (heart) {
-        fadeOpacity(this.scene, heart, 0, () => heart.destroy());
-      }
+      // Still due (landscaping can bring it home too): the house takes it
+      // over, so it goes at once rather than fade out beside the house's.
+      if (heart && this.heartHide) heart.destroy();
+      else if (heart) fadeOpacity(this.scene, heart, 0, () => heart.destroy());
       return;
     }
     if (!this.heart) {
@@ -359,11 +374,9 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
           repeat: -1,
         });
       }
-      this.scene.events.on("update", this.followHeart);
     }
-    // The tile's top: the bumpkin is drawn BUMPKIN_Y_NUDGE lower.
-    const origin = entry.sprite.origin();
-    const tileY = origin.y - BUMPKIN_Y_NUDGE;
+    const origin = target.entry.sprite.origin();
+    const tileY = origin.y - target.nudge;
     const x = origin.x + 3 + nativeScale(this.heart, 10);
     const y = tileY - 24 / PIXEL_SCALE - 8;
     // Just in front of the bumpkin's row, as before the zone was trimmed.
@@ -371,6 +384,24 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
     this.heart.setPosition(x, y + this.heartFloat.dy);
   }
 
+  /**
+   * Who the heart is over: a placed Bumpkin, or the one from the house row
+   * while it's out on the farm (at its slot the house shows the heart), and
+   * how far its sprite is drawn below its tile's top.
+   */
+  private heartTarget() {
+    const placed = this.entries.get("bumpkin");
+    if (placed) return { entry: placed, nudge: BUMPKIN_Y_NUDGE };
+    const home = homeBumpkinIsAway(this.scene)
+      ? this.entries.get(HOME_BUMPKIN_WANDER_ID)
+      : undefined;
+    return home && { entry: home, nudge: -MANUALLY_PLACED_LIFT };
+  }
+
+  /** Whether the home Bumpkin is held at its slot for a house drag. */
+  private homeHeldForMove = false;
+  /** Whether `followHeart` runs every frame. */
+  private followingHeart = false;
   /** The heart's float, as an offset, so it can follow a moving bumpkin. */
   private heartFloat = { dy: 0 };
   private followHeart = () => this.syncHeart();
@@ -449,7 +480,7 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
       const key = `${name}#${id}`;
       const objects: (Phaser.GameObjects.GameObject | undefined)[] = [];
       for (const entry of this.entries.values()) {
-        if (entry.moveKey !== key) continue;
+        if (entry.moveKey !== key || this.outOnFarm(entry)) continue;
         objects.push(
           ...entry.sprite.displayObjects(),
           entry.helper,
@@ -550,7 +581,7 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
       };
 
       if (bumpkin && !bumpkin.coordinates) {
-        wanted.set("home-bumpkin", {
+        wanted.set(HOME_BUMPKIN_WANDER_ID, {
           parts: bumpkin.equipped,
           moveKey: homeKey,
           placeIcon: slice.landscaping,
@@ -593,8 +624,23 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
       const helperReady =
         !!config.helper &&
         this.scene.textures.exists(SUNNYSIDE.icons.click_icon);
-      const signature = `${JSON.stringify(config.parts)}|${world.x},${world.y}|${config.flipped}|${!!config.helper}|${helperReady}|${JSON.stringify(config.landscapingSelect)}|${!!config.manuallyPlaced}|${!!config.visitClickable}|${config.moveKey}`;
+      const looks = `${JSON.stringify(config.parts)}|${config.flipped}|${!!config.helper}|${helperReady}|${JSON.stringify(config.landscapingSelect)}|${!!config.manuallyPlaced}|${!!config.visitClickable}|${config.moveKey}`;
+      const signature = `${looks}|${world.x},${world.y}`;
       const existing = this.entries.get(key);
+      // The house moved while the Bumpkin from its row is out walking: it
+      // walks on, and comes home to its new slot [FarmHandWander.track].
+      if (
+        existing &&
+        key === HOME_BUMPKIN_WANDER_ID &&
+        existing.signature ===
+          `${looks}|${existing.world.x},${existing.world.y}` &&
+        homeBumpkinIsAway(this.scene)
+      ) {
+        existing.world = world;
+        existing.signature = signature;
+        this.syncPlaceIcon(existing, world, !!config.placeIcon);
+        continue;
+      }
       // [NPC.tsx] the DOM keeps the old outfit's <img> until the new one has
       // loaded; destroying it first left the NPC missing while the animation
       // service composed the new sheet.
@@ -667,6 +713,7 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
         signature,
         partsKey: JSON.stringify(config.parts),
         moveKey: config.moveKey,
+        world,
       };
       // [PlayerNPC.tsx showHelper] pulsating click icon (18px, right -8,
       // top 20 of the NPC box).
@@ -774,6 +821,17 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
   }
 
   /**
+   * The Bumpkin from the row in front of the house, out walking the farm:
+   * moving the house leaves it be, as it isn't standing in front of it.
+   */
+  private outOnFarm(entry: Entry) {
+    return (
+      entry === this.entries.get(HOME_BUMPKIN_WANDER_ID) &&
+      homeBumpkinIsAway(this.scene)
+    );
+  }
+
+  /**
    * [MovableComponent] while a bumpkin or farm hand (or the house the row
    * stands in front of) is dragged, the controller moves a copy of it
    * [movableArt] — hide the original.
@@ -781,8 +839,22 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
   private applyMovingVisibility() {
     const moving = this.bridge.landscapingMoving.get();
     const movingKey = moving?.dragging ? `${moving.name}#${moving.id}` : "";
+    // The house is dragged with the Bumpkin at its slot, so the dragged copy
+    // shows it there: it stays put until the drag ends, rather than walk off
+    // hidden.
+    const home = this.entries.get(HOME_BUMPKIN_WANDER_ID);
+    const holdHome =
+      !!home && home.moveKey === movingKey && !this.outOnFarm(home);
+    if (holdHome && !this.homeHeldForMove) {
+      // Not wandering, it can't be held: tried again when it starts.
+      this.homeHeldForMove =
+        holdFarmHandStill(this.scene, HOME_BUMPKIN_WANDER_ID) !== undefined;
+    } else if (!holdHome && this.homeHeldForMove) {
+      this.homeHeldForMove = false;
+      releaseFarmHand(this.scene, HOME_BUMPKIN_WANDER_ID);
+    }
     for (const entry of this.entries.values()) {
-      const hidden = entry.moveKey === movingKey;
+      const hidden = entry.moveKey === movingKey && !this.outOnFarm(entry);
       entry.sprite.setVisible(!hidden);
       entry.helper?.setVisible(!hidden);
       entry.placeIcon?.setVisible(!hidden);
@@ -790,8 +862,8 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
   }
 
   /**
-   * The placed Bumpkin and farm hands wander the farm while you play. Only
-   * `bumpkin` and `hand#` entries (placed on this surface) are handed over;
+   * The Bumpkin and placed farm hands wander the farm while you play. Only
+   * `bumpkin`, `home-bumpkin` and `hand#` entries on this surface are handed over;
    * everything snaps back for landscaping or with animations off. While the
    * click helper points a new player at the Bumpkin, it stays put.
    */
@@ -833,6 +905,35 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
         flipped: !!slice.bumpkin.flipped,
         spriteDy: BUMPKIN_Y_NUDGE,
         // A farm hand's zone while it's out walking.
+        awayZone: {
+          dy: -PLACED_NPC_FIGURE.above,
+          height:
+            PLACED_NPC_FIGURE.above + WORLD_TILE + PLACED_NPC_FIGURE.below,
+        },
+      });
+    }
+    // The Bumpkin in the row in front of the house steps down onto the tile
+    // below it and wanders from there.
+    const homeBumpkin = this.entries.get(HOME_BUMPKIN_WANDER_ID);
+    if (homeBumpkin && slice.home && !slice.showBumpkinHelper) {
+      placed.add(HOME_BUMPKIN_WANDER_ID);
+      // A row figure is drawn lower than one on a tile: lift it to match
+      // the farm hands while it's out, and keep its slot as its rest spot.
+      wander.track(HOME_BUMPKIN_WANDER_ID, {
+        sprite: homeBumpkin.sprite,
+        zone: homeBumpkin.zone,
+        ready: homeBumpkin.ready,
+        home: tileInFrontOf(
+          slice.home,
+          BUILDINGS_DIMENSIONS[slice.home.name],
+          homeBumpkin.world.x,
+        ),
+        rest: {
+          x: homeBumpkin.world.x,
+          y: homeBumpkin.world.y + MANUALLY_PLACED_LIFT,
+        },
+        flipped: false,
+        spriteDy: -MANUALLY_PLACED_LIFT,
         awayZone: {
           dy: -PLACED_NPC_FIGURE.above,
           height:
@@ -909,6 +1010,9 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
       this.wander.stop();
     } else {
       this.wander.start();
+      // A house drag under way holds the Bumpkin at its slot before it can
+      // set off.
+      this.applyMovingVisibility();
     }
   }
 
@@ -944,6 +1048,7 @@ export class PlayerRenderer extends EntityRenderer<Slice> {
     this.heartHide?.remove();
     this.heartHide = undefined;
     this.scene.events.off("update", this.followHeart);
+    this.followingHeart = false;
     this.heartTween?.remove();
     this.heart?.destroy();
     this.heart = undefined;

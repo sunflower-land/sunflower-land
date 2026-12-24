@@ -102,6 +102,7 @@ import { isCanvasEvent } from "../core/touchCompat";
 import { HoldToMove, type HoldTarget } from "./HoldToMove";
 import {
   farmHandDrawnTile,
+  HOME_BUMPKIN_WANDER_ID,
   holdFarmHandStill,
   releaseFarmHand,
   wanderIdOf,
@@ -2401,6 +2402,23 @@ export class LandscapingController {
         ? DEPTHS.ENTITY_BASE + box.y
         : this.paintDepth(placement);
       if (!best || depth >= best.depth) best = { placement, depth };
+    }
+    // The Bumpkin from the row in front of the house has no placement to
+    // lift, so a press on it while it's out walking lifts nothing, not
+    // the path it stands on.
+    const homeBumpkin = drawn
+      ? farmHandDrawnTile(this.scene, HOME_BUMPKIN_WANDER_ID)
+      : undefined;
+    if (homeBumpkin) {
+      const box = gridRectToWorld(homeBumpkin, { width: 1, height: 1 });
+      const covers =
+        worldX >= box.x &&
+        worldX < box.x + box.width &&
+        worldY >= box.y - PLACED_NPC_FIGURE.above &&
+        worldY < box.y + box.height + PLACED_NPC_FIGURE.below;
+      if (covers && (!best || DEPTHS.ENTITY_BASE + box.y >= best.depth)) {
+        return undefined;
+      }
     }
     return best?.placement;
   }

@@ -6,6 +6,8 @@ import {
   buildWalkGrid,
   landTiles,
   movesPlacement,
+  setOutTile,
+  tileInFrontOf,
   tileKey,
   walkGridBuilder,
   walkGridKey,
@@ -231,5 +233,88 @@ describe("movesPlacement", () => {
     ]) {
       expect(movesPlacement(type)).toBe(false);
     }
+  });
+});
+
+describe("tileInFrontOf", () => {
+  // A 3x3 house with its top-left tile at (0, 5) covers rows 5, 4 and 3, so
+  // the row in front of it is y = 5 - 3 = 2.
+  const house = { x: 0, y: 5 };
+  const dimensions = { width: 3, height: 3 };
+
+  it("is the tile below the building, under the figure's slot", () => {
+    // World x 4 is a quarter into column 0; 20 is a quarter into column 1.
+    expect(tileInFrontOf(house, dimensions, 4)).toEqual({ x: 0, y: 2 });
+    expect(tileInFrontOf(house, dimensions, 20)).toEqual({ x: 1, y: 2 });
+  });
+
+  it("stays under the building for a slot past its last column", () => {
+    // World x 44 rounds to column 3, one past the house's last column (2).
+    expect(tileInFrontOf(house, dimensions, 44)).toEqual({ x: 2, y: 2 });
+  });
+});
+
+describe("setOutTile", () => {
+  // The tile in front of the house is (0, 2); the slot above it is drawn at
+  // world (4, -46), about a tile above that tile's world point (0, -32).
+  const home = { x: 0, y: 2 };
+  const rest = { x: 4, y: -46 };
+  const walkable = new Set(
+    [
+      { x: -1, y: 2 },
+      { x: 0, y: 2 },
+      { x: 1, y: 2 },
+      { x: -1, y: 1 },
+      { x: 0, y: 1 },
+      { x: 1, y: 1 },
+    ].map(tileKey),
+  );
+
+  it("is the tile in front of the house when it's free", () => {
+    expect(setOutTile({ home, rest, walkable, taken: new Set() })).toEqual(
+      home,
+    );
+  });
+
+  it("is the tile in front even when a side tile is nearer the slot", () => {
+    // A slot at the house's left edge, drawn at (-4, -46): the tile left of
+    // the house's bottom row, (-1, 3) at world (-16, -48), is 148 px² away,
+    // nearer than the tile in front (0, 2) at (0, -32), 212 px² away.
+    const besideHouse = new Set([...walkable, tileKey({ x: -1, y: 3 })]);
+    expect(
+      setOutTile({
+        home,
+        rest: { x: -4, y: -46 },
+        walkable: besideHouse,
+        taken: new Set(),
+      }),
+    ).toEqual(home);
+  });
+
+  it("is the free tile nearest the slot when that tile is taken", () => {
+    // (1, 2) is 12 px from the slot's x and level with (0, 2); (-1, 2) is 20.
+    expect(
+      setOutTile({ home, rest, walkable, taken: new Set(["0,2"]) }),
+    ).toEqual({ x: 1, y: 2 });
+  });
+
+  it("skips a tile something stands on", () => {
+    const covered = new Set([...walkable].filter((key) => key !== "0,2"));
+    expect(
+      setOutTile({ home, rest, walkable: covered, taken: new Set(["1,2"]) }),
+    ).toEqual({ x: -1, y: 2 });
+  });
+
+  it("doesn't step past a blocked row in front onto the row below it", () => {
+    // Fences along the whole row in front (y = 2), open grass below (y = 1):
+    // a step to y = 1 would cross the fences, so it stays at its slot.
+    const fenced = new Set(["-1,2", "0,2", "1,2"]);
+    expect(setOutTile({ home, rest, walkable, taken: fenced })).toBeUndefined();
+  });
+
+  it("is undefined when every tile beside it is blocked", () => {
+    expect(
+      setOutTile({ home, rest, walkable, taken: new Set(walkable) }),
+    ).toBeUndefined();
   });
 });

@@ -108,6 +108,7 @@ import { playSound } from "../../core/sounds";
 import { playActionSound } from "lib/utils/actionSounds";
 import { ProgressBarSprite } from "../../components/ProgressBarSprite";
 import { EntityRenderer } from "../EntityRenderer";
+import { homeBumpkinIsAway } from "../characters/wander/drawnTiles";
 import {
   BUILDING_BASE_ART,
   GREENHOUSE_SEASON_OVERLAY,
@@ -287,6 +288,7 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
   private heart?: Phaser.GameObjects.Image;
   private heartFloat?: OverlayMotion;
   private heartHide?: Phaser.Time.TimerEvent;
+  private followHouseHeart = () => this.syncHouseHeart();
   /** Where the home building wants the heart, set by refreshHomeExtras. */
   private heartAnchor?: { x: number; y: number; depth: number };
   /** Extra keys re-added by the pass in flight; the rest are swept after it. */
@@ -330,8 +332,13 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
       this.extrasDirty = true;
       if (event.type === "recipes.collected") {
         this.heartHide?.remove();
+        // Checked every frame while it's due: the Bumpkin from in front of
+        // the house can walk off or come home meanwhile.
+        this.scene.events.off("update", this.followHouseHeart);
+        this.scene.events.on("update", this.followHouseHeart);
         this.heartHide = this.scene.time.delayedCall(3000, () => {
           this.heartHide = undefined;
+          this.scene.events.off("update", this.followHouseHeart);
           this.syncHouseHeart();
         });
         this.syncHouseHeart();
@@ -1749,13 +1756,20 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
       !!this.heartHide &&
       !!anchor &&
       !placed &&
+      // Out on the farm, it has the heart over it [PlayerRenderer].
+      !homeBumpkinIsAway(this.scene) &&
       this.scene.textures.exists(SUNNYSIDE.icons.heart);
     if (!show || !anchor) {
       const heart = this.heart;
       const float = this.heartFloat;
       this.heart = undefined;
       this.heartFloat = undefined;
-      if (heart) {
+      // Still due, the Bumpkin out walking takes it over: it goes at once
+      // rather than fade out beside the one over the Bumpkin.
+      if (heart && this.heartHide && homeBumpkinIsAway(this.scene)) {
+        float?.remove();
+        heart.destroy();
+      } else if (heart) {
         fadeOpacity(this.scene, heart, 0, () => {
           float?.remove();
           heart.destroy();
@@ -2472,6 +2486,7 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
     this.unsubscribeEvents?.();
     this.unsubscribeEvents = undefined;
     this.heartHide?.remove();
+    this.scene.events.off("update", this.followHouseHeart);
     this.heartFloat?.remove();
     this.heart?.destroy();
     this.nodes.forEach((objects) => this.destroyNode(objects));
