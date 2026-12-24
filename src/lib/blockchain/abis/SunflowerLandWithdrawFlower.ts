@@ -15,6 +15,13 @@ export default [
     stateMutability: "nonpayable",
     type: "constructor",
   },
+  {
+    inputs: [{ internalType: "string", name: "withdrawId", type: "string" }],
+    name: "availableAt",
+    outputs: [{ internalType: "uint256", name: "", type: "uint256" }],
+    stateMutability: "view",
+    type: "function",
+  },
   { inputs: [], name: "ECDSAInvalidSignature", type: "error" },
   {
     inputs: [{ internalType: "uint256", name: "length", type: "uint256" }],
