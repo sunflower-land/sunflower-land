@@ -1,3 +1,4 @@
+import { requestFlowerHarvest } from "features/game/actions/requestFlowerHarvest";
 import type { GameState } from "features/game/types/game";
 import { TemporaryCollectibleModal } from "features/game/components/TemporaryCollectibleModal";
 import {
@@ -880,10 +881,34 @@ export const FarmModals: React.FC<{
   // Flows inside the body that outlive `open` (the island-upgrade sequence).
   const [busy, setBusy] = useState(false);
 
-  useEffect(
-    () => bridge.farmModal.subscribe((request) => setOpen(request)),
-    [bridge],
-  );
+  const { gameService } = useContext(Context);
+  useEffect(() => {
+    const lifetime = new AbortController();
+    const unsubscribeHarvestSound = bridge.onGameEvent((event) => {
+      if (event.type === "flower.harvested") playActionSound("harvest");
+    });
+    const unsubscribe = bridge.farmModal.subscribe((request) => {
+      if (request.name !== "flowerHarvest") {
+        setOpen(request);
+        return;
+      }
+
+      const id = request.data;
+      if (typeof id !== "string") return;
+      void requestFlowerHarvest(
+        gameService,
+        id,
+        (confirm) =>
+          setOpen({ name: "flowerCongratulations", data: { id, confirm } }),
+        lifetime.signal,
+      );
+    });
+    return () => {
+      lifetime.abort();
+      unsubscribe();
+      unsubscribeHarvestSound();
+    };
+  }, [bridge, gameService]);
   useEffect(
     () =>
       bridge.farmModal.subscribeClose((modal, matches) =>
@@ -937,6 +962,10 @@ const FarmModalsBody: React.FC<{
   close: () => void;
   onBusyChange: (busy: boolean) => void;
 }> = ({ bridge, open, close, onBusyChange }) => {
+  const flowerConfirmation =
+    open?.name === "flowerCongratulations"
+      ? (open.data as { id: string; confirm: () => void })
+      : undefined;
   const { t } = useAppTranslation();
   const { gameService, showAnimations, selectedItem } = useContext(Context);
   const islandType = useSelector(gameService, _islandType);
@@ -1561,10 +1590,16 @@ const FarmModalsBody: React.FC<{
 
       {/* [FlowerBed.tsx] no onHide: only OK closes (and harvests) */}
       <Modal show={open?.name === "flowerCongratulations"}>
-        {open?.name === "flowerCongratulations" &&
-          typeof open.data === "string" && (
-            <FlowerCongratulations id={open.data} onClose={close} />
-          )}
+        {flowerConfirmation && (
+          <FlowerCongratulations
+            key={flowerConfirmation.id}
+            id={flowerConfirmation.id}
+            onConfirm={() => {
+              close();
+              flowerConfirmation.confirm();
+            }}
+          />
+        )}
       </Modal>
 
       {/* [Beehive.tsx] honey level */}
