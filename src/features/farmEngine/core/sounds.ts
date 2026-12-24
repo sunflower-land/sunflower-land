@@ -90,6 +90,13 @@ export function isSoundPlaying(name: WorldSound) {
   return HOWLS[name].playing();
 }
 
+// Each axe or pickaxe strike in a row is higher than the last, building up to
+// the fall. The step is wide enough that the random pitch never hides it.
+const STRIKE_RISE_CENTS = 200;
+const STRIKE_GAP_MS = 1500;
+const MAX_RISES = 2;
+let lastPlay: { name: WorldSound; at: number; rises: number } | undefined;
+
 export function playSound(name: WorldSound) {
   if (isSoundSilenced()) return;
 
@@ -99,5 +106,18 @@ export function playSound(name: WorldSound) {
   const delayMs = cue.gesture ? 0 : pressLeadMs();
   if (!claimCue(name, cue.throttleMs, delayMs)) return;
 
-  playVaried(HOWLS[name], cue, { delayMs });
+  // The fall, or any other world sound, starts the strikes from the bottom
+  const at = performance.now();
+  const rises =
+    (name === "chop" || name === "mining") &&
+    lastPlay?.name === name &&
+    at - lastPlay.at < STRIKE_GAP_MS
+      ? Math.min(lastPlay.rises + 1, MAX_RISES)
+      : 0;
+  lastPlay = { name, at, rises };
+
+  playVaried(HOWLS[name], cue, {
+    delayMs,
+    centsOffset: rises * STRIKE_RISE_CENTS,
+  });
 }
