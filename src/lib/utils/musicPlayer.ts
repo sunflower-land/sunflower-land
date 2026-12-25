@@ -110,7 +110,11 @@ export const getMusicPlayer = (): HTMLAudioElement => {
     player = new Audio();
     // Needed to play the music through Web Audio (the volume slider)
     player.crossOrigin = "anonymous";
-    player.addEventListener("ended", () => stepSong(1));
+    player.addEventListener("ended", () => {
+      // A song that ends while fading out has its successor chosen already
+      if (player?.src !== currentSong?.path) settle();
+      else stepSong(1);
+    });
     // A HUD without the music controls cannot do this for the player
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState !== "visible") player?.pause();
