@@ -105,7 +105,7 @@ const CUES = {
     volume: 0.3,
     ...tonal,
     // The hammer's last tap lands at 860 ms, and the bloom answers it. The
-    // music stays down until both have been heard.
+    // music stays down until the bloom has landed, then rises as it fades.
     stems: [{ stem: "bloom", delayMs: 900, gain: 0.8 }],
     duck: { depth: DUCK_DEPTH.hero, holdS: 1.3 },
   },
