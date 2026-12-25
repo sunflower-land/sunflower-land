@@ -153,10 +153,10 @@ export const playPlaylist = (name: PlaylistName, now: number) => {
   playlist = name;
   const playable = playableSongs();
   const carriesOn = playable.some(({ id }) => id === currentSong?.id);
-  if (!carriesOn) {
-    currentSong = getStartingSong(playable, now);
-    fadeThenSettle();
-  } else if (wasSilenced) settle();
+  if (!carriesOn) currentSong = getStartingSong(playable, now);
+  // There was no music on the visit, so there is nothing to fade out
+  if (wasSilenced) settle();
+  else if (!carriesOn) fadeThenSettle();
   notify();
 };
 
