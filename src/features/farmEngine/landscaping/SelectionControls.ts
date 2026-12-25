@@ -191,12 +191,7 @@ export class SelectionControls {
             ? { icon: flippedIcon, width: 12, right: 3, top: 4 }
             : { icon: flipIcon, width: 13, right: 2.5, top: 4 },
           // [MovableComponent] onClick: a press and release on the disc.
-          {
-            onClick: () => {
-              playActionSound("press");
-              this.handlers.onFlip();
-            },
-          },
+          { onClick: () => this.handlers.onFlip() },
         );
       }
       if (controls && state.hasPixelPerfect) {
