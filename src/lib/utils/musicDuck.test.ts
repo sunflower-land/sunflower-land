@@ -6,6 +6,9 @@ import {
   duckDepthAt,
   duckLevelAt,
   duckMusic,
+  endMusicFade,
+  fadeLevelAt,
+  fadeOutMusic,
   nextDuck,
 } from "./musicDuck";
 
@@ -136,5 +139,29 @@ describe("duckMusic", () => {
   it("does nothing before the music is set up", () => {
     expect(() => duckMusic(DUCK_DEPTH.fanfare, 1.8)).not.toThrow();
     expect(() => duckMusic(DUCK_DEPTH.hero, 0.4, 0.09)).not.toThrow();
+  });
+});
+
+describe("fadeLevelAt", () => {
+  it("goes out in a straight line over 0.8s and stays out", () => {
+    const fade = { startAt: 10, from: 1 };
+
+    expect(fadeLevelAt(fade, 10)).toBe(1);
+    // A quarter of the way through 0.8s
+    expect(fadeLevelAt(fade, 10.2)).toBeCloseTo(0.75, 6);
+    expect(fadeLevelAt(fade, 10.8)).toBeCloseTo(0, 6);
+    expect(fadeLevelAt(fade, 60)).toBe(0);
+  });
+
+  it("starts from where a dip had left the music", () => {
+    // Half of 0.2
+    expect(fadeLevelAt({ startAt: 10, from: 0.2 }, 10.4)).toBeCloseTo(0.1, 6);
+  });
+});
+
+describe("fadeOutMusic", () => {
+  it("takes no time when there is no music to fade", () => {
+    expect(fadeOutMusic()).toBe(0);
+    expect(() => endMusicFade()).not.toThrow();
   });
 });
