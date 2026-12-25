@@ -5,6 +5,7 @@ import {
   type PlaylistName,
   type Song,
 } from "assets/songs/playlist";
+import { endMusicFade, fadeOutMusic } from "lib/utils/musicDuck";
 import { getMusicPausedSetting } from "lib/utils/hooks/useIsMusicPaused";
 import { getSongChoices, saveSongChoice } from "lib/utils/songChoices";
 
@@ -19,6 +20,8 @@ let playlist: PlaylistName | undefined;
 let currentSong: Song | undefined;
 /** No music where there are no music controls: a visit to another farm. */
 let silenced = false;
+/** Set while the music fades out, before the player is settled. */
+let fadeTimer: number | undefined;
 const listeners = new Set<() => void>();
 
 /**
@@ -38,27 +41,46 @@ const playableSongs = (): Song[] =>
 
 const notify = () => listeners.forEach((listener) => listener());
 
-const load = (song: Song | undefined) => {
-  currentSong = song;
+/** Brings the player in line with `currentSong` and `silenced`, at once. */
+const settle = () => {
+  window.clearTimeout(fadeTimer);
   if (!player) return;
 
-  if (!song) {
+  if (silenced) player.pause();
+
+  if (!currentSong) {
     player.pause();
     // Without its source, nothing that resumes the music can bring it back
     player.removeAttribute("src");
     player.load();
-    return;
+  } else if (player.src !== currentSong.path) {
+    player.src = currentSong.path;
   }
 
-  // A list of one song goes round to itself
-  if (player.src === song.path) player.currentTime = 0;
-  else player.src = song.path;
+  endMusicFade();
   resume();
+};
+
+/** The same, once the song being cut short has faded out. */
+const fadeThenSettle = () => {
+  window.clearTimeout(fadeTimer);
+  const fadeS = fadeOutMusic();
+  if (fadeS > 0) fadeTimer = window.setTimeout(settle, fadeS * 1000);
+  else settle();
+};
+
+const load = (song: Song | undefined) => {
+  currentSong = song;
+  // A list of one song goes round to itself
+  if (player && player.src === song?.path) player.currentTime = 0;
+  settle();
 };
 
 /** Starts the music, unless the player has paused it or it is silenced. */
 function resume() {
   if (silenced || !currentSong || getMusicPausedSetting()) return;
+  // A fade can end after the tab is hidden; coming back to it resumes
+  if (document.visibilityState !== "visible") return;
   player?.play().catch(() => undefined);
 }
 
@@ -88,7 +110,11 @@ export const getMusicPlayer = (): HTMLAudioElement => {
     player = new Audio();
     // Needed to play the music through Web Audio (the volume slider)
     player.crossOrigin = "anonymous";
-    player.addEventListener("ended", () => stepSong(1));
+    player.addEventListener("ended", () => {
+      // A song that ends while fading out has its successor chosen already
+      if (player?.src !== currentSong?.path) settle();
+      else stepSong(1);
+    });
     // A HUD without the music controls cannot do this for the player
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState !== "visible") player?.pause();
@@ -114,21 +140,23 @@ export const getMusicPlayer = (): HTMLAudioElement => {
  * the song carries on where it is.
  */
 export const playPlaylist = (name: PlaylistName, now: number) => {
-  const audio = getMusicPlayer();
+  getMusicPlayer();
   const wasSilenced = silenced;
   silenced = false;
 
   if (playlist === name) {
     // Back from a visit: the song is taken up where it was left.
-    if (wasSilenced && audio.paused) resume();
+    if (wasSilenced) settle();
     return;
   }
 
   playlist = name;
   const playable = playableSongs();
   const carriesOn = playable.some(({ id }) => id === currentSong?.id);
-  if (!carriesOn) load(getStartingSong(playable, now));
-  else if (wasSilenced && audio.paused) resume();
+  if (!carriesOn) currentSong = getStartingSong(playable, now);
+  // There was no music on the visit, so there is nothing to fade out
+  if (wasSilenced) settle();
+  else if (!carriesOn) fadeThenSettle();
   notify();
 };
 
@@ -138,7 +166,7 @@ export const playPlaylist = (name: PlaylistName, now: number) => {
  */
 export const silenceMusic = () => {
   silenced = true;
-  player?.pause();
+  fadeThenSettle();
 };
 
 export const subscribeToSong = (listener: () => void) => {

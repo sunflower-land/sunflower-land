@@ -13,6 +13,9 @@ export const DUCK_ATTACK_S = 0.08;
 // About 95% back after 1.1 seconds
 export const DUCK_RELEASE_TAU_S = 1.1 / 3;
 
+/** How long the music takes to fade out when the player goes elsewhere. */
+export const MUSIC_FADE_S = 0.8;
+
 /** How far the music drops, as a gain. */
 export const DUCK_DEPTH = {
   /** Level up, a land reveal, a chest: held for the sound's length. */
@@ -75,6 +78,13 @@ export const nextDuck = (
   };
 };
 
+/** The music going out altogether, from the level it had at `startAt`. */
+export type Fade = { startAt: number; from: number };
+
+/** The music's gain at time `t` (seconds) of a fade. It ends at 0. */
+export const fadeLevelAt = ({ startAt, from }: Fade, t: number) =>
+  from * Math.min(1, Math.max(0, 1 - (t - startAt) / MUSIC_FADE_S));
+
 type Music = {
   context: AudioContext;
   gain: GainNode;
@@ -83,6 +93,7 @@ type Music = {
 
 let music: Music | undefined;
 let current: Duck | undefined;
+let fade: Fade | undefined;
 
 /**
  * The node the music plays through to be ducked: connect the music's volume
@@ -122,6 +133,8 @@ export const duckMusic = (depth: number, holdS = 0, delayS = 0) => {
   }
 
   const { context, gain, isPlaying } = music;
+  // A dip would lift the music back up in the middle of a fade out
+  if (fade) return;
   // At full depth 1 there is nothing to dip
   if (depth >= 1 || context.state !== "running" || !isPlaying()) return;
 
@@ -133,4 +146,41 @@ export const duckMusic = (depth: number, holdS = 0, delayS = 0) => {
   param.setValueAtTime(current.from, now);
   param.linearRampToValueAtTime(current.depth, now + DUCK_ATTACK_S);
   param.setTargetAtTime(1, current.releaseAt, DUCK_RELEASE_TAU_S);
+};
+
+/**
+ * Fades the music out, and returns how many seconds that takes: 0 when there
+ * is nothing to be heard fading. It stays out until `endMusicFade`.
+ */
+export const fadeOutMusic = (): number => {
+  if (!music) return 0;
+
+  const { context, gain, isPlaying } = music;
+  if (context.state !== "running" || !isPlaying()) return 0;
+
+  const now = context.currentTime;
+  const from = fade ? fadeLevelAt(fade, now) : duckLevelAt(current, now);
+  fade = { startAt: now, from };
+  current = undefined;
+
+  gain.gain.cancelScheduledValues(now);
+  gain.gain.setValueAtTime(from, now);
+  gain.gain.linearRampToValueAtTime(0, now + MUSIC_FADE_S);
+
+  return MUSIC_FADE_S;
+};
+
+/** Back to full level after a fade out. Does nothing without one. */
+export const endMusicFade = () => {
+  if (!music || !fade) return;
+
+  const { context, gain } = music;
+  const now = context.currentTime;
+  const from = fadeLevelAt(fade, now);
+  fade = undefined;
+
+  gain.gain.cancelScheduledValues(now);
+  // Not all at once: the old song may have a last few milliseconds to play
+  gain.gain.setValueAtTime(from, now);
+  gain.gain.linearRampToValueAtTime(1, now + DUCK_ATTACK_S);
 };
