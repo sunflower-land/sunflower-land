@@ -11,6 +11,7 @@ import { ITEM_DETAILS } from "features/game/types/images";
 import { Context } from "features/game/GameProvider";
 import { useSelector } from "@xstate/react";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
+import { useSound } from "lib/utils/hooks/useSound";
 
 import type { MachineState } from "features/game/lib/gameMachine";
 import type {
@@ -66,6 +67,7 @@ export const ItemsList: React.FC<Props> = ({
         Number(b.cost.items["Love Charm"] ?? 0),
     );
   const { t } = useAppTranslation();
+  const button = useSound("button");
 
   return (
     <div className="flex flex-col mb-5">
@@ -97,7 +99,10 @@ export const ItemsList: React.FC<Props> = ({
                   style={{
                     ...pixelDarkBorderStyle,
                   }}
-                  onClick={() => onItemClick(item)}
+                  onClick={() => {
+                    button.play();
+                    onItemClick(item);
+                  }}
                 >
                   <div className="flex justify-center items-center w-full h-full z-20">
                     <SquareIcon icon={getItemImage(item)} width={20} />

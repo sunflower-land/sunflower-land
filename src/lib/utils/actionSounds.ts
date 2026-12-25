@@ -156,6 +156,9 @@ const CUES = {
   door: { src: buildings.barn, volume: 0.12, ...tap },
   portal: { src: actions.portal, volume: 0.22, ...whoosh },
   boing: { src: actions.boing, volume: 0.15, ...tap },
+  // A control drawn in a Phaser scene: the same click as a Button. A panel it
+  // opens stays silent.
+  press: { src: ui.button, volume: 0.12, ...tap, quietsPanel: true },
   // Other players
   gift: { src: actions.gift, volume: 0.13, ...tap },
   chat: { src: actions.chat, volume: 0.08, ...tap },
@@ -189,6 +192,7 @@ const STEM_HOWLS = Object.fromEntries(
 // The layered cues are fetched up front all the same: loaded late, they
 // would start after their own stems.
 const SHARED = new Set<ActionCue>([
+  "press",
   "sell",
   "coins_gain",
   "plant",

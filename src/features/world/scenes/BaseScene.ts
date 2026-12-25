@@ -1,4 +1,5 @@
 import { playActionSound } from "lib/utils/actionSounds";
+import { noteControlSound } from "lib/utils/soundVariation";
 import Phaser, { type Physics } from "phaser";
 import VirtualJoystick from "phaser3-rex-plugins/plugins/virtualjoystick.js";
 
@@ -1035,10 +1036,14 @@ export abstract class BaseScene extends Phaser.Scene {
     buttonImage.setDisplaySize(14, 14);
     buttonImage.setInteractive();
     buttonImage.on("pointerdown", () => {
-      this.sound.play("button");
+      playActionSound("press");
       buttonImage.setTexture("round_button_pressed");
     });
     buttonImage.on("pointerup", () => {
+      buttonImage.setTexture("round_button");
+    });
+    // Dragged off before letting go
+    buttonImage.on("pointerout", () => {
       buttonImage.setTexture("round_button");
     });
 
@@ -1115,6 +1120,7 @@ export abstract class BaseScene extends Phaser.Scene {
     // 2. Container positioned above the head, in *local* coordinates
     const menu = this.add.container(0, -20);
     menu.setName("interactionMenu");
+    playActionSound("press");
     this.activeInteractionMenu = menu;
     this.activeInteractionTarget = target;
 
@@ -1145,6 +1151,8 @@ export abstract class BaseScene extends Phaser.Scene {
       this.createRoundIconButton(detailsX, verticalSpacing, "player_small");
     detailsBtn.on("pointerup", () => {
       detailsBtn.setTexture("round_button");
+      // However long the press was held, the panel it opens stays silent
+      noteControlSound();
       this.openPlayerProfile(player);
       const existing = target.getByName("interactionMenu") as
         | Phaser.GameObjects.Container
