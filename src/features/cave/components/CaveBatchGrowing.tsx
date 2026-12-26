@@ -33,43 +33,6 @@ const TILE_LABELS = {
   Mud: "cave.batch.tile.mud",
 } as const;
 
-const BatchTileCount: React.FC<{
-  tile: CaveTileType;
-  count: number;
-  boosted: boolean;
-  expanded: boolean;
-  onToggle: () => void;
-}> = ({ tile, count, boosted, expanded, onToggle }) => {
-  const { t } = useAppTranslation();
-  const icon = TILE_IMAGE[tile];
-  const content = (
-    <>
-      <img src={icon} className="size-[18px] shrink-0 object-contain" alt="" />
-      {boosted && (
-        <img src={SUNNYSIDE.icons.lightning} className="w-2 shrink-0" alt="" />
-      )}
-      <span>{t(TILE_LABELS[tile], { count: formatNumber(count) })}</span>
-    </>
-  );
-
-  return (
-    <Label type="default">
-      {boosted ? (
-        <button
-          type="button"
-          className="flex min-h-7 cursor-pointer items-center gap-1 text-left"
-          aria-expanded={expanded}
-          onClick={onToggle}
-        >
-          {content}
-        </button>
-      ) : (
-        <div className="flex min-h-7 items-center gap-1">{content}</div>
-      )}
-    </Label>
-  );
-};
-
 /**
  * The growing batch, laid out like a burning Lava Pit: the mix and time left,
  * what it is, what it will bury and a disabled action. There is no Gem/Coin
@@ -136,20 +99,35 @@ export const CaveBatchGrowing: React.FC<Props> = ({ batch, game, now }) => {
       <div ref={tileCountsRef} className="mb-1 ml-1 flex flex-wrap gap-1">
         {getKeys(counts)
           .filter((tile) => counts[tile] > 0)
-          .map((tile) => (
-            <BatchTileCount
-              key={tile}
-              tile={tile}
-              count={counts[tile]}
-              boosted={tileBoosts.some(
-                (boost) => tile === "Mud" || tile === boost.tile,
-              )}
-              expanded={selectedTile === tile}
-              onToggle={() =>
-                setSelectedTile(selectedTile === tile ? undefined : tile)
-              }
-            />
-          ))}
+          .map((tile) => {
+            const boosted = tileBoosts.some(
+              (boost) => tile === "Mud" || tile === boost.tile,
+            );
+            return (
+              <Label
+                key={tile}
+                type="default"
+                icon={TILE_IMAGE[tile]}
+                onClick={
+                  boosted
+                    ? () =>
+                        setSelectedTile(
+                          selectedTile === tile ? undefined : tile,
+                        )
+                    : undefined
+                }
+              >
+                {boosted && (
+                  <img
+                    src={SUNNYSIDE.icons.lightning}
+                    className="mr-1 w-2"
+                    alt=""
+                  />
+                )}
+                {t(TILE_LABELS[tile], { count: formatNumber(counts[tile]) })}
+              </Label>
+            );
+          })}
       </div>
       {selectedTile && (
         <BoostsDisplay
@@ -163,7 +141,6 @@ export const CaveBatchGrowing: React.FC<Props> = ({ batch, game, now }) => {
           onClick={() => setSelectedTile(undefined)}
           anchorRef={tileCountsRef}
           portalAlign="left"
-          portalPlacement="below"
         />
       )}
       <Button disabled className="mt-1">
