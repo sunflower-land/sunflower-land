@@ -47,6 +47,32 @@ describe("upgradeTree", () => {
     });
   });
 
+  it("upgrades trees that are still recovering", () => {
+    const now = Date.now();
+    const game = gameAt(205_405);
+
+    const state = upgradeTree({
+      state: {
+        ...game,
+        trees: Object.fromEntries(
+          Object.entries(game.trees).map(([id, tree]) => [
+            id,
+            { ...tree, wood: { choppedAt: now - 1000 } },
+          ]),
+        ),
+      },
+      action: { type: "tree.upgraded", upgradeTo: "Ancient Tree", id: "a" },
+      createdAt: now,
+    });
+
+    expect(Object.keys(state.trees)).toEqual(["a"]);
+    // Created ready: Ancient Tree = 2h.
+    expect(state.trees.a.wood).toEqual({
+      choppedAt: 0,
+      baseDurationMs: 2 * 60 * 60 * 1000,
+    });
+  });
+
   it("throws if the Bumpkin is below level 30", () => {
     expect(() =>
       upgradeTree({

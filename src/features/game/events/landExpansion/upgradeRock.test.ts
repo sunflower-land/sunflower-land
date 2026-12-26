@@ -481,6 +481,36 @@ describe("upgradeRock", () => {
   });
 
   describe("Edge cases", () => {
+    it("should upgrade rocks that are still recovering", () => {
+      const now = Date.now();
+      const minedAt = now - 1000;
+
+      const state = upgradeRock({
+        state: {
+          ...GAME_STATE,
+          stones: {
+            "0": { createdAt: now, stone: { minedAt }, x: 1, y: 1 },
+            "1": { createdAt: now, stone: { minedAt }, x: 2, y: 2 },
+            "2": { createdAt: now, stone: { minedAt }, x: 3, y: 3 },
+            "3": { createdAt: now, stone: { minedAt }, x: 4, y: 4 },
+          },
+        },
+        action: {
+          type: "rock.upgraded",
+          upgradeTo: "Fused Stone Rock",
+          id: "fused-1",
+        },
+        createdAt: now,
+      });
+
+      expect(Object.keys(state.stones)).toEqual(["fused-1"]);
+      // Created ready: Fused Stone Rock = 4h.
+      expect(state.stones["fused-1"].stone).toEqual({
+        minedAt: 0,
+        baseDurationMs: 4 * 60 * 60 * 1000,
+      });
+    });
+
     it("should handle rocks with different tiers", () => {
       const action: UpgradeRockAction = {
         type: "rock.upgraded",

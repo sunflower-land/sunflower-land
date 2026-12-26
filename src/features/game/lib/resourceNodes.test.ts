@@ -1,9 +1,8 @@
 import { describe, expect, it } from "vite-plus/test";
-import type { GameState, Rock, Tree } from "../types/game";
+import type { GameState, Rock } from "../types/game";
 import type { RockName, UpgradedResourceName } from "../types/resources";
 import { INITIAL_FARM, STONE_RECOVERY_TIME } from "./constants";
 import {
-  canGatherResource,
   canMine,
   canUpgrade,
   getMineReadyAt,
@@ -73,187 +72,6 @@ const GAME_STATE: GameState = {
 };
 
 describe("resourceNodes", () => {
-  describe("canGatherResource", () => {
-    it("should return true for a stone rock that can be mined", () => {
-      const stoneRock: Rock = {
-        createdAt: Date.now(),
-        stone: {
-          minedAt: 0,
-        },
-        x: 1,
-        y: 1,
-      };
-
-      const result = canGatherResource(
-        {
-          name: "Stone Rock",
-          ...stoneRock,
-        },
-        GAME_STATE,
-      );
-
-      expect(result).toBe(true);
-    });
-
-    it("should return false for a stone rock that was recently mined", () => {
-      const stoneRock: Rock = {
-        createdAt: Date.now(),
-        stone: {
-          minedAt: Date.now() - 1000, // 1 second ago
-        },
-        x: 1,
-        y: 1,
-      };
-
-      const result = canGatherResource(
-        {
-          name: "Stone Rock",
-          ...stoneRock,
-        },
-        GAME_STATE,
-      );
-
-      expect(result).toBe(false);
-    });
-
-    it("should return true for a tree that can be chopped", () => {
-      const tree: Tree = {
-        createdAt: Date.now(),
-        wood: {
-          choppedAt: 0,
-        },
-        x: 1,
-        y: 1,
-      };
-
-      const result = canGatherResource(
-        {
-          name: "Tree",
-          ...tree,
-        },
-        GAME_STATE,
-      );
-
-      expect(result).toBe(true);
-    });
-
-    it("should return false for a tree that was recently chopped", () => {
-      const tree: Tree = {
-        createdAt: Date.now(),
-        wood: {
-          choppedAt: Date.now() - 1000, // 1 second ago
-        },
-        x: 1,
-        y: 1,
-      };
-
-      const result = canGatherResource(
-        {
-          name: "Tree",
-          ...tree,
-        },
-        GAME_STATE,
-      );
-
-      expect(result).toBe(false);
-    });
-
-    it("should handle iron rock with name inference", () => {
-      const ironRock: Rock = {
-        createdAt: Date.now(),
-        stone: {
-          minedAt: 0,
-        },
-        x: 1,
-        y: 1,
-      };
-
-      const result = canGatherResource(
-        {
-          name: "Iron Rock",
-          ...ironRock,
-        },
-        GAME_STATE,
-      );
-
-      expect(result).toBe(true);
-    });
-
-    it("should handle gold rock with name inference", () => {
-      const goldRock: Rock = {
-        createdAt: Date.now(),
-        stone: {
-          minedAt: 0,
-        },
-        x: 1,
-        y: 1,
-      };
-
-      const result = canGatherResource(
-        {
-          name: "Gold Rock",
-          ...goldRock,
-        },
-        GAME_STATE,
-      );
-
-      expect(result).toBe(true);
-    });
-
-    it("should handle stone rock with name inference", () => {
-      const stoneRock: Rock = {
-        createdAt: Date.now(),
-        stone: {
-          minedAt: 0,
-        },
-        x: 1,
-        y: 1,
-      };
-
-      const result = canGatherResource(
-        {
-          name: "Stone Rock",
-          ...stoneRock,
-        },
-        GAME_STATE,
-      );
-
-      expect(result).toBe(true);
-    });
-
-    it("should throw error for invalid rock name", () => {
-      const invalidRock: Rock = {
-        createdAt: Date.now(),
-        stone: {
-          minedAt: 0,
-        },
-        x: 1,
-        y: 1,
-      };
-
-      expect(() =>
-        canGatherResource(
-          {
-            name: "Invalid Rock" as RockName,
-            ...invalidRock,
-          },
-          GAME_STATE,
-        ),
-      ).toThrow("Invalid resource name: Invalid Rock");
-    });
-
-    it("should throw error for invalid resource type", () => {
-      const invalidResource = {
-        name: "Invalid Resource",
-        invalidProperty: "test",
-      };
-
-      expect(() =>
-        canGatherResource(invalidResource as any, GAME_STATE),
-      ).toThrow("Invalid resource");
-    });
-  });
-
   describe("canMine", () => {
     it("should return true for stone rock that can be mined", () => {
       const stoneRock: Rock = {
@@ -744,26 +562,23 @@ describe("resourceNodes", () => {
       expect(result).toBe(false);
     });
 
-    it("should return false when nodes cannot be gathered", () => {
+    it("should return true when the nodes are still recovering", () => {
+      const recovering = (position: number): Rock => ({
+        createdAt: Date.now(),
+        stone: {
+          minedAt: Date.now() - 1000, // Recently mined
+        },
+        x: position,
+        y: position,
+      });
+
       const gameState: GameState = {
         ...GAME_STATE,
         stones: {
-          0: {
-            createdAt: Date.now(),
-            stone: {
-              minedAt: Date.now() - 1000, // Recently mined
-            },
-            x: 1,
-            y: 1,
-          },
-          1: {
-            createdAt: Date.now(),
-            stone: {
-              minedAt: Date.now() - 1000, // Recently mined
-            },
-            x: 2,
-            y: 2,
-          },
+          0: recovering(1),
+          1: recovering(2),
+          2: recovering(3),
+          3: recovering(4),
         },
       };
 
@@ -772,7 +587,7 @@ describe("resourceNodes", () => {
         "Fused Stone Rock" as UpgradedResourceName,
       );
 
-      expect(result).toBe(false);
+      expect(result).toBe(true);
     });
   });
 
@@ -856,7 +671,7 @@ describe("resourceNodes", () => {
       expect(result[0][0]).toBe("0");
     });
 
-    it("should filter out nodes that cannot be gathered", () => {
+    it("should include nodes that are still recovering", () => {
       const gameState: GameState = {
         ...GAME_STATE,
         stones: {
@@ -884,8 +699,9 @@ describe("resourceNodes", () => {
         "Fused Stone Rock" as UpgradedResourceName,
       );
 
-      expect(result).toHaveLength(1);
+      expect(result).toHaveLength(2);
       expect(result[0][0]).toBe("0");
+      expect(result[1][0]).toBe("1");
     });
 
     it("should filter out nodes with wrong tier", () => {
