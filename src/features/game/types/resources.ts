@@ -14,6 +14,7 @@ import type {
   LavaPit,
 } from "features/game/types/game";
 import type { Tool } from "./tools";
+import type { LevelRequirement } from "../lib/level";
 import { Decimal } from "decimal.js-light";
 
 export type CommodityName =
@@ -404,6 +405,12 @@ export const BASIC_RESOURCES: BasicResourceName[] = [
 ];
 
 export const REQUIRED_NODES_TO_FORGE = 4;
+
+/** The level needed to forge nodes; matches the level that opens Infernos. */
+export const FORGE_REQUIRED_LEVEL: LevelRequirement = {
+  ascension: 0,
+  level: 30,
+};
 
 export const RESOURCE_MULTIPLIER: Record<UpgradeableResource, number> = {
   "Stone Rock": 1,

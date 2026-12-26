@@ -5,35 +5,38 @@ import { ADVANCED_RESOURCES } from "features/game/types/resources";
 import Decimal from "decimal.js-light";
 import { upgradeTree } from "./upgradeTree";
 
+const ancient = ADVANCED_RESOURCES["Ancient Tree"];
+
+const gameAt = (experience: number) =>
+  ({
+    ...TEST_FARM,
+    bumpkin: { ...INITIAL_BUMPKIN, experience },
+    coins: ancient.price,
+    inventory: {
+      Tree: new Decimal(4),
+      ...(ancient.ingredients(INITIAL_BUMPKIN.skills) as Inventory),
+    },
+    trees: Object.fromEntries(
+      [0, 1, 2, 3].map((i) => [
+        `${i}`,
+        {
+          createdAt: 0,
+          x: i * 2 + 1,
+          y: 1,
+          wood: { choppedAt: 0 },
+          name: "Tree",
+          tier: 1,
+          multiplier: 1,
+        },
+      ]),
+    ),
+  }) as GameState;
+
 describe("upgradeTree", () => {
   it("creates the upgraded tree already on the speed-rate model", () => {
-    const ancient = ADVANCED_RESOURCES["Ancient Tree"];
-    const ingredients = ancient.ingredients(INITIAL_BUMPKIN.skills);
-
     const state = upgradeTree({
-      state: {
-        ...TEST_FARM,
-        bumpkin: INITIAL_BUMPKIN,
-        coins: ancient.price,
-        inventory: {
-          Tree: new Decimal(4),
-          ...(ingredients as Inventory),
-        },
-        trees: Object.fromEntries(
-          [0, 1, 2, 3].map((i) => [
-            `${i}`,
-            {
-              createdAt: 0,
-              x: i * 2 + 1,
-              y: 1,
-              wood: { choppedAt: 0 },
-              name: "Tree",
-              tier: 1,
-              multiplier: 1,
-            },
-          ]),
-        ),
-      } as GameState,
+      // Level 30, the minimum to forge
+      state: gameAt(205_405),
       action: { type: "tree.upgraded", upgradeTo: "Ancient Tree", id: "a" },
     });
 
@@ -42,5 +45,26 @@ describe("upgradeTree", () => {
       choppedAt: 0,
       baseDurationMs: 2 * 60 * 60 * 1000,
     });
+  });
+
+  it("throws if the Bumpkin is below level 30", () => {
+    expect(() =>
+      upgradeTree({
+        // Level 30 starts at 205,405 XP, so this is the last of level 29.
+        state: gameAt(205_404),
+        action: { type: "tree.upgraded", upgradeTo: "Ancient Tree", id: "a" },
+      }),
+    ).toThrow("You do not have the required level");
+  });
+
+  it("upgrades for an ascended player whose ascension level is below 30", () => {
+    const game = gameAt(0);
+
+    const state = upgradeTree({
+      state: { ...game, island: { ...game.island, ascensionLevel: 1 } },
+      action: { type: "tree.upgraded", upgradeTo: "Ancient Tree", id: "a" },
+    });
+
+    expect(state.trees.a).toBeDefined();
   });
 });

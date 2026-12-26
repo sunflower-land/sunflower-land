@@ -8,6 +8,8 @@ import { RESOURCE_MULTIPLIER } from "features/game/types/resources";
 describe("upgradeRock", () => {
   const GAME_STATE: GameState = {
     ...INITIAL_FARM,
+    // Level 30, the minimum to forge
+    bumpkin: { ...INITIAL_FARM.bumpkin, experience: 205_405 },
     coins: 100000,
     inventory: {
       "Stone Rock": new Decimal(10),
@@ -442,6 +444,39 @@ describe("upgradeRock", () => {
         name: "Prime Gold Rock",
         multiplier: RESOURCE_MULTIPLIER["Prime Gold Rock"],
       });
+    });
+  });
+
+  describe("Level requirement", () => {
+    const action: UpgradeRockAction = {
+      type: "rock.upgraded",
+      upgradeTo: "Fused Stone Rock",
+      id: "fused-1",
+    };
+
+    it("should throw error if the Bumpkin is below level 30", () => {
+      expect(() =>
+        upgradeRock({
+          state: {
+            ...GAME_STATE,
+            // Level 30 starts at 205,405 XP, so this is the last of level 29.
+            bumpkin: { ...GAME_STATE.bumpkin, experience: 205_404 },
+          },
+          action,
+        }),
+      ).toThrow("You do not have the required level");
+    });
+
+    it("should upgrade for an ascended player whose ascension level is below 30", () => {
+      const state = upgradeRock({
+        state: {
+          ...GAME_STATE,
+          island: { ...GAME_STATE.island, ascensionLevel: 1 },
+        },
+        action,
+      });
+
+      expect(state.stones["fused-1"]).toBeDefined();
     });
   });
 
