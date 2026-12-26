@@ -112,7 +112,7 @@ export function upgradeTree({
       const tier = "tier" in tree ? tree.tier : 1;
 
       if (tier === advancedResource.preRequires.tier) {
-        if (!placement && tree.x && tree.y) {
+        if (!placement && tree.x !== undefined && tree.y !== undefined) {
           placement = { x: tree.x, y: tree.y };
         }
 

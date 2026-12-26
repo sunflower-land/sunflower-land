@@ -121,7 +121,7 @@ export function upgradeRock({
       const tier = "tier" in rock ? rock.tier : 1;
 
       if (tier === advancedResource.preRequires.tier) {
-        if (!placement && rock.x && rock.y) {
+        if (!placement && rock.x !== undefined && rock.y !== undefined) {
           placement = { x: rock.x, y: rock.y };
         }
 

@@ -567,6 +567,28 @@ describe("upgradeRock", () => {
       expect(state.stones["0"]).toBeDefined(); // Tier 2 rock should remain
     });
 
+    it("should place the upgraded rock when every rock sits at x = 0 or y = 0", () => {
+      const state = upgradeRock({
+        state: {
+          ...GAME_STATE,
+          stones: {
+            "0": { createdAt: 0, stone: { minedAt: 0 }, x: 0, y: 3 },
+            "1": { createdAt: 0, stone: { minedAt: 0 }, x: 0, y: 0 },
+            "2": { createdAt: 0, stone: { minedAt: 0 }, x: 1, y: 0 },
+            "3": { createdAt: 0, stone: { minedAt: 0 }, x: 2, y: 0 },
+          },
+        },
+        action: {
+          type: "rock.upgraded",
+          upgradeTo: "Fused Stone Rock",
+          id: "fused-1",
+        },
+      });
+
+      expect(Object.keys(state.stones)).toEqual(["fused-1"]);
+      expect(state.stones["fused-1"]).toMatchObject({ x: 0, y: 3 });
+    });
+
     it("should handle zero ingredient amounts", () => {
       const action: UpgradeRockAction = {
         type: "rock.upgraded",

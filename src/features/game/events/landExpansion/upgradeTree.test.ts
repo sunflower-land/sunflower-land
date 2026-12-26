@@ -73,6 +73,26 @@ describe("upgradeTree", () => {
     });
   });
 
+  it("places the upgraded tree when every tree sits at x = 0 or y = 0", () => {
+    const game = gameAt(205_405);
+
+    const state = upgradeTree({
+      state: {
+        ...game,
+        trees: {
+          "0": { ...game.trees["0"], x: 0, y: 3 },
+          "1": { ...game.trees["1"], x: 0, y: 0 },
+          "2": { ...game.trees["2"], x: 2, y: 0 },
+          "3": { ...game.trees["3"], x: 4, y: 0 },
+        },
+      },
+      action: { type: "tree.upgraded", upgradeTo: "Ancient Tree", id: "a" },
+    });
+
+    expect(Object.keys(state.trees)).toEqual(["a"]);
+    expect(state.trees.a).toMatchObject({ x: 0, y: 3 });
+  });
+
   it("throws if the Bumpkin is below level 30", () => {
     expect(() =>
       upgradeTree({
