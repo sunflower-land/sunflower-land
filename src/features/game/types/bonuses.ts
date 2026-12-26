@@ -72,7 +72,9 @@ export const BONUSES: Record<BonusName, Bonus> = {
     expiresAt: new Date("2026-01-19T00:00:00Z").getTime(),
   },
   "2027-tiara-wave": {
-    isClaimed: (game) => !!game.wardrobe["2027 Tiara"],
+    isClaimed: (game) =>
+      !!game.farmActivity["2027-tiara-wave Bonus Claimed"] ||
+      !!game.wardrobe["2027 Tiara"],
     reward: {
       wearables: {
         "2027 Tiara": 1,
