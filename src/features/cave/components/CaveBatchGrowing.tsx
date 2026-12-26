@@ -96,7 +96,10 @@ export const CaveBatchGrowing: React.FC<Props> = ({ batch, game, now }) => {
         </div>
       </div>
       <p className="mb-1 ml-1 text-xxs">{t("cave.batch.buried")}</p>
-      <div ref={tileCountsRef} className="mb-1 ml-1 flex flex-wrap gap-1">
+      <div
+        ref={tileCountsRef}
+        className="mb-1 ml-1 flex flex-wrap gap-x-2 gap-y-1"
+      >
         {getKeys(counts)
           .filter((tile) => counts[tile] > 0)
           .map((tile) => {
@@ -108,6 +111,7 @@ export const CaveBatchGrowing: React.FC<Props> = ({ batch, game, now }) => {
                 key={tile}
                 type="default"
                 icon={TILE_IMAGE[tile]}
+                secondaryIcon={boosted ? SUNNYSIDE.icons.lightning : undefined}
                 onClick={
                   boosted
                     ? () =>
@@ -117,13 +121,6 @@ export const CaveBatchGrowing: React.FC<Props> = ({ batch, game, now }) => {
                     : undefined
                 }
               >
-                {boosted && (
-                  <img
-                    src={SUNNYSIDE.icons.lightning}
-                    className="mr-1 w-2"
-                    alt=""
-                  />
-                )}
                 {t(TILE_LABELS[tile], { count: formatNumber(counts[tile]) })}
               </Label>
             );
