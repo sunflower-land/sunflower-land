@@ -154,6 +154,8 @@ describe("getExpectedResources", () => {
       },
       state: {
         ...TEST_FARM,
+        // Level 30, the minimum to forge
+        bumpkin: { ...TEST_FARM.bumpkin, experience: 205_405 },
         coins: 50000,
         inventory: {
           ...TEST_FARM.inventory,

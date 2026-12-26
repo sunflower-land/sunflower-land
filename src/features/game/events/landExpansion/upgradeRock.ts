@@ -3,6 +3,7 @@ import Decimal from "decimal.js-light";
 import { produce } from "immer";
 import {
   ADVANCED_RESOURCES,
+  FORGE_REQUIRED_LEVEL,
   RESOURCE_MULTIPLIER,
   type RockName,
 } from "features/game/types/resources";
@@ -17,6 +18,10 @@ import {
   canUpgrade,
   getUpgradeableNodes,
 } from "features/game/lib/resourceNodes";
+import {
+  getAscensionLevel,
+  meetsLevelRequirement,
+} from "features/game/lib/level";
 import { freshRockTimer } from "features/game/lib/freshNodes";
 
 export type UpgradeRockAction = {
@@ -55,6 +60,18 @@ export function upgradeRock({
 
     if (!advancedResource) {
       throw new Error("Cannot upgrade node");
+    }
+
+    if (
+      !meetsLevelRequirement(
+        getAscensionLevel({
+          experience: bumpkin.experience,
+          ascensionLevel: game.island.ascensionLevel ?? 0,
+        }),
+        FORGE_REQUIRED_LEVEL,
+      )
+    ) {
+      throw new Error("You do not have the required level");
     }
 
     if ((game.coins ?? 0) < advancedResource.price) {
@@ -104,7 +121,7 @@ export function upgradeRock({
       const tier = "tier" in rock ? rock.tier : 1;
 
       if (tier === advancedResource.preRequires.tier) {
-        if (!placement && rock.x && rock.y) {
+        if (!placement && rock.x !== undefined && rock.y !== undefined) {
           placement = { x: rock.x, y: rock.y };
         }
 
