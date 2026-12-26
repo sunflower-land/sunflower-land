@@ -52,9 +52,11 @@ import {
   resolveArtObject,
   type ArtObject,
 } from "../../core/animated";
+import { applyPaint } from "../../core/paint";
 import { floatBob, pulsate, readyShake, type Pulse } from "../../core/juice";
 import { makeClickable } from "../../core/clickable";
 import { isSoundPlaying, playSound } from "../../core/sounds";
+import { playActionSound } from "lib/utils/actionSounds";
 import type { SftPopoverRequest } from "../../bridge/GameBridge";
 import { fitWidth, grayscaleTexture, nativeScale } from "../../core/pixelArt";
 import {
@@ -465,6 +467,7 @@ const HOVER_GLOW = new Set<string>([
   "Tomato Bombard",
   "Wicker Man",
   "Obsidian Shrine",
+  "Golden Shrine",
   "Community Bin",
 ]);
 
@@ -1018,6 +1021,21 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
   }
 
   private renderNode(
+    objects: NodeObjects,
+    name: CollectibleName,
+    item: PlacedItem,
+    grid: GameGrid,
+    slice: Slice,
+    now: number,
+  ) {
+    this.renderNodeArt(objects, name, item, grid, slice, now);
+    // A painted collectible draws a recoloured copy of whatever art it has.
+    [objects.art, objects.sheet].forEach((object) => {
+      if (object?.active) applyPaint(this.scene, object, item.paint);
+    });
+  }
+
+  private renderNodeArt(
     objects: NodeObjects,
     name: CollectibleName,
     item: PlacedItem,
@@ -1948,8 +1966,9 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
       type: "project.helped",
       project: name,
       totalHelpedToday: machine.context.totalHelpedToday ?? 0,
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      // oxlint-disable-next-line @typescript-eslint/no-explicit-any
     } as any);
+    playActionSound("confirm");
     if (
       isHelpComplete({
         game: this.bridge.select((state) => state.context.state),
@@ -2090,8 +2109,9 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
       this.bridge.dispatch({
         type: "REVEAL",
         event: { type: "maneki.shook", id, createdAt: new Date() },
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        // oxlint-disable-next-line @typescript-eslint/no-explicit-any
       } as any);
+      playActionSound("chest_open");
       this.bridge.farmModal.open("manekiNekoReveal");
       return;
     }
@@ -2113,8 +2133,9 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
           name,
           createdAt: new Date(),
         },
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        // oxlint-disable-next-line @typescript-eslint/no-explicit-any
       } as any);
+      playActionSound("chest_open");
       this.bridge.farmModal.open("magicBeanReveal", { id });
       return;
     }
@@ -2197,6 +2218,7 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
           location,
           id,
         });
+        playActionSound("pickup_item");
       }
       return;
     }
@@ -2258,6 +2280,13 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
       return;
     }
 
+    // The Golden Shrine opens the Obsidian Shrine's bulk actions for its
+    // owner; a visitor gets the usual popover.
+    if (name === "Golden Shrine" && !visiting) {
+      this.bridge.farmModal.open("goldenShrine");
+      return;
+    }
+
     // [NyonStatue.tsx / Observatory.tsx] their own modals, no popover.
     if (name === "Nyon Statue") {
       this.bridge.farmModal.open("nyonStatue");
@@ -2282,6 +2311,10 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
   }
 
   /** [hover:img-highlight] the art that lights up, when the DOM's does. */
+  /**
+   * Holding paint, a tap on one of your collectibles paints it instead of
+   * opening it. False when the tap should do what it normally does.
+   */
   private glowTarget(name: CollectibleName, id: string) {
     if (!HOVER_GLOW.has(name)) return undefined;
     const placement = this.placementIndex.get(`${name}#${id}`);
@@ -2548,8 +2581,9 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
     this.bridge.dispatch({
       type: "REVEAL",
       event: { type: "festiveTree.shook", id, createdAt: new Date() },
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      // oxlint-disable-next-line @typescript-eslint/no-explicit-any
     } as any);
+    playActionSound("chest_open");
     this.bridge.farmModal.open("festiveTreeReveal");
   }
 

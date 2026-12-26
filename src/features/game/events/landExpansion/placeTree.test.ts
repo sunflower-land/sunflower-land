@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import Decimal from "decimal.js-light";
 import { INITIAL_FARM } from "features/game/lib/constants";
 import { TREE_BOOST_SPEED } from "features/game/lib/boostWindows";

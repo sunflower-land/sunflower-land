@@ -60,7 +60,7 @@ export const Crimstone: React.FC<Props> = ({ id }) => {
 
   // When to hide the resource that pops out
   const [collecting, setCollecting] = useState(false);
-  const harvested = useRef<number>(0);
+  const [harvested, setHarvested] = useState(0);
   const divRef = useRef<HTMLDivElement>(null);
 
   const { play: miningFallAudio } = useSound("mining_fall");
@@ -197,7 +197,7 @@ export const Crimstone: React.FC<Props> = ({ id }) => {
 
     if (showAnimations) {
       setCollecting(true);
-      harvested.current = crimstoneMined.toNumber();
+      setHarvested(crimstoneMined.toNumber());
     }
 
     miningFallAudio();
@@ -205,7 +205,7 @@ export const Crimstone: React.FC<Props> = ({ id }) => {
     if (showAnimations) {
       await new Promise((res) => setTimeout(res, 3000));
       setCollecting(false);
-      harvested.current = 0;
+      setHarvested(0);
     }
   };
 
@@ -241,7 +241,7 @@ export const Crimstone: React.FC<Props> = ({ id }) => {
       {/* Depleting resource animation */}
       {collecting && (
         <DepletingCrimstone
-          resourceAmount={harvested.current}
+          resourceAmount={harvested}
           minesLeft={resource.minesLeft}
           now={stageNow}
           readyAt={readyAt}

@@ -219,7 +219,7 @@ function rowToDefinition(
         }
         return map;
       },
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      // oxlint-disable-next-line @typescript-eslint/no-explicit-any
       {} as Record<string, any>,
     );
     if (Object.keys(mint).length) {

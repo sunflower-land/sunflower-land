@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-non-null-assertion */
+/* oxlint-disable @typescript-eslint/no-non-null-assertion */
 import React, { useContext, useState, useSyncExternalStore } from "react";
 import { Context } from "../../../GameProvider";
 import type { MachineState } from "../../../lib/gameMachine";
@@ -7,7 +7,6 @@ import calendarIcon from "assets/icons/calendar.webp";
 import { PIXEL_SCALE } from "../../../lib/constants";
 import { Modal } from "components/ui/Modal";
 import { Panel } from "components/ui/Panel";
-import useUiRefresher from "lib/utils/hooks/useUiRefresher";
 import { SUNNYSIDE } from "assets/sunnyside";
 import {
   type CalendarEventName,
@@ -62,8 +61,10 @@ const isPastDay = (date: Date, today: Date) => {
 
 export const getCalendarDays = ({
   game,
+  now,
 }: {
   game: GameState;
+  now: Date;
 }): LocalCalendarDetails[] => {
   const { season, calendar } = game;
 
@@ -75,7 +76,7 @@ export const getCalendarDays = ({
     {} as Record<string, CalendarEventName>,
   );
 
-  const today = new Date();
+  const today = new Date(now);
   today.setUTCHours(0, 0, 0, 0);
 
   // Get Monday by subtracting days since last Monday
@@ -211,9 +212,8 @@ export const GameCalendar: React.FC = () => {
   );
 
   const { t } = useAppTranslation();
-  useUiRefresher({ delay: ONE_MINUTE });
 
-  const now = new Date();
+  const now = new Date(useNow({ live: true, intervalMs: ONE_MINUTE }));
   const utcDay = now.toLocaleString(navigator.language, {
     weekday: "short",
     timeZone: "UTC",
@@ -332,11 +332,13 @@ export const GameCalendar: React.FC = () => {
           <div className="grid grid-cols-7 gap-1 sm:gap-2">
             {getCalendarDays({
               game: gameService.getSnapshot().context.state,
+              now,
             }).map((details, index) => (
               <DateCard
                 key={index}
                 index={index}
                 details={details}
+                now={now}
                 onClick={() => setSelectedDate(details)}
               />
             ))}
@@ -349,11 +351,9 @@ export const GameCalendar: React.FC = () => {
         >
           <SeasonDayDetails
             season={selectedDate?.season as TemperateSeasonName}
-            event={
-              calendar.dates.find(
-                (date) => date.date === selectedDate?.dateString,
-              )!
-            }
+            event={calendar.dates.find(
+              (date) => date.date === selectedDate?.dateString,
+            )!}
             timestamp={
               selectedDate ? new Date(selectedDate.dateString).getTime() : 0
             }

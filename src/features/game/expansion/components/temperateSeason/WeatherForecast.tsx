@@ -253,7 +253,7 @@ export const useForecastState = (now: number): ForecastState => {
 
   return useMemo(
     () => getForecastState(gameService.getSnapshot().context.state, now),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
     [
       weather,
       collectibles,

@@ -332,6 +332,8 @@ export const STATIC_COLLECTIBLES: Partial<
   "Golden Faction Goblet": { width: 16, centered: true },
   "Golden Gallant": { width: 11, bottom: 2, left: 3 },
   "Golden Garrison": { width: 10, bottom: 2, left: 3 },
+  // 40px art centred over its 2x2 box.
+  "Golden Shrine": { width: 40, left: -4 },
   "Golden Guardian": { width: 9, bottom: 2, centered: true },
   "Golden Maple": { width: 28, bottom: 1.5, centered: true },
   "Golden Penguin Trophy": { width: 16 },

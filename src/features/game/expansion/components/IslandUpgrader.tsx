@@ -181,6 +181,8 @@ export const IslandUpgraderModal: React.FC<{
   onClose: () => void;
   onUpgrade: (options: { saveLayout: boolean }) => void;
 }> = ({ onClose, onUpgrade }) => {
+  "use no memo";
+
   const { gameService } = useContext(Context);
   const gameState = useSelector(gameService, _gameMachineState);
 
@@ -236,7 +238,7 @@ export const IslandUpgraderModal: React.FC<{
     return () => {
       cancelled = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [isAscensionUpgrade]);
 
   if (showConfirmation) {
@@ -284,12 +286,12 @@ export const IslandUpgraderModal: React.FC<{
           <Button onClick={() => setShowConfirmation(false)}>{t("no")}</Button>
           <Button
             className="ml-1"
-            onClick={() =>
+            onClick={() => {
               onUpgrade({
                 saveLayout:
                   isAscensionUpgrade && !layoutSlotsFull && saveLayout,
-              })
-            }
+              });
+            }}
           >
             {t("yes")}
           </Button>

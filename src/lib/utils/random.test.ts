@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import { randomDouble, randomID, randomInt } from "./random";
 
 describe("random", () => {

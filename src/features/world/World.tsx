@@ -163,6 +163,8 @@ const _hasSceneAccess =
     !!SCENE_ACCESS[scene]?.(state.context.state, flags);
 
 export const MMO: React.FC<MMOProps> = ({ isCommunity }) => {
+  "use no memo";
+
   const { authService } = useContext(AuthProvider.Context);
   const rawToken = useSelector(authService, _rawToken);
 
@@ -210,7 +212,7 @@ export const MMO: React.FC<MMOProps> = ({ isCommunity }) => {
     ) {
       navigate(`/world/${mmoSceneId}`);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [mmoSceneId]);
 
   // If we're in visiting state but not on a visit route, redirect

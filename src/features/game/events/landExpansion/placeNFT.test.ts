@@ -1,3 +1,4 @@
+import { describe, expect, it, vi } from "vite-plus/test";
 import Decimal from "decimal.js-light";
 import { TEST_FARM } from "../../lib/constants";
 import type { GameState } from "../../types/game";
@@ -7,8 +8,8 @@ const GAME_STATE: GameState = TEST_FARM;
 
 describe("Place NFT", () => {
   it("requires the Pet NFT is revealed", () => {
-    jest.useFakeTimers();
-    jest.setSystemTime(new Date("2025-10-23T00:00:00.000Z"));
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2025-10-23T00:00:00.000Z"));
     const date = Date.now();
 
     expect(() =>
@@ -45,7 +46,7 @@ describe("Place NFT", () => {
       }),
     ).toThrow("This Pet NFT is not revealed");
 
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 
   it("requires the NFT ID is on the game state", () => {
@@ -148,8 +149,8 @@ describe("Place NFT", () => {
 
   describe("Pet House NFT Capacity", () => {
     it("throws error when pet house is at capacity for NFT pets (level 1)", () => {
-      jest.useFakeTimers();
-      jest.setSystemTime(new Date("2025-11-15T00:00:00.000Z"));
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date("2025-11-15T00:00:00.000Z"));
       const date = Date.now();
 
       expect(() =>
@@ -196,12 +197,12 @@ describe("Place NFT", () => {
         }),
       ).toThrow("Pet house is at capacity for NFT pets");
 
-      jest.useRealTimers();
+      vi.useRealTimers();
     });
 
     it("allows placing NFT pets when under capacity", () => {
-      jest.useFakeTimers();
-      jest.setSystemTime(new Date("2025-11-15T00:00:00.000Z"));
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date("2025-11-15T00:00:00.000Z"));
       const date = Date.now();
 
       const state = placeNFT({
@@ -238,12 +239,12 @@ describe("Place NFT", () => {
       expect(state.pets?.nfts?.[1].coordinates).toStrictEqual({ x: 0, y: 0 });
       expect(state.pets?.nfts?.[1].location).toBe("petHouse");
 
-      jest.useRealTimers();
+      vi.useRealTimers();
     });
 
     it("allows more NFT pets with higher pet house level", () => {
-      jest.useFakeTimers();
-      jest.setSystemTime(new Date("2025-11-15T00:00:00.000Z"));
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date("2025-11-15T00:00:00.000Z"));
       const date = Date.now();
 
       const state = placeNFT({
@@ -291,12 +292,12 @@ describe("Place NFT", () => {
       expect(state.pets?.nfts?.[2].coordinates).toStrictEqual({ x: 2, y: 0 });
       expect(state.pets?.nfts?.[2].location).toBe("petHouse");
 
-      jest.useRealTimers();
+      vi.useRealTimers();
     });
 
     it("throws error when placing second NFT pet of same type in pet house", () => {
-      jest.useFakeTimers();
-      jest.setSystemTime(new Date("2025-11-15T00:00:00.000Z"));
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date("2025-11-15T00:00:00.000Z"));
       const date = Date.now();
 
       expect(() =>
@@ -357,12 +358,12 @@ describe("Place NFT", () => {
         }),
       ).toThrow("A pet of this type is already placed in the pet house");
 
-      jest.useRealTimers();
+      vi.useRealTimers();
     });
 
     it("allows placing NFT pets of different types in pet house", () => {
-      jest.useFakeTimers();
-      jest.setSystemTime(new Date("2025-11-15T00:00:00.000Z"));
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date("2025-11-15T00:00:00.000Z"));
       const date = Date.now();
 
       const state = placeNFT({
@@ -424,12 +425,12 @@ describe("Place NFT", () => {
       expect(state.pets?.nfts?.[2].coordinates).toStrictEqual({ x: 2, y: 0 });
       expect(state.pets?.nfts?.[2].location).toBe("petHouse");
 
-      jest.useRealTimers();
+      vi.useRealTimers();
     });
 
     it("does not check capacity when placing NFT pet on farm", () => {
-      jest.useFakeTimers();
-      jest.setSystemTime(new Date("2025-11-15T00:00:00.000Z"));
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date("2025-11-15T00:00:00.000Z"));
       const date = Date.now();
 
       const state = placeNFT({
@@ -477,7 +478,7 @@ describe("Place NFT", () => {
       expect(state.pets?.nfts?.[2].coordinates).toStrictEqual({ x: 10, y: 10 });
       expect(state.pets?.nfts?.[2].location).toBe("farm");
 
-      jest.useRealTimers();
+      vi.useRealTimers();
     });
   });
 });

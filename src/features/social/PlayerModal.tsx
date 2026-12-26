@@ -1,9 +1,9 @@
-/* eslint-disable @typescript-eslint/no-non-null-assertion */
+/* oxlint-disable @typescript-eslint/no-non-null-assertion */
 import {
   CloseButtonPanel,
   type PanelTabs,
 } from "features/game/components/CloseablePanel";
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { Modal } from "components/ui/Modal";
 import cheer from "assets/icons/cheer.webp";
@@ -23,6 +23,7 @@ import useSWR from "swr";
 import { getPlayer } from "./actions/getPlayer";
 import { postEffect } from "features/game/actions/effect";
 import { randomID } from "lib/utils/random";
+import { playActionSound } from "lib/utils/actionSounds";
 import { FollowerFeed } from "./components/FollowerFeed";
 import { FollowList } from "./components/FollowList";
 import type { Player } from "./types/types";
@@ -59,7 +60,9 @@ export const PlayerModal: React.FC<Props> = ({
   hasAirdropAccess,
 }) => {
   const { t } = useAppTranslation();
-  const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const [scrollContainer, setScrollContainer] = useState<HTMLDivElement | null>(
+    null,
+  );
   const [tab, setTab] = useState<Tab>("Player");
   const { hasAccess: hasBuddiesAccess } = useBuddyAccess();
 
@@ -123,9 +126,11 @@ export const PlayerModal: React.FC<Props> = ({
     return unsubscribe;
   }, [loggedInFarmId, setInitialPlayer]);
 
-  useEffect(() => {
+  const [prevPlayerId, setPrevPlayerId] = useState(currentPlayerId);
+  if (prevPlayerId !== currentPlayerId) {
+    setPrevPlayerId(currentPlayerId);
     setTab("Player");
-  }, [currentPlayerId]);
+  }
 
   const iAmFollowing = (player?.followedBy ?? []).includes(loggedInFarmId);
   const theyAreFollowingMe = (player?.following ?? []).includes(loggedInFarmId);
@@ -205,13 +210,15 @@ export const PlayerModal: React.FC<Props> = ({
           token: token as string,
           farmId: loggedInFarmId,
         });
+        playActionSound("confirm");
 
         mutate((current) => mergeResponse(current!, response), {
           revalidate: false,
         });
       }
     } catch (e) {
-      /* eslint-disable-next-line no-console */
+      playActionSound("refuse");
+      /* oxlint-disable-next-line no-console */
       console.error(e);
     } finally {
       setFollowLoading(false);
@@ -265,7 +272,7 @@ export const PlayerModal: React.FC<Props> = ({
             )}
             {tab === "Followers" && (
               <InnerPanel
-                divRef={scrollContainerRef}
+                divRef={setScrollContainer}
                 className="overflow-y-auto scrollable max-h-[350px]"
                 style={{ padding: 0 }}
               >
@@ -278,13 +285,13 @@ export const PlayerModal: React.FC<Props> = ({
                   playerLoading={playerLoading}
                   networkType="followers"
                   navigateToPlayer={navigateToPlayer}
-                  scrollContainerRef={scrollContainerRef}
+                  scrollContainer={scrollContainer}
                 />
               </InnerPanel>
             )}
             {tab === "Following" && (
               <InnerPanel
-                divRef={scrollContainerRef}
+                divRef={setScrollContainer}
                 className="overflow-y-auto scrollable max-h-[350px]"
               >
                 <FollowList
@@ -296,7 +303,7 @@ export const PlayerModal: React.FC<Props> = ({
                   playerLoading={playerLoading}
                   networkType="following"
                   navigateToPlayer={navigateToPlayer}
-                  scrollContainerRef={scrollContainerRef}
+                  scrollContainer={scrollContainer}
                 />
               </InnerPanel>
             )}

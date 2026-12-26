@@ -1,3 +1,11 @@
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vite-plus/test";
 import { startCacheStorageHeartbeat } from "./cacheStorageHeartbeat";
 
 describe("startCacheStorageHeartbeat", () => {
@@ -5,33 +13,33 @@ describe("startCacheStorageHeartbeat", () => {
   const cacheName = "protected-icons";
 
   beforeEach(() => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
   });
 
   afterEach(() => {
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 
   it("matches the cache entry immediately, then once per second, and keeps going", () => {
-    const match = jest.fn().mockResolvedValue(undefined);
+    const match = vi.fn().mockResolvedValue(undefined);
 
     startCacheStorageHeartbeat({ caches: { match }, cacheName, url });
 
     expect(match).toHaveBeenCalledTimes(1);
     expect(match).toHaveBeenCalledWith(url, { cacheName });
 
-    jest.advanceTimersByTime(999);
+    vi.advanceTimersByTime(999);
     expect(match).toHaveBeenCalledTimes(1);
 
-    jest.advanceTimersByTime(1);
+    vi.advanceTimersByTime(1);
     expect(match).toHaveBeenCalledTimes(2);
 
-    jest.advanceTimersByTime(600_000);
+    vi.advanceTimersByTime(600_000);
     expect(match).toHaveBeenCalledTimes(602);
   });
 
   it("stops after the tick budget when one is given, counting the immediate lookup", () => {
-    const match = jest.fn().mockResolvedValue(undefined);
+    const match = vi.fn().mockResolvedValue(undefined);
 
     startCacheStorageHeartbeat({
       caches: { match },
@@ -43,25 +51,25 @@ describe("startCacheStorageHeartbeat", () => {
 
     expect(match).toHaveBeenCalledTimes(1);
 
-    jest.advanceTimersByTime(1000);
+    vi.advanceTimersByTime(1000);
     expect(match).toHaveBeenCalledTimes(3);
 
-    jest.advanceTimersByTime(60_000);
+    vi.advanceTimersByTime(60_000);
     expect(match).toHaveBeenCalledTimes(3);
-    expect(jest.getTimerCount()).toBe(0);
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it("makes a single lookup and sets no timer for a budget of one", () => {
-    const match = jest.fn().mockResolvedValue(undefined);
+    const match = vi.fn().mockResolvedValue(undefined);
 
     startCacheStorageHeartbeat({ caches: { match }, cacheName, url, ticks: 1 });
 
     expect(match).toHaveBeenCalledTimes(1);
-    expect(jest.getTimerCount()).toBe(0);
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it("keeps ticking when a match rejects", async () => {
-    const match = jest
+    const match = vi
       .fn()
       .mockRejectedValueOnce(new Error("storage unavailable"))
       .mockResolvedValue(undefined);
@@ -70,13 +78,13 @@ describe("startCacheStorageHeartbeat", () => {
 
     // Let the rejection settle; it must not surface as an unhandled rejection.
     await Promise.resolve();
-    jest.advanceTimersByTime(1000);
+    vi.advanceTimersByTime(1000);
 
     expect(match).toHaveBeenCalledTimes(2);
   });
 
   it("can be stopped", () => {
-    const match = jest.fn().mockResolvedValue(undefined);
+    const match = vi.fn().mockResolvedValue(undefined);
 
     const stop = startCacheStorageHeartbeat({
       caches: { match },
@@ -84,11 +92,11 @@ describe("startCacheStorageHeartbeat", () => {
       url,
     });
 
-    jest.advanceTimersByTime(2000);
+    vi.advanceTimersByTime(2000);
     expect(match).toHaveBeenCalledTimes(3);
 
     stop();
-    jest.advanceTimersByTime(60_000);
+    vi.advanceTimersByTime(60_000);
     expect(match).toHaveBeenCalledTimes(3);
   });
 
@@ -99,7 +107,7 @@ describe("startCacheStorageHeartbeat", () => {
       url,
     });
 
-    expect(jest.getTimerCount()).toBe(0);
+    expect(vi.getTimerCount()).toBe(0);
     expect(() => stop()).not.toThrow();
   });
 });

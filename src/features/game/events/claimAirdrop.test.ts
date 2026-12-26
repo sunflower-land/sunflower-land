@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import Decimal from "decimal.js-light";
 import { INITIAL_EQUIPMENT, INITIAL_FARM, TEST_FARM } from "../lib/constants";
 import { claimAirdrop } from "./claimAirdrop";

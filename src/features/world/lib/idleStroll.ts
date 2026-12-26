@@ -1,25 +1,25 @@
 import {
   type PlazaGrid,
   type PlazaPoint,
-  fromPlazaTile,
   getPathLength,
   getPlazaRoute,
+  getPlazaRouteToNPC,
   getPointAlongPath,
-  isPlazaTileWalkable,
-  toPlazaTile,
 } from "./plazaGuide";
 import type { Sample } from "./snapshotInterpolation";
 
 /**
  * Other players left standing where they arrived (round the Plaza statue)
- * take a stroll on this client while they are away, so the Plaza looks
- * lived in rather than a crowd parked on the spawn.
+ * do the rounds on this client while they are away: they walk from NPC to
+ * NPC and stop in front of each, as if delivering, so the Plaza looks lived
+ * in rather than a crowd parked on the spawn.
  *
  * Client only and cosmetic: the room still has them where they stand, and
  * each client walks them somewhere different. Players who walked off to
  * somewhere (a mini-game, the auction) are left where they chose to stand.
- * When the player moves again their drawing walks back to them, and the
- * room's walker [remoteWalker.ts] takes over.
+ * When the player moves again their drawing walks back to them (or, from
+ * across the Plaza, is put there), and the room's walker [remoteWalker.ts]
+ * takes over.
  *
  * Pure: the scene passes the time since its last frame.
  */
@@ -30,24 +30,27 @@ export const AFK_AFTER_MS = 60_000;
 /** At most this many players stroll at once: the rest stay standing. */
 export const MAX_STROLLERS = 12;
 
-/** Strolling pace, as a share of walking speed. */
-export const STROLL_PACE = 0.5;
-
 /** Walking back to the player, as a share of walking speed. */
 export const RETURN_PACE = 1.5;
 
-/** How far from where they stand a stroll can go, in world px. */
-export const STROLL_RADIUS_PX = 144;
+/**
+ * Further than this from the player they don't walk back: they would be
+ * drawn away from where the player really is for too long.
+ */
+export const MAX_RETURN_PX = 240;
 
-/** A stroll this long (around things) is not taken. */
-const MAX_LEG_PX = 240;
-
-/** How long a stroller stands between walks. */
+/** How long a stroller stands with each NPC. */
 const PAUSE_MIN_MS = 2_000;
 const PAUSE_MAX_MS = 7_000;
 
-/** Spots tried when picking where to stroll to next. */
-const PICK_TRIES = 8;
+/** NPCs tried when picking who to visit next. */
+const PICK_TRIES = 4;
+
+/** Two strollers don't stop closer together than this, in world px. */
+const STOP_SPACING_PX = 12;
+
+/** An NPC this much to one side is turned to. */
+const FACING_PX = 2;
 
 type Area = { left: number; top: number; right: number; bottom: number };
 
@@ -64,6 +67,10 @@ type Stroller = {
   walked: number;
   pauseMs: number;
   facing?: "left" | "right";
+  /** The NPC they are walking to, or standing with. */
+  visiting?: PlazaPoint;
+  /** Where they stop, or stand, for that visit. */
+  stop?: PlazaPoint;
 };
 
 export type IdleStrollOptions = {
@@ -71,7 +78,9 @@ export type IdleStrollOptions = {
   grid: () => PlazaGrid;
   /** Players standing in here when they go away start strolling. */
   homeArea: Area;
-  /** Places a stroll may go (e.g. not into the club house). */
+  /** Where the NPCs to visit stand. */
+  npcs: () => PlazaPoint[];
+  /** Places a stroller may stop (e.g. not in the club house). */
   canStrollTo?: (point: PlazaPoint) => boolean;
   random?: () => number;
 };
@@ -156,7 +165,10 @@ export class IdleStrolls {
       s.home = { x: latest.x, y: latest.y };
       s.stillMs = 0;
       // Back at the keyboard: walk back to them
-      if (s.mode === "strolling") this.walkBack(s);
+      if (s.mode === "strolling" && !this.walkBack(s)) {
+        this.handBack(s);
+        return undefined;
+      }
     } else {
       s.stillMs += dtMs;
     }
@@ -175,6 +187,7 @@ export class IdleStrolls {
       s.x = drawn.x;
       s.y = drawn.y;
       s.path = undefined;
+      s.facing = undefined;
       // Don't have everyone set off on the same frame
       s.pauseMs = this.random() * PAUSE_MAX_MS;
     }
@@ -182,20 +195,17 @@ export class IdleStrolls {
     if (s.mode === "returning") {
       const done = this.advance(s, dtMs, walkSpeed * RETURN_PACE);
       this.fill(s, out, true);
-      if (done) {
-        s.mode = "standing";
-        s.path = undefined;
-        this.active--;
-      }
+      if (done) this.handBack(s);
       return out;
     }
 
     // Strolling
     if (s.path) {
-      const done = this.advance(s, dtMs, walkSpeed * STROLL_PACE);
+      const done = this.advance(s, dtMs, walkSpeed);
       this.fill(s, out, true);
       if (done) {
         s.path = undefined;
+        this.faceNPC(s);
         s.pauseMs =
           PAUSE_MIN_MS + this.random() * (PAUSE_MAX_MS - PAUSE_MIN_MS);
       }
@@ -208,42 +218,77 @@ export class IdleStrolls {
     return out;
   }
 
+  /** The room's walker draws them again. */
+  private handBack(s: Stroller) {
+    s.mode = "standing";
+    s.path = undefined;
+    s.visiting = undefined;
+    s.stop = undefined;
+    this.active--;
+  }
+
+  private faceNPC(s: Stroller) {
+    const dx = (s.visiting?.x ?? s.x) - s.x;
+    if (dx > FACING_PX) s.facing = "right";
+    else if (dx < -FACING_PX) s.facing = "left";
+  }
+
+  /** Set off back to the player; false when that is too far to walk. */
   private walkBack(s: Stroller) {
-    s.mode = "returning";
     const path = getPlazaRoute({
       grid: this.grid,
       from: { x: s.x, y: s.y },
       to: s.home,
     }) ?? [{ x: s.x, y: s.y }, s.home];
+    if (getPathLength(path) > MAX_RETURN_PX) return false;
+
+    s.mode = "returning";
+    s.stop = undefined;
     this.setPath(s, path);
+    return true;
   }
 
-  /** Somewhere walkable near where they stand, and a way there. */
+  /** Someone else to visit, and a way to a free spot in front of them. */
   private pickStroll(s: Stroller) {
     const from = { x: s.x, y: s.y };
+    const npcs = this.options
+      .npcs()
+      .filter(({ x, y }) => x !== s.visiting?.x || y !== s.visiting?.y);
 
-    for (let i = 0; i < PICK_TRIES; i++) {
-      const angle = this.random() * Math.PI * 2;
-      const reach = STROLL_RADIUS_PX * Math.sqrt(this.random());
-      const tile = toPlazaTile({
-        x: s.home.x + Math.cos(angle) * reach,
-        y: s.home.y + Math.sin(angle) * reach,
+    for (let i = 0; i < PICK_TRIES && npcs.length > 0; i++) {
+      const [npc] = npcs.splice(Math.floor(this.random() * npcs.length), 1);
+      const path = getPlazaRouteToNPC({
+        grid: this.grid,
+        from,
+        npc,
+        isFree: (spot) => this.isFreeStop(s, spot),
+        random: this.random,
       });
-      if (!isPlazaTileWalkable(this.grid, tile)) continue;
-
-      const to = fromPlazaTile(tile);
-      if (this.options.canStrollTo && !this.options.canStrollTo(to)) continue;
-
-      const path = getPlazaRoute({ grid: this.grid, from, to });
       if (!path || path.length < 2) continue;
-      if (getPathLength(path) > MAX_LEG_PX) continue;
 
+      s.visiting = { x: npc.x, y: npc.y };
+      s.stop = path[path.length - 1];
       this.setPath(s, path);
       return;
     }
 
-    // Nowhere to go from here: try again after a rest
+    // Nobody to visit from here: try again after a rest
     s.pauseMs = PAUSE_MIN_MS;
+  }
+
+  /** Allowed there, and no other stroller stands there or is on their way. */
+  private isFreeStop(s: Stroller, spot: PlazaPoint) {
+    if (this.options.canStrollTo && !this.options.canStrollTo(spot)) {
+      return false;
+    }
+
+    for (const other of this.strollers.values()) {
+      if (other === s || !other.stop) continue;
+      const { x, y } = other.stop;
+      if (Math.hypot(x - spot.x, y - spot.y) < STOP_SPACING_PX) return false;
+    }
+
+    return true;
   }
 
   private setPath(s: Stroller, path: PlazaPoint[]) {
@@ -272,6 +317,6 @@ export class IdleStrolls {
     out.x = s.x;
     out.y = s.y;
     out.moving = moving;
-    out.facing = moving ? s.facing : undefined;
+    out.facing = s.facing;
   }
 }

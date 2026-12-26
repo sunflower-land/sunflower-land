@@ -122,7 +122,7 @@ function generateWearables() {
   });
 
   if (skipped.length > 0) {
-    // eslint-disable-next-line no-console
+    // oxlint-disable-next-line no-console
     console.log(
       `Skipped ${skipped.length} wearable(s) with no image on disk: ${skipped.join(", ")}`,
     );

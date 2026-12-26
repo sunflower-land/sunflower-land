@@ -1,4 +1,10 @@
-import React, { useCallback, useContext, useEffect, useState } from "react";
+import React, {
+  useCallback,
+  useContext,
+  useEffect,
+  useEffectEvent,
+  useState,
+} from "react";
 import { useLocation, useNavigate } from "react-router";
 import { useSelector } from "@xstate/react";
 import useSWR from "swr";
@@ -11,6 +17,7 @@ import { LastUpdatedAt } from "components/LastUpdatedAt";
 import { PIXEL_SCALE } from "features/game/lib/constants";
 import { useSafeAreaPaddingTop } from "lib/utils/hooks/useSafeAreaPaddingTop";
 import { useNow } from "lib/utils/hooks/useNow";
+import { useSound } from "lib/utils/hooks/useSound";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import * as AuthProvider from "features/auth/lib/Provider";
 import type { AuthMachineState } from "features/auth/lib/authMachine";
@@ -84,12 +91,19 @@ export const HallOfFame: React.FC = () => {
     },
   );
 
+  // A page, not a Modal, so it opens and closes with the panel sounds itself
+  const openSound = useSound("open");
+  const closeSound = useSound("close");
+  const onOpen = useEffectEvent(() => openSound.play());
+  useEffect(() => onOpen(), []);
+
   const handleClose = useCallback(() => {
+    closeSound.play();
     const { returnTo } =
       (location.state as HallOfFameNavigationState | null) ?? {};
 
     navigate(returnTo ?? "/world/kingdom", { replace: true });
-  }, [location.state, navigate]);
+  }, [closeSound, location.state, navigate]);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {

@@ -14,6 +14,7 @@ import { hasFeatureAccess } from "lib/flags";
 import { CONFIG } from "lib/config";
 import { SUNNYSIDE } from "assets/sunnyside";
 import { useNow } from "lib/utils/hooks/useNow";
+import { playActionSound } from "lib/utils/actionSounds";
 import { millisecondsToString } from "lib/utils/time";
 
 import { getGiveaways } from "../actions/getGiveaways";
@@ -67,6 +68,7 @@ export const GiveawayBoardContent: React.FC<{ tab: "play" | "results" }> = ({
   useEffect(() => {
     if (joinSettled && joining) {
       gameService.send({ type: "CONTINUE" });
+      playActionSound("portal");
       navigate(`/giveaway/play/${joining.id}?type=${joining.type}`);
     }
   }, [joinSettled, joining, gameService, navigate]);

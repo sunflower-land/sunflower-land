@@ -1,3 +1,11 @@
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vite-plus/test";
 import { TEST_FARM } from "features/game/lib/constants";
 import { claimMinigamePrize } from "./claimMinigamePrize";
 import { submitMinigameScore } from "./submitMinigameScore";
@@ -6,12 +14,12 @@ import Decimal from "decimal.js-light";
 
 describe("minigame.prizeClaimed", () => {
   beforeEach(() => {
-    jest.useFakeTimers();
-    jest.setSystemTime(new Date("2024-05-01"));
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2024-05-01"));
   });
 
   afterEach(() => {
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 
   it("requires minigame exists", () => {

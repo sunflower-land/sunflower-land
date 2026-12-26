@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import Decimal from "decimal.js-light";
 import { tradeFlowerShop } from "./tradeFlowerShop";
 import { CHAPTERS, getChapterTicket } from "features/game/types/chapters";

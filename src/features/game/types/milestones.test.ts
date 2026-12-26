@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import { getEncyclopediaFish } from "features/island/hud/components/codex/lib/utils";
 import { FISH_MILESTONES } from "./milestones";
 import { getKeys } from "lib/object";

@@ -1,13 +1,15 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useState } from "react";
 import { isEqual } from "lodash";
 
+/** useEffect that compares its dependencies by value, not by reference. */
 export function useDeepEffect(callback: () => void, dependencies: any[]) {
-  const ref = useRef<any[]>(undefined);
+  const [stable, setStable] = useState(dependencies);
 
-  if (!ref.current || !isEqual(ref.current, dependencies)) {
-    ref.current = dependencies;
+  if (stable !== dependencies && !isEqual(stable, dependencies)) {
+    setStable(dependencies);
   }
 
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(callback, [ref.current]);
+  // Only a deep change re-runs it, not a new callback
+  // oxlint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(callback, [stable]);
 }

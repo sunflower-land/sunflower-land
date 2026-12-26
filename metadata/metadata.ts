@@ -3958,6 +3958,16 @@ export const OPEN_SEA_COLLECTIBLES: Record<InventoryItemName, Metadata> = {
       { trait_type: "Tradable", value: "No" },
     ],
   },
+  Terrarium: {
+    name: "Terrarium",
+    description: "A glass cabinet for your farm.",
+    decimals: 0,
+    external_url: "https://docs.sunflower-land.com/getting-started/about",
+    attributes: [
+      { trait_type: "Purpose", value: "Building" },
+      { trait_type: "Tradable", value: "No" },
+    ],
+  },
   "Undead Rooster": {
     name: "Undead Rooster",
     description: "An unfortunate casualty of the war. +0.1 egg yield.",
@@ -13979,6 +13989,17 @@ export const OPEN_SEA_COLLECTIBLES: Record<InventoryItemName, Metadata> = {
     external_url: "https://docs.sunflower-land.com/getting-started/about",
     name: "Trading Shrine",
   },
+  "Golden Shrine": {
+    description:
+      "A permanent golden shrine that grants the power of the Obsidian Shrine and every animal shrine except the Legendary and Trading Shrines.",
+    decimals: 0,
+    attributes: [
+      { trait_type: "Boost", value: "Other" },
+      { trait_type: "Tradable", value: "Yes" },
+    ],
+    external_url: "https://docs.sunflower-land.com/getting-started/about",
+    name: "Golden Shrine",
+  },
   "Ancient Tree": {
     decimals: 0,
     description: "",
@@ -15959,6 +15980,86 @@ export const OPEN_SEA_COLLECTIBLES: Record<InventoryItemName, Metadata> = {
     ],
     external_url: "https://docs.sunflower-land.com/getting-started/about",
     name: "Pink Beetle",
+  },
+  "Red Paint": {
+    description: "Paint a decoration or collectible on your farm red.",
+    decimals: 0,
+    attributes: [
+      { trait_type: "Purpose", value: "Decoration" },
+      { trait_type: "Tradable", value: "No" },
+    ],
+    external_url: "https://docs.sunflower-land.com/getting-started/about",
+    name: "Red Paint",
+  },
+  "Blue Paint": {
+    description: "Paint a decoration or collectible on your farm blue.",
+    decimals: 0,
+    attributes: [
+      { trait_type: "Purpose", value: "Decoration" },
+      { trait_type: "Tradable", value: "No" },
+    ],
+    external_url: "https://docs.sunflower-land.com/getting-started/about",
+    name: "Blue Paint",
+  },
+  "Green Paint": {
+    description: "Paint a decoration or collectible on your farm green.",
+    decimals: 0,
+    attributes: [
+      { trait_type: "Purpose", value: "Decoration" },
+      { trait_type: "Tradable", value: "No" },
+    ],
+    external_url: "https://docs.sunflower-land.com/getting-started/about",
+    name: "Green Paint",
+  },
+  "Purple Paint": {
+    description: "Paint a decoration or collectible on your farm purple.",
+    decimals: 0,
+    attributes: [
+      { trait_type: "Purpose", value: "Decoration" },
+      { trait_type: "Tradable", value: "No" },
+    ],
+    external_url: "https://docs.sunflower-land.com/getting-started/about",
+    name: "Purple Paint",
+  },
+  "Gold Paint": {
+    description: "Paint a decoration or collectible on your farm gold.",
+    decimals: 0,
+    attributes: [
+      { trait_type: "Purpose", value: "Decoration" },
+      { trait_type: "Tradable", value: "No" },
+    ],
+    external_url: "https://docs.sunflower-land.com/getting-started/about",
+    name: "Gold Paint",
+  },
+  "Common Dragon Egg": {
+    description: "A common dragon egg.",
+    decimals: 18,
+    attributes: [
+      { trait_type: "Purpose", value: "Resource" },
+      { trait_type: "Tradable", value: "No" },
+    ],
+    external_url: "https://docs.sunflower-land.com/getting-started/about",
+    name: "Common Dragon Egg",
+  },
+  "Rare Dragon Egg": {
+    description: "A rare dragon egg.",
+    decimals: 18,
+    attributes: [
+      { trait_type: "Purpose", value: "Resource" },
+      { trait_type: "Tradable", value: "No" },
+    ],
+    external_url: "https://docs.sunflower-land.com/getting-started/about",
+    name: "Rare Dragon Egg",
+  },
+  "Expedition Relic": {
+    description: "A relic brought back from an expedition.",
+    decimals: 18,
+    attributes: [
+      { trait_type: "Purpose", value: "Resource" },
+      { trait_type: "Tradable", value: "No" },
+    ],
+    external_url: "https://docs.sunflower-land.com/getting-started/about",
+    name: "Expedition Relic",
   },
   "Amber Beetle": {
     description: "The rarest beetle.",

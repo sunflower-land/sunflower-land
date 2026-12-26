@@ -47,7 +47,7 @@ import { ClutterRenderer } from "./characters/ClutterRenderer";
 export type RendererFactory = (
   scene: FarmScene,
   bridge: GameBridge,
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  // oxlint-disable-next-line @typescript-eslint/no-explicit-any
 ) => EntityRenderer<any>;
 
 /**

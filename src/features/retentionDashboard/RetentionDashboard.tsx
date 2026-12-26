@@ -1,3 +1,4 @@
+import { useNow } from "lib/utils/hooks/useNow";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import useSWR from "swr";
 import { useLocation, useNavigate } from "react-router";
@@ -111,10 +112,11 @@ export const RetentionDashboard: React.FC = () => {
     return data?.entries ?? [];
   }, [cohort, data?.entries, data?.referred, data?.paid]);
 
+  const openedAt = useNow();
   const filteredEntries = useMemo(() => {
     if (!cohortEntries.length) return [];
 
-    const now = new Date();
+    const now = new Date(openedAt);
     now.setUTCHours(0, 0, 0, 0);
     const cutoff = new Date(now);
     cutoff.setUTCDate(now.getUTCDate() - 59);
@@ -130,7 +132,7 @@ export const RetentionDashboard: React.FC = () => {
       .sort((a, b) => (a.parsedDate > b.parsedDate ? -1 : 1))
       .slice(0, 60)
       .map(({ parsedDate: _unused, ...rest }) => rest);
-  }, [cohortEntries]);
+  }, [cohortEntries, openedAt]);
 
   const funnelRows = useMemo(() => {
     const funnels = data?.funnels;
@@ -141,7 +143,7 @@ export const RetentionDashboard: React.FC = () => {
       entries.map((e) => [e.date, e.signups ?? 0]),
     );
 
-    const now = new Date();
+    const now = new Date(openedAt);
     now.setUTCHours(0, 0, 0, 0);
     const cutoff = new Date(now);
     cutoff.setUTCDate(now.getUTCDate() - 59);
@@ -163,7 +165,7 @@ export const RetentionDashboard: React.FC = () => {
       )
       .sort((a, b) => (a.date > b.date ? -1 : 1))
       .slice(0, 60);
-  }, [data?.funnels, data?.entries]);
+  }, [data?.funnels, data?.entries, openedAt]);
 
   const handleRetry = () => {
     mutate();

@@ -32,6 +32,7 @@ import {
   WeatherItemChoice,
   WeatherItemRequirements,
 } from "./WeatherItemRecipe";
+import { playActionSound } from "lib/utils/actionSounds";
 
 const ITEMS = getKeys(WEATHER_ITEM_RECIPES);
 
@@ -71,6 +72,7 @@ export const WeatherItemShop: React.FC<Props> = ({ onClaimed }) => {
       item: selected,
       ingredient: pick.ingredient,
     });
+    playActionSound("buy");
   };
 
   const claim = () => {
@@ -83,6 +85,7 @@ export const WeatherItemShop: React.FC<Props> = ({ onClaimed }) => {
     const { context } = gameService.getSnapshot();
     // Only once it's in the chest: a captcha check can hold the claim back.
     if (context.state.weather?.starterItem?.startAt === starter.event.startAt) {
+      playActionSound("claim_reward");
       onClaimed?.();
     }
   };

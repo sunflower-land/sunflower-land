@@ -50,7 +50,7 @@ export const CommunityToasts: React.FC = () => {
   useEffect(() => {
     communityToastManager.listen((toast) => {
       if (!toast.text) {
-        // eslint-disable-next-line no-console
+        // oxlint-disable-next-line no-console
         return console.warn(translate("community.toast"));
       }
 

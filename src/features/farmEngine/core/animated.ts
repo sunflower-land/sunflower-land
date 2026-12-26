@@ -50,7 +50,7 @@ const usableAnimatedArtFor = (
   ) {
     if (!warnedOversized.has(url)) {
       warnedOversized.add(url);
-      // eslint-disable-next-line no-console
+      // oxlint-disable-next-line no-console
       console.error(
         `Animated strip for ${url} exceeds ${MAX_SHEET_DIM}px — showing a still frame`,
       );

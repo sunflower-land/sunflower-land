@@ -26,6 +26,7 @@ import { ChestRewardsList } from "components/ui/ChestRewardsList";
 import { useNow } from "lib/utils/hooks/useNow";
 import type { PanelTabs } from "features/game/components/CloseablePanel";
 import type { MachineState } from "features/game/lib/gameMachine";
+import { playActionSound } from "lib/utils/actionSounds";
 
 const _gameMachineState = (state: MachineState) => state;
 
@@ -62,6 +63,7 @@ export const BudBox: React.FC<Props> = ({ onClose, setIsLoading }) => {
   const open = async () => {
     setIsLoading && setIsLoading(true);
     setIsPicking(true);
+    playActionSound("chest_open");
 
     await new Promise((resolve) => setTimeout(resolve, 5000));
 
@@ -110,7 +112,8 @@ export const BudBox: React.FC<Props> = ({ onClose, setIsLoading }) => {
   const openedAt = gameState.context.state.pumpkinPlaza.budBox?.openedAt ?? 0;
 
   if (openedAt) {
-    hasOpened = getDayOfYear(new Date()) === getDayOfYear(new Date(openedAt));
+    hasOpened =
+      getDayOfYear(new Date(now)) === getDayOfYear(new Date(openedAt));
   }
 
   return (

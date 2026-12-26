@@ -179,20 +179,16 @@ const FEATURE_FLAGS = {
 
   // Temporary Feature Flags
 
-  FACE_RECOGNITION_TEST: betaFeatureFlag,
   // The developer-options button that forces a captcha on your own farm
   TRIGGER_CAPTCHA: betaFeatureFlag,
   // Buddy slots and the Community Bin. Team usernames on mainnet,
   // everyone on testnet.
   BUDDIES: usernameFeatureFlag,
-  // "Boost for Rewards": repost our latest X posts for a food box.
-  X_BOOST: betaFeatureFlag,
   // The one-day weather events, and their values, from 21 December 2026
   // instead of 28 December (BETA_ONE_DAY_WEATHER_FROM). Mirrored in the server.
   ONE_DAY_WEATHER_EARLY_ACCESS: betaFeatureFlag,
-  // Hold a placed item on the farm to pick it up and move it, without
-  // entering landscaping mode.
-  HOLD_TO_MOVE: betaFeatureFlag,
+  // The camera button in landscaping mode: a photo of the whole farm.
+  PHOTO_MODE: betaFeatureFlag,
   LEDGER: testnetLocalStorageFeatureFlag("ledger"),
 
   // Plaza rooms built for ~600 players: the compact movement channel and

@@ -15,6 +15,7 @@ import { queueImage } from "../../core/assets";
 import { fitWidth, nativeScale } from "../../core/pixelArt";
 import { DEPTHS } from "../../core/depths";
 import { ProgressBarSprite } from "../../components/ProgressBarSprite";
+import { playActionSound } from "lib/utils/actionSounds";
 import {
   ResourceNodeRenderer,
   type NodeObjects,
@@ -444,6 +445,7 @@ export class BeehiveRenderer extends ResourceNodeRenderer<HiveNode> {
     if (honeyProduced >= DEFAULT_HONEY_PRODUCTION_TIME) {
       const hadSwarm = node.swarm;
       const newState = this.bridge.dispatch({ type: "beehive.harvested", id });
+      playActionSound("honey");
       const updated = newState.context.state.beehives[id];
       if (hadSwarm && updated?.swarm === false) {
         this.bridge.farmModal.open("beehiveSwarm");

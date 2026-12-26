@@ -1,4 +1,5 @@
 import type Phaser from "phaser";
+import { markPhotoUi } from "features/photoMode/lib/photoUi";
 import { formatNumber } from "lib/utils/formatNumber";
 import { queueImage, runLoader } from "../core/assets";
 import { fitWidth } from "../core/pixelArt";
@@ -153,7 +154,9 @@ export function playYieldFloat(
     });
   }
 
-  const container = scene.add.container(x, y, children).setDepth(depth);
+  const container = markPhotoUi(
+    scene.add.container(x, y, children).setDepth(depth),
+  );
   container.setAlpha(0);
   container.setScale(0.2);
 

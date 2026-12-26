@@ -15,11 +15,15 @@ export const InfoPopover: React.FC<React.PropsWithChildren<Props>> = ({
   className,
   onHide,
 }) => {
+  "use no memo";
+
   const [content, setContent] = useState(children);
 
   useEffect(() => {
     if (showPopover) {
-      // eslint-disable-next-line react-hooks/exhaustive-deps
+      // oxlint-disable-next-line react-hooks/exhaustive-deps
+      // Kept so the content stays while the popover fades out
+      // oxlint-disable-next-line react-hooks/set-state-in-effect
       setContent(children);
     } else {
       const timer = setTimeout(() => {

@@ -1,3 +1,4 @@
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import Decimal from "decimal.js-light";
 import {
   LAVA_PIT_TIME,
@@ -117,7 +118,7 @@ describe("getLavaPitRequirements", () => {
 
 describe("startLavaPit", () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
   const now = Date.now();
 

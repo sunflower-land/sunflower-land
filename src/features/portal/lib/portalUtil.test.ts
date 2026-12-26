@@ -1,6 +1,7 @@
 /**
- * @jest-environment-options {"url": "https://sunflower-land.com/play/"}
+ * @vitest-environment-options {"url": "https://sunflower-land.com/play/"}
  */
+import { describe, expect, it } from "vite-plus/test";
 import { isValidRedirect } from "./portalUtil";
 
 describe("isValidRedirect", () => {

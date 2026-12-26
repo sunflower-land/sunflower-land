@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import Decimal from "decimal.js-light";
 import cloneDeep from "lodash.clonedeep";
 import { INITIAL_FARM, INITIAL_BUMPKIN } from "features/game/lib/constants";
@@ -1507,5 +1508,38 @@ describe("applyArrangement", () => {
         plantedAt + baseDurationMs,
       );
     });
+  });
+});
+
+describe("applyArrangement keeps paint", () => {
+  it("keeps a painted collectible's colour when it moves", () => {
+    const state: GameState = withInventory(
+      {
+        ...baseFarm,
+        collectibles: {
+          "Basic Bear": [
+            {
+              id: "a",
+              coordinates: { x: 0, y: 0 },
+              createdAt: 1,
+              paint: "Red",
+            },
+          ],
+        },
+      },
+      { "Basic Bear": 1 },
+    );
+    const arrangement = snapshotSurface(state, "farm");
+    arrangement.collectibles!["Basic Bear"]![0].coordinates = { x: 3, y: 3 };
+
+    const result = apply(state, arrangement);
+
+    expect(result.collectibles["Basic Bear"]).toEqual([
+      expect.objectContaining({
+        id: "a",
+        paint: "Red",
+        coordinates: { x: 3, y: 3 },
+      }),
+    ]);
   });
 });

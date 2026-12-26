@@ -3,9 +3,10 @@ import shadowSrc from "assets/npcs/shadow.png";
 import { CONFIG } from "lib/config";
 import { ITEM_IDS } from "features/game/types/bumpkin";
 import type { BumpkinParts } from "lib/utils/tokenUriBuilder";
-import { getAnimationUrl } from "features/world/lib/animations";
+import { getAnimationUrl, type ANIMATION } from "features/world/lib/animations";
 import { queueImage, queueSpritesheet, runLoader } from "../../core/assets";
 import { makeClickable } from "../../core/clickable";
+import { shiftRest } from "../../core/juice";
 
 /**
  * A composited idle bumpkin, rendered from the animation service's
@@ -58,7 +59,7 @@ const NPC_Y_OFFSET = 8;
  * hand draws its body at top -0.31 of the 16px box instead of +0.31, and its
  * auras at -2 / -4.8 instead of +2 / +4.8: 0.62 x 16 source px higher.
  */
-const MANUALLY_PLACED_LIFT = 0.62 * NPC_BOX;
+export const MANUALLY_PLACED_LIFT = 0.62 * NPC_BOX;
 
 type NPCSpriteOptions = {
   parts: BumpkinParts;
@@ -98,6 +99,8 @@ export class NPCSprite {
   }
   private shadow: Phaser.GameObjects.Image | undefined;
   private auraBack: Phaser.GameObjects.Sprite | undefined;
+  /** Bumped by every play()/wave(), so a late-loading sheet can't override a newer one. */
+  private animationRequest = 0;
   private auraFront: Phaser.GameObjects.Sprite | undefined;
   private destroyed = false;
   /** Group opacity [setAlpha] — also applied once the async create lands. */
@@ -290,12 +293,12 @@ export class NPCSprite {
       child.x += dx;
       child.y += dy;
     });
+    // The body is the art a press sinks [press]: keep its rest spot in step.
+    if (this.sprite) shiftRest(this.sprite, dy);
   }
 
   /** Warm an animation's sheet without playing it. */
-  async preload(
-    animation: "idle" | "walking" | "axe" | "dig" | "mining" | "doing",
-  ) {
+  async preload(animation: keyof typeof ANIMATION) {
     const url = getAnimationUrl(this.options.parts, [animation]);
     if (this.scene.textures.exists(url)) return;
     queueSpritesheet(this.scene, url, {
@@ -309,9 +312,8 @@ export class NPCSprite {
    * Swap to another animation from the service (walking, axe...). Loads the
    * sheet on first use; falls back to idle if it never arrives.
    */
-  async play(
-    animation: "idle" | "walking" | "axe" | "dig" | "mining" | "doing",
-  ) {
+  async play(animation: keyof typeof ANIMATION) {
+    const request = ++this.animationRequest;
     const { parts } = this.options;
     const url = getAnimationUrl(parts, [animation]);
     const key = `${url}-${animation}`;
@@ -323,7 +325,15 @@ export class NPCSprite {
       await runLoader(this.scene);
     }
     if (this.destroyed || !this.sprite) return;
-    if (!this.scene.textures.exists(url)) return;
+    // A later play() or wave() came in while this sheet loaded.
+    if (request !== this.animationRequest) return;
+    if (!this.scene.textures.exists(url)) {
+      // The sheet never arrived: idle rather than hold whatever was before
+      // (a finished wave stays on its last frame otherwise).
+      const idleKey = `${getAnimationUrl(parts, ["idle"])}-idle`;
+      if (this.scene.anims.exists(idleKey)) this.sprite.play(idleKey, true);
+      return;
+    }
     if (!this.scene.anims.exists(key)) {
       // Each animation has its OWN frame count (walking is 8, idle 9, dig
       // 13...) — take it from the sheet the loader parsed (frameTotal counts
@@ -367,10 +377,12 @@ export class NPCSprite {
    * never arrives.
    */
   async wave() {
+    const request = ++this.animationRequest;
     const url = this.waveUrl();
     await this.preloadWave();
     const sprite = this.sprite;
     if (this.destroyed || !sprite) return;
+    if (request !== this.animationRequest) return;
     if (!this.scene.textures.exists(url)) return;
     const key = `${url}-wave`;
     if (!this.scene.anims.exists(key)) {
@@ -385,6 +397,8 @@ export class NPCSprite {
     sprite.play(key, true);
     sprite.once(`animationcomplete-${key}`, () => {
       if (this.destroyed || !sprite.active) return;
+      // Something else was asked for meanwhile (a walk carrying on).
+      if (request !== this.animationRequest) return;
       sprite.play(idleKey, true);
     });
   }
@@ -411,6 +425,8 @@ export class NPCSprite {
   /** Face left/right — the service sheets face right. */
   setFlip(flipX: boolean) {
     this.sprite?.setFlipX(flipX);
+    this.auraBack?.setFlipX(flipX);
+    this.auraFront?.setFlipX(flipX);
   }
 
   /** Opacity of the whole NPC (e.g. inside a building under construction). */

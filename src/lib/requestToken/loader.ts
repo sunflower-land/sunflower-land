@@ -29,7 +29,7 @@
  * (compile, link, CSP, no wasm at all) are not retried at either level.
  *
  * Kept separate from index.ts so tests can mock it; `import()` of a remote
- * URL and WebAssembly instantiation don't work under jest. The network and
+ * URL and WebAssembly instantiation don't work under Vitest. The network and
  * timer dependencies are injectable for the loader's own tests.
  */
 import { failureCode, isTransientFailure } from "./classify";

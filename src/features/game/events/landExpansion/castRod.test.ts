@@ -1,3 +1,4 @@
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   INITIAL_BUMPKIN,
   INITIAL_FARM,
@@ -15,7 +16,7 @@ const farm = { ...TEST_FARM };
 
 describe("castRod", () => {
   beforeEach(() => {
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 
   it("requires player has a rod", () => {
@@ -187,8 +188,8 @@ describe("castRod", () => {
   });
 
   it("when multiplier is 25 and 22 reels remaining and 1 pack is required it leaves 2 extra reels (uses 3)", () => {
-    jest.useFakeTimers();
-    jest.setSystemTime(new Date("2026-01-15T00:00:00.000Z"));
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-01-15T00:00:00.000Z"));
     const now = Date.now();
     const today = new Date(now).toISOString().split("T")[0];
 
@@ -237,7 +238,7 @@ describe("castRod", () => {
     expect(result.fishing.extraReels?.count).toEqual(2);
     expect(result.fishing.extraReels?.timesBought?.[today]).toEqual(1);
     expect(result.fishing.dailyAttempts?.[today]).toEqual(28);
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 
   it("rejects guaranteed catch when using regular bait", () => {
@@ -302,8 +303,8 @@ describe("castRod", () => {
   });
 
   it("requires a player hasn't maxed out their daily attempts", () => {
-    jest.useFakeTimers();
-    jest.setSystemTime(new Date("2023-10-11T09:00:00Z"));
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2023-10-11T09:00:00Z"));
 
     const date = new Date().toISOString().split("T")[0];
 
@@ -444,8 +445,8 @@ describe("castRod", () => {
   });
 
   it("applies the Angler Waders boost which increases the daily fishing limit by 10", () => {
-    jest.useFakeTimers();
-    jest.setSystemTime(new Date("2023-10-11T09:00:00Z"));
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2023-10-11T09:00:00Z"));
     const now = Date.now();
     const today = new Date(now).toISOString().split("T")[0];
 
@@ -584,8 +585,8 @@ describe("castRod", () => {
   });
 
   it("requires a player with Angler Waders boost hasn't maxed out their daily attempts", () => {
-    jest.useFakeTimers();
-    jest.setSystemTime(new Date("2023-10-11T09:00:00Z"));
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2023-10-11T09:00:00Z"));
 
     const date = new Date().toISOString().split("T")[0];
 
@@ -752,8 +753,8 @@ describe("castRod", () => {
   });
 
   it("subtracts extra reels by the delta over the daily limit when already over the limit (multi-cast)", () => {
-    jest.useFakeTimers();
-    jest.setSystemTime(new Date("2026-01-15T00:00:00.000Z"));
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-01-15T00:00:00.000Z"));
     const now = Date.now();
     const date = new Date(now).toISOString().split("T")[0];
 
@@ -790,7 +791,7 @@ describe("castRod", () => {
     });
 
     expect(state.fishing.extraReels?.count).toEqual(1);
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 
   it("initializes and persists extraReels when buying reels with undefined extraReels on state", () => {
@@ -1032,8 +1033,8 @@ describe("getDailyFishingLimit", () => {
   });
 
   it("increases fishing limit by 5 for VIP during Crabs and Traps", () => {
-    jest.useFakeTimers();
-    jest.setSystemTime(CHAPTERS["Crabs and Traps"].startDate);
+    vi.useFakeTimers();
+    vi.setSystemTime(CHAPTERS["Crabs and Traps"].startDate);
 
     const { limit } = getDailyFishingLimit(
       {
@@ -1047,12 +1048,12 @@ describe("getDailyFishingLimit", () => {
     );
 
     expect(limit).toEqual(25);
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 
   it("does not increase fishing limit for VIP outside Crabs and Traps", () => {
-    jest.useFakeTimers();
-    jest.setSystemTime(new Date("2026-01-15T00:00:00.000Z"));
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-01-15T00:00:00.000Z"));
 
     const { limit } = getDailyFishingLimit(
       {
@@ -1066,12 +1067,12 @@ describe("getDailyFishingLimit", () => {
     );
 
     expect(limit).toEqual(20);
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 
   it("does not increase fishing limit when VIP expired at cast time", () => {
-    jest.useFakeTimers();
-    jest.setSystemTime(CHAPTERS["Crabs and Traps"].startDate);
+    vi.useFakeTimers();
+    vi.setSystemTime(CHAPTERS["Crabs and Traps"].startDate);
 
     const { limit } = getDailyFishingLimit(
       {
@@ -1085,7 +1086,7 @@ describe("getDailyFishingLimit", () => {
     );
 
     expect(limit).toEqual(20);
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 });
 

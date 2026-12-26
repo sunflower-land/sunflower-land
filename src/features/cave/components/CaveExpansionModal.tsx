@@ -10,6 +10,7 @@ import { CAVE_TIERS, getNextCaveTier } from "features/game/types/caveTiers";
 import { ITEM_DETAILS } from "features/game/types/images";
 import { getKeys } from "lib/object";
 import { useNow } from "lib/utils/hooks/useNow";
+import { playActionSound } from "lib/utils/actionSounds";
 import { useSpeedUpPayment } from "features/game/lib/useSpeedUpPayment";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 
@@ -105,6 +106,8 @@ export const CaveExpansionModal: React.FC<{ onClose: () => void }> = ({
               disabled={!onIsland || !canAfford}
               onClick={() => {
                 gameService.send({ type: "cave.expanded" });
+                // The room opening has its own sound; the press pays for it
+                playActionSound("buy");
                 onClose();
               }}
             >
@@ -173,12 +176,13 @@ export const CaveExpansionModal: React.FC<{ onClose: () => void }> = ({
               <Button
                 disabled={!payment.canAfford}
                 className="relative ml-1"
-                onClick={() =>
+                onClick={() => {
                   gameService.send({
                     type: "cave.expansionSpedUp",
                     paymentMethod: payment.paymentMethod,
-                  })
-                }
+                  });
+                  playActionSound("speed_up");
+                }}
               >
                 {t("gems.speedUp")}
                 {!payment.canPayWithCoins && (
@@ -203,6 +207,7 @@ export const CaveExpansionModal: React.FC<{ onClose: () => void }> = ({
             <Button
               onClick={() => {
                 gameService.send({ type: "cave.expansionCompleted" });
+                playActionSound("expand_land");
                 onClose();
               }}
             >

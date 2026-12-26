@@ -1,3 +1,4 @@
+import { describe, expect, it, vi } from "vite-plus/test";
 import { INITIAL_FARM } from "features/game/lib/constants";
 import { isValidDeal, sellAnimal } from "./sellAnimal";
 import Decimal from "decimal.js-light";
@@ -500,8 +501,8 @@ describe("animal.sold", () => {
 
   it("rewards +1 Horseshoe when Cowboy Hat is worn during Bull Run Season", () => {
     const mockDate = new Date(2024, 11, 11);
-    jest.useFakeTimers();
-    jest.setSystemTime(mockDate);
+    vi.useFakeTimers();
+    vi.setSystemTime(mockDate);
     const animalId = Object.keys(FARM_WITH_HERDS.henHouse.animals)[0];
     const state = sellAnimal({
       state: {
@@ -539,8 +540,8 @@ describe("animal.sold", () => {
 
   it("stacks Cowboy Set boosts at Bull Run Season", () => {
     const mockDate = new Date(2024, 11, 11);
-    jest.useFakeTimers();
-    jest.setSystemTime(mockDate);
+    vi.useFakeTimers();
+    vi.setSystemTime(mockDate);
     const animalId = Object.keys(FARM_WITH_HERDS.henHouse.animals)[0];
     const state = sellAnimal({
       state: {
@@ -579,8 +580,8 @@ describe("animal.sold", () => {
   });
   it("rewards +1 Timeshard when Acorn Hat is worn during Winds of Change Chapter", () => {
     const mockDate = new Date(2025, 2, 5);
-    jest.useFakeTimers();
-    jest.setSystemTime(mockDate);
+    vi.useFakeTimers();
+    vi.setSystemTime(mockDate);
     const animalId = Object.keys(FARM_WITH_HERDS.henHouse.animals)[0];
     const state = sellAnimal({
       state: {
@@ -618,8 +619,8 @@ describe("animal.sold", () => {
 
   it("stacks timeshard boosts during Winds of Change Chapter", () => {
     const mockDate = new Date(2025, 2, 5);
-    jest.useFakeTimers();
-    jest.setSystemTime(mockDate);
+    vi.useFakeTimers();
+    vi.setSystemTime(mockDate);
     const animalId = Object.keys(FARM_WITH_HERDS.henHouse.animals)[0];
     const state = sellAnimal({
       state: {

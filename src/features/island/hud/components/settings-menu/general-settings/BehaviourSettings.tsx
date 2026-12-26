@@ -14,6 +14,8 @@ export const BehaviourSettings: React.FC = () => {
     toggleFullMoonSeedsInQuickSelect,
     showTimers,
     toggleTimers,
+    wanderingFarmHands,
+    toggleWanderingFarmHands,
     gpuAcceleration,
     toggleGpuAcceleration,
   } = useContext(Context);
@@ -46,6 +48,11 @@ export const BehaviourSettings: React.FC = () => {
         checked={showTimers}
         onChange={toggleTimers}
         label={t("gameOptions.generalSettings.timers")}
+      />
+      <Switch
+        checked={wanderingFarmHands}
+        onChange={toggleWanderingFarmHands}
+        label={t("gameOptions.generalSettings.wanderingFarmHands")}
       />
     </div>
   );

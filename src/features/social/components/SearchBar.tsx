@@ -37,6 +37,8 @@ const useDebouncedValue = (value: string, delay: number) => {
 };
 
 export const SearchBar: React.FC<Props> = ({ onSearchResults, context }) => {
+  "use no memo";
+
   const { gameService } = useContext(Context);
   const { authService } = useContext(AuthProvider.Context);
 
@@ -56,6 +58,8 @@ export const SearchBar: React.FC<Props> = ({ onSearchResults, context }) => {
 
   useEffect(() => {
     if (debouncedSearchTerm.trim().length > 2) {
+      // Shown while the request below runs
+      // oxlint-disable-next-line react-hooks/set-state-in-effect
       setLoading(true);
 
       // Abort previous request if it exists
@@ -86,10 +90,10 @@ export const SearchBar: React.FC<Props> = ({ onSearchResults, context }) => {
         })
         .catch((error) => {
           if (error.name === "AbortError") {
-            // eslint-disable-next-line no-console
+            // oxlint-disable-next-line no-console
             console.log("Search aborted by the user.");
           } else {
-            // eslint-disable-next-line no-console
+            // oxlint-disable-next-line no-console
             console.error("Failed to search players:", error);
           }
         })
@@ -107,7 +111,7 @@ export const SearchBar: React.FC<Props> = ({ onSearchResults, context }) => {
 
   useEffect(() => {
     onSearchResults(results);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [results]);
 
   const getIcon = () => {

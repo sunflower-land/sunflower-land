@@ -27,6 +27,7 @@ import {
   CONSUMABLES,
 } from "features/game/types/consumables";
 import { useNow } from "lib/utils/hooks/useNow";
+import { playActionSound } from "lib/utils/actionSounds";
 
 interface Props {
   onClose: () => void;
@@ -78,6 +79,7 @@ export const ItemDetail: React.FC<Props> = ({ onClose, itemName }) => {
 
   const handleBuy = () => {
     gameService.send({ type: "reward.redeemed", item: itemName });
+    playActionSound("buy");
 
     if (showAnimations) confetti();
     setShowSuccess(true);

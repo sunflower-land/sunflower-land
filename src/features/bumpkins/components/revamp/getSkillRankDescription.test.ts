@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import { getSkillRankDescription } from "./getSkillRankDescription";
 import { translate } from "lib/i18n/translate";
 import { SKILL_RANKS } from "features/game/types/bumpkinSkills";

@@ -1,4 +1,4 @@
-import React, { useContext, useEffect, useState } from "react";
+import React, { useContext, useState } from "react";
 import { PIXEL_SCALE } from "features/game/lib/constants";
 import { pixelTableBorderStyle } from "features/game/lib/style";
 import { Button } from "components/ui/Button";
@@ -19,6 +19,7 @@ import shadow from "assets/npcs/shadow.png";
 import coins from "assets/icons/coins.webp";
 import potionPoint from "assets/icons/potion_point.png";
 import { getPotionHouseFee } from "features/game/events/landExpansion/startPotion";
+import { playActionSound } from "lib/utils/actionSounds";
 
 interface Props {
   potionHouseService: PotionHouseMachineInterpreter;
@@ -67,22 +68,17 @@ export const Experiment: React.FC<Props> = ({ potionHouseService }) => {
   );
   const [multiplier, setMultiplier] = useState(currentGameMultiplier);
 
-  useEffect(() => {
-    if (isGuessing) return;
+  // While a guess is pending, keep showing the last score
+  const latestScore = isNewGame ? 0 : calculateScore(lastAttempt);
+  if (!isGuessing && score !== latestScore) setScore(latestScore);
 
-    if (isNewGame) {
-      setScore(0);
-      return;
-    }
-
-    const score = calculateScore(lastAttempt);
-
-    setScore(score);
-  }, [isNewGame, isGuessing]);
-
-  useEffect(() => {
+  const [prevGameMultiplier, setPrevGameMultiplier] = useState(
+    currentGameMultiplier,
+  );
+  if (prevGameMultiplier !== currentGameMultiplier) {
+    setPrevGameMultiplier(currentGameMultiplier);
     setMultiplier(currentGameMultiplier);
-  }, [currentGameMultiplier]);
+  }
 
   const onGuessSpotClick = (guessSpot: number) => {
     // REMOVE GUESS
@@ -100,6 +96,7 @@ export const Experiment: React.FC<Props> = ({ potionHouseService }) => {
       guessSpot,
       potion: potionName,
     });
+    playActionSound("place_item");
   };
 
   const onSubmit = () => {
@@ -110,11 +107,13 @@ export const Experiment: React.FC<Props> = ({ potionHouseService }) => {
     });
     gameService.send({ type: "SAVE" });
     potionHouseService.send({ type: "MIX_POTION" });
+    playActionSound("cook_start");
   };
 
   const handleStart = () => {
     gameService.send({ type: "potion.started", multiplier });
     potionHouseService.send({ type: "NEW_GAME", multiplier });
+    playActionSound("craft_start");
   };
 
   const showStartButton =

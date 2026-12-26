@@ -1,3 +1,4 @@
+import { describe, expect, it, vi } from "vite-plus/test";
 import Decimal from "decimal.js-light";
 import { placeGold } from "./placeGold";
 import { TEST_BUMPKIN } from "features/game/lib/bumpkinData";
@@ -267,7 +268,7 @@ describe("mineGold", () => {
   });
 
   it("mines gold after waiting", () => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
 
     // Find two consecutive counters that don't trigger critical hits
     function findTwoNonCriticalCounters() {
@@ -314,7 +315,7 @@ describe("mineGold", () => {
     let game = mineGold(payload);
 
     // 25 hours
-    jest.advanceTimersByTime(25 * 60 * 60 * 1000);
+    vi.advanceTimersByTime(25 * 60 * 60 * 1000);
     game = mineGold({
       ...payload,
       createdAt: Date.now(),
@@ -324,7 +325,7 @@ describe("mineGold", () => {
     expect(game.inventory["Iron Pickaxe"]).toEqual(new Decimal(0));
     expect(game.inventory.Gold?.toNumber()).toBe(2);
 
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 
   it("adds 25% gold when Nugget (T3 Mole) is placed and ready", () => {
@@ -1264,7 +1265,7 @@ describe("mineGold", () => {
   it("has a 10% chance to instant regrow when Pickaxe Shark is equipped", () => {
     function getCounter() {
       let counter = 0;
-      // eslint-disable-next-line no-constant-condition
+      // oxlint-disable-next-line no-constant-condition
       while (true) {
         if (
           prngChance({

@@ -9,6 +9,7 @@ import { Context } from "features/game/GameProvider";
 import { VIPItems } from "features/game/components/modal/components/VIPItems";
 import { BuyGemsWidget } from "features/announcements/AnnouncementWidgets";
 import { SwapSFLForCoins } from "./SwapSFLForCoins";
+import { analyticsEvents } from "lib/analyticsEvents";
 import * as AuthProvider from "features/auth/lib/Provider";
 import { XsollaLoading } from "features/game/components/modal/components/XsollaLoading";
 import { XsollaIFrame } from "features/game/components/modal/components/XsollaIFrame";
@@ -39,6 +40,7 @@ import vipIcon from "assets/icons/vip.webp";
 import gemIcon from "assets/icons/gem.webp";
 import walletIcon from "assets/icons/wallet.png";
 import exchangeIcon from "assets/icons/exchange.png";
+import { playActionSound } from "lib/utils/actionSounds";
 
 type TransactionPage = "menu" | "deposit" | "vip" | "gems" | "swap";
 
@@ -91,6 +93,12 @@ export const CurrenciesModal: React.FC<Props> = ({
   const [loading, setLoading] = useState(false);
   const [price, setPrice] = useState<Price>();
   const [hideBuyBBLabel, setHideBuyBBLabel] = useState(false);
+
+  // Funnel step for analytics: the player saw the gem shop. The VIP page
+  // reports itself (VIPItems).
+  useEffect(() => {
+    if (show && page === "gems") analyticsEvents.track("gem_shop.viewed");
+  }, [show, page]);
 
   const token = useSelector(authService, _token);
   const farmId = useSelector(gameService, _farmId);
@@ -159,6 +167,11 @@ export const CurrenciesModal: React.FC<Props> = ({
       },
       authToken: token,
     });
+    const sub = gameService.subscribe((state) => {
+      if (state.matches("buyingGems")) return;
+      sub.unsubscribe();
+      if (state.matches("buyingGemsSuccess")) playActionSound("buy");
+    });
 
     onClose();
   };
@@ -185,7 +198,7 @@ export const CurrenciesModal: React.FC<Props> = ({
       setShowXsolla(url);
       setLoading(false);
     } catch (e) {
-      // eslint-disable-next-line no-console
+      // oxlint-disable-next-line no-console
       console.error(e);
       setLoading(false);
     }

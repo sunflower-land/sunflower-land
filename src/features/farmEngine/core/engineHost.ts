@@ -380,24 +380,23 @@ export function acquireEngine(parent: HTMLElement): {
     watchBattery();
     trackSessionHealth();
     const game = host.game;
-    registerEngineDiagnostics(
-      (): Record<string, string | number> =>
-        host?.game !== game
-          ? { engine: "not running" }
-          : {
-              engine: game.renderer?.type === Phaser.WEBGL ? "webgl" : "canvas",
-              canvas: `${game.canvas.width}x${game.canvas.height}`,
-              renderScale: DPR,
-              // Measured behind the settings modal, so at the modal rate.
-              framesPerSecond: host.pacer.stepsPerSecond(),
-              powerMode: power.animationsOff
-                ? "low (animations off)"
-                : power.gpuOff
-                  ? "gpu acceleration off"
-                  : power.onBattery
-                    ? "battery"
-                    : "normal",
-            },
+    registerEngineDiagnostics((): Record<string, string | number> =>
+      host?.game !== game
+        ? { engine: "not running" }
+        : {
+            engine: game.renderer?.type === Phaser.WEBGL ? "webgl" : "canvas",
+            canvas: `${game.canvas.width}x${game.canvas.height}`,
+            renderScale: DPR,
+            // Measured behind the settings modal, so at the modal rate.
+            framesPerSecond: host.pacer.stepsPerSecond(),
+            powerMode: power.animationsOff
+              ? "low (animations off)"
+              : power.gpuOff
+                ? "gpu acceleration off"
+                : power.onBattery
+                  ? "battery"
+                  : "normal",
+          },
     );
     if (devHooksEnabled()) (window as DevHooks).__farmGame = host.game;
     return { game: host.game, warm: false };

@@ -1,4 +1,4 @@
-/* eslint-disable no-console */
+/* oxlint-disable no-console */
 import React, { useEffect } from "react";
 
 import { initialise } from "lib/utils/init";

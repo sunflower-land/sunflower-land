@@ -17,6 +17,7 @@ import { Button } from "components/ui/Button";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { shortenCount } from "lib/utils/formatNumber";
 import raffleIcon from "assets/icons/raffle_icon.png";
+import { playActionSound } from "lib/utils/actionSounds";
 
 const raffleResultsFetcher = async ([, raffleId, token]: [
   string,
@@ -152,6 +153,16 @@ export const ChapterRaffleResult: React.FC<{
                 raffleId: id,
                 prize: raffleWinner,
               },
+            });
+            const sub = gameService.subscribe((s) => {
+              if (s.matches("claimingAuctionRaffle")) return;
+              sub.unsubscribe();
+              // An on-chain prize succeeds into its acknowledgment screen
+              if (
+                s.matches("claimingAuctionRaffleSuccess") ||
+                s.matches("onChainRaffleAcknowledgment")
+              )
+                playActionSound("claim_reward");
             });
             onClose?.();
           }}

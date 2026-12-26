@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import Decimal from "decimal.js-light";
 import { startComposter, getCompostAmount, getReadyAt } from "./startComposter";
 import type { GameState, TemperateSeasonName } from "features/game/types/game";

@@ -1,22 +1,30 @@
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vite-plus/test";
 import { playerModalManager } from "./playerModalManager";
 
 const PLAYER = { farmId: 1, username: "pumpkin' pete" };
 
 describe("playerModalManager", () => {
   beforeEach(() => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     // The manager is a module singleton, so reset it between cases by taking it
     // through a close and letting the Escape grace window lapse.
     playerModalManager.close();
-    jest.advanceTimersByTime(1000);
+    vi.advanceTimersByTime(1000);
   });
 
   afterEach(() => {
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 
   it("notifies open listeners", () => {
-    const listener = jest.fn();
+    const listener = vi.fn();
     const unsubscribe = playerModalManager.listen(listener);
 
     playerModalManager.open(PLAYER);
@@ -52,7 +60,7 @@ describe("playerModalManager", () => {
     playerModalManager.open(PLAYER);
     playerModalManager.close();
 
-    jest.advanceTimersByTime(150);
+    vi.advanceTimersByTime(150);
 
     expect(playerModalManager.isBlockingEscape()).toBe(false);
   });
@@ -60,7 +68,7 @@ describe("playerModalManager", () => {
   it("ignores a close when it was never opened", () => {
     playerModalManager.open(PLAYER);
     playerModalManager.close();
-    jest.advanceTimersByTime(1000);
+    vi.advanceTimersByTime(1000);
 
     // A second close must not restart the grace window.
     playerModalManager.close();

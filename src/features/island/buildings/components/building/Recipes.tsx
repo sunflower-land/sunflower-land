@@ -78,6 +78,7 @@ import {
 } from "features/game/lib/boostContributions";
 import { secondsToString } from "lib/utils/time";
 import type { MachineState } from "features/game/lib/gameMachine";
+import { playActionSound } from "lib/utils/actionSounds";
 
 const _cookingBoostWindows = (state: MachineState) =>
   getCookingBoostWindows(state.context.state);
@@ -294,6 +295,7 @@ export const Recipes: React.FC<Props> = ({
       buildingId,
       building: buildingName,
     });
+    playActionSound("cook_collect");
     const after = gameService.getSnapshot();
 
     // Tutorial: first tart in hand, Bruce tells the player to eat it.
@@ -314,6 +316,7 @@ export const Recipes: React.FC<Props> = ({
       buildingName,
       paymentMethod,
     });
+    playActionSound("speed_up");
     const after = gameService.getSnapshot();
 
     // Tutorial: speeding up puts the food straight into the inventory with no

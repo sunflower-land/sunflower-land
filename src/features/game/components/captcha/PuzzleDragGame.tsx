@@ -20,6 +20,8 @@ export const PuzzleDragGame: React.FC<CaptchaGameProps> = ({
   onSuccess,
   onFailure,
 }) => {
+  "use no memo";
+
   const { t } = useAppTranslation();
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -137,7 +139,7 @@ export const PuzzleDragGame: React.FC<CaptchaGameProps> = ({
     };
 
     image.src = ITEM_DETAILS[crop].image;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [crop]);
 
   const toCanvasPosition = (event: React.PointerEvent): Position => {

@@ -70,6 +70,8 @@ const ObservatoryModal: React.FC<{ show: boolean; onClose: () => void }> = ({
   show,
   onClose,
 }) => {
+  "use no memo";
+
   // A fresh query string replays the animation from its first frame.
   const [playRand] = useState(() => Math.random() + 1);
   const [loading, setLoading] = useState(true);
@@ -87,7 +89,7 @@ const ObservatoryModal: React.FC<{ show: boolean; onClose: () => void }> = ({
       stop();
       window.clearTimeout(timer.current);
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
     [],
   );
 

@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import { v4 as uuidv4 } from "uuid";
 import { SUNNYSIDE } from "assets/sunnyside";
+import { markPhotoUi } from "features/photoMode/lib/photoUi";
 import powerup from "assets/icons/level_up.png";
 import tornadoIcon from "assets/icons/tornado.webp";
 import tsunamiIcon from "assets/icons/tsunami.webp";
@@ -32,7 +33,10 @@ import {
   type BoostWindow,
 } from "features/game/lib/boostWindows";
 import { isSeasonedPlayer } from "features/game/lib/seasonedPlayer";
-import { CROP_COMPOST } from "features/game/types/composters";
+import {
+  CROP_COMPOST,
+  type CropCompostName,
+} from "features/game/types/composters";
 import {
   isCropSeed,
   SEASONAL_SEEDS,
@@ -82,6 +86,7 @@ import { playYieldFloat } from "../../components/YieldFloat";
 import { pulsate } from "../../core/juice";
 import { ProgressBarSprite } from "../../components/ProgressBarSprite";
 import { EntityRenderer } from "../EntityRenderer";
+import { playActionSound } from "lib/utils/actionSounds";
 import { callAtWallTime } from "../../core/wallClock";
 import {
   sameBoostSources,
@@ -187,12 +192,14 @@ const sameFarm = (a: FarmInputs, b: FarmInputs) =>
 
 /**
  * The sweep: hold a ready or empty plot, then drag across the field to
- * harvest or plant every plot the pointer passes over.
+ * harvest, plant or fertilise every plot the pointer passes over.
  */
 type Sweep = {
-  mode: "harvest" | "plant";
+  mode: "harvest" | "plant" | "fertilise";
   /** The seed held when a plant sweep began. */
   seed?: SeedName;
+  /** The fertiliser held when a fertilise sweep began. */
+  fertiliser?: CropCompostName;
   pointer: Phaser.Input.Pointer;
   /** The last world point handled, so a fast drag skips no plot between. */
   last: { x: number; y: number };
@@ -799,7 +806,7 @@ export class CropRenderer extends EntityRenderer<Slice> {
         { x: world.x, y: world.y + WORLD_TILE - 9 - h },
       ];
       image.setPosition(positions[corner].x, positions[corner].y);
-      objects.cornerIcons.push(image);
+      objects.cornerIcons.push(markPhotoUi(image));
     });
   }
 
@@ -988,6 +995,7 @@ export class CropRenderer extends EntityRenderer<Slice> {
         plotID: id,
         fertiliser: seed,
       });
+      playActionSound("fertilise");
       return;
     }
 
@@ -1075,7 +1083,7 @@ export class CropRenderer extends EntityRenderer<Slice> {
     }
   }
 
-  // --- Sweep: hold a plot, then drag to harvest or plant in bulk ---
+  // --- Sweep: hold a plot, then drag to harvest, plant or fertilise ---
 
   private attachSweepInput() {
     const input = this.scene.input;
@@ -1128,14 +1136,23 @@ export class CropRenderer extends EntityRenderer<Slice> {
   }
 
   private startSweep(id: string, pointer: Phaser.Input.Pointer) {
-    const seed = this.bridge.ui.get().selectedItem as SeedName | undefined;
-    // A crop whose chest is opened by hand is a tap, not the start of a sweep.
+    const selected = this.bridge.ui.get().selectedItem;
+    const seed = selected as SeedName | undefined;
+    const fertiliser =
+      selected && selected in CROP_COMPOST
+        ? (selected as CropCompostName)
+        : undefined;
+    // Same order as a tap [onPlotClick]: a ready crop harvests even with a
+    // fertiliser in hand. A crop whose chest is opened by hand is a tap, not
+    // the start of a sweep.
     const mode =
       this.canSweepHarvest(id) === true
         ? "harvest"
-        : this.canSweepPlant(id, seed)
-          ? "plant"
-          : undefined;
+        : this.canSweepFertilise(id, fertiliser)
+          ? "fertilise"
+          : this.canSweepPlant(id, seed)
+            ? "plant"
+            : undefined;
     // Nothing a sweep could do here: the release stays an ordinary tap.
     if (!mode) return;
 
@@ -1143,6 +1160,7 @@ export class CropRenderer extends EntityRenderer<Slice> {
     const sweep: Sweep = {
       mode,
       seed: mode === "plant" ? seed : undefined,
+      fertiliser: mode === "fertilise" ? fertiliser : undefined,
       pointer,
       last: { x: point.x, y: point.y },
     };
@@ -1166,7 +1184,7 @@ export class CropRenderer extends EntityRenderer<Slice> {
 
   /**
    * The held item: the crop the sweep plants (a cabbage, not its seed
-   * packet), or the basket it harvests into.
+   * packet), the fertiliser it spreads, or the basket it harvests into.
    */
   private async showSweepIcon(sweep: Sweep) {
     const plantedItem = sweep.seed
@@ -1175,7 +1193,9 @@ export class CropRenderer extends EntityRenderer<Slice> {
     const texture =
       sweep.mode === "plant" && plantedItem
         ? ITEM_DETAILS[plantedItem].image
-        : SUNNYSIDE.icons.basket;
+        : sweep.mode === "fertilise" && sweep.fertiliser
+          ? ITEM_DETAILS[sweep.fertiliser].image
+          : SUNNYSIDE.icons.basket;
     queueImage(this.scene, texture);
     await runLoader(this.scene);
     if (this.destroyed || this.sweep !== sweep) return;
@@ -1247,14 +1267,16 @@ export class CropRenderer extends EntityRenderer<Slice> {
     return undefined;
   }
 
-  /** Harvest or plant one plot the sweep passed over, if it can. */
+  /** Harvest, plant or fertilise one plot the sweep passed over, if it can. */
   private sweepPlot(id: string) {
     const sweep = this.sweep;
     if (!sweep) return;
     const can =
       sweep.mode === "harvest"
         ? this.canSweepHarvest(id)
-        : this.canSweepPlant(id, sweep.seed);
+        : sweep.mode === "fertilise"
+          ? this.canSweepFertilise(id, sweep.fertiliser)
+          : this.canSweepPlant(id, sweep.seed);
     if (can === "chest") {
       // The sweep stops at a chest, which opens as it does on a tap.
       this.endSweep();
@@ -1268,10 +1290,12 @@ export class CropRenderer extends EntityRenderer<Slice> {
     sweep.missed = undefined;
     try {
       if (sweep.mode === "harvest") this.harvestCrop(id);
-      else this.plantSeed(id, sweep.seed);
+      else if (sweep.mode === "fertilise" && sweep.fertiliser) {
+        this.fertilisePlot(id, sweep.fertiliser);
+      } else this.plantSeed(id, sweep.seed);
     } catch (error) {
       // A reducer that rejects the action throws out of bridge.dispatch.
-      // eslint-disable-next-line no-console
+      // oxlint-disable-next-line no-console
       console.error("[farmEngine] sweep action failed", error);
       this.endSweep();
     }
@@ -1318,6 +1342,41 @@ export class CropRenderer extends EntityRenderer<Slice> {
     if (!inSeason) return false;
     const weather = getAffectedWeather({ id, game, createdAt: now });
     return !weather || weather === "insectPlague";
+  }
+
+  /**
+   * A plot a sweep may fertilise: everything the fertilise handler checks
+   * (placed, unfertilised, not ready, fertiliser in stock), plus what a tap
+   * checks first (fertile, not destroyed by weather).
+   */
+  private canSweepFertilise(
+    id: string,
+    fertiliser: CropCompostName | undefined,
+  ) {
+    if (!fertiliser) return false;
+    const game = this.gameState();
+    const plot = game.crops[id];
+    if (!plot || plot.fertiliser || !this.plots.get(id)?.drawnFrom?.fertile) {
+      return false;
+    }
+    if (plot.x === undefined || plot.y === undefined) return false;
+    if (!game.inventory[fertiliser]?.gte(1)) return false;
+    const now = Date.now();
+    const crop = plot.crop;
+    if (crop && isReadyToHarvest(now, crop, CROPS[crop.name], game)) {
+      return false;
+    }
+    const weather = getAffectedWeather({ id, game, createdAt: now });
+    return !weather || weather === "insectPlague";
+  }
+
+  /** The fertilising half of Plot.tsx's onClick. */
+  private fertilisePlot(id: string, fertiliser: CropCompostName) {
+    this.bridge.dispatch({
+      type: "plot.fertilised",
+      plotID: id,
+      fertiliser,
+    });
   }
 
   /** Port of Plot.tsx's harvestCrop. */

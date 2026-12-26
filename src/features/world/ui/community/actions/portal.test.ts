@@ -1,3 +1,11 @@
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vite-plus/test";
 import { portal, saveJWT } from "./portal";
 import { ERRORS } from "lib/errors";
 import { getApiErrorDetail } from "lib/apiError";
@@ -34,7 +42,7 @@ const respond = (status: number, body: unknown) => {
 };
 
 describe("portal", () => {
-  const fetchMock = jest.fn();
+  const fetchMock = vi.fn();
   const originalFetch = global.fetch;
   const request = {
     portalId: "chicken-rescue",

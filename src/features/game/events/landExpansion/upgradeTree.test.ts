@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import { INITIAL_BUMPKIN, TEST_FARM } from "features/game/lib/constants";
 import type { GameState, Inventory } from "features/game/types/game";
 import { ADVANCED_RESOURCES } from "features/game/types/resources";

@@ -42,7 +42,7 @@ import greenhouseWinterOverlay from "assets/buildings/greenhouse/winter_overlay.
  * Offsets are source px relative to the building's placement box
  * (bottom/left anchored, exactly like the DOM's `absolute bottom-0` imgs).
  *
- * Pure module (no Phaser import) so it stays jest-testable.
+ * Pure module (no Phaser import) so it stays testable.
  */
 
 export type BuildingArtContext = {
@@ -171,6 +171,13 @@ export const BUILDING_BASE_ART: Partial<
   // [CaveBuilding.tsx] 50x55 art drawn at its own width, bottom 0.
   Cave: () => ({
     texture: SUNNYSIDE.building.cave,
+    width: 50,
+    bottom: 0,
+    left: 0,
+  }),
+  // Placeholder 50x67 art drawn at its own width, bottom 0.
+  Terrarium: () => ({
+    texture: ITEM_DETAILS.Terrarium.image,
     width: 50,
     bottom: 0,
     left: 0,
@@ -316,6 +323,7 @@ export const READONLY_BUILDING_ART: Partial<
   Barn: (ctx) => BUILDING_BASE_ART.Barn!(ctx),
   Pigpen: (ctx) => BUILDING_BASE_ART.Pigpen!(ctx),
   Cave: (ctx) => BUILDING_BASE_ART.Cave!(ctx),
+  Terrarium: (ctx) => BUILDING_BASE_ART.Terrarium!(ctx),
   "Crop Machine": () => ({
     texture: ITEM_DETAILS["Crop Machine"].image,
     width: 80,

@@ -1,4 +1,4 @@
-/* eslint-disable react-hooks/exhaustive-deps */
+/* oxlint-disable react-hooks/exhaustive-deps */
 import { SUNNYSIDE } from "assets/sunnyside";
 import classNames from "classnames";
 import { Label } from "components/ui/Label";
@@ -41,6 +41,7 @@ import { FollowsIndicator } from "./components/FollowsIndicator";
 import { FollowList } from "./components/FollowList";
 import { useFeed } from "./FeedContext";
 import { useOnMachineTransition } from "lib/utils/hooks/useOnMachineTransition";
+import { playActionSound } from "lib/utils/actionSounds";
 import { Button } from "components/ui/Button";
 import socialPointsIcon from "assets/icons/social_score.webp";
 import { discoveryModalManager } from "./lib/discoveryModalManager";
@@ -148,7 +149,9 @@ export const Feed: React.FC<Props> = ({
   server,
   type,
 }) => {
-  const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const [scrollContainer, setScrollContainer] = useState<HTMLDivElement | null>(
+    null,
+  );
   const { gameService } = useContext(Context);
   const { authService } = useContext(AuthProvider.Context);
 
@@ -226,6 +229,8 @@ export const Feed: React.FC<Props> = ({
     if (!gift) return;
 
     shownGifts.add(gift.id);
+    // Opens once per gift, when its delay is up
+    // oxlint-disable-next-line react-hooks/set-state-in-effect
     setOpeningGift(gift);
   }, [
     canPopUpGift,
@@ -234,6 +239,10 @@ export const Feed: React.FC<Props> = ({
     openingGift,
     sendingGift,
   ]);
+
+  const handleCloseFeed = (): void => {
+    setShowFeed(false);
+  };
 
   // Handle clicks outside the feed to close it
   useEffect(() => {
@@ -275,12 +284,12 @@ export const Feed: React.FC<Props> = ({
 
   // The feed stays mounted, so it can reopen on the Following list. While a
   // gift is waiting, open on the activity view instead, where gifts are pinned.
-  useEffect(() => {
-    if (showFeed && gifts.gifts?.received.length) {
-      setShowFollowing(false);
-    }
+  const [wasFeedShown, setWasFeedShown] = useState(false);
+  if (wasFeedShown !== showFeed) {
+    setWasFeedShown(showFeed);
     // Only on opening, so the Following list can still be picked afterwards
-  }, [showFeed]);
+    if (showFeed && gifts.gifts?.received.length) setShowFollowing(false);
+  }
 
   useEffect(() => {
     storeFilter(selectedFilter);
@@ -393,10 +402,16 @@ export const Feed: React.FC<Props> = ({
         followedId: id,
       },
     });
-  };
-
-  const handleCloseFeed = (): void => {
-    setShowFeed(false);
+    const sub = gameService.subscribe((s) => {
+      if (s.matches("followingFarm") || s.matches("followingFarmVisiting"))
+        return;
+      sub.unsubscribe();
+      if (
+        s.matches("followingFarmSuccess") ||
+        s.matches("followingFarmVisitingSuccess")
+      )
+        playActionSound("confirm");
+    });
   };
 
   const handleServerLabelClick = () => {
@@ -591,7 +606,7 @@ export const Feed: React.FC<Props> = ({
           <>
             <SearchBar context="following" onSearchResults={setSearchResults} />
             <div
-              ref={scrollContainerRef}
+              ref={setScrollContainer}
               className="flex flex-col gap-2 overflow-hidden overflow-y-auto scrollable"
             >
               <FollowList
@@ -603,7 +618,7 @@ export const Feed: React.FC<Props> = ({
                 networkCount={following.length}
                 showLabel={false}
                 networkType="following"
-                scrollContainerRef={scrollContainerRef}
+                scrollContainer={scrollContainer}
                 navigateToPlayer={handleFollowingClick}
               />
             </div>
@@ -645,6 +660,8 @@ export const Feed: React.FC<Props> = ({
 const HelpIconWithPopover: React.FC<{
   helpedThemToday: boolean;
 }> = ({ helpedThemToday }) => {
+  "use no memo";
+
   const [showPopover, setShowPopover] = useState(false);
 
   return (
@@ -686,6 +703,8 @@ const HelpIconWithPopover: React.FC<{
 };
 
 const OlderPostsSeparator: React.FC = () => {
+  "use no memo";
+
   const { t } = useAppTranslation();
 
   return (
@@ -696,6 +715,8 @@ const OlderPostsSeparator: React.FC = () => {
 };
 
 const CheerGivenIcon: React.FC = () => {
+  "use no memo";
+
   return (
     <div
       className="flex h-8 w-10 items-center justify-center cursor-default"
@@ -738,7 +759,9 @@ const FeedContent: React.FC<FeedContentProps> = ({
   loadMore,
   filter,
 }) => {
-  const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const [scrollContainer, setScrollContainer] = useState<HTMLDivElement | null>(
+    null,
+  );
   const loaderRef = useRef<HTMLDivElement>(null);
   const { t } = useAppTranslation();
   const [canPaginate, setCanPaginate] = useState(false);
@@ -750,26 +773,24 @@ const FeedContent: React.FC<FeedContentProps> = ({
 
   // Intersection observer to load more interactions when the loader is in view
   const { ref: intersectionRef, inView } = useInView({
-    root: scrollContainerRef.current,
+    root: scrollContainer,
     rootMargin: "0px",
     threshold: 0.1,
   });
 
   useLayoutEffect(() => {
-    const el = scrollContainerRef.current;
+    const el = scrollContainer;
     if (!el) return;
     // tiny buffer so off-by-1 doesn’t trigger
+    // Measured on the page
+    // oxlint-disable-next-line react-hooks/set-state-in-effect
     setCanPaginate(el.scrollHeight > el.clientHeight + 2);
     setHasMeasuredScroll(true);
-  }, [feed.length, filter]);
+  }, [scrollContainer, feed.length, filter]);
 
   useEffect(() => {
-    if (scrollContainerRef.current) {
-      scrollContainerRef.current.scrollTo({
-        top: 0,
-      });
-    }
-  }, [filter]);
+    scrollContainer?.scrollTo({ top: 0 });
+  }, [scrollContainer, filter]);
 
   useEffect(() => {
     const shouldLoadMore =
@@ -826,7 +847,7 @@ const FeedContent: React.FC<FeedContentProps> = ({
 
   return (
     <div
-      ref={scrollContainerRef}
+      ref={setScrollContainer}
       className="scrollable overflow-hidden overflow-y-auto"
     >
       <div className="flex flex-col gap-1 pr-1">
@@ -955,6 +976,8 @@ const FeedContent: React.FC<FeedContentProps> = ({
 };
 
 const RelativeTime: React.FC<{ createdAt: number }> = ({ createdAt }) => {
+  "use no memo";
+
   const now = useNow({ live: true });
   return <>{getRelativeTime(createdAt, now)}</>;
 };

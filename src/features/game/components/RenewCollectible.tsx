@@ -15,6 +15,7 @@ import { COLLECTIBLE_BUFF_LABELS } from "../types/collectibleItemBuffs";
 import Decimal from "decimal.js-light";
 import { getChestItems } from "features/island/hud/components/inventory/utils/inventory";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
+import { playActionSound } from "lib/utils/actionSounds";
 
 type Props = {
   show: boolean;
@@ -39,10 +40,12 @@ export const RenewCollectible: React.FC<Props> = ({
 
   const handleRenew = () => {
     gameService.send({ type: "collectible.renewed", name, location, id });
+    playActionSound("confirm");
   };
 
   const handleRemove = () => {
     gameService.send({ type: "collectible.burned", name, location, id });
+    playActionSound("pickup_item");
   };
 
   return (

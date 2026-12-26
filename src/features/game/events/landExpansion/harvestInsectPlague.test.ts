@@ -1,3 +1,4 @@
+import { afterAll, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import { CONFIG } from "lib/config";
 import { INITIAL_FARM } from "../../lib/constants";
 import { TEST_BUMPKIN } from "../../lib/bumpkinData";
@@ -68,7 +69,7 @@ describe("insect plague (weather)", () => {
   it("ignores a leftover calendar Bountiful Harvest", () => {
     // A leftover calendar record (from before the flag) can still be active.
     // The client checks it against the clock, so pin it to the harvest.
-    jest.useFakeTimers({ now: MID_PLAGUE });
+    vi.useFakeTimers({ now: MID_PLAGUE });
     try {
       const game: GameState = {
         ...farm(),
@@ -85,7 +86,7 @@ describe("insect plague (weather)", () => {
       // nothing (weatherWindfalls.test.ts).
       expect(sunflowers(game)).toBe(0.5);
     } finally {
-      jest.useRealTimers();
+      vi.useRealTimers();
     }
   });
 

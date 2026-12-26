@@ -1,3 +1,4 @@
+import { afterAll, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import { CONFIG } from "lib/config";
 import { INITIAL_FARM } from "./constants";
 import type { GameState } from "../types/game";
@@ -167,7 +168,7 @@ describe("isWeatherOverlayActive", () => {
   });
 
   it("ignores a leftover calendar event", () => {
-    jest.useFakeTimers({ now: FULL_MOON.endAt + HOUR });
+    vi.useFakeTimers({ now: FULL_MOON.endAt + HOUR });
     try {
       const withCalendar: GameState = {
         ...game,
@@ -189,7 +190,7 @@ describe("isWeatherOverlayActive", () => {
         }),
       ).toBe(false);
     } finally {
-      jest.useRealTimers();
+      vi.useRealTimers();
     }
   });
 
@@ -205,7 +206,7 @@ describe("isWeatherOverlayActive", () => {
     it("reads the calendar instead", () => {
       const now = Date.UTC(2026, 11, 1, 12);
       // The client's calendar check reads the clock.
-      jest.useFakeTimers({ now });
+      vi.useFakeTimers({ now });
       const withCalendar: GameState = {
         ...game,
         calendar: {
@@ -230,7 +231,7 @@ describe("isWeatherOverlayActive", () => {
           now: FULL_MOON.startAt + HOUR,
         }),
       ).toBe(false);
-      jest.useRealTimers();
+      vi.useRealTimers();
     });
   });
 });

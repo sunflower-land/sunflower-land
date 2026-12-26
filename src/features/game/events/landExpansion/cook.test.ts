@@ -1,3 +1,4 @@
+import { describe, expect, it, vi } from "vite-plus/test";
 import Decimal from "decimal.js-light";
 import {
   INITIAL_BUMPKIN,
@@ -1027,8 +1028,8 @@ describe("getReadyAt", () => {
   });
 
   it("applies Gourmet Hourglass boost of +50% cooking speed for 4 hours", () => {
-    jest.useFakeTimers();
-    jest.setSystemTime(new Date("2024-01-01T00:00:00Z").getTime());
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2024-01-01T00:00:00Z").getTime());
 
     const now = createdAt;
 
@@ -1070,7 +1071,7 @@ describe("getReadyAt", () => {
 
     expect(boostedTime).toEqual(readyAt);
 
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 
   it("does not apply expired Gourmet Hourglass boost of +50% cooking speed for 4 hours", () => {

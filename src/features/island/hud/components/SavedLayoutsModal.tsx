@@ -31,6 +31,7 @@ import chestIcon from "assets/icons/chest.png";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { getCurrentBiome } from "features/island/biomes/biomes";
 import { LayoutPreview } from "./LayoutPreview";
+import { playActionSound } from "lib/utils/actionSounds";
 
 interface Props {
   show: boolean;
@@ -87,6 +88,8 @@ export const SavedLayoutsModal: React.FC<Props> = ({ show, onHide }) => {
     if (!show || layoutsData) return;
 
     let cancelled = false;
+    // A new attempt clears the last failure
+    // oxlint-disable-next-line react-hooks/set-state-in-effect
     setLoadFailed(false);
 
     const token = gameService.getSnapshot().context.rawToken as string;
@@ -104,7 +107,7 @@ export const SavedLayoutsModal: React.FC<Props> = ({ show, onHide }) => {
     return () => {
       cancelled = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [show, layoutsData, loadAttempt]);
 
   const flash = (message: string) => {
@@ -199,6 +202,7 @@ export const SavedLayoutsModal: React.FC<Props> = ({ show, onHide }) => {
       (data) => {
         setNewName("");
         setSelected(data.layouts.length);
+        playActionSound("confirm");
         flash(
           t("savedLayouts.toastSaved", {
             name: data.layouts[data.layouts.length - 1].name,
@@ -224,6 +228,7 @@ export const SavedLayoutsModal: React.FC<Props> = ({ show, onHide }) => {
             }),
       () => {
         setMode("idle");
+        playActionSound("confirm");
         flash(t("savedLayouts.toastAscensionSaved"));
       },
     );
@@ -261,6 +266,7 @@ export const SavedLayoutsModal: React.FC<Props> = ({ show, onHide }) => {
             });
 
           gameService.send({ type: "LAYOUT_APPLIED", state: gameState });
+          playActionSound("place_item");
 
           const notPlaced = skipped + noInventory;
           flash(
@@ -284,6 +290,7 @@ export const SavedLayoutsModal: React.FC<Props> = ({ show, onHide }) => {
           }),
         () => {
           setMode("idle");
+          playActionSound("confirm");
           flash(t("savedLayouts.toastOverwritten"));
         },
       );
@@ -293,6 +300,7 @@ export const SavedLayoutsModal: React.FC<Props> = ({ show, onHide }) => {
         () => {
           setSelected(0);
           setMode("idle");
+          playActionSound("pickup_item");
           flash(t("savedLayouts.toastDeleted"));
         },
       );

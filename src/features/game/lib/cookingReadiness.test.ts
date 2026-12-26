@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import { getCookingQueueReadyAts, pauseCookingQueue } from "./cookingReadiness";
 import { COOKING_BOOST_SPEED } from "./boostWindows";
 import { EXPIRY_COOLDOWNS } from "./collectibleBuilt";

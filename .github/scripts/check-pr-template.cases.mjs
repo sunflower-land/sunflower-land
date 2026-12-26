@@ -1,6 +1,6 @@
 // Regression cases for check-pr-template.mjs. No dependencies; run with:
 //   node --test .github/scripts/check-pr-template.cases.mjs
-// (Not named *.test.mjs so the app's jest run doesn't pick it up.)
+// (Not named *.test.mjs so the app's test run doesn't pick it up.)
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";

@@ -7,6 +7,7 @@ import { NoticeboardItems } from "features/world/ui/kingdom/KingdomNoticeboard";
 import React, { useState } from "react";
 import tradeIcon from "assets/icons/trade.png";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
+import { playActionSound } from "lib/utils/actionSounds";
 
 export const Welcome: React.FC = () => {
   const { gameService } = useGame();
@@ -15,6 +16,7 @@ export const Welcome: React.FC = () => {
   const [showPrize, setShowPrize] = useState(false);
   const claim = () => {
     gameService.send({ type: "bonus.claimed", name: "welcome" });
+    playActionSound("claim_reward");
     gameService.send({ type: "ACKNOWLEDGE" });
   };
 

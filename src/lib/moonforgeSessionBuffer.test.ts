@@ -1,3 +1,11 @@
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vite-plus/test";
 import { MoonForgeAnalytics } from "lib/moonforge";
 
 /**
@@ -19,12 +27,12 @@ describe("pre-identification event buffering", () => {
     sent.map((body) => (body.payload as { id?: string })?.id);
 
   beforeEach(() => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     sent = [];
     localStorage.clear();
     MoonForgeAnalytics.resetBuffering();
 
-    global.fetch = jest.fn(async (_url: unknown, init: unknown) => {
+    global.fetch = vi.fn(async (_url: unknown, init: unknown) => {
       const body = (init as { body?: string })?.body;
       if (body) sent.push(JSON.parse(body));
       return new Response("{}", { status: 200 });
@@ -38,7 +46,7 @@ describe("pre-identification event buffering", () => {
   });
 
   afterEach(() => {
-    jest.useRealTimers();
+    vi.useRealTimers();
     global.fetch = ORIGINAL_FETCH;
     MoonForgeAnalytics.resetBuffering();
   });
@@ -104,7 +112,7 @@ describe("pre-identification event buffering", () => {
     await Promise.resolve();
     expect(sent).toHaveLength(0);
 
-    jest.advanceTimersByTime(10_000);
+    vi.advanceTimersByTime(10_000);
     await Promise.resolve();
     await Promise.resolve();
 

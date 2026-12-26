@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import { encodeMovementFrame } from "./movementFrame";
 import { followOwner, MovementChannel } from "./movementChannel";
 

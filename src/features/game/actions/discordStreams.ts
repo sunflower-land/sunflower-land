@@ -110,7 +110,7 @@ export function loadDiscordStreams({
     .catch((error) => {
       // Keep the last good schedule (or the fixed one) and try again later.
       fetchedAt = now;
-      // eslint-disable-next-line no-console
+      // oxlint-disable-next-line no-console
       console.error("[streams] Could not load Discord streams", error);
     })
     .finally(() => {

@@ -46,6 +46,7 @@ import {
 } from "features/game/types/chapterCropWeek";
 import { useNow } from "lib/utils/hooks/useNow";
 import { SpecialEventPanel } from "../SpecialEventPanel";
+import { playActionSound } from "lib/utils/actionSounds";
 
 const _state = (state: MachineState) => state.context.state;
 
@@ -82,7 +83,7 @@ export const SeasonalCrops: React.FC = () => {
     if (!isSelectedRetired) return;
 
     // One-off reset at the retirement boundary, not a render loop.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+    // oxlint-disable-next-line react-hooks/set-state-in-effect
     setShowConfirmationModal(false);
     showCustomSellModal(false);
     setPendingSale(undefined);
@@ -127,6 +128,7 @@ export const SeasonalCrops: React.FC = () => {
         });
       }
     }
+    playActionSound("sell");
   };
 
   const displaySellPrice = (

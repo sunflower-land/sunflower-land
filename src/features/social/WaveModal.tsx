@@ -1,6 +1,7 @@
 import React, { useContext, useEffect, useState } from "react";
 import { Modal } from "components/ui/Modal";
 import { Context } from "features/game/GameProvider";
+import { playActionSound } from "lib/utils/actionSounds";
 import { type WaveModalData, waveModalManager } from "./lib/waveModalManager";
 import { useTranslation } from "react-i18next";
 import confetti from "canvas-confetti";
@@ -37,6 +38,7 @@ export const WaveModal: React.FC = () => {
   const claimTiara = () => {
     gameService.send({ type: "bonus.claimed", name: "2026-tiara-wave" });
     confetti();
+    playActionSound("claim_reward");
     closeModal();
   };
 

@@ -35,6 +35,7 @@ type EffectName =
   | "showcase.removed"
   | "gems.bought"
   | "vip.bought"
+  | "legendaryEgg.bought"
   | "username.assigned"
   | "username.changed"
   | "streamReward.claimed"
@@ -160,6 +161,7 @@ export type StateMachineStateName =
   | "removingShowcase"
   | "buyingGems"
   | "buyingVIP"
+  | "buyingLegendaryEgg"
   | "assigningUsername"
   | "changingUsername"
   | "claimingStreamReward"
@@ -239,6 +241,7 @@ export const STATE_MACHINE_EFFECTS: Record<
   "showcase.removed": "removingShowcase",
   "gems.bought": "buyingGems",
   "vip.bought": "buyingVIP",
+  "legendaryEgg.bought": "buyingLegendaryEgg",
   "username.assigned": "assigningUsername",
   "username.changed": "changingUsername",
   "streamReward.claimed": "claimingStreamReward",

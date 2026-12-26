@@ -43,9 +43,13 @@ import type { PlaceableLocation } from "features/game/types/collectibles";
 import { HudContainer } from "components/ui/HudContainer";
 import { RemoveHungryCaterpillarModal } from "../collectibles/RemoveHungryCaterpillarModal";
 import { useSound } from "lib/utils/hooks/useSound";
+import { playActionSound } from "lib/utils/actionSounds";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { RoundButton } from "components/ui/RoundButton";
-import { CraftDecorationsModal } from "./components/decorations/CraftDecorationsModal";
+import {
+  CraftDecorationsModal,
+  type DecorationsShopTab,
+} from "./components/decorations/CraftDecorationsModal";
 import { RemoveAllConfirmation } from "../collectibles/RemoveAllConfirmation";
 import { LandscapingConfirmation } from "../collectibles/LandscapingConfirmation";
 import { ArrangementConflictsPanel } from "./components/ArrangementConflictsPanel";
@@ -67,7 +71,10 @@ import { ITEM_DETAILS } from "features/game/types/images";
 import { getChestItems } from "./components/inventory/utils/inventory";
 import type { NFTName } from "features/game/events/landExpansion/placeNFT";
 import { LandscapingChest } from "./components/LandscapingChest";
-import { LandscapingQuickPanel } from "./components/LandscapingQuickPanel";
+import {
+  LandscapingQuickPanel,
+  type QuickPanelTabId,
+} from "./components/LandscapingQuickPanel";
 import { InteriorFloorNav } from "features/interior/components/InteriorFloorNav";
 import type { MachineState as GameMachineState } from "features/game/lib/gameMachine";
 import { hasExperiment } from "features/game/types/experiments";
@@ -122,6 +129,9 @@ const LandscapingHudComponent: React.FC<{ location: PlaceableLocation }> = ({
   const [showRemoveAllConfirmation, setShowRemoveAllConfirmation] =
     useState(false);
   const [showDecorations, setShowDecorations] = useState(false);
+  const [shopTab, setShopTab] = useState<DecorationsShopTab>("landscaping");
+  const [quickPanelTab, setQuickPanelTab] =
+    useState<QuickPanelTabId>("decorations");
   const [showSavedLayouts, setShowSavedLayouts] = useState(false);
   const [showDiscardConfirmation, setShowDiscardConfirmation] = useState(false);
   const [showSaveConfirmation, setShowSaveConfirmation] = useState(false);
@@ -222,14 +232,19 @@ const LandscapingHudComponent: React.FC<{ location: PlaceableLocation }> = ({
     void commitNow();
   };
 
-  const commitNow = async () => {
+  // fromPlayer is false for the quick-place auto-save: the drop already
+  // played its place sound, so only a failure is heard.
+  const commitNow = async (fromPlayer = true) => {
     if (saving || saveInFlight) return;
     setSaving(true);
     setSaveFailed(false);
     try {
-      await commitArrangement(gameService);
+      const saved = await commitArrangement(gameService);
+      if (!saved) playActionSound("refuse");
+      else if (fromPlayer) playActionSound("confirm");
     } catch {
       setSaveFailed(true);
+      playActionSound("refuse");
     } finally {
       setSaving(false);
     }
@@ -243,8 +258,8 @@ const LandscapingHudComponent: React.FC<{ location: PlaceableLocation }> = ({
   useEffect(() => {
     if (!placementDone || saving || saveInFlight) return;
     child.send({ type: "PLACEMENT_SETTLED" });
-    void commitNow();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    void commitNow(false);
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [placementDone, saving, saveInFlight]);
 
   /**
@@ -317,7 +332,7 @@ const LandscapingHudComponent: React.FC<{ location: PlaceableLocation }> = ({
     return () => {
       mounted.current = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => {
     if (!arrivalPending || arrivalStarted.current) return;
@@ -326,6 +341,8 @@ const LandscapingHudComponent: React.FC<{ location: PlaceableLocation }> = ({
     // Read fresh: a commit that just landed may have re-keyed the draft.
     const source = gameService.getSnapshot().context.landscapingLocation;
     if (!source || source === location) {
+      // Settles once, after the draft has saved
+      // oxlint-disable-next-line react-hooks/set-state-in-effect
       setArrivalPending(false);
       return;
     }
@@ -342,7 +359,7 @@ const LandscapingHudComponent: React.FC<{ location: PlaceableLocation }> = ({
       // failed and commit the same rejected arrangement again.
       navigate(SURFACE_ROUTES[source], { replace: true, state });
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [arrivalPending, saving, saveInFlight, commitPending]);
 
   // While a save or a floor arrival is settling, nothing may change the draft:
@@ -626,6 +643,9 @@ const LandscapingHudComponent: React.FC<{ location: PlaceableLocation }> = ({
                   <CraftDecorationsModal
                     show={showDecorations}
                     onHide={() => setShowDecorations(false)}
+                    tab={shopTab}
+                    onTabChange={setShopTab}
+                    onPaintBought={() => setQuickPanelTab("paint")}
                   />
                 </>
               )}
@@ -869,6 +889,12 @@ const LandscapingHudComponent: React.FC<{ location: PlaceableLocation }> = ({
         <LandscapingQuickPanel
           location={location}
           onQuickDragChange={setQuickDragging}
+          activeTab={quickPanelTab}
+          onTabChange={setQuickPanelTab}
+          onBuyPaint={() => {
+            setShopTab("paint");
+            setShowDecorations(true);
+          }}
         />
       )}
 

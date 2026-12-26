@@ -1,3 +1,12 @@
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+  type MockInstance,
+} from "vite-plus/test";
 import type { MachineInterpreter } from "features/game/lib/gameMachine";
 import { shallowRecordEquals, subscribeSelector } from "./subscriptions";
 
@@ -31,7 +40,7 @@ const createFakeService = (initialState: unknown) => {
 describe("subscribeSelector", () => {
   it("does not fire on subscribe (an immediate emit is swallowed)", () => {
     const { service } = createFakeService({ crops: { "1": "a" } });
-    const onChange = jest.fn();
+    const onChange = vi.fn();
 
     subscribeSelector(service, (state: any) => state.crops, onChange);
 
@@ -43,7 +52,7 @@ describe("subscribeSelector", () => {
       crops: "a",
       trees: "x",
     });
-    const onChange = jest.fn();
+    const onChange = vi.fn();
 
     subscribeSelector(service, (state: any) => state.crops, onChange);
     transition({ crops: "b", trees: "x" });
@@ -57,7 +66,7 @@ describe("subscribeSelector", () => {
       crops: "a",
       trees: "x",
     });
-    const onChange = jest.fn();
+    const onChange = vi.fn();
 
     subscribeSelector(service, (state: any) => state.crops, onChange);
     transition({ crops: "a", trees: "y" });
@@ -67,7 +76,7 @@ describe("subscribeSelector", () => {
 
   it("respects a custom equality function", () => {
     const { service, transition } = createFakeService({ crops: { "1": "a" } });
-    const onChange = jest.fn();
+    const onChange = vi.fn();
 
     subscribeSelector(
       service,
@@ -91,10 +100,10 @@ describe("subscribeSelector", () => {
     // kept painting and panning (rendering doesn't read subscriptions) while
     // nothing responded to state again — the "crashed behind the scenes"
     // freeze. A subscriber must not be able to do that to its neighbours.
-    let consoleError: jest.SpyInstance;
+    let consoleError: MockInstance;
 
     beforeEach(() => {
-      consoleError = jest.spyOn(console, "error").mockImplementation(() => {
+      consoleError = vi.spyOn(console, "error").mockImplementation(() => {
         // silence the intentional logging under test
       });
     });
@@ -102,10 +111,10 @@ describe("subscribeSelector", () => {
 
     it("keeps later subscribers running when an earlier one throws", () => {
       const { service, transition } = createFakeService({ crops: "a" });
-      const boom = jest.fn(() => {
+      const boom = vi.fn(() => {
         throw new Error("renderer blew up");
       });
-      const after = jest.fn();
+      const after = vi.fn();
 
       subscribeSelector(service, (state: any) => state.crops, boom);
       subscribeSelector(service, (state: any) => state.crops, after);
@@ -133,7 +142,7 @@ describe("subscribeSelector", () => {
     it("re-syncs a subscriber that recovers instead of leaving it stale", () => {
       const { service, transition } = createFakeService({ crops: "a" });
       let fail = true;
-      const onChange = jest.fn(() => {
+      const onChange = vi.fn(() => {
         if (fail) throw new Error("not ready yet");
       });
 
@@ -156,7 +165,7 @@ describe("subscribeSelector", () => {
 
   it("stops firing after unsubscribe", () => {
     const { service, transition } = createFakeService({ crops: "a" });
-    const onChange = jest.fn();
+    const onChange = vi.fn();
 
     const unsubscribe = subscribeSelector(
       service,

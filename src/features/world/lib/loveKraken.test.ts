@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import { TEST_FARM } from "features/game/lib/constants";
 import type { GameState } from "features/game/types/game";
 import {
@@ -78,7 +79,7 @@ const freshRing = (now: number, roundId = 1) =>
   getLoveKrakenRing({ roundId, angler: angler(), now });
 
 describe("loveKraken: getting to the wharf", () => {
-  // The `assets/` alias is stubbed in jest, so read the real map off disk
+  // Read the real map off disk
   type Rect = { x: number; y: number; width: number; height: number };
   const map = JSON.parse(
     readFileSync(

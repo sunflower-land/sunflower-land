@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import type { GameState, LockedWithdrawal } from "features/game/types/game";
 import { getPendingGrant } from "./lockedWithdrawal";
 

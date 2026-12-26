@@ -1,3 +1,4 @@
+import { useNow } from "lib/utils/hooks/useNow";
 import React, { useContext, useLayoutEffect, useState } from "react";
 import { SUNNYSIDE } from "assets/sunnyside";
 import { Label } from "components/ui/Label";
@@ -31,6 +32,7 @@ import {
   type FactionShopItemName,
 } from "features/game/types/factionShop";
 import { getSpeedBoostDescription } from "features/game/lib/getItemDescription";
+import { playActionSound } from "lib/utils/actionSounds";
 
 const _gameMachineState = (state: MachineState) => state;
 
@@ -77,7 +79,7 @@ export const ItemDetail: React.FC<ItemOverlayProps> = ({
   useLayoutEffect(() => {
     if (isWearable) {
       // Valid use case here as we are reading the width of the image
-      // eslint-disable-next-line react-hooks/set-state-in-effect
+      // oxlint-disable-next-line react-hooks/set-state-in-effect
       setImageWidth(PIXEL_SCALE * 50);
       return;
     }
@@ -155,6 +157,7 @@ export const ItemDetail: React.FC<ItemOverlayProps> = ({
     if (!item) return;
 
     gameService.send({ type: "factionShopItem.bought", item: item.name });
+    playActionSound("buy");
 
     if (!isWearable) {
       shortcutItem(item.name as InventoryItemName);
@@ -230,10 +233,11 @@ export const ItemDetail: React.FC<ItemOverlayProps> = ({
   const isKey = (name: FactionShopItemName): name is Keys =>
     name in FACTION_SHOP_KEYS;
   const keysBoughtAt = keysBought?.factionShop[item?.name as Keys]?.boughtAt;
+  const now = useNow();
   const keysBoughtToday =
     !!keysBoughtAt &&
     new Date(keysBoughtAt).toISOString().substring(0, 10) ===
-      new Date().toISOString().substring(0, 10);
+      new Date(now).toISOString().substring(0, 10);
 
   const keysAmountBoughtToday = keysBoughtToday ? 1 : 0;
 
