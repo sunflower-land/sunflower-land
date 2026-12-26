@@ -5,6 +5,7 @@ export type BonusName =
   | "pixel-font-bonus"
   | "gam3s-cap"
   | "2026-tiara-wave"
+  | "2027-tiara-wave"
   | "welcome"
   | "halloween-2026-gift"
   | "holiday-2026-gift";
@@ -69,6 +70,18 @@ export const BONUSES: Record<BonusName, Bonus> = {
       inventory: {},
     },
     expiresAt: new Date("2026-01-19T00:00:00Z").getTime(),
+  },
+  "2027-tiara-wave": {
+    isClaimed: (game) =>
+      !!game.farmActivity["2027-tiara-wave Bonus Claimed"] ||
+      !!game.wardrobe["2027 Tiara"],
+    reward: {
+      wearables: {
+        "2027 Tiara": 1,
+      },
+      inventory: {},
+    },
+    expiresAt: new Date("2027-01-19T00:00:00Z").getTime(),
   },
   "halloween-2026-gift": {
     isClaimed: (game) =>

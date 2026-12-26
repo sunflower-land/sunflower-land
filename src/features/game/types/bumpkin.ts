@@ -363,6 +363,7 @@ export type BumpkinHat =
   | "Radiant Dumbo"
   | "Maple Dumbo"
   | "Gloomy Dumbo"
+  | "2027 Tiara"
   | "2026 Tiara"
   | "New Years Tiara"
   | "New Years Crown"
@@ -1336,6 +1337,9 @@ export const ITEM_IDS: Record<BumpkinItem, number> = {
   "Festive Lights Aura": 617,
   "Evergreen Cape": 618,
   "Cookie Man Necklace": 619,
+
+  // New Year 2027
+  "2027 Tiara": 620,
 };
 
 // The reverse of above
@@ -1690,6 +1694,7 @@ export const BUMPKIN_ITEM_PART: Record<BumpkinItem, keyof Wallet> = {
   "Santa Suit": "suit",
   "Butterfly Wings": "wings",
   "Cozy Hoodie": "shirt",
+  "2027 Tiara": "hat",
   "2026 Tiara": "hat",
   "New Years Tiara": "hat",
   "Northern Lights Background": "background",

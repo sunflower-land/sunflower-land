@@ -36,7 +36,7 @@ export const WaveModal: React.FC = () => {
   };
 
   const claimTiara = () => {
-    gameService.send({ type: "bonus.claimed", name: "2026-tiara-wave" });
+    gameService.send({ type: "bonus.claimed", name: "2027-tiara-wave" });
     confetti();
     playActionSound("claim_reward");
     closeModal();
@@ -49,13 +49,13 @@ export const WaveModal: React.FC = () => {
         onClose={closeModal}
         message={[
           {
-            text: t("bonus.2026-tiara-wave.message", {
+            text: t("bonus.2027-tiara-wave.message", {
               username,
             }),
             actions: [
               {
                 text: t("claim.bonusItemName", {
-                  bonusItemName: t("bonus.2026-tiara-wave.name"),
+                  bonusItemName: t("bonus.2027-tiara-wave.name"),
                 }),
                 cb: claimTiara,
               },

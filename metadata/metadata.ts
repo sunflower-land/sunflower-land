@@ -19147,6 +19147,16 @@ export const OPEN_SEA_WEARABLES: Record<BumpkinItem, Metadata> = {
     external_url: "https://docs.sunflower-land.com/getting-started/about",
     name: "2026 Tiara",
   },
+  "2027 Tiara": {
+    description: "A sparkling tiara to ring in 2027 with shine and style.",
+    decimals: 0,
+    attributes: [
+      { trait_type: "Part", value: "Hat" },
+      { trait_type: "Tradable", value: "Yes" },
+    ],
+    external_url: "https://docs.sunflower-land.com/getting-started/about",
+    name: "2027 Tiara",
+  },
   "Northern Lights Background": {
     description:
       "Mesmerizing background capturing the beauty of the northern lights.",
