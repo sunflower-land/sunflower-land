@@ -1888,21 +1888,15 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
     topOffset = 12,
   ) {
     const { box } = objects;
-    const alert = this.addExtra(
-      objects,
-      READY_ALERT,
-      SUNNYSIDE.icons.expression_alerted,
-      {
-        x: box.x + box.width / 2 - 2,
-        y: box.y - topOffset,
-        width: 4,
-        topAnchored: true,
-        depth: depth + 5,
-        // [BuildingImageWrapper] `ready` with animations on, in whole pixels.
-        motion: "shake",
-      },
-    );
-    alert;
+    this.addExtra(objects, READY_ALERT, SUNNYSIDE.icons.expression_alerted, {
+      x: box.x + box.width / 2 - 2,
+      y: box.y - topOffset,
+      width: 4,
+      topAnchored: true,
+      depth: depth + 5,
+      // [BuildingImageWrapper] `ready` with animations on, in whole pixels.
+      motion: "shake",
+    });
   }
 
   /**

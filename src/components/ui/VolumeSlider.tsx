@@ -82,7 +82,7 @@ export const VolumeSlider: React.FC<Props> = ({
         value={percentage}
         onChange={(e) => onChange(Number(e.target.value) / 100)}
         onPointerUp={onRelease}
-        onKeyUp={(e) => e.key.startsWith("Arrow") && onRelease?.()}
+        onKeyUp={(e) => /^(Arrow|Page|Home|End)/.test(e.key) && onRelease?.()}
         aria-label={label}
         className="absolute inset-0 w-full h-full m-0 opacity-0 cursor-pointer"
       />
