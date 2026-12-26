@@ -13,6 +13,7 @@ import {
   getInteriorExitRoute,
   getInteriorRoute,
 } from "features/interior/lib/interiorRoutes";
+import { useSound } from "lib/utils/hooks/useSound";
 import { useVisiting } from "lib/utils/visitUtils";
 import { WORLD_TILE } from "../core/coordinates";
 import type { GameBridge } from "../bridge/GameBridge";
@@ -106,6 +107,7 @@ export const InteriorFloorUI: React.FC<{
   const hasAccess = useSelector(gameService, _hasAccess);
   const expansion = useSelector(gameService, _expansion);
   const hasLevelOne = useSelector(gameService, _hasLevelOne);
+  const button = useSound("button");
 
   // [Interior.tsx] beta empty-state.
   if (!hasAccess) {
@@ -194,11 +196,12 @@ export const InteriorFloorUI: React.FC<{
         >
           <div
             className="h-full w-full cursor-pointer relative"
-            onClick={() =>
+            onClick={() => {
+              button.play();
               bridge.navigateTo(
                 getInteriorRoute({ floor: "level_one", visitedFarmId }),
-              )
-            }
+              );
+            }}
           >
             <img
               src={SUNNYSIDE.icons.arrow_up}
@@ -224,11 +227,12 @@ export const InteriorFloorUI: React.FC<{
         >
           <div
             className="h-full w-full cursor-pointer relative"
-            onClick={() =>
+            onClick={() => {
+              button.play();
               bridge.navigateTo(
                 getInteriorRoute({ floor: "ground", visitedFarmId }),
-              )
-            }
+              );
+            }}
           >
             <img
               src={SUNNYSIDE.icons.arrow_down}

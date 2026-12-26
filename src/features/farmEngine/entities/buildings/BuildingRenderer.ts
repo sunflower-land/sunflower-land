@@ -1902,7 +1902,7 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
         motion: "shake",
       },
     );
-    void alert;
+    alert;
   }
 
   /**
@@ -2249,6 +2249,7 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
           }
           return;
         }
+        playSound("barn");
         this.bridge.navigateTo(`/visit/${farmId}/pet-house`);
         return;
       }
@@ -2256,6 +2257,7 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
         this.bridge.farmModal.open("terrarium");
         return;
       }
+      playSound("barn");
       this.bridge.navigateTo(getHomeRoute({ game, isVisiting: true, farmId }));
       return;
     }
@@ -2363,23 +2365,27 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
         this.bridge.navigateTo("/barn");
         return;
       case "Pigpen":
-        // [Pigpen.tsx] no pen-gate clip, so it shares the Barn door.
+        // Every building the player walks into shares the Barn door
         playSound("barn");
         this.bridge.navigateTo("/pigpen");
         return;
       case "Cave":
+        playSound("barn");
         this.bridge.navigateTo("/cave");
         return;
       case "Greenhouse":
+        playSound("barn");
         this.bridge.navigateTo("/greenhouse");
         return;
       case "Pet House":
+        playSound("barn");
         this.bridge.navigateTo("/pet-house");
         return;
       case "Town Center":
       case "House":
       case "Manor":
       case "Mansion":
+        playSound("barn");
         this.bridge.navigateTo(
           getHomeRoute({
             game,

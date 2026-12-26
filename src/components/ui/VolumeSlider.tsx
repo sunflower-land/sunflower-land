@@ -14,6 +14,8 @@ interface Props {
   /** From 0 to 1 */
   volume: number;
   onChange: (volume: number) => void;
+  /** The player let go of the slider, or of a key that moved it. */
+  onRelease?: () => void;
   label: string;
   /** Sets the slider's width, e.g. "w-1/2". Defaults to the full width. */
   className?: string;
@@ -27,6 +29,7 @@ interface Props {
 export const VolumeSlider: React.FC<Props> = ({
   volume,
   onChange,
+  onRelease,
   label,
   className = "w-full",
 }) => {
@@ -78,6 +81,8 @@ export const VolumeSlider: React.FC<Props> = ({
         step={1}
         value={percentage}
         onChange={(e) => onChange(Number(e.target.value) / 100)}
+        onPointerUp={onRelease}
+        onKeyUp={(e) => e.key.startsWith("Arrow") && onRelease?.()}
         aria-label={label}
         className="absolute inset-0 w-full h-full m-0 opacity-0 cursor-pointer"
       />
