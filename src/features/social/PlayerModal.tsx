@@ -4,6 +4,7 @@ import {
   type PanelTabs,
 } from "features/game/components/CloseablePanel";
 import React, { useCallback, useEffect, useState } from "react";
+import { DialogTitle } from "@headlessui/react";
 import { useLocation, useNavigate } from "react-router";
 import { Modal } from "components/ui/Modal";
 import cheer from "assets/icons/cheer.webp";
@@ -233,6 +234,7 @@ export const PlayerModal: React.FC<Props> = ({
         size="lg"
         onExited={() => clearHistory()}
       >
+        <DialogTitle className="sr-only">{t("playerModal.title")}</DialogTitle>
         <CloseButtonPanel
           onClose={closeModal}
           bumpkinParts={playerValidating ? undefined : player?.clothing}

@@ -6934,6 +6934,7 @@
   "walletWall.selectSpecificNetwork": "Please select {{network}} network to {{action}}",
   "walletWall.selectANetwork": "Please select a network to {{action}}",
   "walletWall.requiresLinkedWallet": "This action requires a connection to the farm's linked wallet",
+  "playerModal.title": "Player profile",
   "playerModal.since": "Since {{date}}",
   "playerModal.marketValue": "Market value: {{value}}",
   "playerModal.followers": "Followers ({{count}})",
