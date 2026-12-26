@@ -32,8 +32,7 @@ const _gameState = (state: MachineState) => state.context.state;
 
 const formatBurnTime = (time: number) =>
   secondsToString(time / 1000, {
-    length: "full",
-    isShortFormat: true,
+    length: "medium",
     removeTrailingZeros: true,
   });
 
