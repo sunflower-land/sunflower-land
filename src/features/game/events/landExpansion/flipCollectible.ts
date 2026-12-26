@@ -2,7 +2,7 @@ import { produce } from "immer";
 import type { CollectibleName } from "features/game/types/craftables";
 import type { GameState } from "features/game/types/game";
 import type { PlaceableLocation } from "features/game/types/collectibles";
-import { isPetCollectible } from "./placeCollectible";
+import { getPetHouseCollectibleGroup } from "features/game/lib/petHouseCollectibles";
 
 export interface FlipCollectibleAction {
   type: "collectible.flipped";
@@ -27,12 +27,7 @@ export function flipCollectible({ state, action }: Options) {
       if (location === "home") {
         return game.home.collectibles[name];
       } else if (location === "petHouse") {
-        if (!isPetCollectible(name)) {
-          throw new Error(
-            "Only pet collectibles can be placed in the pet house",
-          );
-        }
-        return game.petHouse.pets[name];
+        return getPetHouseCollectibleGroup(game.petHouse, name);
       } else if (location === "interior") {
         return game.interior.ground.collectibles[name];
       } else if (location === "level_one") {

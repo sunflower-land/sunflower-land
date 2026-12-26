@@ -17,7 +17,7 @@ import {
   type TemporaryCollectibleName,
 } from "features/game/lib/collectibleBuilt";
 import type { MachineState as GameMachineState } from "features/game/lib/gameMachine";
-import { isPetCollectible } from "features/game/events/landExpansion/placeCollectible";
+import { getPetHouseCollectibleGroup } from "features/game/lib/petHouseCollectibles";
 export const RESOURCE_MOVE_EVENTS: Record<
   ResourceName,
   GameEventName<PlacementEvent> | null
@@ -202,8 +202,8 @@ export const getSelectedCollectible =
     return (
       location === "home"
         ? state.context.state.home.collectibles[name]
-        : location === "petHouse" && isPetCollectible(name)
-          ? state.context.state.petHouse.pets[name]
+        : location === "petHouse"
+          ? getPetHouseCollectibleGroup(state.context.state.petHouse, name)
           : location === "interior"
             ? state.context.state.interior.ground.collectibles[name]
             : location === "level_one"
