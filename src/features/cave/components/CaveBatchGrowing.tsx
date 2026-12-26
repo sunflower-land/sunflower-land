@@ -49,15 +49,25 @@ export const CaveBatchGrowing: React.FC<Props> = ({ batch, game, now }) => {
   const { extraMushroomTiles = 0, extraBeetleTiles = 0 } = batch.skills ?? {};
   const tileBoosts = (
     [
-      { tile: "Mushroom", name: "Mushroom Bloom", amount: extraMushroomTiles },
-      { tile: "Beetle", name: "Beetle Nest", amount: extraBeetleTiles },
+      {
+        tile: "Mushroom",
+        name: "Mushroom Bloom",
+        labelKey: "skill.mushroomBloom.name",
+        amount: extraMushroomTiles,
+      },
+      {
+        tile: "Beetle",
+        name: "Beetle Nest",
+        labelKey: "skill.beetleNest.name",
+        amount: extraBeetleTiles,
+      },
     ] as const
   ).filter((boost) => boost.amount > 0);
   const selectedBoosts = tileBoosts
     .filter((boost) => selectedTile === "Mud" || selectedTile === boost.tile)
-    .map(({ name, amount }) => ({
+    .map(({ name, labelKey, amount }) => ({
       name,
-      label: name,
+      label: t(labelKey),
       value: `${selectedTile === "Mud" ? "−" : "+"}${formatNumber(amount)}`,
     }));
   const secondsLeft = Math.max(0, (batch.readyAt - now) / 1000);
@@ -98,7 +108,7 @@ export const CaveBatchGrowing: React.FC<Props> = ({ batch, game, now }) => {
       <p className="mb-1 ml-1 text-xxs">{t("cave.batch.buried")}</p>
       <div
         ref={tileCountsRef}
-        className="mb-1 ml-1 flex flex-wrap gap-x-2 gap-y-1"
+        className="mb-1 ml-1 flex flex-wrap gap-x-6 gap-y-1"
       >
         {getKeys(counts)
           .filter((tile) => counts[tile] > 0)
