@@ -14,10 +14,7 @@ import { Box } from "components/ui/Box";
 import { Button } from "components/ui/Button";
 import { Label } from "components/ui/Label";
 import { InnerPanel } from "components/ui/Panel";
-import {
-  BoostsDisplay,
-  type BoostRow,
-} from "components/ui/layouts/BoostsDisplay";
+import { BoostsDisplay } from "components/ui/layouts/BoostsDisplay";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { formatNumber } from "lib/utils/formatNumber";
 import { getKeys } from "lib/object";
@@ -39,15 +36,12 @@ const TILE_LABELS = {
 const BatchTileCount: React.FC<{
   tile: CaveTileType;
   count: number;
-  base: number;
-  boosts: BoostRow[];
-  game: GameState;
-}> = ({ tile, count, base, boosts, game }) => {
+  boosted: boolean;
+  expanded: boolean;
+  onToggle: () => void;
+}> = ({ tile, count, boosted, expanded, onToggle }) => {
   const { t } = useAppTranslation();
-  const [boostAlignment, setBoostAlignment] = useState<"left" | "right">();
-  const anchorRef = useRef<HTMLButtonElement>(null);
   const icon = TILE_IMAGE[tile];
-  const boosted = boosts.length > 0;
   const content = (
     <>
       <img src={icon} className="size-[18px] shrink-0 object-contain" alt="" />
@@ -62,32 +56,15 @@ const BatchTileCount: React.FC<{
     <Label type="default">
       {boosted ? (
         <button
-          ref={anchorRef}
           type="button"
           className="flex min-h-7 cursor-pointer items-center gap-1 text-left"
-          aria-expanded={!!boostAlignment}
-          onClick={(event) => {
-            const { left, width } = event.currentTarget.getBoundingClientRect();
-            const alignment =
-              left + width / 2 < window.innerWidth / 2 ? "left" : "right";
-            setBoostAlignment(boostAlignment ? undefined : alignment);
-          }}
+          aria-expanded={expanded}
+          onClick={onToggle}
         >
           {content}
         </button>
       ) : (
         <div className="flex min-h-7 items-center gap-1">{content}</div>
-      )}
-      {boostAlignment && (
-        <BoostsDisplay
-          boosts={boosts}
-          base={{ value: formatNumber(base), icon }}
-          show
-          state={game}
-          onClick={() => setBoostAlignment(undefined)}
-          anchorRef={anchorRef}
-          portalAlign={boostAlignment}
-        />
       )}
     </Label>
   );
@@ -100,15 +77,26 @@ const BatchTileCount: React.FC<{
  */
 export const CaveBatchGrowing: React.FC<Props> = ({ batch, game, now }) => {
   const { t } = useAppTranslation();
+  const [selectedTile, setSelectedTile] = useState<CaveTileType>();
+  const tileCountsRef = useRef<HTMLDivElement>(null);
 
   const image = ITEM_DETAILS[RECIPE_IMAGE[batch.recipe]].image;
   const { mudYieldMultiplier, composition } = CAVE_RECIPES[batch.recipe];
   const counts = getCavePatchComposition(batch.recipe, batch.skills);
   const { extraMushroomTiles = 0, extraBeetleTiles = 0 } = batch.skills ?? {};
-  const tileBoosts = [
-    { tile: "Mushroom", name: "Mushroom Bloom", amount: extraMushroomTiles },
-    { tile: "Beetle", name: "Beetle Nest", amount: extraBeetleTiles },
-  ] as const;
+  const tileBoosts = (
+    [
+      { tile: "Mushroom", name: "Mushroom Bloom", amount: extraMushroomTiles },
+      { tile: "Beetle", name: "Beetle Nest", amount: extraBeetleTiles },
+    ] as const
+  ).filter((boost) => boost.amount > 0);
+  const selectedBoosts = tileBoosts
+    .filter((boost) => selectedTile === "Mud" || selectedTile === boost.tile)
+    .map(({ name, amount }) => ({
+      name,
+      label: name,
+      value: `${selectedTile === "Mud" ? "−" : "+"}${formatNumber(amount)}`,
+    }));
   const secondsLeft = Math.max(0, (batch.readyAt - now) / 1000);
 
   return (
@@ -145,7 +133,7 @@ export const CaveBatchGrowing: React.FC<Props> = ({ batch, game, now }) => {
         </div>
       </div>
       <p className="mb-1 ml-1 text-xxs">{t("cave.batch.buried")}</p>
-      <div className="mb-1 ml-1 flex flex-wrap gap-1">
+      <div ref={tileCountsRef} className="mb-1 ml-1 flex flex-wrap gap-1">
         {getKeys(counts)
           .filter((tile) => counts[tile] > 0)
           .map((tile) => (
@@ -153,21 +141,31 @@ export const CaveBatchGrowing: React.FC<Props> = ({ batch, game, now }) => {
               key={tile}
               tile={tile}
               count={counts[tile]}
-              base={composition[tile]}
-              boosts={tileBoosts
-                .filter(
-                  (boost) =>
-                    boost.amount > 0 && (tile === "Mud" || tile === boost.tile),
-                )
-                .map(({ name, amount }) => ({
-                  name,
-                  label: name,
-                  value: `${tile === "Mud" ? "−" : "+"}${formatNumber(amount)}`,
-                }))}
-              game={game}
+              boosted={tileBoosts.some(
+                (boost) => tile === "Mud" || tile === boost.tile,
+              )}
+              expanded={selectedTile === tile}
+              onToggle={() =>
+                setSelectedTile(selectedTile === tile ? undefined : tile)
+              }
             />
           ))}
       </div>
+      {selectedTile && (
+        <BoostsDisplay
+          boosts={selectedBoosts}
+          base={{
+            value: formatNumber(composition[selectedTile]),
+            icon: TILE_IMAGE[selectedTile],
+          }}
+          show
+          state={game}
+          onClick={() => setSelectedTile(undefined)}
+          anchorRef={tileCountsRef}
+          portalAlign="left"
+          portalPlacement="below"
+        />
+      )}
       <Button disabled className="mt-1">
         {t("cave.batch.growing")}
       </Button>
