@@ -32,6 +32,7 @@ import { NPCSpeechBubbleSprite } from "../../components/NPCSpeechBubbleSprite";
 import { floatBob } from "../../core/juice";
 import { queueImage, runLoader } from "../../core/assets";
 import { makeClickable } from "../../core/clickable";
+import { playSound } from "../../core/sounds";
 import { EntityRenderer } from "../EntityRenderer";
 import { NPCSprite } from "../npc/NPCSprite";
 import { playActionSound } from "lib/utils/actionSounds";
@@ -214,7 +215,10 @@ export class CaveRoomRenderer extends EntityRenderer<Slice> {
       this.scene,
       zone,
       // Through the bridge so the room dissolves out first.
-      () => this.bridge.navigateTo("/"),
+      () => {
+        playSound("barn");
+        this.bridge.navigateTo("/");
+      },
       { glow: () => this.ladder?.art },
     );
     this.ladder = { art, zone };
