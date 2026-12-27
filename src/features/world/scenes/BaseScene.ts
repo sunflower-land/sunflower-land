@@ -658,26 +658,19 @@ export abstract class BaseScene extends Phaser.Scene {
    * Updates the shaders.
    */
   updateShaders = () => {
-    // get pipeline
-    const nightShaderPipeline = this.cameras.main.getPostPipeline(
+    const camera = this.cameras.main;
+    const nightShaderPipeline = camera.getPostPipeline(
       "night",
     ) as NightShaderPipeline;
     if (!nightShaderPipeline || !this.currentPlayer) return;
 
-    // calculate the player's position relative to the camera
-    const mapWidth = this.map.widthInPixels;
-    const mapHeight = this.map.heightInPixels;
-    const screenWidth = this.cameras.main.worldView.width;
-    const screenHeight = this.cameras.main.worldView.height;
-    const worldViewX = this.cameras.main.worldView.x;
-    const worldViewY = this.cameras.main.worldView.y;
-    const offsetX = Math.max(0, (screenWidth - mapWidth) / 2);
-    const offsetY = Math.max(0, (screenHeight - mapHeight) / 2);
+    // Convert the camera's actual viewport offset to world pixels.
+    const { x, y, width, height } = camera.worldView;
+    const offsetX = camera.x / camera.zoomX;
+    const offsetY = camera.y / camera.zoomY;
 
-    const relativeX =
-      (this.currentPlayer.x - worldViewX + offsetX) / screenWidth;
-    const relativeY =
-      (this.currentPlayer.y - worldViewY + offsetY) / screenHeight;
+    const relativeX = (this.currentPlayer.x - x + offsetX) / width;
+    const relativeY = (this.currentPlayer.y - y + offsetY) / height;
 
     // set light sources
     nightShaderPipeline.lightSources = [{ x: relativeX, y: relativeY }];
