@@ -49,7 +49,7 @@ export const AddPostForm: React.FC<Props> = ({ show, onClose, onSuccess }) => {
   useEffect(() => {
     if (success && !handledRef.current) {
       handledRef.current = true;
-      gameService.send("CONTINUE");
+      gameService.send({ type: "CONTINUE" });
       onSuccess();
     }
     if (!success) {
@@ -61,12 +61,13 @@ export const AddPostForm: React.FC<Props> = ({ show, onClose, onSuccess }) => {
   // isn't left stuck in the failed state.
   useEffect(() => {
     if (failed && !show) {
-      gameService.send("CONTINUE");
+      gameService.send({ type: "CONTINUE" });
     }
   }, [failed, show, gameService]);
 
   const submit = () => {
-    gameService.send("twitter.showcased", {
+    gameService.send({
+      type: "twitter.showcased",
       effect: {
         type: "twitter.showcased",
         url,
@@ -76,7 +77,7 @@ export const AddPostForm: React.FC<Props> = ({ show, onClose, onSuccess }) => {
 
   // Return from the error state back to the form so the admin can fix the link.
   const tryAgain = () => {
-    gameService.send("CONTINUE");
+    gameService.send({ type: "CONTINUE" });
   };
 
   const renderBody = () => {

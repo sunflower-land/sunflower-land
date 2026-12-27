@@ -1,5 +1,6 @@
-import { createMachine, type Interpreter, assign } from "xstate";
+import { type ActorRefFrom, assign, fromPromise, setup } from "xstate";
 
+import type Decimal from "decimal.js-light";
 import type { ErrorCode } from "lib/errors";
 import { CONFIG } from "lib/config";
 import { wallet } from "lib/blockchain/wallet";
@@ -13,8 +14,8 @@ export interface Context {
 
 type DonateEvent = {
   type: "DONATE";
-  donation: number;
-  to?: `0x${string}`;
+  donation: number | Decimal;
+  to?: string;
 };
 
 type Event = DonateEvent | { type: "BOTTLE_CLICK" } | { type: "CLOSE" };
@@ -24,18 +25,34 @@ export type DonationState = {
   context: Context;
 };
 
-export type MachineInterpreter = Interpreter<
-  Context,
-  any,
-  Event,
-  DonationState
->;
+export const donationMachine = setup({
+  types: {} as {
+    context: Context;
+    events: Event;
+  },
+  actors: {
+    donate: fromPromise(
+      async ({
+        input,
+      }: {
+        input: { context: Context; event: Event };
+      }): Promise<void> => {
+        const { event } = input;
+        const { donation, to } = event as DonateEvent;
 
-const assignErrorMessage = assign<Context, any>({
-  errorCode: (_: Context, event: any) => event.data.message,
-});
-
-export const donationMachine = createMachine<Context, Event, DonationState>({
+        await wallet.donate(
+          donation as number,
+          (to || frogDonationAddress) as `0x${string}`,
+        );
+      },
+    ),
+  },
+  actions: {
+    assignErrorMessage: assign({
+      errorCode: ({ event }) => (event as any).error.message,
+    }),
+  },
+}).createMachine({
   id: "donation",
   initial: "idle",
   context: {
@@ -71,21 +88,15 @@ export const donationMachine = createMachine<Context, Event, DonationState>({
     },
     donating: {
       invoke: {
-        src: async (_context: Context, event: any): Promise<void> => {
-          const { donation, to } = event as DonateEvent;
-
-          await wallet.donate(
-            donation,
-            to || (frogDonationAddress as `0x${string}`),
-          );
-        },
+        src: "donate",
+        input: ({ context, event }) => ({ context, event }),
         onDone: {
           target: "donated",
-          actions: assign({ hasDonated: (_context, _event) => true }),
+          actions: assign({ hasDonated: () => true }),
         },
         onError: {
           target: "error",
-          actions: assignErrorMessage,
+          actions: "assignErrorMessage",
         },
       },
     },
@@ -93,3 +104,5 @@ export const donationMachine = createMachine<Context, Event, DonationState>({
     error: {},
   },
 });
+
+export type MachineInterpreter = ActorRefFrom<typeof donationMachine>;

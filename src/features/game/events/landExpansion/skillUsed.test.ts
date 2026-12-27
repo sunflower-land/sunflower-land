@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import { INITIAL_FARM } from "features/game/lib/constants";
 import { skillUse, getSkillCooldown } from "./skillUsed";
 import { CROPS } from "features/game/types/crops";
@@ -8,6 +9,11 @@ import { harvest } from "./harvest";
 import { BUILDING_DAILY_OIL_CAPACITY } from "./supplyCookingOil";
 import { getKeys } from "lib/object";
 import Decimal from "decimal.js-light";
+import type {
+  BuildingProduct,
+  GameState,
+  PlacedItem,
+} from "features/game/types/game";
 
 describe("skillUse", () => {
   const dateNow = Date.now();
@@ -204,8 +210,14 @@ describe("skillUse", () => {
         createdAt: dateNow,
       });
 
-      expect(state.crops["123"].crop?.plantedAt).toEqual(1);
-      expect(state.crops["789"].crop?.plantedAt).toEqual(1);
+      expect(state.crops["123"].crop).toMatchObject({
+        plantedAt: dateNow,
+        baseDurationMs: 0,
+      });
+      expect(state.crops["789"].crop).toMatchObject({
+        plantedAt: dateNow,
+        baseDurationMs: 0,
+      });
     });
 
     it("doesn't activate Instant Growth if they have a different skill", () => {
@@ -398,6 +410,120 @@ describe("skillUse", () => {
       });
 
       expect(stateAfterHarvest.inventory.Kale).toEqual(new Decimal(1.5));
+    });
+
+    it("frees the yield AOE for a windowed crop that was lifted mid-grow", () => {
+      const base = CROPS["Kale"].harvestSeconds * 1000;
+      const state = skillUse({
+        state: {
+          ...INITIAL_FARM,
+          bumpkin: {
+            ...INITIAL_FARM.bumpkin,
+            skills: { "Instant Growth": 1 },
+          },
+          inventory: {
+            Kale: new Decimal(0),
+          },
+          crops: {
+            "123": {
+              crop: {
+                id: "456",
+                name: "Kale",
+                plantedAt: dateNow,
+                // Half the grow was banked by a landscaping lift.
+                baseDurationMs: base / 2,
+                boostedTime: base / 2,
+              },
+              createdAt: dateNow,
+              x: 1,
+              y: 0,
+            },
+          },
+          collectibles: {
+            "Sir Goldensnout": [
+              {
+                id: "123",
+                createdAt: dateNow,
+                readyAt: dateNow,
+                coordinates: { x: 0, y: 0 },
+              },
+            ],
+          },
+          aoe: { "Sir Goldensnout": { 1: { 0: dateNow } } },
+        },
+        action: {
+          type: "skill.used",
+          skill: "Instant Growth",
+        },
+        createdAt: dateNow,
+      });
+
+      const stateAfterHarvest = harvest({
+        farmId: 1,
+        state,
+        action: { type: "crop.harvested", index: "123" },
+        createdAt: dateNow,
+      });
+
+      expect(stateAfterHarvest.inventory.Kale).toEqual(new Decimal(1.5));
+    });
+
+    it("keeps an older crop's cycle start (no cycleStartedAt) through Instant Growth", () => {
+      // Planted before the tile's last bonus, so it must not pay out again just
+      // because Instant Growth re-anchors plantedAt.
+      const plantedAt = dateNow - 1000;
+      const state = skillUse({
+        state: {
+          ...INITIAL_FARM,
+          bumpkin: {
+            ...INITIAL_FARM.bumpkin,
+            skills: { "Instant Growth": 1 },
+          },
+          inventory: {
+            Kale: new Decimal(0),
+          },
+          crops: {
+            "123": {
+              crop: {
+                id: "456",
+                name: "Kale",
+                plantedAt,
+                baseDurationMs: CROPS["Kale"].harvestSeconds * 1000,
+              },
+              createdAt: dateNow,
+              x: 1,
+              y: 0,
+            },
+          },
+          collectibles: {
+            "Sir Goldensnout": [
+              {
+                id: "123",
+                createdAt: dateNow,
+                readyAt: dateNow,
+                coordinates: { x: 0, y: 0 },
+              },
+            ],
+          },
+          aoe: { "Sir Goldensnout": { 1: { 0: plantedAt + 1 } } },
+        },
+        action: {
+          type: "skill.used",
+          skill: "Instant Growth",
+        },
+        createdAt: dateNow,
+      });
+
+      expect(state.crops["123"].crop?.cycleStartedAt).toBe(plantedAt);
+
+      const stateAfterHarvest = harvest({
+        farmId: 1,
+        state,
+        action: { type: "crop.harvested", index: "123" },
+        createdAt: dateNow,
+      });
+
+      expect(stateAfterHarvest.inventory.Kale).toEqual(new Decimal(1));
     });
 
     it("leaves the yield AOE of a plot it did not grow untouched", () => {
@@ -605,7 +731,7 @@ describe("skillUse", () => {
         createdAt: dateNow,
       });
 
-      expect(state.greenhouse.pots[1].plant?.plantedAt).toEqual(1);
+      expect(state.greenhouse.pots[1].plant?.baseDurationMs).toEqual(0);
     });
 
     it("zeroes the remaining work for windowed plants (speed-rate model)", () => {
@@ -753,9 +879,8 @@ describe("skillUse", () => {
         createdAt: dateNow,
       });
 
-      const expectedTime =
-        dateNow -
-        FLOWER_SEEDS[FLOWERS["Yellow Carnation"].seed].plantSeconds * 1000;
+      // Instantly grown: re-anchored to now with no work left.
+      const expectedTime = dateNow;
 
       expect(state.flowers.flowerBeds["123"].flower?.plantedAt).toEqual(
         expectedTime,
@@ -918,9 +1043,8 @@ describe("skillUse", () => {
         createdAt: dateNow,
       });
 
-      const expectedTime =
-        dateNow -
-        FLOWER_SEEDS[FLOWERS["Yellow Carnation"].seed].plantSeconds * 1000;
+      // Instantly grown: re-anchored to now with no work left.
+      const expectedTime = dateNow;
 
       expect(state.flowers.flowerBeds["123"].flower?.plantedAt).toEqual(
         expectedTime,
@@ -1031,9 +1155,8 @@ describe("skillUse", () => {
         createdAt: dateNow,
       });
 
-      const expectedTime =
-        dateNow -
-        FLOWER_SEEDS[FLOWERS["Yellow Carnation"].seed].plantSeconds * 1000;
+      // Instantly grown: re-anchored to now with no work left.
+      const expectedTime = dateNow;
 
       expect(state.flowers.flowerBeds["123"].flower?.plantedAt).toEqual(
         expectedTime,
@@ -1619,6 +1742,8 @@ describe("skillUse", () => {
         createdAt: dateNow,
       });
       expect(state.henHouse.animals["123"].awakeAt).toEqual(dateNow);
+      // Stays on the speed-rate model: it fell asleep just now, so no work.
+      expect(state.henHouse.animals["123"].baseDurationMs).toEqual(0);
     });
   });
 
@@ -1832,5 +1957,313 @@ describe("skillUse", () => {
         }),
       ).toEqual(HOUR * 72);
     });
+  });
+});
+
+describe("Ascension Staff", () => {
+  const dateNow = Date.now();
+  const HOUR = 1000 * 60 * 60;
+
+  const withStaff = (skills = {}) => ({
+    ...INITIAL_FARM,
+    bumpkin: {
+      ...INITIAL_FARM.bumpkin,
+      skills,
+      equipped: {
+        ...INITIAL_FARM.bumpkin.equipped,
+        tool: "Ascension Staff" as const,
+      },
+    },
+  });
+
+  it("cuts a Power Skill cooldown by 10%", () => {
+    expect(
+      getSkillCooldown({ cooldown: 24 * HOUR, state: withStaff() }),
+    ).toEqual(21.6 * HOUR);
+  });
+
+  it("cuts a rank-scaled cooldown by 10%", () => {
+    // Instant Growth rank 1: 72h -> 64.8h.
+    expect(
+      getSkillCooldown({
+        cooldown: 72 * HOUR,
+        state: withStaff({ "Instant Growth": 1 }),
+        skillName: "Instant Growth",
+      }),
+    ).toEqual(64.8 * HOUR);
+  });
+
+  it("lets a Power Skill be used once the shorter cooldown is over", () => {
+    const state = withStaff({ "Instant Growth": 1 });
+
+    expect(() =>
+      skillUse({
+        state: {
+          ...state,
+          bumpkin: {
+            ...state.bumpkin,
+            previousPowerUseAt: { "Instant Growth": dateNow - 66 * HOUR },
+          },
+          crops: {
+            1: {
+              crop: { id: "123", name: "Wheat", plantedAt: dateNow },
+              createdAt: dateNow,
+              x: 1,
+              y: 1,
+            },
+          },
+        },
+        action: { type: "skill.used", skill: "Instant Growth" },
+        createdAt: dateNow,
+      }),
+    ).not.toThrow();
+  });
+
+  const useInstantGrowth = (
+    state: typeof INITIAL_FARM,
+    hoursSinceLastUse: number,
+  ) =>
+    skillUse({
+      state: {
+        ...state,
+        bumpkin: {
+          ...state.bumpkin,
+          previousPowerUseAt: {
+            "Instant Growth": dateNow - hoursSinceLastUse * HOUR,
+          },
+        },
+        crops: {
+          1: {
+            crop: { id: "123", name: "Wheat", plantedAt: dateNow },
+            createdAt: dateNow,
+            x: 1,
+            y: 1,
+          },
+        },
+      },
+      action: { type: "skill.used", skill: "Instant Growth" },
+      createdAt: dateNow,
+    });
+
+  it("records the Ascension Staff when it shortened the cooldown", () => {
+    const state = useInstantGrowth(withStaff({ "Instant Growth": 1 }), 66);
+
+    expect(state.boostsUsedAt?.["Ascension Staff"]).toEqual(dateNow);
+  });
+
+  it("does not record the Ascension Staff when the cooldown was already over", () => {
+    const state = useInstantGrowth(withStaff({ "Instant Growth": 1 }), 80);
+
+    expect(state.boostsUsedAt?.["Ascension Staff"]).toBeUndefined();
+  });
+
+  it("records Luna's Crescent when it shortened the cooldown", () => {
+    const state = useInstantGrowth(
+      {
+        ...INITIAL_FARM,
+        bumpkin: {
+          ...INITIAL_FARM.bumpkin,
+          skills: { "Instant Growth": 1 },
+          equipped: {
+            ...INITIAL_FARM.bumpkin.equipped,
+            tool: "Luna's Crescent" as const,
+          },
+        },
+      },
+      40,
+    );
+
+    expect(state.boostsUsedAt?.["Luna's Crescent"]).toEqual(dateNow);
+  });
+
+  it("stacks with Luna's Crescent worn by a farmhand", () => {
+    // 72h x 0.5 (Luna's Crescent) x 0.9 (Ascension Staff) = 32.4h.
+    const state = {
+      ...withStaff({ "Instant Growth": 1 }),
+      farmHands: {
+        bumpkins: {
+          "1": {
+            equipped: {
+              ...INITIAL_FARM.bumpkin.equipped,
+              tool: "Luna's Crescent" as const,
+            },
+          },
+        },
+      },
+    };
+
+    expect(
+      getSkillCooldown({
+        cooldown: 72 * HOUR,
+        state,
+        skillName: "Instant Growth",
+      }),
+    ).toEqual(32.4 * HOUR);
+  });
+});
+
+describe("Instant Gratification (oil by the clock)", () => {
+  const HOUR = 60 * 60 * 1000;
+  const T0 = Date.now();
+
+  const lazy = (fields: Partial<BuildingProduct>): BuildingProduct => ({
+    name: "Fermented Fish",
+    oilBoost: 0.4,
+    readyAt: 0,
+    ...fields,
+  });
+
+  const deliFarm = (base: GameState, deli: Partial<PlacedItem>): GameState => ({
+    ...base,
+    buildings: {
+      Deli: [
+        {
+          id: "1",
+          coordinates: { x: 0, y: 0 },
+          createdAt: 0,
+          readyAt: 0,
+          oil: 20,
+          oilSettledAt: T0,
+          ...deli,
+        },
+      ],
+    },
+  });
+
+  it("burns the oil the rest of the recipe would have used", () => {
+    const state = skillUse({
+      state: deliFarm(
+        {
+          ...INITIAL_FARM,
+          bumpkin: {
+            ...INITIAL_FARM.bumpkin,
+            skills: { "Instant Gratification": 1 },
+          },
+        },
+        {
+          crafting: [
+            lazy({ startedAt: T0, baseDurationMs: 10 * HOUR }),
+            lazy({ baseDurationMs: 10 * HOUR }),
+          ],
+        },
+      ),
+      action: { type: "skill.used", skill: "Instant Gratification" },
+      createdAt: T0 + HOUR,
+    });
+
+    const deli = state.buildings.Deli?.[0];
+    // The head takes 6h on oil (5 oil): 1h cooked, 5h skipped, all of it paid.
+    expect(deli?.oil).toBeCloseTo(15);
+    expect(deli?.crafting?.[0].readyAt).toEqual(T0 + HOUR);
+    expect(deli?.crafting?.[1].readyAt).toEqual(T0 + 7 * HOUR);
+  });
+
+  it("cannot be used when the only cooking building is lifted", () => {
+    expect(() =>
+      skillUse({
+        state: deliFarm(
+          {
+            ...INITIAL_FARM,
+            bumpkin: {
+              ...INITIAL_FARM.bumpkin,
+              skills: { "Instant Gratification": 1 },
+            },
+          },
+          {
+            coordinates: undefined,
+            removedAt: T0,
+            crafting: [lazy({ startedAt: T0, baseDurationMs: 10 * HOUR })],
+          },
+        ),
+        action: { type: "skill.used", skill: "Instant Gratification" },
+        createdAt: T0 + HOUR,
+      }),
+    ).toThrow(/No buildings are cooking/);
+  });
+
+  it("cannot be used when the queue is empty", () => {
+    expect(() =>
+      skillUse({
+        state: deliFarm(
+          {
+            ...INITIAL_FARM,
+            bumpkin: {
+              ...INITIAL_FARM.bumpkin,
+              skills: { "Instant Gratification": 1 },
+            },
+          },
+          { crafting: [] },
+        ),
+        action: { type: "skill.used", skill: "Instant Gratification" },
+        createdAt: T0 + HOUR,
+      }),
+    ).toThrow(/No buildings are cooking/);
+  });
+
+  it("cannot be used when every queued recipe has finished", () => {
+    expect(() =>
+      skillUse({
+        state: deliFarm(
+          {
+            ...INITIAL_FARM,
+            bumpkin: {
+              ...INITIAL_FARM.bumpkin,
+              skills: { "Instant Gratification": 1 },
+            },
+          },
+          // Finished an hour in; the cached `readyAt` is stale on purpose, so
+          // only the derived readiness says it is done.
+          {
+            crafting: [
+              lazy({
+                startedAt: T0,
+                baseDurationMs: HOUR,
+                readyAt: T0 + 10 * HOUR,
+              }),
+            ],
+          },
+        ),
+        action: { type: "skill.used", skill: "Instant Gratification" },
+        createdAt: T0 + 2 * HOUR,
+      }),
+    ).toThrow(/No buildings are cooking/);
+  });
+
+  it("leaves a lifted building alone", () => {
+    const lifted = deliFarm(
+      {
+        ...INITIAL_FARM,
+        bumpkin: {
+          ...INITIAL_FARM.bumpkin,
+          skills: { "Instant Gratification": 1 },
+        },
+      },
+      {
+        coordinates: undefined,
+        removedAt: T0,
+        crafting: [lazy({ startedAt: T0, baseDurationMs: 10 * HOUR })],
+      },
+    );
+    const state = skillUse({
+      state: {
+        ...lifted,
+        buildings: {
+          ...lifted.buildings,
+          "Fire Pit": [
+            {
+              id: "fp",
+              coordinates: { x: 4, y: 4 },
+              createdAt: 0,
+              readyAt: 0,
+              crafting: [{ name: "Boiled Eggs", readyAt: T0 + 10 * HOUR }],
+            },
+          ],
+        },
+      },
+      action: { type: "skill.used", skill: "Instant Gratification" },
+      createdAt: T0 + HOUR,
+    });
+
+    expect(state.buildings.Deli?.[0]).toEqual(lifted.buildings.Deli?.[0]);
   });
 });

@@ -62,6 +62,19 @@ export type ShowcasedTweet = {
 };
 
 /**
+ * One of our own (Sunflower Land) posts on X that players can repost for a
+ * reward ("Boost for Rewards"). Mirrors the backend `OfficialTweet` shape
+ * returned by `/data?type=officialTweets`.
+ */
+export type OfficialTweet = {
+  tweetId: string;
+  url: string;
+  text: string;
+  image?: string;
+  postedAt: number;
+};
+
+/**
  * A farm design featured by the team in the in-game Design Showcase.
  * Mirrors the backend `ShowcasedDesign` shape returned by `/data`.
  */

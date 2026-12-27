@@ -4,7 +4,7 @@ import { Modal } from "components/ui/Modal";
 import { Panel } from "components/ui/Panel";
 import { AuctioneerContent } from "./AuctioneerContent";
 import { AuctionHistory } from "./AuctionHistory";
-import { useActor, useInterpret } from "@xstate/react";
+import { useActorRef, useSelector } from "@xstate/react";
 import { SUNNYSIDE } from "assets/sunnyside";
 import {
   type MachineInterpreter,
@@ -22,6 +22,13 @@ import { Reputation } from "features/game/lib/reputation";
 import { RequiredReputation } from "features/island/hud/components/reputation/Reputation";
 import choreIcon from "assets/icons/chores.webp";
 import { useNow } from "lib/utils/hooks/useNow";
+import { Context as GameContext } from "features/game/GameProvider";
+import type { MachineState } from "features/game/lib/gameMachine";
+import type { AuthMachineState } from "features/auth/lib/authMachine";
+
+const _authMachineState = (state: AuthMachineState) => state;
+const _walletStepDone = (state: MachineState) =>
+  state.matches("linkingWalletSuccess") || state.matches("assigningNFTSuccess");
 
 interface Props {
   gameState: GameState;
@@ -46,13 +53,14 @@ export const AuctioneerModal: React.FC<Props> = ({
 }) => {
   const { t } = useAppTranslation();
   const { authService } = useContext(AuthProvider.Context);
-  const [authState] = useActor(authService);
+  const authState = useSelector(authService, _authMachineState);
+  const { gameService } = useContext(GameContext);
 
   type Tab = "auction" | "results";
   const [tab, setTab] = useState<Tab>("auction");
 
-  const auctionService = useInterpret(createAuctioneerMachine({ onUpdate }), {
-    context: {
+  const auctionService = useActorRef(createAuctioneerMachine({ onUpdate }), {
+    input: {
       farmId: farmId,
       token: authState.context.user.rawToken,
       bid: gameState.auctioneer.bid,
@@ -62,11 +70,11 @@ export const AuctioneerModal: React.FC<Props> = ({
     },
   }) as unknown as MachineInterpreter;
 
-  const [auctioneerState] = useActor(auctionService);
+  const auctioneerState = useSelector(auctionService, (s) => s);
 
   useEffect(() => {
     if (isOpen) {
-      auctionService.send("OPEN", { gameState });
+      auctionService.send({ type: "OPEN", gameState });
     }
   }, [isOpen]);
 
@@ -77,6 +85,18 @@ export const AuctioneerModal: React.FC<Props> = ({
     reputation: Reputation.Grower,
     now,
   });
+
+  // Kept here so they survive switching tabs. The wallet prompt replaces the
+  // screens that normally confirm a linked wallet or minted farm NFT, so move
+  // the game on as soon as either succeeds
+  const [showLinkWallet, setShowLinkWallet] = useState(false);
+  const walletStepDone = useSelector(gameService, _walletStepDone);
+  const isLinkingWallet = auctioneerState.matches("noWallet") && showLinkWallet;
+  useEffect(() => {
+    if (isLinkingWallet && walletStepDone) {
+      gameService.send({ type: "CONTINUE" });
+    }
+  }, [isLinkingWallet, walletStepDone, gameService]);
 
   if (auctioneerState.matches("idle")) {
     return null;
@@ -114,7 +134,7 @@ export const AuctioneerModal: React.FC<Props> = ({
         bumpkinParts={NPC_WEARABLES["hammerin harry"]}
         secondaryAction={
           <a
-            href="https://docs.sunflower-land.com/getting-started/crypto-and-digital-collectibles"
+            href="https://docs.sunflower-land.com/web3-and-economy/wallets-and-collectibles"
             className="mx-auto text-xxs underline text-center"
             target="_blank"
             rel="noreferrer"
@@ -147,6 +167,9 @@ export const AuctioneerModal: React.FC<Props> = ({
                 auctionService={auctionService}
                 gameState={gameState}
                 onMint={onMint}
+                hasAuctionAccess={hasAuctionAccess}
+                showLinkWallet={showLinkWallet}
+                setShowLinkWallet={setShowLinkWallet}
               />
             </div>
           </div>

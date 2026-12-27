@@ -15,12 +15,14 @@ import { translate } from "lib/i18n/translate";
 import classNames from "classnames";
 import { CaptchaInfo } from "./CaptchaInfo";
 import { useMathRandom } from "lib/utils/hooks/useMathRandom";
+import { playActionSound } from "lib/utils/actionSounds";
 
 interface Props {
   collectedItem?: InventoryItemName;
   reward?: Reward;
   onCollected: (success: boolean) => void;
   onOpen: () => void;
+  /** Render without a panel, for hosts that already frame it in their own */
   inline?: boolean;
 }
 
@@ -50,12 +52,13 @@ export const ChestReward: React.FC<Props> = ({
 
   const open = () => {
     setOpened(true);
+    playActionSound("chest_open");
   };
 
   const fail = () => {
     close(false);
-    gameService.send("bot.detected");
-    gameService.send("REFRESH");
+    gameService.send({ type: "bot.detected" });
+    gameService.send({ type: "REFRESH" });
   };
 
   const close = (success: boolean) => {
@@ -71,7 +74,7 @@ export const ChestReward: React.FC<Props> = ({
   const { items, sfl, coins } = reward;
 
   const content = (
-    <Panel>
+    <>
       {loading && <Loading />}
       {opened ? (
         <ClaimReward
@@ -115,14 +118,14 @@ export const ChestReward: React.FC<Props> = ({
           <CaptchaInfo collectedItem={collectedItem} />
         </>
       )}
-    </Panel>
+    </>
   );
 
   if (inline) return content;
 
   return (
     <Modal show={true} onHide={opened ? () => claimAndClose() : undefined}>
-      {content}
+      <Panel>{content}</Panel>
     </Modal>
   );
 };

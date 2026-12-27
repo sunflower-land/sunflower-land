@@ -29,15 +29,14 @@ import { getCurrentBiome } from "features/island/biomes/biomes";
 import { COLLECTIBLE_BUFF_LABELS } from "features/game/types/collectibleItemBuffs";
 import type { MachineInterpreter } from "features/game/expansion/placeable/landscapingMachine";
 import type { MachineState } from "features/game/lib/gameMachine";
-import type { GameState } from "features/game/types/game";
 import { getObjectEntries } from "lib/object";
-import { hasFeatureAccess } from "lib/flags";
+import { useTimeBasedFeatureAccess } from "lib/utils/hooks/useTimeBasedFeatureAccess";
 
 interface Props {
   onClose: () => void;
 }
 
-const getValidBuildings = (state: GameState): BuildingName[] => {
+const getValidBuildings = (hasTerrarium: boolean): BuildingName[] => {
   const UNSORTED_BUILDINGS: BuildingName[] = [
     "Kitchen",
     "Water Well",
@@ -57,17 +56,14 @@ const getValidBuildings = (state: GameState): BuildingName[] => {
     "Fish Market",
     "Pet House",
     "Aging Shed",
+    "Pigpen",
+    "Cave",
+    "Terrarium",
   ];
 
-  if (hasFeatureAccess(state, "PIGPEN")) {
-    UNSORTED_BUILDINGS.push("Pigpen");
-  }
-
-  if (hasFeatureAccess(state, "CAVE")) {
-    UNSORTED_BUILDINGS.push("Cave");
-  }
-
-  const VALID_BUILDINGS = [...UNSORTED_BUILDINGS].sort(
+  const VALID_BUILDINGS = UNSORTED_BUILDINGS.filter(
+    (name) => name !== "Terrarium" || hasTerrarium,
+  ).sort(
     (a, b) =>
       levelRequirementToTotal(BUILDINGS[a].unlocksAtLevel) -
       levelRequirementToTotal(BUILDINGS[b].unlocksAtLevel),
@@ -97,6 +93,7 @@ export const Buildings: React.FC<Props> = ({ onClose }) => {
   const island = useSelector(gameService, _island);
   const collectibles = useSelector(gameService, _collectibles);
   const season = useSelector(gameService, _season);
+  const hasTerrarium = useTimeBasedFeatureAccess("DRAGONLINGS");
   const { t } = useAppTranslation();
   const buildingBlueprint = BUILDINGS[selectedName];
   const bumpkinLevel = getAscensionLevel({
@@ -116,7 +113,7 @@ export const Buildings: React.FC<Props> = ({ onClose }) => {
 
   const craft = () => {
     const selection = {
-      action: "building.constructed",
+      action: "building.constructed" as const,
       placeable: { name: selectedName },
       requirements: { coins, ingredients: buildingIngredients },
     };
@@ -125,9 +122,9 @@ export const Buildings: React.FC<Props> = ({ onClose }) => {
     // When already landscaping just select the building; otherwise enter
     // landscaping mode so the player can place what they crafted.
     if (landscapingMachine) {
-      landscapingMachine.send("SELECT", selection);
+      landscapingMachine.send({ type: "SELECT", ...selection });
     } else {
-      gameService.send("LANDSCAPE", { ...selection, location: "farm" });
+      gameService.send({ type: "LANDSCAPE", ...selection, location: "farm" });
     }
 
     onClose();
@@ -195,7 +192,7 @@ export const Buildings: React.FC<Props> = ({ onClose }) => {
       }
       content={
         <>
-          {[...getValidBuildings(state)].map((name: BuildingName) => {
+          {getValidBuildings(hasTerrarium).map((name: BuildingName) => {
             const blueprint = BUILDINGS[name];
             const inventoryCount = inventory[name] || new Decimal(0);
             const isLocked = !meetsLevelRequirement(

@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import Decimal from "decimal.js-light";
 import cloneDeep from "lodash.clonedeep";
 import { INITIAL_FARM, INITIAL_BUMPKIN } from "features/game/lib/constants";
@@ -111,6 +112,67 @@ describe("applyArrangement", () => {
 
     expect(result).toEqual(before);
     expect(state).toEqual(before);
+  });
+
+  describe("duplicate ids already on the farm", () => {
+    // Some farms carry the same placed instance twice (same name and id).
+    // Saving must still work, and the commit drops the extra copy.
+    const withDuplicateTile = (): GameState =>
+      withInventory(
+        {
+          ...baseFarm,
+          collectibles: {
+            "Black Tile": [
+              { id: "dup", coordinates: { x: 0, y: 0 } },
+              { id: "dup", coordinates: { x: 0, y: 0 } },
+              { id: "other", coordinates: { x: 1, y: 0 } },
+            ],
+          },
+          buildings: {
+            "Fire Pit": [
+              {
+                id: "fp",
+                coordinates: { x: -3, y: 3 },
+                createdAt: 1,
+                readyAt: 1,
+              },
+              {
+                id: "fp",
+                coordinates: { x: -3, y: 3 },
+                createdAt: 1,
+                readyAt: 1,
+              },
+            ],
+          },
+        },
+        { "Black Tile": 3, "Fire Pit": 1 },
+      );
+
+    it("snapshots each placed id once", () => {
+      const arrangement = snapshotSurface(withDuplicateTile(), "farm");
+
+      expect(arrangement.collectibles["Black Tile"]).toEqual([
+        { id: "dup", coordinates: { x: 0, y: 0 } },
+        { id: "other", coordinates: { x: 1, y: 0 } },
+      ]);
+      expect(arrangement.buildings!["Fire Pit"]).toEqual([
+        { id: "fp", coordinates: { x: -3, y: 3 } },
+      ]);
+    });
+
+    it("saves and drops the duplicate copy", () => {
+      const state = withDuplicateTile();
+      const arrangement = snapshotSurface(state, "farm");
+      arrangement.collectibles["Black Tile"]![1].coordinates = { x: 2, y: 0 };
+
+      const result = apply(state, arrangement);
+
+      expect(result.collectibles["Black Tile"]).toEqual([
+        { id: "dup", coordinates: { x: 0, y: 0 } },
+        { id: "other", coordinates: { x: 2, y: 0 } },
+      ]);
+      expect(result.buildings["Fire Pit"]).toHaveLength(1);
+    });
   });
 
   it("throws for a surface that is not unlocked", () => {
@@ -485,8 +547,123 @@ describe("applyArrangement", () => {
           coordinates: { x: -3, y: 3 },
           createdAt,
           readyAt: createdAt,
+          oilSettledAt: createdAt,
         },
       ]);
+    });
+
+    it("keeps ids unique when a tile is placed on top of another tile", () => {
+      const state: GameState = {
+        ...withInventory(baseFarm, { "Yellow Tile": 2 }),
+        collectibles: {
+          "Yellow Tile": [{ id: "tile-1", coordinates: { x: 0, y: 0 } }],
+        },
+      };
+      const arrangement = snapshotSurface(state, "farm");
+      arrangement.collectibles["Yellow Tile"]!.push({
+        id: "tile-2",
+        coordinates: { x: 0, y: 0 },
+      });
+
+      const result = apply(state, arrangement);
+
+      expect(
+        result.collectibles["Yellow Tile"]!.map((tile) => tile.id).sort(),
+      ).toEqual(["tile-1", "tile-2"]);
+    });
+
+    it("places a chest node under the tier the client named", () => {
+      const state = withInventory(baseFarm, { "Ancient Tree": 1 });
+      const arrangement = snapshotSurface(state, "farm");
+      arrangement.resources!.trees["new-tree"] = {
+        x: 0,
+        y: 0,
+        name: "Ancient Tree",
+      };
+
+      const result = apply(state, arrangement);
+
+      expect(result.trees["new-tree"]).toMatchObject({
+        x: 0,
+        y: 0,
+        name: "Ancient Tree",
+        tier: 2,
+      });
+    });
+
+    it("places a chest node without a tier as the base tier", () => {
+      const state = withInventory(baseFarm, { Tree: 1 });
+      const arrangement = snapshotSurface(state, "farm");
+      arrangement.resources!.trees["new-tree"] = { x: 0, y: 0 };
+
+      const result = apply(state, arrangement);
+
+      expect(result.trees["new-tree"]).toMatchObject({
+        x: 0,
+        y: 0,
+        name: "Tree",
+        tier: 1,
+      });
+    });
+
+    it("rejects a chest node of a tier the player does not own", () => {
+      const state = withInventory(baseFarm, { Tree: 1 });
+      const arrangement = snapshotSurface(state, "farm");
+      arrangement.resources!.trees["new-tree"] = {
+        x: 0,
+        y: 0,
+        name: "Sacred Tree",
+      };
+
+      const conflicts = conflictsOf(() => apply(state, arrangement));
+
+      expect(conflicts).toHaveLength(1);
+      expect(conflicts[0]).toMatchObject({
+        code: "NOT_OWNED",
+        name: "Sacred Tree",
+        id: "new-tree",
+      });
+    });
+
+    it("reads a tier from another family as the base tier", () => {
+      const state = withInventory(baseFarm, { "Stone Rock": 1 });
+      const arrangement = snapshotSurface(state, "farm");
+      arrangement.resources!.stones["new-rock"] = {
+        x: 0,
+        y: 0,
+        name: "Sacred Tree",
+      };
+
+      const result = apply(state, arrangement);
+
+      expect(result.stones["new-rock"]).toMatchObject({
+        x: 0,
+        y: 0,
+        name: "Stone Rock",
+      });
+    });
+
+    it("snapshots a placed node with its own tier", () => {
+      const state: GameState = {
+        ...baseFarm,
+        trees: {
+          t1: {
+            createdAt: 1,
+            wood: { choppedAt: 0 },
+            name: "Ancient Tree",
+            tier: 2,
+            multiplier: 4,
+            x: 0,
+            y: 0,
+          },
+        },
+      };
+
+      expect(snapshotSurface(state, "farm").resources!.trees.t1).toEqual({
+        x: 0,
+        y: 0,
+        name: "Ancient Tree",
+      });
     });
 
     it("re-placing a lifted instance resumes its paused timer", () => {
@@ -510,8 +687,12 @@ describe("applyArrangement", () => {
 
       expect(result.trees.t1.x).toBe(0);
       expect(result.trees.t1.removedAt).toBeUndefined();
-      // Legacy (non-windowed) pause: the lift's downtime is added back.
-      expect(result.trees.t1.wood.choppedAt).toBe(createdAt - 4000);
+      // No marker: starts from the 2h raw recovery, less the 4s banked before
+      // the lift, and resumes from the placement.
+      expect(result.trees.t1.wood).toMatchObject({
+        choppedAt: createdAt,
+        baseDurationMs: 2 * 60 * 60 * 1000 - 4000,
+      });
     });
 
     it("reports a placement the player cannot afford", () => {
@@ -731,6 +912,125 @@ describe("applyArrangement", () => {
 
       expect(result.collectibles.Rug![0].coordinates).toEqual({ x: 0, y: 0 });
     });
+
+    describe("items the arrangement leaves where they are", () => {
+      // A footprint can grow after an item is placed (e.g. a decoration's
+      // dimensions are corrected), leaving stored items overlapping or past
+      // the land edge. Those must not block saves of unrelated changes.
+      it("lets already-overlapping items stay while something else moves", () => {
+        const state = withInventory(
+          {
+            ...baseFarm,
+            collectibles: {
+              "Potato Statue": [
+                { id: "a", coordinates: { x: 0, y: 0 } },
+                { id: "b", coordinates: { x: 1, y: 0 } },
+              ],
+              "Basic Bear": [{ id: "c", coordinates: { x: 4, y: 0 } }],
+            },
+          },
+          { "Potato Statue": 2, "Basic Bear": 1 },
+        );
+        const arrangement = snapshotSurface(state, "farm");
+        arrangement.collectibles["Basic Bear"]![0].coordinates = { x: 4, y: 2 };
+
+        const result = apply(state, arrangement);
+
+        expect(result.collectibles["Basic Bear"]![0].coordinates).toEqual({
+          x: 4,
+          y: 2,
+        });
+        expect(result.collectibles["Potato Statue"]).toEqual(
+          state.collectibles["Potato Statue"],
+        );
+      });
+
+      it("still reports an overlapping item once it moves", () => {
+        const state = withInventory(
+          {
+            ...baseFarm,
+            collectibles: {
+              "Potato Statue": [
+                { id: "a", coordinates: { x: 0, y: 0 } },
+                { id: "b", coordinates: { x: 1, y: 0 } },
+              ],
+            },
+          },
+          { "Potato Statue": 2 },
+        );
+        const arrangement = snapshotSurface(state, "farm");
+        arrangement.collectibles["Potato Statue"]![1].coordinates = {
+          x: 0,
+          y: 0,
+        };
+
+        const conflicts = conflictsOf(() => apply(state, arrangement));
+
+        expect(conflicts).toEqual([
+          {
+            code: "COLLISION",
+            name: "Potato Statue",
+            id: "b",
+            coordinates: { x: 0, y: 0 },
+            with: { name: "Potato Statue", id: "a" },
+          },
+        ]);
+      });
+
+      it("still reports a new placement onto an already-overlapping item", () => {
+        const state = withInventory(
+          {
+            ...baseFarm,
+            collectibles: {
+              "Potato Statue": [
+                { id: "a", coordinates: { x: 0, y: 0 } },
+                { id: "b", coordinates: { x: 1, y: 0 } },
+              ],
+            },
+          },
+          { "Potato Statue": 2, "Basic Bear": 1 },
+        );
+        const arrangement = snapshotSurface(state, "farm");
+        arrangement.collectibles["Basic Bear"] = [
+          { id: "new", coordinates: { x: 0, y: 0 } },
+        ];
+
+        const conflicts = conflictsOf(() => apply(state, arrangement));
+
+        expect(conflicts).toEqual([
+          expect.objectContaining({
+            code: "COLLISION",
+            name: "Basic Bear",
+            id: "new",
+            with: { name: "Potato Statue", id: "a" },
+          }),
+        ]);
+      });
+
+      it("lets an item already past the land edge stay while something else moves", () => {
+        const state = withInventory(
+          {
+            ...baseFarm,
+            collectibles: {
+              "Basic Bear": [
+                { id: "a", coordinates: { x: 50, y: 50 } },
+                { id: "b", coordinates: { x: 0, y: 0 } },
+              ],
+            },
+          },
+          { "Basic Bear": 2 },
+        );
+        const arrangement = snapshotSurface(state, "farm");
+        arrangement.collectibles["Basic Bear"]![1].coordinates = { x: 1, y: 0 };
+
+        const result = apply(state, arrangement);
+
+        expect(result.collectibles["Basic Bear"]).toEqual([
+          { id: "a", coordinates: { x: 50, y: 50 } },
+          { id: "b", coordinates: { x: 1, y: 0 } },
+        ]);
+      });
+    });
   });
 
   describe("buds, pets, farm hands and the bumpkin", () => {
@@ -775,6 +1075,91 @@ describe("applyArrangement", () => {
           reason: "This NFT does not exist",
         },
       ]);
+    });
+
+    it("flips a bud and a pet NFT in place", () => {
+      const pet = {
+        id: 1,
+        name: "Pet #1",
+        requests: { food: [], fedAt: 0 },
+        energy: 100,
+        experience: 0,
+        pettedAt: 0,
+      } as NonNullable<NonNullable<GameState["pets"]>["nfts"]>[number];
+      const state: GameState = {
+        ...baseFarm,
+        buds: { 1: { ...bud, coordinates: { x: 0, y: 0 }, location: "farm" } },
+        pets: {
+          ...baseFarm.pets,
+          nfts: {
+            1: { ...pet, coordinates: { x: 3, y: 3 }, location: "farm" },
+          },
+        },
+      };
+      const arrangement = snapshotSurface(state, "farm");
+      arrangement.buds = { 1: { x: 0, y: 0, flipped: true } };
+      arrangement.petNFTs = { 1: { x: 3, y: 3, flipped: true } };
+
+      const result = apply(state, arrangement);
+
+      expect(result.buds?.[1].flipped).toBe(true);
+      expect(result.buds?.[1].coordinates).toEqual({ x: 0, y: 0 });
+      expect(result.pets?.nfts?.[1].flipped).toBe(true);
+      expect(result.pets?.nfts?.[1].coordinates).toEqual({ x: 3, y: 3 });
+    });
+
+    it("keeps a bud's pixel offset when only its flip changes", () => {
+      const state: GameState = {
+        ...baseFarm,
+        buds: {
+          1: {
+            ...bud,
+            coordinates: { x: 0, y: 0, oX: 3, oY: -2 },
+            location: "farm",
+          },
+        },
+      };
+      const arrangement = snapshotSurface(state, "farm");
+      arrangement.buds = { 1: { x: 0, y: 0, oX: 3, oY: -2, flipped: true } };
+
+      const result = apply(state, arrangement);
+
+      expect(result.buds?.[1].coordinates).toEqual({
+        x: 0,
+        y: 0,
+        oX: 3,
+        oY: -2,
+      });
+      expect(result.buds?.[1].flipped).toBe(true);
+    });
+
+    it("drops a stale flip when a bud is placed without one", () => {
+      const state: GameState = {
+        ...baseFarm,
+        buds: { 1: { ...bud, flipped: true } },
+      };
+      const arrangement = snapshotSurface(state, "farm");
+      arrangement.buds = { 1: { x: 1, y: 1 } };
+
+      const result = apply(state, arrangement);
+
+      expect(result.buds?.[1].coordinates).toEqual({ x: 1, y: 1 });
+      expect(result.buds?.[1].flipped).toBeUndefined();
+    });
+
+    it("places a bud from the chest with its flip", () => {
+      const state: GameState = { ...baseFarm, buds: { 1: { ...bud } } };
+      const arrangement = snapshotSurface(state, "farm");
+      arrangement.buds = { 1: { x: 1, y: 1, flipped: true } };
+
+      const result = apply(state, arrangement);
+
+      expect(result.buds?.[1]).toEqual({
+        ...bud,
+        coordinates: { x: 1, y: 1 },
+        location: "farm",
+        flipped: true,
+      });
     });
 
     it("places a farm hand with its flip", () => {
@@ -1123,5 +1508,38 @@ describe("applyArrangement", () => {
         plantedAt + baseDurationMs,
       );
     });
+  });
+});
+
+describe("applyArrangement keeps paint", () => {
+  it("keeps a painted collectible's colour when it moves", () => {
+    const state: GameState = withInventory(
+      {
+        ...baseFarm,
+        collectibles: {
+          "Basic Bear": [
+            {
+              id: "a",
+              coordinates: { x: 0, y: 0 },
+              createdAt: 1,
+              paint: "Red",
+            },
+          ],
+        },
+      },
+      { "Basic Bear": 1 },
+    );
+    const arrangement = snapshotSurface(state, "farm");
+    arrangement.collectibles!["Basic Bear"]![0].coordinates = { x: 3, y: 3 };
+
+    const result = apply(state, arrangement);
+
+    expect(result.collectibles["Basic Bear"]).toEqual([
+      expect.objectContaining({
+        id: "a",
+        paint: "Red",
+        coordinates: { x: 3, y: 3 },
+      }),
+    ]);
   });
 });

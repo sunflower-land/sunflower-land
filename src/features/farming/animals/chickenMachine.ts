@@ -1,6 +1,12 @@
 import { CHICKEN_TIME_TO_EGG } from "features/game/lib/constants";
 import { randomInt } from "lib/utils/random";
-import { assign, createMachine, type Interpreter, type State } from "xstate";
+import {
+  assign,
+  fromCallback,
+  setup,
+  type ActorRefFrom,
+  type SnapshotFrom,
+} from "xstate";
 
 export interface ChickenContext {
   timeElapsed: number;
@@ -32,150 +38,169 @@ type ChickenEvent =
   | { type: "TICK" }
   | { type: "LAY" };
 
-export type MachineState = State<ChickenContext, ChickenEvent, ChickenState>;
-
-export type MachineInterpreter = Interpreter<
+const assignRandomTimeInState = assign<
   ChickenContext,
-  any,
   ChickenEvent,
-  ChickenState
->;
-
-const assignRandomTimeInState = assign<ChickenContext, any>({
-  timeInCurrentState: (context) => context.timeElapsed + randomInt(7, 22),
+  undefined,
+  ChickenEvent,
+  never
+>({
+  timeInCurrentState: ({ context }) => context.timeElapsed + randomInt(7, 22),
 });
 
-const reset = assign<ChickenContext, any>({
+const reset = assign<
+  ChickenContext,
+  ChickenEvent,
+  undefined,
+  ChickenEvent,
+  never
+>({
   timeElapsed: 0,
   timeInCurrentState: 0,
   fedAt: undefined,
 });
 
-const assignFeedDetails = assign<ChickenContext, ChickenFeedEvent>({
-  fedAt: (_, event) => event.fedAt,
+const assignFeedDetails = assign<
+  ChickenContext,
+  ChickenFeedEvent,
+  undefined,
+  ChickenEvent,
+  never
+>({
+  fedAt: ({ event }) => event.fedAt,
 });
 
-const assignTimeElapsed = assign<ChickenContext, any>({
-  timeElapsed: (context) => {
+const assignTimeElapsed = assign<
+  ChickenContext,
+  ChickenEvent,
+  undefined,
+  ChickenEvent,
+  never
+>({
+  timeElapsed: ({ context }) => {
     const now = Date.now();
 
     return (now - (context.fedAt as number)) / 1000;
   },
 });
 
-export const chickenMachine = createMachine<
-  ChickenContext,
-  ChickenEvent,
-  ChickenState
->(
-  {
-    initial: "loading",
-    context: {
-      timeElapsed: 0,
-      timeInCurrentState: 0,
-      timeToEgg: CHICKEN_TIME_TO_EGG / 1000, // seconds
-    },
-    states: {
-      loading: {
-        always: [
-          {
-            target: "hungry",
-            cond: (context) => isNaN(context.fedAt as number),
-          },
-          {
-            target: "eggReady",
-            cond: (context) => context.timeToEgg === 0,
-          },
-          { target: "fed", actions: assignRandomTimeInState },
-        ],
-      },
-      hungry: {
-        on: {
-          FEED: {
-            target: "eating",
-            actions: assignFeedDetails,
-          },
-        },
-      },
-      eating: {
-        after: {
-          5250: {
-            target: "fed",
-            actions: assignRandomTimeInState,
-          },
-        },
-      },
-      fed: {
-        initial: "happy",
-        invoke: {
-          src: () => (cb) => {
-            const interval = setInterval(() => {
-              cb("TICK");
-            }, 1000);
+export const chickenMachine = setup({
+  types: {} as {
+    context: ChickenContext;
+    events: ChickenEvent;
+  },
+  actors: {
+    tick: fromCallback(({ sendBack }) => {
+      const interval = setInterval(() => {
+        sendBack({ type: "TICK" });
+      }, 1000);
 
-            return () => {
-              clearInterval(interval);
-            };
-          },
+      return () => {
+        clearInterval(interval);
+      };
+    }),
+  },
+  guards: {
+    isEggReady: ({ context }) => context.timeElapsed >= context.timeToEgg,
+    timeToTransition: ({ context }) =>
+      context.timeElapsed > context.timeInCurrentState,
+  },
+}).createMachine({
+  initial: "loading",
+  context: {
+    timeElapsed: 0,
+    timeInCurrentState: 0,
+    timeToEgg: CHICKEN_TIME_TO_EGG / 1000, // seconds
+  },
+  states: {
+    loading: {
+      always: [
+        {
+          target: "hungry",
+          guard: ({ context }) => isNaN(context.fedAt as number),
         },
-        states: {
-          happy: {
-            id: "happy",
-            always: [
-              {
-                target: "#eggReady",
-                cond: "isEggReady",
-              },
-              {
-                target: "sleeping",
-                cond: "timeToTransition",
-                actions: assignRandomTimeInState,
-              },
-            ],
-          },
-          sleeping: {
-            always: [
-              {
-                target: "#eggReady",
-                cond: "isEggReady",
-              },
-              {
-                target: "happy",
-                cond: "timeToTransition",
-                actions: assignRandomTimeInState,
-              },
-            ],
-          },
+        {
+          target: "eggReady",
+          guard: ({ context }) => context.timeToEgg === 0,
         },
-        on: {
-          TICK: {
-            actions: assignTimeElapsed,
-          },
+        { target: "fed", actions: assignRandomTimeInState },
+      ],
+    },
+    hungry: {
+      on: {
+        FEED: {
+          target: "eating",
+          actions: assignFeedDetails,
         },
       },
-      eggReady: {
-        id: "eggReady",
-        on: {
-          LAY: {
-            target: "eggLaid",
-          },
+    },
+    eating: {
+      after: {
+        5250: {
+          target: "fed",
+          actions: assignRandomTimeInState,
         },
       },
-      eggLaid: {
-        on: {
-          COLLECT: {
-            target: "hungry",
-            actions: reset,
-          },
+    },
+    fed: {
+      initial: "happy",
+      invoke: {
+        src: "tick",
+      },
+      states: {
+        happy: {
+          id: "happy",
+          always: [
+            {
+              target: "#eggReady",
+              guard: "isEggReady",
+            },
+            {
+              target: "sleeping",
+              guard: "timeToTransition",
+              actions: assignRandomTimeInState,
+            },
+          ],
+        },
+        sleeping: {
+          always: [
+            {
+              target: "#eggReady",
+              guard: "isEggReady",
+            },
+            {
+              target: "happy",
+              guard: "timeToTransition",
+              actions: assignRandomTimeInState,
+            },
+          ],
+        },
+      },
+      on: {
+        TICK: {
+          actions: assignTimeElapsed,
+        },
+      },
+    },
+    eggReady: {
+      id: "eggReady",
+      on: {
+        LAY: {
+          target: "eggLaid",
+        },
+      },
+    },
+    eggLaid: {
+      on: {
+        COLLECT: {
+          target: "hungry",
+          actions: reset,
         },
       },
     },
   },
-  {
-    guards: {
-      isEggReady: (context) => context.timeElapsed >= context.timeToEgg,
-      timeToTransition: (context) =>
-        context.timeElapsed > context.timeInCurrentState,
-    },
-  },
-);
+});
+
+export type MachineState = SnapshotFrom<typeof chickenMachine>;
+
+export type MachineInterpreter = ActorRefFrom<typeof chickenMachine>;

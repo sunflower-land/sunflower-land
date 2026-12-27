@@ -1,4 +1,4 @@
-/* eslint-disable no-console */
+/* oxlint-disable no-console */
 /// <reference lib="webworker" />
 /// <reference no-default-lib="true"/>
 
@@ -10,9 +10,7 @@ import { StaleWhileRevalidate } from "workbox-strategies";
 import { ExpirationPlugin } from "workbox-expiration";
 import { CacheableResponsePlugin } from "workbox-cacheable-response";
 import { CONFIG } from "./lib/config";
-import { getMessaging, isSupported } from "firebase/messaging/sw";
-import { onBackgroundMessage } from "firebase/messaging/sw";
-import "./lib/firebase";
+import { startCacheStorageHeartbeat } from "./lib/cacheStorageHeartbeat";
 declare let self: ServiceWorkerGlobalScope;
 
 const isTestnet = CONFIG.NETWORK === "amoy";
@@ -224,56 +222,15 @@ if (import.meta.env.PROD) {
   googleFontsCache();
 }
 
-self.addEventListener("notificationclick", (event) => {
-  event.notification.close();
-
-  console.log("Notification clicked", event);
-
-  // Get the link from fcmOptions if it exists, otherwise fallback to "/play"
-  const link = event.notification?.data?.link || "/play";
-  event.waitUntil(self.clients.openWindow(link));
-});
-
-async function initializeFirebaseMessaging() {
-  // Firebase Messaging
-  const supported = await isSupported();
-
-  console.log(
-    "[firebase-messaging-sw.js] Firebase Messaging supported",
-    supported,
-  );
-
-  if (supported) {
-    const messaging = getMessaging();
-
-    onBackgroundMessage(messaging, (payload) => {
-      console.log(
-        "[firebase-messaging-sw.js] Received background message ",
-        payload,
-      );
-
-      if (!payload.data) return;
-
-      const notificationTitle = payload.data.title;
-      const notificationOptions = {
-        body: payload.data.body,
-        icon: payload.data.icon,
-        data: {
-          link: payload.data.link,
-        },
-      };
-
-      self.registration.showNotification(
-        notificationTitle,
-        notificationOptions,
-      );
-    });
-  }
-}
-
-initializeFirebaseMessaging().catch((error) =>
-  console.error("[ERROR] Failed to initialize firebase messaging", error),
-);
-
 // Offline fallback html page
 offlineFallback();
+
+// Runs for the worker's lifetime, from every start-up (not only on activate):
+// on iOS 26.6 a worker answers page requests from CacheStorage with a ~1s
+// stall unless it is making timer-driven lookups of its own. One ~1ms lookup
+// per second while the worker process is alive. See lib/cacheStorageHeartbeat.ts.
+startCacheStorageHeartbeat({
+  caches: self.caches,
+  cacheName: "protected-icons",
+  url: `${PROTECTED_IMAGE_PREFIX}/icons/disc.png`,
+});

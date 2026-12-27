@@ -1,4 +1,4 @@
-import React, { useContext, useEffect } from "react";
+import React, { useContext, useEffect, useRef } from "react";
 
 import Spritesheet from "components/animation/SpriteAnimator";
 
@@ -7,13 +7,14 @@ import potionMasterStartMixingSheet from "assets/npcs/potion_master_sheet_start_
 import potionMasterLoopMixingSheet from "assets/npcs/potion_master_sheet_loop_mixing.png";
 import potionMasterBombSheet from "assets/npcs/potion_master_sheet_bomb.png";
 import potionMasterSuccessSheet from "assets/npcs/potion_master_sheet_success.png";
-import { SpringValue } from "react-spring";
+import { SpringValue } from "@react-spring/web";
 import type { PotionHouseMachineInterpreter } from "./lib/potionHouseMachine";
-import { useActor, useSelector } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import { Context } from "features/game/GameProvider";
 import { calculateScore } from "features/game/events/landExpansion/mixPotion";
 import { SpeechBubble } from "./SpeechBubble";
 import type { MachineState } from "features/game/lib/gameMachine";
+import { playActionSound } from "lib/utils/actionSounds";
 
 export type DesiredAnimation =
   | "idle"
@@ -92,14 +93,14 @@ export const MixingPotion: React.FC<{
   // const [loaded, setLoaded] = useState(false);
 
   const { gameService } = useContext(Context);
-  const [potionState] = useActor(potionHouseService);
+  const potionState = useSelector(potionHouseService, (s) => s);
 
   const getCurrentAnimation = (): DesiredAnimation => {
-    if (potionState.matches("playing.idle")) return "idle";
-    if (potionState.matches("playing.startMixing")) return "startMixing";
-    if (potionState.matches("playing.loopMixing")) return "loopMixing";
-    if (potionState.matches("playing.success")) return "success";
-    if (potionState.matches("playing.bomb")) return "bomb";
+    if (potionState.matches({ playing: "idle" })) return "idle";
+    if (potionState.matches({ playing: "startMixing" })) return "startMixing";
+    if (potionState.matches({ playing: "loopMixing" })) return "loopMixing";
+    if (potionState.matches({ playing: "success" })) return "success";
+    if (potionState.matches({ playing: "bomb" })) return "bomb";
 
     return "idle";
   };
@@ -109,17 +110,23 @@ export const MixingPotion: React.FC<{
 
   const lastAttempt = useSelector(gameService, _potionHouseLastAttempt);
   const isGuessing = lastAttempt.some((potion) => potion.status === "pending");
+  const wasGuessing = useRef(isGuessing);
 
   useEffect(() => {
+    const justResolved = wasGuessing.current && !isGuessing;
+    wasGuessing.current = isGuessing;
+
     const score = isGuessing ? null : calculateScore(lastAttempt);
 
     if (score === null) return;
 
     if (score > 0) {
-      potionHouseService.send("SUCCESS");
+      potionHouseService.send({ type: "SUCCESS" });
     } else {
-      potionHouseService.send("BOMB");
+      potionHouseService.send({ type: "BOMB" });
     }
+
+    if (justResolved) playActionSound(score > 0 ? "craft_collect" : "poof");
   }, [isGuessing, lastAttempt, potionHouseService]);
 
   const handleNextAnimation = () => {
@@ -128,7 +135,7 @@ export const MixingPotion: React.FC<{
     );
     const score = isGuessing ? null : calculateScore(lastAttempt);
 
-    potionHouseService.send("NEXT_ANIMATION", { score });
+    potionHouseService.send({ type: "NEXT_ANIMATION", score });
   };
 
   return (

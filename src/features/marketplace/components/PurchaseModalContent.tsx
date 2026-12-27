@@ -18,6 +18,7 @@ import {
   useIsLocked,
 } from "features/retreat/components/personhood/Locked";
 import { WithdrawCooldownNotice } from "./WithdrawCooldownNotice";
+import { playActionSound } from "lib/utils/actionSounds";
 
 type PurchaseModalContentProps = {
   authToken: string;
@@ -50,12 +51,18 @@ export const PurchaseModalContent: React.FC<PurchaseModalContentProps> = ({
   });
 
   const confirm = async () => {
-    gameService.send("marketplace.listingPurchased", {
+    gameService.send({
+      type: "marketplace.listingPurchased",
       effect: {
         type: "marketplace.listingPurchased",
         id: listingId,
       },
       authToken,
+    });
+    const sub = gameService.subscribe((state) => {
+      if (state.matches("marketplacePurchasing")) return;
+      sub.unsubscribe();
+      if (state.matches("marketplacePurchasingSuccess")) playActionSound("buy");
     });
 
     onClose();
@@ -66,7 +73,7 @@ export const PurchaseModalContent: React.FC<PurchaseModalContentProps> = ({
       ? 0
       : calculateTradePoints({
           sfl: price,
-          points: listing.type === "instant" ? 2 : 4,
+          points: 2,
         }).multipliedPoints;
 
   // Buying is a trade, so a hold stops it here rather than at the API. Gated

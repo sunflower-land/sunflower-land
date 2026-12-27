@@ -1,6 +1,7 @@
+import { useNow } from "lib/utils/hooks/useNow";
 import React, { useContext, useState } from "react";
 import { Button } from "components/ui/Button";
-import { useActor } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import { Context } from "features/game/GameProvider";
 
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
@@ -12,6 +13,9 @@ import { Portal } from "./Portal";
 import { InlineDialogue } from "../TypingMessage";
 import { SpeakingText } from "features/game/components/SpeakingModal";
 import { MinigamePrizeUI } from "./MinigamePrizeUI";
+import type { MachineState } from "features/game/lib/gameMachine";
+
+const _gameMachineState = (state: MachineState) => state;
 
 interface Props {
   onClose: () => void;
@@ -19,7 +23,7 @@ interface Props {
 
 export const FestivalOfColors: React.FC<Props> = ({ onClose }) => {
   const { gameService } = useContext(Context);
-  const [gameState] = useActor(gameService);
+  const gameState = useSelector(gameService, _gameMachineState);
 
   const minigame =
     gameState.context.state.minigames.games["festival-of-colors"];
@@ -28,6 +32,7 @@ export const FestivalOfColors: React.FC<Props> = ({ onClose }) => {
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
 
   const { t } = useAppTranslation();
+  const now = useNow();
 
   if (showIntro) {
     return (
@@ -57,7 +62,7 @@ export const FestivalOfColors: React.FC<Props> = ({ onClose }) => {
     );
   }
 
-  const dateKey = new Date().toISOString().slice(0, 10);
+  const dateKey = new Date(now).toISOString().slice(0, 10);
   const history = minigame?.history ?? {};
 
   const dailyAttempt = history[dateKey] ?? {

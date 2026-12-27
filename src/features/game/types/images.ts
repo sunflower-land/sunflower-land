@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
+/* oxlint-disable @typescript-eslint/no-explicit-any */
 // CROPS
 import appleSeed from "assets/fruit/apple/apple_seed.png";
 import orangeSeed from "assets/fruit/orange/orange_seed.png";
@@ -47,7 +47,14 @@ import mog from "assets/sfts/morchi_mog.webp";
 import morty from "assets/sfts/morchi_morty.webp";
 import tornadoPinwheel from "assets/sfts/tornado_pinwheel.webp";
 import mangrove from "assets/sfts/mangrove.webp";
+import sandbag from "assets/sfts/sandbag.webp";
 import thermalStone from "assets/sfts/thermal_stone.webp";
+import balk from "assets/sfts/balk.webp";
+import pestSmoker from "assets/sfts/pest_smoker.webp";
+import thawStone from "assets/sfts/thaw_stone.webp";
+import merinoWoolInsulation from "assets/sfts/merino_wool_insulation.webp";
+import shadeCloth from "assets/sfts/shade_cloth.webp";
+import wildflowerLure from "assets/sfts/wildflower_lure.webp";
 import grinxsHammer from "assets/sfts/grinx_hammer.png";
 import chickenCoop from "assets/sfts/chicken_coop.png";
 import christmasTree from "assets/sfts/christmas_tree.png";
@@ -237,6 +244,11 @@ import benevolenceFlag from "assets/sfts/benevolence_flag.png";
 import devotionFlag from "assets/sfts/devotion_flag.png";
 
 import paintCan from "assets/sfts/paint_can.png";
+import redPaint from "assets/sfts/paint/red_paint.png";
+import bluePaint from "assets/sfts/paint/blue_paint.png";
+import greenPaint from "assets/sfts/paint/green_paint.png";
+import purplePaint from "assets/sfts/paint/purple_paint.png";
+import goldPaint from "assets/sfts/paint/gold_paint.png";
 import jellyLamp from "assets/sfts/jelly_lamp.webp";
 
 // Resources
@@ -262,10 +274,20 @@ import salt from "assets/resources/salt.webp";
 import refinedSalt from "assets/resources/refined_salt.webp";
 import mud from "assets/resources/mud.webp";
 import truffle from "assets/resources/truffle.webp";
+import pigBristles from "assets/resources/pig_bristles.webp";
+import basicSlop from "assets/animals/food/basic_slop.webp";
+import heartySlop from "assets/animals/food/hearty_slop.webp";
+import richSlop from "assets/animals/food/rich_slop.webp";
+import gourmetSlop from "assets/animals/food/gourmet_slop.webp";
+import truffleSeasoning from "assets/food/truffle_seasoning.webp";
+import truffleCake from "assets/food/truffle_cake.webp";
+import creamyTruffleRisotto from "assets/food/creamy_truffle_risotto.webp";
+import emberRoastedTrufflePotatoes from "assets/food/ember_roasted_truffle_potatoes.webp";
 import greenBeetle from "assets/resources/beetles/green_beetle.webp";
 import blueBeetle from "assets/resources/beetles/blue_beetle.webp";
 import pinkBeetle from "assets/resources/beetles/pink_beetle.webp";
 import amberBeetle from "assets/resources/beetles/amber_beetle.webp";
+import { BEETLE_FEEDING_XP } from "./beetles";
 
 import pickledCabbage from "assets/pickled_crops/pickled_cabbage.webp";
 import pickledOnion from "assets/pickled_crops/pickled_onion.webp";
@@ -488,6 +510,36 @@ import saltWorkerGnome from "assets/sfts/salt_worker_gnome.webp";
 import shardsTurtle from "assets/sfts/shards_turtle.webp";
 import vibraphone from "assets/sfts/vibraphone.webp";
 import wingedVase from "assets/sfts/winged_vase.webp";
+
+// Cave Dwellers
+import mushroomChicken from "assets/sfts/mushroom_chicken.webp";
+import ladybugCow from "assets/sfts/ladybug_cow.webp";
+import beetleSheep from "assets/sfts/beetle_sheep.webp";
+import cyclopsBloom from "assets/sfts/cyclops_bloom.webp";
+import beetleWing from "assets/icons/beetle_wing.webp";
+import caveDwellersRaffleTicket from "assets/icons/cave_dwellers_raffle_ticket.png";
+import caveDwellersBanner from "assets/decorations/banners/cave_dwellers_banner.webp";
+import spookyBed from "assets/bumpkins/spooky_bed.webp";
+import duendeMonument from "assets/monuments/duende_monument_stage3.webp";
+import giantTruffle from "assets/sfts/giant_truffle.webp";
+import miningDrill from "assets/sfts/mining_drill.webp";
+import piggyBank from "assets/sfts/piggy_bank.webp";
+import strawHouse from "assets/sfts/straw_house.webp";
+import stickHouse from "assets/sfts/stick_house.webp";
+import brickHouse from "assets/sfts/brick_house.webp";
+import bigBadWolf from "assets/sfts/big_bad_wolf.webp";
+import pigPlush from "assets/sfts/pig_plush.webp";
+import pigDoll from "assets/sfts/pig_doll.webp";
+import duendeInABottle from "assets/sfts/duende_in_a_bottle.webp";
+import mushroomLog from "assets/sfts/mushroom_log.webp";
+import potOfLuck from "assets/sfts/pot_of_luck.webp";
+import tnt from "assets/sfts/tnt.webp";
+import warningSign from "assets/sfts/warning_sign.webp";
+import crystalCookieChampion from "assets/sfts/crystal_cookie_champion.webp";
+import manatee from "assets/sfts/manatee.webp";
+import betta from "assets/sfts/betta.webp";
+import macropinna from "assets/sfts/macropinna.webp";
+import cloverCoin from "assets/icons/clover_coin.webp";
 
 // Compost
 import sproutMix from "assets/composters/sprout_mix.png";
@@ -980,6 +1032,7 @@ import brush from "assets/animals/brush.webp";
 import musicBox from "assets/animals/music_box.webp";
 
 import craftingBox from "assets/buildings/crafting_table.webp";
+import terrarium from "assets/terrarium/building.png";
 
 import sturdyBed from "assets/bumpkins/sturdy_bed.webp";
 import desertBed from "assets/bumpkins/desert_bed.webp";
@@ -1142,6 +1195,47 @@ import bronzeSlimeTrophy from "assets/sfts/bronze_slime_trophy.webp";
 import silverSlimeTrophy from "assets/sfts/silver_slime_trophy.webp";
 import goldSlimeTrophy from "assets/sfts/gold_slime_trophy.webp";
 import giantDonut from "assets/sfts/giant_donut.webp";
+
+import halloweenToken2026 from "assets/icons/halloween_token_2026.webp";
+import halloweenTicket2026 from "assets/icons/halloween_ticket_2026.webp";
+import corruptedPumpkin from "assets/sfts/corrupted_pumpkin.webp";
+import hugeJackOLantern from "assets/sfts/huge_jackolantern.webp";
+import hauntedTv from "assets/sfts/haunted_tv.webp";
+import zombieHandToy from "assets/sfts/zombie_hand_toy.webp";
+import coolZombieTombstone from "assets/sfts/cool_zombie_tombstone.webp";
+import destroyedSign from "assets/sfts/destroyed_sign.webp";
+import skullCandles from "assets/sfts/skull_candles.webp";
+import plagueCrow from "assets/sfts/plague_crow.webp";
+import skeletonCrow from "assets/sfts/skeleton_crow.webp";
+import witchCrow from "assets/sfts/witch_crow.webp";
+import fisherbirdCrow from "assets/sfts/fisherbird_crow.webp";
+import chainedCrow from "assets/sfts/chained_crow.webp";
+import countVladCrow from "assets/sfts/count_vlad_crow.webp";
+import lualCrow from "assets/sfts/lual_crow.webp";
+import kingCrow from "assets/sfts/king_crow.webp";
+import devilCrow from "assets/sfts/little_devil_crow.webp";
+import pharaohCrow from "assets/sfts/pharaoh_crow.webp";
+import cultistCrow from "assets/sfts/cultist_crow.webp";
+
+// Christmas 2026 event
+import cookiePenguin from "assets/sfts/cookie_penguin.webp";
+import hotDogPenguin from "assets/sfts/hot_dog_penguin.webp";
+import santaGnome from "assets/sfts/santa_gnome.webp";
+import penguinOrnament from "assets/sfts/penguin_ornament.webp";
+import pinePenguin from "assets/sfts/pine_penguin.webp";
+import reindeerPenguin from "assets/sfts/reindeer_penguin.webp";
+import candyCanePenguin from "assets/sfts/candy_cane_penguin.webp";
+import visorPenguin from "assets/sfts/visor_penguin.webp";
+import santaFigurine from "assets/sfts/santa_figurine.webp";
+import santasGiftMachine from "assets/sfts/santas_gift_machine.webp";
+import dancingSnowman from "assets/sfts/dancing_snowman.webp";
+import elfAndReindeer from "assets/sfts/elf_and_reindeer.webp";
+import goldenPenguinTrophy from "assets/sfts/golden_penguin_trophy.webp";
+import silverPenguinTrophy from "assets/sfts/silver_penguin_trophy.webp";
+import bronzePenguinTrophy from "assets/sfts/bronze_penguin_trophy.webp";
+import snowGlobeLamppost from "assets/sfts/snow_globe_lamppost.webp";
+import holidayToken2026 from "assets/icons/holiday_token_2026.webp";
+import holidayTicket2026 from "assets/icons/holiday_ticket_2026.webp";
 
 import bigTable from "assets/decorations/big_table.webp";
 import crate from "assets/decorations/crate.webp";
@@ -1335,6 +1429,7 @@ import tortoiseShrine from "assets/sfts/shrines/tortoise_shrine.webp";
 import toucanShrine from "assets/sfts/shrines/toucan_shrine.webp";
 import legendaryShrine from "assets/sfts/shrines/legendary_shrine.webp";
 import obsidianShrine from "assets/sfts/shrines/obsidian_shrine.webp";
+import goldenShrine from "assets/sfts/shrines/golden_shrine.webp";
 import tradingShrine from "assets/sfts/shrines/trading_shrine.webp";
 import divingHelmet from "assets/sfts/diving_helmet.webp";
 
@@ -1384,6 +1479,8 @@ import {
 } from "./craftables";
 import { LOVE_ANIMAL_TOOLS, TREASURE_TOOLS, WORKBENCH_TOOLS } from "./tools";
 import { translate } from "lib/i18n/translate";
+import { RARECROW_IMAGES } from "./rarecrowImages";
+import { RARECROW_NAMES, type RarecrowName } from "./rarecrows";
 import { LANDSCAPING_DECORATIONS } from "./decorations";
 import { SELLABLE_TREASURES } from "./treasure";
 import { ANIMAL_FOODS } from "./animals";
@@ -1413,6 +1510,16 @@ export const getTranslatedItemName = (
 type Items = Record<InventoryItemName | AchievementName, ItemDetails>;
 
 export const ITEM_DETAILS: Items = {
+  ...RARECROW_NAMES.reduce(
+    (acc, name) => ({
+      ...acc,
+      [name]: {
+        image: RARECROW_IMAGES[name],
+        description: translate("description.migratedRarecrow"),
+      },
+    }),
+    {} as Record<RarecrowName, { image: string; description: string }>,
+  ),
   Sunflower: {
     image: CROP_LIFECYCLE["Basic Biome"].Sunflower.crop,
     description: CROPS.Sunflower.description,
@@ -1963,12 +2070,12 @@ export const ITEM_DETAILS: Items = {
   Salt: {
     image: salt,
     description: COMMODITIES.Salt.description,
-    translatedName: "Salt",
+    translatedName: translate("resource.salt"),
   },
   "Refined Salt": {
     image: refinedSalt,
     description: COMMODITIES["Refined Salt"].description,
-    translatedName: "Refined Salt",
+    translatedName: translate("resource.refinedSalt"),
   },
   Sunstone: {
     image: sunstone,
@@ -2078,15 +2185,17 @@ export const ITEM_DETAILS: Items = {
   "Salt Rake": {
     image: SUNNYSIDE.tools.salt_rake,
     description: WORKBENCH_TOOLS["Salt Rake"].description,
-    translatedName: "Salt Rake",
+    translatedName: translate("tool.saltRake"),
   },
   "Crab Pot": {
     image: SUNNYSIDE.tools.crab_pot,
     description: TOOLS["Crab Pot"].description,
+    translatedName: translate("crustaceans.crabPot"),
   },
   "Mariner Pot": {
     image: SUNNYSIDE.tools.mariner_pot,
     description: TOOLS["Mariner Pot"].description,
+    translatedName: translate("crustaceans.marinerPot"),
   },
   "Petting Hand": {
     image: pettingHand,
@@ -2741,6 +2850,11 @@ export const ITEM_DETAILS: Items = {
     image: SUNNYSIDE.building.cave,
     description: translate("description.cave"),
     translatedName: translate("building.cave"),
+  },
+  Terrarium: {
+    image: terrarium,
+    description: translate("description.terrarium"),
+    translatedName: translate("building.terrarium"),
   },
   Deli: {
     image: SUNNYSIDE.building.deli,
@@ -6184,22 +6298,70 @@ export const ITEM_DETAILS: Items = {
   // until the art team delivers - see ticket 800.
   "Green Beetle": {
     image: greenBeetle,
-    description: translate("description.greenBeetle"),
+    description: translate("description.greenBeetle", {
+      xp: BEETLE_FEEDING_XP["Green Beetle"],
+    }),
     translatedName: translate("resource.greenBeetle"),
   },
   "Blue Beetle": {
     image: blueBeetle,
-    description: translate("description.blueBeetle"),
+    description: translate("description.blueBeetle", {
+      xp: BEETLE_FEEDING_XP["Blue Beetle"],
+    }),
     translatedName: translate("resource.blueBeetle"),
   },
   "Pink Beetle": {
     image: pinkBeetle,
-    description: translate("description.pinkBeetle"),
+    description: translate("description.pinkBeetle", {
+      xp: BEETLE_FEEDING_XP["Pink Beetle"],
+    }),
     translatedName: translate("resource.pinkBeetle"),
+  },
+  "Red Paint": {
+    image: redPaint,
+    description: translate("description.paint"),
+    translatedName: translate("paint.red"),
+  },
+  "Blue Paint": {
+    image: bluePaint,
+    description: translate("description.paint"),
+    translatedName: translate("paint.blue"),
+  },
+  "Green Paint": {
+    image: greenPaint,
+    description: translate("description.paint"),
+    translatedName: translate("paint.green"),
+  },
+  "Purple Paint": {
+    image: purplePaint,
+    description: translate("description.paint"),
+    translatedName: translate("paint.purple"),
+  },
+  "Gold Paint": {
+    image: goldPaint,
+    description: translate("description.paint"),
+    translatedName: translate("paint.gold"),
+  },
+  "Common Dragon Egg": {
+    image: SUNNYSIDE.icons.expression_confused, // TODO: final art
+    description: translate("description.commonDragonEgg"),
+    translatedName: translate("resource.commonDragonEgg"),
+  },
+  "Rare Dragon Egg": {
+    image: SUNNYSIDE.icons.expression_confused, // TODO: final art
+    description: translate("description.rareDragonEgg"),
+    translatedName: translate("resource.rareDragonEgg"),
+  },
+  "Expedition Relic": {
+    image: SUNNYSIDE.icons.expression_confused, // TODO: final art
+    description: translate("description.expeditionRelic"),
+    translatedName: translate("resource.expeditionRelic"),
   },
   "Amber Beetle": {
     image: amberBeetle,
-    description: translate("description.amberBeetle"),
+    description: translate("description.amberBeetle", {
+      xp: BEETLE_FEEDING_XP["Amber Beetle"],
+    }),
     translatedName: translate("resource.amberBeetle"),
   },
   Mud: {
@@ -6208,7 +6370,7 @@ export const ITEM_DETAILS: Items = {
     translatedName: translate("resource.mud"),
   },
   "Pig Bristles": {
-    image: SUNNYSIDE.resource.feather, // TODO(Chapter 16 art)
+    image: pigBristles,
     description: translate("description.pigBristles"),
     translatedName: translate("resource.pigBristles"),
   },
@@ -6216,6 +6378,26 @@ export const ITEM_DETAILS: Items = {
     image: truffle,
     description: translate("description.truffle"),
     translatedName: translate("resource.truffle"),
+  },
+  "Ember-Roasted Truffle Potatoes": {
+    image: emberRoastedTrufflePotatoes,
+    description: COOKABLES["Ember-Roasted Truffle Potatoes"].description,
+    translatedName: translate("food.emberRoastedTrufflePotatoes"),
+  },
+  "Truffle Cake": {
+    image: truffleCake,
+    description: COOKABLES["Truffle Cake"].description,
+    translatedName: translate("food.truffleCake"),
+  },
+  "Creamy Truffle Risotto": {
+    image: creamyTruffleRisotto,
+    description: COOKABLES["Creamy Truffle Risotto"].description,
+    translatedName: translate("food.creamyTruffleRisotto"),
+  },
+  "Truffle Seasoning": {
+    image: truffleSeasoning,
+    description: translate("description.truffleSeasoning"),
+    translatedName: translate("spiceRack.truffleSeasoning"),
   },
   Hay: {
     image: SUNNYSIDE.animalFoods.hay,
@@ -6243,22 +6425,22 @@ export const ITEM_DETAILS: Items = {
     translatedName: translate("animalFood.omnifeed"),
   },
   "Basic Slop": {
-    image: SUNNYSIDE.animalFoods.kernel_blend, // TODO(Chapter 16 art)
+    image: basicSlop,
     description: ANIMAL_FOODS["Basic Slop"].description,
     translatedName: translate("animalFood.basicSlop"),
   },
   "Hearty Slop": {
-    image: SUNNYSIDE.animalFoods.hay, // TODO(Chapter 16 art)
+    image: heartySlop,
     description: ANIMAL_FOODS["Hearty Slop"].description,
     translatedName: translate("animalFood.heartySlop"),
   },
   "Rich Slop": {
-    image: SUNNYSIDE.animalFoods.nutribarley, // TODO(Chapter 16 art)
+    image: richSlop,
     description: ANIMAL_FOODS["Rich Slop"].description,
     translatedName: translate("animalFood.richSlop"),
   },
   "Gourmet Slop": {
-    image: SUNNYSIDE.animalFoods.mixed_grain, // TODO(Chapter 16 art)
+    image: gourmetSlop,
     description: ANIMAL_FOODS["Gourmet Slop"].description,
     translatedName: translate("animalFood.gourmetSlop"),
   },
@@ -6568,6 +6750,34 @@ export const ITEM_DETAILS: Items = {
   Mangrove: {
     image: mangrove,
     description: translate("description.mangrove"),
+  },
+  Sandbag: {
+    image: sandbag,
+    description: translate("description.sandbag"),
+  },
+  Balk: {
+    image: balk,
+    description: translate("description.balk"),
+  },
+  "Pest Smoker": {
+    image: pestSmoker,
+    description: translate("description.pestSmoker"),
+  },
+  "Thaw Stone": {
+    image: thawStone,
+    description: translate("description.thawStone"),
+  },
+  "Merino Wool Insulation": {
+    image: merinoWoolInsulation,
+    description: translate("description.merinoWoolInsulation"),
+  },
+  "Shade Cloth": {
+    image: shadeCloth,
+    description: translate("description.shadeCloth"),
+  },
+  "Wildflower Lure": {
+    image: wildflowerLure,
+    description: translate("description.wildflowerLure"),
   },
   "Thermal Stone": {
     image: thermalStone,
@@ -7666,6 +7876,11 @@ export const ITEM_DETAILS: Items = {
     description: translate("description.obsidianShrine"),
     translatedName: translate("shrine.obsidian"),
   },
+  "Golden Shrine": {
+    image: goldenShrine,
+    description: translate("description.goldenShrine"),
+    translatedName: translate("shrine.golden"),
+  },
   Moonfur: {
     image: SUNNYSIDE.resource.moonfur,
     description: translate("description.moonfur"),
@@ -7952,66 +8167,82 @@ export const ITEM_DETAILS: Items = {
   Isopod: {
     image: SUNNYSIDE.crustaceans.isopod,
     description: translate("description.isopod"),
+    translatedName: translate("crustaceans.isopod"),
   },
   "Blue Crab": {
     image: SUNNYSIDE.crustaceans.blueCrab,
     description: translate("description.blueCrab"),
+    translatedName: translate("crustaceans.blueCrab"),
   },
   Lobster: {
     image: SUNNYSIDE.crustaceans.lobster,
     description: translate("description.lobster"),
+    translatedName: translate("crustaceans.lobster"),
   },
   "Hermit Crab": {
     image: SUNNYSIDE.crustaceans.hermitCrab,
     description: translate("description.hermitCrab"),
+    translatedName: translate("crustaceans.hermitCrab"),
   },
   Shrimp: {
     image: SUNNYSIDE.crustaceans.shrimp,
     description: translate("description.shrimp"),
+    translatedName: translate("crustaceans.shrimp"),
   },
   Mussel: {
     image: SUNNYSIDE.crustaceans.mussel,
     description: translate("description.mussel"),
+    translatedName: translate("crustaceans.mussel"),
   },
   Oyster: {
     image: SUNNYSIDE.crustaceans.oyster,
     description: translate("description.oyster"),
+    translatedName: translate("crustaceans.oyster"),
   },
   Anemone: {
     image: SUNNYSIDE.crustaceans.anemone,
     description: translate("description.anemone"),
+    translatedName: translate("crustaceans.anemone"),
   },
   Barnacle: {
     image: SUNNYSIDE.crustaceans.barnacle,
     description: translate("description.barnacle"),
+    translatedName: translate("crustaceans.barnacle"),
   },
   "Sea Slug": {
     image: SUNNYSIDE.crustaceans.seaSlug,
     description: translate("description.seaSlug"),
+    translatedName: translate("crustaceans.seaSlug"),
   },
   "Sea Snail": {
     image: SUNNYSIDE.crustaceans.seaSnail,
     description: translate("description.seaSnail"),
+    translatedName: translate("crustaceans.seaSnail"),
   },
   "Garden Eel": {
     image: SUNNYSIDE.crustaceans.gardenEel,
     description: translate("description.gardenEel"),
+    translatedName: translate("crustaceans.gardenEel"),
   },
   "Sea Grapes": {
     image: SUNNYSIDE.crustaceans.seaGrapes,
     description: translate("description.seaGrapes"),
+    translatedName: translate("crustaceans.seaGrapes"),
   },
   Octopus: {
     image: SUNNYSIDE.crustaceans.octopus,
     description: translate("description.octopus"),
+    translatedName: translate("crustaceans.octopus"),
   },
   "Sea Urchin": {
     image: SUNNYSIDE.crustaceans.seaUrchin,
     description: translate("description.seaUrchin"),
+    translatedName: translate("crustaceans.seaUrchin"),
   },
   "Horseshoe Crab": {
     image: SUNNYSIDE.crustaceans.horseshoeCrab,
     description: translate("description.horseshoeCrab"),
+    translatedName: translate("crustaceans.horseshoeCrab"),
   },
   "Paw Prints Raffle Ticket": {
     image: pawPrintsRaffleTicket,
@@ -8072,6 +8303,11 @@ export const ITEM_DETAILS: Items = {
   "The Sunflower Man Statue": {
     image: theSunflowerManStatue,
     description: translate("description.theSunflowerManStatue"),
+  },
+  "Community Bin": {
+    // Stand-in: the basic composter until the bin is drawn
+    image: SUNNYSIDE.building.basicComposter,
+    description: translate("description.communityBin"),
   },
   "Salt Sculpture": {
     image: SUNNYSIDE.sculptures.saltSculpture1,
@@ -8189,6 +8425,118 @@ export const ITEM_DETAILS: Items = {
     image: ascensionAgeRaffleTicket,
     description: translate("description.ascensionAgeRaffleTicket"),
   },
+  "Duende Cap": {
+    image: beetleWing,
+    description: translate("description.duendeCap"),
+  },
+  "Cave Dwellers Banner": {
+    image: caveDwellersBanner,
+    description: translate("description.caveDwellersBanner"),
+  },
+  "Mushroom Chicken": {
+    image: mushroomChicken,
+    description: translate("description.mushroomChicken"),
+  },
+  "Ladybug Cow": {
+    image: ladybugCow,
+    description: translate("description.ladybugCow"),
+  },
+  "Beetle Sheep": {
+    image: beetleSheep,
+    description: translate("description.beetleSheep"),
+  },
+  "Cyclops Bloom": {
+    image: cyclopsBloom,
+    description: translate("description.cyclopsBloom"),
+  },
+  "Spooky Bed": {
+    image: spookyBed,
+    description: translate("description.spookyBed"),
+  },
+  "Duende Monument": {
+    image: duendeMonument,
+    description: translate("description.duendeMonument"),
+  },
+  "Giant Truffle": {
+    image: giantTruffle,
+    description: translate("description.giantTruffle"),
+  },
+  "Mining Drill": {
+    image: miningDrill,
+    description: translate("description.miningDrill"),
+  },
+  "Piggy Bank": {
+    image: piggyBank,
+    description: translate("description.piggyBank"),
+  },
+  "Straw House": {
+    image: strawHouse,
+    description: translate("description.strawHouse"),
+  },
+  "Stick House": {
+    image: stickHouse,
+    description: translate("description.stickHouse"),
+  },
+  "Brick House": {
+    image: brickHouse,
+    description: translate("description.brickHouse"),
+  },
+  "Big Bad Wolf": {
+    image: bigBadWolf,
+    description: translate("description.bigBadWolf"),
+  },
+  "Pig Plush": {
+    image: pigPlush,
+    description: translate("description.pigPlush"),
+  },
+  "Pig Doll": {
+    image: pigDoll,
+    description: translate("description.pigDoll"),
+  },
+  "Duende in a Bottle": {
+    image: duendeInABottle,
+    description: translate("description.duendeInABottle"),
+  },
+  "Mushroom Log": {
+    image: mushroomLog,
+    description: translate("description.mushroomLog"),
+  },
+  "Pot of Luck": {
+    image: potOfLuck,
+    description: translate("description.potOfLuck"),
+  },
+  TNT: {
+    image: tnt,
+    description: translate("description.tnt"),
+  },
+  "Crystal Cookie Champion": {
+    image: crystalCookieChampion,
+    description: translate("description.crystalCookieChampion"),
+  },
+  "Warning Sign": {
+    image: warningSign,
+    description: translate("description.warningSign"),
+  },
+  Manatee: {
+    image: manatee,
+    description: translate("description.manatee"),
+  },
+  Betta: {
+    image: betta,
+    description: translate("description.betta"),
+  },
+  Macropinna: {
+    image: macropinna,
+    description: translate("description.macropinna"),
+  },
+  "Clover Coin": {
+    image: cloverCoin,
+    description: translate("description.cloverCoin"),
+  },
+  "Cave Dwellers Raffle Ticket": {
+    image: caveDwellersRaffleTicket,
+    description: translate("description.caveDwellersRaffleTicket"),
+  },
   "Big Table": {
     image: bigTable,
     description: translate("description.big.table"),
@@ -8296,5 +8644,157 @@ export const ITEM_DETAILS: Items = {
   "Colors Token 2026": {
     image: colorsToken2026,
     description: translate("description.colorsToken2026"),
+  },
+  "Corrupted Pumpkin": {
+    image: corruptedPumpkin,
+    description: translate("description.corruptedPumpkin"),
+  },
+  "Huge Jack-o'-lantern": {
+    image: hugeJackOLantern,
+    description: translate("description.hugeJackOLantern"),
+  },
+  "Haunted TV": {
+    image: hauntedTv,
+    description: translate("description.hauntedTv"),
+  },
+  "Zombie Hand Toy": {
+    image: zombieHandToy,
+    description: translate("description.zombieHandToy"),
+  },
+  "Cool Zombie Tombstone": {
+    image: coolZombieTombstone,
+    description: translate("description.coolZombieTombstone"),
+  },
+  "Destroyed Sign": {
+    image: destroyedSign,
+    description: translate("description.destroyedSign"),
+  },
+  "Skull Candles": {
+    image: skullCandles,
+    description: translate("description.skullCandles"),
+  },
+  "Plague Crow": {
+    image: plagueCrow,
+    description: translate("description.plagueCrow"),
+  },
+  "Skeleton Crow": {
+    image: skeletonCrow,
+    description: translate("description.skeletonCrow"),
+  },
+  "Witch Crow": {
+    image: witchCrow,
+    description: translate("description.witchCrow"),
+  },
+  "Fisherbird Crow": {
+    image: fisherbirdCrow,
+    description: translate("description.fisherbirdCrow"),
+  },
+  "Chained Crow": {
+    image: chainedCrow,
+    description: translate("description.chainedCrow"),
+  },
+  "Count Vlad Crow": {
+    image: countVladCrow,
+    description: translate("description.countVladCrow"),
+  },
+  "Lual Crow": {
+    image: lualCrow,
+    description: translate("description.lualCrow"),
+  },
+  "King Crow": {
+    image: kingCrow,
+    description: translate("description.kingCrow"),
+  },
+  "Devil Crow": {
+    image: devilCrow,
+    description: translate("description.devilCrow"),
+  },
+  "Pharaoh Crow": {
+    image: pharaohCrow,
+    description: translate("description.pharaohCrow"),
+  },
+  "Cultist Crow": {
+    image: cultistCrow,
+    description: translate("description.cultistCrow"),
+  },
+  "Cookie Penguin": {
+    image: cookiePenguin,
+    description: translate("description.cookiePenguin"),
+  },
+  "Hot Dog Penguin": {
+    image: hotDogPenguin,
+    description: translate("description.hotDogPenguin"),
+  },
+  "Santa Gnome": {
+    image: santaGnome,
+    description: translate("description.santaGnome"),
+  },
+  "Penguin Ornament": {
+    image: penguinOrnament,
+    description: translate("description.penguinOrnament"),
+  },
+  "Pine Penguin": {
+    image: pinePenguin,
+    description: translate("description.pinePenguin"),
+  },
+  "Reindeer Penguin": {
+    image: reindeerPenguin,
+    description: translate("description.reindeerPenguin"),
+  },
+  "Candy Cane Penguin": {
+    image: candyCanePenguin,
+    description: translate("description.candyCanePenguin"),
+  },
+  "Visor Penguin": {
+    image: visorPenguin,
+    description: translate("description.visorPenguin"),
+  },
+  "Santa Figurine": {
+    image: santaFigurine,
+    description: translate("description.santaFigurine"),
+  },
+  "Santa's Gift Machine": {
+    image: santasGiftMachine,
+    description: translate("description.santasGiftMachine"),
+  },
+  "Dancing Snowman": {
+    image: dancingSnowman,
+    description: translate("description.dancingSnowman"),
+  },
+  "Elf and Reindeer": {
+    image: elfAndReindeer,
+    description: translate("description.elfAndReindeer"),
+  },
+  "Golden Penguin Trophy": {
+    image: goldenPenguinTrophy,
+    description: translate("description.goldenPenguinTrophy"),
+  },
+  "Silver Penguin Trophy": {
+    image: silverPenguinTrophy,
+    description: translate("description.silverPenguinTrophy"),
+  },
+  "Bronze Penguin Trophy": {
+    image: bronzePenguinTrophy,
+    description: translate("description.bronzePenguinTrophy"),
+  },
+  "Snow Globe Lamppost": {
+    image: snowGlobeLamppost,
+    description: translate("description.snowGlobeLamppost"),
+  },
+  "Halloween Token 2026": {
+    image: halloweenToken2026,
+    description: translate("description.halloweenToken2025"),
+  },
+  "Halloween Ticket 2026": {
+    image: halloweenTicket2026,
+    description: translate("description.halloweenTicket2025"),
+  },
+  "Holiday Token 2026": {
+    image: holidayToken2026,
+    description: translate("description.holidayToken2026"),
+  },
+  "Holiday Ticket 2026": {
+    image: holidayTicket2026,
+    description: translate("description.holidayTicket2026"),
   },
 };

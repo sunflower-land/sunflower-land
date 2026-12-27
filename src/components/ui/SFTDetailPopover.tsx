@@ -1,8 +1,10 @@
 import React, { useContext } from "react";
-import { Popover, PopoverButton, PopoverPanel } from "@headlessui/react";
 import { InnerPanel } from "components/ui/Panel";
 import type { InventoryItemName } from "features/game/types/game";
-import { ITEM_DETAILS } from "features/game/types/images";
+import {
+  ITEM_DETAILS,
+  getTranslatedItemName,
+} from "features/game/types/images";
 import { COLLECTIBLE_BUFF_LABELS } from "features/game/types/collectibleItemBuffs";
 import { Label } from "./Label";
 import useSWR from "swr";
@@ -29,7 +31,9 @@ export const SFTDetailPopoverLabel = ({
         className="ml-2 underline"
         icon={ITEM_DETAILS[name].image}
       >
-        <span className="text-xs whitespace-nowrap">{name}</span>
+        <span className="text-xs whitespace-nowrap">
+          {getTranslatedItemName(name)}
+        </span>
       </Label>
     </div>
   );
@@ -132,41 +136,5 @@ export const SFTDetailPopoverInnerPanel = ({
     >
       <div className="flex flex-col space-y-2 p-1">{children}</div>
     </InnerPanel>
-  );
-};
-
-export const SFTDetailPopoverContent = ({
-  name,
-}: {
-  name: InventoryItemName;
-}) => {
-  return (
-    <SFTDetailPopoverInnerPanel>
-      <SFTDetailPopoverLabel name={name} />
-      <SFTDetailPopoverBuffs name={name} />
-      <SFTDetailPopoverTradeDetails name={name} />
-    </SFTDetailPopoverInnerPanel>
-  );
-};
-
-export const SFTDetailPopover = ({
-  name,
-  children,
-}: {
-  name: InventoryItemName;
-  children: React.ReactNode;
-}) => {
-  return (
-    <Popover>
-      <PopoverButton as="div" className="cursor-pointer">
-        {children}
-      </PopoverButton>
-      <PopoverPanel
-        anchor={{ to: "left start" }}
-        className="flex pointer-events-none"
-      >
-        <SFTDetailPopoverContent name={name} />
-      </PopoverPanel>
-    </Popover>
   );
 };

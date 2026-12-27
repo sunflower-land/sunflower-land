@@ -1,5 +1,5 @@
 import React, { useContext, useState } from "react";
-import { useActor } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 
 import { Context } from "features/game/GameProvider";
 import { getKeys } from "lib/object";
@@ -19,6 +19,10 @@ import {
 } from "features/game/types/collectibles";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { isExoticCrop } from "features/game/types/crops";
+import type { MachineState } from "features/game/lib/gameMachine";
+import { playActionSound } from "lib/utils/actionSounds";
+
+const _gameMachineState = (state: MachineState) => state;
 
 export const PotionHouseItems: React.FC = () => {
   const { t } = useAppTranslation();
@@ -26,11 +30,9 @@ export const PotionHouseItems: React.FC = () => {
     POTION_HOUSE_DECORATIONS["Giant Potato"],
   );
   const { gameService, shortcutItem } = useContext(Context);
-  const [
-    {
-      context: { state },
-    },
-  ] = useActor(gameService);
+  const {
+    context: { state },
+  } = useSelector(gameService, _gameMachineState);
   const inventory = state.inventory;
 
   const price = selected.coins ?? 0;
@@ -51,14 +53,11 @@ export const PotionHouseItems: React.FC = () => {
       selected.name in POTION_HOUSE_ITEMS ||
       selected.name in POTION_HOUSE_EXOTIC_CROPS
     ) {
-      gameService.send("collectible.crafted", {
-        name: selected.name,
-      });
+      gameService.send({ type: "collectible.crafted", name: selected.name });
     } else {
-      gameService.send("decoration.bought", {
-        name: selected.name,
-      });
+      gameService.send({ type: "decoration.bought", name: selected.name });
     }
+    playActionSound("buy");
 
     shortcutItem(selected.name);
   };

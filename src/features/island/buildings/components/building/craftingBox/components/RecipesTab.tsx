@@ -45,6 +45,7 @@ import { Context } from "features/game/GameProvider";
 import { BoostsDisplay } from "components/ui/layouts/BoostsDisplay";
 import { randomID } from "lib/utils/random";
 import { padRecipeIngredients } from "./craftingBoxUtils";
+import { playActionSound } from "lib/utils/actionSounds";
 
 const _state = (state: MachineState) => state.context.state;
 
@@ -290,10 +291,12 @@ export const RecipesTab: React.FC<Props> = ({ handleSetupRecipe }) => {
 
   const handleRecipeCraft = (recipe: Recipe, targetSlot?: number) => {
     if (recipe.time === 0) {
-      gameService.send("crafting.started", {
+      gameService.send({
+        type: "crafting.started",
         ingredients: padRecipeIngredients(recipe),
         queueItemId: randomID(),
       });
+      playActionSound("craft_collect");
       return;
     }
 
@@ -465,18 +468,27 @@ export const RecipesTab: React.FC<Props> = ({ handleSetupRecipe }) => {
                                   </span>
                                 </div>
                               )}
-                              <BoostsDisplay
-                                boosts={boostsUsed}
-                                show={showBoostsRecipeName === recipe.name}
-                                state={state}
-                                onClick={() =>
-                                  setShowBoostsRecipeName(
-                                    showBoostsRecipeName === recipe.name
-                                      ? null
-                                      : recipe.name,
-                                  )
-                                }
-                              />
+                              {recipe.time > 0 && (
+                                <BoostsDisplay
+                                  boosts={boostsUsed}
+                                  base={{
+                                    value: secondsToString(recipe.time / 1000, {
+                                      length: "medium",
+                                      isShortFormat: true,
+                                    }),
+                                    icon: SUNNYSIDE.icons.stopwatch,
+                                  }}
+                                  show={showBoostsRecipeName === recipe.name}
+                                  state={state}
+                                  onClick={() =>
+                                    setShowBoostsRecipeName(
+                                      showBoostsRecipeName === recipe.name
+                                        ? null
+                                        : recipe.name,
+                                    )
+                                  }
+                                />
+                              )}
                             </div>
                           ) : (
                             <div className="flex">
@@ -795,18 +807,27 @@ export const RecipesTab: React.FC<Props> = ({ handleSetupRecipe }) => {
                                   </span>
                                 </div>
                               )}
-                              <BoostsDisplay
-                                boosts={boostsUsed}
-                                show={showBoostsRecipeName === recipe.name}
-                                state={state}
-                                onClick={() =>
-                                  setShowBoostsRecipeName(
-                                    showBoostsRecipeName === recipe.name
-                                      ? null
-                                      : recipe.name,
-                                  )
-                                }
-                              />
+                              {recipe.time > 0 && (
+                                <BoostsDisplay
+                                  boosts={boostsUsed}
+                                  base={{
+                                    value: secondsToString(recipe.time / 1000, {
+                                      length: "medium",
+                                      isShortFormat: true,
+                                    }),
+                                    icon: SUNNYSIDE.icons.stopwatch,
+                                  }}
+                                  show={showBoostsRecipeName === recipe.name}
+                                  state={state}
+                                  onClick={() =>
+                                    setShowBoostsRecipeName(
+                                      showBoostsRecipeName === recipe.name
+                                        ? null
+                                        : recipe.name,
+                                    )
+                                  }
+                                />
+                              )}
                             </div>
                           ) : (
                             <div className="flex">

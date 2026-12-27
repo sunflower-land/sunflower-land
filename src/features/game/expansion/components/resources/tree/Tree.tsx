@@ -17,7 +17,7 @@ import {
 } from "features/game/events/landExpansion/chop";
 import {
   getTreeBoostWindows,
-  type BoostWindow,
+  areBoostWindowsEqual,
 } from "features/game/lib/boostWindows";
 import { useNodeTimer } from "features/game/lib/useNodeTimer";
 import { useNow } from "lib/utils/hooks/useNow";
@@ -75,19 +75,6 @@ const selectFarmId = (state: MachineState) => state.context.farmId;
 const compareResource = (prev: TreeType, next: TreeType) => {
   return JSON.stringify(prev) === JSON.stringify(next);
 };
-// Field comparator for the tree boost windows so the selector skips re-renders
-// without allocating JSON strings per tree on every service update.
-const areBoostWindowsEqual = (a: BoostWindow[], b: BoostWindow[]) =>
-  a.length === b.length &&
-  a.every((window, index) => {
-    const other = b[index];
-    return (
-      other !== undefined &&
-      window.from === other.from &&
-      window.to === other.to &&
-      window.speed === other.speed
-    );
-  });
 const compareGame = (prev: GameState, next: GameState) =>
   isCollectibleBuilt({ name: "Foreman Beaver", game: prev }) ===
     isCollectibleBuilt({ name: "Foreman Beaver", game: next }) &&
@@ -108,7 +95,7 @@ export const Tree: React.FC<Props> = ({ id }) => {
 
   // When to hide the resource that pops out
   const [collecting, setCollecting] = useState(false);
-  const harvested = useRef<number>(0);
+  const [harvested, setHarvested] = useState(0);
 
   const divRef = useRef<HTMLDivElement>(null);
 
@@ -170,9 +157,8 @@ export const Tree: React.FC<Props> = ({ id }) => {
     countdownSeconds: timeLeft,
   } = useNodeTimer({
     startedAt: choppedAt,
-    baseDurationMs,
+    baseDurationMs: baseDurationMs ?? TREE_RECOVERY_TIME * 1000,
     windows: treeBoostWindows,
-    legacyReadyAt: choppedAt + TREE_RECOVERY_TIME * 1000,
   });
   // The timer's `now` freezes once the tree is ready (autoEndAt), so boost
   // checks need a LIVE clock — a frozen one would keep promising a shrine's
@@ -267,10 +253,12 @@ export const Tree: React.FC<Props> = ({ id }) => {
         now: liveNow,
       }).amount;
 
-    const newState = gameService.send("timber.chopped", {
+    gameService.send({
+      type: "timber.chopped",
       index: id,
       item: "Axe",
     });
+    const newState = gameService.getSnapshot();
 
     const treesChopped =
       newState.context.state.farmActivity["Tree Chopped"] ?? 0;
@@ -293,7 +281,7 @@ export const Tree: React.FC<Props> = ({ id }) => {
 
     if (showAnimations) {
       setCollecting(true);
-      harvested.current = setPrecision(woodDropAmount, 2).toNumber();
+      setHarvested(setPrecision(woodDropAmount, 2).toNumber());
     }
 
     treeFallAudio();
@@ -301,7 +289,7 @@ export const Tree: React.FC<Props> = ({ id }) => {
     if (showAnimations) {
       await new Promise((res) => setTimeout(res, 3000));
       setCollecting(false);
-      harvested.current = 0;
+      setHarvested(0);
     }
 
     if (treesChopped === 1) {
@@ -347,7 +335,7 @@ export const Tree: React.FC<Props> = ({ id }) => {
 
       {/* Depleting resource animation */}
       {collecting && (
-        <DepletingTree resourceAmount={harvested.current} season={season} />
+        <DepletingTree resourceAmount={harvested} season={season} />
       )}
 
       {/* Depleted resource */}

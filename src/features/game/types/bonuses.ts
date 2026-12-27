@@ -5,7 +5,9 @@ export type BonusName =
   | "pixel-font-bonus"
   | "gam3s-cap"
   | "2026-tiara-wave"
-  | "welcome";
+  | "welcome"
+  | "halloween-2026-gift"
+  | "holiday-2026-gift";
 
 export type Bonus = {
   isClaimed: (game: GameState) => boolean;
@@ -67,5 +69,25 @@ export const BONUSES: Record<BonusName, Bonus> = {
       inventory: {},
     },
     expiresAt: new Date("2026-01-19T00:00:00Z").getTime(),
+  },
+  "halloween-2026-gift": {
+    isClaimed: (game) =>
+      !!game.farmActivity["halloween-2026-gift Bonus Claimed"],
+    reward: {
+      wearables: {},
+      inventory: {
+        "Cultist Crow": 1,
+      },
+    },
+  },
+  "holiday-2026-gift": {
+    expiresAt: new Date("2027-01-04T00:00:00Z").getTime(),
+    isClaimed: (game) => !!game.farmActivity["holiday-2026-gift Bonus Claimed"],
+    reward: {
+      wearables: {},
+      inventory: {
+        "Santa Figurine": 1,
+      },
+    },
   },
 };

@@ -1,14 +1,4 @@
 import ENGLISH_TERMS from "./dictionary.json";
-import TURKISH_TERMS from "./tr.json";
-import CHINESE_SIMPLIFIED_TERMS from "./zh-CN.json";
-import PORTUGUESE_TERMS from "./pt-BR.json";
-import FRENCH_TERMS from "./fr.json";
-import RUSSIAN_TERMS from "./ru.json";
-import INDONESIAN_TERMS from "./id.json";
-import ITALIAN_TERMS from "./it.json";
-import SPANISH_TERMS from "./es.json";
-import GERMAN_TERMS from "./de.json";
-import JAPANESE_TERMS from "./ja.json";
 import type { TranslationKeys } from "./types";
 
 import britishFlag from "assets/sfts/flags/british_flag.webp";
@@ -24,6 +14,7 @@ import italyFlag from "assets/sfts/flags/italy_flag.webp";
 import germanFlag from "assets/sfts/flags/germany_flag.webp";
 import indonesiaFlag from "assets/sfts/flags/indonesia_flag.webp";
 import japaneseFlag from "assets/sfts/flags/japan_flag.webp";
+import vietnamFlag from "assets/sfts/flags/vietnam_flag.webp";
 
 export type LanguageCode =
   | "en"
@@ -34,6 +25,7 @@ export type LanguageCode =
   | "ja"
   | "pt-BR"
   | "tr"
+  | "vi"
   | "zh-CN"
   | "ru"
   | "it";
@@ -97,6 +89,11 @@ export const LANGUAGE_DETAILS: Record<LanguageCode, LanguageDetails> = {
     languageImage: [turkeyFlag],
     imageAlt: ["Turkey Flag"],
   },
+  vi: {
+    languageName: "Tiếng Việt",
+    languageImage: [vietnamFlag],
+    imageAlt: ["Vietnam Flag"],
+  },
   "zh-CN": {
     languageName: "简体中文",
     languageImage: [chinaFlag],
@@ -104,18 +101,37 @@ export const LANGUAGE_DETAILS: Record<LanguageCode, LanguageDetails> = {
   },
 };
 
+/**
+ * Only English is bundled: it is the fallback for every missing key, and the
+ * other locales are ~700 KB of JSON each. Those are code-split and loaded on
+ * demand by `lib/i18n` (see `loadLanguage`). Keep these chunks out of the
+ * HTML modulepreload list (vite.config.ts `shouldPreload`).
+ */
 export const resources: Partial<
   Record<LanguageCode, { translation: TranslationResource }>
 > = {
   en: { translation: ENGLISH_TERMS },
-  de: { translation: GERMAN_TERMS },
-  es: { translation: SPANISH_TERMS },
-  fr: { translation: FRENCH_TERMS },
-  id: { translation: INDONESIAN_TERMS },
-  it: { translation: ITALIAN_TERMS },
-  ja: { translation: JAPANESE_TERMS },
-  "pt-BR": { translation: PORTUGUESE_TERMS },
-  ru: { translation: RUSSIAN_TERMS },
-  tr: { translation: TURKISH_TERMS },
-  "zh-CN": { translation: CHINESE_SIMPLIFIED_TERMS },
 };
+
+type LazyLanguageCode = Exclude<LanguageCode, "en">;
+
+export const LANGUAGE_LOADERS: Record<
+  LazyLanguageCode,
+  () => Promise<{ default: TranslationResource }>
+> = {
+  de: () => import("./de.json"),
+  es: () => import("./es.json"),
+  fr: () => import("./fr.json"),
+  id: () => import("./id.json"),
+  it: () => import("./it.json"),
+  ja: () => import("./ja.json"),
+  "pt-BR": () => import("./pt-BR.json"),
+  ru: () => import("./ru.json"),
+  tr: () => import("./tr.json"),
+  vi: () => import("./vi.json"),
+  "zh-CN": () => import("./zh-CN.json"),
+};
+
+export const isLanguageCode = (value: unknown): value is LanguageCode =>
+  typeof value === "string" &&
+  Object.prototype.hasOwnProperty.call(LANGUAGE_DETAILS, value);

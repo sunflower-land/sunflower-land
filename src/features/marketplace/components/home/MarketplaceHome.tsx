@@ -18,7 +18,7 @@ import { CONFIG } from "lib/config";
 import { MarketplaceUser } from "../MarketplaceUser";
 import { Context } from "features/game/GameProvider";
 import * as Auth from "features/auth/lib/Provider";
-import { useActor, useSelector } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import { useTranslation } from "react-i18next";
 import { Label } from "components/ui/Label";
 import { Button } from "components/ui/Button";
@@ -40,6 +40,9 @@ import { EstimatedPrice } from "./EstimatedPrice";
 import { Filters } from "./Filters";
 import { CHAPTERS } from "features/game/types/chapters";
 import { useNow } from "lib/utils/hooks/useNow";
+import type { AuthMachineState } from "features/auth/lib/authMachine";
+
+const _authMachineState = (state: AuthMachineState) => state;
 
 export const MarketplaceNavigation: React.FC = () => {
   const navigate = useNavigate();
@@ -72,7 +75,7 @@ export const MarketplaceNavigation: React.FC = () => {
   const { openModal } = useContext(ModalContext);
 
   const { authService } = useContext(Auth.Context);
-  const [authState] = useActor(authService);
+  const authState = useSelector(authService, _authMachineState);
 
   useEffect(() => {
     if (hideLimited) return;
@@ -184,7 +187,12 @@ export const MarketplaceNavigation: React.FC = () => {
       <div className="flex h-[calc(100%-50px)] lg:h-full">
         <div className="w-64  mr-1 hidden lg:flex flex-col">
           <InnerPanel className="w-full flex-col mb-1">
-            <MarketplaceSearch search={search} setSearch={setSearch} />
+            {/* Desktop only: on phones focusing would pop the keyboard. */}
+            <MarketplaceSearch
+              search={search}
+              setSearch={setSearch}
+              autoFocus
+            />
             <div className="flex-1">
               <Filters farmId={farmId} hideLimited={hideLimited} />
             </div>

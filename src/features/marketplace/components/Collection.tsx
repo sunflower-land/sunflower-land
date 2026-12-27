@@ -2,7 +2,7 @@ import { Loading } from "features/auth/components";
 import React, { useContext, useMemo, useRef } from "react";
 import { loadMarketplace as loadMarketplace } from "../actions/loadMarketplace";
 import * as Auth from "features/auth/lib/Provider";
-import { useActor, useSelector } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { ListViewCard } from "./ListViewCard";
 import Decimal from "decimal.js-light";
@@ -39,6 +39,10 @@ import {
   CHAPTER_COLLECTIONS,
   getChapterCollectionForDisplay,
 } from "features/game/types/collections";
+import {
+  EVENT_COLLECTIONS,
+  getEventCollectionForDisplay,
+} from "features/game/types/eventCollections";
 import { getKeys } from "lib/object";
 import { type BumpkinItem, ITEM_IDS } from "features/game/types/bumpkin";
 import { KNOWN_IDS } from "features/game/types";
@@ -51,39 +55,58 @@ import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { Label } from "components/ui/Label";
 import { marketplaceMinigameItemPath } from "../lib/minigameTradePath";
 import { getBudBoostFilterLabels } from "../lib/budBoostFilters";
+import type { AuthMachineState } from "features/auth/lib/authMachine";
+
+const _authMachineState = (state: AuthMachineState) => state;
 
 const budTraitLabels = createTraitLabelLookup(BUD_TRAIT_GROUPS);
 const petTraitLabels = createTraitLabelLookup(PET_TRAIT_GROUPS);
-const chapterCollectionLookup = getKeys(CHAPTER_COLLECTIONS).reduce<
-  Record<
-    string,
-    {
-      collectibleIds: Set<number>;
-      wearableIds: Set<number>;
-      collectibleNames: Set<string>;
-      wearableNames: Set<string>;
-    }
-  >
->((acc, chapter) => {
-  const { collectibles, wearables } = getChapterCollectionForDisplay(chapter);
+type CollectionLookup = Record<
+  string,
+  {
+    collectibleIds: Set<number>;
+    wearableIds: Set<number>;
+    collectibleNames: Set<string>;
+    wearableNames: Set<string>;
+  }
+>;
 
-  const collectibleNames = collectibles.map((item) => toTraitValueId(item));
-  const wearableNames = wearables.map((item) => toTraitValueId(item));
-  const collectibleIds = collectibles
-    .map((item) => KNOWN_IDS[item])
-    .filter((id): id is number => typeof id === "number");
-  const wearableIds = wearables
-    .map((item) => ITEM_IDS[item])
-    .filter((id): id is number => typeof id === "number");
+const buildCollectionLookup = <T extends string>(
+  names: T[],
+  getItems: (name: T) => {
+    collectibles: InventoryItemName[];
+    wearables: BumpkinItem[];
+  },
+) =>
+  names.reduce<CollectionLookup>((acc, name) => {
+    const { collectibles, wearables } = getItems(name);
 
-  acc[toTraitValueId(chapter)] = {
-    collectibleIds: new Set(collectibleIds),
-    wearableIds: new Set(wearableIds),
-    collectibleNames: new Set(collectibleNames),
-    wearableNames: new Set(wearableNames),
-  };
-  return acc;
-}, {});
+    const collectibleNames = collectibles.map((item) => toTraitValueId(item));
+    const wearableNames = wearables.map((item) => toTraitValueId(item));
+    const collectibleIds = collectibles
+      .map((item) => KNOWN_IDS[item])
+      .filter((id): id is number => typeof id === "number");
+    const wearableIds = wearables
+      .map((item) => ITEM_IDS[item])
+      .filter((id): id is number => typeof id === "number");
+
+    acc[toTraitValueId(name)] = {
+      collectibleIds: new Set(collectibleIds),
+      wearableIds: new Set(wearableIds),
+      collectibleNames: new Set(collectibleNames),
+      wearableNames: new Set(wearableNames),
+    };
+    return acc;
+  }, {});
+
+const chapterCollectionLookup = buildCollectionLookup(
+  getKeys(CHAPTER_COLLECTIONS),
+  getChapterCollectionForDisplay,
+);
+const eventCollectionLookup = buildCollectionLookup(
+  getKeys(EVENT_COLLECTIONS),
+  getEventCollectionForDisplay,
+);
 
 export const collectionFetcher = ([filters, token]: [string, string]) => {
   if (CONFIG.API_URL) return loadMarketplace({ filters, token });
@@ -155,7 +178,7 @@ export const Collection: React.FC<{
   const { gameService } = useContext(Context);
   const state = useSelector(gameService, _state);
   const { authService } = useContext(Auth.Context);
-  const [authState] = useActor(authService);
+  const authState = useSelector(authService, _authMachineState);
   const { t } = useAppTranslation();
   const isWorldRoute = useLocation().pathname.includes("/world");
   // Get query string params
@@ -163,7 +186,7 @@ export const Collection: React.FC<{
   let filters = filtersOverride ?? queryParams.get("filters") ?? "";
 
   const chapterFilter = queryParams.get("chapter") ?? "";
-  const chapterKey = toTraitValueId(chapterFilter);
+  const eventFilter = queryParams.get("event") ?? "";
   const ownershipParam = queryParams.get("ownership") ?? "";
   const ownershipTokens = ownershipParam
     .split(",")
@@ -263,7 +286,7 @@ export const Collection: React.FC<{
   );
   const data = {
     items: dedupeTradeables([
-      ...(resources?.items || []),
+      ...(resources?.items ?? []),
       ...(collectibles?.items || []),
       ...(wearables?.items || []),
       ...(buds?.items || []),
@@ -430,24 +453,26 @@ export const Collection: React.FC<{
         return false;
       }
 
-      if (chapterFilter) {
-        const chapterItems = chapterCollectionLookup[chapterKey];
-        if (!chapterItems) {
+      if (chapterFilter || eventFilter) {
+        const collectionItems = chapterFilter
+          ? chapterCollectionLookup[toTraitValueId(chapterFilter)]
+          : eventCollectionLookup[toTraitValueId(eventFilter)];
+        if (!collectionItems) {
           return false;
         }
 
         const displayNameId = toTraitValueId(display.name);
         if (item.collection === "collectibles") {
           if (
-            !chapterItems.collectibleIds.has(item.id) &&
-            !chapterItems.collectibleNames.has(displayNameId)
+            !collectionItems.collectibleIds.has(item.id) &&
+            !collectionItems.collectibleNames.has(displayNameId)
           ) {
             return false;
           }
         } else if (item.collection === "wearables") {
           if (
-            !chapterItems.wearableIds.has(item.id) &&
-            !chapterItems.wearableNames.has(displayNameId)
+            !collectionItems.wearableIds.has(item.id) &&
+            !collectionItems.wearableNames.has(displayNameId)
           ) {
             return false;
           }

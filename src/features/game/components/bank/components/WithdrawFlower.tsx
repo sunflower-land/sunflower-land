@@ -1,7 +1,7 @@
 import { useSelector } from "@xstate/react";
 import React, { useContext, useState } from "react";
 import Decimal from "decimal.js-light";
-import { toWei } from "web3-utils";
+import { parseEther } from "viem";
 import { Button } from "components/ui/Button";
 import { wallet } from "lib/blockchain/wallet";
 import lightning from "assets/icons/lightning.png";
@@ -154,7 +154,7 @@ export const WithdrawFlower: React.FC<Props> = ({
   const withdraw = () => {
     if (disableWithdraw || autosaving || !chain) return;
 
-    onWithdraw(toWei(amount.toString()), chain!.id);
+    onWithdraw(parseEther(amount.toString()).toString(), chain!.id);
   };
 
   return (
@@ -266,7 +266,7 @@ export const WithdrawFlower: React.FC<Props> = ({
             {`${tax} ${t("fee")} `}
             <a
               className="underline hover:text-blue-500"
-              href="https://docs.sunflower-land.com/getting-started/crypto-and-digital-collectibles"
+              href="https://docs.sunflower-land.com/web3-and-economy/withdrawals"
               target="_blank"
               rel="noopener noreferrer"
             >

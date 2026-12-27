@@ -26,7 +26,7 @@ export const LinkedWalletHasFarm: React.FC = () => {
           {t("linkedAccounts.error.linkedWalletHasFarm.two")}
         </p>
       </div>
-      <Button onClick={() => gameService.send("CONTINUE")}>
+      <Button onClick={() => gameService.send({ type: "CONTINUE" })}>
         {t("continue")}
       </Button>
     </>

@@ -1,4 +1,10 @@
-import { createMachine, type Interpreter, type State, assign } from "xstate";
+import {
+  setup,
+  assign,
+  fromPromise,
+  type ActorRefFrom,
+  type SnapshotFrom,
+} from "xstate";
 import { CONFIG } from "lib/config";
 import { ERRORS, type ErrorCode, isSocialLinkError } from "lib/errors";
 
@@ -13,9 +19,16 @@ import {
   trackTutorialStep,
   type TutorialAuthMethod,
 } from "lib/moonforgeTutorial";
-import type { loadSession } from "features/game/actions/loadSession";
 import { getToken, removeJWT, saveJWT } from "../actions/social";
 import { signUp, type UTM } from "../actions/signup";
+import {
+  captureTouch,
+  getAttributionPayload,
+  getFirstTouch,
+} from "lib/analytics/attribution";
+import { hasAdConsent } from "lib/analytics/consent";
+import { analyticsEvents } from "lib/analyticsEvents";
+import { META_EVENT_IDS, trackMetaEvent } from "lib/analytics/meta";
 import { claimFarm } from "../actions/claimFarm";
 import type { BumpkinParts } from "lib/utils/tokenUriBuilder";
 import { removeMinigameJWTs } from "features/world/ui/community/actions/portal";
@@ -102,38 +115,29 @@ const getReferrerID = () => {
   return code;
 };
 
-const storeUTMs = () => {
-  const urlParams = new URLSearchParams(window.location.search);
-
-  const utm_source = urlParams.get("utm_source");
-  if (utm_source) localStorage.setItem("utm_source", utm_source);
-
-  const utm_medium = urlParams.get("utm_medium");
-  if (utm_medium) localStorage.setItem("utm_medium", utm_medium);
-
-  const utm_campaign = urlParams.get("utm_campaign");
-  if (utm_campaign) localStorage.setItem("utm_campaign", utm_campaign);
-
-  const utm_content = urlParams.get("utm_content");
-  if (utm_content) localStorage.setItem("utm_content", utm_content);
-
-  const utm_term = urlParams.get("utm_term");
-  if (utm_term) localStorage.setItem("utm_term", utm_term);
-};
-
+/**
+ * Legacy `utm` object for the signup request, now derived from the frozen
+ * first touch (first touch wins; the old per-key localStorage approach kept
+ * the most recent value). Falls back to the old keys for players who landed
+ * before this change and sign up after it.
+ */
 const getUTMs = (): UTM => {
-  const utm_source = localStorage.getItem("utm_source");
-  const utm_medium = localStorage.getItem("utm_medium");
-  const utm_campaign = localStorage.getItem("utm_campaign");
-  const utm_content = localStorage.getItem("utm_content");
-  const utm_term = localStorage.getItem("utm_term");
-
+  const first = getFirstTouch();
+  if (first) {
+    return {
+      source: first.utm_source,
+      medium: first.utm_medium,
+      campaign: first.utm_campaign,
+      content: first.utm_content,
+      term: first.utm_term,
+    };
+  }
   return {
-    source: utm_source ?? undefined,
-    medium: utm_medium ?? undefined,
-    campaign: utm_campaign ?? undefined,
-    content: utm_content ?? undefined,
-    term: utm_term ?? undefined,
+    source: localStorage.getItem("utm_source") ?? undefined,
+    medium: localStorage.getItem("utm_medium") ?? undefined,
+    campaign: localStorage.getItem("utm_campaign") ?? undefined,
+    content: localStorage.getItem("utm_content") ?? undefined,
+    term: localStorage.getItem("utm_term") ?? undefined,
   };
 };
 
@@ -215,7 +219,7 @@ export type BlockchainEvent =
   | { type: "CONNECT_TO_DISCORD" }
   | { type: "CONFIRM" }
   | { type: "SKIP" }
-  | { type: "VERIFIED" }
+  | { type: "VERIFIED"; data: { token: string; account?: unknown } }
   | ClaimFarmEvent
   | { type: "SIGN_IN" };
 
@@ -238,291 +242,23 @@ export type BlockchainState = {
   context: Context;
 };
 
-export type MachineInterpreter = Interpreter<
-  Context,
-  any,
-  BlockchainEvent,
-  BlockchainState
->;
+type InvokeInput = { context: Context; event: BlockchainEvent };
 
-export type AuthMachineState = State<Context, BlockchainEvent, BlockchainState>;
+/**
+ * The payload of the event that triggered an action: the result of an invoke
+ * (`output`) or the `data` sent along with an event such as VERIFIED.
+ */
+const getEventData = (event: any) => event.output ?? event.data;
 
-type AuthService = {
-  loadFarm: { data: Awaited<ReturnType<typeof loadSession>> };
-  setupContracts: { data: void };
-  createFarm: { data: void };
-};
-
-export const authMachine = createMachine(
-  {
-    id: "authMachine",
-    initial: ART_MODE ? "connected" : "idle",
-    schema: {
-      services: {} as AuthService,
-      context: {} as Context,
-      events: {} as BlockchainEvent,
-    },
-    preserveActionOrder: true,
-    context: { user: {} },
-    states: {
-      idle: {
-        id: "idle",
-        entry: () => {
-          const referrerId = getReferrerID();
-
-          if (referrerId) {
-            saveReferrerId(referrerId);
-          }
-
-          storeUTMs();
-        },
-        always: [
-          {
-            // OAuth callbacks (e.g. googleCallback) redirect here with
-            // ?error=<CODE> when login is refused. Surface that as the
-            // unauthorised state so ErrorMessage renders the right screen.
-            target: "unauthorised",
-            cond: () => !!getUrlErrorCode(),
-            actions: ["assignUrlErrorCode", "clearUrlError"],
-          },
-          {
-            target: "authorised",
-            cond: () => !!getToken(),
-            actions: [
-              "assignWeb2Token",
-              "saveToken",
-              "setShowPWAInstallPrompt",
-            ],
-          },
-          {
-            target: "welcome",
-          },
-        ],
-        on: {
-          SIGN_IN: {
-            target: "signIn",
-          },
-        },
-      },
-      welcome: {
-        on: {
-          SIGN_IN: {
-            target: "signIn",
-            actions: () => {
-              onboardingAnalytics.logEvent("connect_wallet");
-              // Intent only - the completed event fires from
-              // `authorising.onDone`, once a token actually exists.
-              pendingAuthMethod = "wallet";
-            },
-          },
-          SIGNUP: {
-            target: "signUp",
-            actions: () => {
-              onboardingAnalytics.logEvent("create_account");
-              pendingAuthMethod = "account";
-            },
-          },
-        },
-      },
-
-      signIn: {
-        id: "signIn",
-        on: {
-          CONNECTED: {
-            target: "authorising",
-          },
-          BACK: {
-            target: "welcome",
-          },
-        },
-      },
-      signUp: {
-        id: "signUp",
-        on: {
-          CONNECTED: {
-            target: "authorising",
-          },
-          BACK: {
-            target: "welcome",
-          },
-        },
-      },
-
-      authorising: {
-        entry: "setTransactionId",
-        invoke: {
-          src: "login",
-          onDone: [
-            {
-              target: "verifying",
-              // `login` resolved, which completes the wallet path only. The
-              // account path is not finished until `signUp` resolves in
-              // `creating`, so it is emitted there instead.
-              actions: ["assignToken", trackWalletAuthCompleted],
-            },
-          ],
-          onError: {
-            target: "unauthorised",
-            actions: "assignErrorMessage",
-          },
-        },
-      },
-      verifying: {
-        on: {
-          VERIFIED: {
-            target: "authorised",
-            actions: ["assignToken", "saveToken"],
-          },
-        },
-      },
-      authorised: {
-        always: [
-          {
-            target: "noAccount",
-            cond: (context) => !context.user.token?.farmId,
-          },
-          {
-            target: "connected",
-          },
-        ],
-      },
-      connected: {
-        entry: "clearTransactionId",
-
-        on: {
-          RETURN: {
-            target: "#idle",
-            actions: ["refreshFarm", "deleteFarmIdUrl"],
-          },
-          REFRESH: {
-            target: "#idle",
-          },
-          LOGOUT: {
-            target: "#idle",
-            actions: ["clearSession", "refreshFarm"],
-          },
-          PWA_INSTALL_PROMPT_SHOWN: {
-            actions: "unsetShowPWAInstallPrompt",
-          },
-        },
-      },
-      unauthorised: {
-        id: "unauthorised",
-        on: {
-          RETURN: {
-            target: "idle",
-          },
-        },
-      },
-      visiting: {
-        entry: (context) => {
-          window.location.href = `${window.location.pathname}#/visit/${context.visitingFarmId}`;
-        },
-        on: {
-          RETURN: {
-            target: "idle",
-            actions: ["refreshFarm", "deleteFarmIdUrl"],
-          },
-        },
-      },
-      noAccount: {
-        on: {
-          CREATE_FARM: {
-            target: "creating",
-          },
-          CLAIM: {
-            target: "claiming",
-          },
-          BACK: {
-            target: "idle",
-          },
-        },
-      },
-      walletInUse: {
-        on: {
-          CLAIM: {
-            target: "claiming",
-          },
-          BACK: {
-            target: "idle",
-          },
-        },
-      },
-      creating: {
-        entry: "setTransactionId",
-        invoke: {
-          src: async (context, event) => {
-            const createEvent = event as CreateFarmEvent;
-            const { token } = await signUp({
-              token: context.user.rawToken as string,
-              transactionId: context.transactionId as string,
-              referrerId: getReferrerIdFromLS(),
-              utm: getUTMs(),
-              equipment: createEvent.equipment,
-            });
-
-            return { token };
-          },
-          onDone: [
-            {
-              target: "connected",
-              // The account now genuinely exists - this is where the account
-              // path's auth milestone completes.
-              actions: ["assignToken", "saveToken", trackAccountAuthCompleted],
-            },
-          ],
-          onError: [
-            {
-              target: "walletInUse",
-              cond: (_, event: any) =>
-                event.data.message === ERRORS.SIGN_UP_FARM_EXISTS_ERROR,
-            },
-            {
-              target: "unauthorised",
-              actions: "assignErrorMessage",
-            },
-          ],
-        },
-      },
-
-      claiming: {
-        entry: "setTransactionId",
-        invoke: {
-          src: async (context, event) => {
-            const { id } = event as ClaimFarmEvent;
-            const { token } = await claimFarm({
-              token: context.user.rawToken as string,
-              transactionId: context.transactionId as string,
-              farmId: id,
-            });
-
-            return {
-              token,
-            };
-          },
-          onDone: [
-            {
-              target: "connected",
-              actions: ["assignToken", "saveToken"],
-            },
-          ],
-          onError: {
-            target: "unauthorised",
-            actions: "assignErrorMessage",
-          },
-        },
-      },
-    },
-    on: {
-      REFRESH: {
-        target: "idle",
-        actions: "refreshFarm",
-      },
-    },
+export const authMachine = setup({
+  types: {} as {
+    context: Context;
+    events: BlockchainEvent;
   },
-  {
-    services: {
-      login: async (context, event): Promise<{ token: string | null }> => {
+  actors: {
+    login: fromPromise<{ token: string | null }, InvokeInput>(
+      async ({ input }) => {
+        const { context, event } = input;
         const { address, signature } = event as any as ConnectedWalletEvent;
 
         const { token } = await login({
@@ -533,71 +269,348 @@ export const authMachine = createMachine(
 
         return { token };
       },
-    },
-    actions: {
-      assignToken: assign<Context, any>({
-        user: (context, event) => ({
-          ...context.user,
-          token: decodeToken(event.data.token),
-          rawToken: event.data.token,
-        }),
+    ),
+  },
+  actions: {
+    assignToken: assign({
+      user: ({ context, event }) => ({
+        ...context.user,
+        token: decodeToken(getEventData(event).token),
+        rawToken: getEventData(event).token,
       }),
-      saveToken: (context: Context, event: any) => {
-        // Clear browser token
-        const hasParamsJWT = new URLSearchParams(window.location.search).get(
-          "token",
-        );
-        if (hasParamsJWT) {
-          window.history.pushState({}, "", window.location.pathname);
+    }),
+    saveToken: ({ context, event }) => {
+      // Clear browser token
+      const hasParamsJWT = new URLSearchParams(window.location.search).get(
+        "token",
+      );
+      if (hasParamsJWT) {
+        window.history.pushState({}, "", window.location.pathname);
+      }
+
+      // Save primary JWT
+      saveJWT(getEventData(event)?.token ?? context.user.rawToken);
+    },
+    assignWeb2Token: assign({
+      user: ({ context }) => ({
+        ...context.user,
+        token: decodeToken(getToken() as string),
+        rawToken: getToken() as string,
+      }),
+    }),
+    assignErrorMessage: assign({
+      errorCode: ({ event }) => (event as any).error.message,
+    }),
+    assignUrlErrorCode: assign({
+      errorCode: () => getUrlErrorCode(),
+    }),
+    clearUrlError: clearUrlErrorParam,
+
+    assignVisitingFarmIdFromUrl: assign({
+      visitingFarmId: () => getFarmIdFromUrl(),
+    }),
+    refreshFarm: assign({
+      visitingFarmId: undefined,
+    }),
+    clearSession: () => {
+      analyticsEvents.reset();
+      removeJWT();
+      removeMinigameJWTs();
+    },
+    deleteFarmIdUrl: deleteFarmUrl,
+    setTransactionId: assign({
+      transactionId: () => randomID(),
+    }),
+    clearTransactionId: assign({
+      transactionId: () => undefined,
+    }),
+    setShowPWAInstallPrompt: assign({
+      showPWAInstallPrompt: () =>
+        new URLSearchParams(window.location.search).get("pwaInstall") ===
+        "true",
+    }),
+    unsetShowPWAInstallPrompt: assign({
+      showPWAInstallPrompt: () => false,
+    }),
+  },
+  guards: {
+    isVisitingUrl: () => window.location.href.includes("visit"),
+    hasDiscordCode: () => !!getDiscordCode(),
+  },
+}).createMachine({
+  id: "authMachine",
+  initial: ART_MODE ? "connected" : "idle",
+  context: { user: {} },
+  states: {
+    idle: {
+      id: "idle",
+      entry: () => {
+        const referrerId = getReferrerID();
+
+        if (referrerId) {
+          saveReferrerId(referrerId);
         }
 
-        // Save primary JWT
-        saveJWT(event.data?.token ?? context.user.rawToken);
+        // Idempotent: first touch is never overwritten, so passing through
+        // idle again (OAuth return, retry) is safe.
+        captureTouch();
       },
-      assignWeb2Token: assign<Context, any>({
-        user: (context) => ({
-          ...context.user,
-          token: decodeToken(getToken() as string),
-          rawToken: getToken() as string,
-        }),
-      }),
-      assignErrorMessage: assign<Context, any>({
-        errorCode: (_context, event) => event.data.message,
-      }),
-      assignUrlErrorCode: assign<Context, any>({
-        errorCode: () => getUrlErrorCode(),
-      }),
-      clearUrlError: clearUrlErrorParam,
-
-      assignVisitingFarmIdFromUrl: assign({
-        visitingFarmId: (_) => getFarmIdFromUrl(),
-      }),
-      refreshFarm: assign<Context, any>({
-        visitingFarmId: undefined,
-      }),
-      clearSession: () => {
-        removeJWT();
-        removeMinigameJWTs();
+      always: [
+        {
+          // OAuth callbacks (e.g. googleCallback) redirect here with
+          // ?error=<CODE> when login is refused. Surface that as the
+          // unauthorised state so ErrorMessage renders the right screen.
+          target: "unauthorised",
+          guard: () => !!getUrlErrorCode(),
+          actions: ["assignUrlErrorCode", "clearUrlError"],
+        },
+        {
+          target: "authorised",
+          guard: () => !!getToken(),
+          actions: ["assignWeb2Token", "saveToken", "setShowPWAInstallPrompt"],
+        },
+        {
+          target: "welcome",
+        },
+      ],
+      on: {
+        SIGN_IN: {
+          target: "signIn",
+        },
       },
-      deleteFarmIdUrl: deleteFarmUrl,
-      setTransactionId: assign<Context, any>({
-        transactionId: () => randomID(),
-      }),
-      clearTransactionId: assign<Context, any>({
-        transactionId: () => undefined,
-      }),
-      setShowPWAInstallPrompt: assign<Context, any>({
-        showPWAInstallPrompt: () =>
-          new URLSearchParams(window.location.search).get("pwaInstall") ===
-          "true",
-      }),
-      unsetShowPWAInstallPrompt: assign<Context, any>({
-        showPWAInstallPrompt: () => false,
-      }),
     },
-    guards: {
-      isVisitingUrl: () => window.location.href.includes("visit"),
-      hasDiscordCode: () => !!getDiscordCode(),
+    welcome: {
+      on: {
+        SIGN_IN: {
+          target: "signIn",
+          actions: () => {
+            onboardingAnalytics.logEvent("connect_wallet");
+            // Intent only - the completed event fires from
+            // `authorising.onDone`, once a token actually exists.
+            pendingAuthMethod = "wallet";
+          },
+        },
+        SIGNUP: {
+          target: "signUp",
+          actions: () => {
+            onboardingAnalytics.logEvent("create_account");
+            pendingAuthMethod = "account";
+          },
+        },
+      },
+    },
+
+    signIn: {
+      id: "signIn",
+      on: {
+        CONNECTED: {
+          target: "authorising",
+        },
+        BACK: {
+          target: "welcome",
+        },
+      },
+    },
+    signUp: {
+      id: "signUp",
+      on: {
+        CONNECTED: {
+          target: "authorising",
+        },
+        BACK: {
+          target: "welcome",
+        },
+      },
+    },
+
+    authorising: {
+      entry: "setTransactionId",
+      invoke: {
+        src: "login",
+        input: ({ context, event }) => ({ context, event }),
+        onDone: [
+          {
+            target: "verifying",
+            // `login` resolved, which completes the wallet path only. The
+            // account path is not finished until `signUp` resolves in
+            // `creating`, so it is emitted there instead.
+            actions: ["assignToken", trackWalletAuthCompleted],
+          },
+        ],
+        onError: {
+          target: "unauthorised",
+          actions: "assignErrorMessage",
+        },
+      },
+    },
+    verifying: {
+      on: {
+        VERIFIED: {
+          target: "authorised",
+          actions: ["assignToken", "saveToken"],
+        },
+      },
+    },
+    authorised: {
+      always: [
+        {
+          target: "noAccount",
+          guard: ({ context }) => !context.user.token?.farmId,
+        },
+        {
+          target: "connected",
+        },
+      ],
+    },
+    connected: {
+      entry: "clearTransactionId",
+
+      on: {
+        RETURN: {
+          target: "#idle",
+          actions: ["refreshFarm", "deleteFarmIdUrl"],
+        },
+        REFRESH: {
+          target: "#idle",
+        },
+        LOGOUT: {
+          target: "#idle",
+          actions: ["clearSession", "refreshFarm"],
+        },
+        PWA_INSTALL_PROMPT_SHOWN: {
+          actions: "unsetShowPWAInstallPrompt",
+        },
+      },
+    },
+    unauthorised: {
+      id: "unauthorised",
+      on: {
+        RETURN: {
+          target: "idle",
+        },
+      },
+    },
+    visiting: {
+      entry: ({ context }) => {
+        window.location.href = `${window.location.pathname}#/visit/${context.visitingFarmId}`;
+      },
+      on: {
+        RETURN: {
+          target: "idle",
+          actions: ["refreshFarm", "deleteFarmIdUrl"],
+        },
+      },
+    },
+    noAccount: {
+      on: {
+        CREATE_FARM: {
+          target: "creating",
+        },
+        CLAIM: {
+          target: "claiming",
+        },
+        BACK: {
+          target: "idle",
+        },
+      },
+    },
+    walletInUse: {
+      on: {
+        CLAIM: {
+          target: "claiming",
+        },
+        BACK: {
+          target: "idle",
+        },
+      },
+    },
+    creating: {
+      entry: "setTransactionId",
+      invoke: {
+        src: fromPromise(async ({ input }: { input: InvokeInput }) => {
+          const { context, event } = input;
+          const createEvent = event as CreateFarmEvent;
+          const { token, farm } = await signUp({
+            token: context.user.rawToken as string,
+            transactionId: context.transactionId as string,
+            referrerId: getReferrerIdFromLS(),
+            utm: getUTMs(),
+            attribution: getAttributionPayload(hasAdConsent()),
+            equipment: createEvent.equipment,
+          });
+
+          // Mirror of the server's CompleteRegistration (Conversions API)
+          // with the same event id, so Meta counts the signup once.
+          if (farm?.id) {
+            trackMetaEvent(
+              "CompleteRegistration",
+              META_EVENT_IDS.completeRegistration(farm.id),
+            );
+          }
+
+          return { token };
+        }),
+        input: ({ context, event }) => ({ context, event }),
+        onDone: [
+          {
+            target: "connected",
+            // The account now genuinely exists - this is where the account
+            // path's auth milestone completes.
+            actions: ["assignToken", "saveToken", trackAccountAuthCompleted],
+          },
+        ],
+        onError: [
+          {
+            target: "walletInUse",
+            guard: ({ event }) =>
+              (event.error as any).message === ERRORS.SIGN_UP_FARM_EXISTS_ERROR,
+          },
+          {
+            target: "unauthorised",
+            actions: "assignErrorMessage",
+          },
+        ],
+      },
+    },
+
+    claiming: {
+      entry: "setTransactionId",
+      invoke: {
+        src: fromPromise(async ({ input }: { input: InvokeInput }) => {
+          const { context, event } = input;
+          const { id } = event as ClaimFarmEvent;
+          const { token } = await claimFarm({
+            token: context.user.rawToken as string,
+            transactionId: context.transactionId as string,
+            farmId: id,
+          });
+
+          return {
+            token,
+          };
+        }),
+        input: ({ context, event }) => ({ context, event }),
+        onDone: [
+          {
+            target: "connected",
+            actions: ["assignToken", "saveToken"],
+          },
+        ],
+        onError: {
+          target: "unauthorised",
+          actions: "assignErrorMessage",
+        },
+      },
     },
   },
-);
+  on: {
+    REFRESH: {
+      target: ".idle",
+      actions: "refreshFarm",
+    },
+  },
+});
+
+export type MachineInterpreter = ActorRefFrom<typeof authMachine>;
+
+export type AuthMachineState = SnapshotFrom<typeof authMachine>;

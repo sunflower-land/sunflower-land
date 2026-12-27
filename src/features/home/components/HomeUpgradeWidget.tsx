@@ -1,5 +1,5 @@
 import React, { useContext, useState } from "react";
-import { useNavigate } from "react-router";
+import { useSurfaceNavigate } from "lib/utils/hooks/useSurfaceNavigate";
 import { useSelector } from "@xstate/react";
 
 import { Context } from "features/game/GameProvider";
@@ -13,6 +13,7 @@ import { PIXEL_SCALE } from "features/game/lib/constants";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 
 import upgradeIcon from "assets/icons/upgrade_disc.png";
+import { playActionSound } from "lib/utils/actionSounds";
 
 const _interiorsEnabled = (state: MachineState) =>
   !!state.context.state.settings.interiorsEnabled;
@@ -32,7 +33,7 @@ const _interiorsEnabled = (state: MachineState) =>
 export const HomeUpgradeWidget: React.FC = () => {
   const { t } = useAppTranslation();
   const { gameService } = useContext(Context);
-  const navigate = useNavigate();
+  const navigate = useSurfaceNavigate();
 
   const [showModal, setShowModal] = useState(false);
 
@@ -44,6 +45,7 @@ export const HomeUpgradeWidget: React.FC = () => {
     // Flip on the interiors experiment, then drop them straight into the new
     // room — the welcome modal there offers to move their items across.
     gameService.send({ type: "interiors.enabled", enabled: true });
+    playActionSound("unlock");
     setShowModal(false);
     navigate("/interior");
   };

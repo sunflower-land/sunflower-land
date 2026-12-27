@@ -4,7 +4,10 @@ import { Box } from "components/ui/Box";
 
 import { Context } from "features/game/GameProvider";
 import { getKeys, getObjectEntries } from "lib/object";
-import { ITEM_DETAILS } from "features/game/types/images";
+import {
+  ITEM_DETAILS,
+  getTranslatedItemName,
+} from "features/game/types/images";
 
 import { SplitScreenView } from "components/ui/SplitScreenView";
 import { SUNNYSIDE } from "assets/sunnyside";
@@ -20,6 +23,7 @@ import { useSelector } from "@xstate/react";
 import { CraftingRequirements } from "components/ui/layouts/CraftingRequirements";
 import { Button } from "components/ui/Button";
 import Decimal from "decimal.js-light";
+import { playActionSound } from "lib/utils/actionSounds";
 
 export const BeachBaitShop: React.FC = () => {
   const { t } = useAppTranslation();
@@ -51,11 +55,13 @@ export const BeachBaitShop: React.FC = () => {
   };
 
   const craft = (amount: number) => {
-    gameService.send("optionPurchaseItem.bought", {
+    gameService.send({
+      type: "optionPurchaseItem.bought",
       item: selectedName,
       purchaseType,
       amount,
     });
+    playActionSound("buy");
 
     const blockBucks = purchaseType
       ? (selectedItem.purchaseOptions[purchaseType]?.ingredients?.Gem ??
@@ -105,7 +111,9 @@ export const BeachBaitShop: React.FC = () => {
               </div>
             ) : (
               <>
-                <p className="text-xs mb-2 px-1 text-center">{`Choose your purchase option:`}</p>
+                <p className="text-xs mb-2 px-1 text-center">
+                  {t("purchaseOption.choose")}
+                </p>
                 <div className="flex flex-row sm:flex-col gap-1">
                   {getKeys(purchaseOptions).map((type) => {
                     return (
@@ -115,7 +123,7 @@ export const BeachBaitShop: React.FC = () => {
                         onClick={() => setPurchaseType(type)}
                       >
                         <div className="flex items-center">
-                          <p>{type}</p>
+                          <p>{getTranslatedItemName(type)}</p>
                           <img
                             src={ITEM_DETAILS[type].image}
                             className="h-5 absolute right-1 top-1"

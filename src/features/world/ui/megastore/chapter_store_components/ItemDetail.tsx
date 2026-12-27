@@ -48,6 +48,7 @@ import {
 
 import lockIcon from "assets/icons/lock.png";
 import { ChestRewardsList } from "components/ui/ChestRewardsList";
+import { playActionSound } from "lib/utils/actionSounds";
 
 interface ItemOverlayProps {
   item: ChapterStoreItem;
@@ -254,10 +255,12 @@ export const ItemDetail: React.FC<ItemOverlayProps> = ({
   const handleBuy = () => {
     if (!item || !itemName) return;
 
-    gameService.send("chapterItem.bought", {
+    gameService.send({
+      type: "chapterItem.bought",
       name: itemName,
       tier: tiers,
     });
+    playActionSound("buy");
 
     if (!isWearable) {
       shortcutItem(itemName as InventoryItemName);
@@ -291,9 +294,13 @@ export const ItemDetail: React.FC<ItemOverlayProps> = ({
   };
 
   const getButtonLabel = () => {
-    if (confirmBuy) return `${t("confirm")} ${t("buy")}`; //t
+    if (confirmBuy) {
+      return isWearable
+        ? t("confirmBuy.wearable")
+        : t("confirmBuy.collectible");
+    }
 
-    return `${t("buy")} ${isWearable ? "wearable" : "collectible"}`;
+    return isWearable ? t("buy.wearable") : t("buy.collectible");
   };
 
   const isTradeable = isWearable

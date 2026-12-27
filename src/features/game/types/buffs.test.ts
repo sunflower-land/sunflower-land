@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import Decimal from "decimal.js-light";
 
 import { TEST_BUMPKIN } from "features/game/lib/bumpkinData";
@@ -49,6 +50,7 @@ describe("applyBuff", () => {
           crop: {
             name: "Sunflower",
             plantedAt,
+            baseDurationMs: cropTime,
           },
         },
       },
@@ -60,7 +62,8 @@ describe("applyBuff", () => {
       now: dateNow,
     });
 
-    expect(stateWithPowerHour.crops[0].crop?.boostedTime).toBe(timeReduction);
+    // The crop itself isn't back-dated: the Power Hour window speeds it live.
+    expect(stateWithPowerHour.crops[0].crop?.plantedAt).toBe(plantedAt);
     expect(stateWithPowerHour.aoe["Basic Scarecrow"]?.[0]?.["-2"]).toBe(
       dateNow + timeReduction,
     );

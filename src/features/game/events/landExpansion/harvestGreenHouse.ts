@@ -1,3 +1,9 @@
+import { assertBuildingNotDisabled } from "features/game/lib/weatherTornado";
+import {
+  getUnprotectedThreat,
+  getWeatherEvents,
+} from "features/game/lib/weatherItemCover";
+import { hasTimeBasedFeatureAccess } from "lib/flags";
 import type {
   BoostName,
   CriticalHitName,
@@ -115,6 +121,15 @@ export function getGreenhouseCropYieldAmount({
     boostsUsed.push({ name: "Pharaoh Gnome", value: "+2" });
   }
 
+  if (
+    crop === "Grape" &&
+    isWearableActive({ name: "Antique Dress", game }) &&
+    criticalDrop("Antique Dress", 10)
+  ) {
+    amount += 10;
+    boostsUsed.push({ name: "Antique Dress", value: "+10" });
+  }
+
   const glassRoomLevel = getSkillLevel(skills, "Glass Room");
   if (glassRoomLevel) {
     const v = SKILL_RANKS["Glass Room"].ranks[glassRoomLevel - 1];
@@ -139,6 +154,25 @@ export function getGreenhouseCropYieldAmount({
   if (fertiliser === "Greenhouse Goodie") {
     amount += 0.2;
     boostsUsed.push({ name: "Greenhouse Goodie", value: "+0.2" });
+  }
+
+  // The insect plague's x0.5 comes last, after the Greenhouse bonuses (with the
+  // Weather flag; getCropYieldAmount leaves Greenhouse crops to this).
+  if (
+    isGreenhouseCrop(crop) &&
+    hasTimeBasedFeatureAccess({
+      featureName: "WEATHER",
+      game,
+      now: createdAt,
+    }) &&
+    getUnprotectedThreat({
+      game,
+      name: "insectPlague",
+      events: getWeatherEvents(game),
+      now: createdAt,
+    })
+  ) {
+    amount = amount * 0.5;
   }
 
   return { amount, boostsUsed };
@@ -175,6 +209,8 @@ export function harvestGreenHouse({
     if (!game.buildings.Greenhouse.some((b) => b.coordinates !== undefined)) {
       throw new Error("Greenhouse is not placed");
     }
+
+    assertBuildingNotDisabled({ game, name: "Greenhouse", now: createdAt });
 
     if (!game.bumpkin) {
       throw new Error("No Bumpkin");

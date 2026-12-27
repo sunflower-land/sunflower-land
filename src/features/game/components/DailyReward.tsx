@@ -1,6 +1,6 @@
 import { Button } from "components/ui/Button";
 import { Label, type LabelType } from "components/ui/Label";
-import React, { useState } from "react";
+import React from "react";
 import { useGame } from "../GameProvider";
 import { ButtonPanel } from "components/ui/Panel";
 import { ITEM_DETAILS } from "../types/images";
@@ -14,7 +14,7 @@ import {
 } from "../types/dailyRewards";
 import type { InventoryItemName } from "../types/game";
 import { getKeys } from "lib/object";
-import { ClaimReward } from "../expansion/components/ClaimReward";
+import { setDailyRewardOpening } from "features/rewardBoxes/dailyRewardOpening";
 import { SUNNYSIDE } from "assets/sunnyside";
 import { secondsTillReset, secondsToString } from "lib/utils/time";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
@@ -62,6 +62,12 @@ export const DAILY_REWARD_IMAGES: Record<DailyRewardName, string> = {
   "streak-four-year": streakBox,
 };
 
+/** The box each reward bursts out of when claimed. Coins have no box art. */
+const getDailyRewardBoxImage = (name: DailyRewardName) =>
+  DAILY_REWARD_IMAGES[name] === coinsIcon
+    ? streakBox
+    : DAILY_REWARD_IMAGES[name];
+
 const _bumpkinExperience = (state: MachineState) =>
   state.context.state.bumpkin?.experience ?? 0;
 const _dailyRewards = (state: MachineState) => state.context.state.dailyRewards;
@@ -89,9 +95,11 @@ export function getDailyRewardLastAcknowledged(): Date | null {
   return new Date(value as string);
 }
 
-export const DailyRewardClaim: React.FC<{ showClose?: boolean }> = ({
-  showClose,
-}) => {
+export const DailyRewardClaim: React.FC<{
+  showClose?: boolean;
+  /** Close whatever this is shown in: the reward opens on its own. */
+  onClaimed?: () => void;
+}> = ({ showClose, onClaimed }) => {
   const { gameService } = useGame();
   const { t } = useAppTranslation();
 
@@ -102,7 +110,6 @@ export const DailyRewardClaim: React.FC<{ showClose?: boolean }> = ({
   const now = useNow({ live: true });
   const currentDate = new Date(now).toISOString().substring(0, 10);
 
-  const [showClaim, setShowClaim] = useState(false);
   const hasUnlocked = meetsLevelRequirement(
     getAscensionLevel({
       experience: bumpkinExperience,
@@ -115,8 +122,8 @@ export const DailyRewardClaim: React.FC<{ showClose?: boolean }> = ({
     const lastCollectedAt =
       dailyRewards?.chest?.collectedAt ?? gameState.createdAt ?? now;
 
-    gameService.send("dailyReward.claimed");
-    gameService.send("CONTINUE");
+    gameService.send({ type: "dailyReward.claimed" });
+    gameService.send({ type: "CONTINUE" });
 
     if (gameState.createdAt > new Date("2026-01-09").getTime()) {
       const daysSinceLastClaim = getUtcDayDifference(now, lastCollectedAt);
@@ -130,8 +137,6 @@ export const DailyRewardClaim: React.FC<{ showClose?: boolean }> = ({
         daysSinceLastClaim,
       });
     }
-
-    setShowClaim(false);
   };
 
   const hasClaimed =
@@ -169,7 +174,7 @@ export const DailyRewardClaim: React.FC<{ showClose?: boolean }> = ({
   });
   const hasVip = useVipAccess({ game: gameState });
 
-  if (showClaim) {
+  const open = () => {
     const items = rewards[0].reward.reduce(
       (acc, reward) => {
         return getKeys(reward.items ?? {}).reduce((acc, item) => {
@@ -208,24 +213,18 @@ export const DailyRewardClaim: React.FC<{ showClose?: boolean }> = ({
       return acc;
     }, [] as BuffName[]);
 
-    return (
-      <ClaimReward
-        reward={{
-          items,
-          wearables: {},
-          coins,
-          sfl: 0,
-          id: "daily-reward",
-          xp,
-          buff: buffs[0],
-        }}
-        vipGiftItem={vipGiftItem ?? undefined}
-        onClaim={() => {
-          claim();
-        }}
-      />
+    const todaysRewards = rewards[0].reward.filter(
+      (reward) => reward.id !== "default-reward",
     );
-  }
+
+    claim();
+    setDailyRewardOpening({
+      image: getDailyRewardBoxImage(todaysRewards[todaysRewards.length - 1].id),
+      contents: { items, coins, xp, buff: buffs[0] },
+      vipGiftItem: vipGiftItem ?? undefined,
+    });
+    onClaimed?.();
+  };
 
   const daysTillWeeklyMega = 7 - (rewards[0].day % 7);
   const timeLeft = secondsToString(secondsTillReset(now), { length: "full" });
@@ -238,7 +237,7 @@ export const DailyRewardClaim: React.FC<{ showClose?: boolean }> = ({
           className="absolute top-0 right-0 w-8 cursor-pointer"
           onClick={() => {
             acknowledgeDailyReward();
-            gameService.send("CONTINUE");
+            gameService.send({ type: "CONTINUE" });
           }}
         />
       )}
@@ -318,12 +317,7 @@ export const DailyRewardClaim: React.FC<{ showClose?: boolean }> = ({
           </Label>
         </div>
       ) : (
-        <Button
-          onClick={() => {
-            setShowClaim(true);
-          }}
-          disabled={!hasUnlocked}
-        >
+        <Button onClick={open} disabled={!hasUnlocked}>
           {t("dailyReward.claim")}
         </Button>
       )}

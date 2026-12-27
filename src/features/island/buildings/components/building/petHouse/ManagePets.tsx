@@ -32,9 +32,17 @@ import { planBulkFetch, type BulkFetchPlan } from "./planBulkFetch";
 import { isWearableActive } from "features/game/lib/wearables";
 import * as Auth from "features/auth/lib/Provider";
 import type { AuthMachineState } from "features/auth/lib/authMachine";
+import { playActionSound } from "lib/utils/actionSounds";
+import type { MachineState } from "features/game/lib/gameMachine";
+import {
+  feedSelectionKey,
+  getBulkFeedDeselections,
+  setBulkFeedDeselected,
+} from "./bulkFeedDeselections";
 
 const _authToken = (state: AuthMachineState) =>
   state.context.user.rawToken as string;
+const _farmId = (state: MachineState) => state.context.farmId;
 
 const EMPTY_BULK_FETCH_PLAN: BulkFetchPlan = {
   fetches: [],
@@ -59,6 +67,7 @@ export const ManagePets: React.FC<Props> = ({ activePets }) => {
   const { gameService } = useContext(Context);
   const { authService } = useContext(Auth.Context);
   const authToken = useSelector(authService, _authToken);
+  const farmId = useSelector(gameService, _farmId);
   const [selectedFeed, setSelectedFeed] = useState<
     {
       petId: PetName | number;
@@ -145,15 +154,19 @@ export const ManagePets: React.FC<Props> = ({ activePets }) => {
 
   const handleConfirmFetch = () => {
     if (selectedFetchEntries.length === 0) return;
-    gameService.send("pets.bulkFetch", { fetches: selectedFetchEntries });
+    gameService.send({ type: "pets.bulkFetch", fetches: selectedFetchEntries });
+    playActionSound("pickup_item");
     resetBulkFetch();
   };
 
   const handleConfirmFeed = () => {
     // Event to handle Bulk Feed
-    const state = gameService.send("pets.bulkFeed", {
+    gameService.send({
+      type: "pets.bulkFeed",
       pets: selectedFeed,
     });
+    playActionSound("feed");
+    const state = gameService.getSnapshot();
 
     const hasVictoriaApron = isWearableActive({
       game: state.context.state,
@@ -161,7 +174,7 @@ export const ManagePets: React.FC<Props> = ({ activePets }) => {
     });
 
     if (hasVictoriaApron) {
-      gameService.send("SAVE");
+      gameService.send({ type: "SAVE" });
     }
     setSelectedFeed([]);
     setIsBulkFeed(false);
@@ -191,7 +204,7 @@ export const ManagePets: React.FC<Props> = ({ activePets }) => {
           const { level: petLevel } = getPetLevel(pet.experience);
           const requests = getPetFoodRequests(pet, petLevel);
           requests.forEach((food) => {
-            const isAlreadyFed = isFoodAlreadyFed(pet, food, now);
+            const isAlreadyFed = isFoodAlreadyFed(pet, food);
             if (!isAlreadyFed) {
               foodRequests.push({ petId, food });
               if (!foodAllocation[food]) {
@@ -202,9 +215,13 @@ export const ManagePets: React.FC<Props> = ({ activePets }) => {
         }
       });
 
-      // Second pass: select food items based on available inventory
+      // Second pass: select food items based on available inventory. Pairs
+      // the player unticked before start unticked and take no food.
+      const deselected = getBulkFeedDeselections(farmId);
       const requiredFeedAmount = getRequiredFeedAmount(state);
       foodRequests.forEach(({ petId, food }) => {
+        if (deselected.has(feedSelectionKey(petId, food))) return;
+
         const availableFood = inventory[food] ?? new Decimal(0);
         const currentAllocation = foodAllocation[food] || 0;
 
@@ -229,17 +246,34 @@ export const ManagePets: React.FC<Props> = ({ activePets }) => {
   const handleBulkPet = () => {
     nappingPets.forEach(([petName, pet]) => {
       if (pet) {
-        gameService.send("pet.pet", { petId: petName });
+        gameService.send({ type: "pet.pet", petId: petName });
       }
     });
+    if (nappingPets.some(([, pet]) => pet)) playActionSound("pet");
   };
 
   const handleBulkNeglect = () => {
     neglectedPets.forEach(([petName, pet]) => {
       if (pet) {
-        gameService.send("pet.neglected", { petId: petName });
+        gameService.send({ type: "pet.neglected", petId: petName });
       }
     });
+    if (neglectedPets.some(([, pet]) => pet)) playActionSound("pet");
+  };
+
+  const handleToggleFeed = (petId: PetName | number, food: CookableName) => {
+    const isSelected = selectedFeed.some(
+      (item) => item.petId === petId && item.food === food,
+    );
+
+    setSelectedFeed(
+      isSelected
+        ? selectedFeed.filter(
+            (item) => !(item.petId === petId && item.food === food),
+          )
+        : [...selectedFeed, { petId, food }],
+    );
+    setBulkFeedDeselected(farmId, petId, food, isSelected);
   };
 
   const handleCancel = () => {
@@ -300,7 +334,7 @@ export const ManagePets: React.FC<Props> = ({ activePets }) => {
         const { level: petLevel } = getPetLevel(pet.experience);
         const requests = getPetFoodRequests(pet, petLevel);
         requests.forEach((food) => {
-          if (!isFoodAlreadyFed(pet, food, now)) {
+          if (!isFoodAlreadyFed(pet, food)) {
             foodRequests.push({ petId, food });
             if (!foodAllocation[food]) foodAllocation[food] = 0;
           }
@@ -325,7 +359,9 @@ export const ManagePets: React.FC<Props> = ({ activePets }) => {
   })();
 
   const handleFeed = (petId: PetName | number, food: CookableName) => {
-    const state = gameService.send("pet.fed", { petId, food });
+    gameService.send({ type: "pet.fed", petId, food });
+    playActionSound("feed");
+    const state = gameService.getSnapshot();
 
     const hasVictoriaApron = isWearableActive({
       game: state.context.state,
@@ -343,28 +379,37 @@ export const ManagePets: React.FC<Props> = ({ activePets }) => {
         );
         const fedRequests = petData.requests.foodFed;
         if (requests.every((request) => fedRequests?.includes(request))) {
-          gameService.send("SAVE");
+          gameService.send({ type: "SAVE" });
         }
       }
     }
   };
 
   const handleFetch = (petId: PetName | number, fetch: PetResourceName) => {
-    gameService.send("pet.fetched", { petId, fetch });
+    gameService.send({ type: "pet.fetched", petId, fetch });
+    playActionSound("pickup_item");
   };
 
   const handleNeglectPet = (petId: PetName | number) => {
-    gameService.send("pet.neglected", { petId });
+    gameService.send({ type: "pet.neglected", petId });
+    playActionSound("pet");
   };
 
   const handlePetPet = (petId: PetName | number) => {
-    gameService.send("pet.pet", { petId });
+    gameService.send({ type: "pet.pet", petId });
+    playActionSound("pet");
   };
 
   const handleResetRequests = (petId: PetName | number) => {
-    gameService.send("reset.petRequests", {
+    gameService.send({
+      type: "reset.petRequests",
       effect: { type: "reset.petRequests", petId },
       authToken,
+    });
+    const sub = gameService.subscribe((s) => {
+      if (s.matches("resettingPetRequests")) return;
+      sub.unsubscribe();
+      if (s.matches("resettingPetRequestsSuccess")) playActionSound("confirm");
     });
   };
   return (
@@ -494,13 +539,13 @@ export const ManagePets: React.FC<Props> = ({ activePets }) => {
                 handlePetPet={handlePetPet}
                 isBulkFeed={isBulkFeed}
                 selectedFeed={selectedFeed}
-                setSelectedFeed={setSelectedFeed}
+                onToggleFeed={handleToggleFeed}
                 isBulkFetch={isBulkFetch}
                 selectedFetchKeys={selectedFetchKeys}
                 fetchPlanAmounts={fetchPlanAmounts}
                 onToggleFetch={handleToggleFetch}
                 handleResetRequests={() => handleResetRequests(petName)}
-                onAcknowledged={() => gameService.send("CONTINUE")}
+                onAcknowledged={() => gameService.send({ type: "CONTINUE" })}
               />
             </PetInfo>
           );

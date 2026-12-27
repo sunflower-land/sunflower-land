@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import Decimal from "decimal.js-light";
 import { TEST_FARM } from "features/game/lib/constants";
 import type { GameState, PlacedItem } from "features/game/types/game";
@@ -5,6 +6,7 @@ import type { Bud } from "features/game/types/buds";
 import type { PetNFT } from "features/game/types/pets";
 import {
   getHomeImportPlan,
+  getHomeRemovalEvents,
   hasHomeItemsToImport,
   tryApplyImportStep,
   type HomeImportPlan,
@@ -296,5 +298,64 @@ describe("tryApplyImportStep", () => {
     expect(
       result!.state.interior.ground.collectibles["Basic Bear"],
     ).toHaveLength(1);
+  });
+});
+
+describe("getHomeRemovalEvents", () => {
+  const now = Date.now();
+
+  const totemState = (createdAt: number): GameState => ({
+    ...baseState(0),
+    home: {
+      collectibles: {
+        "Time Warp Totem": [
+          { id: "totem", coordinates: { x: 0, y: 0 }, createdAt },
+        ],
+      },
+    },
+  });
+
+  it("burns an expired totem, which cannot be removed", () => {
+    // A Time Warp Totem lasts 4 hours.
+    const state = totemState(now - 5 * 60 * 60 * 1000);
+
+    expect(getHomeRemovalEvents(state, now)).toEqual([
+      {
+        type: "collectible.burned",
+        name: "Time Warp Totem",
+        id: "totem",
+        location: "home",
+      },
+    ]);
+  });
+
+  it("does not burn a totem that is still active", () => {
+    const state = totemState(now - 1 * 60 * 60 * 1000);
+
+    expect(getHomeRemovalEvents(state, now).map((e) => e.type)).toEqual([
+      "collectible.removed",
+    ]);
+  });
+
+  it("removes, rather than burns, an expired pet shrine", () => {
+    // A Boar Shrine lasts 7 days.
+    const state: GameState = {
+      ...baseState(0),
+      home: {
+        collectibles: {
+          "Boar Shrine": [
+            {
+              id: "shrine",
+              coordinates: { x: 0, y: 0 },
+              createdAt: now - 8 * 24 * 60 * 60 * 1000,
+            },
+          ],
+        },
+      },
+    };
+
+    expect(getHomeRemovalEvents(state, now).map((e) => e.type)).toEqual([
+      "collectible.removed",
+    ]);
   });
 });

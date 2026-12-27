@@ -39,7 +39,8 @@ export const Captcha: React.FC = () => {
   const [lockedUntil, setLockedUntil] = useState<number | undefined>(() => {
     // The farm's `captcha.failedAt` also arms the lock, so clearing local
     // storage or refreshing right after failing doesn't reset the strikes
-    const failedAt = gameService.state.context.state.captcha?.failedAt ?? 0;
+    const failedAt =
+      gameService.getSnapshot().context.state.captcha?.failedAt ?? 0;
     const serverLock = failedAt + CAPTCHA_LOCK_MS;
 
     const localLock = getCaptchaLockedUntil() ?? 0;
@@ -98,7 +99,8 @@ export const Captcha: React.FC = () => {
     // comes back with `captcha.required` cleared. The game name feeds the
     // farm activity stats (e.g. "Rotate Captcha Succeeded").
     feedbackTimerRef.current = window.setTimeout(() => {
-      gameService.send("captcha.succeeded", {
+      gameService.send({
+        type: "captcha.succeeded",
         effect: { type: "captcha.succeeded", game: game.name },
       });
     }, FEEDBACK_MS);
@@ -110,7 +112,7 @@ export const Captcha: React.FC = () => {
     // Record which game they failed against the farm. Fire-and-forget - the
     // modal keeps its own flow (next game / lockout) regardless of the
     // request outcome.
-    const { farmId, rawToken } = gameService.state.context;
+    const { farmId, rawToken } = gameService.getSnapshot().context;
     postEffect({
       farmId: Number(farmId),
       token: rawToken as string,
@@ -152,7 +154,10 @@ export const Captcha: React.FC = () => {
         </div>
         {/* Let them look around while they wait - their next interaction
             brings the captcha straight back */}
-        <Button className="mt-2" onClick={() => gameService.send("CLOSE")}>
+        <Button
+          className="mt-2"
+          onClick={() => gameService.send({ type: "CLOSE" })}
+        >
           {t("close")}
         </Button>
       </>

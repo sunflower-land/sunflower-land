@@ -50,8 +50,10 @@ import {
 } from "features/game/lib/timerDisplay";
 import { getSeedBoostWindows } from "features/game/lib/seedBoostWindows";
 import {
+  countNamedBoosts,
   getBoostContributionEntries,
   getSeedBoostContributions,
+  getSlowdownEntries,
 } from "features/game/lib/boostContributions";
 import {
   INITIAL_STOCK,
@@ -391,10 +393,7 @@ export const FlowerRow: React.FC<{
     SEASONAL_SEEDS[season].includes(seed as SeedName),
   );
   const { t } = useAppTranslation();
-  const boostedTime = useMemo(
-    () => getFlowerTime(seed, state, now),
-    [seed, state, now],
-  );
+  const boostedTime = useMemo(() => getFlowerTime(seed, state), [seed, state]);
 
   return (
     <div
@@ -541,6 +540,7 @@ const CapacityLimit: React.FC<{
       <p className="text-xxs line-through">{baseAmount}</p>
       <BoostsDisplay
         boosts={boosts}
+        base={{ value: baseAmount, icon }}
         show={showBoostsKey === boostKey}
         state={state}
         onClick={() =>
@@ -615,18 +615,13 @@ const getSeedGrowthTime = ({
   }
 
   if (seed in PATCH_FRUIT_SEEDS) {
-    return getFruitPatchTime(
-      seed as keyof typeof PATCH_FRUIT_SEEDS,
-      state,
-      now,
-    );
+    return getFruitPatchTime(seed as keyof typeof PATCH_FRUIT_SEEDS, state);
   }
 
   if (seed in GREENHOUSE_FRUIT_SEEDS || seed in GREENHOUSE_SEEDS) {
     return getGreenhouseCropTime({
       crop: SEED_TO_PLANT[seed as keyof typeof SEED_TO_PLANT],
       game: state,
-      now,
     });
   }
 
@@ -660,13 +655,20 @@ const GrowthTimeCell: React.FC<{
   // booster still covers. The windowed boosters aren't in `boostsUsed` (they
   // apply over the grow rather than being baked into it), so name them for the
   // boost panel with the time each one actually saves.
-  const windowedBoosts = getBoostContributionEntries({
+  // A Flood's added time sits between the baked and windowed boosts, so the
+  // panel's rows add up to the time shown.
+  const entryArgs = {
     contributions: getSeedBoostContributions(state, seed, now),
     seconds: boostedTime.seconds,
     at: now,
-    formatSeconds: (seconds) => secondsToString(seconds, { length: "medium" }),
-  });
-  const boostsUsed = [...boostedTime.boostsUsed, ...windowedBoosts];
+    formatSeconds: (seconds: number) =>
+      secondsToString(seconds, { length: "medium" }),
+  };
+  const boostsUsed = [
+    ...boostedTime.boostsUsed,
+    ...getSlowdownEntries(entryArgs),
+    ...getBoostContributionEntries(entryArgs),
+  ];
   const {
     displaySeconds,
     hasNamedBoosts,
@@ -674,18 +676,20 @@ const GrowthTimeCell: React.FC<{
   } = getPreActionDisplay({
     seconds: boostedTime.seconds,
     baseSeconds,
-    namedBoostCount: boostsUsed.length,
+    namedBoostCount: countNamedBoosts(boostsUsed),
     windows: getSeedBoostWindows(state, seed),
     at: now,
   });
   const showMediumTime = Math.max(baseSeconds, displaySeconds) > 24 * 60 * 60;
 
-  if (!isTimeBoosted) {
+  // A Flood can keep the time above base even with named boosts: show the plain
+  // time, but still let it open the breakdown.
+  if (!isTimeBoosted && !hasNamedBoosts) {
     return (
       <div className="flex items-center mr-2">
         <img src={SUNNYSIDE.icons.stopwatch} className="w-3 mr-1" />
         <p className="text-xxs">
-          {secondsToString(baseSeconds, {
+          {secondsToString(displaySeconds, {
             length: showMediumTime ? "medium" : "short",
           })}
         </p>
@@ -719,19 +723,27 @@ const GrowthTimeCell: React.FC<{
             })}
           </p>
         </div>
-        <div className="flex items-center">
-          <img src={SUNNYSIDE.icons.lightning} className="w-3 mx-1" />
-          {displaySeconds !== baseSeconds && (
-            <p className="text-xxs line-through">
-              {secondsToString(baseSeconds, {
-                length: showMediumTime ? "medium" : "short",
-              })}
-            </p>
-          )}
-        </div>
+        {isTimeBoosted && (
+          <div className="flex items-center">
+            <img src={SUNNYSIDE.icons.lightning} className="w-3 mx-1" />
+            {displaySeconds !== baseSeconds && (
+              <p className="text-xxs line-through">
+                {secondsToString(baseSeconds, {
+                  length: showMediumTime ? "medium" : "short",
+                })}
+              </p>
+            )}
+          </div>
+        )}
       </div>
       <BoostsDisplay
         boosts={boostsUsed}
+        base={{
+          value: secondsToString(baseSeconds, {
+            length: showMediumTime ? "medium" : "short",
+          }),
+          icon: SUNNYSIDE.icons.stopwatch,
+        }}
         show={hasNamedBoosts && showBoostsKey === boostKey}
         state={state}
         onClick={() =>

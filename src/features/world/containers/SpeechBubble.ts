@@ -1,9 +1,16 @@
 import { getResolvedFontFamily } from "lib/utils/fonts";
 import { isAsciiText } from "lib/utils/textSupport";
+import { WORLD_USER_ZOOM_EVENT } from "../lib/worldZoom";
+
+/** The nine-patch reaches this far below its text, in art px. */
+const BUBBLE_BELOW_TEXT = 2.5;
 
 export class SpeechBubble extends Phaser.GameObjects.Container {
   text: Phaser.GameObjects.BitmapText | Phaser.GameObjects.Text;
   bubble: Phaser.GameObjects.BitmapText;
+  private direction: "left" | "right";
+  /** The text's size at scale 1, in world px. */
+  private textSize: { width: number; height: number };
 
   constructor(scene: Phaser.Scene, text: string, direction: "left" | "right") {
     super(scene, 0, 0);
@@ -39,9 +46,41 @@ export class SpeechBubble extends Phaser.GameObjects.Container {
 
     this.bubble.setAlpha(0.8);
 
+    this.direction = direction;
+    this.textSize = { width: bounds.width, height: bounds.height };
+    this.fit((scene as { playerZoom?: number }).playerZoom ?? 1);
+
+    // Chat stays readable when the player zooms out [BaseScene]: held at
+    // its CSS size, like name tags.
+    scene.events.on(WORLD_USER_ZOOM_EVENT, this.fit, this);
+    this.once(Phaser.GameObjects.Events.DESTROY, () => {
+      scene.events.off(WORLD_USER_ZOOM_EVENT, this.fit, this);
+    });
+  }
+
+  /**
+   * Counter-scale by the player's zoom, growing up and away from the
+   * Bumpkin: the bubble's bottom edge (BUBBLE_BELOW_TEXT under the text)
+   * stays where it sits at zoom 1, just above the Bumpkin's head.
+   */
+  private fit(userZoom: number) {
+    // A resize can change the world scale [BaseScene.onCanvasResize]: keep
+    // the fallback face sharp. A zoom alone leaves baseZoom, and the text, as is.
+    const baseZoom = (this.scene as { baseZoom?: number }).baseZoom;
+    if (
+      this.text instanceof Phaser.GameObjects.Text &&
+      baseZoom &&
+      this.text.style.resolution !== baseZoom
+    ) {
+      this.text.setResolution(baseZoom);
+    }
+
+    const scale = 1 / (userZoom || 1);
+    const bottom = -12 + BUBBLE_BELOW_TEXT;
+    this.setScale(scale);
     this.setPosition(
-      direction === "right" ? 2 : -bounds.width,
-      -bounds.height - 12,
+      this.direction === "right" ? 2 : -this.textSize.width * scale,
+      bottom - (this.textSize.height + BUBBLE_BELOW_TEXT) * scale,
     );
   }
 
@@ -72,7 +111,13 @@ export class SpeechBubble extends Phaser.GameObjects.Container {
         fontFamily,
         fontSize: "5px",
         color: "#181425",
-        resolution: 4,
+        // One texel per device pixel at the camera's zoom (DPR x world
+        // scale), so the fallback face is as sharp as the bitmap one. At
+        // the player's zoom 1 [BaseScene.baseZoom], so it stays sharp when
+        // they zoom back in while it is up.
+        resolution:
+          (this.scene as { baseZoom?: number }).baseZoom ??
+          (this.scene.cameras.main?.zoom || 4),
       })
       .setWordWrapWidth(maxWidth, true);
   }
@@ -98,10 +143,7 @@ export class SpeechBubble extends Phaser.GameObjects.Container {
 
   public changeDirection(direction: "right" | "left") {
     this.bubble.setScale(direction === "right" ? 1 : -1, 1);
-    const bounds = this.text.getBounds();
-    this.setPosition(
-      direction === "right" ? 2 : -bounds.width,
-      -bounds.height - 12,
-    );
+    this.direction = direction;
+    this.fit(1 / this.scaleX);
   }
 }

@@ -39,6 +39,7 @@ import {
   meetsLevelRequirement,
 } from "features/game/lib/level";
 import { useNow } from "lib/utils/hooks/useNow";
+import { hasFeatureAccess } from "lib/flags";
 import type { MachineState } from "features/game/lib/gameMachine";
 import type { MachineInterpreter } from "features/game/expansion/placeable/landscapingMachine";
 
@@ -188,7 +189,9 @@ export const IslandBlacksmithItems: React.FC<Props> = ({ onClose }) => {
 
     const selection = {
       placeable: { name: selectedName },
-      action: isMonument ? "monument.bought" : "collectible.crafted",
+      action: isMonument
+        ? ("monument.bought" as const)
+        : ("collectible.crafted" as const),
       requirements: {
         coins: selectedItem?.coins ?? 0,
         ingredients: selectedItem?.ingredients ?? {},
@@ -200,9 +203,9 @@ export const IslandBlacksmithItems: React.FC<Props> = ({ onClose }) => {
     // When already landscaping just select the item; otherwise enter
     // landscaping mode so the player can place what they crafted.
     if (landscapingMachine) {
-      landscapingMachine.send("SELECT", selection);
+      landscapingMachine.send({ type: "SELECT", ...selection });
     } else {
-      gameService.send("LANDSCAPE", { ...selection, location: "farm" });
+      gameService.send({ type: "LANDSCAPE", ...selection, location: "farm" });
     }
 
     const count = inventory[selectedName]?.toNumber() ?? 1;
@@ -248,6 +251,7 @@ export const IslandBlacksmithItems: React.FC<Props> = ({ onClose }) => {
     "Squirrel",
     "Butterfly",
     "Salt Sculpture",
+    ...(hasFeatureAccess(state, "BUDDIES") ? (["Community Bin"] as const) : []),
   ];
 
   return (

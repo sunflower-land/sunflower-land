@@ -38,12 +38,17 @@ import xpIcon from "assets/icons/xp.png";
 import { Checkbox } from "components/ui/Checkbox";
 import { PetGuide, PetGuideButton } from "features/pets/petGuide/PetGuide";
 import { getObjectEntries } from "lib/object";
-import { capitalize } from "lib/utils/capitalize";
+import {
+  getPetCategoryLabel,
+  getPetTraitLabel,
+  getPetTypeLabel,
+} from "./lib/petLabels";
 import { useNow } from "lib/utils/hooks/useNow";
 import { isWearableActive } from "features/game/lib/wearables";
 import { getPetFoodRequests } from "features/game/events/pets/feedPet";
 import * as Auth from "features/auth/lib/Provider";
 import type { AuthMachineState } from "features/auth/lib/authMachine";
+import { playActionSound } from "lib/utils/actionSounds";
 
 interface Props {
   show: boolean;
@@ -101,7 +106,9 @@ export const PetModal: React.FC<Props> = ({
   const petId = isNFTPet ? data.id : data?.name;
 
   const handleFeed = (food: CookableName) => {
-    const state = gameService.send("pet.fed", { petId, food });
+    gameService.send({ type: "pet.fed", petId, food });
+    playActionSound("feed");
+    const state = gameService.getSnapshot();
 
     const hasVictoriaApron = isWearableActive({
       game: state.context.state,
@@ -119,23 +126,28 @@ export const PetModal: React.FC<Props> = ({
         );
         const fedRequests = petData.requests.foodFed;
         if (requests.every((request) => fedRequests?.includes(request))) {
-          gameService.send("SAVE");
+          gameService.send({ type: "SAVE" });
         }
       }
     }
   };
 
   const handlePetFetch = (fetch: PetResourceName) => {
-    gameService.send("pet.fetched", {
-      petId,
-      fetch,
-    });
+    gameService.send({ type: "pet.fetched", petId, fetch });
+    playActionSound("pickup_item");
   };
 
   const handleResetRequests = () => {
-    gameService.send("reset.petRequests", {
+    gameService.send({
+      type: "reset.petRequests",
       effect: { type: "reset.petRequests", petId },
       authToken,
+    });
+    const sub = gameService.subscribe((state) => {
+      if (state.matches("resettingPetRequests")) return;
+      sub.unsubscribe();
+      if (state.matches("resettingPetRequestsSuccess"))
+        playActionSound("confirm");
     });
   };
 
@@ -158,7 +170,10 @@ export const PetModal: React.FC<Props> = ({
               <div className="flex flex-row gap-2 items-center">
                 <Checkbox
                   checked={!!data.walking}
-                  onChange={() => gameService.send("pet.walked", { petId })}
+                  onChange={() => {
+                    gameService.send({ type: "pet.walked", petId });
+                    if (!data.walking) playActionSound("pet");
+                  }}
                 />
                 <p className="text-xs">{t("pets.follow")}</p>
               </div>
@@ -206,30 +221,30 @@ export const PetModal: React.FC<Props> = ({
               {/* Pet Type and Categories */}
               <div className="flex flex-wrap gap-1 mb-2">
                 <Label type="info" className="text-xs">
-                  {getPetType(data)}
+                  {getPetTypeLabel(type)}
                 </Label>
                 <Label type="chill" className="text-xs">
-                  {petCategory.primary}
+                  {getPetCategoryLabel(petCategory.primary)}
                 </Label>
                 {petCategory.secondary && (
                   <Label type="formula" className="text-xs">
-                    {petCategory.secondary}
+                    {getPetCategoryLabel(petCategory.secondary)}
                   </Label>
                 )}
                 {petCategory.tertiary && (
                   <Label type="vibrant" className="text-xs">
-                    {petCategory.tertiary}
+                    {getPetCategoryLabel(petCategory.tertiary)}
                   </Label>
                 )}
                 {isNFTPet &&
                   data.traits &&
-                  getObjectEntries(data.traits)
-                    .filter(([key]) => key !== "type")
-                    .map(([key, value]) => (
+                  getObjectEntries(data.traits).map(([key, value]) =>
+                    key === "type" ? null : (
                       <Label type="default" className="text-xs" key={key}>
-                        {`${value} ${key !== "aura" ? capitalize(key) : ""}`}
+                        {getPetTraitLabel(key, value)}
                       </Label>
-                    ))}
+                    ),
+                  )}
               </div>
 
               {/* Level and Experience */}
@@ -307,7 +322,7 @@ export const PetModal: React.FC<Props> = ({
             todayDate={todayDate}
             handleResetRequests={handleResetRequests}
             onAcknowledged={() => {
-              gameService.send("CONTINUE");
+              gameService.send({ type: "CONTINUE" });
             }}
             onBack={() => setDisplay("feeding")}
           />

@@ -1,13 +1,20 @@
-import type { HourglassType } from "features/island/collectibles/components/Hourglass";
 import type { CollectibleName } from "../types/craftables";
 import { getKeys } from "lib/object";
 import type { GameState, InventoryItemName, PlacedItem } from "../types/game";
 import { PET_SHRINES, type PetShrineName } from "../types/pets";
 import { isPetCollectible } from "../events/landExpansion/placeCollectible";
 import { getCollectiblesAcrossLocations } from "./getCollectiblesAcrossLocations";
-import { hasFeatureAccess } from "lib/flags";
 
 export { getCollectiblesAcrossLocations };
+
+export type HourglassType =
+  | "Gourmet Hourglass"
+  | "Harvest Hourglass"
+  | "Timber Hourglass"
+  | "Orchard Hourglass"
+  | "Blossom Hourglass"
+  | "Fisher's Hourglass"
+  | "Ore Hourglass";
 
 export function isCollectibleBuilt({
   name,
@@ -43,13 +50,13 @@ export type TemporaryCollectibleName = Extract<
 >;
 
 export const EXPIRY_COOLDOWNS: Record<TemporaryCollectibleName, number> = {
-  "Time Warp Totem": 2 * 60 * 60 * 1000,
-  "Gourmet Hourglass": 4 * 60 * 60 * 1000,
-  "Harvest Hourglass": 6 * 60 * 60 * 1000,
+  "Time Warp Totem": 4 * 60 * 60 * 1000,
+  "Gourmet Hourglass": 6 * 60 * 60 * 1000,
+  "Harvest Hourglass": 9 * 60 * 60 * 1000,
   "Timber Hourglass": 4 * 60 * 60 * 1000,
-  "Ore Hourglass": 3 * 60 * 60 * 1000,
-  "Orchard Hourglass": 6 * 60 * 60 * 1000,
-  "Blossom Hourglass": 4 * 60 * 60 * 1000,
+  "Ore Hourglass": 5 * 60 * 60 * 1000,
+  "Orchard Hourglass": 8 * 60 * 60 * 1000,
+  "Blossom Hourglass": 12 * 60 * 60 * 1000,
   "Fisher's Hourglass": 4 * 60 * 60 * 1000,
   "Super Totem": 7 * 24 * 60 * 60 * 1000,
   // All pet shrines have 7 day cooldown
@@ -66,43 +73,6 @@ export const EXPIRY_COOLDOWNS: Record<TemporaryCollectibleName, number> = {
   "Obsidian Shrine": 14 * 24 * 60 * 60 * 1000,
   "Trading Shrine": 30 * 24 * 60 * 60 * 1000,
 };
-
-/**
- * Rebalanced (longer) durations applied ONLY under the `SPEED_BOOSTS` flag (via
- * `getExpiryCooldown`). The windowed model credits only the overlap, so the short
- * boosters are extended to still bank a worthwhile chunk on longer tasks (agreed
- * in Discussion #7393). Flag-off / production keeps `EXPIRY_COOLDOWNS` unchanged.
- * Only the entries that actually change are listed; everything else falls through
- * to `EXPIRY_COOLDOWNS`.
- */
-export const SPEED_BOOST_EXPIRY_COOLDOWNS: Partial<
-  Record<TemporaryCollectibleName, number>
-> = {
-  "Time Warp Totem": 4 * 60 * 60 * 1000,
-  "Gourmet Hourglass": 6 * 60 * 60 * 1000,
-  "Harvest Hourglass": 9 * 60 * 60 * 1000,
-  "Ore Hourglass": 5 * 60 * 60 * 1000,
-  "Orchard Hourglass": 8 * 60 * 60 * 1000,
-  "Blossom Hourglass": 12 * 60 * 60 * 1000,
-};
-
-/**
- * A temporary collectible's active-lifetime / boost-window duration, flag-gated:
- * `SPEED_BOOSTS` players get the rebalanced durations, everyone else keeps the
- * legacy `EXPIRY_COOLDOWNS`. Every timing consumer that has `game` (boost windows,
- * the active check, cooking, boostHistory writers) routes through this so a
- * boost's window, active state and recorded history stay consistent.
- */
-export function getExpiryCooldown(
-  name: TemporaryCollectibleName,
-  game: GameState,
-): number {
-  if (hasFeatureAccess(game, "SPEED_BOOSTS")) {
-    return SPEED_BOOST_EXPIRY_COOLDOWNS[name] ?? EXPIRY_COOLDOWNS[name];
-  }
-
-  return EXPIRY_COOLDOWNS[name];
-}
 
 /**
  * Whether a collectible is one of the time-limited boosters — the items that
@@ -145,18 +115,49 @@ export const getPlacementGroup = (
 export function getCollectibleExpiry({
   name,
   collectible,
-  game,
 }: {
   name: TemporaryCollectibleName;
   collectible: Pick<PlacedItem, "createdAt" | "extendedMs">;
-  game: GameState;
 }): number {
   return (
     (collectible.createdAt ?? 0) +
-    getExpiryCooldown(name, game) +
+    EXPIRY_COOLDOWNS[name] +
     (collectible.extendedMs ?? 0)
   );
 }
+
+/**
+ * The shrines a placed Golden Shrine stands in for, for as long as it stays
+ * placed: the Obsidian Shrine and every animal shrine except the Legendary and
+ * Trading Shrines.
+ */
+export const GOLDEN_SHRINE_BUFFS: TemporaryCollectibleName[] = [
+  "Obsidian Shrine",
+  ...getKeys(PET_SHRINES).filter(
+    (name) => name !== "Legendary Shrine" && name !== "Trading Shrine",
+  ),
+];
+
+export const isGoldenShrineBuff = (name: TemporaryCollectibleName) =>
+  GOLDEN_SHRINE_BUFFS.includes(name);
+
+/**
+ * When a Golden Shrine stood on the farm: each placement since its `placedAt`
+ * and, once lifted, its `boostHistory` periods (see `syncGuardianPlacements`).
+ * Every real placement is stamped there, so an unstamped copy counts for
+ * nothing rather than as placed since time 0.
+ */
+export const getGoldenShrinePlacedPeriods = (
+  game: GameState,
+): { from: number; to: number }[] => [
+  ...getCollectiblesAcrossLocations(game, "Golden Shrine").flatMap(
+    (placement) =>
+      placement.coordinates && placement.placedAt !== undefined
+        ? [{ from: placement.placedAt, to: Number.MAX_SAFE_INTEGER }]
+        : [],
+  ),
+  ...(game.boostHistory?.["Golden Shrine"] ?? []),
+];
 
 /**
  * Useful for collectibles which expire after X time
@@ -171,7 +172,16 @@ export function isTemporaryCollectibleActive({
   game: GameState;
   now: number;
 }) {
+  if (
+    isGoldenShrineBuff(name) &&
+    getGoldenShrinePlacedPeriods(game).some(
+      (period) => period.from <= now && now < period.to,
+    )
+  ) {
+    return true;
+  }
+
   return getCollectiblesAcrossLocations(game, name).some(
-    (placed) => getCollectibleExpiry({ name, collectible: placed, game }) > now,
+    (placed) => getCollectibleExpiry({ name, collectible: placed }) > now,
   );
 }

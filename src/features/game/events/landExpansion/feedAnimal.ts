@@ -1,3 +1,4 @@
+import { assertBuildingNotDisabled } from "features/game/lib/weatherTornado";
 import { produce } from "immer";
 import Decimal from "decimal.js-light";
 import { getSkillLevel, SKILL_RANKS } from "features/game/types/bumpkinSkills";
@@ -22,8 +23,9 @@ import {
   getAnimalMaxLevel,
   getAnimalReadyAt,
   getBoostedFoodQuantity,
+  getClaimedExperience,
+  getPendingClaims,
   getXpUntilReady,
-  hasAnimalCompletedCycle,
   isFoodForAnimal,
   isMuddy,
   makeAnimalBuildingKey,
@@ -40,7 +42,6 @@ import {
   type BeetleName,
   isBeetle,
 } from "features/game/types/beetles";
-import { hasFeatureAccess } from "lib/flags";
 
 export const ANIMAL_SLEEP_DURATION = 24 * 60 * 60 * 1000;
 
@@ -75,20 +76,15 @@ export function isMaxLevel(
   return experience >= ANIMAL_LEVELS[animal][maxLevel];
 }
 
-/** Applies the feed's XP and reports whether it earned produce. */
-const handleAnimalExperience = (
-  animal: Animal,
-  animalType: AnimalType,
-  beforeFeedXp: number,
-  foodXp: number,
-): boolean => {
+/**
+ * Applies the feed's XP and reports whether it earned produce. The claimed
+ * mark is pinned first, so every level the feed crosses is banked as a claim.
+ */
+const handleAnimalExperience = (animal: Animal, foodXp: number): boolean => {
+  animal.claimedExperience = getClaimedExperience(animal);
   animal.experience = new Decimal(animal.experience).add(foodXp).toNumber();
 
-  return hasAnimalCompletedCycle({
-    animalType,
-    beforeXp: beforeFeedXp,
-    gainedXp: foodXp,
-  });
+  return getPendingClaims(animal) > 0;
 };
 
 const handleFreeFeeding = ({
@@ -96,53 +92,66 @@ const handleFreeFeeding = ({
   animalType,
   level,
   copy,
+  createdAt,
+  freeFeedBoost,
 }: {
   animal: Animal;
   animalType: AnimalType;
   level: number;
   copy: GameState;
+  createdAt: number;
+  /** The collectible that made this feed free (e.g. Golden Cow). */
+  freeFeedBoost: { name: BoostName; value: string };
 }) => {
+  const boostsUsed: { name: BoostName; value: string }[] = [freeFeedBoost];
   const beforeFeedXp = animal.experience;
   const nextLevel = (level + 1) as AnimalLevel;
   const maxLevel = getAnimalMaxLevel(animalType);
   let isReady = false;
 
-  // Is max level (or capped there by its building)
+  // Is max level: feed exactly to the end of the current cycle, so a free
+  // feed earns one claim (max-level cycles bank like levels do).
   if (nextLevel > maxLevel) {
-    const maxLevelXp = ANIMAL_LEVELS[animalType][maxLevel];
-    const currentCycleProgress = beforeFeedXp % maxLevelXp;
-    const xpDiff = maxLevelXp - currentCycleProgress;
-
-    isReady = handleAnimalExperience(animal, animalType, beforeFeedXp, xpDiff);
+    isReady = handleAnimalExperience(
+      animal,
+      getXpUntilReady(animalType, beforeFeedXp),
+    );
   } else {
     const nextLevelXp = ANIMAL_LEVELS[animalType][nextLevel];
-    const xpDiff = nextLevelXp - beforeFeedXp;
+    const xpDiff = new Decimal(nextLevelXp).sub(beforeFeedXp);
 
     const favouriteFood = getAnimalFavoriteFood(animalType, beforeFeedXp);
 
-    const { foodXp } = handleFoodXP({
+    const { foodXp, boostsUsed: xpBoostsUsed } = handleFoodXP({
       state: copy,
       animal: animalType,
       level: nextLevel,
       food: favouriteFood,
     });
 
-    const noOfFeed = Math.ceil(xpDiff / foodXp);
-    const xpToFeed = noOfFeed * foodXp;
-    isReady = handleAnimalExperience(
-      animal,
-      animalType,
-      beforeFeedXp,
-      xpToFeed,
-    );
+    // A free feed still uses the feed-XP boosts (e.g. Pig Onesie).
+    boostsUsed.push(...xpBoostsUsed);
+
+    // Decimal keeps fractional feed XP (e.g. 31.5) exact.
+    const noOfFeed = xpDiff.div(foodXp).toDecimalPlaces(0, Decimal.ROUND_CEIL);
+    const xpToFeed = noOfFeed.mul(foodXp).toNumber();
+    isReady = handleAnimalExperience(animal, xpToFeed);
   }
 
   animal.state = isReady ? "ready" : "happy";
+
+  copy.boostsUsedAt = updateBoostUsed({
+    game: copy,
+    boostNames: boostsUsed,
+    createdAt,
+  });
 
   copy.farmActivity = trackFarmActivity(`${animalType} Fed`, copy.farmActivity);
 
   return copy;
 };
+
+const PIG_ONESIE_XP_MULTIPLIER = 1.05;
 
 export function handleFoodXP({
   state,
@@ -172,24 +181,30 @@ export function handleFoodXP({
     foodXp = foodXp.mul(SKILL_RANKS["Chonky Feed"].xp[chonkyFeedLevel - 1]);
   }
 
+  // Pig Onesie: +5% feed XP for every animal, but not for a Beetle (like
+  // Chonky Feed). Recorded only when there is XP for it to boost.
+  const boostsUsed: { name: BoostName; value: string }[] = [];
+  if (
+    foodXp.gt(0) &&
+    !isBeetle(food) &&
+    isWearableActive({ name: "Pig Onesie", game: state })
+  ) {
+    foodXp = foodXp.mul(PIG_ONESIE_XP_MULTIPLIER);
+    boostsUsed.push({ name: "Pig Onesie", value: "x1.05" });
+  }
+
   // Mud is the FINAL multiplier, after every other feed-XP modifier.
   if (isMuddy({ mud })) {
     foodXp = foodXp.mul(MUD_XP_MULTIPLIER);
   }
 
-  return { foodXp: foodXp.toNumber() };
+  return { foodXp: foodXp.toNumber(), boostsUsed };
 }
 
 /**
- * Animals fed a whole batch per click: they ask for as many of their favourite
- * food as it takes to get ready, and one click feeds them all (ticket 396).
- */
-const BATCH_FED_ANIMALS: Partial<Record<AnimalType, true>> = { Pig: true };
-
-/**
- * How many feeds one click gives `animal`: for a batch-fed animal, the number
- * of its favourite food (with Chonky Feed and Mud) that gets it ready; 1 for
- * everyone else. Feeding a different food uses the same count.
+ * How many feeds one click gives `animal`: an animal asks for as many of its
+ * favourite food (with Chonky Feed and Mud) as it takes to get ready, and one
+ * click feeds them all. Feeding a different food uses the same count.
  */
 export function getFeedBatchSize({
   state,
@@ -198,8 +213,6 @@ export function getFeedBatchSize({
   state: GameState;
   animal: Animal;
 }): number {
-  if (!BATCH_FED_ANIMALS[animal.type]) return 1;
-
   const { foodXp } = handleFoodXP({
     state,
     animal: animal.type,
@@ -246,6 +259,11 @@ export function feedAnimal({
 }: Options): GameState {
   return produce(state, (copy) => {
     const { buildingRequired } = ANIMALS[action.animal];
+    assertBuildingNotDisabled({
+      game: copy,
+      name: buildingRequired,
+      now: createdAt,
+    });
 
     const buildings = copy.buildings[buildingRequired];
     if (!buildings?.some((building) => !!building.coordinates)) {
@@ -261,8 +279,6 @@ export function feedAnimal({
         `Animal ${action.id} not found in building ${buildingKey}`,
       );
     }
-
-    const beforeFeedXp = animal.experience;
 
     if (createdAt < getAnimalReadyAt(animal, copy) && animal.state !== "sick") {
       throw new Error("Animal is asleep");
@@ -284,7 +300,8 @@ export function feedAnimal({
       }
 
       copy.inventory["Barn Delight"] = barnDelightAmount.sub(barnDelightCost);
-      animal.state = "idle";
+      // Sickness does not cancel banked claims: the animal is ready again.
+      animal.state = getPendingClaims(animal) > 0 ? "ready" : "idle";
 
       copy.farmActivity = trackFarmActivity(
         `${action.animal} Cured`,
@@ -312,12 +329,13 @@ export function feedAnimal({
       throw new Error("Cannot feed a sick animal");
     }
 
-    const level = getAnimalLevel(animal.experience, animal.type);
-    const food = action.item as AnimalFoodName | BeetleName;
-    if (food && isBeetle(food) && !hasFeatureAccess(copy, "BEETLE_FEEDING")) {
-      throw new Error("Beetle feeding is not available");
+    // A ready animal - including one with banked claims - is claimed, not fed.
+    if (getPendingClaims(animal) > 0) {
+      throw new Error("Animal has produce to claim");
     }
 
+    const level = getAnimalLevel(animal.experience, animal.type);
+    const food = action.item as AnimalFoodName | BeetleName;
     const hasGoldenEggPlaced = isCollectibleBuilt({
       name: "Gold Egg",
       game: copy,
@@ -337,46 +355,37 @@ export function feedAnimal({
 
     // Handle Golden Egg Free Food
     if (action.animal === "Chicken" && hasGoldenEggPlaced) {
-      copy.boostsUsedAt = updateBoostUsed({
-        game: copy,
-        boostNames: [{ name: "Gold Egg", value: "Free" }],
-        createdAt,
-      });
       return handleFreeFeeding({
         animal,
         animalType: action.animal,
         level,
         copy,
+        createdAt,
+        freeFeedBoost: { name: "Gold Egg", value: "Free" },
       });
     }
 
     // Handle Golden Cow Free Food
     if (action.animal === "Cow" && hasGoldenCowPlaced) {
-      copy.boostsUsedAt = updateBoostUsed({
-        game: copy,
-        boostNames: [{ name: "Golden Cow", value: "Free" }],
-        createdAt,
-      });
       return handleFreeFeeding({
         animal,
         animalType: action.animal,
         level,
         copy,
+        createdAt,
+        freeFeedBoost: { name: "Golden Cow", value: "Free" },
       });
     }
 
     // Handle Golden Sheep Free Food
     if (action.animal === "Sheep" && hasGoldenSheepPlaced) {
-      copy.boostsUsedAt = updateBoostUsed({
-        game: copy,
-        boostNames: [{ name: "Golden Sheep", value: "Free" }],
-        createdAt,
-      });
       return handleFreeFeeding({
         animal,
         animalType: action.animal,
         level,
         copy,
+        createdAt,
+        freeFeedBoost: { name: "Golden Sheep", value: "Free" },
       });
     }
 
@@ -389,13 +398,13 @@ export function feedAnimal({
       throw new Error("This animal cannot eat this food");
     }
 
-    // One click feeds a whole batch to a batch-fed animal (a Pig); a Beetle
-    // is always one per click.
+    // One click feeds the whole batch that gets the animal ready; a Beetle is
+    // always one per click.
     const feeds = isBeetle(food)
       ? 1
       : getFeedBatchSize({ state: copy, animal });
 
-    const { foodXp: xpPerFeed } = handleFoodXP({
+    const { foodXp: xpPerFeed, boostsUsed: xpBoostsUsed } = handleFoodXP({
       state: copy,
       animal: action.animal,
       level,
@@ -426,14 +435,9 @@ export function feedAnimal({
 
     copy.inventory[food] = inventoryAmount.sub(boostedFoodQuantity);
 
-    boostsUsed.push(...foodBoostsUsed);
+    boostsUsed.push(...foodBoostsUsed, ...xpBoostsUsed);
 
-    const isReady = handleAnimalExperience(
-      animal,
-      action.animal,
-      beforeFeedXp,
-      foodXp,
-    );
+    const isReady = handleAnimalExperience(animal, foodXp);
 
     // Only set happy/sad state if animal isn't ready
     if (!isReady) {

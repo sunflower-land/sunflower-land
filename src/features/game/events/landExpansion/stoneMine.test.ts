@@ -1,11 +1,12 @@
+import { beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import Decimal from "decimal.js-light";
+import { placeStone } from "./placeStone";
 import { TEST_BUMPKIN } from "features/game/lib/bumpkinData";
 import { EXPIRY_COOLDOWNS } from "features/game/lib/collectibleBuilt";
 import { INITIAL_FARM, STONE_RECOVERY_TIME } from "features/game/lib/constants";
 import { KNOWN_IDS } from "features/game/types";
 import type { GameState, Rock } from "features/game/types/game";
 import { prngChance } from "lib/prng";
-import { CONFIG } from "lib/config";
 import { getMineReadyAt } from "features/game/lib/resourceNodes";
 import {
   mineStone,
@@ -40,19 +41,8 @@ const GAME_STATE: GameState = {
 };
 
 describe("mineStone", () => {
-  // These tests assert the LEGACY back-dated recovery (the discount is baked into
-  // minedAt/boostedTime at mine time). FE jest runs on amoy where SPEED_BOOSTS is
-  // on, so force the flag off here; the windowed model is covered in its own
-  // describe.
-  const originalNetwork = CONFIG.NETWORK;
   beforeAll(() => {
-    jest.useFakeTimers();
-  });
-  beforeEach(() => {
-    (CONFIG as { NETWORK: "mainnet" | "amoy" }).NETWORK = "mainnet";
-  });
-  afterEach(() => {
-    (CONFIG as { NETWORK: "mainnet" | "amoy" }).NETWORK = originalNetwork;
+    vi.useFakeTimers();
   });
 
   const itemId = KNOWN_IDS["Stone Rock"];
@@ -331,7 +321,7 @@ describe("mineStone", () => {
     let game = mineStone(payload);
 
     // 5 hours
-    jest.advanceTimersByTime(5 * 60 * 60 * 1000);
+    vi.advanceTimersByTime(5 * 60 * 60 * 1000);
     game = mineStone({
       ...payload,
       createdAt: Date.now(),
@@ -628,7 +618,7 @@ describe("mineStone", () => {
     });
   });
 
-  it("does not apply the AOE if the AOE is not ready", () => {
+  it("does not apply the AOE if the tile paid out after the rock was mined", () => {
     const counter = findNonCriticalCounter();
     const payload = {
       state: {
@@ -636,6 +626,13 @@ describe("mineStone", () => {
         bumpkin: TEST_BUMPKIN,
         inventory: {
           Pickaxe: new Decimal(1),
+        },
+        stones: {
+          ...GAME_STATE.stones,
+          0: {
+            ...GAME_STATE.stones[0],
+            stone: { minedAt: now - STONE_RECOVERY_TIME * 1000 - 1 },
+          },
         },
         collectibles: {
           "Emerald Turtle": [
@@ -710,68 +707,10 @@ describe("mineStone", () => {
     expect(game.inventory.Stone).toEqual(new Decimal(1.5));
   });
 
-  it("applies the AOE on a stone with boosted time", () => {
-    const boostedTime = STONE_RECOVERY_TIME * 1000 * 0.5;
-    const counter = findNonCriticalCounter();
-
-    const payload = {
-      state: {
-        ...GAME_STATE,
-        bumpkin: TEST_BUMPKIN,
-        inventory: {
-          Pickaxe: new Decimal(1),
-        },
-        stones: {
-          0: {
-            createdAt: now,
-            stone: {
-              // 1ms past the recovery boundary so the legacy rock is ready
-              // (canMine is strictly `now > readyAt`).
-              minedAt: now - STONE_RECOVERY_TIME * 1000 - 1,
-              boostedTime,
-            },
-            x: 1,
-            y: 1,
-          },
-        },
-        collectibles: {
-          "Emerald Turtle": [
-            {
-              id: "123",
-              createdAt: now,
-              coordinates: { x: 2, y: 1 },
-              readyAt: now - 5 * 60 * 1000,
-            },
-          ],
-        },
-        aoe: {
-          "Emerald Turtle": {
-            "-1": {
-              "0": now - (STONE_RECOVERY_TIME * 1000 - boostedTime),
-            },
-          },
-        },
-        farmActivity: { "Stone Rock Mined": counter },
-      },
-      createdAt: now,
-      action: {
-        type: "stoneRock.mined",
-        index: "0",
-      } as LandExpansionStoneMineAction,
-      farmId,
-    };
-
-    const game = mineStone(payload);
-
-    expect(game.inventory.Stone).toEqual(new Decimal(1.5));
-  });
-
-  it("uses the WINDOWED recovery duration for the yield-AOE budget", () => {
-    // A Super Totem (2× stone) covering the whole recovery halves it: the rock is
-    // ready — and the AOE position frees up — after baseDurationMs/2, NOT the full
-    // STONE_RECOVERY_TIME. The Emerald Turtle was last used exactly baseDurationMs/2
-    // ago, so the AOE re-applies ONLY if the budget uses the windowed (boosted)
-    // duration; with the un-windowed STONE_RECOVERY_TIME it would still be locked.
+  it("applies after a speed-boosted recovery when the tile paid out as the rock was mined", () => {
+    // A Super Totem (2×) covering the whole recovery halves it. The tile paid out
+    // when the rock was last mined, so the AOE applies again however fast the
+    // rock recovered: no recovery duration is involved.
     const baseDurationMs = STONE_RECOVERY_TIME * 1000; // 4h of work
     const windowedDuration = baseDurationMs / 2; // 2h at 2×
     const counter = findNonCriticalCounter();
@@ -811,9 +750,8 @@ describe("mineStone", () => {
         aoe: {
           "Emerald Turtle": {
             "-1": {
-              // Last used exactly the WINDOWED duration ago — only frees up if the
-              // budget is windowed (it would still be locked at the full 4h budget).
-              "0": now - windowedDuration,
+              // Paid out when the rock was last mined.
+              "0": now - windowedDuration - 1,
             },
           },
         },
@@ -1070,41 +1008,6 @@ describe("mineStone", () => {
     expect(game.inventory.Stone).toEqual(new Decimal(1));
   });
 
-  it("stores the boostedTime on the stone", () => {
-    const counter = findNonCriticalCounter();
-    const testNow = Date.now();
-    const state = mineStone({
-      state: {
-        ...GAME_STATE,
-        bumpkin: TEST_BUMPKIN,
-        inventory: {
-          Pickaxe: new Decimal(1),
-        },
-        collectibles: {
-          "Time Warp Totem": [
-            {
-              id: "123",
-              createdAt: testNow,
-              coordinates: { x: 1, y: 1 },
-              readyAt: testNow - 5 * 60 * 1000,
-            },
-          ],
-        },
-        farmActivity: { "Stone Rock Mined": counter },
-      },
-      action: {
-        type: "stoneRock.mined",
-        index: "0",
-      } as LandExpansionStoneMineAction,
-      createdAt: testNow,
-      farmId,
-    });
-
-    expect(state.stones[0].stone.boostedTime).toEqual(
-      STONE_RECOVERY_TIME * 0.5 * 1000,
-    );
-  });
-
   describe("getStoneDropAmount", () => {
     it("applies +0.1 Stone with Rock'N'Roll skill", () => {
       const counter = findNonCriticalCounter();
@@ -1352,111 +1255,87 @@ describe("mineStone", () => {
 
   it("stone replenishes faster with time warp", () => {
     const now = Date.now();
-
-    const { time } = getMinedAt({
-      game: {
-        ...INITIAL_FARM,
-
-        collectibles: {
-          "Time Warp Totem": [
-            {
-              id: "123",
-              createdAt: now,
-              coordinates: { x: 1, y: 1 },
-              readyAt: now - 5 * 60 * 1000,
-            },
-          ],
-        },
+    const game: GameState = {
+      ...INITIAL_FARM,
+      collectibles: {
+        "Time Warp Totem": [
+          {
+            id: "123",
+            createdAt: now,
+            coordinates: { x: 1, y: 1 },
+            readyAt: now,
+          },
+        ],
       },
+    };
+    const { time, baseDurationMs } = getMinedAt({
       skills: {},
+      game,
       createdAt: now,
     });
 
-    expect(time).toEqual(now - (STONE_RECOVERY_TIME * 1000) / 2);
+    // The totem is a 2× window, not folded into baseDurationMs.
+    const BASE_MS = STONE_RECOVERY_TIME * 1000;
+    const windowMs = EXPIRY_COOLDOWNS["Time Warp Totem"];
+    const workInWindow = Math.min(BASE_MS, windowMs * 2);
+    expect(time).toEqual(now);
+    expect(baseDurationMs).toEqual(BASE_MS);
+    expect(
+      getMineReadyAt(
+        {
+          stone: { minedAt: time, baseDurationMs },
+          x: 1,
+          y: 1,
+        },
+        "Stone Rock",
+        game,
+      ),
+    ).toBeCloseTo(now + workInWindow / 2 + (BASE_MS - workInWindow), 0);
   });
 
   it("stone replenishes faster with Super Totem", () => {
     const now = Date.now();
-
-    const { time } = getMinedAt({
-      game: {
-        ...INITIAL_FARM,
-
-        collectibles: {
-          "Super Totem": [
-            {
-              id: "123",
-              createdAt: now,
-              coordinates: { x: 1, y: 1 },
-              readyAt: now - 5 * 60 * 1000,
-            },
-          ],
-        },
-      },
-      skills: {},
-      createdAt: now,
-    });
-
-    expect(time).toEqual(now - (STONE_RECOVERY_TIME * 1000) / 2);
-  });
-
-  it("doesn't stack Super Totem and Time Warp Totem", () => {
-    const now = Date.now();
-
-    const { time } = getMinedAt({
-      game: {
-        ...INITIAL_FARM,
-
-        collectibles: {
-          "Time Warp Totem": [
-            {
-              id: "123",
-              createdAt: now,
-              coordinates: { x: 1, y: 1 },
-              readyAt: now - 5 * 60 * 1000,
-            },
-          ],
-          "Super Totem": [
-            {
-              id: "123",
-              createdAt: now,
-              coordinates: { x: 1, y: 1 },
-              readyAt: now - 5 * 60 * 1000,
-            },
-          ],
-        },
-      },
-      skills: {},
-      createdAt: now,
-    });
-
-    expect(time).toEqual(now - (STONE_RECOVERY_TIME * 1000) / 2);
-  });
-
-  it("reduces the cooldown time with Speed Miner Skill", () => {
-    const now = Date.now();
-
-    const { time } = getMinedAt({
-      skills: {
-        "Speed Miner": 1,
-      },
-      createdAt: now,
-      game: {
-        ...GAME_STATE,
-        bumpkin: {
-          ...TEST_BUMPKIN,
-          skills: {
-            "Speed Miner": 1,
+    const game: GameState = {
+      ...INITIAL_FARM,
+      collectibles: {
+        "Super Totem": [
+          {
+            id: "123",
+            createdAt: now,
+            coordinates: { x: 1, y: 1 },
+            readyAt: now,
           },
-        },
+        ],
       },
+    };
+    const { time, baseDurationMs } = getMinedAt({
+      skills: {},
+      game,
+      createdAt: now,
     });
-    expect(time).toEqual(now - STONE_RECOVERY_TIME * 0.2 * 1000);
+
+    // The totem is a 2× window, not folded into baseDurationMs.
+    const BASE_MS = STONE_RECOVERY_TIME * 1000;
+    const windowMs = EXPIRY_COOLDOWNS["Super Totem"];
+    const workInWindow = Math.min(BASE_MS, windowMs * 2);
+    expect(time).toEqual(now);
+    expect(baseDurationMs).toEqual(BASE_MS);
+    expect(
+      getMineReadyAt(
+        {
+          stone: { minedAt: time, baseDurationMs },
+          x: 1,
+          y: 1,
+        },
+        "Stone Rock",
+        game,
+      ),
+    ).toBeCloseTo(now + workInWindow / 2 + (BASE_MS - workInWindow), 0);
   });
 
   it("reduces the cooldown further with Speed Miner at rank 2 (x0.75)", () => {
     const now = Date.now();
-    const { time } = getMinedAt({
+    const { time, baseDurationMs } = getMinedAt({
       skills: { "Speed Miner": 2 },
       createdAt: now,
       game: {
@@ -1464,12 +1343,13 @@ describe("mineStone", () => {
         bumpkin: { ...TEST_BUMPKIN, skills: { "Speed Miner": 2 } },
       },
     });
-    expect(time).toEqual(now - STONE_RECOVERY_TIME * 0.25 * 1000);
+    expect(time).toEqual(now);
+    expect(baseDurationMs).toEqual(STONE_RECOVERY_TIME * 0.75 * 1000);
   });
 
   it("reduces the cooldown further with Speed Miner at rank 3 (x0.7)", () => {
     const now = Date.now();
-    const { time } = getMinedAt({
+    const { time, baseDurationMs } = getMinedAt({
       skills: { "Speed Miner": 3 },
       createdAt: now,
       game: {
@@ -1477,30 +1357,8 @@ describe("mineStone", () => {
         bumpkin: { ...TEST_BUMPKIN, skills: { "Speed Miner": 3 } },
       },
     });
-    expect(time).toEqual(now - STONE_RECOVERY_TIME * 0.3 * 1000);
-  });
-
-  it("applies a Ore Hourglass boost of -50% recovery time for 3 hours", () => {
-    const now = Date.now();
-    const { time } = getMinedAt({
-      skills: {},
-      createdAt: now,
-      game: {
-        ...INITIAL_FARM,
-        collectibles: {
-          "Ore Hourglass": [
-            {
-              id: "123",
-              createdAt: now,
-              coordinates: { x: 1, y: 1 },
-              readyAt: now,
-            },
-          ],
-        },
-      },
-    });
-
-    expect(time).toEqual(now - (STONE_RECOVERY_TIME * 1000) / 2);
+    expect(time).toEqual(now);
+    expect(baseDurationMs).toEqual(STONE_RECOVERY_TIME * 0.7 * 1000);
   });
 
   it("does not apply an Ore Hourglass boost if expired", () => {
@@ -1605,29 +1463,6 @@ describe("mineStone", () => {
     });
 
     expect(state.inventory.Pickaxe).toEqual(new Decimal(1));
-  });
-
-  it("applies the Badger Shrine boost", () => {
-    const now = Date.now();
-    const { time } = getMinedAt({
-      game: {
-        ...INITIAL_FARM,
-        collectibles: {
-          "Badger Shrine": [
-            {
-              id: "123",
-              createdAt: now,
-              coordinates: { x: 1, y: 1 },
-              readyAt: now,
-            },
-          ],
-        },
-      },
-      createdAt: now,
-      skills: {},
-    });
-
-    expect(time).toEqual(now - STONE_RECOVERY_TIME * 0.25 * 1000);
   });
 
   it("does not apply the Badger Shrine boost if expired", () => {
@@ -1934,18 +1769,9 @@ describe("mineStone", () => {
   });
 });
 
-describe("mineStone — SPEED_BOOSTS speed windows", () => {
+describe("mineStone — speed windows", () => {
   const ONE_HOUR = 60 * 60 * 1000;
   const BASE_MS = STONE_RECOVERY_TIME * 1000;
-  const originalNetwork = CONFIG.NETWORK;
-
-  beforeEach(() => {
-    (CONFIG as { NETWORK: "mainnet" | "amoy" }).NETWORK = "amoy";
-  });
-  afterEach(() => {
-    (CONFIG as { NETWORK: "mainnet" | "amoy" }).NETWORK = originalNetwork;
-  });
-
   const mineFirstStone = (state: GameState) =>
     mineStone({
       state: {
@@ -2117,32 +1943,211 @@ describe("mineStone — SPEED_BOOSTS speed windows", () => {
       now + BASE_MS,
     );
   });
-});
 
-describe("getMineReadyAt — baseDurationMs is a permanent per-rock marker (stone)", () => {
-  const BASE_MS = STONE_RECOVERY_TIME * 1000;
-  const originalNetwork = CONFIG.NETWORK;
+  describe("Emerald Turtle: once per rock cycle", () => {
+    const base = STONE_RECOVERY_TIME * 1000;
+    const t0 = now - 20 * base;
 
-  beforeEach(() => {
-    (CONFIG as { NETWORK: "mainnet" | "amoy" }).NETWORK = "mainnet";
-  });
-  afterEach(() => {
-    (CONFIG as { NETWORK: "mainnet" | "amoy" }).NETWORK = originalNetwork;
-  });
+    const turtleState = (aoeLastUsedAt: number) => ({
+      ...GAME_STATE,
+      bumpkin: TEST_BUMPKIN,
+      inventory: {
+        "Stone Rock": new Decimal(2),
+        Pickaxe: new Decimal(1),
+      },
+      collectibles: {
+        "Emerald Turtle": [
+          {
+            id: "123",
+            createdAt: t0,
+            coordinates: { x: 2, y: 1 },
+            readyAt: t0,
+          },
+        ],
+      },
+      aoe: { "Emerald Turtle": { "-1": { "0": aoeLastUsedAt } } },
+    });
 
-  it("keeps using baseDurationMs with SPEED_BOOSTS off (no rollback to full base)", () => {
-    // A rock mined while the flag was on stored its real minedAt + a
-    // permanent-boost-only baseDurationMs (here half the base). With the flag off
-    // it must STILL ready at minedAt + baseDurationMs, not minedAt + full base
-    // recovery — the marker is intentionally flag-independent.
-    const rock: Rock = {
-      stone: { minedAt: now, baseDurationMs: BASE_MS / 2 },
-      x: 1,
-      y: 1,
+    // Rock "0" sits at (1, 1), inside the Emerald Turtle's AOE at (2, 1).
+    const mineRock = ({
+      rock,
+      aoeLastUsedAt,
+      mineAt,
+    }: {
+      rock: Rock;
+      aoeLastUsedAt: number;
+      mineAt: number;
+    }) =>
+      mineStone({
+        state: {
+          ...turtleState(aoeLastUsedAt),
+          stones: { ...GAME_STATE.stones, 0: { ...rock, x: 1, y: 1 } },
+        },
+        action: { type: "stoneRock.mined", index: "0" },
+        createdAt: mineAt,
+        farmId,
+      });
+
+    const turtleCell = (game: GameState) =>
+      game.aoe["Emerald Turtle"]?.["-1"]?.["0"];
+
+    it("records when the rock's next cycle started", () => {
+      const mineAt = t0 + base + 1;
+      const game = mineRock({
+        rock: { createdAt: t0, stone: { minedAt: t0, baseDurationMs: base } },
+        aoeLastUsedAt: t0 - 1,
+        mineAt,
+      });
+
+      expect(game.stones[0].stone.cycleStartedAt).toBe(mineAt);
+    });
+
+    it("applies when the rock's cycle started at the tile's last bonus", () => {
+      const mineAt = t0 + base + 1;
+      const game = mineRock({
+        rock: {
+          createdAt: t0,
+          stone: { minedAt: t0, cycleStartedAt: t0, baseDurationMs: base },
+        },
+        aoeLastUsedAt: t0,
+        mineAt,
+      });
+
+      expect(turtleCell(game)).toBe(mineAt);
+    });
+
+    it("does not apply when the tile's last bonus came after the rock's cycle started, however long ago", () => {
+      const game = mineRock({
+        rock: {
+          createdAt: t0,
+          stone: { minedAt: t0, cycleStartedAt: t0, baseDurationMs: base },
+        },
+        aoeLastUsedAt: t0 + 1,
+        mineAt: t0 + 10 * base,
+      });
+
+      expect(turtleCell(game)).toBe(t0 + 1);
+    });
+
+    it("applies to a never-mined rock created after the tile's last bonus", () => {
+      const mineAt = t0 + base;
+      const game = mineRock({
+        rock: { createdAt: t0 + 1, stone: { minedAt: 0 } },
+        aoeLastUsedAt: t0,
+        mineAt,
+      });
+
+      expect(turtleCell(game)).toBe(mineAt);
+    });
+
+    it("does not apply to a never-mined rock created before the tile's last bonus", () => {
+      const game = mineRock({
+        rock: { createdAt: t0, stone: { minedAt: 0 } },
+        aoeLastUsedAt: t0 + 1,
+        mineAt: t0 + 10 * base,
+      });
+
+      expect(turtleCell(game)).toBe(t0 + 1);
+    });
+
+    // Lift rock "0" at `removedAt`, re-place it at `placedAt`, then mine it at
+    // `mineAt` with the Emerald Turtle cell last used at `aoeLastUsedAt`.
+    const liftPlaceAndMine = ({
+      removedAt,
+      placedAt,
+      mineAt,
+      aoeLastUsedAt,
+      withCycleStart = true,
+    }: {
+      removedAt: number;
+      placedAt: number;
+      mineAt: number;
+      aoeLastUsedAt: number;
+      // false: a rock mined before `cycleStartedAt` existed.
+      withCycleStart?: boolean;
+    }) => {
+      const placed = placeStone({
+        state: {
+          ...turtleState(aoeLastUsedAt),
+          buildings: {},
+          stones: {
+            0: {
+              createdAt: t0,
+              stone: {
+                minedAt: t0,
+                ...(withCycleStart ? { cycleStartedAt: t0 } : {}),
+                baseDurationMs: base,
+              },
+              removedAt,
+            },
+            1: GAME_STATE.stones[1],
+          },
+        },
+        action: {
+          type: "stone.placed",
+          name: "Stone Rock",
+          id: "0",
+          coordinates: { x: 1, y: 1 },
+        },
+        createdAt: placedAt,
+      });
+
+      return mineStone({
+        state: placed,
+        action: { type: "stoneRock.mined", index: "0" },
+        createdAt: mineAt,
+        farmId,
+      });
     };
 
-    expect(getMineReadyAt(rock, "Stone Rock", INITIAL_FARM)).toEqual(
-      now + BASE_MS / 2,
-    );
+    it("does not apply to a rock lifted mid-recovery onto a tile that paid out after it was mined", () => {
+      const placedAt = t0 + 5 * base;
+      const game = liftPlaceAndMine({
+        removedAt: t0 + base / 2,
+        placedAt,
+        mineAt: placedAt + base / 2 + 1,
+        aoeLastUsedAt: t0 + base,
+      });
+
+      expect(turtleCell(game)).toBe(t0 + base);
+    });
+
+    it("does not apply to a rock lifted after recovering onto a tile that paid out after it was mined", () => {
+      const placedAt = t0 + 5 * base;
+      const game = liftPlaceAndMine({
+        removedAt: t0 + 2 * base,
+        placedAt,
+        mineAt: placedAt + 1,
+        aoeLastUsedAt: t0 + 3 * base,
+      });
+
+      expect(turtleCell(game)).toBe(t0 + 3 * base);
+    });
+
+    it("does not apply to an older rock (no cycleStartedAt) lifted onto a tile that paid out after it was mined", () => {
+      const placedAt = t0 + 5 * base;
+      const game = liftPlaceAndMine({
+        removedAt: t0 + base / 2,
+        placedAt,
+        mineAt: placedAt + base / 2 + 1,
+        aoeLastUsedAt: t0 + base,
+        withCycleStart: false,
+      });
+
+      expect(turtleCell(game)).toBe(t0 + base);
+    });
+
+    it("applies to a lifted rock that was mined after the tile's last bonus", () => {
+      const placedAt = t0 + 5 * base;
+      const mineAt = placedAt + base / 2 + 1;
+      const game = liftPlaceAndMine({
+        removedAt: t0 + base / 2,
+        placedAt,
+        mineAt,
+        aoeLastUsedAt: t0 - 1,
+      });
+
+      expect(turtleCell(game)).toBe(mineAt);
+    });
   });
 });

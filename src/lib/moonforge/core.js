@@ -82,14 +82,14 @@ export function getConfig() {
 // The console is the only channel an embedded SDK has to surface integrator
 // misconfiguration and debug output; these wrappers are the single sanctioned
 // use — everything else must go through them.
-/* eslint-disable no-console */
+/* oxlint-disable no-console */
 export function warnLog(...args) {
   console.warn("[MoonForge]", ...args);
 }
 export function debugLog(...args) {
   if (state.config?.debug) console.debug("[MoonForge]", ...args);
 }
-/* eslint-enable no-console */
+/* oxlint-enable no-console */
 
 export function getDistinctId() {
   let id = lget(DISTINCT_ID_KEY);

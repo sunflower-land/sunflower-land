@@ -16,7 +16,10 @@ import {
 import { Context } from "features/game/GameProvider";
 import type { MachineState } from "features/game/lib/gameMachine";
 import type { CookableName } from "features/game/types/consumables";
-import { ITEM_DETAILS } from "features/game/types/images";
+import {
+  ITEM_DETAILS,
+  getTranslatedItemName,
+} from "features/game/types/images";
 import {
   getPetLevel,
   getPetRequestXP,
@@ -54,10 +57,6 @@ export const PetFeed: React.FC<Props> = ({ data, onFeed, onResetClick }) => {
 
   const { level } = getPetLevel(data.experience);
   const foodRequests = getPetFoodRequests(data, level);
-  const lastFedAt = data.requests.fedAt;
-  const todayDate = new Date().toISOString().split("T")[0];
-  const lastFedAtDate = new Date(lastFedAt ?? 0).toISOString().split("T")[0];
-  const fedToday = lastFedAtDate === todayDate;
 
   const isFoodRequested = (food: CookableName) => foodRequests.includes(food);
 
@@ -76,11 +75,15 @@ export const PetFeed: React.FC<Props> = ({ data, onFeed, onResetClick }) => {
 
   const getRequestDetails = (food: CookableName) => {
     const isRequested = isFoodRequested(food);
+    // `foodFed` is reset with each day's requests and is the only check the
+    // feed event applies, so it decides whether this request is complete. The
+    // `fedAt` timestamp can sit on the previous UTC day for a feed saved just
+    // after the rollover, which would otherwise re-enable a refused button.
     const isComplete =
-      isRequested && fedToday && data.requests.foodFed?.includes(food);
+      isRequested && (data.requests.foodFed?.includes(food) ?? false);
 
     const baseFoodXp = getPetRequestXP(food);
-    const foodXp = getPetExperience({
+    const { experience: foodXp } = getPetExperience({
       basePetXP: baseFoodXp,
       game,
       petLevel: level,
@@ -88,7 +91,7 @@ export const PetFeed: React.FC<Props> = ({ data, onFeed, onResetClick }) => {
       food,
       now,
     });
-    const petEnergy = getPetEnergy({
+    const { energy: petEnergy } = getPetEnergy({
       game,
       petLevel: level,
       basePetEnergy: baseFoodXp,
@@ -157,7 +160,7 @@ export const PetFeed: React.FC<Props> = ({ data, onFeed, onResetClick }) => {
                       ? t("pets.upcomingRequest", {
                           level: getPetUnlockLevel(data, level, food),
                         })
-                      : food}
+                      : getTranslatedItemName(food)}
                   </p>
                   {isRequested &&
                     (requiredFeedAmount === 0 ? (

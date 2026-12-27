@@ -1,6 +1,6 @@
 import React, { useContext, useEffect, useState } from "react";
 
-import { useActor, useInterpret, useSelector } from "@xstate/react";
+import { useActorRef, useSelector } from "@xstate/react";
 import { SUNNYSIDE } from "assets/sunnyside";
 import {
   type Auction,
@@ -409,7 +409,9 @@ const Drops: React.FC<{
                         <a
                           href={getCalendarUrl(
                             drop,
-                            t("auction.calendarEventTitle", { item: name }),
+                            t("auction.calendarEventTitle", {
+                              item: name,
+                            }),
                           )}
                           target="_blank"
                           rel="noopener noreferrer"
@@ -456,14 +458,14 @@ export const ChapterAuctions: React.FC<Props> = ({
     InventoryItemName | BumpkinItem | AuctionNFT
   >();
 
-  const auctionService = useInterpret(
+  const auctionService = useActorRef(
     createAuctioneerMachine({
       onUpdate: () => {
         // No op
       },
     }),
     {
-      context: {
+      input: {
         farmId: farmId,
         token: rawToken,
         bid: gameState.auctioneer.bid,
@@ -474,10 +476,10 @@ export const ChapterAuctions: React.FC<Props> = ({
     },
   ) as unknown as MachineInterpreter;
 
-  const [auctioneerState] = useActor(auctionService);
+  const auctioneerState = useSelector(auctionService, (s) => s);
 
   useEffect(() => {
-    auctionService.send("OPEN", { gameState });
+    auctionService.send({ type: "OPEN", gameState });
   }, []);
 
   if (auctioneerState.matches("idle")) {
@@ -591,9 +593,13 @@ export const ChapterAuctions: React.FC<Props> = ({
                       {remainingLeft === 0 ? (
                         <Label type="danger">{t("season.codex.soldOut")}</Label>
                       ) : remainingLeft <= 50 ? (
-                        <Label type="formula">{`${remainingLeft} left`}</Label>
+                        <Label type="formula">
+                          {t("stock.left", { stock: remainingLeft })}
+                        </Label>
                       ) : (
-                        <Label type="default">{`${remainingLeft} left`}</Label>
+                        <Label type="default">
+                          {t("stock.left", { stock: remainingLeft })}
+                        </Label>
                       )}
                     </div>
                   </div>

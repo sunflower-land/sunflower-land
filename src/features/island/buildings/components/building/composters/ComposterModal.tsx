@@ -51,6 +51,7 @@ import { useNow } from "lib/utils/hooks/useNow";
 import { useCountdown } from "lib/utils/hooks/useCountdown";
 import { BoostsDisplay } from "components/ui/layouts/BoostsDisplay";
 import { getFertiliserBuffLabels } from "features/game/types/collectibleItemBuffs";
+import { playActionSound } from "lib/utils/actionSounds";
 
 export const COMPOSTER_IMAGES: Record<
   ComposterName,
@@ -228,9 +229,8 @@ const ComposterModalContent: React.FC<{
   const disabled = !hasRequirements || composting;
 
   const accelerate = () => {
-    gameService.send("compost.accelerated", {
-      building: composterName,
-    });
+    gameService.send({ type: "compost.accelerated", building: composterName });
+    playActionSound("fertilise");
     onBoost();
   };
 
@@ -533,6 +533,16 @@ const ComposterModalContent: React.FC<{
                 />
                 <BoostsDisplay
                   boosts={boostsUsed}
+                  base={{
+                    value: secondsToString(
+                      baseTimeToFinishMilliseconds / 1000,
+                      {
+                        length: "medium",
+                        removeTrailingZeros: true,
+                      },
+                    ),
+                    icon: SUNNYSIDE.icons.stopwatch,
+                  }}
                   show={showBoosts}
                   state={state}
                   onClick={() => setShowBoosts(!showBoosts)}
@@ -601,7 +611,11 @@ export const ComposterModal: React.FC<Props> = ({
           setShowModal(false);
         }}
         tabs={[
-          { id: "composter", icon: compost, name: "Composter" },
+          {
+            id: "composter",
+            icon: compost,
+            name: getTranslatedItemName(composterName),
+          },
           {
             id: "guide",
             icon: SUNNYSIDE.icons.expression_confused,

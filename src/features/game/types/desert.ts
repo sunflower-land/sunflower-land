@@ -34,6 +34,7 @@ export const CHAPTER_ARTEFACT: Record<ChapterName, BeachBountyChapterArtefact> =
     "Crabs and Traps": "Ammonite Shell",
     "Salt Awakening": "Salt Dino Egg",
     "Ascension Age": "Otter Pebble",
+    "Cave Dwellers": "Clover Coin",
   };
 
 const CHAPTER_ARTEFACTS = new Set<BeachBountyChapterArtefact>(
@@ -418,7 +419,7 @@ export function getTreasureCount({ game }: { game: GameState }) {
   return count;
 }
 
-const BASE_DAILY_DIGS = 25;
+export const BASE_DAILY_DIGS = 25;
 
 /**
  * The base number of digs available per day, before today's `extraDigs`,

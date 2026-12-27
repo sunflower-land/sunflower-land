@@ -1,3 +1,4 @@
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { INITIAL_BUMPKIN, TEST_FARM } from "features/game/lib/constants";
 import { completeKingdomChore } from "./completeKingdomChore";
 import Decimal from "decimal.js-light";
@@ -17,7 +18,7 @@ const state: GameState = {
 
 describe("kingdomChore.completed", () => {
   beforeEach(() => {
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 
   it("throws if no faction", () => {

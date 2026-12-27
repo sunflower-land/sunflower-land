@@ -1,3 +1,4 @@
+import { playActionSound } from "lib/utils/actionSounds";
 import mapJson from "assets/map/run.json";
 import type { SceneId } from "features/world/mmoMachine";
 import { BaseScene } from "features/world/scenes/BaseScene";
@@ -52,6 +53,8 @@ const FEEDBACK: Record<JumpQuality, { text: string; tint: number }> = {
  */
 export class JumpScene extends BaseScene {
   sceneId: SceneId = "giveaway_jump";
+  // No player zoom [BaseScene.userZoomEnabled]: its camera leaves the map bounds the zoom range is measured from.
+  protected userZoomEnabled = false;
 
   private startY = 0;
   /** Committed height (the Bumpkin's resting Y after the current jump). */
@@ -173,6 +176,7 @@ export class JumpScene extends BaseScene {
     this.airborne = true;
 
     player.cheer(); // the existing jump animation
+    playActionSound("boing");
     this.tweens.add({
       targets: player,
       y: this.bankedY,
@@ -287,10 +291,6 @@ export class JumpScene extends BaseScene {
         giveawayId: this.bridge?.giveawayId,
       });
     }
-
-    this.soundEffects?.forEach((audio) =>
-      audio.setVolumeAndPan(player.x, player.y),
-    );
 
     player.setDepth(Math.floor(player.y));
   }

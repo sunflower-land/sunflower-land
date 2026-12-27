@@ -1,12 +1,13 @@
 import React from "react";
 import Decimal from "decimal.js-light";
 
-import { Box } from "components/ui/Box";
 import { Button } from "components/ui/Button";
-import { InnerPanel } from "components/ui/Panel";
+import {
+  StackedOptionGrid,
+  StackedPanelView,
+} from "components/ui/StackedPanelView";
 import { Label } from "components/ui/Label";
 import { RequirementLabel } from "components/ui/RequirementsLabel";
-import { SUNNYSIDE } from "assets/sunnyside";
 import { ANIMAL_FOODS } from "features/game/types/animals";
 import type { GameState, InventoryItemName } from "features/game/types/game";
 import { ITEM_DETAILS } from "features/game/types/images";
@@ -28,19 +29,16 @@ const canAffordInput = (
 type Props = {
   state: GameState;
   selected: PigFeedName;
-  ingredient: InventoryItemName;
+  ingredient?: InventoryItemName;
   ingredients: GameState["inventory"];
   maxMixAmount: number;
-  onSelect: (slop: PigFeedName) => void;
+  onSelect: (item: PigFeedName) => void;
   onSelectIngredient: (item: InventoryItemName) => void;
   onMix: (amount: number) => void;
   onMixInBulk: () => void;
 };
 
-/**
- * The Pigpen Feeder's Mix tab, laid out like the Aging Shed's Fermentation
- * Rack: pick a Slop, then the one item of its tier to mix it from.
- */
+/** The Pigpen's Food tab: pick a Slop, then an ingredient from its tier. */
 export const PigFeedMixer: React.FC<Props> = ({
   state,
   selected,
@@ -55,77 +53,92 @@ export const PigFeedMixer: React.FC<Props> = ({
   const { t } = useAppTranslation();
 
   return (
-    <>
-      <InnerPanel className="mb-1">
-        <div className="flex flex-col gap-1 mb-1">
-          <Label
-            type="default"
-            className="text-xs ml-1"
-            icon={ITEM_DETAILS[selected].image}
-          >
-            {selected}
-          </Label>
+    <StackedPanelView
+      title={selected}
+      titleIcon={ITEM_DETAILS[selected].image}
+      details={
+        <>
           <p className="text-xs ml-1">{ANIMAL_FOODS[selected].description}</p>
-        </div>
-        <div className="flex flex-wrap gap-1 px-1 pb-1">
-          {SLOPS.map((slop) => (
-            <Box
-              key={slop}
-              image={ITEM_DETAILS[slop].image}
-              isSelected={selected === slop}
-              count={state.inventory[slop]}
-              onClick={() => onSelect(slop)}
+          <Label type="default" className="text-xs ml-1">
+            {t("feeder.foodTypes.food")}
+          </Label>
+        </>
+      }
+      options={SLOPS.map((item) => ({
+        id: item,
+        image: ITEM_DETAILS[item].image,
+        count: state.inventory[item],
+        selected: selected === item,
+        onClick: () => onSelect(item),
+      }))}
+      panels={[
+        ingredient && {
+          id: "input",
+          title: t("feeder.chooseSlopInput"),
+          content: (
+            <SlopInputPicker
+              state={state}
+              slop={selected}
+              ingredient={ingredient}
+              ingredients={ingredients}
+              onSelectIngredient={onSelectIngredient}
             />
-          ))}
-        </div>
-      </InnerPanel>
+          ),
+        },
+      ]}
+      action={
+        <>
+          <div className="flex space-x-1 w-full">
+            <Button disabled={maxMixAmount < 1} onClick={() => onMix(1)}>
+              {t("mix.one")}
+            </Button>
+            <Button disabled={maxMixAmount < 10} onClick={() => onMix(10)}>
+              {t("mix.ten")}
+            </Button>
+          </div>
+          {maxMixAmount > 10 && (
+            <Button className="mt-1" onClick={onMixInBulk}>
+              {t("feeder.mixInBulk")}
+            </Button>
+          )}
+        </>
+      }
+    />
+  );
+};
 
-      <InnerPanel className="mb-1">
-        <Label type="default" className="text-xs mb-2 ml-1">
-          {t("feeder.chooseSlopInput")}
-        </Label>
-        <div className="flex flex-wrap gap-1 overflow-auto max-h-48 scrollable">
-          {getKeys(PIG_FEEDS[selected].ingredients).map((item) => (
-            <Box
-              key={item}
-              image={ITEM_DETAILS[item].image}
-              count={state.inventory[item]}
-              isSelected={ingredient === item}
-              onClick={() => onSelectIngredient(item)}
-              secondaryImage={
-                canAffordInput(state.inventory, selected, item)
-                  ? SUNNYSIDE.icons.confirm
-                  : SUNNYSIDE.icons.cancel
-              }
-            />
-          ))}
-        </div>
-        <div className="flex flex-wrap p-2 gap-2">
-          {getKeys(ingredients).map((item) => (
-            <RequirementLabel
-              key={item}
-              type="item"
-              item={item}
-              balance={state.inventory[item] ?? new Decimal(0)}
-              requirement={ingredients[item] ?? new Decimal(0)}
-            />
-          ))}
-        </div>
-      </InnerPanel>
-
-      <div className="flex space-x-1 w-full">
-        <Button disabled={maxMixAmount < 1} onClick={() => onMix(1)}>
-          {t("mix.one")}
-        </Button>
-        <Button disabled={maxMixAmount < 10} onClick={() => onMix(10)}>
-          {t("mix.ten")}
-        </Button>
+const SlopInputPicker: React.FC<{
+  state: GameState;
+  slop: PigFeedName;
+  ingredient: InventoryItemName;
+  ingredients: GameState["inventory"];
+  onSelectIngredient: (item: InventoryItemName) => void;
+}> = ({ state, slop, ingredient, ingredients, onSelectIngredient }) => {
+  return (
+    <>
+      <StackedOptionGrid
+        options={getKeys(PIG_FEEDS[slop].ingredients).map((item) => ({
+          id: item,
+          image: ITEM_DETAILS[item].image,
+          count: state.inventory[item],
+          selected: ingredient === item,
+          onClick: () => onSelectIngredient(item),
+          status: canAffordInput(state.inventory, slop, item)
+            ? "ready"
+            : "missing",
+        }))}
+      />
+      <div className="flex flex-wrap p-2 gap-2">
+        {getKeys(ingredients).map((item) => (
+          <RequirementLabel
+            key={item}
+            type="item"
+            item={item}
+            balance={state.inventory[item] ?? new Decimal(0)}
+            requirement={ingredients[item] ?? new Decimal(0)}
+          />
+        ))}
       </div>
-      {maxMixAmount > 10 && (
-        <Button className="mt-1" onClick={onMixInBulk}>
-          {t("feeder.mixInBulk")}
-        </Button>
-      )}
     </>
   );
 };

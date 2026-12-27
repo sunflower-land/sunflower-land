@@ -194,14 +194,18 @@ export const BedsMigrationModal: React.FC<Props> = ({ show, onHide }) => {
           <BumpkinEquip
             farmHandId={selected?.type === "farmHand" ? selected.id : undefined}
             equipment={selectedEquipment as BumpkinParts}
-            onEquip={(equipment) => {
-              if (selected?.type === "farmHand") {
-                gameService.send("farmHand.equipped", {
-                  id: selected.id,
+            onSelect={(id) =>
+              setSelected(id ? { type: "farmHand", id } : { type: "bumpkin" })
+            }
+            onEquip={(equipment, farmHandId) => {
+              if (farmHandId) {
+                gameService.send({
+                  type: "farmHand.equipped",
+                  id: farmHandId,
                   equipment,
                 });
               } else {
-                gameService.send("bumpkin.equipped", { equipment });
+                gameService.send({ type: "bumpkin.equipped", equipment });
               }
             }}
           />

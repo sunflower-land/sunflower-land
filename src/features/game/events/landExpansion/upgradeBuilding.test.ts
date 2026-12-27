@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import Decimal from "decimal.js-light";
 import { TEST_FARM } from "features/game/lib/constants";
 import { createInitialAgingShed } from "features/game/lib/agingShed";
@@ -497,6 +498,36 @@ describe("upgradeBuilding", () => {
           },
         }),
       ).toThrow("Insufficient Wood for upgrade");
+    });
+  });
+});
+
+describe("Pigpen upgrades", () => {
+  // Priced per added slot (Bryn, 2026-10-21), with Mud on top.
+  it("charges the per-slot costs", () => {
+    expect(BUILDING_UPGRADES.Pigpen).toEqual({
+      1: { coins: 0, items: {} },
+      2: {
+        coins: 5000,
+        items: {
+          Wood: new Decimal(450),
+          Iron: new Decimal(45),
+          Gold: new Decimal(35),
+          Crimstone: new Decimal(12),
+          Mud: new Decimal(25),
+        },
+      },
+      3: {
+        coins: 37500,
+        items: {
+          Wood: new Decimal(2250),
+          Iron: new Decimal(135),
+          Gold: new Decimal(90),
+          Crimstone: new Decimal(50),
+          Oil: new Decimal(100),
+          Mud: new Decimal(100),
+        },
+      },
     });
   });
 });

@@ -12,7 +12,7 @@ import type {
 import { PIXEL_SCALE } from "features/game/lib/constants";
 import type { BumpkinParts } from "lib/utils/tokenUriBuilder";
 import { ZoomContext } from "components/ZoomProvider";
-import { SpringValue } from "react-spring";
+import { SpringValue } from "@react-spring/web";
 import { ITEM_IDS } from "features/game/types/bumpkin";
 import { CONFIG } from "lib/config";
 import {
@@ -37,7 +37,7 @@ export type NPCParts = Omit<
   aura?: BumpkinAura;
 };
 
-export interface NPCProps {
+interface NPCProps {
   parts: Partial<NPCParts>;
   width?: number;
   // Set to true if an NPC is manually placed on the island (e.g. Bumpkin or FarmHand)
@@ -148,7 +148,10 @@ export const NPCIcon: React.FC<NPCProps> = ({
     `${CONFIG.PROTECTED_IMAGE_URL}/aura/front/${ITEM_IDS[parts.aura]}.png`;
 
   return (
-    <div>
+    // The auras are absolutely positioned, so the icon itself must be their
+    // containing block - otherwise they anchor to whatever positioned parent
+    // the caller happens to have, and drift when that parent centres the icon.
+    <div className="relative" style={{ width: `${width}px` }}>
       {auraBack && (
         <Spritesheet
           className="absolute w-full inset-0 pointer-events-none"

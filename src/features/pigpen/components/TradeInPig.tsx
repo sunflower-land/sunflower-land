@@ -15,6 +15,7 @@ import {
   ITEM_DETAILS,
 } from "features/game/types/images";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
+import { playActionSound } from "lib/utils/actionSounds";
 
 const _game = (state: MachineState) => state.context.state;
 
@@ -98,18 +99,22 @@ export const TradeInPigModal: React.FC<{
 
     if (renderedState.current !== current.state) {
       setStateChanged(true);
+      playActionSound("refuse");
       return;
     }
 
-    const nextState = gameService.send({ type: "pig.tradedIn", id: pig.id });
+    gameService.send({ type: "pig.tradedIn", id: pig.id });
+    const nextState = gameService.getSnapshot();
 
     // Only leave the flow once the Pig is really gone: a rejected event leaves
     // it in place, so keep the modal open for a second look instead.
     if (nextState.context.state.pigpen.animals[pig.id]) {
       setStateChanged(true);
+      playActionSound("refuse");
       return;
     }
 
+    playActionSound("sell");
     onTradedIn();
   };
 

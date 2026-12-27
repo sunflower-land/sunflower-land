@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import { resolveSocialDetails } from "./socialDetails";
 import type { SocialDetails } from "../actions/loadSession";
 

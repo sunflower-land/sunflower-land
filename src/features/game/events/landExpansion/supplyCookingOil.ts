@@ -1,9 +1,16 @@
+import { assertBuildingNotDisabled } from "features/game/lib/weatherTornado";
 import type { GameState } from "features/game/types/game";
 import { translate } from "lib/i18n/translate";
 import type { CookingBuildingName } from "features/game/types/buildings";
 import Decimal from "decimal.js-light";
 import { produce } from "immer";
 import { getKeys } from "lib/object";
+import {
+  COOKING_OIL_CAPACITY,
+  refreshCookingQueue,
+  settleCookingOil,
+} from "features/game/lib/cookingReadiness";
+import { getCookingBoostWindows } from "features/game/lib/boostWindows";
 
 export type SupplyCookingOilAction = {
   type: "cookingOil.supplied";
@@ -53,9 +60,17 @@ export function supplyCookingOil({
     }
 
     const building = buildings.find((b) => b.id === action.buildingId);
-    if (!building) {
+    // A lifted building would otherwise take oil it cannot burn until placed.
+    if (!building?.coordinates) {
       throw new Error(translate("error.buildingNotExist"));
     }
+
+    assertBuildingNotDisabled({
+      game: stateCopy,
+      name: action.building,
+      id: action.buildingId,
+      now: createdAt,
+    });
 
     if (!Number.isInteger(action.oilQuantity) || action.oilQuantity <= 0) {
       throw new Error("Invalid oil quantity");
@@ -67,7 +82,17 @@ export function supplyCookingOil({
       throw new Error(translate("error.notEnoughOil"));
     }
 
-    const oilCapacity = BUILDING_DAILY_OIL_CAPACITY[action.building];
+    // Settle the tank to its live level before topping it up, so the new oil only
+    // flows from now — and speeds up whatever is already cooking.
+    settleCookingOil({
+      game: stateCopy,
+      building,
+      buildingName: action.building,
+      at: createdAt,
+      convert: true,
+    });
+
+    const oilCapacity = COOKING_OIL_CAPACITY[action.building];
     const oilInBuilding = building.oil || 0;
 
     if (oilInBuilding + action.oilQuantity > oilCapacity) {
@@ -77,6 +102,12 @@ export function supplyCookingOil({
     stateCopy.inventory["Oil"] = oilInInventory.sub(action.oilQuantity);
 
     building.oil = oilInBuilding + action.oilQuantity;
+
+    refreshCookingQueue({
+      building,
+      buildingName: action.building,
+      windows: getCookingBoostWindows(stateCopy),
+    });
 
     return stateCopy;
   });

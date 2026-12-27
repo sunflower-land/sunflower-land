@@ -152,7 +152,8 @@ export const GiveawayProvider: React.FC<
     if (!isPlaying) return;
 
     submittedRef.current = true;
-    gameService.send("giveaway.submitted", {
+    gameService.send({
+      type: "giveaway.submitted",
       effect: {
         type: "giveaway.submitted",
         giveawayId: id,
@@ -166,7 +167,7 @@ export const GiveawayProvider: React.FC<
   // refresh the board to show the just-submitted score.
   useEffect(() => {
     if (isSubmitSuccess || isSubmitFailed) {
-      gameService.send("CONTINUE");
+      gameService.send({ type: "CONTINUE" });
       mutate();
     }
   }, [isSubmitSuccess, isSubmitFailed, gameService, mutate]);

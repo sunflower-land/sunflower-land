@@ -4,8 +4,11 @@ import type { SpecialEventName } from "features/game/types/specialEvents";
 import type { NPCName } from "lib/npcs";
 import { SpecialEventModalContent } from "./SpecialEventModalContent";
 import { Context } from "features/game/GameProvider";
-import { useActor } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import { Modal } from "components/ui/Modal";
+import type { MachineState } from "features/game/lib/gameMachine";
+
+const _gameMachineState = (state: MachineState) => state;
 
 interface SpecialEventModalProps {
   npc: NPCName;
@@ -21,11 +24,9 @@ export const SpecialEventModal: React.FC<SpecialEventModalProps> = ({
   show,
 }) => {
   const { gameService } = useContext(Context);
-  const [
-    {
-      context: { state },
-    },
-  ] = useActor(gameService);
+  const {
+    context: { state },
+  } = useSelector(gameService, _gameMachineState);
 
   const event = state.specialEvents.current[eventName];
 

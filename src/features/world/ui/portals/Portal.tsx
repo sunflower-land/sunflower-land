@@ -6,19 +6,23 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { useActor } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 
 import * as AuthProvider from "features/auth/lib/Provider";
 import { Context } from "features/game/GameProvider";
 import type { MinigameName } from "features/game/types/minigames";
 import { CloseButtonPanel } from "features/game/components/CloseablePanel";
 import { ClaimReward } from "features/game/expansion/components/ClaimReward";
+import { getMinigamePrizeReward } from "features/game/events/minigames/claimMinigamePrize";
 
 import { Button } from "components/ui/Button";
 import { Label } from "components/ui/Label";
 
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { CONFIG } from "lib/config";
+import { ERRORS } from "lib/errors";
+import { createErrorLogger, isNetworkError } from "lib/errorLogger";
+import { getApiErrorDetail } from "lib/apiError";
 
 import { portal } from "../community/actions/portal";
 import { Loading } from "features/auth/components";
@@ -30,6 +34,12 @@ import { ITEM_DETAILS } from "features/game/types/images";
 import sflIcon from "assets/icons/flower_token.webp";
 import { type IPortalDonation, PortalDonation } from "./PortalDonation";
 import { getCachedFont } from "lib/utils/fonts";
+import type { MachineState } from "features/game/lib/gameMachine";
+import type { AuthMachineState } from "features/auth/lib/authMachine";
+import { playActionSound } from "lib/utils/actionSounds";
+
+const _gameMachineState = (state: MachineState) => state;
+const _authMachineState = (state: AuthMachineState) => state;
 
 const PORTAL_LOAD_TIMEOUT_MS = 30_000;
 
@@ -43,7 +53,7 @@ type PortalPurchase = {
  */
 const DOMAIN_MAP: Partial<Record<MinigameName, string>> = {
   "festival-of-colors-2025": "festival-of-colors",
-  "colors-2026": "halloween",
+  "christmas-2026": "halloween",
   "chaacs-temple": "chaacs-temple.minigames",
   /** Host: `https://chicken-rescue-v2.minigames.sunflower-land.com` */
   "chicken-rescue-v2": "chicken-rescue-v2.minigames",
@@ -101,10 +111,10 @@ export const Portal: React.FC<Props> = ({
   const iframeRef = useRef<HTMLIFrameElement>(null);
 
   const { gameService } = useContext(Context);
-  const [gameState] = useActor(gameService);
+  const gameState = useSelector(gameService, _gameMachineState);
 
   const { authService } = useContext(AuthProvider.Context);
-  const [authState] = useActor(authService);
+  const authState = useSelector(authService, _authMachineState);
   const [url, setUrl] = useState<string>();
 
   const [loading, setLoading] = useState(true);
@@ -128,6 +138,10 @@ export const Portal: React.FC<Props> = ({
 
   const rawToken = authState.context.user.rawToken;
   const farmId = gameState.context.farmId;
+
+  useEffect(() => {
+    playActionSound("portal");
+  }, []);
 
   useEffect(() => {
     rawTokenRef.current = rawToken;
@@ -176,10 +190,35 @@ export const Portal: React.FC<Props> = ({
         if (!cancelled) {
           setUrl(nextUrl);
         }
-      } catch {
+      } catch (error) {
         if (!cancelled) {
           setLoading(false);
           setLoadFailed(true);
+          // A dropped connection is not reported. Expected API outcomes (an
+          // expired session, maintenance, rate limiting) carry their own
+          // codes, which the logger already filters. The portal and attempt
+          // are part of the message so retries are not deduplicated.
+          if (!isNetworkError(error)) {
+            const detail = getApiErrorDetail(error);
+            const cause =
+              error instanceof Error ? error.message : String(error);
+            createErrorLogger(
+              "react_portal",
+              farmIdRef.current,
+            )({
+              code: detail?.code,
+              message: `Minigame ${portalName} failed to open (attempt ${loadAttempt + 1}): ${cause}`,
+              status: detail?.status,
+              endpoint: detail?.endpoint,
+              transactionId: detail?.transactionId,
+              stack: error instanceof Error ? error.stack : undefined,
+              meta: {
+                ...detail?.meta,
+                portal: portalName,
+                attempt: loadAttempt,
+              },
+            });
+          }
         }
       }
     };
@@ -232,19 +271,22 @@ export const Portal: React.FC<Props> = ({
       }
 
       if (eventName === "attemptStarted") {
-        gameService.send("minigame.attemptStarted", {
-          id: portalName,
-        });
-        gameService.send("SAVE");
+        gameService.send({ type: "minigame.attemptStarted", id: portalName });
+        gameService.send({ type: "SAVE" });
         return;
       }
 
       if (eventName === "scoreSubmitted") {
-        gameService.send("minigame.scoreSubmitted", {
+        gameService.send({
+          type: "minigame.scoreSubmitted",
           score: event.data.score,
           id: portalName,
+          // Only portals with a free-play mode send it
+          ...(typeof event.data.ranked === "boolean" && {
+            ranked: event.data.ranked,
+          }),
         });
-        gameService.send("SAVE");
+        gameService.send({ type: "SAVE" });
       }
     },
     [gameService, onClose, portalName, url],
@@ -264,18 +306,28 @@ export const Portal: React.FC<Props> = ({
     const timeout = window.setTimeout(() => {
       setLoading(false);
       setLoadFailed(true);
+      createErrorLogger(
+        "react_portal",
+        farmIdRef.current,
+      )({
+        code: ERRORS.PORTAL_LOAD_ERROR,
+        message: `Minigame ${portalName} did not load within ${PORTAL_LOAD_TIMEOUT_MS}ms (attempt ${loadAttempt + 1})`,
+        meta: { portal: portalName, attempt: loadAttempt },
+      });
     }, PORTAL_LOAD_TIMEOUT_MS);
 
     return () => window.clearTimeout(timeout);
-  }, [loading, url]);
+  }, [loading, url, portalName, loadAttempt]);
 
   const confirmPurchase = () => {
-    gameService.send("minigame.itemPurchased", {
+    gameService.send({
+      type: "minigame.itemPurchased",
       id: portalName,
       sfl: purchase?.sfl,
       items: purchase?.items,
     });
-    gameService.send("SAVE");
+    gameService.send({ type: "SAVE" });
+    playActionSound("buy");
 
     if (iframeRef.current) {
       iframeRef.current.contentWindow?.postMessage(
@@ -292,15 +344,22 @@ export const Portal: React.FC<Props> = ({
   };
 
   const onClaim = () => {
-    gameService.send("minigame.prizeClaimed", {
-      id: portalName,
-    });
+    gameService.send({ type: "minigame.prizeClaimed", id: portalName });
 
     onClose();
   };
 
   if (isComplete) {
-    const prize = gameState.context.state.minigames.prizes[portalName];
+    const { prizes, games } = gameState.context.state.minigames;
+    const prize = prizes[portalName];
+    // A tiered prize pays the tier this run reached
+    const history =
+      prize &&
+      games[portalName]?.history[
+        new Date(prize.startAt).toISOString().slice(0, 10)
+      ];
+    const reward =
+      (prize && history && getMinigamePrizeReward({ prize, history })) ?? prize;
 
     return (
       <ClaimReward
@@ -309,10 +368,10 @@ export const Portal: React.FC<Props> = ({
           message: "Congratulations, you completed the mission!",
           factionPoints: 0,
           id: "discord-bonus",
-          items: prize?.items ?? {},
-          wearables: prize?.wearables ?? {},
+          items: reward?.items ?? {},
+          wearables: reward?.wearables ?? {},
           sfl: 0,
-          coins: prize?.coins ?? 0,
+          coins: reward?.coins ?? 0,
         }}
       />
     );

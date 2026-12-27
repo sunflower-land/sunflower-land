@@ -228,7 +228,8 @@ export type CollectibleName =
   | MonumentName
   | PetName
   | PetShrineName
-  | "Obsidian Shrine";
+  | "Obsidian Shrine"
+  | "Golden Shrine";
 
 export type ToolName =
   | "Axe"
@@ -1312,6 +1313,7 @@ export const COLLECTIBLES_DIMENSIONS: Record<CollectibleName, Dimensions> = {
   // Salt Awakening
   "Crystal Altar": { width: 3, height: 2 },
   "Ascension Monument": { width: 3, height: 3 },
+  "Duende Monument": { width: 3, height: 3 },
   "Dino Egg Trophy": { width: 2, height: 1 },
   "Salt Lamp": { width: 1, height: 1 },
   "World Map Rug": { width: 3, height: 2 },
@@ -1490,6 +1492,8 @@ export const COLLECTIBLES_DIMENSIONS: Record<CollectibleName, Dimensions> = {
   Macaw: { width: 1, height: 1 },
   Butterfly: { width: 1, height: 1 },
   "Salt Sculpture": { width: 3, height: 3 },
+  // Plots are 4 x 2, with the compost bin beside them
+  "Community Bin": { width: 2, height: 2 },
 
   Pufferfish: { width: 1, height: 1 },
   "Fat Crab": { width: 1, height: 1 },
@@ -1513,9 +1517,19 @@ export const COLLECTIBLES_DIMENSIONS: Record<CollectibleName, Dimensions> = {
   "Ascended Sheep": { width: 2, height: 1 },
   "Ruins Flower": { width: 1, height: 1 },
   Crocodile: { width: 2, height: 2 },
-  "Dumbo Octopus": { width: 2, height: 2 },
+  "Dumbo Octopus": { width: 2, height: 1 },
   "Seahorse Dad": { width: 2, height: 2 },
   "Ascension Age Banner": { width: 1, height: 2 },
+
+  // Cave Dwellers chapter
+  Manatee: { width: 2, height: 2 },
+  Betta: { width: 2, height: 2 },
+  Macropinna: { width: 2, height: 2 },
+  "Cave Dwellers Banner": { width: 1, height: 2 },
+  "Mushroom Chicken": { width: 1, height: 1 },
+  "Ladybug Cow": { width: 2, height: 1 },
+  "Beetle Sheep": { width: 2, height: 1 },
+  "Cyclops Bloom": { width: 1, height: 1 },
 
   "Fox Shrine": { width: 1, height: 1 },
   "Boar Shrine": { width: 1, height: 1 },
@@ -1523,6 +1537,7 @@ export const COLLECTIBLES_DIMENSIONS: Record<CollectibleName, Dimensions> = {
   "Stag Shrine": { width: 1, height: 1 },
   "Legendary Shrine": { width: 2, height: 2 },
   "Obsidian Shrine": { width: 1, height: 1 },
+  "Golden Shrine": { width: 2, height: 2 },
   "Mole Shrine": { width: 1, height: 1 },
   "Bear Shrine": { width: 1, height: 1 },
   "Tortoise Shrine": { width: 1, height: 1 },

@@ -1,12 +1,12 @@
+import { playActionSound } from "lib/utils/actionSounds";
 import seasonal_plaza from "assets/map/seasonal_plaza.json";
 import seasonal_tileset from "assets/map/seasonal_tileset.json";
 import type { SceneId } from "../mmoMachine";
-import { BaseScene, type NPCBumpkin } from "./BaseScene";
+import { AFK_SLEEPING_TEXTURE, BaseScene, type NPCBumpkin } from "./BaseScene";
 import { Label } from "../containers/Label";
 import { interactableModalManager } from "../ui/InteractableModals";
 
 import { PlaceableContainer } from "../containers/PlaceableContainer";
-import { SOUNDS } from "assets/sound-effects/soundEffects";
 import type { NPCName } from "lib/npcs";
 import type { FactionName } from "features/game/types/game";
 import { translate } from "lib/i18n/translate";
@@ -26,9 +26,42 @@ import type { ShowcasedDesign } from "features/game/types/social";
 import { BumpkinContainer } from "../containers/BumpkinContainer";
 import { getAnimationUrl } from "../lib/animations";
 import { tokenUriBuilder } from "lib/utils/tokenUriBuilder";
-import type { Player } from "../types/Room";
+import type { Bud, Player, PlazaRoomState } from "../types/Room";
+import { type RosterCollection, SceneRoster } from "../lib/sceneRoster";
+import { itemChanges, stateCallbacks } from "../lib/stateCallbacks";
+import type { Room } from "colyseus.js";
 import { getDailyBudBoxType } from "features/game/lib/budBox";
 import { hasChapterCropWeekAccess } from "features/game/types/chapterCropWeek";
+import { getKeys } from "lib/object";
+import { npcModalManager } from "../ui/NPCModals";
+import { NPC_DELIVERY_LEVELS } from "features/island/delivery/lib/delivery";
+import { getFirstDeliveryOrder } from "features/island/delivery/lib/onboarding";
+import {
+  getDeliveryNavigation,
+  startDeliveryNavigation,
+} from "../lib/deliveryNavigation";
+import { getPlazaNPCLabel, mayorGuideManager } from "../ui/npcs/mayorGuide";
+import { WORLD_USER_ZOOM_EVENT } from "../lib/worldZoom";
+import {
+  MAYOR_POST,
+  NPC_TALK_DISTANCE,
+  TOUR_FOLLOW_GAP,
+  createPlazaGrid,
+  getNPCBodyRect,
+  getPathLength,
+  getPlazaRoute,
+  getPlazaTour,
+  getPointAlongPath,
+  type PlazaPoint,
+  type PlazaRect,
+} from "../lib/plazaGuide";
+import { getWeatherEvents } from "features/game/lib/weatherItemCover";
+import { SUNNYSIDE } from "assets/sunnyside";
+import { IdleStrolls } from "../lib/idleStroll";
+import { PLAZA_STATUE_SPAWN_AREA } from "../lib/spawn";
+import { remoteInAnyArea } from "../lib/hiddenAreas";
+import { getStarterWeatherItem } from "features/game/lib/weatherStarterItem";
+import { hasSceneSound } from "../lib/AudioController";
 
 const CHAPTER_BANNERS: Record<ChapterName, string | undefined> = {
   "Solar Flare": undefined,
@@ -46,6 +79,7 @@ const CHAPTER_BANNERS: Record<ChapterName, string | undefined> = {
   "Crabs and Traps": "world/crap_chapter_banner.webp",
   "Salt Awakening": "world/salt_awakening_banner.webp",
   "Ascension Age": "world/ascension_banner.webp",
+  "Cave Dwellers": "world/cave_dwellers_banner.webp",
 };
 
 // Tiled Layer names that get enabled during a chapter
@@ -66,6 +100,7 @@ const CHAPTER_LAYERS: Record<ChapterName, string | undefined> = {
   "Crabs and Traps": "Crabs and Traps",
   "Salt Awakening": "Salt Awakening",
   "Ascension Age": "Ascension",
+  "Cave Dwellers": "Cave Dwellers",
 };
 
 export type FactionNPC = {
@@ -96,6 +131,35 @@ const SHOWCASE_FIELD_SPOTS: {
  * base) but below the board's unread icon (1000000000).
  */
 const SHOWCASE_GARDENER_DEPTH = 100000000;
+
+/** How fast the Mayor walks on a tour, in px per second. */
+const MAYOR_TOUR_SPEED = 45;
+/** How fast the player follows him - quicker, so they catch up. */
+const PLAYER_TOUR_SPEED = 55;
+/** The Mayor stops to wait when the player is further away than this... */
+const TOUR_MAX_LEAD = 60;
+/** ...and sets off again once they are back within this. */
+const TOUR_RESUME_LEAD = 44;
+/** How long the Mayor stays with the player once they arrive. */
+const TOUR_LINGER_MS = 3000;
+
+type MayorTour =
+  | {
+      state: "leading";
+      mayorPath: PlazaPoint[];
+      mayorLength: number;
+      mayorWalked: number;
+      playerPath: PlazaPoint[];
+      playerLength: number;
+      playerWalked: number;
+      /** How far the player walks to reach the start of the Mayor's route. */
+      leadIn: number;
+      /** Stopped for a player who has fallen behind. */
+      mayorWaiting: boolean;
+      npc: NPCName;
+    }
+  | { state: "arrived" }
+  | { state: "returning"; path: PlazaPoint[]; length: number; walked: number };
 
 export const PLAZA_BUMPKINS: NPCBumpkin[] = [
   {
@@ -164,8 +228,7 @@ export const PLAZA_BUMPKINS: NPCBumpkin[] = [
       ]
     : []),
   {
-    x: 442,
-    y: 173,
+    ...MAYOR_POST,
     npc: "mayor",
     direction: "left",
   },
@@ -186,6 +249,8 @@ export const PLAZA_BUMPKINS: NPCBumpkin[] = [
 const budImageDomain = CONFIG.NETWORK === "mainnet" ? "buds" : "testnet-buds";
 
 export class PlazaScene extends BaseScene {
+  private budRoster?: SceneRoster<Bud>;
+  private budRoom?: Room<PlazaRoomState>;
   sceneId: SceneId = "plaza";
 
   placeables: {
@@ -201,6 +266,12 @@ export class PlazaScene extends BaseScene {
   } = {};
 
   public arrows: Phaser.GameObjects.Sprite | undefined;
+
+  /** The Mayor walking the player over to an NPC, if he is. */
+  private mayorTour?: MayorTour;
+  private mayorTourTimer?: Phaser.Time.TimerEvent;
+  /** Solid things this scene adds that aren't on the map's Collision layer */
+  private tourObstacles: Phaser.GameObjects.Sprite[] = [];
 
   constructor() {
     super({
@@ -229,10 +300,6 @@ export class PlazaScene extends BaseScene {
   }
 
   preload() {
-    this.load.audio("chime", SOUNDS.notifications.chime);
-
-    this.load.image("rarecrows", "world/rarecrows.webp");
-
     this.load.image("page", "world/page.png");
     this.load.image("arrows_to_move", "world/arrows_to_move.png");
 
@@ -301,6 +368,9 @@ export class PlazaScene extends BaseScene {
 
     this.load.image("ronin_banner", "world/ronin_banner.webp");
 
+    // Shown beside "AFK" under an away player's name
+    this.load.image(AFK_SLEEPING_TEXTURE, SUNNYSIDE.icons.sleeping);
+
     this.load.image("yakkamon", "world/yakkamon.png");
 
     const chapter = getCurrentChapter(Date.now());
@@ -334,9 +404,9 @@ export class PlazaScene extends BaseScene {
     super.preload();
 
     // Ambience SFX
-    if (!this.sound.get("nature_1")) {
+    if (!this.sound.get("nature_1") && hasSceneSound(this, "nature_1")) {
       const nature1 = this.sound.add("nature_1");
-      nature1.play({ loop: true, volume: 0.01 });
+      nature1.play({ loop: true, volume: 0.02 });
     }
 
     // Shut down the sound when the scene changes
@@ -348,17 +418,42 @@ export class PlazaScene extends BaseScene {
   }
 
   updateColyseus(faction: string) {
-    this.mmoService?.state.context.server?.send(0, {
+    this.mmoService?.getSnapshot().context.server?.send(0, {
       faction,
     });
   }
 
+  private refreshWeatherStarterAlert = () => {
+    const game = this.gameState;
+    const waiting = !!getStarterWeatherItem({
+      game,
+      events: getWeatherEvents(game),
+      now: Date.now(),
+    });
+
+    this.npcs.bailey?.setAlertVisible(waiting);
+  };
+
   async create() {
     super.create();
+
+    // Players left standing at the statue do the rounds of the delivery NPCs
+    // while they are away
+    this.idleStrolls = new IdleStrolls({
+      grid: () => this.createTourGrid(),
+      homeArea: PLAZA_STATUE_SPAWN_AREA,
+      npcs: () =>
+        getKeys(this.npcs)
+          .filter((npc) => npc in NPC_DELIVERY_LEVELS)
+          .map((npc) => this.npcs[npc] as BumpkinContainer),
+      canStrollTo: ({ x, y }) => !remoteInAnyArea(x, y, this.getHiddenAreas()),
+    });
 
     this.placeables = {};
     this.dogs = {};
     this.pets = {};
+    this.events.once("shutdown", this.detachBuds, this);
+    this.events.once("destroy", this.detachBuds, this);
 
     const weatherShop = this.add.sprite(728, 250, "weather_shop");
     weatherShop.setInteractive({ cursor: "pointer" }).on("pointerdown", () => {
@@ -366,17 +461,7 @@ export class PlazaScene extends BaseScene {
         interactableModalManager.open("weather_shop");
       } else {
         this.currentPlayer?.speak(translate("base.iam.far.away"));
-      }
-    });
-
-    const rarecrows = this.add
-      .sprite(277, 420, "rarecrows")
-      .setDepth(100000000);
-    rarecrows.setInteractive({ cursor: "pointer" }).on("pointerdown", () => {
-      if (this.checkDistanceToSprite(rarecrows, 75)) {
-        interactableModalManager.open("rarecrows");
-      } else {
-        this.currentPlayer?.speak(translate("base.iam.far.away"));
+        playActionSound("refuse");
       }
     });
 
@@ -386,6 +471,7 @@ export class PlazaScene extends BaseScene {
         interactableModalManager.open("pet_shop");
       } else {
         this.currentPlayer?.speak(translate("base.iam.far.away"));
+        playActionSound("refuse");
       }
     });
 
@@ -395,6 +481,7 @@ export class PlazaScene extends BaseScene {
         interactableModalManager.open("chapter_raffles");
       } else {
         this.currentPlayer?.speak(translate("base.iam.far.away"));
+        playActionSound("refuse");
       }
     });
 
@@ -495,7 +582,65 @@ export class PlazaScene extends BaseScene {
       ];
     }
 
-    this.initialiseNPCs(bumpkins);
+    this.initialiseNPCs(
+      bumpkins.map((bumpkin) =>
+        bumpkin.npc === "mayor"
+          ? { ...bumpkin, onClick: () => this.clickMayor() }
+          : bumpkin,
+      ),
+    );
+
+    // New players are guided to their first delivery however they got here,
+    // unless they already picked a delivery to travel to
+    const firstDelivery = getFirstDeliveryOrder(this.gameState);
+    if (firstDelivery && !getDeliveryNavigation()) {
+      startDeliveryNavigation({
+        orderId: firstDelivery.id,
+        npc: firstDelivery.from,
+      });
+    }
+
+    const stopGuiding = mayorGuideManager.listen(
+      getKeys(this.npcs)
+        .filter((npc) => npc !== "mayor")
+        .sort((a, b) => getPlazaNPCLabel(a).localeCompare(getPlazaNPCLabel(b))),
+      (npc) => this.startMayorTour(npc),
+    );
+    const stopMayorTours = () => {
+      stopGuiding();
+      this.mayorTourTimer?.remove();
+      this.mayorTourTimer = undefined;
+      this.mayorTour = undefined;
+      this.tourObstacles = [];
+    };
+    // Leaving the World destroys the game without a "shutdown" event, and the
+    // Mayor's offer to guide must not outlive the scene
+    this.events.once("shutdown", stopMayorTours);
+    this.events.once("destroy", stopMayorTours);
+
+    // A "!" over Bailey while the player's free weather item waits there.
+    // Rechecked on every save and every minute, as threats start and end.
+    this.refreshWeatherStarterAlert();
+    this.game.events.on(
+      "gameStateUpdated",
+      this.refreshWeatherStarterAlert,
+      this,
+    );
+    const weatherStarterTimer = this.time.addEvent({
+      delay: 60 * 1000,
+      loop: true,
+      callback: this.refreshWeatherStarterAlert,
+    });
+    const stopWeatherStarterAlert = () => {
+      this.game.events.off(
+        "gameStateUpdated",
+        this.refreshWeatherStarterAlert,
+        this,
+      );
+      weatherStarterTimer.remove();
+    };
+    this.events.once("shutdown", stopWeatherStarterAlert);
+    this.events.once("destroy", stopWeatherStarterAlert);
 
     if (!this.joystick && !localStorage.getItem("mmo_introduction.read")) {
       this.arrows = this.add
@@ -505,6 +650,14 @@ export class PlazaScene extends BaseScene {
           "arrows_to_move",
         )
         .setDepth(1000000000000);
+      // Held at its CSS size around the player, so it stays clear of the
+      // name tag when zoomed out [BaseScene.playerZoom].
+      const fitArrows = (zoom: number) => this.arrows?.setScale(1 / zoom);
+      fitArrows(this.playerZoom);
+      this.events.on(WORLD_USER_ZOOM_EVENT, fitArrows);
+      this.events.once("shutdown", () =>
+        this.events.off(WORLD_USER_ZOOM_EVENT, fitArrows),
+      );
     }
 
     if (this.gameState.inventory["Treasure Key"]) {
@@ -517,6 +670,7 @@ export class PlazaScene extends BaseScene {
     const basicChest = this.add.sprite(106, 160, "basic_chest");
     this.physics.world.enable(basicChest);
     this.colliders?.add(basicChest);
+    this.tourObstacles.push(basicChest);
     this.triggerColliders?.add(basicChest);
     (basicChest.body as Phaser.Physics.Arcade.Body)
       .setSize(17, 20)
@@ -528,12 +682,14 @@ export class PlazaScene extends BaseScene {
         interactableModalManager.open("basic_chest");
       } else {
         this.currentPlayer?.speak(translate("base.iam.far.away"));
+        playActionSound("refuse");
       }
     });
 
     const luxuryChest = this.add.sprite(825, 70, "luxury_chest");
     this.physics.world.enable(luxuryChest);
     this.colliders?.add(luxuryChest);
+    this.tourObstacles.push(luxuryChest);
     this.triggerColliders?.add(luxuryChest);
     (luxuryChest.body as Phaser.Physics.Arcade.Body)
       .setSize(17, 20)
@@ -545,6 +701,7 @@ export class PlazaScene extends BaseScene {
         interactableModalManager.open("luxury_chest");
       } else {
         this.currentPlayer?.speak(translate("base.iam.far.away"));
+        playActionSound("refuse");
       }
     });
 
@@ -606,6 +763,7 @@ export class PlazaScene extends BaseScene {
         interactableModalManager.open("fat_chicken");
       } else {
         this.currentPlayer?.speak(translate("base.iam.far.away"));
+        playActionSound("refuse");
       }
     });
 
@@ -628,6 +786,7 @@ export class PlazaScene extends BaseScene {
           interactableModalManager.open("bud");
         } else {
           this.currentPlayer?.speak(translate("base.iam.far.away"));
+          playActionSound("refuse");
         }
       });
 
@@ -742,6 +901,7 @@ export class PlazaScene extends BaseScene {
           interactableModalManager.open("bud");
         } else {
           this.currentPlayer?.speak(translate("base.iam.far.away"));
+          playActionSound("refuse");
         }
       });
 
@@ -766,6 +926,7 @@ export class PlazaScene extends BaseScene {
           );
         } else {
           this.currentPlayer?.speak(translate("base.iam.far.away"));
+          playActionSound("refuse");
         }
       });
 
@@ -791,6 +952,7 @@ export class PlazaScene extends BaseScene {
           interactableModalManager.open("clubhouse_reward");
         } else {
           this.currentPlayer?.speak(translate("base.iam.far.away"));
+          playActionSound("refuse");
         }
       });
 
@@ -830,16 +992,11 @@ export class PlazaScene extends BaseScene {
       const sparkle5 = this.add.sprite(634, 191, "sparkle");
       sparkle5.setDepth(1000000);
 
-      // Rarecrows
-      const rarecrowsSparkle = this.add.sprite(277, 410, "sparkle");
-      rarecrowsSparkle.setDepth(100000000);
-
       sparkle.play(`sparkel_anim`, true);
       sparkle2.play(`sparkel_anim`, true);
       sparkle3.play(`sparkel_anim`, true);
       sparkle4.play(`sparkel_anim`, true);
       sparkle5.play(`sparkel_anim`, true);
-      rarecrowsSparkle.play(`sparkel_anim`, true);
     }
 
     // After Paw Prints, items are added on the tiled map itself
@@ -899,7 +1056,8 @@ export class PlazaScene extends BaseScene {
       refreshBudBoxIndicator();
 
       if (wasOpen === isOpen) {
-        this.mmoService?.state.context.server?.send(0, {
+        playActionSound("door");
+        this.mmoService?.getSnapshot().context.server?.send(0, {
           action: "open_clubhouse",
         });
       }
@@ -907,21 +1065,26 @@ export class PlazaScene extends BaseScene {
       return;
     };
 
-    const server = this.mmoService?.state.context.server;
+    const server = this.mmoService?.getSnapshot().context.server;
     if (!server) return;
 
-    server.state.actions.onAdd(async (action) => {
-      if (
-        action.event === "open_clubhouse" &&
-        !!this.layers["Club House Door"].visible
-      ) {
-        this.layers["Club House Door"].setVisible(false);
+    const stopActions = stateCallbacks(server)(server.state).actions.onAdd(
+      async (action) => {
+        if (
+          action.event === "open_clubhouse" &&
+          !!this.layers["Club House Door"].visible
+        ) {
+          this.layers["Club House Door"].setVisible(false);
 
-        await new Promise((res) => setTimeout(res, 1000));
+          await new Promise((res) => setTimeout(res, 1000));
 
-        this.layers["Club House Door"].setVisible(true);
-      }
-    });
+          this.layers["Club House Door"].setVisible(true);
+        }
+      },
+    );
+    // The room outlives the scene: stop listening when it shuts down.
+    this.events.once("shutdown", stopActions);
+    this.events.once("destroy", stopActions);
   }
 
   /**
@@ -946,6 +1109,7 @@ export class PlazaScene extends BaseScene {
         interactableModalManager.open("yakkamon");
       } else {
         this.currentPlayer?.speak(translate("base.iam.far.away"));
+        playActionSound("refuse");
       }
     });
   }
@@ -966,6 +1130,7 @@ export class PlazaScene extends BaseScene {
     // Only the base of the board blocks movement, so players can walk behind it
     this.physics.world.enable(board);
     this.colliders?.add(board);
+    this.tourObstacles.push(board);
     (board.body as Phaser.Physics.Arcade.Body)
       .setSize(40, 8)
       .setOffset(0, 22)
@@ -975,6 +1140,7 @@ export class PlazaScene extends BaseScene {
     board.setInteractive({ cursor: "pointer" }).on("pointerdown", () => {
       if (!this.checkDistanceToSprite(board, 75)) {
         this.currentPlayer?.speak(translate("base.iam.far.away"));
+        playActionSound("refuse");
         return;
       }
 
@@ -998,6 +1164,7 @@ export class PlazaScene extends BaseScene {
     // Only the base of the board blocks movement, so players can walk behind it
     this.physics.world.enable(board);
     this.colliders?.add(board);
+    this.tourObstacles.push(board);
     (board.body as Phaser.Physics.Arcade.Body)
       .setSize(40, 8)
       .setOffset(0, 22)
@@ -1009,6 +1176,7 @@ export class PlazaScene extends BaseScene {
     board.setInteractive({ cursor: "pointer" }).on("pointerdown", () => {
       if (!this.checkDistanceToSprite(board, 75)) {
         this.currentPlayer?.speak(translate("base.iam.far.away"));
+        playActionSound("refuse");
         return;
       }
 
@@ -1057,6 +1225,7 @@ export class PlazaScene extends BaseScene {
         y,
         clothing,
         direction,
+        npc: true,
         onClick: () => {
           const distance = Phaser.Math.Distance.BetweenPoints(
             gardener,
@@ -1065,6 +1234,7 @@ export class PlazaScene extends BaseScene {
 
           if (distance > 75) {
             this.currentPlayer?.speak(translate("base.iam.far.away"));
+            playActionSound("refuse");
             return;
           }
 
@@ -1128,37 +1298,62 @@ export class PlazaScene extends BaseScene {
     this.events.on("update", reassert);
   }
 
+  /**
+   * Buds placed in this scene, from the room's change events instead of a
+   * pass over every bud in the room each frame [SceneRoster].
+   */
   syncPlaceables() {
     const server = this.mmoServer;
-    if (!server) return;
+    if (!server?.state.buds) return;
 
-    // Destroy any dereferenced placeables
-    Object.keys(this.placeables).forEach((sessionId) => {
-      const hasLeft =
-        !server.state.buds.get(sessionId) ||
-        server.state.buds.get(sessionId)?.sceneId !== this.scene.key;
+    if (!this.budRoster || this.budRoom !== server) {
+      // A new room (server change) lists its own buds: clear the last one's
+      Object.values(this.placeables).forEach((placeable) =>
+        placeable.destroy(),
+      );
+      this.placeables = {};
+      this.detachBuds();
+      this.budRoom = server;
+      const $ = stateCallbacks(server);
+      this.budRoster = new SceneRoster<Bud>({
+        collection: $(server.state).buds as RosterCollection<Bud>,
+        changes: itemChanges($),
+        sceneId: this.scene.key,
+        now: () => performance.now(),
+      });
+    }
 
-      const isInactive = !this.placeables[sessionId]?.active;
+    const roster = this.budRoster;
+    const { added, removed } = roster.drain();
 
-      if (hasLeft || isInactive) {
-        this.placeables[sessionId]?.disappear();
+    removed.forEach((sessionId) => {
+      this.placeables[sessionId]?.disappear();
+      delete this.placeables[sessionId];
+    });
+
+    added.forEach(({ key: sessionId, item: bud }) => {
+      this.placeables[sessionId]?.disappear();
+      this.placeables[sessionId] = new PlaceableContainer({
+        sprite: `https://${budImageDomain}.sunflower-land.com/sheets/idle/${bud.id}.webp`,
+        x: bud.x,
+        y: bud.y,
+        scene: this,
+      });
+    });
+
+    // Destroyed by something else: place it again next frame.
+    roster.entries.forEach((_entry, sessionId) => {
+      if (this.placeables[sessionId]?.active === false) {
         delete this.placeables[sessionId];
+        roster.readd(sessionId);
       }
     });
+  }
 
-    // Create new placeables
-    server.state.buds?.forEach((bud, sessionId) => {
-      if (bud.sceneId !== this.scene.key) return;
-
-      if (!this.placeables[sessionId]) {
-        this.placeables[sessionId] = new PlaceableContainer({
-          sprite: `https://${budImageDomain}.sunflower-land.com/sheets/idle/${bud.id}.webp`,
-          x: bud.x,
-          y: bud.y,
-          scene: this,
-        });
-      }
-    });
+  private detachBuds() {
+    this.budRoster?.dispose();
+    this.budRoster = undefined;
+    this.budRoom = undefined;
   }
 
   public addDog(id: 1 | 2, x: number, y: number, onPatted: () => void) {
@@ -1166,11 +1361,15 @@ export class PlazaScene extends BaseScene {
     this.dogs[id] = dogContainer;
   }
 
+  /** A dog was walking last frame [isMovingInView]. */
+  private dogsWalking = false;
+
   public updateDogs() {
     const server = this.mmoServer;
     if (!server) return;
 
-    server.state.dogs.forEach((dog) => {
+    this.dogsWalking = false;
+    server.state.dogs?.forEach((dog) => {
       const dogContainer = this.dogs[dog.id];
       if (!dogContainer) {
         this.addDog(dog.id, dog.x, dog.y, () => {
@@ -1194,6 +1393,7 @@ export class PlazaScene extends BaseScene {
           }
 
           dogContainer.walk();
+          this.dogsWalking = true;
         } else {
           dogContainer.idle();
         }
@@ -1206,6 +1406,21 @@ export class PlazaScene extends BaseScene {
     });
   }
 
+  /** The dogs glide a share of the way each frame, and the Mayor walks his tours: keep the full rate. */
+  protected isMovingInView() {
+    const tour = this.mayorTour?.state;
+    return (
+      super.isMovingInView() ||
+      this.dogsWalking ||
+      tour === "leading" ||
+      tour === "returning"
+    );
+  }
+
+  protected isShowingMovementHint() {
+    return !!this.arrows?.visible;
+  }
+
   public update() {
     super.update();
     this.syncPlaceables();
@@ -1215,5 +1430,265 @@ export class PlazaScene extends BaseScene {
     }
 
     this.updateDogs();
+    this.updateMayorTour();
+  }
+
+  /** The Mayor's own click: his panel as usual, unless he is out on a tour. */
+  private clickMayor() {
+    const mayor = this.npcs.mayor;
+    if (!mayor || !this.currentPlayer) return;
+
+    if (this.mayorTour) {
+      mayor.speak(
+        translate(
+          this.mayorTour.state === "leading"
+            ? "mayor.guide.followMe"
+            : "mayor.guide.backSoon",
+        ),
+      );
+      return;
+    }
+
+    const distance = Phaser.Math.Distance.BetweenPoints(
+      mayor,
+      this.currentPlayer,
+    );
+    if (distance > NPC_TALK_DISTANCE) {
+      mayor.speak(translate("base.far.away"));
+      playActionSound("refuse");
+      return;
+    }
+
+    npcModalManager.open("mayor");
+  }
+
+  /**
+   * The plaza's walkable grid as it stands: the map's collisions, plus every
+   * NPC but the Mayor (who steps through people while he walks).
+   */
+  private createTourGrid() {
+    const collisions = (this.map.getObjectLayer("Collision")?.objects ??
+      []) as PlazaRect[];
+
+    const npcs = getKeys(this.npcs)
+      .filter((npc) => npc !== "mayor")
+      .map((npc) => this.npcs[npc] as BumpkinContainer)
+      .map(({ x, y }) => getNPCBodyRect({ x, y }));
+
+    // The chests and noticeboard bases, where their bodies are
+    const obstacles = this.tourObstacles
+      .map((sprite) => sprite.body as Phaser.Physics.Arcade.Body | null)
+      .filter((body) => !!body?.enable)
+      .map((body) => {
+        const { x, y, width, height } = body as Phaser.Physics.Arcade.Body;
+        return { x, y, width, height };
+      });
+
+    return createPlazaGrid({
+      width: this.map.width,
+      height: this.map.height,
+      collisions,
+      extra: [...npcs, ...obstacles],
+    });
+  }
+
+  /** The Mayor sets off for an NPC, and the player's Bumpkin follows him. */
+  private startMayorTour(npc: NPCName) {
+    const mayor = this.npcs.mayor;
+    const target = this.npcs[npc];
+    const player = this.currentPlayer;
+    if (!mayor || !target || !player || this.mayorTour) return;
+
+    const tour = getPlazaTour({
+      grid: this.createTourGrid(),
+      mayor: { x: mayor.x, y: mayor.y },
+      player: { x: player.x, y: player.y },
+      npc: { x: target.x, y: target.y },
+    });
+
+    if (!tour) {
+      mayor.speak(translate("mayor.guide.noWay"));
+      return;
+    }
+
+    // He walks through people on the way, rather than shoving the player
+    (mayor.body as Phaser.Physics.Arcade.Body).enable = false;
+    mayor.speak(translate("mayor.guide.followMe"));
+
+    this.mayorTour = {
+      state: "leading",
+      mayorPath: tour.mayor,
+      mayorLength: getPathLength(tour.mayor),
+      mayorWalked: 0,
+      playerPath: tour.player,
+      playerLength: getPathLength(tour.player),
+      playerWalked: 0,
+      leadIn: tour.leadIn,
+      mayorWaiting: false,
+      npc,
+    };
+  }
+
+  /**
+   * Puts a Bumpkin `walked` along a path, facing the way it is going, with
+   * its legs moving only while it is.
+   */
+  private walkAlong(
+    bumpkin: BumpkinContainer,
+    path: PlazaPoint[],
+    walked: number,
+    moving: boolean,
+  ) {
+    const { x, y } = getPointAlongPath(path, walked);
+
+    if (x > bumpkin.x + 0.05) bumpkin.faceRight();
+    else if (x < bumpkin.x - 0.05) bumpkin.faceLeft();
+
+    bumpkin.setPosition(x, y);
+
+    if (moving && !bumpkin.isWalkingScripted) bumpkin.startScriptedWalk();
+    if (!moving && bumpkin.isWalkingScripted) bumpkin.endScriptedWalk();
+  }
+
+  private updateMayorTour() {
+    const tour = this.mayorTour;
+    const mayor = this.npcs.mayor;
+    const player = this.currentPlayer;
+    if (!tour || !mayor || !player) return;
+
+    // Frames can stall (a hidden tab); don't jump a whole leg at once
+    const seconds = Math.min(this.game.loop.delta, 100) / 1000;
+
+    if (tour.state === "leading") {
+      // The player took the controls back - they're on their own now
+      if (this.movementAngle !== undefined) {
+        player.endScriptedWalk();
+        this.sendMayorHome();
+        return;
+      }
+
+      // The player walks the Mayor's own route, so the spacing goes by how
+      // far apart they are along it: the player never gets closer than the
+      // gap, and he stops for them when they fall behind.
+      const behind = () => tour.leadIn + tour.mayorWalked - tour.playerWalked;
+
+      if (tour.mayorWaiting) {
+        tour.mayorWaiting = behind() > TOUR_RESUME_LEAD;
+      } else {
+        tour.mayorWaiting = behind() > TOUR_MAX_LEAD;
+      }
+
+      const mayorMoves =
+        !tour.mayorWaiting && tour.mayorWalked < tour.mayorLength;
+
+      if (mayorMoves) {
+        tour.mayorWalked = Math.min(
+          tour.mayorLength,
+          tour.mayorWalked + MAYOR_TOUR_SPEED * seconds,
+        );
+      }
+      this.walkAlong(mayor, tour.mayorPath, tour.mayorWalked, mayorMoves);
+
+      // Only as far as keeps the gap - so a player at the gap walks at the
+      // Mayor's pace instead of stopping and starting. Their walk ends a gap
+      // short of his, so they stop a step behind him.
+      const mayorArrived = tour.mayorWalked >= tour.mayorLength;
+      const step = Math.max(
+        0,
+        Math.min(
+          PLAYER_TOUR_SPEED * seconds,
+          tour.playerLength - tour.playerWalked,
+          mayorArrived ? Infinity : behind() - TOUR_FOLLOW_GAP,
+        ),
+      );
+      const playerMoves = step > 0.01;
+      tour.playerWalked += step;
+
+      this.walkAlong(player, tour.playerPath, tour.playerWalked, playerMoves);
+      mayor.setDepth(Math.floor(mayor.y));
+
+      if (
+        tour.mayorWalked >= tour.mayorLength &&
+        tour.playerWalked >= tour.playerLength
+      ) {
+        this.arriveWithMayor(tour.npc);
+      }
+
+      return;
+    }
+
+    if (tour.state === "returning") {
+      tour.walked = Math.min(
+        tour.length,
+        tour.walked + MAYOR_TOUR_SPEED * seconds,
+      );
+      this.walkAlong(mayor, tour.path, tour.walked, true);
+      mayor.setDepth(Math.floor(mayor.y));
+
+      if (tour.walked >= tour.length) this.finishMayorTour();
+    }
+  }
+
+  /** Both face the NPC, the Mayor says so, and soon heads back to his post. */
+  private arriveWithMayor(npc: NPCName) {
+    const mayor = this.npcs.mayor;
+    const target = this.npcs[npc];
+    const player = this.currentPlayer;
+    if (!mayor || !player) return;
+
+    mayor.endScriptedWalk();
+    player.endScriptedWalk();
+
+    if (target) {
+      if (target.x < player.x) player.faceLeft();
+      else if (target.x > player.x) player.faceRight();
+      if (target.x < mayor.x) mayor.faceLeft();
+      else if (target.x > mayor.x) mayor.faceRight();
+    }
+
+    mayor.speak(translate("mayor.guide.hereWeAre"));
+
+    this.mayorTour = { state: "arrived" };
+    this.mayorTourTimer = this.time.delayedCall(TOUR_LINGER_MS, () => {
+      this.mayorTourTimer = undefined;
+      this.sendMayorHome();
+    });
+  }
+
+  /** The Mayor walks back to his post on his own. */
+  private sendMayorHome() {
+    const mayor = this.npcs.mayor;
+    if (!mayor) return;
+
+    const path = getPlazaRoute({
+      grid: this.createTourGrid(),
+      from: { x: mayor.x, y: mayor.y },
+      to: MAYOR_POST,
+    });
+
+    if (!path) {
+      this.finishMayorTour();
+      return;
+    }
+
+    this.mayorTour = {
+      state: "returning",
+      path,
+      length: getPathLength(path),
+      walked: 0,
+    };
+  }
+
+  /** Back at his post, solid again and facing Pete. */
+  private finishMayorTour() {
+    const mayor = this.npcs.mayor;
+    this.mayorTour = undefined;
+    if (!mayor) return;
+
+    mayor.endScriptedWalk();
+    mayor.setPosition(MAYOR_POST.x, MAYOR_POST.y);
+    mayor.setDepth(MAYOR_POST.y);
+    mayor.faceLeft();
+    (mayor.body as Phaser.Physics.Arcade.Body).enable = true;
   }
 }

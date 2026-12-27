@@ -13,7 +13,7 @@ import type { GameState } from "features/game/types/game";
 import { getTradeableDisplay } from "features/marketplace/lib/tradeables";
 import { AnimatedPanel } from "features/world/ui/AnimatedPanel";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Label } from "../Label";
 import {
@@ -26,8 +26,28 @@ import type { BudNFTName } from "features/game/types/marketplace";
 import type { TranslationKeys } from "lib/i18n/dictionaries/types";
 import classNames from "classnames";
 import { getBudImage } from "lib/buds/types";
+import {
+  isSlowdownEntry,
+  type SlowdownEntry,
+} from "features/game/lib/boostContributions";
+import { WEATHER_EVENT_ICONS } from "features/game/expansion/components/temperateSeason/WeatherForecast";
+import type { WeatherEventName } from "features/game/types/weather";
 
 const BOOSTS_PANEL_ESTIMATED_HEIGHT = 220;
+
+/**
+ * A boost-panel row: a named boost, the time a Flood adds, or a weather
+ * event's part of a value (e.g. the honey speed's "+0.2 Bee Migration").
+ */
+export type BoostRow =
+  | { name: BoostName; value: string; label?: string; icon?: string }
+  | SlowdownEntry
+  | WeatherEventRow;
+
+type WeatherEventRow = { weatherEvent: WeatherEventName; value: string };
+
+const isWeatherEventRow = (row: BoostRow): row is WeatherEventRow =>
+  "weatherEvent" in row;
 
 const isBumpkinSkill = (boost: BoostName): boost is BumpkinRevampSkillName =>
   boost in BUMPKIN_REVAMP_SKILL_TREE;
@@ -123,7 +143,12 @@ export const getBoostIcon = (boost: BoostName, state: GameState): string => {
 };
 
 export const BoostsDisplay: React.FC<{
-  boosts: { name: BoostName; value: string }[];
+  boosts: BoostRow[];
+  /**
+   * The un-boosted value the boosts are applied to (e.g. a level's base drop,
+   * a recipe's base time). Shown first so the rows add up to the boosted total.
+   */
+  base: { value: string; icon?: string };
   show: boolean;
   state: GameState;
   onClick: () => void;
@@ -134,6 +159,7 @@ export const BoostsDisplay: React.FC<{
   anchorRef?: React.RefObject<HTMLElement | null>;
 }> = ({
   boosts,
+  base,
   show,
   state,
   onClick,
@@ -145,6 +171,25 @@ export const BoostsDisplay: React.FC<{
   const { t } = useAppTranslation();
   const [portalStyle, setPortalStyle] = useState<React.CSSProperties>({});
   const [anchorVisible, setAnchorVisible] = useState(true);
+  const portalRef = useRef<HTMLDivElement>(null);
+
+  // In portal mode the panel's backdrop sits under any open modal (z-30 vs
+  // z-50), so clicks elsewhere in the modal never reach it. Close on any
+  // pointer down outside the panel and its trigger instead.
+  useEffect(() => {
+    if (!show || !anchorRef) return;
+
+    const handlePointerDown = (event: PointerEvent) => {
+      const target = event.target as Node;
+      if (portalRef.current?.contains(target)) return;
+      if (anchorRef.current?.contains(target)) return;
+      onClick();
+    };
+
+    document.addEventListener("pointerdown", handlePointerDown, true);
+    return () =>
+      document.removeEventListener("pointerdown", handlePointerDown, true);
+  }, [show, anchorRef, onClick]);
 
   useEffect(() => {
     if (!show || !anchorRef?.current) return;
@@ -266,16 +311,48 @@ export const BoostsDisplay: React.FC<{
           </span>
         </div>
         <div className="flex flex-col gap-3">
-          {boosts.map((buff, index) => (
+          {base && (
             <Label
-              key={`${buff.name}-${buff.value}-${index}`}
               type="transparent"
-              icon={getBoostIcon(buff.name, state)}
+              icon={base.icon ?? SUNNYSIDE.icons.lightning}
               className="ml-3"
             >
-              {`${buff.value} ${getBoostLabel(buff.name, t)}${getSkillRankSuffix(buff.name, state)}`}
+              {`${t("boostsDisplay.base")}: ${base.value}`}
             </Label>
-          ))}
+          )}
+          {boosts.map((buff, index) =>
+            isWeatherEventRow(buff) ? (
+              <Label
+                key={`${buff.weatherEvent}-${buff.value}-${index}`}
+                type="transparent"
+                icon={WEATHER_EVENT_ICONS[buff.weatherEvent]}
+                className="ml-3"
+              >
+                {t("boostsDisplay.weatherEvent", {
+                  value: buff.value,
+                  event: t(`weather.events.${buff.weatherEvent}`),
+                })}
+              </Label>
+            ) : isSlowdownEntry(buff) ? (
+              <Label
+                key={`${buff.slowdown}-${buff.value}-${index}`}
+                type="transparent"
+                icon={WEATHER_EVENT_ICONS[buff.slowdown]}
+                className="ml-3"
+              >
+                {`${buff.value} ${t(`weather.events.${buff.slowdown}`)}`}
+              </Label>
+            ) : (
+              <Label
+                key={`${buff.name}-${buff.value}-${index}`}
+                type="transparent"
+                icon={buff.icon ?? getBoostIcon(buff.name, state)}
+                className="ml-3"
+              >
+                {`${buff.value} ${buff.label ?? `${getBoostLabel(buff.name, t)}${getSkillRankSuffix(buff.name, state)}`}`}
+              </Label>
+            ),
+          )}
         </div>
       </div>
     </AnimatedPanel>
@@ -283,7 +360,10 @@ export const BoostsDisplay: React.FC<{
 
   if (anchorRef && show) {
     if (!anchorVisible) return null;
-    return createPortal(panelContent, document.body);
+    return createPortal(
+      <div ref={portalRef}>{panelContent}</div>,
+      document.body,
+    );
   }
 
   return panelContent;

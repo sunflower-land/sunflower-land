@@ -121,7 +121,12 @@ export type NPCName =
   | "neville" // fish market
   | "pirate skeleton" //april fools event portal npc
   | "Slime Jim" // Colors event NPC
-  | "Slime Joe"; // Colors event NPC
+  | "Slime Joe" // Colors event NPC
+  | "Vampire Jim" // Halloween event NPC
+  | "Skelly Joe" // Halloween event NPC
+  | "Frosty Jim" // Holiday 2026 event NPC
+  | "Nutcracker Joe" // Holiday 2026 event NPC
+  | "gloomwick"; // Goblin Cave Merchant (Chapter 16)
 
 export const NPC_WEARABLES: Record<NPCName, Equipped> = {
   streamer: {
@@ -1410,6 +1415,57 @@ export const NPC_WEARABLES: Record<NPCName, Equipped> = {
     aura: "Butterfly Aura",
     eyes: "Fun Eyes",
     mouth: "Big Smile",
+  },
+  "Vampire Jim": {
+    hair: "Basic Hair",
+    hat: "Vampire Headwear",
+    body: "Light Brown Farmer Potion",
+    shirt: "Vampire Garments",
+    pants: "Vampire Breeches",
+    shoes: "Vampire Footwear",
+    eyes: "Fun Eyes",
+    mouth: "Big Smile",
+  },
+  "Skelly Joe": {
+    background: "Scary Nights Background",
+    hair: "Basic Hair",
+    hat: "Skeleton Mask",
+    body: "Beige Farmer Potion",
+    suit: "Skeleton Costume",
+    tool: "Hook and Chain",
+    wings: "Sky Tearer Wings",
+    aura: "Bat Aura",
+  },
+  "Frosty Jim": {
+    hair: "Basic Hair",
+    hat: "Frosty Earmuffs",
+    body: "Beige Farmer Potion",
+    shirt: "Frosty Jacket",
+    pants: "Frosty Shorts",
+    shoes: "Frosty Boots",
+    eyes: "Fun Eyes",
+    mouth: "Big Smile",
+    aura: "Festive Lights Aura",
+  },
+  "Nutcracker Joe": {
+    background: "Silent Night Background",
+    hair: "Basic Hair",
+    hat: "Nutcracker Hat",
+    body: "Light Brown Farmer Potion",
+    shirt: "Nutcracker Jacket",
+    pants: "Nutcracker Pants",
+    shoes: "Nutcracker Boots",
+    wings: "Evergreen Cape",
+    aura: "Festive Lights Aura",
+  },
+  gloomwick: {
+    body: "Goblin Potion",
+    hair: "Buzz Cut",
+    suit: "Traveling Merchant Suit",
+    wings: "Traveling Merchant Bag",
+    hat: "Beetle Goggles",
+    shoes: "Black Farmer Boots",
+    background: "Goblin Retreat Background",
   },
 };
 

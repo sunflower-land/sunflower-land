@@ -11,7 +11,7 @@ import {
 import { interactableModalManager } from "../ui/InteractableModals";
 import { Label } from "../containers/Label";
 import { translate } from "lib/i18n/translate";
-import { SOUNDS } from "assets/sound-effects/soundEffects";
+import { playActionSound } from "lib/utils/actionSounds";
 
 import { npcModalManager } from "../ui/NPCModals";
 import type {
@@ -26,6 +26,7 @@ import {
   getPreviousWeek,
   secondsTillWeekReset,
 } from "features/game/lib/factions";
+import { onGameEvent } from "features/game/lib/gameService";
 import { hasReadKingdomNotice } from "../ui/kingdom/KingdomNoticeboard";
 import type { EventObject } from "xstate";
 import { capitalize } from "lib/utils/capitalize";
@@ -87,8 +88,6 @@ export class KingdomScene extends BaseScene {
 
   preload() {
     super.preload();
-
-    this.load.audio("royal_farms", SOUNDS.songs.royal_farms);
 
     // Preload the leaderboard data (async).
     // This is used by the faction spruikers when claiming emblems.
@@ -176,6 +175,7 @@ export class KingdomScene extends BaseScene {
     board.setInteractive({ cursor: "pointer" }).on("pointerdown", () => {
       if (!this.checkDistanceToSprite(board, 75)) {
         this.currentPlayer?.speak(translate("base.iam.far.away"));
+        playActionSound("refuse");
         return;
       }
 
@@ -277,6 +277,7 @@ export class KingdomScene extends BaseScene {
         interactableModalManager.open("portal_chooser");
       } else {
         this.currentPlayer?.speak(translate("base.iam.far.away"));
+        playActionSound("refuse");
       }
     });
 
@@ -291,6 +292,7 @@ export class KingdomScene extends BaseScene {
           interactableModalManager.open("giveaway_board");
         } else {
           this.currentPlayer?.speak(translate("base.iam.far.away"));
+          playActionSound("refuse");
         }
       });
 
@@ -394,10 +396,10 @@ export class KingdomScene extends BaseScene {
         }
       };
 
-      this.gameService.onEvent(listener);
+      const removeListener = onGameEvent(this.gameService, listener);
 
       this.events.on("shutdown", () => {
-        this.gameService.off(listener);
+        removeListener();
       });
     });
 
@@ -411,12 +413,6 @@ export class KingdomScene extends BaseScene {
 
     if (!hasReadKingdomNotice()) {
       this.add.image(280, 720, "question_disc").setDepth(1000000);
-    }
-
-    // Ambience SFX
-    if (!this.sound.get("royal_farms")) {
-      const nature1 = this.sound.add("royal_farms");
-      nature1.play({ loop: true, volume: 0.3 });
     }
 
     // Decorative seasonal guardian sprite (no interaction).

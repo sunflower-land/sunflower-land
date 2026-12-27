@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import { TEST_FARM } from "features/game/lib/constants";
 import type { GameState } from "./game";
 import { getHelpRequired } from "./monuments";

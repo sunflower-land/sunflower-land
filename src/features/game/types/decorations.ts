@@ -7,6 +7,7 @@ import type { Template } from "./templates";
 import type { BeanName, GiantFruit } from "./beans";
 import type { DollName } from "../lib/crafting";
 import { getKeys } from "lib/object";
+import { RARECROW_TEMPLATES } from "./rarecrows";
 
 export type AchievementDecorationName =
   | "Chef Bear"
@@ -105,7 +106,23 @@ export type ChapterDecorationName =
   | "Salt Worker Gnome"
   | "Shards Turtle"
   | "Vibraphone"
-  | "Winged Vase";
+  | "Winged Vase"
+  // Cave Dwellers
+  | "Giant Truffle"
+  | "Mining Drill"
+  | "Piggy Bank"
+  | "Straw House"
+  | "Stick House"
+  | "Brick House"
+  | "Big Bad Wolf"
+  | "Pig Plush"
+  | "Pig Doll"
+  // Cave Dwellers track
+  | "Duende in a Bottle"
+  | "Mushroom Log"
+  | "Pot of Luck"
+  | "TNT"
+  | "Warning Sign";
 
 export type EventDecorationName =
   | "Jelly Lamp"
@@ -235,7 +252,41 @@ export type EventDecorationName =
   | "Fool's Gold"
   | "Golden Slime Trophy"
   | "Silver Slime Trophy"
-  | "Bronze Slime Trophy";
+  | "Bronze Slime Trophy"
+  | "Corrupted Pumpkin"
+  | "Huge Jack-o'-lantern"
+  | "Haunted TV"
+  | "Zombie Hand Toy"
+  | "Cool Zombie Tombstone"
+  | "Destroyed Sign"
+  | "Skull Candles"
+  | "Plague Crow"
+  | "Skeleton Crow"
+  | "Witch Crow"
+  | "Fisherbird Crow"
+  | "Chained Crow"
+  | "Count Vlad Crow"
+  | "Lual Crow"
+  | "King Crow"
+  | "Devil Crow"
+  | "Pharaoh Crow"
+  | "Cultist Crow"
+  | "Cookie Penguin"
+  | "Hot Dog Penguin"
+  | "Santa Gnome"
+  | "Penguin Ornament"
+  | "Pine Penguin"
+  | "Reindeer Penguin"
+  | "Candy Cane Penguin"
+  | "Visor Penguin"
+  | "Santa Figurine"
+  | "Santa's Gift Machine"
+  | "Dancing Snowman"
+  | "Elf and Reindeer"
+  | "Snow Globe Lamppost"
+  | "Golden Penguin Trophy"
+  | "Silver Penguin Trophy"
+  | "Bronze Penguin Trophy";
 
 export type TileName =
   | "Black Tile"
@@ -354,6 +405,55 @@ export const DECORATION_TEMPLATES = {
     isWithdrawable: () => false,
   },
   Mangrove: {
+    dimensions: {
+      width: 1,
+      height: 1,
+    },
+    isWithdrawable: () => false,
+  },
+  Sandbag: {
+    dimensions: {
+      width: 1,
+      height: 1,
+    },
+    isWithdrawable: () => false,
+  },
+  Balk: {
+    dimensions: {
+      width: 1,
+      height: 1,
+    },
+    isWithdrawable: () => false,
+  },
+  "Pest Smoker": {
+    dimensions: {
+      width: 1,
+      height: 1,
+    },
+    isWithdrawable: () => false,
+  },
+  "Thaw Stone": {
+    dimensions: {
+      width: 1,
+      height: 1,
+    },
+    isWithdrawable: () => false,
+  },
+  "Merino Wool Insulation": {
+    dimensions: {
+      width: 1,
+      height: 1,
+    },
+    isWithdrawable: () => false,
+  },
+  "Shade Cloth": {
+    dimensions: {
+      width: 1,
+      height: 1,
+    },
+    isWithdrawable: () => false,
+  },
+  "Wildflower Lure": {
     dimensions: {
       width: 1,
       height: 1,
@@ -874,6 +974,16 @@ export const DECORATION_TEMPLATES = {
     },
     isWithdrawable: () => false,
   },
+  // Chapter Crop Week #2 (Crystal Cookie) top cooks leaderboard reward
+  "Crystal Cookie Champion": {
+    dimensions: {
+      width: 2,
+      height: 2,
+    },
+    isWithdrawable: () => false,
+  },
+  // Rarecrows game migration
+  ...RARECROW_TEMPLATES,
 } satisfies Record<string, Template>;
 
 export type TemplateDecorationName = keyof typeof DECORATION_TEMPLATES;
@@ -962,8 +1072,24 @@ export const DECORATION_DIMENSIONS: Record<DecorationName, Dimensions> = {
   "Otty the Otter": { width: 1, height: 1 },
   "Salt Worker Gnome": { width: 1, height: 1 },
   "Shards Turtle": { width: 1, height: 2 },
-  Vibraphone: { width: 2, height: 2 },
+  Vibraphone: { width: 2, height: 1 },
   "Winged Vase": { width: 1, height: 1 },
+  // Cave Dwellers
+  "Giant Truffle": { width: 2, height: 2 },
+  "Mining Drill": { width: 2, height: 2 },
+  "Piggy Bank": { width: 2, height: 2 },
+  "Straw House": { width: 2, height: 2 },
+  "Stick House": { width: 2, height: 2 },
+  "Brick House": { width: 2, height: 2 },
+  "Big Bad Wolf": { width: 1, height: 2 },
+  "Pig Plush": { width: 1, height: 1 },
+  "Pig Doll": { width: 1, height: 2 },
+  // Cave Dwellers track
+  "Duende in a Bottle": { width: 2, height: 2 },
+  "Mushroom Log": { width: 2, height: 1 },
+  "Pot of Luck": { width: 2, height: 2 },
+  TNT: { width: 1, height: 1 },
+  "Warning Sign": { width: 1, height: 1 },
 
   "Diving Helmet": {
     width: 1,
@@ -1896,6 +2022,142 @@ export const DECORATION_DIMENSIONS: Record<DecorationName, Dimensions> = {
   "Bronze Slime Trophy": {
     width: 1,
     height: 2,
+  },
+  "Corrupted Pumpkin": {
+    width: 2,
+    height: 2,
+  },
+  "Huge Jack-o'-lantern": {
+    width: 2,
+    height: 2,
+  },
+  "Haunted TV": {
+    width: 1,
+    height: 1,
+  },
+  "Zombie Hand Toy": {
+    width: 1,
+    height: 1,
+  },
+  "Cool Zombie Tombstone": {
+    width: 1,
+    height: 2,
+  },
+  "Destroyed Sign": {
+    width: 1,
+    height: 1,
+  },
+  "Skull Candles": {
+    width: 2,
+    height: 2,
+  },
+  "Plague Crow": {
+    width: 1,
+    height: 1,
+  },
+  "Skeleton Crow": {
+    width: 1,
+    height: 1,
+  },
+  "Witch Crow": {
+    width: 1,
+    height: 2,
+  },
+  "Fisherbird Crow": {
+    width: 2,
+    height: 1,
+  },
+  "Chained Crow": {
+    width: 2,
+    height: 1,
+  },
+  "Count Vlad Crow": {
+    width: 2,
+    height: 1,
+  },
+  "Lual Crow": {
+    width: 1,
+    height: 1,
+  },
+  "King Crow": {
+    width: 1,
+    height: 1,
+  },
+  "Devil Crow": {
+    width: 1,
+    height: 1,
+  },
+  "Pharaoh Crow": {
+    width: 1,
+    height: 1,
+  },
+  "Cultist Crow": {
+    width: 1,
+    height: 1,
+  },
+  "Cookie Penguin": {
+    width: 1,
+    height: 1,
+  },
+  "Hot Dog Penguin": {
+    width: 1,
+    height: 1,
+  },
+  "Santa Gnome": {
+    width: 1,
+    height: 1,
+  },
+  "Penguin Ornament": {
+    width: 1,
+    height: 1,
+  },
+  "Pine Penguin": {
+    width: 1,
+    height: 1,
+  },
+  "Reindeer Penguin": {
+    width: 1,
+    height: 1,
+  },
+  "Candy Cane Penguin": {
+    width: 1,
+    height: 1,
+  },
+  "Visor Penguin": {
+    width: 1,
+    height: 1,
+  },
+  "Santa Figurine": {
+    width: 1,
+    height: 1,
+  },
+  "Santa's Gift Machine": {
+    width: 2,
+    height: 2,
+  },
+  "Dancing Snowman": {
+    width: 2,
+    height: 2,
+  },
+  "Elf and Reindeer": {
+    width: 2,
+    height: 2,
+  },
+  "Snow Globe Lamppost": {
+    width: 1,
+    height: 2,
+  },
+  "Golden Penguin Trophy": {
+    width: 1,
+    height: 1,
+  },
+  "Silver Penguin Trophy": {
+    width: 1,
+    height: 1,
+  },
+  "Bronze Penguin Trophy": {
+    width: 1,
+    height: 1,
   },
 };
 

@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import Decimal from "decimal.js-light";
 import { INITIAL_FARM } from "features/game/lib/constants";
 import { TREE_BOOST_SPEED } from "features/game/lib/boostWindows";
@@ -96,6 +97,8 @@ describe("placeTree", () => {
         createdAt,
         wood: {
           choppedAt: 0,
+          // Created ready, already on the speed-rate model (Tree: 2h).
+          baseDurationMs: 2 * 60 * 60 * 1000,
         },
         x: 2,
         y: 2,
@@ -149,7 +152,9 @@ describe("placeTree", () => {
       "123": {
         createdAt,
         wood: {
-          choppedAt: dateNow - 60000,
+          choppedAt: dateNow,
+          // 2h raw tree recovery, less the 1 min banked before the lift.
+          baseDurationMs: 2 * 60 * 60 * 1000 - 60000,
         },
         x: 2,
         y: 2,

@@ -1,4 +1,4 @@
-import { useActor } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import React, { useContext } from "react";
 
 import { Context } from "features/game/GameProvider";
@@ -13,22 +13,27 @@ import { formatNumber } from "lib/utils/formatNumber";
 import type { InventoryItemName } from "features/game/types/game";
 import { tradeToId } from "features/marketplace/lib/offers";
 import { getTradeableDisplay } from "features/marketplace/lib/tradeables";
+import type { MachineState } from "features/game/lib/gameMachine";
+import { playActionSound } from "lib/utils/actionSounds";
+
+const _gameMachineState = (state: MachineState) => state;
 
 /**
  * When a trade has become inactive/cleared from the marketplace
  */
 export const TradesCleared: React.FC = () => {
   const { gameService } = useContext(Context);
-  const [state] = useActor(gameService);
+  const state = useSelector(gameService, _gameMachineState);
 
   const { t } = useAppTranslation();
 
   const { trades } = state.context.state;
 
   const clearAll = () => {
-    gameService.send("trades.cleared");
+    gameService.send({ type: "trades.cleared" });
+    playActionSound("confirm");
 
-    gameService.send("CLOSE");
+    gameService.send({ type: "CLOSE" });
   };
 
   const clearedListings = getKeys(trades.listings ?? {}).filter(
@@ -50,7 +55,7 @@ export const TradesCleared: React.FC = () => {
           <>
             <Label type="default">{t("marketplace.listings")}</Label>
             {clearedListings.map((listingId) => {
-              // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+              // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
               const listing = trades.listings![listingId];
               const itemName = getKeys(listing.items)[0];
               const itemId = tradeToId({ details: listing });
@@ -91,7 +96,7 @@ export const TradesCleared: React.FC = () => {
           <>
             <Label type="default">{t("marketplace.offers")}</Label>
             {clearedOffers.map((offerId) => {
-              // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+              // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
               const offer = trades.offers![offerId];
               const itemName = getKeys(offer.items)[0];
               const itemId = tradeToId({ details: offer });

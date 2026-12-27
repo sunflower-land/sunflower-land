@@ -1,5 +1,5 @@
 import React, { useContext, useState } from "react";
-import { useActor } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 
 import { Box } from "components/ui/Box";
 import { Button } from "components/ui/Button";
@@ -9,7 +9,12 @@ import { getKeys } from "lib/object";
 import { ITEM_DETAILS } from "features/game/types/images";
 import type { Decimal } from "decimal.js-light";
 
-import { GARBAGE, type GarbageName } from "features/game/types/garbage";
+import {
+  GARBAGE,
+  type GarbageName,
+  isLegacyWeatherItemGarbage,
+} from "features/game/types/garbage";
+import { useTimeBasedFeatureAccess } from "lib/utils/hooks/useTimeBasedFeatureAccess";
 import { SplitScreenView } from "components/ui/SplitScreenView";
 import { ShopSellDetails } from "components/ui/layouts/ShopSellDetails";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
@@ -20,21 +25,26 @@ import {
   getItemCount,
 } from "features/game/events/landExpansion/garbageSold";
 import { getWearableImage } from "features/game/lib/getWearableImage";
+import type { MachineState } from "features/game/lib/gameMachine";
+import { playActionSound } from "lib/utils/actionSounds";
+
+const _gameMachineState = (state: MachineState) => state;
 
 export const GarbageSale: React.FC = () => {
-  const garbage = getKeys(GARBAGE).sort(
-    (a, b) => GARBAGE[a].sellPrice - GARBAGE[b].sellPrice,
-  );
+  const { gameService } = useContext(Context);
+  const {
+    context: { state },
+  } = useSelector(gameService, _gameMachineState);
+
+  // The Weather Shop items sell only once the Weather flag is on.
+  const hasWeather = useTimeBasedFeatureAccess("WEATHER");
+  const garbage = getKeys(GARBAGE)
+    .filter((name) => hasWeather || !isLegacyWeatherItemGarbage(name))
+    .sort((a, b) => GARBAGE[a].sellPrice - GARBAGE[b].sellPrice);
 
   const [selectedName, setSelectedName] = useState<GarbageName>(garbage[0]);
 
   const selected = GARBAGE[selectedName];
-  const { gameService } = useContext(Context);
-  const [
-    {
-      context: { state },
-    },
-  ] = useActor(gameService);
 
   // Undefined if zero
   const price = selected.sellPrice || undefined;
@@ -42,10 +52,8 @@ export const GarbageSale: React.FC = () => {
   const items = selected.items || undefined;
 
   const sell = (amount = 1) => {
-    gameService.send("garbage.sold", {
-      item: selectedName,
-      amount,
-    });
+    gameService.send({ type: "garbage.sold", item: selectedName, amount });
+    playActionSound("sell");
   };
 
   return (

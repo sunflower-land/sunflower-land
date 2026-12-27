@@ -8,6 +8,7 @@ import Decimal from "decimal.js-light";
 import type { BumpkinItem } from "./bumpkin";
 import { getObjectEntries } from "lib/object";
 import type { ClutterName } from "./clutter";
+import type { WeatherShopItem } from "./calendar";
 
 export type GarbageName =
   | Extract<
@@ -44,8 +45,13 @@ export type GarbageName =
       | "April Fools Ticket 2026"
       | "Colors Token 2026"
       | "Colors Ticket 2026"
+      | "Halloween Token 2026"
+      | "Halloween Ticket 2026"
+      | "Holiday Token 2026"
+      | "Holiday Ticket 2026"
       | ClutterName
     >
+  | WeatherShopItem
   | Extract<BumpkinItem, "Basic Hair">;
 
 export type Garbage = {
@@ -56,7 +62,41 @@ export type Garbage = {
   limit?: number;
 };
 
+/**
+ * The Weather Shop items, exchanged at Garbo once the Weather flag is on (they
+ * no longer protect). Each gives the weather item that replaces it. Only
+ * unplaced copies sell.
+ */
+export const LEGACY_WEATHER_ITEM_GARBAGE: Record<WeatherShopItem, Garbage> = {
+  "Tornado Pinwheel": {
+    sellPrice: 0,
+    gems: 0,
+    items: { Balk: new Decimal(1) },
+  },
+  Mangrove: {
+    sellPrice: 0,
+    gems: 0,
+    items: { Sandbag: new Decimal(1) },
+  },
+  "Thermal Stone": {
+    sellPrice: 0,
+    gems: 0,
+    items: { "Thaw Stone": new Decimal(1) },
+  },
+  "Protective Pesticide": {
+    sellPrice: 0,
+    gems: 0,
+    items: { "Pest Smoker": new Decimal(1) },
+  },
+};
+
+export const isLegacyWeatherItemGarbage = (
+  item: GarbageName,
+): item is WeatherShopItem =>
+  Object.prototype.hasOwnProperty.call(LEGACY_WEATHER_ITEM_GARBAGE, item);
+
 export const GARBAGE: Record<GarbageName, Garbage> = {
+  ...LEGACY_WEATHER_ITEM_GARBAGE,
   "Block Buck": {
     sellPrice: 0,
     gems: BB_TO_GEM_RATIO,
@@ -229,6 +269,22 @@ export const GARBAGE: Record<GarbageName, Garbage> = {
     gems: 0,
   },
   "Colors Ticket 2026": {
+    sellPrice: 1,
+    gems: 0,
+  },
+  "Halloween Token 2026": {
+    sellPrice: 1,
+    gems: 0,
+  },
+  "Halloween Ticket 2026": {
+    sellPrice: 1,
+    gems: 0,
+  },
+  "Holiday Token 2026": {
+    sellPrice: 1,
+    gems: 0,
+  },
+  "Holiday Ticket 2026": {
     sellPrice: 1,
     gems: 0,
   },

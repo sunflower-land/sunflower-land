@@ -1,3 +1,4 @@
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import Decimal from "decimal.js-light";
 import { INITIAL_BUMPKIN, TEST_FARM } from "features/game/lib/constants";
 import {
@@ -20,7 +21,7 @@ const state: GameState = {
 };
 
 describe("feedFactionPet", () => {
-  afterEach(() => jest.useRealTimers());
+  afterEach(() => vi.useRealTimers());
 
   const startTime = START_DATE.getTime();
   const week = getWeekKey({ date: START_DATE });

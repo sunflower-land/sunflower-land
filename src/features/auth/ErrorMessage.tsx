@@ -15,6 +15,7 @@ import { SFLExceeded } from "features/game/components/SFLExceeded";
 import { NotOnDiscordServer } from "./components/NotOnDiscordServer";
 import { TooManyFarms } from "./components/TooManyFarms";
 import { TradeNotFound } from "./components/TradeNotFound";
+import { NoLegendaryEggsLeft } from "./components/NoLegendaryEggsLeft";
 import { CONFIG } from "lib/config";
 import { MarketplaceTransferInProgress } from "./components/MarketplaceTransferInProgress";
 import { MarketplaceListingNotClaimed } from "./components/MarketplaceListingNotClaimed";
@@ -80,7 +81,8 @@ export const ErrorMessage: React.FC<Props> = ({ errorCode }) => {
   if (
     errorCode === ERRORS.TWITTER_NOT_CONNECTED ||
     errorCode === ERRORS.TWITTER_ALREADY_SHOWCASED ||
-    errorCode === ERRORS.TWITTER_INVALID_URL
+    errorCode === ERRORS.TWITTER_INVALID_URL ||
+    errorCode === ERRORS.TWITTER_POST_RELINK_REQUIRED
   ) {
     return <TwitterShowcaseError errorCode={errorCode} />;
   }
@@ -116,7 +118,13 @@ export const ErrorMessage: React.FC<Props> = ({ errorCode }) => {
     return <MultipleDevices />;
   }
 
-  if (errorCode === ERRORS.AUTOSAVE_CLOCK_ERROR) {
+  // The event API only answers 400 with EF-002 when the request's
+  // `createdAt` falls outside its clock window, so it is the same device
+  // clock problem autosave reports as AS-002.
+  if (
+    errorCode === ERRORS.AUTOSAVE_CLOCK_ERROR ||
+    errorCode === ERRORS.EFFECT_BAD_REQUEST
+  ) {
     return <ClockIssue />;
   }
 
@@ -133,6 +141,10 @@ export const ErrorMessage: React.FC<Props> = ({ errorCode }) => {
   }
   if (errorCode === ERRORS.TRADE_NOT_FOUND) {
     return <TradeNotFound />;
+  }
+
+  if (errorCode === ERRORS.NO_LEGENDARY_EGGS_LEFT) {
+    return <NoLegendaryEggsLeft />;
   }
 
   if (

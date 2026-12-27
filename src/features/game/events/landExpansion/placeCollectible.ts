@@ -1,3 +1,4 @@
+import { refreshBeehivesOnRateChange } from "features/game/lib/updateBeehives";
 import {
   type CollectibleName,
   COLLECTIBLES_DIMENSIONS,
@@ -66,10 +67,22 @@ export const isPetCollectible = (name: CollectibleName): name is PetName =>
 
 export function placeCollectible(options: Options): GameState {
   const { state, createdAt = Date.now() } = options;
-  const guardiansBefore = snapshotGuardianPlacements(state);
+  const guardiansBefore = snapshotGuardianPlacements(state, createdAt);
 
-  return produce(placeCollectibleOnLand(options), (game) => {
+  const gameAfter = produce(placeCollectibleOnLand(options), (game) => {
     syncGuardianPlacements(game, guardiansBefore, createdAt);
+    // A boost collectible (shrine/totem/hourglass, a weather item) placed
+    // mid-grow shortens windowed crops' ready time — keep each cell's Basic
+    // Scarecrow time-AOE in sync so a replant in the gap isn't wrongly denied
+    // the boost. After the sync, so a weather item is read from its
+    // `placedAt`. Idempotent for non-boost placements (windows unchanged).
+    refreshBasicScarecrowTimeAOE(game);
+  });
+
+  return refreshBeehivesOnRateChange({
+    gameBefore: state,
+    gameAfter,
+    createdAt,
   });
 }
 
@@ -366,12 +379,6 @@ function placeCollectibleOnLand({
       gameAfter: stateCopy,
       now: createdAt,
     });
-
-    // A boost collectible (shrine/totem/hourglass) placed mid-grow shortens
-    // windowed crops' ready time — keep each cell's Basic Scarecrow time-AOE in
-    // sync so a replant in the gap isn't wrongly denied the boost. Idempotent
-    // for non-boost placements (windows unchanged).
-    refreshBasicScarecrowTimeAOE(stateCopy);
 
     return stateCopy;
   });

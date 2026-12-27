@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import { getMaxFermentationSlots } from "features/game/types/fermentation";
 
 describe("getMaxFermentationSlots", () => {

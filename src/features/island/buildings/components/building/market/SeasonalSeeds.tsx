@@ -1,4 +1,4 @@
-import React, { useContext, useMemo, useState } from "react";
+import React, { useContext, useLayoutEffect, useRef, useState } from "react";
 import { useSelector } from "@xstate/react";
 import { Box } from "components/ui/Box";
 import { Button } from "components/ui/Button";
@@ -10,11 +10,15 @@ import {
   GREENHOUSE_SEEDS,
   type GreenHouseCropSeedName,
 } from "features/game/types/crops";
-import { ITEM_DETAILS } from "features/game/types/images";
+import {
+  ITEM_DETAILS,
+  getTranslatedItemName,
+} from "features/game/types/images";
 import { Decimal } from "decimal.js-light";
 import {
   FULL_MOON_SEEDS,
   getBuyPrice,
+  getFreeSunflowerSeedsLeft,
   isFullMoonBerry,
 } from "features/game/events/landExpansion/seedBought";
 import { getCropPlotTime } from "features/game/events/landExpansion/plant";
@@ -56,11 +60,11 @@ import { formatNumber, setPrecision } from "lib/utils/formatNumber";
 import { useVipAccess } from "lib/utils/hooks/useVipAccess";
 import { VIPAccess } from "features/game/components/VipAccess";
 import { ModalContext } from "features/game/components/modal/ModalProvider";
-import { isFirstSeedPurchase, needsFirstSeedPurchase } from "./lib/onboarding";
+import { isFirstSeedPurchase, showsFirstSeedHelpers } from "./lib/onboarding";
 import vipIcon from "assets/icons/vip.webp";
 
 import { Restock } from "./restock/Restock";
-import { planSeedPurchases } from "./lib/planSeedPurchases";
+import { planSeedPurchases, type SeedPurchase } from "./lib/planSeedPurchases";
 import type { BoostName, TemperateSeasonName } from "features/game/types/game";
 import { secondsToString } from "lib/utils/time";
 import { secondsTillWeekReset } from "features/game/lib/factions";
@@ -80,7 +84,10 @@ import {
   CROP_EXTENSION_MOD_II_SEEDS,
   CROP_EXTENSION_MOD_III_SEEDS,
 } from "features/game/events/landExpansion/supplyCropMachine";
-import { isFullMoon } from "features/game/types/calendar";
+import {
+  getWeatherOverlays,
+  isWeatherOverlayActive,
+} from "features/game/lib/weatherOverlays";
 import { hasRequiredIslandExpansion } from "features/game/lib/hasRequiredIslandExpansion";
 import { useNow } from "lib/utils/hooks/useNow";
 import {
@@ -89,21 +96,72 @@ import {
 } from "features/game/lib/timerDisplay";
 import { getSeedBoostWindows } from "features/game/lib/seedBoostWindows";
 import {
+  countNamedBoosts,
   getBoostContributionEntries,
   getSeedBoostContributions,
+  getSlowdownEntries,
 } from "features/game/lib/boostContributions";
 import {
   CHAPTER_CROP_WEEK,
   CHAPTER_CROP_WEEK_SEED,
   hasChapterCropWeekAccess,
 } from "features/game/types/chapterCropWeek";
-import { hasUpgradedChapterCropWeekSkill } from "features/game/types/bumpkinSkills";
+import { playActionSound } from "lib/utils/actionSounds";
 
 export const SEASON_ICONS: Record<TemperateSeasonName, string> = {
   spring: springIcon,
   summer: summerIcon,
   autumn: autumnIcon,
   winter: winterIcon,
+};
+
+const SeedPurchaseList: React.FC<{ purchases: SeedPurchase[] }> = ({
+  purchases,
+}) => {
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    const viewport = viewportRef.current;
+    const content = contentRef.current;
+    if (!viewport || !content) return;
+
+    const updateOverflow = () => {
+      const { scrollLeft, scrollTop } = viewport;
+      // Measure at full width so the scrollbar cannot cause another line wrap.
+      viewport.style.overflow = "visible";
+      // Text can extend past its line box and inflate scrollHeight.
+      const fitsVertically =
+        content.getBoundingClientRect().height <=
+        viewport.getBoundingClientRect().height;
+      if (fitsVertically && content.scrollWidth <= viewport.clientWidth) return;
+
+      viewport.style.removeProperty("overflow");
+      viewport.scrollLeft = scrollLeft;
+      viewport.scrollTop = scrollTop;
+    };
+
+    updateOverflow();
+    const observer = new ResizeObserver(updateOverflow);
+    observer.observe(viewport);
+    observer.observe(content);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <div
+      className="w-full max-h-32 overflow-y-auto scrollable mt-1"
+      ref={viewportRef}
+    >
+      <div ref={contentRef}>
+        {purchases.map(({ seedName, amount }) => (
+          <p key={seedName} className="text-xs w-full text-left">
+            {`${amount} x ${getTranslatedItemName(seedName)}`}
+          </p>
+        ))}
+      </div>
+    </div>
+  );
 };
 
 const _state = (state: MachineState) => state.context.state;
@@ -122,6 +180,12 @@ export const SeasonalSeeds: React.FC = () => {
   );
 
   const now = useNow({ live: true, intervalMs: PRE_ACTION_TICK_MS });
+  const isFullMoon = isWeatherOverlayActive({
+    game: state,
+    name: "fullMoon",
+    overlays: getWeatherOverlays(state),
+    now,
+  });
   const isCropWeek = hasChapterCropWeekAccess(state, now);
 
   const [selectedName, setSelectedName] = useState<SeedName>(
@@ -131,7 +195,7 @@ export const SeasonalSeeds: React.FC = () => {
 
   // Tutorial: point a new player at their first batch of Sunflower Seeds.
   const showBuyHelper =
-    selectedName === "Sunflower Seed" && needsFirstSeedPurchase(state);
+    selectedName === "Sunflower Seed" && showsFirstSeedHelpers(state);
   const [confirmBuyAllModal, showConfirmBuyAllModal] = useState(false);
   const [buyAllFailures, setBuyAllFailures] = useState<SeedName[]>([]);
 
@@ -154,10 +218,8 @@ export const SeasonalSeeds: React.FC = () => {
       selectedName === "Sunflower Seed" &&
       !before.farmActivity?.["Sunflower Seed Bought"];
 
-    gameService.send("seed.bought", {
-      item: selectedName,
-      amount,
-    });
+    gameService.send({ type: "seed.bought", item: selectedName, amount });
+    playActionSound("buy");
 
     shortcutItem(selectedName);
 
@@ -175,12 +237,22 @@ export const SeasonalSeeds: React.FC = () => {
     }
   };
 
+  // Tutorial: a new player's first Sunflower Seeds are free, so only the
+  // seeds beyond them cost coins.
+  const freeSeedsLeft =
+    selectedName === "Sunflower Seed" ? getFreeSunflowerSeedsLeft(state) : 0;
+
   const lessFunds = (amount = 1) => {
-    return coins < price * amount;
+    return coins < price * Math.max(0, amount - freeSeedsLeft);
   };
 
-  const lessFundsForSeed = (seedName: SeedName) =>
-    coins < getBuyPrice(seedName, SEEDS[seedName], state).price;
+  const lessFundsForSeed = (seedName: SeedName) => {
+    if (seedName === "Sunflower Seed" && getFreeSunflowerSeedsLeft(state) > 0) {
+      return false;
+    }
+
+    return coins < getBuyPrice(seedName, SEEDS[seedName], state).price;
+  };
 
   const stock = state.stock[selectedName] || new Decimal(0);
   const inventoryLimit = INVENTORY_LIMIT(state)[selectedName] ?? new Decimal(0);
@@ -234,38 +306,45 @@ export const SeasonalSeeds: React.FC = () => {
       );
     }
 
+    // The tutorial hand goes on "Buy 10", or on "Buy 1" when the player
+    // can't afford 10 (e.g. fewer than 10 free seeds left at 0 coins).
+    const helperOnBuyTen = bulkSeedBuyAmount > 10 && !lessFunds(10);
+    const buyHelperIcon = (
+      <img
+        className="absolute pointer-events-none z-30 animate-pulsate"
+        src={SUNNYSIDE.icons.click_icon}
+        style={{
+          width: `${PIXEL_SCALE * 18}px`,
+          right: `${PIXEL_SCALE * -4}px`,
+          top: `${PIXEL_SCALE * 2}px`,
+        }}
+      />
+    );
+
     // return buy buttons otherwise
     return (
       <>
-        {selectedName === CHAPTER_CROP_WEEK_SEED &&
-          hasUpgradedChapterCropWeekSkill(bumpkin.skills, "Crops") && (
-            <Label type="warning" className="mb-1">
-              {t("chapterCropWeek.ascensionBoostsPaused")}
-            </Label>
-          )}
+        {freeSeedsLeft > 0 && (
+          <Label type="success" className="mx-auto mb-1">
+            {t("tools.freeLeft", { amount: freeSeedsLeft })}
+          </Label>
+        )}
         <div className="flex space-x-1 sm:space-x-0 sm:space-y-1 sm:flex-col w-full">
-          <Button
-            disabled={lessFunds() || stock.lessThan(1)}
-            onClick={() => buy(1)}
-          >
-            {t("buy")} {"1"}
-          </Button>
+          <div className="relative w-full">
+            <Button
+              disabled={lessFunds() || stock.lessThan(1)}
+              onClick={() => buy(1)}
+            >
+              {t("buy")} {"1"}
+            </Button>
+            {showBuyHelper && !helperOnBuyTen && buyHelperIcon}
+          </div>
           {bulkSeedBuyAmount > 10 && (
             <div className="relative w-full">
               <Button disabled={lessFunds(10)} onClick={() => buy(10)}>
                 {t("buy")} {`10`}
               </Button>
-              {showBuyHelper && (
-                <img
-                  className="absolute pointer-events-none z-30 animate-pulsate"
-                  src={SUNNYSIDE.icons.click_icon}
-                  style={{
-                    width: `${PIXEL_SCALE * 18}px`,
-                    right: `${PIXEL_SCALE * -4}px`,
-                    top: `${PIXEL_SCALE * 2}px`,
-                  }}
-                />
-              )}
+              {showBuyHelper && helperOnBuyTen && buyHelperIcon}
             </div>
           )}
           {bulkSeedBuyAmount > 1 && bulkSeedBuyAmount <= 10 && (
@@ -352,11 +431,11 @@ export const SeasonalSeeds: React.FC = () => {
     boostsUsed: { name: BoostName; value: string }[];
   } => {
     if (selectedName in FLOWER_SEEDS) {
-      return getFlowerTime(selectedName as FlowerSeedName, state, now);
+      return getFlowerTime(selectedName as FlowerSeedName, state);
     }
 
     if (yields && yields in PATCH_FRUIT)
-      return getFruitPatchTime(selectedName as PatchFruitSeedName, state, now);
+      return getFruitPatchTime(selectedName as PatchFruitSeedName, state);
 
     if (
       selectedName in GREENHOUSE_SEEDS ||
@@ -366,7 +445,6 @@ export const SeasonalSeeds: React.FC = () => {
       return getGreenhouseCropTime({
         crop: plant,
         game: state,
-        now,
       });
     }
 
@@ -388,23 +466,28 @@ export const SeasonalSeeds: React.FC = () => {
   // The windowed boosters aren't in `boostsUsed` (they apply over the grow rather
   // than being baked into it), so name them for the boost panel with the time
   // each one actually saves.
+  // A Flood's added time sits between the baked and windowed boosts, so the
+  // panel's rows add up to the time shown.
+  const plantEntryArgs = {
+    contributions: getSeedBoostContributions(state, selectedName, now),
+    seconds: plantTime.seconds,
+    at: now,
+    formatSeconds: (seconds: number) =>
+      secondsToString(seconds, { length: "medium" }),
+  };
   const plantBoostsUsed = [
     ...plantTime.boostsUsed,
-    ...getBoostContributionEntries({
-      contributions: getSeedBoostContributions(state, selectedName, now),
-      seconds: plantTime.seconds,
-      at: now,
-      formatSeconds: (seconds) =>
-        secondsToString(seconds, { length: "medium" }),
-    }),
+    ...getSlowdownEntries(plantEntryArgs),
+    ...getBoostContributionEntries(plantEntryArgs),
   ];
-  const { displaySeconds: plantDisplaySeconds } = getPreActionDisplay({
-    seconds: plantTime.seconds,
-    baseSeconds: baseTime,
-    namedBoostCount: plantBoostsUsed.length,
-    windows: getSeedBoostWindows(state, selectedName),
-    at: now,
-  });
+  const { displaySeconds: plantDisplaySeconds, isSlowed: plantIsSlowed } =
+    getPreActionDisplay({
+      seconds: plantTime.seconds,
+      baseSeconds: baseTime,
+      namedBoostCount: countNamedBoosts(plantBoostsUsed),
+      windows: getSeedBoostWindows(state, selectedName),
+      at: now,
+    });
 
   const getHarvestCount = () => {
     if (!yields) return undefined;
@@ -468,16 +551,15 @@ export const SeasonalSeeds: React.FC = () => {
     ...(isCropWeek ? [CHAPTER_CROP_WEEK_SEED] : []),
   ];
 
-  const buyAllPlan = useMemo(
-    () =>
-      planSeedPurchases(state, [
-        ...currentSeasonSeeds,
-        ...cropMachineSeeds,
-        ...FULL_MOON_SEEDS,
-        ...(isCropWeek ? [CHAPTER_CROP_WEEK_SEED] : []),
-      ]),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [state, currentSeasonSeeds, cropMachineSeeds, isCropWeek],
+  const buyAllPlan = planSeedPurchases(
+    state,
+    [
+      ...currentSeasonSeeds,
+      ...cropMachineSeeds,
+      ...FULL_MOON_SEEDS,
+      ...(isCropWeek ? [CHAPTER_CROP_WEEK_SEED] : []),
+    ],
+    now,
   );
 
   const buyAllSeeds = () => {
@@ -489,16 +571,17 @@ export const SeasonalSeeds: React.FC = () => {
 
     buyAllPlan.purchases.forEach(({ seedName, amount }) => {
       try {
-        gameService.send("seed.bought", { item: seedName, amount });
+        gameService.send({ type: "seed.bought", item: seedName, amount });
       } catch (error) {
         // Don't let one seed's edge case (e.g. a race with a state change
         // since the plan was computed) abort the rest of the purchases.
         failures.push(seedName);
-        // eslint-disable-next-line no-console
+        // oxlint-disable-next-line no-console
         console.error(`[BuyAllSeeds] Failed to buy ${seedName}:`, error);
       }
     });
 
+    if (failures.length < buyAllPlan.purchases.length) playActionSound("buy");
     setBuyAllFailures(failures);
     showConfirmBuyAllModal(false);
 
@@ -541,7 +624,8 @@ export const SeasonalSeeds: React.FC = () => {
               : {}),
           }}
           requirements={{
-            coins: price,
+            // The next seed is free while the tutorial batch lasts
+            coins: freeSeedsLeft > 0 ? 0 : price,
             showCoinsIfFree: true,
             level: isSeedLocked(selectedName)
               ? selected.bumpkinLevel
@@ -555,6 +639,7 @@ export const SeasonalSeeds: React.FC = () => {
             time: {
               seconds: plantDisplaySeconds,
               boostsUsed: plantBoostsUsed,
+              isSlowed: plantIsSlowed,
             },
             baseTimeSeconds: baseTime,
             restriction: {
@@ -657,7 +742,7 @@ export const SeasonalSeeds: React.FC = () => {
               </div>
             </div>
           )}
-          {isFullMoon(state) && (
+          {isFullMoon && (
             <div id="Full Moon Seeds">
               <Label
                 icon={fullMoon}
@@ -724,13 +809,7 @@ export const SeasonalSeeds: React.FC = () => {
             ]}
             bodyContent={
               <div className="w-full flex flex-col items-center">
-                <div className="w-full max-h-32 overflow-y-auto scrollable mt-1">
-                  {buyAllPlan.purchases.map(({ seedName, amount }) => (
-                    <p key={seedName} className="text-xs w-full text-left">
-                      {`${amount} x ${seedName}`}
-                    </p>
-                  ))}
-                </div>
+                <SeedPurchaseList purchases={buyAllPlan.purchases} />
                 <div className="w-full flex justify-around mt-2 -mb-4">
                   <div className="w-[95%]" />
                   <VIPAccess

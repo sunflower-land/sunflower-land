@@ -35,6 +35,7 @@ import { ITEM_DETAILS } from "features/game/types/images";
 import { LEGACY_BADGE_TREE } from "features/game/types/skills";
 import { setImageWidth } from "lib/images";
 import { LegacyBadges } from "./LegacyBadges";
+import { PlayerBadgePicker } from "./PlayerBadgePicker";
 import { getKeys } from "lib/object";
 import { PowerSkills } from "features/island/hud/components/PowerSkills";
 import type { PanelTabs } from "features/game/components/CloseablePanel";
@@ -53,6 +54,7 @@ import {
 import { getSkillCooldown } from "features/game/events/landExpansion/skillUsed";
 import { getAvailableBumpkinSkillPoints } from "features/game/events/landExpansion/choseSkill";
 import { useNow } from "lib/utils/hooks/useNow";
+import { playActionSound } from "lib/utils/actionSounds";
 
 export type ViewState =
   | "home"
@@ -198,6 +200,14 @@ export const BumpkinModal: React.FC<Props> = ({
     useState(currentBumpkinLevel);
   const hasLeveledUp = currentBumpkinLevel > acknowledgedLevel;
   const acknowledgeLevelUp = () => setAcknowledgedLevel(currentBumpkinLevel);
+
+  // Play the level-up sound once per new level here, not from LevelUp's mount,
+  // which re-runs whenever the player switches tabs back to Feed.
+  const lastLevelRef = useRef(currentBumpkinLevel);
+  useEffect(() => {
+    if (currentBumpkinLevel > lastLevelRef.current) playActionSound("level_up");
+    lastLevelRef.current = currentBumpkinLevel;
+  }, [currentBumpkinLevel]);
 
   // The LevelUp screen fully unmounts Feed and replaces it, so Feed's own
   // scrollable content panel (the one inside its SplitScreenView, not this
@@ -348,11 +358,17 @@ export const BumpkinModal: React.FC<Props> = ({
         {tab === "equip" && (
           <BumpkinEquip
             equipment={bumpkin.equipped}
-            onEquip={(equipment) => {
-              gameService.send("bumpkin.equipped", {
-                equipment,
-              });
-              gameService.send("SAVE");
+            onEquip={(equipment, farmHandId) => {
+              if (farmHandId) {
+                gameService.send({
+                  type: "farmHand.equipped",
+                  id: farmHandId,
+                  equipment,
+                });
+              } else {
+                gameService.send({ type: "bumpkin.equipped", equipment });
+              }
+              gameService.send({ type: "SAVE" });
             }}
           />
         )}
@@ -426,6 +442,7 @@ export const BumpkinInfo: React.FC<{
   return (
     <div>
       <MyReputation />
+      {!readonly && <PlayerBadgePicker />}
       {hasPowerSkills && !readonly && (
         <ButtonPanel
           onClick={() => setView("powerSkills")}

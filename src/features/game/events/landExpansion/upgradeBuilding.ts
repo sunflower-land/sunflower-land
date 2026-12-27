@@ -1,3 +1,4 @@
+import { assertBuildingNotDisabled } from "features/game/lib/weatherTornado";
 import Decimal from "decimal.js-light";
 import {
   getAscensionLevel,
@@ -100,32 +101,34 @@ export const BUILDING_UPGRADES: Record<
       },
     },
   },
-  // TODO(Chapter 16): placeholder costs - Barn's curve plus Mud, which the
-  // ticket requires in the Pigpen's upgrade costs. Mud has no producer until
-  // the Cave ships, so level 2 is deliberately unreachable until then.
+  // Priced per added slot (Bryn, 2026-10-21): each upgrade adds 3 Pigs where
+  // the Hen House and Barn add 5, and a slot costs the midpoint of theirs -
+  // Pigs are a more niche animal than the Barn's. Hen House / Barn increments
+  // averaged, then x 3/5, coins rounded to the 500. Mud is the chapter's own
+  // input on top; its quantities are unchanged.
   Pigpen: {
     1: {
       coins: 0,
       items: {},
     },
     2: {
-      coins: 10000,
+      coins: 5000,
       items: {
-        Wood: new Decimal(1000),
-        Iron: new Decimal(100),
-        Gold: new Decimal(75),
-        Crimstone: new Decimal(30),
+        Wood: new Decimal(450),
+        Iron: new Decimal(45),
+        Gold: new Decimal(35),
+        Crimstone: new Decimal(12),
         Mud: new Decimal(25),
       },
     },
     3: {
-      coins: 75000,
+      coins: 37500,
       items: {
-        Wood: new Decimal(5000),
-        Iron: new Decimal(300),
-        Gold: new Decimal(200),
-        Crimstone: new Decimal(125),
-        Oil: new Decimal(250),
+        Wood: new Decimal(2250),
+        Iron: new Decimal(135),
+        Gold: new Decimal(90),
+        Crimstone: new Decimal(50),
+        Oil: new Decimal(100),
         Mud: new Decimal(100),
       },
     },
@@ -248,6 +251,12 @@ export function upgradeBuilding({
     if (!buildings[buildingType]) {
       throw new Error("Building not found");
     }
+
+    assertBuildingNotDisabled({
+      game: copy,
+      name: buildingType,
+      now: createdAt,
+    });
 
     const buildingKey = makeUpgradableBuildingKey(buildingType);
 

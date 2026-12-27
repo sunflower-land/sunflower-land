@@ -14,7 +14,10 @@ import type { BumpkinParts } from "lib/utils/tokenUriBuilder";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import type { MachineState } from "features/game/lib/gameMachine";
 import { useSelector } from "@xstate/react";
-import type { MachineInterpreter } from "features/game/expansion/placeable/landscapingMachine";
+import type {
+  LandscapingPlaceableType,
+  MachineInterpreter,
+} from "features/game/expansion/placeable/landscapingMachine";
 import type { PlaceableLocation } from "features/game/types/collectibles";
 
 const _bumpkin = (state: MachineState) => state.context.state.bumpkin;
@@ -33,6 +36,7 @@ export const InteriorBumpkins: React.FC<Props> = ({ location = "home" }) => {
   const [showBumpkinModal, setShowBumpkinModal] = React.useState(false);
   const [showBuyFarmHand, setShowBuyFarmHandModal] = React.useState(false);
   const [selectedFarmHandId, setSelectedFarmHandId] = React.useState<string>();
+  const [equipPreviewId, setEquipPreviewId] = React.useState<string>();
 
   const bumpkin = useSelector(gameService, _bumpkin);
   const farmHands = useSelector(gameService, _farmHands);
@@ -45,7 +49,8 @@ export const InteriorBumpkins: React.FC<Props> = ({ location = "home" }) => {
   const handlePlaceFarmHand = (id: string) => {
     const landscaping = gameService.getSnapshot().children
       .landscaping as MachineInterpreter;
-    landscaping.send("SELECT", {
+    landscaping.send({
+      type: "SELECT",
       placeable: { name: "FarmHand", id },
       action: "farmHand.placed",
       requirements: { coins: 0, ingredients: {} },
@@ -55,8 +60,9 @@ export const InteriorBumpkins: React.FC<Props> = ({ location = "home" }) => {
   const handlePlaceBumpkin = () => {
     const landscaping = gameService.getSnapshot().children
       .landscaping as MachineInterpreter;
-    landscaping.send("SELECT", {
-      placeable: { name: "Bumpkin" },
+    landscaping.send({
+      type: "SELECT",
+      placeable: { name: "Bumpkin" } as LandscapingPlaceableType,
       action: "bumpkin.placed",
       requirements: { coins: 0, ingredients: {} },
     });
@@ -84,6 +90,7 @@ export const InteriorBumpkins: React.FC<Props> = ({ location = "home" }) => {
                   handlePlaceBumpkin();
                 } else if (!isLandscaping) {
                   setShowBumpkinModal(true);
+                  setEquipPreviewId(undefined);
                 }
               }}
             >
@@ -129,6 +136,7 @@ export const InteriorBumpkins: React.FC<Props> = ({ location = "home" }) => {
                   handlePlaceFarmHand(id);
                 } else if (!isLandscaping) {
                   setSelectedFarmHandId(id);
+                  setEquipPreviewId(id);
                 }
               }}
             >
@@ -190,7 +198,11 @@ export const InteriorBumpkins: React.FC<Props> = ({ location = "home" }) => {
         size="lg"
       >
         <CloseButtonPanel
-          bumpkinParts={bumpkin?.equipped}
+          bumpkinParts={
+            equipPreviewId
+              ? farmHands[equipPreviewId]?.equipped
+              : bumpkin?.equipped
+          }
           onClose={() => setShowBumpkinModal(false)}
           tabs={[
             {
@@ -203,10 +215,17 @@ export const InteriorBumpkins: React.FC<Props> = ({ location = "home" }) => {
           <BumpkinEquip
             farmHandId={undefined}
             equipment={bumpkin?.equipped as BumpkinParts}
-            onEquip={(equipment) => {
-              gameService.send("bumpkin.equipped", {
-                equipment,
-              });
+            onSelect={setEquipPreviewId}
+            onEquip={(equipment, farmHandId) => {
+              if (farmHandId) {
+                gameService.send({
+                  type: "farmHand.equipped",
+                  id: farmHandId,
+                  equipment,
+                });
+              } else {
+                gameService.send({ type: "bumpkin.equipped", equipment });
+              }
             }}
           />
         </CloseButtonPanel>
@@ -218,7 +237,11 @@ export const InteriorBumpkins: React.FC<Props> = ({ location = "home" }) => {
         size="lg"
       >
         <CloseButtonPanel
-          bumpkinParts={farmHands[selectedFarmHandId as string]?.equipped}
+          bumpkinParts={
+            equipPreviewId
+              ? farmHands[equipPreviewId]?.equipped
+              : bumpkin?.equipped
+          }
           onClose={() => setSelectedFarmHandId(undefined)}
           tabs={[
             {
@@ -231,11 +254,17 @@ export const InteriorBumpkins: React.FC<Props> = ({ location = "home" }) => {
           <BumpkinEquip
             farmHandId={selectedFarmHandId as string}
             equipment={farmHands[selectedFarmHandId as string]?.equipped}
-            onEquip={(equipment) => {
-              gameService.send("farmHand.equipped", {
-                id: selectedFarmHandId,
-                equipment,
-              });
+            onSelect={setEquipPreviewId}
+            onEquip={(equipment, farmHandId) => {
+              if (farmHandId) {
+                gameService.send({
+                  type: "farmHand.equipped",
+                  id: farmHandId,
+                  equipment,
+                });
+              } else {
+                gameService.send({ type: "bumpkin.equipped", equipment });
+              }
             }}
           />
         </CloseButtonPanel>

@@ -44,9 +44,7 @@ interface Props {
   handlePetPet: (petName: number | PetName) => void;
   isBulkFeed?: boolean;
   selectedFeed?: { petId: PetName | number; food: CookableName }[];
-  setSelectedFeed?: (
-    feed: { petId: PetName | number; food: CookableName }[],
-  ) => void;
+  onToggleFeed?: (petName: number | PetName, food: CookableName) => void;
   isBulkFetch?: boolean;
   selectedFetchKeys?: Set<string>;
   fetchPlanAmounts?: Map<string, number>;
@@ -105,20 +103,13 @@ export const hasFoodInInventory = (
   return adjustedCount.greaterThan(0);
 };
 
-export const isFoodAlreadyFed = (
-  pet: Pet | PetNFT,
-  food: CookableName,
-  now: number,
-) => {
-  const today = new Date(now).toISOString().split("T")[0];
-  const lastFedDate = pet.requests.fedAt
-    ? new Date(pet.requests.fedAt).toISOString().split("T")[0]
-    : null;
-
-  if (lastFedDate !== today) return false;
-
-  return pet.requests.foodFed?.includes(food) || false;
-};
+// `foodFed` is cleared whenever the day's requests are regenerated, so it is
+// the record of what the pet has eaten today and the only check the feed
+// event itself applies. `fedAt` holds the client's event timestamp, which can
+// fall on the previous UTC day for a feed saved just after the rollover, so a
+// date check on it would offer food the game then refuses as already fed.
+export const isFoodAlreadyFed = (pet: Pet | PetNFT, food: CookableName) =>
+  pet.requests.foodFed?.includes(food) || false;
 
 export const PetCard: React.FC<Props> = ({
   petData,
@@ -132,7 +123,7 @@ export const PetCard: React.FC<Props> = ({
   handlePetPet,
   isBulkFeed,
   selectedFeed,
-  setSelectedFeed,
+  onToggleFeed,
   isBulkFetch,
   selectedFetchKeys,
   fetchPlanAmounts,
@@ -204,7 +195,7 @@ export const PetCard: React.FC<Props> = ({
         style={{ display: display === "feeding" ? "flex" : "none" }}
       >
         <div className="flex flex-row gap-1 items-center justify-between">
-          <Label type="default">{`Today's Requests`}</Label>
+          <Label type="default">{t("pets.todaysRequests")}</Label>
           <p
             className="underline font-secondary text-xxs pb-1 -mt-1 mr-1 cursor-pointer hover:text-blue-500"
             onClick={() => setShowResetRequests(true)}
@@ -233,7 +224,7 @@ export const PetCard: React.FC<Props> = ({
                 requiredFeedAmount,
               );
 
-            const alreadyFed = isFoodAlreadyFed(petData, food, now);
+            const alreadyFed = isFoodAlreadyFed(petData, food);
 
             const isSelected =
               isBulkFeed &&
@@ -244,7 +235,7 @@ export const PetCard: React.FC<Props> = ({
             const isDisabled =
               (!canFeed && !isSelected) || alreadyFed || isFoodLocked;
 
-            const xp = getPetExperience({
+            const { experience: xp } = getPetExperience({
               basePetXP: getPetRequestXP(food),
               game: state,
               petLevel,
@@ -253,7 +244,7 @@ export const PetCard: React.FC<Props> = ({
               now,
             });
 
-            const energy = getPetEnergy({
+            const { energy } = getPetEnergy({
               game: state,
               basePetEnergy: getPetRequestXP(food),
               petLevel,
@@ -269,16 +260,8 @@ export const PetCard: React.FC<Props> = ({
             );
 
             const handleFoodClick = () => {
-              if (isBulkFeed && setSelectedFeed && selectedFeed) {
-                if (isSelected) {
-                  setSelectedFeed(
-                    selectedFeed.filter(
-                      (item) => !(item.petId === petName && item.food === food),
-                    ),
-                  );
-                } else {
-                  setSelectedFeed([...selectedFeed, { petId: petName, food }]);
-                }
+              if (isBulkFeed && onToggleFeed) {
+                onToggleFeed(petName, food);
               } else {
                 handleFeed(petName, food);
               }

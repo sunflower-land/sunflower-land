@@ -54,6 +54,7 @@ import { useCountdown } from "lib/utils/hooks/useCountdown";
 import { useNow } from "lib/utils/hooks/useNow";
 import { getChapterTaskPoints } from "features/game/types/tracks";
 import { ANIMALS } from "features/game/types/animals";
+import { playActionSound } from "lib/utils/actionSounds";
 
 export const MegaBountyBoard: React.FC<{ onClose: () => void }> = ({
   onClose,
@@ -273,7 +274,8 @@ export const MegaBountyBoardContent: React.FC<{ readonly?: boolean }> = ({
       return;
     }
 
-    gameService.send("claim.bountyBoardBonus");
+    gameService.send({ type: "claim.bountyBoardBonus" });
+    playActionSound("claim_reward");
     if (showAnimations) confetti();
   };
 
@@ -350,9 +352,8 @@ export const MegaBountyBoardContent: React.FC<{ readonly?: boolean }> = ({
       return;
     }
 
-    gameService.send("bounty.bulkSold", {
-      requestIds: validSells,
-    });
+    gameService.send({ type: "bounty.bulkSold", requestIds: validSells });
+    playActionSound("deliver");
     if (showAnimations) confetti();
     setSelectedSells([]);
     setIsBulkSell(false);
@@ -462,6 +463,11 @@ export const MegaBountyBoardContent: React.FC<{ readonly?: boolean }> = ({
                       <div className="flex gap-2 flex-wrap">
                         {bounties.map((bounty) => {
                           const { amount, icon } = getCurrencyInfo(bounty);
+                          // Ticket rewards boosted by chapter items; the
+                          // breakdown opens from the bounty's detail view.
+                          const isBoosted =
+                            getBountyTicketBoosts({ game: state, bounty, now })
+                              .length > 0;
                           const isSold = !!exchange.completed.find(
                             (request) => request.id === bounty.id,
                           );
@@ -536,6 +542,11 @@ export const MegaBountyBoardContent: React.FC<{ readonly?: boolean }> = ({
                                   <div className="absolute px-4 bottom-3 -left-4 object-contain">
                                     <Label
                                       icon={icon}
+                                      secondaryIcon={
+                                        isBoosted
+                                          ? SUNNYSIDE.icons.lightning
+                                          : undefined
+                                      }
                                       type="warning"
                                       className="text-xxs absolute center text-center p-1"
                                       style={{
@@ -647,9 +658,8 @@ const Deal: React.FC<{
   };
 
   const sell = () => {
-    gameService.send("bounty.sold", {
-      requestId: bounty.id,
-    });
+    gameService.send({ type: "bounty.sold", requestId: bounty.id });
+    playActionSound("deliver");
     if (showAnimations) confetti();
     setConfirmExchange(false);
 
@@ -739,7 +749,11 @@ const Deal: React.FC<{
                       type={isSold ? "success" : "warning"}
                       icon={ITEM_DETAILS[name].image}
                       secondaryIcon={
-                        isSold ? SUNNYSIDE.icons.confirm : undefined
+                        isSold
+                          ? SUNNYSIDE.icons.confirm
+                          : isChapterTicket && ticketBoostsUsed.length > 0
+                            ? SUNNYSIDE.icons.lightning
+                            : undefined
                       }
                     >
                       {`Reward: ${
@@ -779,6 +793,10 @@ const Deal: React.FC<{
                       {showTicketBoosts && (
                         <BoostsDisplay
                           boosts={ticketBoostsUsed}
+                          base={{
+                            value: `${bounty.items?.[name] ?? 0}`,
+                            icon: ITEM_DETAILS[name].image,
+                          }}
                           show={showTicketBoosts}
                           state={state}
                           onClick={() => setShowTicketBoosts(false)}

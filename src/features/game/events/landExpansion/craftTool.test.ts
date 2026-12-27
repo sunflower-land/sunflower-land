@@ -1,8 +1,24 @@
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vite-plus/test";
 import Decimal from "decimal.js-light";
+import { CONFIG } from "lib/config";
 import { WORKBENCH_TOOLS } from "features/game/types/tools";
 import { TEST_FARM } from "../../lib/constants";
 import type { GameState } from "../../types/game";
-import { craftTool, getToolPrice, TUTORIAL_FREE_AXES } from "./craftTool";
+import {
+  craftTool,
+  getToolPrice,
+  getWorkbenchToolStock,
+  TUTORIAL_FREE_AXES,
+} from "./craftTool";
 import { LEVEL_EXPERIENCE } from "features/game/lib/level";
 
 // Past the free tutorial Axes, so these tests exercise normal pricing. The
@@ -634,48 +650,48 @@ describe("craftTool", () => {
   });
 
   describe("weather items", () => {
-    it("crafts a weather item when the player does not own one", () => {
-      const state = craftTool({
-        state: {
-          ...GAME_STATE,
-          coins: 1000,
-          inventory: {
-            Wood: new Decimal(100),
-            Leather: new Decimal(100),
+    it("no longer sells the old weather items once Weather is on", () => {
+      expect(() =>
+        craftTool({
+          state: {
+            ...GAME_STATE,
+            coins: 1000,
+            inventory: {
+              Wood: new Decimal(100),
+              Leather: new Decimal(100),
+            },
           },
-        },
-        action: {
-          type: "tool.crafted",
-          tool: "Tornado Pinwheel",
-        },
+          action: {
+            type: "tool.crafted",
+            tool: "Tornado Pinwheel",
+          },
+        }),
+      ).toThrow("This weather item is no longer sold");
+    });
+
+    describe("on mainnet", () => {
+      // Weather is on for everyone from Mon 7 Dec 2026, so it's off here only
+      // before then.
+      const BEFORE_GO_LIVE = Date.UTC(2026, 11, 6, 12);
+      beforeEach(() => {
+        vi.useFakeTimers({ now: BEFORE_GO_LIVE });
+      });
+      afterEach(() => {
+        vi.useRealTimers();
       });
 
-      expect(state.inventory["Tornado Pinwheel"]).toStrictEqual(new Decimal(1));
-    });
+      const originalNetwork = CONFIG.NETWORK;
 
-    it("does not craft a weather item if the player already owns one", () => {
-      expect(() =>
-        craftTool({
-          state: {
-            ...GAME_STATE,
-            coins: 1000,
-            inventory: {
-              Wood: new Decimal(100),
-              Leather: new Decimal(100),
-              "Tornado Pinwheel": new Decimal(1),
-            },
-          },
-          action: {
-            type: "tool.crafted",
-            tool: "Tornado Pinwheel",
-          },
-        }),
-      ).toThrow("You can only have one of this weather item");
-    });
+      beforeAll(() => {
+        CONFIG.NETWORK = "mainnet";
+      });
 
-    it("does not allow crafting two weather items at once", () => {
-      expect(() =>
-        craftTool({
+      afterAll(() => {
+        CONFIG.NETWORK = originalNetwork;
+      });
+
+      it("crafts a weather item when the player does not own one", () => {
+        const state = craftTool({
           state: {
             ...GAME_STATE,
             coins: 1000,
@@ -687,10 +703,53 @@ describe("craftTool", () => {
           action: {
             type: "tool.crafted",
             tool: "Tornado Pinwheel",
-            amount: 2,
           },
-        }),
-      ).toThrow("You can only have one of this weather item");
+        });
+
+        expect(state.inventory["Tornado Pinwheel"]).toStrictEqual(
+          new Decimal(1),
+        );
+      });
+
+      it("does not craft a weather item if the player already owns one", () => {
+        expect(() =>
+          craftTool({
+            state: {
+              ...GAME_STATE,
+              coins: 1000,
+              inventory: {
+                Wood: new Decimal(100),
+                Leather: new Decimal(100),
+                "Tornado Pinwheel": new Decimal(1),
+              },
+            },
+            action: {
+              type: "tool.crafted",
+              tool: "Tornado Pinwheel",
+            },
+          }),
+        ).toThrow("You can only have one of this weather item");
+      });
+
+      it("does not allow crafting two weather items at once", () => {
+        expect(() =>
+          craftTool({
+            state: {
+              ...GAME_STATE,
+              coins: 1000,
+              inventory: {
+                Wood: new Decimal(100),
+                Leather: new Decimal(100),
+              },
+            },
+            action: {
+              type: "tool.crafted",
+              tool: "Tornado Pinwheel",
+              amount: 2,
+            },
+          }),
+        ).toThrow("You can only have one of this weather item");
+      });
     });
   });
 });
@@ -880,6 +939,37 @@ describe("tutorial free axes", () => {
     expect(state.inventory.Axe).toEqual(new Decimal(10));
     // Free Axes never draw from the paid stock
     expect(state.stock.Axe).toEqual(new Decimal(0));
+  });
+
+  it("sells Axes from the tutorial budget, not the stored stock", () => {
+    // Farms start with the full Axe stock and the daily shipment never
+    // lowers it, so the Workbench must not offer those 200 during the
+    // tutorial: only the free batch plus level 1's paid budget are on sale.
+    expect(getWorkbenchToolStock("Axe", NEW_FARM)).toEqual(new Decimal(20));
+
+    expect(
+      getWorkbenchToolStock("Axe", {
+        ...NEW_FARM,
+        farmActivity: { "Axe Crafted": 20 },
+      }),
+    ).toEqual(new Decimal(0));
+
+    // Other tools still sell from the stock
+    expect(
+      getWorkbenchToolStock("Pickaxe", {
+        ...NEW_FARM,
+        stock: { ...NEW_FARM.stock, Pickaxe: new Decimal(7) },
+      }),
+    ).toEqual(new Decimal(7));
+
+    // Once the tutorial phase is over the daily stock governs Axes again
+    expect(
+      getWorkbenchToolStock("Axe", {
+        ...NEW_FARM,
+        inventory: { "Basic Land": new Decimal(7) },
+        farmActivity: { "Axe Crafted": 60 },
+      }),
+    ).toEqual(new Decimal(200));
   });
 
   it("does not make other tools free", () => {

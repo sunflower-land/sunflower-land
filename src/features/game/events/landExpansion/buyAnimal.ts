@@ -1,3 +1,4 @@
+import { assertBuildingNotDisabled } from "features/game/lib/weatherTornado";
 import Decimal from "decimal.js-light";
 import { makeAnimalBuildingKey } from "features/game/lib/animals";
 import { isCollectibleBuilt } from "features/game/lib/collectibleBuilt";
@@ -202,6 +203,12 @@ export function buyAnimal({
       throw new Error(`You do not have a ${buildingRequired}`);
     }
 
+    assertBuildingNotDisabled({
+      game: copy,
+      name: buildingRequired,
+      now: createdAt,
+    });
+
     const ascension = getAscensionLevel({
       experience: bumpkin.experience,
       ascensionLevel: copy.island.ascensionLevel ?? 0,
@@ -239,6 +246,8 @@ export function buyAnimal({
       experience: 0,
       asleepAt: 0,
       awakeAt: 0,
+      // Awake, on the speed-rate model: no sleep to do.
+      baseDurationMs: 0,
       lovedAt: 0,
       item: "Petting Hand",
     };

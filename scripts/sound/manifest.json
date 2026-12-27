@@ -1,0 +1,1350 @@
+{
+  "opening": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft:",
+  "style": "",
+  "styleShort": "",
+  "influence": 0.5,
+  "palette": "A farm made by hand from clay, card and paper, small enough to pick up. Chunky thunks, squishy pats, squeaky pops and paper taps. Cute and soft; never harsh, never a real-life recording.",
+  "assets": "../images/assets/sfx/clay-farm",
+  "registry": "src/assets/sound-effects/soundEffects.ts",
+  "groups": {
+    "Interface": {
+      "character": "Paper, card and little clay parts under the fingertips; short, soft and near",
+      "sounds": {
+        "button": {
+          "prompt": "one small hollow fired-clay pot tapped once with a fingertip: a single short round tok with a clear warm pitch, landing right at the start, close and dry; one tap, nothing after it, ends clean.",
+          "durationS": 0.5,
+          "loop": false,
+          "trimDb": -22,
+          "shipped": {
+            "take": 4,
+            "generator": "elevenlabs:eleven_text_to_sound_v3",
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: one small hollow fired-clay pot tapped once with a fingertip: a single short round tok with a clear warm pitch, landing right at the start, close and dry; one tap, nothing after it, ends clean.",
+            "at": "2026-12-20T22:37:56Z",
+            "durationS": 0.355,
+            "lufs": -24.06,
+            "sharpnessAcum": 0.95,
+            "flags": []
+          },
+          "influence": 0.75
+        },
+        "ui_open": {
+          "prompt": "one small clay pot tapped once so its note bends quickly upward: a single short round bloop rising in pitch, landing right at the start, close and dry; one note, ends clean.",
+          "durationS": 0.5,
+          "loop": false,
+          "trimDb": -22,
+          "shipped": {
+            "take": 5,
+            "generator": "elevenlabs:eleven_text_to_sound_v3",
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: one small clay pot tapped once so its note bends quickly upward: a single short round bloop rising in pitch, landing right at the start, close and dry; one note, ends clean.",
+            "at": "2026-12-20T22:41:44Z",
+            "durationS": 0.464,
+            "lufs": -20.9,
+            "sharpnessAcum": 0.73,
+            "flags": ["dull"]
+          },
+          "influence": 0.75
+        },
+        "ui_close": {
+          "prompt": "one small clay cup tapped once so its clear middle-pitched note bends quickly downward: a single short round bloop dipping in pitch, landing right at the start, close and dry; one note, ends clean.",
+          "durationS": 0.5,
+          "loop": false,
+          "trimDb": -22,
+          "shipped": {
+            "take": 7,
+            "generator": "elevenlabs:eleven_text_to_sound_v3",
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: one small clay cup tapped once so its clear middle-pitched note bends quickly downward: a single short round bloop dipping in pitch, landing right at the start, close and dry; one note, ends clean.",
+            "at": "2026-12-20T22:43:04Z",
+            "durationS": 0.454,
+            "lufs": -20.88,
+            "sharpnessAcum": 1.01,
+            "flags": ["dull"]
+          },
+          "influence": 0.75
+        },
+        "basket": {
+          "prompt": "little woven basket opens, one soft creaky squeak.",
+          "durationS": 0.6,
+          "loop": false,
+          "trimDb": -22,
+          "shipped": {
+            "take": 3,
+            "generator": "elevenlabs:eleven_text_to_sound_v3",
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: little woven basket opens, one soft creaky squeak.",
+            "at": "2026-12-16T23:46:01Z",
+            "durationS": 0.558,
+            "lufs": -22.12,
+            "sharpnessAcum": 1.65,
+            "flags": []
+          }
+        },
+        "profile": {
+          "prompt": "little paper book opens, pages flutter softly.",
+          "durationS": 0.9,
+          "loop": false,
+          "trimDb": -22,
+          "shipped": {
+            "take": 1,
+            "generator": "elevenlabs:eleven_text_to_sound_v3",
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: little paper book opens, pages flutter softly.",
+            "at": "2026-12-16T23:46:03Z",
+            "durationS": 0.548,
+            "lufs": -24.83,
+            "sharpnessAcum": 1.84,
+            "flags": []
+          }
+        },
+        "copy": {
+          "prompt": "one soft clay stamp pressed on paper.",
+          "durationS": 0.5,
+          "loop": false,
+          "trimDb": -22,
+          "shipped": {
+            "take": 1,
+            "generator": "elevenlabs:eleven_text_to_sound_v3",
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: one soft clay stamp pressed on paper.",
+            "at": "2026-12-16T23:46:05Z",
+            "durationS": 0.453,
+            "lufs": -21.25,
+            "sharpnessAcum": 1.93,
+            "flags": []
+          }
+        },
+        "travel": {
+          "prompt": "little wooden toy cart trundles away, soft clip-clop of clay wheels, light and cheerful.",
+          "durationS": 1.3,
+          "loop": false,
+          "trimDb": -22,
+          "shipped": {
+            "take": 1,
+            "generator": "elevenlabs:eleven_text_to_sound_v3",
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: little wooden toy cart trundles away, soft clip-clop of clay wheels, light and cheerful.",
+            "at": "2026-12-16T23:49:20Z",
+            "durationS": 1.105,
+            "lufs": -27.45,
+            "sharpnessAcum": 1.33,
+            "flags": []
+          }
+        },
+        "coins": {
+          "prompt": "three little wooden tokens drop into a cloth pouch, soft round clacks.",
+          "durationS": 0.7,
+          "loop": false,
+          "trimDb": -22,
+          "shipped": {
+            "take": 2,
+            "generator": "elevenlabs:eleven_text_to_sound_v3",
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: three little wooden tokens drop into a cloth pouch, soft round clacks.",
+            "at": "2026-12-16T23:49:23Z",
+            "durationS": 0.52,
+            "lufs": -24.25,
+            "sharpnessAcum": 2.37,
+            "flags": []
+          }
+        },
+        "level_up": {
+          "prompt": "level up, a tiny toy piano and bells play a happy tune.",
+          "durationS": 2.5,
+          "loop": false,
+          "shipped": {
+            "take": 1,
+            "generator": "elevenlabs:eleven_text_to_sound_v3",
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: level up, a tiny toy piano and bells play a happy tune.",
+            "at": "2026-12-16T23:29:11Z",
+            "durationS": 2.448,
+            "lufs": -21.45,
+            "sharpnessAcum": 2.11,
+            "flags": []
+          }
+        }
+      }
+    },
+    "Gathering": {
+      "character": "Little tools on soft clay wood, stone and soil",
+      "sounds": {
+        "chop": {
+          "prompt": "little axe chops a tree, one soft chunky thunk.",
+          "durationS": 0.6,
+          "loop": false,
+          "trimDb": -22,
+          "shipped": {
+            "take": 1,
+            "generator": "elevenlabs:eleven_text_to_sound_v3",
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: little axe chops a tree, one soft chunky thunk.",
+            "at": "2026-12-16T23:28:39Z",
+            "durationS": 0.523,
+            "lufs": -24.29,
+            "sharpnessAcum": 1.48,
+            "flags": []
+          }
+        },
+        "tree_fall": {
+          "prompt": "little tree flops over onto grass.",
+          "durationS": 1.5,
+          "loop": false,
+          "trimDb": -22,
+          "shipped": {
+            "take": 1,
+            "generator": "elevenlabs:eleven_text_to_sound_v3",
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: little tree flops over onto grass.",
+            "at": "2026-12-16T23:28:43Z",
+            "durationS": 1.48,
+            "lufs": -34.94,
+            "sharpnessAcum": 2.14,
+            "flags": ["noisy", "subsonic"]
+          }
+        },
+        "mining": {
+          "prompt": "little pickaxe on a rock, one chunky tock.",
+          "durationS": 0.6,
+          "loop": false,
+          "trimDb": -22,
+          "shipped": {
+            "take": 1,
+            "generator": "elevenlabs:eleven_text_to_sound_v3",
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: little pickaxe on a rock, one chunky tock.",
+            "at": "2026-12-16T23:28:47Z",
+            "durationS": 0.6,
+            "lufs": -23.46,
+            "sharpnessAcum": 1.98,
+            "flags": []
+          }
+        },
+        "mining_fall": {
+          "prompt": "little rock crumbles apart.",
+          "durationS": 1.2,
+          "loop": false,
+          "trimDb": -22,
+          "shipped": {
+            "take": 3,
+            "generator": "elevenlabs:eleven_text_to_sound_v3",
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: little rock crumbles apart.",
+            "at": "2026-12-16T23:28:51Z",
+            "durationS": 1.138,
+            "lufs": -20.12,
+            "sharpnessAcum": 3.15,
+            "flags": ["hiss"]
+          }
+        },
+        "plant": {
+          "prompt": "finger presses a seed into soft soil, one squishy pat.",
+          "durationS": 0.5,
+          "loop": false,
+          "trimDb": -22,
+          "shipped": {
+            "take": 2,
+            "generator": "elevenlabs:eleven_text_to_sound_v3",
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: finger presses a seed into soft soil, one squishy pat.",
+            "at": "2026-12-16T23:28:54Z",
+            "durationS": 0.468,
+            "lufs": -26.81,
+            "sharpnessAcum": 2.53,
+            "flags": []
+          }
+        },
+        "harvest": {
+          "prompt": "carrot pulled out of the ground, one soft squeaky pop.",
+          "durationS": 0.6,
+          "loop": false,
+          "trimDb": -22,
+          "shipped": {
+            "take": 1,
+            "generator": "elevenlabs:eleven_text_to_sound_v3",
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: carrot pulled out of the ground, one soft squeaky pop.",
+            "at": "2026-12-16T23:28:59Z",
+            "durationS": 0.486,
+            "lufs": -25.26,
+            "sharpnessAcum": 1.5,
+            "flags": ["subsonic"]
+          }
+        },
+        "mushroom_1": {
+          "prompt": "mushroom plucked, one soft squishy pop.",
+          "durationS": 0.5,
+          "loop": false,
+          "trimDb": -22,
+          "shipped": {
+            "take": 2,
+            "generator": "elevenlabs:eleven_text_to_sound_v3",
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: mushroom plucked, one soft squishy pop.",
+            "at": "2026-12-16T23:46:07Z",
+            "durationS": 0.438,
+            "lufs": -26.95,
+            "sharpnessAcum": 1.44,
+            "flags": []
+          }
+        },
+        "mushroom_2": {
+          "prompt": "tiny mushroom plucked, one little high squeaky pop.",
+          "durationS": 0.5,
+          "loop": false,
+          "trimDb": -22,
+          "shipped": {
+            "take": 3,
+            "generator": "elevenlabs:eleven_text_to_sound_v3",
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: tiny mushroom plucked, one little high squeaky pop.",
+            "at": "2026-12-16T23:46:09Z",
+            "durationS": 0.449,
+            "lufs": -20.66,
+            "sharpnessAcum": 1.4,
+            "flags": []
+          }
+        },
+        "mushroom_3": {
+          "prompt": "fat mushroom plucked, one low round squishy plop.",
+          "durationS": 0.5,
+          "loop": false,
+          "trimDb": -22,
+          "shipped": {
+            "take": 2,
+            "generator": "elevenlabs:eleven_text_to_sound_v3",
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: fat mushroom plucked, one low round squishy plop.",
+            "at": "2026-12-16T23:46:11Z",
+            "durationS": 0.471,
+            "lufs": -22.53,
+            "sharpnessAcum": 1.44,
+            "flags": ["subsonic"]
+          }
+        },
+        "dig": {
+          "prompt": "little spade digs into sand, one soft scoop.",
+          "durationS": 0.6,
+          "loop": false,
+          "trimDb": -22,
+          "shipped": {
+            "take": 3,
+            "generator": "elevenlabs:eleven_text_to_sound_v3",
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: little spade digs into sand, one soft scoop.",
+            "at": "2026-12-16T23:46:13Z",
+            "durationS": 0.6,
+            "lufs": -20.91,
+            "sharpnessAcum": 2.45,
+            "flags": ["hiss", "noisy"]
+          }
+        },
+        "drill": {
+          "prompt": "little hand drill turning into the sand, soft wobbly ratchety whirr that slows to a stop.",
+          "durationS": 2.2,
+          "loop": false,
+          "trimDb": -22,
+          "shipped": {
+            "take": 2,
+            "generator": "elevenlabs:eleven_text_to_sound_v3",
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: little hand drill turning into the sand, soft wobbly ratchety whirr that slows to a stop.",
+            "at": "2026-12-16T23:46:15Z",
+            "durationS": 2.077,
+            "lufs": -19.45,
+            "sharpnessAcum": 2.34,
+            "flags": ["hiss"]
+          }
+        },
+        "treasure": {
+          "prompt": "little treasure chest pops open, soft click and a tiny happy sparkle of bells.",
+          "durationS": 1.2,
+          "loop": false,
+          "trimDb": -22,
+          "shipped": {
+            "take": 3,
+            "generator": "elevenlabs:eleven_text_to_sound_v3",
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: little treasure chest pops open, soft click and a tiny happy sparkle of bells.",
+            "at": "2026-12-16T23:46:17Z",
+            "durationS": 1.158,
+            "lufs": -23.7,
+            "sharpnessAcum": 1.83,
+            "flags": ["subsonic"]
+          }
+        }
+      }
+    },
+    "Animals": {
+      "character": "Tiny clay animals, happy and gentle; each one clearly the real animal, never words",
+      "sounds": {
+        "chicken": {
+          "prompt": "tiny hen, one adorable cluck.",
+          "durationS": 0.8,
+          "loop": false,
+          "trimDb": -22,
+          "shipped": {
+            "take": 2,
+            "generator": "elevenlabs:eleven_text_to_sound_v3",
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: tiny hen, one adorable cluck.",
+            "at": "2026-12-16T23:29:03Z",
+            "durationS": 0.658,
+            "lufs": -21.0,
+            "sharpnessAcum": 1.6,
+            "flags": []
+          }
+        },
+        "cow": {
+          "prompt": "tiny cow, one adorable gentle moo.",
+          "durationS": 1.2,
+          "loop": false,
+          "trimDb": -22,
+          "shipped": {
+            "take": 2,
+            "generator": "elevenlabs:eleven_text_to_sound_v3",
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: tiny cow, one adorable gentle moo.",
+            "at": "2026-12-16T23:46:20Z",
+            "durationS": 1.171,
+            "lufs": -22.61,
+            "sharpnessAcum": 0.82,
+            "flags": ["dull"]
+          }
+        },
+        "sheep": {
+          "prompt": "tiny sheep, one adorable soft baa.",
+          "durationS": 0.9,
+          "loop": false,
+          "trimDb": -22,
+          "shipped": {
+            "take": 1,
+            "generator": "elevenlabs:eleven_text_to_sound_v3",
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: tiny sheep, one adorable soft baa.",
+            "at": "2026-12-16T23:46:23Z",
+            "durationS": 0.851,
+            "lufs": -21.37,
+            "sharpnessAcum": 1.49,
+            "flags": []
+          }
+        },
+        "pig": {
+          "prompt": "tiny pig, two adorable little oinks.",
+          "durationS": 0.8,
+          "loop": false,
+          "trimDb": -22,
+          "shipped": {
+            "take": 2,
+            "generator": "elevenlabs:eleven_text_to_sound_v3",
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: tiny pig, two adorable little oinks.",
+            "at": "2026-12-16T23:46:26Z",
+            "durationS": 0.7,
+            "lufs": -21.06,
+            "sharpnessAcum": 1.68,
+            "flags": []
+          }
+        },
+        "pig_feed": {
+          "prompt": "tiny pig munches its dinner, happy little snuffly snorts.",
+          "durationS": 0.9,
+          "loop": false,
+          "trimDb": -22,
+          "shipped": {
+            "take": 3,
+            "generator": "elevenlabs:eleven_text_to_sound_v3",
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: tiny pig munches its dinner, happy little snuffly snorts.",
+            "at": "2026-12-16T23:46:29Z",
+            "durationS": 0.816,
+            "lufs": -27.95,
+            "sharpnessAcum": 1.73,
+            "flags": []
+          }
+        },
+        "pig_cure": {
+          "prompt": "tiny pig feels better, one happy little rising squeal, soft and gentle.",
+          "durationS": 0.9,
+          "loop": false,
+          "trimDb": -22,
+          "shipped": {
+            "take": 3,
+            "generator": "elevenlabs:eleven_text_to_sound_v3",
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: tiny pig feels better, one happy little rising squeal, soft and gentle.",
+            "at": "2026-12-16T23:46:31Z",
+            "durationS": 0.855,
+            "lufs": -20.29,
+            "sharpnessAcum": 2.0,
+            "flags": []
+          }
+        },
+        "feed_animal": {
+          "prompt": "tiny animal eats a crunchy carrot, two soft little crunches.",
+          "durationS": 0.7,
+          "loop": false,
+          "trimDb": -22,
+          "shipped": {
+            "take": 3,
+            "generator": "elevenlabs:eleven_text_to_sound_v3",
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: tiny animal eats a crunchy carrot, two soft little crunches.",
+            "at": "2026-12-16T23:49:26Z",
+            "durationS": 0.542,
+            "lufs": -22.39,
+            "sharpnessAcum": 2.39,
+            "flags": []
+          }
+        },
+        "cure_animal": {
+          "prompt": "little medicine bottle, one soft cork pop and a tiny bubble.",
+          "durationS": 0.7,
+          "loop": false,
+          "trimDb": -22,
+          "shipped": {
+            "take": 2,
+            "generator": "elevenlabs:eleven_text_to_sound_v3",
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: little medicine bottle, one soft cork pop and a tiny bubble.",
+            "at": "2026-12-16T23:46:33Z",
+            "durationS": 0.544,
+            "lufs": -24.05,
+            "sharpnessAcum": 1.2,
+            "flags": []
+          }
+        },
+        "produce_drop": {
+          "prompt": "a little egg plops into a soft nest, one gentle pat.",
+          "durationS": 0.5,
+          "loop": false,
+          "trimDb": -22,
+          "shipped": {
+            "take": 1,
+            "generator": "elevenlabs:eleven_text_to_sound_v3",
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: a little egg plops into a soft nest, one gentle pat.",
+            "at": "2026-12-16T23:46:37Z",
+            "durationS": 0.352,
+            "lufs": -25.25,
+            "sharpnessAcum": 2.03,
+            "flags": []
+          }
+        },
+        "rooster": {
+          "prompt": "tiny rooster, one adorable cock-a-doodle-doo, soft and cheerful.",
+          "durationS": 2.0,
+          "loop": false,
+          "trimDb": -22,
+          "shipped": {
+            "take": 3,
+            "generator": "elevenlabs:eleven_text_to_sound_v3",
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: tiny rooster, one adorable cock-a-doodle-doo, soft and cheerful.",
+            "at": "2026-12-16T23:46:41Z",
+            "durationS": 1.989,
+            "lufs": -20.78,
+            "sharpnessAcum": 1.83,
+            "flags": []
+          }
+        }
+      }
+    },
+    "Buildings": {
+      "character": "Small handmade buildings and what goes on inside them",
+      "sounds": {
+        "shop": {
+          "prompt": "one little wooden shop counter patted once right at the start, a single hollow wooden knock, low and round, close and dry, ends clean.",
+          "durationS": 0.5,
+          "loop": false,
+          "trimDb": -22,
+          "shipped": {
+            "take": 4,
+            "generator": "elevenlabs:eleven_text_to_sound_v3",
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: one little wooden shop counter patted once right at the start, a single hollow wooden knock, low and round, close and dry, ends clean.",
+            "at": "2026-12-20T22:41:51Z",
+            "durationS": 0.478,
+            "lufs": -22.78,
+            "sharpnessAcum": 1.25,
+            "flags": []
+          },
+          "influence": 0.75
+        },
+        "kitchen": {
+          "prompt": "one wooden spoon tapped once on a little clay cooking pot right at the start, a single round hollow tonk, warm and short, close and dry, ends clean.",
+          "durationS": 0.5,
+          "loop": false,
+          "trimDb": -22,
+          "shipped": {
+            "take": 5,
+            "generator": "elevenlabs:eleven_text_to_sound_v3",
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: one wooden spoon tapped once on a little clay cooking pot right at the start, a single round hollow tonk, warm and short, close and dry, ends clean.",
+            "at": "2026-12-20T22:41:53Z",
+            "durationS": 0.472,
+            "lufs": -23.71,
+            "sharpnessAcum": 2.0,
+            "flags": []
+          },
+          "influence": 0.75
+        },
+        "barn": {
+          "prompt": "a little wooden barn door latch clacks once right at the start: a single round hollow wooden clack with a clear woody pitch, close and dry; one hit, ends clean.",
+          "durationS": 0.6,
+          "loop": false,
+          "trimDb": -22,
+          "shipped": {
+            "take": 9,
+            "generator": "elevenlabs:eleven_text_to_sound_v3",
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: a little wooden barn door latch clacks once right at the start: a single round hollow wooden clack with a clear woody pitch, close and dry; one hit, ends clean.",
+            "at": "2026-12-20T22:43:06Z",
+            "durationS": 0.568,
+            "lufs": -22.38,
+            "sharpnessAcum": 2.06,
+            "flags": []
+          },
+          "influence": 0.75
+        },
+        "fountain": {
+          "prompt": "little fountain trickling, soft round bubbly water drops.",
+          "durationS": 2.5,
+          "loop": false,
+          "shipped": {
+            "take": 2,
+            "generator": "elevenlabs:eleven_text_to_sound_v3",
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: little fountain trickling, soft round bubbly water drops.",
+            "at": "2026-12-16T23:46:56Z",
+            "durationS": 2.453,
+            "lufs": -25.34,
+            "sharpnessAcum": 2.11,
+            "flags": ["subsonic"]
+          }
+        },
+        "fire": {
+          "prompt": "little campfire crackling, soft papery crackles and tiny pops.",
+          "durationS": 4.0,
+          "loop": false,
+          "shipped": {
+            "take": 2,
+            "generator": "elevenlabs:eleven_text_to_sound_v3",
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: little campfire crackling, soft papery crackles and tiny pops.",
+            "at": "2026-12-16T23:46:59Z",
+            "durationS": 3.913,
+            "lufs": -30.82,
+            "sharpnessAcum": 2.28,
+            "flags": ["subsonic"]
+          }
+        }
+      }
+    },
+    "World": {
+      "character": "Little clay feet and birds around the village",
+      "sounds": {
+        "footsteps_dirt": {
+          "prompt": "little clay feet walking on a dirt path, soft even pitter-patter steps, about two steps a second, steady with no pauses.",
+          "durationS": 4.0,
+          "loop": true,
+          "shipped": {
+            "take": 2,
+            "generator": "elevenlabs:eleven_text_to_sound_v3",
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: little clay feet walking on a dirt path, soft even pitter-patter steps, about two steps a second, steady with no pauses.",
+            "at": "2026-12-16T23:47:03Z",
+            "durationS": 4.0,
+            "lufs": -31.43,
+            "sharpnessAcum": 1.47,
+            "flags": ["subsonic"]
+          }
+        },
+        "footsteps_wood": {
+          "prompt": "little clay feet walking on a wooden floor, soft even hollow pats, about two steps a second, steady with no pauses.",
+          "durationS": 4.0,
+          "loop": true,
+          "shipped": {
+            "take": 3,
+            "generator": "elevenlabs:eleven_text_to_sound_v3",
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: little clay feet walking on a wooden floor, soft even hollow pats, about two steps a second, steady with no pauses.",
+            "at": "2026-12-16T23:47:07Z",
+            "durationS": 4.0,
+            "lufs": -25.82,
+            "sharpnessAcum": 1.22,
+            "flags": ["subsonic"]
+          }
+        },
+        "village_birds": {
+          "prompt": "a few tiny birds chirping sweetly now and then, soft short tweets with space between them.",
+          "durationS": 12.0,
+          "loop": false,
+          "shipped": {
+            "take": 1,
+            "generator": "elevenlabs:eleven_text_to_sound_v3",
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: a few tiny birds chirping sweetly now and then, soft short tweets with space between them.",
+            "at": "2026-12-16T23:47:11Z",
+            "durationS": 11.627,
+            "lufs": -22.75,
+            "sharpnessAcum": 2.53,
+            "flags": []
+          }
+        }
+      }
+    },
+    "Observatory": {
+      "character": "Peeking at the night sky through a little handmade telescope; the parts of observatory.m4a, joined by mix-observatory.sh",
+      "sounds": {
+        "observatory_lens": {
+          "prompt": "little telescope lens clicks into place, one soft click.",
+          "durationS": 0.5,
+          "loop": false,
+          "trimDb": -22,
+          "shipped": {
+            "take": 3,
+            "generator": "elevenlabs:eleven_text_to_sound_v3",
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: little telescope lens clicks into place, one soft click.",
+            "at": "2026-12-16T23:47:14Z",
+            "durationS": 0.376,
+            "lufs": -24.7,
+            "sharpnessAcum": 2.7,
+            "flags": ["subsonic"]
+          }
+        },
+        "observatory_zoom": {
+          "prompt": "little cardboard telescope slides out longer, one soft papery slide and a click.",
+          "durationS": 1.1,
+          "loop": false,
+          "trimDb": -22,
+          "shipped": {
+            "take": 2,
+            "generator": "elevenlabs:eleven_text_to_sound_v3",
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: little cardboard telescope slides out longer, one soft papery slide and a click.",
+            "at": "2026-12-16T23:47:17Z",
+            "durationS": 0.977,
+            "lufs": -21.64,
+            "sharpnessAcum": 2.49,
+            "flags": []
+          }
+        },
+        "observatory_stars": {
+          "prompt": "dreamy stargazing music, a tiny toy piano, soft bells and a warm gentle pad, slow and full of wonder, no drums, no voice.",
+          "durationS": 19.0,
+          "loop": false,
+          "musical": true,
+          "shipped": {
+            "take": 2,
+            "generator": "elevenlabs:eleven_text_to_sound_v3",
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: dreamy stargazing music, a tiny toy piano, soft bells and a warm gentle pad, slow and full of wonder, no drums, no voice.",
+            "at": "2026-12-16T23:47:23Z",
+            "durationS": 18.992,
+            "lufs": -27.05,
+            "sharpnessAcum": 1.62,
+            "flags": []
+          }
+        }
+      }
+    },
+    "Actions": {
+      "character": "The result of something the player does: bought, made, claimed, refused, placed",
+      "sounds": {
+        "buy": {
+          "prompt": "two soft wooden tokens set down on a table, warm round clacks.",
+          "durationS": 0.7,
+          "loop": false,
+          "trimDb": -22,
+          "shipped": {
+            "take": 2,
+            "generator": "elevenlabs:eleven_text_to_sound_v3",
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: two soft wooden tokens set down on a table, warm round clacks.",
+            "at": "2026-12-17T05:43:07Z",
+            "durationS": 0.656,
+            "lufs": -22.98,
+            "sharpnessAcum": 1.02,
+            "flags": []
+          }
+        },
+        "claim_reward": {
+          "prompt": "little paper gift unwrapped, soft rustle then a tiny happy bell chime.",
+          "durationS": 1.0,
+          "loop": false,
+          "shipped": {
+            "take": 2,
+            "generator": "elevenlabs:eleven_text_to_sound_v3",
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: little paper gift unwrapped, soft rustle then a tiny happy bell chime.",
+            "at": "2026-12-17T05:34:02Z",
+            "durationS": 0.982,
+            "lufs": -19.14,
+            "sharpnessAcum": 2.5,
+            "flags": ["hiss"]
+          }
+        },
+        "confirm": {
+          "prompt": "two quick warm notes stepping up on a tiny clay xylophone, struck with a small mallet, the first note right at the start and the second straight after; round and happy, close and dry, ends clean.",
+          "durationS": 0.6,
+          "loop": false,
+          "trimDb": -22,
+          "shipped": {
+            "take": 6,
+            "generator": "elevenlabs:eleven_text_to_sound_v3",
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: two quick warm notes stepping up on a tiny clay xylophone, struck with a small mallet, the first note right at the start and the second straight after; round and happy, close and dry, ends clean.",
+            "at": "2026-12-20T22:41:47Z",
+            "durationS": 0.6,
+            "lufs": -20.71,
+            "sharpnessAcum": 1.85,
+            "flags": []
+          },
+          "influence": 0.75
+        },
+        "refuse": {
+          "prompt": "one low dull bonk on a thick hollow clay pot that dips down in pitch, struck once with a padded mallet, landing right at the start, close and dry; gentle and round; a single hit, ends clean.",
+          "durationS": 0.5,
+          "loop": false,
+          "trimDb": -22,
+          "shipped": {
+            "take": 6,
+            "generator": "elevenlabs:eleven_text_to_sound_v3",
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: one low dull bonk on a thick hollow clay pot that dips down in pitch, struck once with a padded mallet, landing right at the start, close and dry; gentle and round; a single hit, ends clean.",
+            "at": "2026-12-20T22:41:49Z",
+            "durationS": 0.459,
+            "lufs": -20.85,
+            "sharpnessAcum": 0.76,
+            "flags": ["dull"]
+          },
+          "influence": 0.75
+        },
+        "place_item": {
+          "prompt": "small clay object set down on grass, one soft chunky thunk.",
+          "durationS": 0.5,
+          "loop": false,
+          "trimDb": -22,
+          "shipped": {
+            "take": 2,
+            "generator": "elevenlabs:eleven_text_to_sound_v3",
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: small clay object set down on grass, one soft chunky thunk.",
+            "at": "2026-12-17T05:34:05Z",
+            "durationS": 0.461,
+            "lufs": -23.72,
+            "sharpnessAcum": 0.97,
+            "flags": []
+          }
+        },
+        "pickup_item": {
+          "prompt": "small clay object lifted up, one soft quick pop.",
+          "durationS": 0.5,
+          "loop": false,
+          "trimDb": -22,
+          "shipped": {
+            "take": 1,
+            "generator": "elevenlabs:eleven_text_to_sound_v3",
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: small clay object lifted up, one soft quick pop.",
+            "at": "2026-12-17T05:34:07Z",
+            "durationS": 0.462,
+            "lufs": -20.79,
+            "sharpnessAcum": 1.13,
+            "flags": []
+          }
+        },
+        "speed_up": {
+          "prompt": "quick soft paper whoosh with a tiny sparkle.",
+          "durationS": 0.8,
+          "loop": false,
+          "trimDb": -22,
+          "shipped": {
+            "take": 1,
+            "generator": "elevenlabs:eleven_text_to_sound_v3",
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: quick soft paper whoosh with a tiny sparkle.",
+            "at": "2026-12-17T05:34:10Z",
+            "durationS": 0.637,
+            "lufs": -28.11,
+            "sharpnessAcum": 2.29,
+            "flags": ["noisy"]
+          }
+        },
+        "upgrade": {
+          "prompt": "little wooden hammer taps three times, then a happy little ding.",
+          "durationS": 1.2,
+          "loop": false,
+          "shipped": {
+            "take": 3,
+            "generator": "elevenlabs:eleven_text_to_sound_v3",
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: little wooden hammer taps three times, then a happy little ding.",
+            "at": "2026-12-17T05:34:11Z",
+            "durationS": 1.171,
+            "lufs": -26.0,
+            "sharpnessAcum": 1.33,
+            "flags": []
+          }
+        },
+        "unlock": {
+          "prompt": "little wooden key turns with a soft click, then a warm low chime.",
+          "durationS": 0.9,
+          "loop": false,
+          "trimDb": -22,
+          "shipped": {
+            "take": 3,
+            "generator": "elevenlabs:eleven_text_to_sound_v3",
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: little wooden key turns with a soft click, then a warm low chime.",
+            "at": "2026-12-17T05:43:28Z",
+            "durationS": 0.638,
+            "lufs": -24.88,
+            "sharpnessAcum": 3.35,
+            "flags": ["sharp"]
+          }
+        },
+        "expand_land": {
+          "prompt": "one big hollow clay drum struck once right at the start, a round boom with a clear woody knock on top, then a short papery unfolding rustle that settles; warm and full, ends clean.",
+          "durationS": 1.0,
+          "loop": false,
+          "shipped": {
+            "take": 7,
+            "generator": "elevenlabs:eleven_text_to_sound_v3",
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: one big hollow clay drum struck once right at the start, a round boom with a clear woody knock on top, then a short papery unfolding rustle that settles; warm and full, ends clean.",
+            "at": "2026-12-20T22:43:19Z",
+            "durationS": 0.999,
+            "lufs": -20.08,
+            "sharpnessAcum": 0.72,
+            "flags": ["dull"]
+          },
+          "influence": 0.75,
+          "trimDb": -22,
+          "levelDb": -15
+        },
+        "equip": {
+          "prompt": "soft felt clothes put on, a quick fluffy rustle.",
+          "durationS": 0.6,
+          "loop": false,
+          "trimDb": -22,
+          "shipped": {
+            "take": 3,
+            "generator": "elevenlabs:eleven_text_to_sound_v3",
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: soft felt clothes put on, a quick fluffy rustle.",
+            "at": "2026-12-17T05:34:15Z",
+            "durationS": 0.507,
+            "lufs": -18.9,
+            "sharpnessAcum": 2.19,
+            "flags": []
+          }
+        },
+        "craft_start": {
+          "prompt": "little wooden mallet taps on soft clay, three gentle taps.",
+          "durationS": 0.8,
+          "loop": false,
+          "trimDb": -22,
+          "shipped": {
+            "take": 1,
+            "generator": "elevenlabs:eleven_text_to_sound_v3",
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: little wooden mallet taps on soft clay, three gentle taps.",
+            "at": "2026-12-17T05:34:17Z",
+            "durationS": 0.715,
+            "lufs": -24.64,
+            "sharpnessAcum": 1.11,
+            "flags": []
+          }
+        },
+        "craft_collect": {
+          "prompt": "finished little clay item pops out, soft pop and a tiny chime.",
+          "durationS": 0.7,
+          "loop": false,
+          "trimDb": -22,
+          "shipped": {
+            "take": 2,
+            "generator": "elevenlabs:eleven_text_to_sound_v3",
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: finished little clay item pops out, soft pop and a tiny chime.",
+            "at": "2026-12-17T05:34:18Z",
+            "durationS": 0.668,
+            "lufs": -23.88,
+            "sharpnessAcum": 1.48,
+            "flags": []
+          }
+        },
+        "cook_start": {
+          "prompt": "tiny pan sizzles softly as food goes in, short and gentle.",
+          "durationS": 1.0,
+          "loop": false,
+          "trimDb": -22,
+          "shipped": {
+            "take": 1,
+            "generator": "elevenlabs:eleven_text_to_sound_v3",
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: tiny pan sizzles softly as food goes in, short and gentle.",
+            "at": "2026-12-17T05:34:20Z",
+            "durationS": 0.966,
+            "lufs": -18.66,
+            "sharpnessAcum": 3.19,
+            "flags": ["hiss"]
+          }
+        },
+        "cook_collect": {
+          "prompt": "little clay plate set down on a table, soft clink and a tiny ding.",
+          "durationS": 0.7,
+          "loop": false,
+          "trimDb": -22,
+          "shipped": {
+            "take": 2,
+            "generator": "elevenlabs:eleven_text_to_sound_v3",
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: little clay plate set down on a table, soft clink and a tiny ding.",
+            "at": "2026-12-17T05:34:21Z",
+            "durationS": 0.62,
+            "lufs": -22.49,
+            "sharpnessAcum": 1.83,
+            "flags": []
+          }
+        },
+        "compost_start": {
+          "prompt": "little wooden compost bin lid closes with a soft squishy thud.",
+          "durationS": 0.6,
+          "loop": false,
+          "trimDb": -22,
+          "shipped": {
+            "take": 3,
+            "generator": "elevenlabs:eleven_text_to_sound_v3",
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: little wooden compost bin lid closes with a soft squishy thud.",
+            "at": "2026-12-17T05:34:23Z",
+            "durationS": 0.507,
+            "lufs": -21.77,
+            "sharpnessAcum": 1.0,
+            "flags": []
+          }
+        },
+        "compost_collect": {
+          "prompt": "soft squelchy scoop of rich soil into a little sack.",
+          "durationS": 0.7,
+          "loop": false,
+          "trimDb": -22,
+          "shipped": {
+            "take": 2,
+            "generator": "elevenlabs:eleven_text_to_sound_v3",
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: soft squelchy scoop of rich soil into a little sack.",
+            "at": "2026-12-17T05:34:25Z",
+            "durationS": 0.659,
+            "lufs": -21.5,
+            "sharpnessAcum": 2.24,
+            "flags": []
+          }
+        },
+        "pet": {
+          "prompt": "tiny clay animal happily nuzzles, a soft cute chirpy coo.",
+          "durationS": 0.8,
+          "loop": false,
+          "trimDb": -22,
+          "shipped": {
+            "take": 1,
+            "generator": "elevenlabs:eleven_text_to_sound_v3",
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: tiny clay animal happily nuzzles, a soft cute chirpy coo.",
+            "at": "2026-12-17T05:43:37Z",
+            "durationS": 0.766,
+            "lufs": -23.12,
+            "sharpnessAcum": 0.86,
+            "flags": ["dull"]
+          }
+        },
+        "fertilise": {
+          "prompt": "small sprinkle of soft granules onto soil.",
+          "durationS": 0.7,
+          "loop": false,
+          "trimDb": -22,
+          "shipped": {
+            "take": 3,
+            "generator": "elevenlabs:eleven_text_to_sound_v3",
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: small sprinkle of soft granules onto soil.",
+            "at": "2026-12-17T05:34:27Z",
+            "durationS": 0.645,
+            "lufs": -25.52,
+            "sharpnessAcum": 2.86,
+            "flags": []
+          }
+        },
+        "water": {
+          "prompt": "little watering can sprinkles water, soft and short.",
+          "durationS": 0.9,
+          "loop": false,
+          "trimDb": -22,
+          "shipped": {
+            "take": 2,
+            "generator": "elevenlabs:eleven_text_to_sound_v3",
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: little watering can sprinkles water, soft and short.",
+            "at": "2026-12-17T05:34:29Z",
+            "durationS": 0.827,
+            "lufs": -20.91,
+            "sharpnessAcum": 1.99,
+            "flags": []
+          }
+        },
+        "deliver": {
+          "prompt": "little paper parcel handed over, soft pat and a cheerful tiny bell.",
+          "durationS": 0.9,
+          "loop": false,
+          "trimDb": -22,
+          "shipped": {
+            "take": 2,
+            "generator": "elevenlabs:eleven_text_to_sound_v3",
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: little paper parcel handed over, soft pat and a cheerful tiny bell.",
+            "at": "2026-12-17T05:34:36Z",
+            "durationS": 0.832,
+            "lufs": -20.88,
+            "sharpnessAcum": 3.15,
+            "flags": ["subsonic"]
+          }
+        },
+        "portal": {
+          "prompt": "soft magical whoosh into a swirling paper tunnel.",
+          "durationS": 1.2,
+          "loop": false,
+          "trimDb": -22,
+          "shipped": {
+            "take": 1,
+            "generator": "elevenlabs:eleven_text_to_sound_v3",
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: soft magical whoosh into a swirling paper tunnel.",
+            "at": "2026-12-17T05:34:44Z",
+            "durationS": 1.118,
+            "lufs": -24.24,
+            "sharpnessAcum": 1.66,
+            "flags": []
+          }
+        },
+        "chat": {
+          "prompt": "one soft little bubbly pop.",
+          "durationS": 0.5,
+          "loop": false,
+          "trimDb": -22,
+          "shipped": {
+            "take": 2,
+            "generator": "elevenlabs:eleven_text_to_sound_v3",
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: one soft little bubbly pop.",
+            "at": "2026-12-17T05:43:54Z",
+            "durationS": 0.452,
+            "lufs": -20.42,
+            "sharpnessAcum": 1.15,
+            "flags": []
+          }
+        },
+        "gift": {
+          "prompt": "paper gift wrapped and ribbon pulled tight, soft rustle and a little zip.",
+          "durationS": 0.8,
+          "loop": false,
+          "trimDb": -22,
+          "shipped": {
+            "take": 2,
+            "generator": "elevenlabs:eleven_text_to_sound_v3",
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: paper gift wrapped and ribbon pulled tight, soft rustle and a little zip.",
+            "at": "2026-12-17T05:34:51Z",
+            "durationS": 0.753,
+            "lufs": -18.41,
+            "sharpnessAcum": 2.42,
+            "flags": []
+          }
+        },
+        "fish_cast": {
+          "prompt": "little fishing rod swish and a soft plop in water.",
+          "durationS": 0.9,
+          "loop": false,
+          "trimDb": -22,
+          "shipped": {
+            "take": 1,
+            "generator": "elevenlabs:eleven_text_to_sound_v3",
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: little fishing rod swish and a soft plop in water.",
+            "at": "2026-12-17T05:34:57Z",
+            "durationS": 0.78,
+            "lufs": -23.37,
+            "sharpnessAcum": 1.86,
+            "flags": ["subsonic"]
+          }
+        },
+        "fish_bite": {
+          "prompt": "soft bobber plop and a tiny tug on the line.",
+          "durationS": 0.6,
+          "loop": false,
+          "trimDb": -22,
+          "shipped": {
+            "take": 2,
+            "generator": "elevenlabs:eleven_text_to_sound_v3",
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: soft bobber plop and a tiny tug on the line.",
+            "at": "2026-12-17T05:35:04Z",
+            "durationS": 0.6,
+            "lufs": -22.32,
+            "sharpnessAcum": 1.03,
+            "flags": []
+          }
+        },
+        "fish_catch": {
+          "prompt": "little fish pulled out of water, soft splash and a happy squeak.",
+          "durationS": 0.9,
+          "loop": false,
+          "trimDb": -22,
+          "shipped": {
+            "take": 3,
+            "generator": "elevenlabs:eleven_text_to_sound_v3",
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: little fish pulled out of water, soft splash and a happy squeak.",
+            "at": "2026-12-17T05:35:07Z",
+            "durationS": 0.831,
+            "lufs": -20.18,
+            "sharpnessAcum": 1.85,
+            "flags": []
+          }
+        },
+        "fish_escape": {
+          "prompt": "little fish wriggles free, soft splash and a sad little slide down.",
+          "durationS": 0.9,
+          "loop": false,
+          "trimDb": -22,
+          "shipped": {
+            "take": 1,
+            "generator": "elevenlabs:eleven_text_to_sound_v3",
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: little fish wriggles free, soft splash and a sad little slide down.",
+            "at": "2026-12-17T05:35:08Z",
+            "durationS": 0.804,
+            "lufs": -24.71,
+            "sharpnessAcum": 2.58,
+            "flags": []
+          }
+        },
+        "honey": {
+          "prompt": "sticky honey drips into a little jar, soft gloop and a lid tap.",
+          "durationS": 0.8,
+          "loop": false,
+          "trimDb": -22,
+          "shipped": {
+            "take": 2,
+            "generator": "elevenlabs:eleven_text_to_sound_v3",
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: sticky honey drips into a little jar, soft gloop and a lid tap.",
+            "at": "2026-12-17T05:35:10Z",
+            "durationS": 0.672,
+            "lufs": -24.06,
+            "sharpnessAcum": 1.97,
+            "flags": []
+          }
+        },
+        "cheer": {
+          "prompt": "tiny toy party horn toot and a little shower of paper confetti.",
+          "durationS": 0.9,
+          "loop": false,
+          "trimDb": -22,
+          "shipped": {
+            "take": 2,
+            "generator": "elevenlabs:eleven_text_to_sound_v3",
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: tiny toy party horn toot and a little shower of paper confetti.",
+            "at": "2026-12-17T05:35:12Z",
+            "durationS": 0.843,
+            "lufs": -20.86,
+            "sharpnessAcum": 2.14,
+            "flags": []
+          }
+        },
+        "poof": {
+          "prompt": "soft puff of paper dust, a quick gentle whoosh.",
+          "durationS": 0.6,
+          "loop": false,
+          "trimDb": -22,
+          "shipped": {
+            "take": 2,
+            "generator": "elevenlabs:eleven_text_to_sound_v3",
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: soft puff of paper dust, a quick gentle whoosh.",
+            "at": "2026-12-17T05:43:46Z",
+            "durationS": 0.522,
+            "lufs": -17.74,
+            "sharpnessAcum": 3.02,
+            "flags": []
+          }
+        },
+        "oil": {
+          "prompt": "little can pours oil, two soft round glugs.",
+          "durationS": 0.8,
+          "loop": false,
+          "trimDb": -22,
+          "shipped": {
+            "take": 1,
+            "generator": "elevenlabs:eleven_text_to_sound_v3",
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: little can pours oil, two soft round glugs.",
+            "at": "2026-12-17T05:35:16Z",
+            "durationS": 0.778,
+            "lufs": -23.57,
+            "sharpnessAcum": 0.77,
+            "flags": ["dull"]
+          }
+        },
+        "boing": {
+          "prompt": "one soft springy clay boing.",
+          "durationS": 0.5,
+          "loop": false,
+          "trimDb": -22,
+          "shipped": {
+            "take": 2,
+            "generator": "elevenlabs:eleven_text_to_sound_v3",
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: one soft springy clay boing.",
+            "at": "2026-12-17T05:35:18Z",
+            "durationS": 0.48,
+            "lufs": -21.31,
+            "sharpnessAcum": 1.6,
+            "flags": []
+          }
+        },
+        "sparkle": {
+          "loop": false,
+          "prompt": "a tiny quick upward sprinkle of four small clay chime notes on a kalimba, starting at once, light, twinkly and warm, close and dry, ends clean.",
+          "durationS": 0.7,
+          "influence": 0.75,
+          "trimDb": -22,
+          "shipped": {
+            "take": 3,
+            "generator": "elevenlabs:eleven_text_to_sound_v3",
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: a tiny quick upward sprinkle of four small clay chime notes on a kalimba, starting at once, light, twinkly and warm, close and dry, ends clean.",
+            "at": "2026-12-20T22:41:54Z",
+            "durationS": 0.629,
+            "lufs": -23.0,
+            "sharpnessAcum": 1.79,
+            "flags": []
+          }
+        },
+        "bloom": {
+          "loop": false,
+          "prompt": "one warm round major chord blooming on a mellow kalimba and gently ringing out, like a little clay music box opening; happy and full, ends clean.",
+          "durationS": 1.3,
+          "influence": 0.75,
+          "trimDb": -22,
+          "musical": true,
+          "shipped": {
+            "take": 3,
+            "generator": "elevenlabs:eleven_text_to_sound_v3",
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: one warm round major chord blooming on a mellow kalimba and gently ringing out, like a little clay music box opening; happy and full, ends clean.",
+            "at": "2026-12-20T22:41:56Z",
+            "durationS": 1.272,
+            "lufs": -25.04,
+            "sharpnessAcum": 1.99,
+            "flags": []
+          }
+        },
+        "ready": {
+          "loop": false,
+          "prompt": "one small music-box note plucked once right at the start, a single round warm ding, higher than a kalimba and lower than a bell, close and dry; one note, ends clean.",
+          "durationS": 0.5,
+          "influence": 0.75,
+          "trimDb": -22,
+          "shipped": {
+            "take": 9,
+            "generator": "elevenlabs:eleven_text_to_sound_v3",
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: one small music-box note plucked once right at the start, a single round warm ding, higher than a kalimba and lower than a bell, close and dry; one note, ends clean.",
+            "at": "2026-12-20T23:27:16Z",
+            "durationS": 0.48,
+            "lufs": -18.24,
+            "sharpnessAcum": 1.95,
+            "flags": []
+          }
+        },
+        "refuse_tree": {
+          "prompt": "knuckles rap twice fast on a solid wooden tree trunk: two dull hollow woody knocks one straight after the other, mid-low and dry, the first landing right at the start, close; soft and round; two quick knocks, ends clean.",
+          "durationS": 0.5,
+          "loop": false,
+          "influence": 0.75,
+          "trimDb": -22,
+          "shipped": {
+            "take": 7,
+            "generator": "elevenlabs:eleven_text_to_sound_v3",
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: knuckles rap twice fast on a solid wooden tree trunk: two dull hollow woody knocks one straight after the other, mid-low and dry, the first landing right at the start, close; soft and round; two quick knocks, ends clean.",
+            "at": "2026-12-21T06:01:45Z",
+            "durationS": 0.473,
+            "lufs": -26.89,
+            "sharpnessAcum": 0.87,
+            "flags": ["dull"]
+          }
+        },
+        "fanfare": {
+          "prompt": "a proud victory fanfare on warm trumpets and horns with a drum roll into a cymbal: quick rising ta-ta-ta then a big long bright major chord, ta-daaa; celebration, starts right away, ends clean.",
+          "durationS": 2.4,
+          "loop": false,
+          "influence": 0.75,
+          "trimDb": -22,
+          "musical": true,
+          "shipped": {
+            "take": 2,
+            "generator": "elevenlabs:eleven_text_to_sound_v3",
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: a triumphant little brass fanfare: three quick rising trumpet notes, then one big proud held major chord from a whole toy village band, ta-ta-ta-daaa; joyful, bright and full, starts right away, ends clean.",
+            "at": "2026-12-21T23:18:43Z",
+            "durationS": 2.378,
+            "lufs": -21.61,
+            "sharpnessAcum": 1.43,
+            "flags": []
+          }
+        },
+        "paint": {
+          "prompt": "one soft squishy splat of thick wet paint patted onto a small clay pot right at the start: a single round plump plip with a clear middle-pitched note, warm, close and dry, ends clean.",
+          "durationS": 0.5,
+          "loop": false,
+          "shipped": {
+            "take": 3,
+            "generator": "elevenlabs:eleven_text_to_sound_v3",
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: one soft squishy splat of thick wet paint patted onto a small clay pot right at the start: a single round plump plip with a clear middle-pitched note, warm, close and dry, ends clean.",
+            "at": "2026-12-22T23:07:45Z",
+            "durationS": 0.48,
+            "lufs": -23.13,
+            "sharpnessAcum": 2.04,
+            "flags": []
+          }
+        }
+      }
+    }
+  }
+}

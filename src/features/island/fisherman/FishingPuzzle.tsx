@@ -29,6 +29,7 @@ import { useGame } from "features/game/GameProvider";
 import { isCollectibleBuilt } from "features/game/lib/collectibleBuilt";
 import { BoostsDisplay } from "components/ui/layouts/BoostsDisplay";
 import type { BoostName, GameState } from "features/game/types/game";
+import { playActionSound } from "lib/utils/actionSounds";
 
 const wrong = SUNNYSIDE.icons.cancel;
 const PUZZLE_STARTED_KEY = "fishing-puzzle-started";
@@ -137,6 +138,7 @@ export const FishermanPuzzle: React.FC<{
 
   const retry = () => {
     onRetry();
+    playActionSound("buy");
     setAttemptLimit((prev) => prev + 3);
     setShowRetry(false);
   };
@@ -192,6 +194,7 @@ export const FishermanPuzzle: React.FC<{
             ? [{ name: "Anemone Flower", value: "+1 Attempt" }]
             : []
         }
+        baseAttempts={anemoneFlowerBuilt ? attemptLimit - 1 : attemptLimit}
         gameState={gameState.context.state}
       />
 
@@ -265,6 +268,8 @@ interface FishingMinigameProps {
   }) => void;
   difficultCatch: (FishName | MarineMarvelName)[];
   boosts: { name: BoostName; value: string }[];
+  /** The attempt limit before boosts (retries included). */
+  baseAttempts: number;
   gameState: GameState;
 }
 
@@ -279,6 +284,7 @@ const FishingPuzzle: React.FC<FishingMinigameProps> = ({
   difficultCatch,
   onPuzzleStarted,
   boosts,
+  baseAttempts,
 }) => {
   const [dimensions, setDimensions] = useState({
     rows: clampValue(rows, MIN_ROWS, MAX_ROWS),
@@ -377,6 +383,7 @@ const FishingPuzzle: React.FC<FishingMinigameProps> = ({
     setProgress(nextProgress);
     if (nextProgress === path.length) {
       setIsComplete(true);
+      playActionSound("confirm");
     }
   };
 
@@ -387,6 +394,7 @@ const FishingPuzzle: React.FC<FishingMinigameProps> = ({
 
     setMistakeTile({ row, col });
     setIsResolvingMistake(true);
+    playActionSound("refuse");
     setAttempts((prev) => prev + 1);
     setTemporaryReveals(
       new Set(getSurroundingTiles(row, col, dimensions.rows, dimensions.cols)),
@@ -504,6 +512,7 @@ const FishingPuzzle: React.FC<FishingMinigameProps> = ({
       </Label>
       <BoostsDisplay
         boosts={boosts}
+        base={{ value: `${baseAttempts}` }}
         show={showBoostPopover}
         state={gameState}
         onClick={() => {

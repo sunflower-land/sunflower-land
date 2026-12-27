@@ -1,3 +1,4 @@
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   INITIAL_BUMPKIN,
   INITIAL_FARM,
@@ -8,12 +9,14 @@ import Decimal from "decimal.js-light";
 import type { Bumpkin, GameState } from "features/game/types/game";
 import { type Chum, getDailyFishingLimit } from "features/game/types/fishing";
 import { CHAPTERS } from "features/game/types/chapters";
+import { KNOWN_IDS } from "features/game/types";
+import { prngChance } from "lib/prng";
 
 const farm = { ...TEST_FARM };
 
 describe("castRod", () => {
   beforeEach(() => {
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 
   it("requires player has a rod", () => {
@@ -185,8 +188,8 @@ describe("castRod", () => {
   });
 
   it("when multiplier is 25 and 22 reels remaining and 1 pack is required it leaves 2 extra reels (uses 3)", () => {
-    jest.useFakeTimers();
-    jest.setSystemTime(new Date("2026-01-15T00:00:00.000Z"));
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-01-15T00:00:00.000Z"));
     const now = Date.now();
     const today = new Date(now).toISOString().split("T")[0];
 
@@ -235,7 +238,7 @@ describe("castRod", () => {
     expect(result.fishing.extraReels?.count).toEqual(2);
     expect(result.fishing.extraReels?.timesBought?.[today]).toEqual(1);
     expect(result.fishing.dailyAttempts?.[today]).toEqual(28);
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 
   it("rejects guaranteed catch when using regular bait", () => {
@@ -300,8 +303,8 @@ describe("castRod", () => {
   });
 
   it("requires a player hasn't maxed out their daily attempts", () => {
-    jest.useFakeTimers();
-    jest.setSystemTime(new Date("2023-10-11T09:00:00Z"));
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2023-10-11T09:00:00Z"));
 
     const date = new Date().toISOString().split("T")[0];
 
@@ -442,8 +445,8 @@ describe("castRod", () => {
   });
 
   it("applies the Angler Waders boost which increases the daily fishing limit by 10", () => {
-    jest.useFakeTimers();
-    jest.setSystemTime(new Date("2023-10-11T09:00:00Z"));
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2023-10-11T09:00:00Z"));
     const now = Date.now();
     const today = new Date(now).toISOString().split("T")[0];
 
@@ -582,8 +585,8 @@ describe("castRod", () => {
   });
 
   it("requires a player with Angler Waders boost hasn't maxed out their daily attempts", () => {
-    jest.useFakeTimers();
-    jest.setSystemTime(new Date("2023-10-11T09:00:00Z"));
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2023-10-11T09:00:00Z"));
 
     const date = new Date().toISOString().split("T")[0];
 
@@ -750,8 +753,8 @@ describe("castRod", () => {
   });
 
   it("subtracts extra reels by the delta over the daily limit when already over the limit (multi-cast)", () => {
-    jest.useFakeTimers();
-    jest.setSystemTime(new Date("2026-01-15T00:00:00.000Z"));
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-01-15T00:00:00.000Z"));
     const now = Date.now();
     const date = new Date(now).toISOString().split("T")[0];
 
@@ -788,7 +791,7 @@ describe("castRod", () => {
     });
 
     expect(state.fishing.extraReels?.count).toEqual(1);
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 
   it("initializes and persists extraReels when buying reels with undefined extraReels on state", () => {
@@ -1030,8 +1033,8 @@ describe("getDailyFishingLimit", () => {
   });
 
   it("increases fishing limit by 5 for VIP during Crabs and Traps", () => {
-    jest.useFakeTimers();
-    jest.setSystemTime(CHAPTERS["Crabs and Traps"].startDate);
+    vi.useFakeTimers();
+    vi.setSystemTime(CHAPTERS["Crabs and Traps"].startDate);
 
     const { limit } = getDailyFishingLimit(
       {
@@ -1045,12 +1048,12 @@ describe("getDailyFishingLimit", () => {
     );
 
     expect(limit).toEqual(25);
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 
   it("does not increase fishing limit for VIP outside Crabs and Traps", () => {
-    jest.useFakeTimers();
-    jest.setSystemTime(new Date("2026-01-15T00:00:00.000Z"));
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-01-15T00:00:00.000Z"));
 
     const { limit } = getDailyFishingLimit(
       {
@@ -1064,12 +1067,12 @@ describe("getDailyFishingLimit", () => {
     );
 
     expect(limit).toEqual(20);
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 
   it("does not increase fishing limit when VIP expired at cast time", () => {
-    jest.useFakeTimers();
-    jest.setSystemTime(CHAPTERS["Crabs and Traps"].startDate);
+    vi.useFakeTimers();
+    vi.setSystemTime(CHAPTERS["Crabs and Traps"].startDate);
 
     const { limit } = getDailyFishingLimit(
       {
@@ -1083,7 +1086,7 @@ describe("getDailyFishingLimit", () => {
     );
 
     expect(limit).toEqual(20);
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 });
 
@@ -1171,5 +1174,79 @@ describe("getReelsPackGemPrice", () => {
         createdAt,
       }),
     ).toEqual(2570);
+  });
+});
+
+describe("Harpoon", () => {
+  const farmId = 1;
+  const today = new Date().toISOString().split("T")[0];
+
+  const freeAttemptRoll = (counter: number) =>
+    prngChance({
+      farmId,
+      itemId: KNOWN_IDS["Rod"],
+      counter,
+      chance: 20,
+      criticalHitName: "Harpoon",
+    });
+
+  const reels = Array.from({ length: 100 }, (_, i) => i + 1);
+  const hitReel = reels.find((r) => freeAttemptRoll(r));
+  const missReel = reels.find((r) => !freeAttemptRoll(r));
+
+  const baseState = (
+    rodCasted: number,
+    { withHarpoon = true }: { withHarpoon?: boolean } = {},
+  ): GameState => ({
+    ...INITIAL_FARM,
+    bumpkin: {
+      ...INITIAL_BUMPKIN,
+      equipped: {
+        ...INITIAL_BUMPKIN.equipped,
+        tool: withHarpoon ? "Harpoon" : undefined,
+      },
+    },
+    farmActivity: { "Rod Casted": rodCasted },
+    inventory: {
+      Rod: new Decimal(1),
+      Earthworm: new Decimal(1),
+    },
+  });
+
+  const cast = (state: GameState, id?: number) =>
+    castRod({
+      action: { bait: "Earthworm", type: "rod.casted" },
+      state,
+      farmId: id,
+    });
+
+  it("does not use a daily attempt on a 20% PRNG hit", () => {
+    expect(hitReel).toBeDefined();
+    const state = cast(baseState(hitReel! - 1), farmId);
+
+    expect(state.fishing.dailyAttempts?.[today]).toEqual(0);
+    expect(state.farmActivity["Rod Casted"]).toEqual(hitReel);
+    expect(state.boostsUsedAt?.Harpoon).toBeDefined();
+  });
+
+  it("uses a daily attempt on a PRNG miss", () => {
+    expect(missReel).toBeDefined();
+    const state = cast(baseState(missReel! - 1), farmId);
+
+    expect(state.fishing.dailyAttempts?.[today]).toEqual(1);
+  });
+
+  it("skips the free attempt roll when no farmId is supplied", () => {
+    expect(hitReel).toBeDefined();
+    const state = cast(baseState(hitReel! - 1));
+
+    expect(state.fishing.dailyAttempts?.[today]).toEqual(1);
+  });
+
+  it("does nothing without the Harpoon equipped", () => {
+    expect(hitReel).toBeDefined();
+    const state = cast(baseState(hitReel! - 1, { withHarpoon: false }), farmId);
+
+    expect(state.fishing.dailyAttempts?.[today]).toEqual(1);
   });
 });

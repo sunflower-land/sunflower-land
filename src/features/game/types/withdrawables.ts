@@ -14,6 +14,12 @@ const CAN_WITHDRAW_AND_TRADE: Releases = {
   withdrawAt: new Date("2023-01-01"),
 };
 
+/** Holiday 2026 event items trade and withdraw once the event ends */
+const HOLIDAY_2026_EVENT_END: Releases = {
+  tradeAt: new Date("2027-01-04T00:00:00Z"),
+  withdrawAt: new Date("2027-01-04T00:00:00Z"),
+};
+
 export const WEARABLE_RELEASES: Partial<Record<BumpkinItem, Releases>> = {
   "New Years Crown": CAN_WITHDRAW_AND_TRADE,
   "Painter's Cap": CAN_WITHDRAW_AND_TRADE,
@@ -660,6 +666,66 @@ export const WEARABLE_RELEASES: Partial<Record<BumpkinItem, Releases>> = {
     withdrawAt: new Date("2026-11-30T00:00:00Z"),
   },
 
+  // Cave Dwellers Wearables
+  "Hercules Beetle Hat": {
+    tradeAt: CHAPTERS["Cave Dwellers"].endDate,
+    withdrawAt: new Date("2027-03-01T00:00:00Z"),
+  },
+  "Firefly Aura": {
+    tradeAt: CHAPTERS["Cave Dwellers"].endDate,
+    withdrawAt: new Date("2027-03-01T00:00:00Z"),
+  },
+  "Antique Dress": {
+    tradeAt: CHAPTERS["Cave Dwellers"].endDate,
+    withdrawAt: new Date("2027-03-01T00:00:00Z"),
+  },
+  Harpoon: {
+    tradeAt: CHAPTERS["Cave Dwellers"].endDate,
+    withdrawAt: new Date("2027-03-01T00:00:00Z"),
+  },
+  "Duende Hat": {
+    tradeAt: CHAPTERS["Cave Dwellers"].endDate,
+    withdrawAt: new Date("2027-03-01T00:00:00Z"),
+  },
+  "Duende Shirt": {
+    tradeAt: CHAPTERS["Cave Dwellers"].endDate,
+    withdrawAt: new Date("2027-03-01T00:00:00Z"),
+  },
+  "Duende Pants": {
+    tradeAt: CHAPTERS["Cave Dwellers"].endDate,
+    withdrawAt: new Date("2027-03-01T00:00:00Z"),
+  },
+  "Duende Shoes": {
+    tradeAt: CHAPTERS["Cave Dwellers"].endDate,
+    withdrawAt: new Date("2027-03-01T00:00:00Z"),
+  },
+  // Cave Dwellers track
+  "Pig Onesie": {
+    tradeAt: CHAPTERS["Cave Dwellers"].endDate,
+    withdrawAt: new Date("2027-03-01T00:00:00Z"),
+  },
+  "Traveling Merchant Suit": {
+    tradeAt: CHAPTERS["Cave Dwellers"].endDate,
+    withdrawAt: new Date("2027-03-01T00:00:00Z"),
+  },
+  "Traveling Merchant Bag": {
+    tradeAt: CHAPTERS["Cave Dwellers"].endDate,
+    withdrawAt: new Date("2027-03-01T00:00:00Z"),
+  },
+  "Beetle Goggles": {
+    tradeAt: CHAPTERS["Cave Dwellers"].endDate,
+    withdrawAt: new Date("2027-03-01T00:00:00Z"),
+  },
+  "Ascension Staff": {
+    tradeAt: CHAPTERS["Cave Dwellers"].endDate,
+    withdrawAt: new Date("2027-03-01T00:00:00Z"),
+  },
+  // Cave Dwellers chest exclusive
+  "Fish Trap": {
+    tradeAt: CHAPTERS["Cave Dwellers"].endDate,
+    withdrawAt: new Date("2027-03-01T00:00:00Z"),
+  },
+
   "Moonseeker Potion": {
     tradeAt: new Date("2025-11-06"),
     withdrawAt: new Date("2025-11-06"),
@@ -858,12 +924,42 @@ export const WEARABLE_RELEASES: Partial<Record<BumpkinItem, Releases>> = {
     tradeAt: new Date("2026-08-20T00:00:00Z"),
     withdrawAt: new Date("2026-08-20T00:00:00Z"),
   },
+
+  "Sky Tearer Wings": CAN_WITHDRAW_AND_TRADE,
+  "Bat Aura": CAN_WITHDRAW_AND_TRADE,
+  "Vampire Headwear": CAN_WITHDRAW_AND_TRADE,
+  "Butcher Knife": CAN_WITHDRAW_AND_TRADE,
+  "Skeleton Mask": CAN_WITHDRAW_AND_TRADE,
+  "Vampire Breeches": CAN_WITHDRAW_AND_TRADE,
+  "Scary Nights Background": CAN_WITHDRAW_AND_TRADE,
+  "Vampire Garments": CAN_WITHDRAW_AND_TRADE,
+  "Hook and Chain": CAN_WITHDRAW_AND_TRADE,
+  "Vampire Footwear": CAN_WITHDRAW_AND_TRADE,
+  "Skeleton Costume": CAN_WITHDRAW_AND_TRADE,
+
+  // Holiday 2026 event
+  "Frosty Earmuffs": HOLIDAY_2026_EVENT_END,
+  "Frosty Jacket": HOLIDAY_2026_EVENT_END,
+  "Frosty Shorts": HOLIDAY_2026_EVENT_END,
+  "Frosty Boots": HOLIDAY_2026_EVENT_END,
+  "Nutcracker Hat": HOLIDAY_2026_EVENT_END,
+  "Nutcracker Jacket": HOLIDAY_2026_EVENT_END,
+  "Nutcracker Pants": HOLIDAY_2026_EVENT_END,
+  "Nutcracker Boots": HOLIDAY_2026_EVENT_END,
+  "Silent Night Background": HOLIDAY_2026_EVENT_END,
+  "Festive Lights Aura": HOLIDAY_2026_EVENT_END,
+  "Evergreen Cape": HOLIDAY_2026_EVENT_END,
+  "Cookie Man Necklace": HOLIDAY_2026_EVENT_END,
 };
 
 type InventoryReleases = Partial<Record<InventoryItemName, Releases>>;
 
 export const INVENTORY_RELEASES: InventoryReleases = {
   // Collectibles
+  "Golden Shrine": {
+    tradeAt: new Date("2027-01-07T00:00:00Z"),
+    withdrawAt: new Date("2027-01-07T00:00:00Z"),
+  },
   Observatory: CAN_WITHDRAW_AND_TRADE,
   "Stellar Sunflower": CAN_WITHDRAW_AND_TRADE,
   "Potent Potato": CAN_WITHDRAW_AND_TRADE,
@@ -1836,6 +1932,81 @@ export const INVENTORY_RELEASES: InventoryReleases = {
     tradeAt: CHAPTERS["Ascension Age"].endDate,
     withdrawAt: new Date("2026-11-30T00:00:00Z"),
   },
+
+  // Cave Dwellers Collectibles
+  "Piggy Bank": {
+    tradeAt: CHAPTERS["Cave Dwellers"].endDate,
+    withdrawAt: new Date("2027-03-01T00:00:00Z"),
+  },
+  "Big Bad Wolf": {
+    tradeAt: CHAPTERS["Cave Dwellers"].endDate,
+    withdrawAt: new Date("2027-03-01T00:00:00Z"),
+  },
+  "Stick House": {
+    tradeAt: CHAPTERS["Cave Dwellers"].endDate,
+    withdrawAt: new Date("2027-03-01T00:00:00Z"),
+  },
+  "Brick House": {
+    tradeAt: CHAPTERS["Cave Dwellers"].endDate,
+    withdrawAt: new Date("2027-03-01T00:00:00Z"),
+  },
+  "Giant Truffle": {
+    tradeAt: CHAPTERS["Cave Dwellers"].endDate,
+    withdrawAt: new Date("2027-03-01T00:00:00Z"),
+  },
+  "Straw House": {
+    tradeAt: CHAPTERS["Cave Dwellers"].endDate,
+    withdrawAt: new Date("2027-03-01T00:00:00Z"),
+  },
+  "Mining Drill": {
+    tradeAt: CHAPTERS["Cave Dwellers"].endDate,
+    withdrawAt: new Date("2027-03-01T00:00:00Z"),
+  },
+  "Mushroom Chicken": {
+    tradeAt: CHAPTERS["Cave Dwellers"].endDate,
+    withdrawAt: new Date("2027-03-01T00:00:00Z"),
+  },
+  "Ladybug Cow": {
+    tradeAt: CHAPTERS["Cave Dwellers"].endDate,
+    withdrawAt: new Date("2027-03-01T00:00:00Z"),
+  },
+  "Beetle Sheep": {
+    tradeAt: CHAPTERS["Cave Dwellers"].endDate,
+    withdrawAt: new Date("2027-03-01T00:00:00Z"),
+  },
+  "Cyclops Bloom": {
+    tradeAt: CHAPTERS["Cave Dwellers"].endDate,
+    withdrawAt: new Date("2027-03-01T00:00:00Z"),
+  },
+  Betta: {
+    tradeAt: CHAPTERS["Cave Dwellers"].endDate,
+    withdrawAt: new Date("2027-03-01T00:00:00Z"),
+  },
+  Macropinna: {
+    tradeAt: CHAPTERS["Cave Dwellers"].endDate,
+    withdrawAt: new Date("2027-03-01T00:00:00Z"),
+  },
+  // Cave Dwellers track
+  TNT: {
+    tradeAt: CHAPTERS["Cave Dwellers"].endDate,
+    withdrawAt: new Date("2027-03-01T00:00:00Z"),
+  },
+  "Mushroom Log": {
+    tradeAt: CHAPTERS["Cave Dwellers"].endDate,
+    withdrawAt: new Date("2027-03-01T00:00:00Z"),
+  },
+  "Pot of Luck": {
+    tradeAt: CHAPTERS["Cave Dwellers"].endDate,
+    withdrawAt: new Date("2027-03-01T00:00:00Z"),
+  },
+  "Duende in a Bottle": {
+    tradeAt: CHAPTERS["Cave Dwellers"].endDate,
+    withdrawAt: new Date("2027-03-01T00:00:00Z"),
+  },
+  "Warning Sign": {
+    tradeAt: CHAPTERS["Cave Dwellers"].endDate,
+    withdrawAt: new Date("2027-03-01T00:00:00Z"),
+  },
   CluckCoin: {
     tradeAt: new Date("2025-01-01T00:00:00.000Z"),
   },
@@ -2058,6 +2229,44 @@ export const INVENTORY_RELEASES: InventoryReleases = {
     tradeAt: new Date("2026-08-20T00:00:00Z"),
     withdrawAt: new Date("2026-08-20T00:00:00Z"),
   },
+
+  //Halloween 2026 event
+  "Corrupted Pumpkin": CAN_WITHDRAW_AND_TRADE,
+  "Huge Jack-o'-lantern": CAN_WITHDRAW_AND_TRADE,
+  "Haunted TV": CAN_WITHDRAW_AND_TRADE,
+  "Zombie Hand Toy": CAN_WITHDRAW_AND_TRADE,
+  "Cool Zombie Tombstone": CAN_WITHDRAW_AND_TRADE,
+  "Destroyed Sign": CAN_WITHDRAW_AND_TRADE,
+  "Skull Candles": CAN_WITHDRAW_AND_TRADE,
+  "Plague Crow": CAN_WITHDRAW_AND_TRADE,
+  "Skeleton Crow": CAN_WITHDRAW_AND_TRADE,
+  "Witch Crow": CAN_WITHDRAW_AND_TRADE,
+  "Fisherbird Crow": CAN_WITHDRAW_AND_TRADE,
+  "Chained Crow": CAN_WITHDRAW_AND_TRADE,
+  "Count Vlad Crow": CAN_WITHDRAW_AND_TRADE,
+  "Lual Crow": CAN_WITHDRAW_AND_TRADE,
+  "King Crow": CAN_WITHDRAW_AND_TRADE,
+  "Devil Crow": CAN_WITHDRAW_AND_TRADE,
+  "Pharaoh Crow": CAN_WITHDRAW_AND_TRADE,
+  "Cultist Crow": CAN_WITHDRAW_AND_TRADE,
+
+  // Holiday 2026 event
+  "Cookie Penguin": HOLIDAY_2026_EVENT_END,
+  "Hot Dog Penguin": HOLIDAY_2026_EVENT_END,
+  "Santa Gnome": HOLIDAY_2026_EVENT_END,
+  "Penguin Ornament": HOLIDAY_2026_EVENT_END,
+  "Pine Penguin": HOLIDAY_2026_EVENT_END,
+  "Reindeer Penguin": HOLIDAY_2026_EVENT_END,
+  "Candy Cane Penguin": HOLIDAY_2026_EVENT_END,
+  "Visor Penguin": HOLIDAY_2026_EVENT_END,
+  "Santa Figurine": HOLIDAY_2026_EVENT_END,
+  "Snow Globe Lamppost": HOLIDAY_2026_EVENT_END,
+  "Santa's Gift Machine": HOLIDAY_2026_EVENT_END,
+  "Dancing Snowman": HOLIDAY_2026_EVENT_END,
+  "Elf and Reindeer": HOLIDAY_2026_EVENT_END,
+  "Golden Penguin Trophy": HOLIDAY_2026_EVENT_END,
+  "Silver Penguin Trophy": HOLIDAY_2026_EVENT_END,
+  "Bronze Penguin Trophy": HOLIDAY_2026_EVENT_END,
 
   // Tutorial marketplace item
   "Stone Beetle": {

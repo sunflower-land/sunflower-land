@@ -2,12 +2,15 @@ import { CloseButtonPanel } from "features/game/components/CloseablePanel";
 import React, { useContext, useState } from "react";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { Context } from "features/game/GameProvider";
-import { useActor } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 
 import type { FactionEmblem, FactionName } from "features/game/types/game";
 import { ITEM_DETAILS } from "features/game/types/images";
 import { Emblems } from "./Emblems";
 import { SpeakingModal } from "features/game/components/SpeakingModal";
+import type { MachineState } from "features/game/lib/gameMachine";
+
+const _gameMachineState = (state: MachineState) => state;
 
 interface Props {
   onClose: () => void;
@@ -33,7 +36,7 @@ export const EmblemsTrading: React.FC<Props> = ({ onClose, emblem }) => {
   const { t } = useAppTranslation();
 
   const { gameService } = useContext(Context);
-  const [gameState] = useActor(gameService);
+  const gameState = useSelector(gameService, _gameMachineState);
 
   const faction = gameState.context.state.faction?.name;
 

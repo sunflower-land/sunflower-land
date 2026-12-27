@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import { getSellPrice } from "./boosts";
 import { TEST_FARM } from "features/game/lib/constants";
 import { CROPS } from "features/game/types/crops";
@@ -107,7 +108,7 @@ describe("boosts", () => {
       }),
     ).toEqual({
       price: CROPS.Sunflower.sellPrice * 1.05,
-      boostsUsed: [{ name: "Green Thumb", value: "x1.05" }],
+      boostsUsed: [{ name: "Green Thumb", value: "+0.05" }],
     });
   });
 
@@ -290,7 +291,7 @@ describe("boosts", () => {
     ).toEqual({
       price: CROPS.Sunflower.sellPrice * 2.15,
       boostsUsed: [
-        { name: "Green Thumb", value: "x1.05" },
+        { name: "Green Thumb", value: "+0.05" },
         { name: "Coin Swindler", value: "+0.1" },
       ],
     });

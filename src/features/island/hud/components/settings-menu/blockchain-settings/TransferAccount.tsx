@@ -1,8 +1,8 @@
 import React, { useContext, useState } from "react";
-import { useActor } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import { useConnection } from "wagmi";
 import { ronin, saigon } from "@wagmi/core/chains";
-import { isAddress } from "web3-utils";
+import { isAddress } from "viem";
 
 import farmImg from "assets/brand/nft.png";
 
@@ -20,6 +20,9 @@ import { FaceRecognition } from "features/retreat/components/personhood/FaceReco
 import { CONFIG } from "lib/config";
 import { isWaypointWalletDisabled } from "lib/flags";
 import { RoninMigration } from "./RoninMigration";
+import type { AuthMachineState } from "features/auth/lib/authMachine";
+
+const _authMachineState = (state: AuthMachineState) => state;
 
 const RONIN_CHAIN_ID = CONFIG.NETWORK === "mainnet" ? ronin.id : saigon.id;
 
@@ -29,7 +32,7 @@ export const TransferAccount: React.FC = () => {
 
   const { authService } = useContext(AuthProvider.Context);
   const { gameService } = useContext(Context);
-  const [authState] = useActor(authService);
+  const authState = useSelector(authService, _authMachineState);
 
   const { chainId } = useConnection();
 
@@ -128,7 +131,7 @@ export const TransferAccount: React.FC = () => {
         {t("transfer")}
       </Button>
       <a
-        href="https://docs.sunflower-land.com/getting-started/how-to-start"
+        href="https://docs.sunflower-land.com/start-here/how-to-start"
         className="underline text-xxs"
         target="_blank"
         rel="noopener noreferrer"

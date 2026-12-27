@@ -10,7 +10,10 @@ import vip from "assets/icons/vip.webp";
 import xpIcon from "assets/icons/xp.png";
 import recipeIcon from "assets/decorations/page.png";
 import { getKeys } from "lib/object";
-import { ITEM_DETAILS } from "features/game/types/images";
+import {
+  getTranslatedItemName,
+  ITEM_DETAILS,
+} from "features/game/types/images";
 import { getItemDescription } from "features/game/lib/getItemDescription";
 import { SUNNYSIDE } from "assets/sunnyside";
 import { type BumpkinItem, ITEM_IDS } from "features/game/types/bumpkin";
@@ -38,6 +41,7 @@ import { OPEN_SEA_WEARABLES } from "metadata/metadata";
 import { RECIPES } from "features/game/lib/crafting";
 import blueLightning from "assets/icons/blue_lightning.png";
 import { useNow } from "lib/utils/hooks/useNow";
+import { playActionSound } from "lib/utils/actionSounds";
 import { ChestRewardsList } from "components/ui/ChestRewardsList";
 import {
   isDisplayableRewardBoxName,
@@ -90,7 +94,13 @@ export const ClaimReward: React.FC<ClaimRewardProps> = ({
       <div className="flex items-center mt-1">
         {onClose && <Button onClick={onClose}>{t("close")}</Button>}
         {onClaim && (
-          <Button onClick={onClaim} className="ml-0.5">
+          <Button
+            onClick={() => {
+              onClaim();
+              playActionSound("claim_reward");
+            }}
+            className="ml-0.5"
+          >
             {t("claim")}
           </Button>
         )}
@@ -236,7 +246,7 @@ export const Rewards: React.FC<{
                 <div className="flex-1 min-w-0">
                   <div className="flex flex-wrap items-start">
                     <Label type="default" className="mr-1 mb-1">
-                      {`${formatNumber(reward.items[name] ?? 1)} x ${name}`}
+                      {`${formatNumber(reward.items[name] ?? 1)} x ${getTranslatedItemName(name)}`}
                     </Label>
                     {isVipGift && (
                       <img

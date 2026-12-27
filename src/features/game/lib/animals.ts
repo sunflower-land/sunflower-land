@@ -29,8 +29,11 @@ import {
 } from "./collectibleBuilt";
 import { getBudYieldBoosts } from "./getBudYieldBoosts";
 import { isWearableActive } from "./wearables";
-import { computeReadyAt, getAnimalBoostWindows } from "./boostWindows";
-import { hasFeatureAccess } from "lib/flags";
+import {
+  computeReadyAt,
+  getAnimalBoostWindows,
+  workAccruedAt,
+} from "./boostWindows";
 import { isBeetle } from "../types/beetles";
 import Decimal from "decimal.js-light";
 import { getSkillLevel, SKILL_RANKS } from "../types/bumpkinSkills";
@@ -54,10 +57,12 @@ export const ANIMAL_BUILDING_KEYS: AnimalBuildingKey[] =
   ANIMAL_BUILDING_TYPES.map(makeAnimalBuildingKey);
 
 /**
- * Mud spent per application (#7721 Balance Update). Its charges work exactly
- * like a spice-rack treat's (`getAnimalHarvests`, spent in `claimProduce`).
+ * Mud spent per application (beta uptake rebalance, 2026-10-30: 10 -> 25).
+ * With one charge per coat (`getMudHarvests`) a pig upkeeps 25 Mud a day, so
+ * one Myco Bin on the Mud recipe (80/day) sustains three pigs — cave tiers
+ * and pen levels stay in lockstep. Charges are spent in `claimProduce`.
  */
-export const MUD_PER_APPLICATION = 10;
+export const MUD_PER_APPLICATION = 25;
 /**
  * Final feeding-XP multiplier for a muddy Pig (#7721: +25% final XP). The
  * result can be fractional (10 -> 12.5); handleFoodXP keeps it exact.
@@ -126,6 +131,7 @@ export function makeAnimalBuilding(
           item: "Petting Hand",
           lovedAt: 0,
           awakeAt: 0,
+          baseDurationMs: 0,
         },
       };
     }, {});
@@ -161,6 +167,117 @@ export function getAnimalLevel(experience: number, animal: AnimalType) {
   return currentLevel;
 }
 
+/** XP of one produce cycle past the max level: the gap between the top two. */
+function getMaxLevelCycleXp(animal: AnimalType): number {
+  const maxLevel = getAnimalMaxLevel(animal);
+
+  return (
+    ANIMAL_LEVELS[animal][maxLevel] -
+    ANIMAL_LEVELS[animal][(maxLevel - 1) as AnimalLevel]
+  );
+}
+
+/**
+ * Produce marks are the XP points that each earn the animal one claim: every
+ * level threshold, then one more per max-level cycle. How many marks
+ * `experience` has passed.
+ */
+export function getProduceMarkCount(
+  animal: AnimalType,
+  experience: number,
+): number {
+  const maxLevel = getAnimalMaxLevel(animal);
+  const maxLevelXp = ANIMAL_LEVELS[animal][maxLevel];
+
+  if (experience < maxLevelXp) return getAnimalLevel(experience, animal);
+
+  return (
+    maxLevel +
+    new Decimal(experience)
+      .sub(maxLevelXp)
+      .div(getMaxLevelCycleXp(animal))
+      .toDecimalPlaces(0, Decimal.ROUND_FLOOR)
+      .toNumber()
+  );
+}
+
+/** The XP of the `count`th produce mark. */
+export function getProduceMarkExperience(
+  animal: AnimalType,
+  count: number,
+): number {
+  const maxLevel = getAnimalMaxLevel(animal);
+
+  if (count <= maxLevel) return ANIMAL_LEVELS[animal][count as AnimalLevel];
+
+  return (
+    ANIMAL_LEVELS[animal][maxLevel] +
+    (count - maxLevel) * getMaxLevelCycleXp(animal)
+  );
+}
+
+type BankedAnimal = Pick<
+  Animal,
+  "type" | "experience" | "state" | "claimedExperience"
+>;
+
+/**
+ * The produce mark the animal has been paid up to. An animal with no stored
+ * mark predates banking: a ready one owes the single claim it levelled into,
+ * anything else is paid up to its XP.
+ */
+export function getClaimedExperience(animal: BankedAnimal): number {
+  if (animal.claimedExperience !== undefined) return animal.claimedExperience;
+
+  const marks = getProduceMarkCount(animal.type, animal.experience);
+  const owed = animal.state === "ready" ? 1 : 0;
+
+  return getProduceMarkExperience(animal.type, Math.max(marks - owed, 0));
+}
+
+/**
+ * Claims the animal has banked: one per produce mark between the claimed mark
+ * and its XP. A feed or pet that crosses several levels pays every one of
+ * them, one claim per wake, rather than only the level it lands on.
+ */
+export function getPendingClaims(animal: BankedAnimal): number {
+  return Math.max(
+    getProduceMarkCount(animal.type, animal.experience) -
+      getProduceMarkCount(animal.type, getClaimedExperience(animal)),
+    0,
+  );
+}
+
+/**
+ * The level whose produce the next claim pays: the level after the claimed
+ * mark while claims are banked (capped at the max level for banked cycles),
+ * otherwise the XP level. Without a bank this is always `getAnimalLevel`.
+ */
+export function getNextClaimLevel(animal: BankedAnimal): AnimalLevel {
+  if (getPendingClaims(animal) === 0) {
+    return getAnimalLevel(animal.experience, animal.type);
+  }
+
+  const next =
+    getProduceMarkCount(animal.type, getClaimedExperience(animal)) + 1;
+
+  return Math.min(next, getAnimalMaxLevel(animal.type)) as AnimalLevel;
+}
+
+/**
+ * The level the player sees: an animal with a claim waiting shows the level
+ * before the one that claim pays, so it levels up as it is claimed. A banked
+ * animal climbs one level per claim. The max level is shown as soon as it is
+ * owed, as before banking.
+ */
+export function getAnimalShownLevel(animal: BankedAnimal): AnimalLevel {
+  const next = getNextClaimLevel(animal);
+
+  return getPendingClaims(animal) > 0 && !isMaxLevel(animal.type, next)
+    ? ((next - 1) as AnimalLevel)
+    : next;
+}
+
 /**
  * XP the animal still needs before it is ready: to its next level, or at the
  * max level to the end of its current produce cycle.
@@ -179,44 +296,6 @@ export function getXpUntilReady(animalType: AnimalType, xp: number): number {
   const cycleXP = maxLevelXp - levelBeforeMaxXp;
 
   return cycleXP - ((xp - maxLevelXp) % cycleXP);
-}
-
-/**
- * Whether gaining `gainedXp` on top of `beforeXp` earns the animal its produce:
- * a level-up below the top of the table, or, at max level, one more full cycle
- * of the final level's XP. Shared by feeding and petting so EITHER can flip the
- * animal to "ready" - petting alone used to check only for a level change, so
- * a max-level animal whose pet crossed the cycle line kept accruing XP but
- * never produced, and the next feed restarted the cycle from the wrap-around.
- *
- * XP keeps accruing past max level rather than being held inside one cycle,
- * so progress is always `excess % cycleXP` and nothing is ever rewritten.
- */
-export function hasAnimalCompletedCycle({
-  animalType,
-  beforeXp,
-  gainedXp,
-}: {
-  animalType: AnimalType;
-  beforeXp: number;
-  gainedXp: number;
-}): boolean {
-  const maxLevel = getAnimalMaxLevel(animalType);
-  const maxLevelXp = ANIMAL_LEVELS[animalType][maxLevel];
-
-  if (beforeXp < maxLevelXp) {
-    return (
-      getAnimalLevel(beforeXp, animalType) !==
-      getAnimalLevel(beforeXp + gainedXp, animalType)
-    );
-  }
-
-  const levelBeforeMaxXp =
-    ANIMAL_LEVELS[animalType][(maxLevel - 1) as AnimalLevel];
-  const cycleXP = maxLevelXp - levelBeforeMaxXp;
-  const currentCycleProgress = (beforeXp - maxLevelXp) % cycleXP;
-
-  return currentCycleProgress + gainedXp >= cycleXP;
 }
 
 export function getAnimalFavoriteFood(type: AnimalType, animalXP: number) {
@@ -271,19 +350,17 @@ export function getFeedItem({
   favouriteFood,
   inventory,
   requiredQty,
-  hasBeetleFeedingAccess,
 }: {
   animal: AnimalType;
   selectedItem?: InventoryItemName;
   favouriteFood: AnimalFoodName;
   inventory: Inventory;
   requiredQty: Decimal;
-  hasBeetleFeedingAccess: boolean;
 }): InventoryItemName | undefined {
   if (
     selectedItem === favouriteFood ||
     (selectedItem === "Omnifeed" && isFoodForAnimal(animal, selectedItem)) ||
-    (hasBeetleFeedingAccess && !!selectedItem && isBeetle(selectedItem))
+    (!!selectedItem && isBeetle(selectedItem))
   ) {
     return selectedItem;
   }
@@ -576,6 +653,49 @@ function getLeatherYieldBoosts(game: GameState): {
   return { amount: boost.toNumber(), boostsUsed };
 }
 
+// Truffle Yield / Bristle Payout are multiplicative, unlike the flat yield
+// helpers above, so they return a multiplier for the caller to apply.
+function getTruffleYieldBoosts(game: GameState): {
+  multiplier: number;
+  boostsUsed: { name: BoostName; value: string }[];
+} {
+  let multiplier = new Decimal(1);
+  const boostsUsed: { name: BoostName; value: string }[] = [];
+
+  const truffleYieldLevel = getSkillLevel(game.bumpkin.skills, "Truffle Yield");
+  if (truffleYieldLevel) {
+    const bonus = new Decimal(1).plus(
+      SKILL_RANKS["Truffle Yield"].ranks[truffleYieldLevel - 1],
+    );
+    multiplier = multiplier.mul(bonus);
+    boostsUsed.push({ name: "Truffle Yield", value: `x${bonus.toNumber()}` });
+  }
+
+  return { multiplier: multiplier.toNumber(), boostsUsed };
+}
+
+function getPigBristlesYieldBoosts(game: GameState): {
+  multiplier: number;
+  boostsUsed: { name: BoostName; value: string }[];
+} {
+  let multiplier = new Decimal(1);
+  const boostsUsed: { name: BoostName; value: string }[] = [];
+
+  const bristlePayoutLevel = getSkillLevel(
+    game.bumpkin.skills,
+    "Bristle Payout",
+  );
+  if (bristlePayoutLevel) {
+    const bonus = new Decimal(1).plus(
+      SKILL_RANKS["Bristle Payout"].ranks[bristlePayoutLevel - 1],
+    );
+    multiplier = multiplier.mul(bonus);
+    boostsUsed.push({ name: "Bristle Payout", value: `x${bonus.toNumber()}` });
+  }
+
+  return { multiplier: multiplier.toNumber(), boostsUsed };
+}
+
 export function getResourceDropAmount({
   game,
   animalType,
@@ -596,6 +716,41 @@ export function getResourceDropAmount({
   const isChicken = animalType === "Chicken";
   const isCow = animalType === "Cow";
   const isSheep = animalType === "Sheep";
+  const isPig = animalType === "Pig";
+
+  // Every multiplier scales the base, then the flat bonuses are added, so no
+  // multiplier ever scales a flat bonus.
+
+  // Truffle Yield Boost (#7721)
+  if (isPig && resource === "Truffle") {
+    const { multiplier: truffleMultiplier, boostsUsed: truffleBoostsUsed } =
+      getTruffleYieldBoosts(game);
+    amount = amount.mul(truffleMultiplier);
+    boostsUsed.push(...truffleBoostsUsed);
+  }
+
+  // Pig Bristles Yield Boost (#7721), before the sickness cut in
+  // `getPigBristles`.
+  if (isPig && resource === "Pig Bristles") {
+    const { multiplier: bristlesMultiplier, boostsUsed: bristlesBoostsUsed } =
+      getPigBristlesYieldBoosts(game);
+    amount = amount.mul(bristlesMultiplier);
+    boostsUsed.push(...bristlesBoostsUsed);
+  }
+
+  if (multiplier) {
+    amount = amount.mul(multiplier);
+    if (multiplier !== 1) {
+      boostsUsed.push({ name: "Buckaroo", value: `x${multiplier}` });
+    }
+  }
+
+  if (animal.feedBuff?.name === "Salt Lick") {
+    amount = amount.mul(1.05);
+    boostsUsed.push({ name: "Salt Lick", value: "x1.05" });
+  }
+
+  // Flat bonuses from here on.
 
   // Egg yield boosts
   if (isChicken && resource === "Egg") {
@@ -702,47 +857,11 @@ export function getResourceDropAmount({
     boostsUsed.push({ name: "Barn Manager", value: "+0.1" });
   }
 
+  // Bud yield boosts
   const { yieldBoost, budUsed } = getBudYieldBoosts(buds, resource);
   amount = amount.plus(yieldBoost);
   if (budUsed)
     boostsUsed.push({ name: budUsed, value: `+${yieldBoost.toString()}` });
-
-  // Truffle Yield (#7721) scales the Truffles after the flat produce boosts.
-  const truffleYieldLevel = getSkillLevel(bumpkin.skills, "Truffle Yield");
-  if (animalType === "Pig" && resource === "Truffle" && truffleYieldLevel) {
-    const bonus = new Decimal(1).plus(
-      SKILL_RANKS["Truffle Yield"].ranks[truffleYieldLevel - 1],
-    );
-    amount = amount.mul(bonus);
-    boostsUsed.push({ name: "Truffle Yield", value: `x${bonus.toNumber()}` });
-  }
-
-  // Bristle Payout (#7721) scales the Bristles the same way, after the flat
-  // produce boosts and before the sickness cut in `getPigBristles`.
-  const bristlePayoutLevel = getSkillLevel(bumpkin.skills, "Bristle Payout");
-  if (
-    animalType === "Pig" &&
-    resource === "Pig Bristles" &&
-    bristlePayoutLevel
-  ) {
-    const bonus = new Decimal(1).plus(
-      SKILL_RANKS["Bristle Payout"].ranks[bristlePayoutLevel - 1],
-    );
-    amount = amount.mul(bonus);
-    boostsUsed.push({ name: "Bristle Payout", value: `x${bonus.toNumber()}` });
-  }
-
-  if (multiplier) {
-    amount = amount.mul(multiplier);
-    if (multiplier !== 1) {
-      boostsUsed.push({ name: "Buckaroo", value: `x${multiplier}` });
-    }
-  }
-
-  if (animal.feedBuff?.name === "Salt Lick") {
-    amount = amount.mul(1.05);
-    boostsUsed.push({ name: "Salt Lick", value: "x1.05" });
-  }
 
   return { amount: Number(amount.toFixed(2)), boostsUsed };
 }
@@ -870,28 +989,31 @@ export function getBoostedFoodQuantity({
  * The animal's sleep duration with its boosts applied, plus the wake time that
  * follows from starting it at `createdAt`.
  *
- * Legacy model: every boost — including the two temporary pet shrines — is baked
- * into the returned duration. Speed-rate model (SPEED_BOOSTS): the shrines are
- * excluded from BOTH the duration and `boostsUsed` and derived live from windows
- * instead, so what remains is the permanent-boost-only base duration returned as
- * `baseDurationMs`. Mirrors `getOilRecoveryTimeForDisplay`; returns no
- * `baseDurationMs` flag-off, so a flag-off re-sleep reverts the animal to legacy.
+ * The two temporary pet shrines are excluded from BOTH the duration and
+ * `boostsUsed` and derived live from windows instead, so what remains is the
+ * permanent-boost-only base duration returned as `baseDurationMs`. Mirrors
+ * `getOilRecoveryTimeForDisplay`.
+ *
+ * `feedBuff` is the treat the animal carries INTO this sleep: a Truffle
+ * Seasoning halves it. `claimProduce` passes the treat before spending its
+ * charge, so the last charge still shortens the sleep it is spent on.
  */
 export function getBoostedAwakeAt({
   animalType,
   createdAt,
   game,
+  feedBuff,
 }: {
   animalType: AnimalType;
   createdAt: number;
   game: GameState;
+  feedBuff?: Animal["feedBuff"];
 }): {
   awakeAt: number;
-  baseDurationMs?: number;
+  baseDurationMs: number;
   boostsUsed: { name: BoostName; value: string }[];
 } {
   const sleepDuration = ANIMAL_SLEEP_DURATION;
-  const boostsWindowed = hasFeatureAccess(game, "SPEED_BOOSTS");
   const { bumpkin } = game;
   const twoHoursInMs = 2 * 60 * 60 * 1000;
 
@@ -936,6 +1058,11 @@ export function getBoostedAwakeAt({
       totalDuration *= 0.75;
       boostsUsed.push({ name: "Farm Dog", value: "x0.75" });
     }
+
+    if (isCollectibleBuilt({ name: "Beetle Sheep", game })) {
+      totalDuration *= 0.925;
+      boostsUsed.push({ name: "Beetle Sheep", value: "x0.925" });
+    }
   }
 
   if (isCow) {
@@ -966,71 +1093,39 @@ export function getBoostedAwakeAt({
     boostsUsed.push({ name: "Restless Animals", value: `x${value}` });
   }
 
-  if (
-    !boostsWindowed &&
-    (isCow || isSheep) &&
-    isTemporaryCollectibleActive({
-      name: "Collie Shrine",
-      game,
-      now: createdAt,
-    })
-  ) {
-    totalDuration *= 0.75;
-    boostsUsed.push({ name: "Collie Shrine", value: "x0.75" });
+  // Truffle Seasoning: -50% on the sleep it is spent on. Baked in like the
+  // permanent boosts, so the shrines still stack live on top of it.
+  if (feedBuff?.name === "Truffle Seasoning") {
+    totalDuration *= 0.5;
+    boostsUsed.push({ name: "Truffle Seasoning", value: "x0.5" });
   }
 
-  if (
-    !boostsWindowed &&
-    isChicken &&
-    isTemporaryCollectibleActive({
-      name: "Bantam Shrine",
-      game,
-      now: createdAt,
-    })
-  ) {
-    totalDuration *= 0.75;
-    boostsUsed.push({ name: "Bantam Shrine", value: "x0.75" });
-  }
-
-  if (boostsWindowed) {
-    // The stored wake time is only a cache of the projection made now (see
-    // `Animal.awakeAt`); `getAnimalReadyAt` re-derives it live off the windows.
-    return {
-      awakeAt: computeReadyAt({
-        startedAt: createdAt,
-        baseDurationMs: totalDuration,
-        windows: getAnimalBoostWindows(game, animalType),
-      }),
+  // The stored wake time is only a cache of the projection made now (see
+  // `Animal.awakeAt`); `getAnimalReadyAt` re-derives it live off the windows.
+  return {
+    awakeAt: computeReadyAt({
+      startedAt: createdAt,
       baseDurationMs: totalDuration,
-      boostsUsed,
-    };
-  }
-
-  // Add the boosted duration to the created time
-  return { awakeAt: createdAt + totalDuration, boostsUsed };
+      windows: getAnimalBoostWindows(game, animalType),
+    }),
+    baseDurationMs: totalDuration,
+    boostsUsed,
+  };
 }
 
 /**
- * When a sleeping animal actually wakes, across both boost models. Animals put to
- * sleep under the speed-rate model (with `baseDurationMs`) derive their wake time
- * live from the shrine windows; legacy animals use their baked `awakeAt`.
- *
- * `baseDurationMs` is a PERMANENT per-animal migration marker: the read path keys
- * off its presence, NOT the `SPEED_BOOSTS` flag (matching `getMineReadyAt`). An
- * animal put to sleep while the flag was on therefore keeps windowed timing even
- * if the flag is later disabled — it stores the real `asleepAt` plus a
- * permanent-boost-only `baseDurationMs`, so falling back to the cached `awakeAt`
- * would freeze it at whatever projection happened to be made at sleep. Instant
- * wake (doll / Barnyard Rouse) clears the marker, so this returns that instant.
+ * When a sleeping animal actually wakes: its real `asleepAt` plus
+ * `baseDurationMs` of work (permanent boosts folded in), with the shrine windows
+ * credited live. An instant wake (Doll / Barnyard Rouse) records the work done
+ * since `asleepAt`, so this resolves to that instant. A record with no marker
+ * reads as its stored sleep (`awakeAt - asleepAt`).
  */
 export function getAnimalReadyAt(animal: Animal, game: GameState): number {
   const { baseDurationMs, asleepAt, awakeAt } = animal;
 
-  if (baseDurationMs === undefined) return awakeAt;
-
   return computeReadyAt({
     startedAt: asleepAt,
-    baseDurationMs,
+    baseDurationMs: baseDurationMs ?? Math.max(awakeAt - asleepAt, 0),
     windows: getAnimalBoostWindows(game, animal.type),
   });
 }
@@ -1064,10 +1159,9 @@ export function getAnimalMaturityTimeForDisplay({
   maturityTimeMs: number;
   boostsUsed: { name: BoostName; value: string }[];
 } {
-  const createdAt = 0;
-  const { awakeAt, baseDurationMs, boostsUsed } = getBoostedAwakeAt({
+  const { baseDurationMs, boostsUsed } = getBoostedAwakeAt({
     animalType,
-    createdAt,
+    createdAt: 0,
     game,
   });
 
@@ -1076,7 +1170,7 @@ export function getAnimalMaturityTimeForDisplay({
     // Windowed: the permanent-boost-only duration. The shrines are excluded here
     // and surfaced by the caller as a live projection instead — projecting off a
     // `createdAt` of 0 would sit an epoch away from any real window.
-    maturityTimeMs: baseDurationMs ?? awakeAt - createdAt,
+    maturityTimeMs: baseDurationMs,
     boostsUsed,
   };
 }
@@ -1091,14 +1185,8 @@ export const SICK_ANIMAL_REWARD_MULTIPLIER = 0.75;
  * a produce cycle completed - so the adjustment does not apply. This mirrors
  * the badge, which guards its own `- 1` the same way.
  */
-export function getBountyLevel(
-  animal: Pick<Animal, "type" | "experience" | "state">,
-): AnimalLevel {
-  const level = getAnimalLevel(animal.experience, animal.type);
-
-  return animal.state === "ready" && level < getAnimalMaxLevel(animal.type)
-    ? ((level - 1) as AnimalLevel)
-    : level;
+export function getBountyLevel(animal: BankedAnimal): AnimalLevel {
+  return getAnimalShownLevel(animal);
 }
 
 /**
@@ -1166,4 +1254,23 @@ export function canTradeInPig({
   }
 
   return PIG_BRISTLES_PER_LEVEL[getBountyLevel(pig)] > 0;
+}
+
+/**
+ * Wake a sleeping animal at `at` (Doll, Barnyard Rouse), in place. It stays on
+ * the speed-rate model: its sleep becomes exactly the work it has done since
+ * `asleepAt`, so the windows derive a wake time of `at` rather than a later one.
+ * `asleepAt` stays put because it anchors the love cadence. Mirrors the API.
+ */
+export function wakeAnimalAt(
+  animal: Animal,
+  game: GameState,
+  at: number,
+): void {
+  animal.awakeAt = at;
+  animal.baseDurationMs = workAccruedAt({
+    startedAt: animal.asleepAt,
+    at,
+    windows: getAnimalBoostWindows(game, animal.type),
+  });
 }

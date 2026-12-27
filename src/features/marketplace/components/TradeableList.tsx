@@ -1,5 +1,5 @@
 import React, { useContext, useState } from "react";
-import { useActor, useSelector } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import { Box } from "components/ui/Box";
 import { Label } from "components/ui/Label";
 import { Context } from "features/game/GameProvider";
@@ -33,6 +33,7 @@ import { calculateTradePoints } from "features/game/events/landExpansion/addTrad
 import {
   isAccountTradedWithin90Days,
   selectGameState,
+  type MachineState,
 } from "features/game/lib/gameMachine";
 import { getDayOfYear } from "lib/utils/time";
 import {
@@ -49,6 +50,9 @@ import {
   Locked,
   useIsLocked,
 } from "features/retreat/components/personhood/Locked";
+import { playActionSound } from "lib/utils/actionSounds";
+
+const _gameMachineState = (state: MachineState) => state;
 
 type TradeableListItemProps = {
   authToken: string;
@@ -72,7 +76,7 @@ export const TradeableListItem: React.FC<TradeableListItemProps> = ({
   economy,
 }) => {
   const { gameService } = useContext(Context);
-  const [gameState] = useActor(gameService);
+  const gameState = useSelector(gameService, _gameMachineState);
   const { t } = useAppTranslation();
 
   const [showConfirmation, setShowConfirmation] = useState(false);
@@ -137,7 +141,8 @@ export const TradeableListItem: React.FC<TradeableListItemProps> = ({
     return count - totalListed;
   };
 
-  // For resources: cap at 20 listings per resource.
+  // For resources: bulk listing stops at 20 listings per resource; past that,
+  // listings can still be made one at a time.
   const currentListingCount = isResource
     ? Object.values(state.trades.listings ?? {}).filter(
         (listing) => (listing.items[display.name] ?? 0) > 0,
@@ -145,7 +150,7 @@ export const TradeableListItem: React.FC<TradeableListItemProps> = ({
     : 0;
   const maxMultiple =
     currentListingCount >= MAX_RESOURCE_LISTINGS
-      ? 0
+      ? 1
       : Math.min(
           MAX_RESOURCE_LISTINGS,
           MAX_RESOURCE_LISTINGS - currentListingCount,
@@ -163,7 +168,8 @@ export const TradeableListItem: React.FC<TradeableListItemProps> = ({
 
   const confirm = async ({ signature }: { signature?: string }) => {
     if (accountTradedRecently) return;
-    gameService.send("marketplace.listed", {
+    gameService.send({
+      type: "marketplace.listed",
       effect: {
         type: "marketplace.listed",
         itemId: id,
@@ -176,11 +182,26 @@ export const TradeableListItem: React.FC<TradeableListItemProps> = ({
       },
       authToken,
     });
+    const sub = gameService.subscribe((state) => {
+      if (state.matches("marketplaceListing")) return;
+      sub.unsubscribe();
+      if (state.matches("marketplaceListingSuccess"))
+        playActionSound("confirm");
+    });
 
     onClose();
   };
 
   const available = getAvailable();
+
+  const canSubmitListing =
+    !!price &&
+    !accountTradedRecently &&
+    !(isEconomyToken && (quantity < 1 || quantity > available));
+  // Enter in a price/quantity field lists, the same as pressing List.
+  const listOnEnter = () => {
+    if (canSubmitListing) submitListing();
+  };
 
   if (showItemInUseWarning) {
     return (
@@ -199,10 +220,12 @@ export const TradeableListItem: React.FC<TradeableListItemProps> = ({
       ? 0
       : calculateTradePoints({
           sfl: price,
-          points: tradeType === "instant" ? 1 : 3,
+          points: 1,
         }).multipliedPoints;
 
   const isLessThanOffer = price <= highestOffer && !isResource;
+
+  if (locked) return <Locked />;
 
   if (
     showConfirmation &&
@@ -324,8 +347,6 @@ export const TradeableListItem: React.FC<TradeableListItemProps> = ({
     );
   }
 
-  if (locked) return <Locked />;
-
   const usd = gameService.getSnapshot().context.prices.sfl?.usd ?? 0.0;
 
   return (
@@ -378,6 +399,8 @@ export const TradeableListItem: React.FC<TradeableListItemProps> = ({
                     }
                     maxDecimalPlaces={0}
                     isOutOfRange={quantity > available || quantity < 1}
+                    autoFocus
+                    onEnter={listOnEnter}
                   />
                 </div>
               </>
@@ -391,6 +414,10 @@ export const TradeableListItem: React.FC<TradeableListItemProps> = ({
                 onValueChange={(decimal) => setPrice(decimal.toNumber())}
                 maxDecimalPlaces={tradeType === "onchain" ? 0 : 4}
                 icon={sflIcon}
+                // Economy tokens start on the quantity field above.
+                autoFocus={!isEconomyToken}
+                step={tradeType === "onchain" ? undefined : 0.0001}
+                onEnter={listOnEnter}
               />
               <p className="text-xxs ml-2">
                 {`$${new Decimal(usd).mul(price).toFixed(2)}`}
@@ -471,11 +498,7 @@ export const TradeableListItem: React.FC<TradeableListItemProps> = ({
           <div className="flex space-x-1">
             <Button onClick={onClose}>{t("close")}</Button>
             <Button
-              disabled={
-                !price ||
-                accountTradedRecently ||
-                (isEconomyToken && (quantity < 1 || quantity > available))
-              }
+              disabled={!canSubmitListing}
               onClick={submitListing}
               className="relative"
             >

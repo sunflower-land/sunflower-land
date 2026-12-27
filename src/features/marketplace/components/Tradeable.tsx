@@ -5,7 +5,7 @@ import {
 } from "features/game/types/marketplace";
 import React, { useContext, useState } from "react";
 import * as Auth from "features/auth/lib/Provider";
-import { useActor, useSelector } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import {
   useLocation,
   useNavigate,
@@ -28,6 +28,7 @@ import { InnerPanel } from "components/ui/Panel";
 import { Label } from "components/ui/Label";
 import { SUNNYSIDE } from "assets/sunnyside";
 import {
+  CHAPTER_CROP_WEEK,
   CHAPTER_CROP_WEEK_CROP,
   hasChapterCropWeekAccess,
   isRetiredChapterCropWeekItem,
@@ -39,8 +40,11 @@ import useSWR from "swr";
 import { getWeekKey } from "features/game/lib/factions";
 import type { MachineState } from "features/game/lib/gameMachine";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
+import { useNow } from "lib/utils/hooks/useNow";
 import { useMarketplaceFavorites } from "../lib/marketplaceFavorites";
+import type { AuthMachineState } from "features/auth/lib/authMachine";
 
+const _authMachineState = (state: AuthMachineState) => state;
 const _trades = (state: MachineState) => state.context.state.trades;
 const _farmId = (state: MachineState) => state.context.farmId;
 const _state = (state: MachineState) => state.context.state;
@@ -55,7 +59,7 @@ export const Tradeable: React.FC<{ hideLimited?: boolean }> = ({
 }) => {
   const { t } = useAppTranslation();
   const { authService } = useContext(Auth.Context);
-  const [authState] = useActor(authService);
+  const authState = useSelector(authService, _authMachineState);
   const { gameService } = useContext(Context);
   const location = useLocation();
 
@@ -64,6 +68,11 @@ export const Tradeable: React.FC<{ hideLimited?: boolean }> = ({
   const authToken = authState.context.user.rawToken as string;
   const state = useSelector(gameService, _state);
   const trades = useSelector(gameService, _trades);
+  // Live until the run ends so an open page flips to "Retired" at the boundary.
+  const now = useNow({
+    live: true,
+    autoEndAt: CHAPTER_CROP_WEEK.endDate.getTime(),
+  });
 
   const params = useParams<{
     collection?: CollectionName;
@@ -146,7 +155,7 @@ export const Tradeable: React.FC<{ hideLimited?: boolean }> = ({
 
   const count = tradeable?.balance ?? 0;
 
-  const currentWeek = getWeekKey({ date: new Date() });
+  const currentWeek = getWeekKey({ date: new Date(now) });
   // Weekly sales count
   const weeklySalesCount =
     trades.weeklySales?.[currentWeek]?.[display.name] ?? 0;
@@ -228,11 +237,14 @@ export const Tradeable: React.FC<{ hideLimited?: boolean }> = ({
   // is active (admin testers get early access). Everyone else sees a "Coming
   // Soon" page instead of the details.
   const isChapterCropWeekLocked =
-    display.name === CHAPTER_CROP_WEEK_CROP && !hasChapterCropWeekAccess(state);
+    display.name === CHAPTER_CROP_WEEK_CROP &&
+    !hasChapterCropWeekAccess(state, now);
 
-  // Crops from previous Chapter Crop Week runs are never tradeable again.
+  // Crops from ended Chapter Crop Week runs (the current one included, once it
+  // is over) are never tradeable again.
   const isRetiredChapterCropWeekCrop = isRetiredChapterCropWeekItem(
     display.name,
+    now,
   );
 
   if (isChapterCropWeekLocked || isRetiredChapterCropWeekCrop) {

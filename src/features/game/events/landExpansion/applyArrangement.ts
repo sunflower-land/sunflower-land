@@ -1,6 +1,7 @@
 import type {
   Collectibles,
   GameState,
+  InventoryItemName,
   LayoutCoordinates,
   PlacedItem,
   SavedLayout,
@@ -14,7 +15,10 @@ import {
   BUILDINGS_DIMENSIONS,
   type BuildingName,
 } from "features/game/types/buildings";
-import type { ResourceName } from "features/game/types/resources";
+import {
+  RESOURCES_UPGRADES_TO,
+  type ResourceName,
+} from "features/game/types/resources";
 import { PET_NFT_DIMENSIONS } from "features/game/types/pets";
 import {
   NON_COLLIDING_OBJECTS,
@@ -79,7 +83,17 @@ export type Arrangement = Pick<
   "collectibles" | "buds" | "petNFTs" | "farmHands" | "bumpkin" | "land"
 > &
   // Only the farm has buildings and resource nodes; indoor surfaces omit them.
-  Partial<Pick<SavedLayout, "buildings" | "resources">>;
+  Partial<Pick<SavedLayout, "buildings">> & {
+    resources?: Record<ResourceBucketKey, Record<string, ArrangementResource>>;
+  };
+
+/**
+ * A resource node in an arrangement. A node the server already holds is
+ * addressed by id and keeps its own tier; a node placed from the chest is new
+ * to the server, so `name` carries the tier the player chose (an upgraded
+ * tree or rock), without which it could only be read as the base tier.
+ */
+export type ArrangementResource = LayoutCoordinates & { name?: ResourceName };
 
 export type ApplyArrangementAction = {
   type: "arrangement.saved";
@@ -225,6 +239,44 @@ const SURFACES: Record<PlaceableLocation, Surface> = {
 };
 
 /**
+ * A few farms hold the same placed instance twice (same name and id). The
+ * commit addresses instances by id, so only the first placed copy counts;
+ * later placed copies with that id are dropped. Unplaced entries are kept.
+ */
+const withoutDuplicatePlacements = <
+  T extends Pick<PlacedItem, "id" | "coordinates">,
+>(
+  group: T[],
+): T[] => {
+  const seen = new Set<string>();
+  return group.filter((item) => {
+    if (!item.coordinates) return true;
+    if (seen.has(item.id)) return false;
+    seen.add(item.id);
+    return true;
+  });
+};
+
+/** A copy of `state` with duplicate placements removed from `location`. */
+function dedupePlacements(
+  state: GameState,
+  location: PlaceableLocation,
+): GameState {
+  const surface = SURFACES[location];
+  const copy = cloneDeep(state);
+  const collectibles = surface.getCollectibles(copy) ?? {};
+  getObjectEntries(collectibles).forEach(([name, group]) => {
+    if (group) collectibles[name] = withoutDuplicatePlacements(group);
+  });
+  if (surface.hasBuildings) {
+    getObjectEntries(copy.buildings).forEach(([name, group]) => {
+      if (group) copy.buildings[name] = withoutDuplicatePlacements(group);
+    });
+  }
+  return copy;
+}
+
+/**
  * Capture what is currently placed on `location`, in the shape the commit
  * accepts. The client edits this locally and posts the result; a round trip
  * through {@link applyArrangement} with an untouched snapshot is a no-op.
@@ -242,7 +294,7 @@ export function snapshotSurface(
 
   getObjectEntries<Collectibles>(surface.getCollectibles(state) ?? {}).forEach(
     ([name, group]) => {
-      const placed = (group ?? [])
+      const placed = withoutDuplicatePlacements(group ?? [])
         .filter((item) => !!item.coordinates)
         .map((item) => ({
           id: item.id,
@@ -256,7 +308,7 @@ export function snapshotSurface(
   if (surface.hasBuildings) {
     const buildings: NonNullable<Arrangement["buildings"]> = {};
     getObjectEntries(state.buildings).forEach(([name, group]) => {
-      const placed = (group ?? [])
+      const placed = withoutDuplicatePlacements(group ?? [])
         .filter((item) => !!item.coordinates)
         .map((item) => ({
           id: item.id,
@@ -274,10 +326,12 @@ export function snapshotSurface(
       resources[key] = {};
       Object.entries(get(state)).forEach(([id, node]) => {
         if (node.x === undefined || node.y === undefined) return;
-        const coordinates: LayoutCoordinates = { x: node.x, y: node.y };
-        if (node.oX !== undefined) coordinates.oX = node.oX;
-        if (node.oY !== undefined) coordinates.oY = node.oY;
-        resources[key][id] = coordinates;
+        const entry: ArrangementResource = { x: node.x, y: node.y };
+        if (node.oX !== undefined) entry.oX = node.oX;
+        if (node.oY !== undefined) entry.oY = node.oY;
+        const name = (node as { name?: ResourceName }).name;
+        if (name !== undefined) entry.name = name;
+        resources[key][id] = entry;
       });
     });
     arrangement.resources = resources;
@@ -287,7 +341,10 @@ export function snapshotSurface(
     const buds: NonNullable<Arrangement["buds"]> = {};
     Object.entries(state.buds ?? {}).forEach(([id, bud]) => {
       if (isOnSurface(bud, location)) {
-        buds[id] = { ...(bud.coordinates as LayoutCoordinates) };
+        buds[id] = {
+          ...(bud.coordinates as LayoutCoordinates),
+          ...(bud.flipped !== undefined ? { flipped: bud.flipped } : {}),
+        };
       }
     });
     arrangement.buds = buds;
@@ -297,7 +354,10 @@ export function snapshotSurface(
     const petNFTs: NonNullable<Arrangement["petNFTs"]> = {};
     Object.entries(state.pets?.nfts ?? {}).forEach(([id, pet]) => {
       if (isOnSurface(pet, location)) {
-        petNFTs[id] = { ...(pet.coordinates as LayoutCoordinates) };
+        petNFTs[id] = {
+          ...(pet.coordinates as LayoutCoordinates),
+          ...(pet.flipped !== undefined ? { flipped: pet.flipped } : {}),
+        };
       }
     });
     arrangement.petNFTs = petNFTs;
@@ -346,6 +406,22 @@ const point = (c: LayoutCoordinates) => ({ x: c.x, y: c.y });
 
 const sameCoordinates = (a: LayoutCoordinates, b: LayoutCoordinates) =>
   a.x === b.x && a.y === b.y && a.oX === b.oX && a.oY === b.oY;
+
+/**
+ * The tier a chest placement asks for, when it is one of the bucket's own
+ * tiers (the base and everything it upgrades into); anything else, or no
+ * tier at all, is the base.
+ */
+const tierOf = (base: ResourceName, requested?: string): ResourceName => {
+  for (
+    let tier: ResourceName | undefined = base;
+    tier !== undefined;
+    tier = RESOURCES_UPGRADES_TO[tier]
+  ) {
+    if (tier === requested) return tier;
+  }
+  return base;
+};
 
 const canCollide = (name: string) =>
   !NON_COLLIDING_OBJECTS.includes(name as CollectibleName);
@@ -461,6 +537,7 @@ function indexLive(
         name: "Bud",
         id,
         coordinates: bud.coordinates as LayoutCoordinates,
+        flipped: bud.flipped,
         dimensions: BUD_DIMENSIONS,
       });
     });
@@ -474,6 +551,7 @@ function indexLive(
         name: "Pet",
         id,
         coordinates: pet.coordinates as LayoutCoordinates,
+        flipped: pet.flipped,
         dimensions: PET_NFT_DIMENSIONS,
       });
     });
@@ -624,12 +702,12 @@ function indexDesired(
   if (surface.hasResources)
     RESOURCE_BUCKETS.forEach(({ key, get, resourceName }) => {
       Object.entries(arrangement.resources?.[key] ?? {}).forEach(
-        ([id, coordinates]) => {
+        ([id, { name: requested, ...coordinates }]) => {
           const existing = get(state)[id] as { name?: string } | undefined;
           add({
             key: `resource:${key}:${id}`,
             category: "resource",
-            name: existing?.name ?? resourceName,
+            name: existing?.name ?? tierOf(resourceName, requested),
             id,
             bucket: key,
             coordinates,
@@ -639,24 +717,26 @@ function indexDesired(
       );
     });
 
-  Object.entries(arrangement.buds ?? {}).forEach(([id, coordinates]) => {
+  Object.entries(arrangement.buds ?? {}).forEach(([id, placement]) => {
     add({
       key: `bud:${id}`,
       category: "bud",
       name: "Bud",
       id,
-      coordinates,
+      coordinates: placement,
+      flipped: placement.flipped,
       dimensions: BUD_DIMENSIONS,
     });
   });
 
-  Object.entries(arrangement.petNFTs ?? {}).forEach(([id, coordinates]) => {
+  Object.entries(arrangement.petNFTs ?? {}).forEach(([id, placement]) => {
     add({
       key: `pet:${id}`,
       category: "pet",
       name: "Pet",
       id,
-      coordinates,
+      coordinates: placement,
+      flipped: placement.flipped,
       dimensions: PET_NFT_DIMENSIONS,
     });
   });
@@ -982,6 +1062,29 @@ function withIsolatedBuilding(
   return next;
 }
 
+/**
+ * Whether the chest holds one more node of exactly this tier than the farm
+ * has placed. The place reducers check availability across the whole family
+ * (a spare base Tree would cover a Sacred Tree), so a new node of an upgraded
+ * tier is only created when that tier itself was earned.
+ */
+function hasTierInChest(
+  state: GameState,
+  bucket: ResourceBucketKey,
+  name: string,
+): boolean {
+  const { get, resourceName } = RESOURCE_BUCKETS.find((b) => b.key === bucket)!;
+  if (name === resourceName) return true;
+
+  const owned = state.inventory[name as InventoryItemName]?.toNumber() ?? 0;
+  const placed = Object.values(get(state)).filter(
+    (node) =>
+      node.x !== undefined &&
+      ((node as { name?: string }).name ?? resourceName) === name,
+  ).length;
+  return owned - placed >= 1;
+}
+
 function withIsolatedResource(
   state: GameState,
   bucket: ResourceBucketKey,
@@ -1026,13 +1129,14 @@ type Options = {
  *   client id (chest availability, paused-timer resume, `createdAt`).
  *
  * All-or-nothing: the final state is validated as a whole (land bounds, pairwise
- * overlap, so swaps never false-positive) and any problem throws an
+ * overlap, so swaps never false-positive; items left where they already were
+ * are exempt from both) and any problem throws an
  * {@link ArrangementConflictError} listing every offending item. Mirrors the
  * server reducer (sunflower-land-api `applyArrangement`); the server also
  * relocates mushrooms/airdrops/clutter under a footprint.
  */
 export function applyArrangement({
-  state,
+  state: input,
   action,
   farmId = 0,
   createdAt,
@@ -1044,10 +1148,11 @@ export function applyArrangement({
   }
   // A surface that hasn't been built has nothing to rearrange, and its bounds
   // check would reject every position anyway.
-  if (!surface.getCollectibles(state)) {
+  if (!surface.getCollectibles(input)) {
     throw new Error(`Arrangement location is not unlocked: ${location}`);
   }
 
+  const state = dedupePlacements(input, location);
   const conflicts: ArrangementConflict[] = [];
   const live = indexLive(state, location);
   const desired = indexDesired(state, location, action.arrangement, conflicts);
@@ -1152,8 +1257,17 @@ export function applyArrangement({
   });
 
   // --- Validate the final state as a whole. --------------------------------
+  // Items still where the farm already had them are grandfathered: a footprint
+  // that grew after placement (corrected dimensions) can leave stored items
+  // overlapping or past the edge, and that must not block unrelated saves.
+  // Anything moved or placed is checked against everything.
+  const untouched = (entry: Entry) => {
+    const current = live.get(entry.key);
+    return !!current && sameCoordinates(current.coordinates, entry.coordinates);
+  };
   const final = [...indexLive(working, location).values()];
   final.forEach((entry) => {
+    if (untouched(entry)) return;
     if (isOutOfBounds({ state: working, position: boxOf(entry), location })) {
       // Already reported for placements above.
       if (!placements.some((p) => p.key === entry.key)) {
@@ -1167,13 +1281,10 @@ export function applyArrangement({
     for (let j = 0; j < i; j++) {
       const b = final[j];
       if (!canCollide(b.name)) continue;
+      if (untouched(a) && untouched(b)) continue;
       if (!isOverlapping(boxOf(a), boxOf(b))) continue;
-      // Blame the item that moved/was placed; fall back to the later one.
-      const [culprit, other] =
-        live.get(a.key) &&
-        sameCoordinates(live.get(a.key)!.coordinates, a.coordinates)
-          ? [b, a]
-          : [a, b];
+      // Blame the item that moved/was placed.
+      const [culprit, other] = untouched(a) ? [b, a] : [a, b];
       if (
         conflicts.some(
           (c) =>
@@ -1322,14 +1433,17 @@ function moveEntry(
     }
     case "bud": {
       const bud = state.buds![Number(entry.id)];
-      bud.coordinates = point(entry.coordinates);
+      // Keep pixel offsets: a flip-only change must not snap it to the grid.
+      bud.coordinates = withCoordinates(entry.coordinates);
       bud.location = location;
+      setFlip(bud);
       return;
     }
     case "pet": {
       const pet = state.pets!.nfts![Number(entry.id)];
-      pet.coordinates = point(entry.coordinates);
+      pet.coordinates = withCoordinates(entry.coordinates);
       pet.location = location;
+      setFlip(pet);
       return;
     }
     case "farmHand": {
@@ -1371,9 +1485,9 @@ function placedElsewhere(
       return otherSurfaces.some(([, surface]) =>
         surface
           .getCollectibles(state)
-          ?.[
-            entry.name as CollectibleName
-          ]?.some((item) => item.id === entry.id && !!item.coordinates),
+          ?.[entry.name as CollectibleName]?.some(
+            (item) => item.id === entry.id && !!item.coordinates,
+          ),
       );
     case "bud": {
       const bud = state.buds?.[Number(entry.id)];
@@ -1427,11 +1541,22 @@ function placeEntry(
       const next = knownUnplaced
         ? withIsolatedCollectible(state, name, entry.id, run)
         : thaw(run(state));
+      // Tiles and rugs can share a cell, so skip instances that were already
+      // placed before this call - only the one just placed takes the id.
+      const alreadyPlaced = (
+        SURFACES[location].getCollectibles(state)?.[name] ?? []
+      )
+        .filter((c) => !!c.coordinates)
+        .map((c) => c.id);
       const item = SURFACES[location]
         .getCollectibles(next)!
-        [
-          name
-        ]!.find((c) => !!c.coordinates && c.coordinates.x === coordinates.x && c.coordinates.y === coordinates.y)!;
+        [name]!.find(
+          (c) =>
+            !!c.coordinates &&
+            c.coordinates.x === coordinates.x &&
+            c.coordinates.y === coordinates.y &&
+            !alreadyPlaced.includes(c.id),
+        )!;
       // The reducer may have reused another unplaced instance; the arrangement
       // is the contract, so the placed instance takes the requested id.
       item.id = entry.id;
@@ -1477,6 +1602,9 @@ function placeEntry(
           createdAt,
         });
       const known = get(state)[entry.id];
+      if (!known && !hasTierInChest(state, bucket, entry.name)) {
+        throw new Error(`Not enough ${entry.name}`);
+      }
       const next =
         known && known.x === undefined
           ? withIsolatedResource(state, bucket, entry.id, run)
@@ -1505,7 +1633,7 @@ function placeEntry(
     case "bud":
     case "pet": {
       const nft = entry.category === "bud" ? "Bud" : "Pet";
-      return thaw(
+      const next = thaw(
         placeNFT({
           state,
           action: {
@@ -1518,6 +1646,15 @@ function placeEntry(
           createdAt,
         }),
       );
+      // Removing an NFT keeps its `flipped`, so the arrangement decides it
+      // outright here instead of a re-placed NFT inheriting a stale flip.
+      const placed =
+        nft === "Bud"
+          ? next.buds![Number(entry.id)]
+          : next.pets!.nfts![Number(entry.id)];
+      if (entry.flipped === undefined) delete placed.flipped;
+      else placed.flipped = entry.flipped;
+      return next;
     }
     case "farmHand": {
       const next = thaw(

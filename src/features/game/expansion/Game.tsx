@@ -1,6 +1,6 @@
 import React, { useContext, useEffect } from "react";
 import { Modal } from "components/ui/Modal";
-import { useActor, useSelector } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 
 import { useInterval } from "lib/utils/hooks/useInterval";
 import * as AuthProvider from "features/auth/lib/Provider";
@@ -22,10 +22,11 @@ import { ToastPanel } from "../toast/ToastPanel";
 import { Panel } from "components/ui/Panel";
 
 import { Swarming } from "../components/Swarming";
+import { SessionWatcher } from "../components/SessionWatcher";
 import { Captcha } from "../components/captcha/Captcha";
 import { Cooldown } from "../components/Cooldown";
 import { Route, Routes } from "react-router";
-import { Land } from "./Land";
+import { FarmPhaser, preloadFarmPhaser } from "features/farmEngine/lazyFarm";
 import { VisitingHud } from "features/island/hud/VisitingHud";
 import { VisitLandExpansionForm } from "./components/VisitLandExpansionForm";
 
@@ -38,49 +39,40 @@ import { RefundAuction } from "../components/auctionResults/RefundAuction";
 import { Promo } from "./components/Promo";
 import { Traded } from "../components/Traded";
 import { Sniped } from "../components/Sniped";
+import { YearInReviewPrompt } from "features/yearInReview/components/YearInReviewPrompt";
+import { YearInReview } from "features/yearInReview/YearInReviewPage";
 import { NewMail } from "./components/NewMail";
 import { Blacklisted } from "../components/Blacklisted";
 import { AirdropPopup } from "./components/Airdrop";
 import { MarketplaceSalesPopup } from "./components/MarketplaceSalesPopup";
-import { isBuildingReady, PIXEL_SCALE, TEST_FARM } from "../lib/constants";
-import classNames from "classnames";
-import { Label } from "components/ui/Label";
-import { CONFIG } from "lib/config";
-import { Home } from "features/home/Home";
+import { isBuildingReady } from "../lib/constants";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { Listed } from "../components/Listed";
 import { ListingDeleted } from "../components/listingDeleted";
 import type { AuthMachineState } from "features/auth/lib/authMachine";
 import { usePWAInstall } from "features/pwa/PWAInstallProvider";
 import { fixInstallPromptTextStyles } from "features/pwa/lib/fixInstallPromptStyles";
-import { hasFeatureAccess } from "lib/flags";
 import { SUNNYSIDE } from "assets/sunnyside";
 import { PriceChange } from "../components/PriceChange";
 import { VIPOffer } from "../components/modal/components/VIPItems";
 import { StarterOfferModal } from "../components/modal/components/StarterOfferModal";
 import { RoninWaypointLoginModal } from "features/roninMigration/RoninWaypointLoginModal";
-import { GreenhouseInside } from "features/greenhouse/GreenhouseInside";
 import { SomethingArrived } from "./components/SomethingArrived";
 import { TradeAlreadyFulfilled } from "../components/TradeAlreadyFulfilled";
 import { NPC_WEARABLES } from "lib/npcs";
 import { Transaction } from "features/island/hud/Transaction";
 import { Gems } from "./components/Gems";
-import { HenHouseInside } from "features/henHouse/HenHouseInside";
-import { BarnInside } from "features/barn/BarnInside";
-import { PigpenInside } from "features/pigpen/PigpenInside";
-import { PetHouseInside } from "features/petHouse/PetHouseInside";
 import {
   STATE_MACHINE_EFFECTS,
   STATE_MACHINE_VISIT_EFFECTS,
 } from "../actions/effect";
 import type { TranslationKeys } from "lib/i18n/dictionaries/types";
-import type { GameState } from "../types/game";
+import type { PlacedItem } from "../types/game";
 import { Ocean } from "features/world/ui/Ocean";
 import { OffersAcceptedPopup } from "./components/OffersAcceptedPopup";
-import { Marketplace } from "features/marketplace/Marketplace";
 import { CompetitionModal } from "features/competition/CompetitionBoard";
-import { SeasonChanged } from "./components/temperateSeason/SeasonChanged";
 import { CalendarEvent } from "./components/temperateSeason/CalendarEvent";
+import { lazyPage } from "lib/lazyPage";
 import { DailyReset } from "../components/DailyReset";
 import { DailyResetModal } from "../components/DailyResetModal";
 import { RoninJinClaim } from "./components/RoninJinClaim";
@@ -92,9 +84,10 @@ import { LoveCharm } from "./components/LoveCharm";
 import { ClaimReferralRewards } from "./components/ClaimReferralRewards";
 import { ReferralsAnnouncement } from "./components/ReferralsAnnouncement";
 import { TermsAndConditions } from "./components/TermsAndConditions";
-import { SoftBan } from "features/retreat/components/personhood/SoftBan";
 import { RewardBox } from "features/rewardBoxes/RewardBox";
 import { SystemMessageWidget } from "features/announcements/SystemMessageWidget";
+import { LoadingLogo } from "../components/LoadingLogo";
+import { keepLogoOnBootCover } from "features/farmEngine/overlay/BootCover";
 import { TradesCleared } from "./components/TradesCleared";
 import { RevealPet } from "features/island/pets/RevealPet";
 import { OnChainRaffleRewardModal } from "./components/OnChainRaffleRewardModal";
@@ -104,6 +97,12 @@ import { DailyRewardClaim } from "../components/DailyReward";
 function camelToDotCase(str: string): string {
   return str.replace(/([a-z])([A-Z])/g, "$1.$2").toLowerCase() as string;
 }
+
+const Marketplace = lazyPage("Marketplace", () =>
+  import("features/marketplace/Marketplace").then((m) => ({
+    default: m.Marketplace,
+  })),
+);
 
 const land = SUNNYSIDE.land.island;
 
@@ -197,6 +196,10 @@ const SHOW_MODAL: Record<StateValues, boolean> = {
   removingShowcase: false,
   removingShowcaseSuccess: false,
   removingShowcaseFailed: false,
+  // Boosting an X post is handled inline in the mailbox Community tab.
+  boostingTwitter: false,
+  boostingTwitterSuccess: false,
+  boostingTwitterFailed: false,
 
   // Every new state should be added below here
   gems: true,
@@ -243,11 +246,9 @@ const SHOW_MODAL: Record<StateValues, boolean> = {
   portalling: true,
   sellMarketResource: false,
   somethingArrived: true,
-  seasonChanged: false,
   dailyReset: false,
   dailyResetting: false,
   jinAirdrop: true,
-  investigating: true,
   linkWallet: true,
   dailyReward: true,
   starterOffer: true,
@@ -313,17 +314,6 @@ const getBanMessage = (state: MachineState) => state.context.banMessage;
 const hasAirdrop = (state: MachineState) => state.matches("airdrop");
 const isOnChainRaffleAcknowledgment = (state: MachineState) =>
   state.matches("onChainRaffleAcknowledgment");
-const isInvestigating = (state: MachineState) => state.matches("investigating");
-// A soft-banned player unlinking Discord / Telegram from the investigation
-// screen. The unlink states normally hide this modal (Settings shows the
-// result inline), but here the soft-ban panel owns the unlink modal and has
-// to stay mounted through the request so the result shows in it. Only the
-// soft-ban screen can start an unlink while the ban is under investigation.
-const isSoftBanUnlinking = (state: MachineState) =>
-  (state.matches("unlinkingSocial") ||
-    state.matches("unlinkingSocialSuccess") ||
-    state.matches("unlinkingSocialFailed")) &&
-  state.context.state.ban.status === "investigating";
 const hasFulfilledOffers = (state: MachineState) => state.matches("offers");
 const hasVipNotification = (state: MachineState) => state.matches("vip");
 const isPlaying = (state: MachineState) => state.matches("playing");
@@ -344,7 +334,6 @@ const hasMarketplaceSales = (state: MachineState) =>
   state.matches("marketplaceSale");
 const isTradesCleared = (state: MachineState) => state.matches("tradesCleared");
 const isCompetition = (state: MachineState) => state.matches("competition");
-const isSeasonChanged = (state: MachineState) => state.matches("seasonChanged");
 const isCalendarEvent = (state: MachineState) => state.matches("calendarEvent");
 
 const isJinAirdrop = (state: MachineState) => state.matches("jinAirdrop");
@@ -355,6 +344,33 @@ const isRoninMigration = (state: MachineState) =>
 const _isVisiting = (state: MachineState) =>
   state.context.visitorId !== undefined;
 
+/**
+ * Which buildings with an interior are ready, for GameContent's route table.
+ * Selected as values so a harvest or any other transition that leaves them
+ * alone does not re-render every route.
+ */
+const isReady = (buildings?: PlacedItem[]) =>
+  !!buildings && isBuildingReady(buildings);
+
+const _routeAccess = (state: MachineState) => {
+  const { buildings } = state.context.state;
+  return {
+    GreenHouse: isReady(buildings.Greenhouse),
+    Barn: isReady(buildings.Barn),
+    Pigpen: isReady(buildings.Pigpen),
+    HenHouse: isReady(buildings["Hen House"]),
+    PetHouse: isReady(buildings["Pet House"]),
+  };
+};
+type RouteAccess = ReturnType<typeof _routeAccess>;
+
+const sameRouteAccess = (a: RouteAccess, b: RouteAccess) =>
+  a.GreenHouse === b.GreenHouse &&
+  a.Barn === b.Barn &&
+  a.Pigpen === b.Pigpen &&
+  a.HenHouse === b.HenHouse &&
+  a.PetHouse === b.PetHouse;
+
 const GameContent: React.FC = () => {
   const { gameService } = useContext(Context);
 
@@ -362,28 +378,9 @@ const GameContent: React.FC = () => {
 
   const landToVisitNotFound = useSelector(gameService, isLandToVisitNotFound);
   const { t } = useAppTranslation();
-  const [gameState] = useActor(gameService);
+  const routeAccess = useSelector(gameService, _routeAccess, sameRouteAccess);
 
-  const PATH_ACCESS: Partial<Record<string, (game: GameState) => boolean>> = {
-    GreenHouse: (game) =>
-      !!game.buildings.Greenhouse && isBuildingReady(game.buildings.Greenhouse),
-    Barn: (game) =>
-      !!game.buildings.Barn && isBuildingReady(game.buildings.Barn),
-    Pigpen: (game) =>
-      !!game.buildings.Pigpen && isBuildingReady(game.buildings.Pigpen),
-    HenHouse: (game) =>
-      !!game.buildings["Hen House"] &&
-      isBuildingReady(game.buildings["Hen House"]),
-    PetHouse: (game) =>
-      !!game.buildings["Pet House"] &&
-      isBuildingReady(game.buildings["Pet House"]),
-  };
-
-  const hasAccess = (pathName: string) => {
-    return (
-      PATH_ACCESS[pathName] && PATH_ACCESS[pathName](gameState.context.state)
-    );
-  };
+  const hasAccess = (pathName: keyof RouteAccess) => routeAccess[pathName];
 
   if (landToVisitNotFound) {
     return (
@@ -420,58 +417,64 @@ const GameContent: React.FC = () => {
 
   if (isVisiting) {
     return (
-      <>
-        <div className="absolute z-10 w-full h-full">
-          <Routes>
-            <Route path="/:id" element={<Land />} />
-            <Route path="/:id/home" element={<Home />} />
-            {hasAccess("PetHouse") && (
-              <Route path="/:id/pet-house" element={<PetHouseInside />} />
-            )}
-          </Routes>
-        </div>
-      </>
+      <Routes>
+        <Route path="/:id" element={<FarmPhaser key="visit" />} />
+        <Route path="/:id/home" element={<FarmPhaser surface="home" />} />
+        {hasAccess("PetHouse") && (
+          <Route
+            path="/:id/pet-house"
+            element={<FarmPhaser surface="petHouse" />}
+          />
+        )}
+      </Routes>
     );
   }
 
   return (
-    <>
-      <div className="absolute w-full h-full z-10">
-        <Routes>
-          <Route path="/" element={<Land />}>
-            <Route path="marketplace/*" element={<Marketplace />} />
-          </Route>
-          {/* Legacy route */}
-          <Route path="/farm" element={<Land />} />
-          <Route path="/home" element={<Home />} />
-          {hasAccess("GreenHouse") && (
-            <Route path="/greenhouse" element={<GreenhouseInside />} />
-          )}
-          {hasAccess("Barn") && <Route path="/barn" element={<BarnInside />} />}
-          {hasAccess("Pigpen") && (
-            <Route path="/pigpen" element={<PigpenInside />} />
-          )}
-          {hasAccess("HenHouse") && (
-            <Route path="/hen-house" element={<HenHouseInside />} />
-          )}
-          {hasAccess("PetHouse") && (
-            <Route path="/pet-house" element={<PetHouseInside />} />
-          )}
-          <Route
-            path="*"
-            element={
-              <Ocean>
-                <IslandNotFound />
-              </Ocean>
-            }
-          />
-        </Routes>
-      </div>
-    </>
+    <Routes>
+      <Route path="/" element={<FarmPhaser />}>
+        <Route path="marketplace/*" element={<Marketplace />} />
+      </Route>
+      {/* Legacy route, kept for old links. */}
+      <Route path="/farm" element={<FarmPhaser />} />
+      <Route path="/home" element={<FarmPhaser surface="home" />} />
+      {hasAccess("GreenHouse") && (
+        <Route
+          path="/greenhouse"
+          element={<FarmPhaser surface="greenhouse" />}
+        />
+      )}
+      {hasAccess("Barn") && (
+        <Route path="/barn" element={<FarmPhaser surface="barn" />} />
+      )}
+      {hasAccess("Pigpen") && (
+        <Route path="/pigpen" element={<FarmPhaser surface="pigpen" />} />
+      )}
+      {hasAccess("HenHouse") && (
+        <Route path="/hen-house" element={<FarmPhaser surface="henHouse" />} />
+      )}
+      {hasAccess("PetHouse") && (
+        <Route path="/pet-house" element={<FarmPhaser surface="petHouse" />} />
+      )}
+      <Route
+        path="*"
+        element={
+          <Ocean>
+            <IslandNotFound />
+          </Ocean>
+        }
+      />
+    </Routes>
   );
 };
 
 export const Game: React.FC = () => {
+  // Fetch the engine chunk behind the loading screen. Started any later (once
+  // GameContent mounts) the farm route had nothing to show until it arrived.
+  useEffect(() => {
+    void preloadFarmPhaser();
+  }, []);
+
   return (
     <GameWrapper>
       <GameContent />
@@ -547,12 +550,9 @@ export const GameWrapper: React.FC<React.PropsWithChildren> = ({
   const effectFailed = useSelector(gameService, isEffectFailed);
   const showSales = useSelector(gameService, hasMarketplaceSales);
   const competition = useSelector(gameService, isCompetition);
-  const seasonChanged = useSelector(gameService, isSeasonChanged);
   const calendarEvent = useSelector(gameService, isCalendarEvent);
   const jinAirdrop = useSelector(gameService, isJinAirdrop);
   const showPWAInstallPrompt = useSelector(authService, _showPWAInstallPrompt);
-  const investigating = useSelector(gameService, isInvestigating);
-  const softBanUnlinking = useSelector(gameService, isSoftBanUnlinking);
   const linkWallet = useSelector(gameService, isLinkWallet);
   const tradesCleared = useSelector(gameService, isTradesCleared);
   const isVisiting = useSelector(gameService, _isVisiting);
@@ -562,7 +562,7 @@ export const GameWrapper: React.FC<React.PropsWithChildren> = ({
   const { t } = useAppTranslation();
 
   useInterval(() => {
-    gameService.send("SAVE");
+    gameService.send({ type: "SAVE" });
   }, AUTO_SAVE_INTERVAL);
 
   useEffect(() => {
@@ -584,7 +584,7 @@ export const GameWrapper: React.FC<React.PropsWithChildren> = ({
 
   useEffect(() => {
     const save = () => {
-      gameService.send("SAVE");
+      gameService.send({ type: "SAVE" });
     };
 
     window.addEventListener("blur", save);
@@ -602,63 +602,31 @@ export const GameWrapper: React.FC<React.PropsWithChildren> = ({
     if (playing && showPWAInstallPrompt) {
       pwaInstallRef.current?.showDialog();
 
-      authService.send("PWA_INSTALL_PROMPT_SHOWN");
+      authService.send({ type: "PWA_INSTALL_PROMPT_SHOWN" });
 
       fixInstallPromptTextStyles();
     }
   }, [playing, pwaInstallRef, showPWAInstallPrompt]);
 
-  if (loadingSession || loadingLandToVisit || portalling) {
+  const showLoadingScreen = loadingSession || loadingLandToVisit || portalling;
+
+  // The farm's boot cover takes over from this screen: have it keep the logo
+  // and panel up, so they fade out with the ocean rather than vanish first.
+  useEffect(() => {
+    if (!showLoadingScreen) return;
+    keepLogoOnBootCover(true);
+    return () => keepLogoOnBootCover(false);
+  }, [showLoadingScreen]);
+
+  if (showLoadingScreen) {
     return (
       <>
+        {/* First child here and in the main render, so React keeps the same
+            instance (and its socket) across the switch. */}
+        <SessionWatcher />
         <Ocean>
           <Modal show backdrop={false}>
-            <div
-              className={classNames(
-                "relative flex items-center justify-center mb-4 w-full -mt-12 max-w-xl transition-opacity duration-500 opacity-100",
-              )}
-            >
-              <div className="w-[90%] relative">
-                <img
-                  src={SUNNYSIDE.fx.sparkle}
-                  className="absolute animate-pulse"
-                  style={{
-                    width: `${PIXEL_SCALE * 8}px`,
-                    top: `${PIXEL_SCALE * 0}px`,
-                    right: `${PIXEL_SCALE * 0}px`,
-                  }}
-                />
-                <>
-                  {hasFeatureAccess(TEST_FARM, "EASTER") ? (
-                    <img
-                      id="logo"
-                      src={SUNNYSIDE.brand.easterlogo}
-                      className="w-full"
-                    />
-                  ) : (
-                    <img
-                      id="logo"
-                      src={SUNNYSIDE.brand.logo}
-                      className="w-full"
-                    />
-                  )}
-                  <div className="flex justify-center">
-                    <Label type="default" className="font-secondary">
-                      {CONFIG.RELEASE_VERSION?.split("-")[0]}
-                    </Label>
-                    {hasFeatureAccess(TEST_FARM, "EASTER") && (
-                      <Label
-                        secondaryIcon={SUNNYSIDE.icons.stopwatch}
-                        type="vibrant"
-                        className="ml-2"
-                      >
-                        {t("event.Easter")}
-                      </Label>
-                    )}
-                  </div>
-                </>
-              </div>
-            </div>
+            <LoadingLogo />
             <Panel>
               <Loading />
             </Panel>
@@ -695,7 +663,7 @@ export const GameWrapper: React.FC<React.PropsWithChildren> = ({
       marketPriceChanged ||
       tradeAlreadyFulfilled
     ) {
-      gameService.send("CONTINUE");
+      gameService.send({ type: "CONTINUE" });
     } else {
       return undefined;
     }
@@ -713,26 +681,21 @@ export const GameWrapper: React.FC<React.PropsWithChildren> = ({
 
   return (
     <>
+      <SessionWatcher />
       <ToastProvider>
         <ToastPanel />
 
-        <Modal
-          show={SHOW_MODAL[stateValue as StateValues] || softBanUnlinking}
-          onHide={onHide}
-        >
+        <Modal show={SHOW_MODAL[stateValue as StateValues]} onHide={onHide}>
           <Panel
             bumpkinParts={error ? NPC_WEARABLES["worried pete"] : undefined}
           >
-            {/* Effects - the soft-ban unlink shows its result in its own modal */}
-            {effectPending && !softBanUnlinking && (
-              <Loading text={effectText} />
-            )}
+            {/* Effects */}
+            {effectPending && <Loading text={effectText} />}
             {effectSuccess &&
-              !softBanUnlinking &&
               (EFFECT_SUCCESS_COMPONENTS[stateValue as StateValues] ?? (
                 <EffectSuccess state={stateValue} />
               ))}
-            {effectFailed && !softBanUnlinking && (
+            {effectFailed && (
               <ErrorMessage errorCode={errorCode as ErrorCode} />
             )}
 
@@ -770,7 +733,6 @@ export const GameWrapper: React.FC<React.PropsWithChildren> = ({
             {hasCommunityCoin && <LoveCharm />}
             {jinAirdrop && <RoninJinClaim />}
             {showReferralRewards && <ClaimReferralRewards />}
-            {(investigating || softBanUnlinking) && <SoftBan />}
             {linkWallet && <MigrateToLinkedWallet />}
           </Panel>
         </Modal>
@@ -778,22 +740,23 @@ export const GameWrapper: React.FC<React.PropsWithChildren> = ({
         {claimingAuction && <ClaimAuction />}
         {refundAuction && <RefundAuction />}
         {onChainRaffleAcknowledgment && <OnChainRaffleRewardModal />}
-        {seasonChanged && <SeasonChanged />}
         {roninMigration && <RoninWaypointLoginModal />}
         {calendarEvent && <CalendarEvent />}
         {/* Always mounted so it can play the cloud dispersal after `dailyReset` exits; the clouds themselves only mount around the reset */}
         <DailyResetModal />
         {referralsAnnouncement && <ReferralsAnnouncement />}
         {competition && (
-          <Modal show onHide={() => gameService.send("ACKNOWLEDGE")}>
+          <Modal show onHide={() => gameService.send({ type: "ACKNOWLEDGE" })}>
             <CompetitionModal
               competitionName="BUILDING_FRIENDSHIPS"
-              onClose={() => gameService.send("ACKNOWLEDGE")}
+              onClose={() => gameService.send({ type: "ACKNOWLEDGE" })}
             />
           </Modal>
         )}
         <Introduction />
         <NewMail />
+        <YearInReviewPrompt />
+        <YearInReview />
 
         <RewardBox />
         <RevealPet />

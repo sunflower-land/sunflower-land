@@ -4,6 +4,7 @@ import { Label } from "components/ui/Label";
 import { Panel } from "components/ui/Panel";
 import { Context } from "features/game/GameProvider";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
+import { playActionSound } from "lib/utils/actionSounds";
 
 interface Props {
   ids: string[];
@@ -23,7 +24,8 @@ export const BulkRemoveTrades: React.FC<Props> = ({
 
   const confirm = () => {
     if (type === "listings") {
-      gameService.send("marketplace.bulkListingsCancelled", {
+      gameService.send({
+        type: "marketplace.bulkListingsCancelled",
         effect: {
           type: "marketplace.bulkListingsCancelled",
           ids,
@@ -31,7 +33,8 @@ export const BulkRemoveTrades: React.FC<Props> = ({
         authToken,
       });
     } else {
-      gameService.send("marketplace.bulkOffersCancelled", {
+      gameService.send({
+        type: "marketplace.bulkOffersCancelled",
         effect: {
           type: "marketplace.bulkOffersCancelled",
           ids,
@@ -39,6 +42,18 @@ export const BulkRemoveTrades: React.FC<Props> = ({
         authToken,
       });
     }
+
+    const pending =
+      type === "listings"
+        ? "marketplaceBulkListingsCancelling"
+        : "marketplaceBulkOffersCancelling";
+    const sub = gameService.subscribe((state) => {
+      if (state.matches(pending)) return;
+      sub.unsubscribe();
+      if (state.matches(`${pending}Success`)) {
+        playActionSound(type === "listings" ? "pickup_item" : "coins_gain");
+      }
+    });
 
     onClose();
   };

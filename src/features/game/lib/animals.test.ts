@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import Decimal from "decimal.js-light";
 import {
   getAnimalFavoriteFood,
@@ -7,6 +8,7 @@ import {
   getBoostedAwakeAt,
   getBoostedFoodQuantity,
   getResourceDropAmount,
+  makeAnimalBuilding,
   makeAnimalBuildingKey,
   ANIMAL_BUILDING_KEYS,
   isFoodForAnimal,
@@ -14,6 +16,12 @@ import {
   getBountyLevel,
   getPigBristles,
   canTradeInPig,
+  getProduceMarkCount,
+  getProduceMarkExperience,
+  getClaimedExperience,
+  getPendingClaims,
+  getNextClaimLevel,
+  getAnimalShownLevel,
 } from "../lib/animals";
 import { BUMPKIN_REVAMP_SKILL_TREE, SKILL_RANKS } from "../types/bumpkinSkills";
 import {
@@ -112,6 +120,23 @@ describe("Animals skill ranks", () => {
 
       expect(boostsUsed).toContainEqual({ name: "Double Bale", value: "+0.3" });
       expect(amount).toEqual(1.3);
+    });
+
+    it("adds Bale after the multipliers", () => {
+      // 2 x Buckaroo 2 x Salt Lick 1.05 = 4.2, then + Bale 0.1
+      const { amount } = getResourceDropAmount({
+        game: baleFarm({}),
+        animalType: "Chicken",
+        resource: "Egg",
+        baseAmount: 2,
+        multiplier: 2,
+        animal: {
+          ...ANIMAL,
+          feedBuff: { name: "Salt Lick", harvestsRemaining: 3 },
+        },
+      });
+
+      expect(amount).toEqual(4.3);
     });
 
     it("rank 2 applies 2.5x Bale's effect", () => {
@@ -238,15 +263,15 @@ describe("Animals skill ranks", () => {
     });
   });
 
-  // getResourceDropAmount rounds to 2dp at the boundary. Abundant Harvest r3
-  // (+0.5) puts Egg on exactly 1.5, and Salt Lick's x1.05 then lands on 1.575 —
-  // a genuine half-way value, so it pins the rounding direction.
+  // getResourceDropAmount rounds to 2dp at the boundary. Salt Lick's x1.05 on
+  // 1.5 lands on 1.575 — a genuine half-way value, so it pins the rounding
+  // direction.
   it("rounds a Salt Lick half-way yield up, as before", () => {
     const { amount } = getResourceDropAmount({
-      game: withSkills({ "Abundant Harvest": 3 }),
+      game: withSkills({}),
       animalType: "Chicken",
       resource: "Egg",
-      baseAmount: 1,
+      baseAmount: 1.5,
       multiplier: 1,
       animal: {
         ...ANIMAL,
@@ -255,6 +280,32 @@ describe("Animals skill ranks", () => {
     });
 
     expect(amount).toEqual(1.58);
+  });
+
+  it("applies every multiplier before the flat bonuses", () => {
+    // 2 x Buckaroo 2 x Salt Lick 1.05 = 4.2, then + Abundant Harvest 0.5
+    // + Cattlegrim 0.25 + Barn Manager 0.1
+    const game = withSkills({ "Abundant Harvest": 3 });
+    const { amount } = getResourceDropAmount({
+      game: {
+        ...game,
+        bumpkin: {
+          ...game.bumpkin,
+          equipped: { ...game.bumpkin.equipped, hat: "Cattlegrim" },
+        },
+        inventory: { "Barn Manager": new Decimal(1) },
+      },
+      animalType: "Chicken",
+      resource: "Egg",
+      baseAmount: 2,
+      multiplier: 2,
+      animal: {
+        ...ANIMAL,
+        feedBuff: { name: "Salt Lick", harvestsRemaining: 3 },
+      },
+    });
+
+    expect(amount).toEqual(5.05);
   });
 
   it("attributes an animal critical drop multiplier to Buckaroo", () => {
@@ -441,21 +492,41 @@ describe("Animals skill ranks", () => {
       expect(truffles({}).amount).toEqual(2);
     });
 
-    it("applies after the flat produce boosts", () => {
-      // (1 + Barn Manager 0.1) x 1.3
+    it("applies every multiplier before the flat bonuses", () => {
+      // 4 x Truffle Yield 1.3 x Buckaroo 2 x Salt Lick 1.05 = 10.92,
+      // then + Cattlegrim 0.25 + Barn Manager 0.1 + Retreat bud 0.2
+      const game = withSkills({ "Truffle Yield": 3 });
       const { amount } = getResourceDropAmount({
         game: {
-          ...withSkills({ "Truffle Yield": 3 }),
+          ...game,
+          bumpkin: {
+            ...game.bumpkin,
+            equipped: { ...game.bumpkin.equipped, hat: "Cattlegrim" },
+          },
           inventory: { "Barn Manager": new Decimal(1) },
+          buds: {
+            1: {
+              type: "Retreat",
+              colour: "Red",
+              stem: "Seashell",
+              aura: "No Aura",
+              ears: "No Ears",
+              coordinates: { x: 0, y: 0 },
+            },
+          },
         },
         animalType: "Pig",
         resource: "Truffle",
-        baseAmount: 1,
-        multiplier: 1,
-        animal: { ...ANIMAL, type: "Pig" },
+        baseAmount: 4,
+        multiplier: 2,
+        animal: {
+          ...ANIMAL,
+          type: "Pig",
+          feedBuff: { name: "Salt Lick", harvestsRemaining: 3 },
+        },
       });
 
-      expect(amount).toEqual(1.43);
+      expect(amount).toEqual(11.47);
     });
 
     it("does not boost other produce", () => {
@@ -529,8 +600,7 @@ describe("Animals skill ranks", () => {
   });
 });
 
-// FE + BE jest run amoy, so SPEED_BOOSTS is ON by default here.
-describe("SPEED_BOOSTS (windowed animal sleep)", () => {
+describe("windowed animal sleep", () => {
   const HOUR = 60 * 60 * 1000;
   const now = Date.now();
 
@@ -618,12 +688,10 @@ describe("SPEED_BOOSTS (windowed animal sleep)", () => {
   });
 
   describe("getAnimalReadyAt", () => {
-    it("falls back to the stored awakeAt for a legacy (unmarked) animal", () => {
+    it("reads an unmarked animal as its stored sleep", () => {
       const animal = sleeping({ type: "Sheep" });
 
-      expect(
-        getAnimalReadyAt(animal, withShrine("Collie Shrine", now)),
-      ).toEqual(animal.awakeAt);
+      expect(getAnimalReadyAt(animal, INITIAL_FARM)).toEqual(animal.awakeAt);
     });
 
     it("runs a fully-covered sleep at the shrine's rate", () => {
@@ -706,7 +774,6 @@ describe("getFeedItem", () => {
       favouriteFood: "Kernel Blend",
       inventory: { "Kernel Blend": new Decimal(5), Hay: new Decimal(5) },
       requiredQty,
-      hasBeetleFeedingAccess: true,
     });
 
     expect(item).toBe("Kernel Blend");
@@ -719,7 +786,6 @@ describe("getFeedItem", () => {
       favouriteFood: "Kernel Blend",
       inventory: { "Kernel Blend": new Decimal(5), Omnifeed: new Decimal(5) },
       requiredQty,
-      hasBeetleFeedingAccess: true,
     });
 
     expect(item).toBe("Omnifeed");
@@ -732,7 +798,6 @@ describe("getFeedItem", () => {
       favouriteFood: "Basic Slop",
       inventory: { "Basic Slop": new Decimal(5), Omnifeed: new Decimal(5) },
       requiredQty,
-      hasBeetleFeedingAccess: true,
     });
 
     expect(item).toBe("Basic Slop");
@@ -748,7 +813,6 @@ describe("getFeedItem", () => {
         "Amber Beetle": new Decimal(1),
       },
       requiredQty,
-      hasBeetleFeedingAccess: true,
     });
 
     expect(item).toBe("Amber Beetle");
@@ -764,7 +828,6 @@ describe("getFeedItem", () => {
         "Green Beetle": new Decimal(1),
       },
       requiredQty,
-      hasBeetleFeedingAccess: true,
     });
 
     expect(item).toBe("Kernel Blend");
@@ -777,26 +840,9 @@ describe("getFeedItem", () => {
       favouriteFood: "Kernel Blend",
       inventory: { Hay: new Decimal(5), "Green Beetle": new Decimal(1) },
       requiredQty,
-      hasBeetleFeedingAccess: true,
     });
 
     expect(item).toBe("Hay");
-  });
-
-  it("treats a selected Beetle like any other item without Beetle feeding access", () => {
-    const item = getFeedItem({
-      animal: "Chicken",
-      selectedItem: "Green Beetle",
-      favouriteFood: "Kernel Blend",
-      inventory: {
-        "Kernel Blend": new Decimal(5),
-        "Green Beetle": new Decimal(1),
-      },
-      requiredQty,
-      hasBeetleFeedingAccess: false,
-    });
-
-    expect(item).toBe("Kernel Blend");
   });
 
   it("switches from a different food to the favourite food when enough is held", () => {
@@ -806,7 +852,6 @@ describe("getFeedItem", () => {
       favouriteFood: "Kernel Blend",
       inventory: { "Kernel Blend": new Decimal(1), Hay: new Decimal(5) },
       requiredQty,
-      hasBeetleFeedingAccess: true,
     });
 
     expect(item).toBe("Kernel Blend");
@@ -819,7 +864,6 @@ describe("getFeedItem", () => {
       favouriteFood: "Kernel Blend",
       inventory: { "Kernel Blend": new Decimal(1), Axe: new Decimal(1) },
       requiredQty,
-      hasBeetleFeedingAccess: true,
     });
 
     expect(item).toBe("Kernel Blend");
@@ -832,7 +876,6 @@ describe("getFeedItem", () => {
       favouriteFood: "Kernel Blend",
       inventory: { "Kernel Blend": new Decimal(1) },
       requiredQty,
-      hasBeetleFeedingAccess: true,
     });
 
     expect(item).toBe("Kernel Blend");
@@ -845,7 +888,6 @@ describe("getFeedItem", () => {
       favouriteFood: "Kernel Blend",
       inventory: { Hay: new Decimal(5) },
       requiredQty,
-      hasBeetleFeedingAccess: true,
     });
 
     expect(item).toBe("Hay");
@@ -858,7 +900,6 @@ describe("getFeedItem", () => {
       favouriteFood: "Kernel Blend",
       inventory: { "Kernel Blend": new Decimal(2), Hay: new Decimal(5) },
       requiredQty: new Decimal(3),
-      hasBeetleFeedingAccess: true,
     });
 
     expect(item).toBe("Hay");
@@ -871,7 +912,6 @@ describe("getFeedItem", () => {
       favouriteFood: "Kernel Blend",
       inventory: { Axe: new Decimal(1) },
       requiredQty,
-      hasBeetleFeedingAccess: true,
     });
 
     expect(item).toBe("Axe");
@@ -1128,6 +1168,28 @@ describe("Pig Bristles trade-in (#7721)", () => {
       );
     });
 
+    it("adds a Retreat bud's animal produce boost", () => {
+      const game: GameState = {
+        ...INITIAL_FARM,
+        buds: {
+          1: {
+            type: "Retreat",
+            colour: "Red",
+            stem: "Seashell",
+            aura: "No Aura",
+            ears: "No Ears",
+            coordinates: { x: 0, y: 0 },
+          },
+        },
+      };
+
+      const { amount, boostsUsed } = getPigBristles({ game, pig: pigAt(15) });
+
+      // 12 + Retreat 0.2
+      expect(amount).toEqual(12.2);
+      expect(boostsUsed.map((boost) => boost.name)).toContain("Bud #1");
+    });
+
     it.each([
       [1, 13.2],
       [2, 14.4],
@@ -1142,14 +1204,52 @@ describe("Pig Bristles trade-in (#7721)", () => {
       expect(boostsUsed.map((boost) => boost.name)).toContain("Bristle Payout");
     });
 
-    it("applies Bristle Payout after the flat boosts", () => {
+    it("applies Bristle Payout before the flat boosts", () => {
       const { amount } = getPigBristles({
         game: withCattlegrim(withSkills({ "Bristle Payout": 1 })),
         pig: pigAt(15),
       });
 
-      // (12 + 0.25) x 1.1 = 13.475, kept to 2 dp like produce
-      expect(amount).toEqual(13.48);
+      // 12 x 1.1 + 0.25
+      expect(amount).toEqual(13.45);
+    });
+
+    const withRetreatBud = (game: GameState): GameState => ({
+      ...game,
+      buds: {
+        1: {
+          type: "Retreat",
+          colour: "Red",
+          stem: "Seashell",
+          aura: "No Aura",
+          ears: "No Ears",
+          coordinates: { x: 0, y: 0 },
+        },
+      },
+    });
+
+    it("adds a Retreat bud's boost after Bristle Payout, unscaled", () => {
+      const { amount } = getPigBristles({
+        game: withRetreatBud(withSkills({ "Bristle Payout": 1 })),
+        pig: pigAt(15),
+      });
+
+      // 12 x 1.1 + Retreat 0.2 = 13.4, not (12 + 0.2) x 1.1 = 13.42
+      expect(amount).toEqual(13.4);
+    });
+
+    it("adds a Retreat bud's boost after Truffle Yield, unscaled", () => {
+      const { amount } = getResourceDropAmount({
+        game: withRetreatBud(withSkills({ "Truffle Yield": 1 })),
+        animalType: "Pig",
+        resource: "Truffle",
+        baseAmount: 4,
+        multiplier: 0,
+        animal: pigAt(15),
+      });
+
+      // 4 x 1.1 + Retreat 0.2 = 4.6, not (4 + 0.2) x 1.1 = 4.62
+      expect(amount).toEqual(4.6);
     });
 
     it("does not scale Truffles with Bristle Payout", () => {
@@ -1239,6 +1339,270 @@ describe("Pig Bristles trade-in (#7721)", () => {
           now,
         }),
       ).toBe(false);
+    });
+  });
+});
+
+describe("getBoostedAwakeAt: Truffle Seasoning (Chapter 16)", () => {
+  const now = Date.now();
+  const SEASONING = {
+    name: "Truffle Seasoning",
+    harvestsRemaining: 1,
+  } as const;
+
+  it("halves the sleep of an animal carrying a Truffle Seasoning", () => {
+    const { baseDurationMs, boostsUsed } = getBoostedAwakeAt({
+      animalType: "Cow",
+      createdAt: now,
+      game: INITIAL_FARM,
+      feedBuff: SEASONING,
+    });
+
+    expect(baseDurationMs).toEqual(ANIMAL_SLEEP_DURATION / 2);
+    expect(boostsUsed).toContainEqual({
+      name: "Truffle Seasoning",
+      value: "x0.5",
+    });
+  });
+
+  it("stacks with the permanent sleep boosts", () => {
+    const { baseDurationMs } = getBoostedAwakeAt({
+      animalType: "Cow",
+      createdAt: now,
+      game: { ...INITIAL_FARM, inventory: { Wrangler: new Decimal(1) } },
+      feedBuff: SEASONING,
+    });
+
+    expect(baseDurationMs).toEqual(ANIMAL_SLEEP_DURATION * 0.9 * 0.5);
+  });
+
+  it("ignores the other treats", () => {
+    const { baseDurationMs, boostsUsed } = getBoostedAwakeAt({
+      animalType: "Cow",
+      createdAt: now,
+      game: INITIAL_FARM,
+      feedBuff: { name: "Honey Treat", harvestsRemaining: 3 },
+    });
+
+    expect(baseDurationMs).toEqual(ANIMAL_SLEEP_DURATION);
+    expect(boostsUsed).toEqual([]);
+  });
+});
+
+describe("Beetle Sheep", () => {
+  it("applies x0.925 Sheep sleep time", () => {
+    const { baseDurationMs, boostsUsed } = getBoostedAwakeAt({
+      animalType: "Sheep",
+      createdAt: Date.now(),
+      game: {
+        ...INITIAL_FARM,
+        collectibles: {
+          "Beetle Sheep": [
+            { id: "1", createdAt: 0, coordinates: { x: 0, y: 0 }, readyAt: 0 },
+          ],
+        },
+      },
+    });
+
+    expect(baseDurationMs).toEqual(ANIMAL_SLEEP_DURATION * 0.925);
+    expect(boostsUsed).toContainEqual({
+      name: "Beetle Sheep",
+      value: "x0.925",
+    });
+  });
+
+  it("does not apply to Cows", () => {
+    const { baseDurationMs } = getBoostedAwakeAt({
+      animalType: "Cow",
+      createdAt: Date.now(),
+      game: {
+        ...INITIAL_FARM,
+        collectibles: {
+          "Beetle Sheep": [
+            { id: "1", createdAt: 0, coordinates: { x: 0, y: 0 }, readyAt: 0 },
+          ],
+        },
+      },
+    });
+
+    expect(baseDurationMs).toEqual(ANIMAL_SLEEP_DURATION);
+  });
+});
+
+describe("makeAnimalBuilding", () => {
+  it("starts the starter herd awake on the speed-rate model", () => {
+    const { animals } = makeAnimalBuilding("Hen House", 0);
+
+    expect(Object.keys(animals).length).toBeGreaterThan(0);
+    for (const animal of Object.values(animals)) {
+      expect(animal).toMatchObject({
+        asleepAt: 0,
+        awakeAt: 0,
+        baseDurationMs: 0,
+      });
+    }
+  });
+});
+
+/**
+ * Banked claims. Chicken thresholds: L1 60, L2 120, L3 240 ... L7 840,
+ * L14 2400, L15 2720. Past L15 one more mark every 320 XP (2720 - 2400).
+ */
+describe("banked produce claims", () => {
+  const chicken = (overrides: Partial<Animal> = {}): Animal => ({
+    ...ANIMAL,
+    ...overrides,
+  });
+
+  describe("getProduceMarkCount", () => {
+    it("counts one mark per level threshold passed", () => {
+      expect(getProduceMarkCount("Chicken", 0)).toEqual(0);
+      expect(getProduceMarkCount("Chicken", 59)).toEqual(0);
+      expect(getProduceMarkCount("Chicken", 60)).toEqual(1);
+      expect(getProduceMarkCount("Chicken", 239.5)).toEqual(2);
+      expect(getProduceMarkCount("Chicken", 2720)).toEqual(15);
+    });
+
+    it("keeps counting one mark per 320 XP cycle past the max level", () => {
+      // 3039 = 2720 + 319, 3040 = 2720 + 320, 3360 = 2720 + 2 * 320
+      expect(getProduceMarkCount("Chicken", 3039)).toEqual(15);
+      expect(getProduceMarkCount("Chicken", 3040)).toEqual(16);
+      expect(getProduceMarkCount("Chicken", 3360)).toEqual(17);
+    });
+  });
+
+  describe("getProduceMarkExperience", () => {
+    it("is the XP of each mark", () => {
+      expect(getProduceMarkExperience("Chicken", 0)).toEqual(0);
+      expect(getProduceMarkExperience("Chicken", 1)).toEqual(60);
+      expect(getProduceMarkExperience("Chicken", 15)).toEqual(2720);
+      expect(getProduceMarkExperience("Chicken", 16)).toEqual(3040);
+      expect(getProduceMarkExperience("Chicken", 17)).toEqual(3360);
+    });
+  });
+
+  describe("getClaimedExperience", () => {
+    it("uses the stored mark", () => {
+      expect(
+        getClaimedExperience(
+          chicken({ experience: 860, claimedExperience: 60 }),
+        ),
+      ).toEqual(60);
+    });
+
+    it("reads an animal with no stored mark as paid up to its XP", () => {
+      expect(getClaimedExperience(chicken({ experience: 100 }))).toEqual(60);
+    });
+
+    it("reads a ready animal with no stored mark as owing one claim", () => {
+      // 130 XP is level 2 (120): the claim owed is level 2, paid up to level 1
+      expect(
+        getClaimedExperience(chicken({ experience: 130, state: "ready" })),
+      ).toEqual(60);
+      // 3100 XP is mark 16 (3040): paid up to mark 15 (2720)
+      expect(
+        getClaimedExperience(chicken({ experience: 3100, state: "ready" })),
+      ).toEqual(2720);
+    });
+  });
+
+  describe("getPendingClaims", () => {
+    it("is one claim per mark between the claimed mark and the XP", () => {
+      // Level 1 (60) fed to level 7 (860 >= 840): levels 2-7 owed
+      expect(
+        getPendingClaims(chicken({ experience: 860, claimedExperience: 60 })),
+      ).toEqual(6);
+    });
+
+    it("counts max-level cycles too", () => {
+      // Claimed to level 14 (2400); 3400 XP is mark 15 + floor(680 / 320) = 17
+      expect(
+        getPendingClaims(
+          chicken({ experience: 3400, claimedExperience: 2400 }),
+        ),
+      ).toEqual(3);
+    });
+
+    it("is one for a ready animal with no stored mark and none otherwise", () => {
+      expect(
+        getPendingClaims(chicken({ experience: 130, state: "ready" })),
+      ).toEqual(1);
+      expect(getPendingClaims(chicken({ experience: 130 }))).toEqual(0);
+      expect(
+        getPendingClaims(chicken({ experience: 130, state: "sick" })),
+      ).toEqual(0);
+    });
+  });
+
+  describe("getNextClaimLevel", () => {
+    it("is the level after the claimed mark while claims are banked", () => {
+      expect(
+        getNextClaimLevel(chicken({ experience: 860, claimedExperience: 60 })),
+      ).toEqual(2);
+      expect(
+        getNextClaimLevel(chicken({ experience: 860, claimedExperience: 660 })),
+      ).toEqual(7);
+    });
+
+    it("stays at the max level for banked max-level cycles", () => {
+      expect(
+        getNextClaimLevel(
+          chicken({ experience: 3400, claimedExperience: 2720 }),
+        ),
+      ).toEqual(15);
+    });
+
+    it("is the XP level when nothing is banked", () => {
+      expect(getNextClaimLevel(chicken({ experience: 860 }))).toEqual(7);
+      expect(
+        getNextClaimLevel(chicken({ experience: 130, state: "ready" })),
+      ).toEqual(2);
+    });
+  });
+
+  describe("getAnimalShownLevel", () => {
+    it("shows the last claimed level while claims are banked", () => {
+      expect(
+        getAnimalShownLevel(
+          chicken({ experience: 860, claimedExperience: 60, state: "ready" }),
+        ),
+      ).toEqual(1);
+      expect(
+        getAnimalShownLevel(
+          chicken({ experience: 860, claimedExperience: 120, state: "ready" }),
+        ),
+      ).toEqual(2);
+    });
+
+    it("shows the XP level once the bank is empty", () => {
+      expect(
+        getAnimalShownLevel(
+          chicken({ experience: 860, claimedExperience: 840 }),
+        ),
+      ).toEqual(7);
+    });
+
+    it("matches the bounty level", () => {
+      const banked = chicken({
+        experience: 860,
+        claimedExperience: 60,
+        state: "ready",
+      });
+      expect(getBountyLevel(banked)).toEqual(getAnimalShownLevel(banked));
+      expect(getBountyLevel(banked)).toEqual(1);
+    });
+
+    it("keeps a banked claim of the max level at the max level", () => {
+      // Claimed to 14 (2400), XP past 15 (2720): next claim is 15
+      expect(
+        getAnimalShownLevel(
+          chicken({
+            experience: 2800,
+            claimedExperience: 2400,
+            state: "ready",
+          }),
+        ),
+      ).toEqual(15);
     });
   });
 });

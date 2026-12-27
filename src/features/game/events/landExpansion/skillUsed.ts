@@ -1,3 +1,5 @@
+import { isBuildingDisabled } from "features/game/lib/weatherTornado";
+import { ANIMAL_BUILDING_TYPES } from "features/game/types/animals";
 import {
   type BumpkinRevampSkillName,
   BUMPKIN_REVAMP_SKILL_TREE,
@@ -7,10 +9,12 @@ import {
   isUpgradeableSkillName,
 } from "features/game/types/bumpkinSkills";
 import {
-  ANIMAL_BUILDING_KEYS,
   getAnimalReadyAt,
+  makeAnimalBuildingKey,
+  wakeAnimalAt,
 } from "features/game/lib/animals";
 import { getKeys } from "lib/object";
+import { getCropCycleStartedAt } from "features/game/lib/aoe";
 import type {
   GameState,
   CropPlot,
@@ -30,9 +34,16 @@ import { canChop } from "./chop";
 import { canDrillOilReserve } from "./drillOilReserve";
 import { isReadyToHarvest } from "./harvest";
 import { getCurrentCookingItem, recalculateQueue } from "./cancelQueuedRecipe";
-import { FLOWER_SEEDS, FLOWERS } from "features/game/types/flowers";
+import { getCookingBoostWindows } from "features/game/lib/boostWindows";
+import {
+  burnRecipeOil,
+  getCookingOil,
+  settleCookingOil,
+} from "features/game/lib/cookingReadiness";
 import { updateBeehives } from "features/game/lib/updateBeehives";
 import { isWearableActive } from "features/game/lib/wearables";
+import type { BumpkinItem } from "features/game/types/bumpkin";
+import { updateBoostUsed } from "features/game/types/updateBoostUsed";
 import { getPlotsToFertilise } from "./bulkFertilisePlot";
 import {
   getMaxStoredSaltCharges,
@@ -62,29 +73,21 @@ function useInstantGrowth({
   createdAt?: number;
 }): Record<string, CropPlot> {
   // Make every growing crop ready, and leave it with a grow duration of 0.
-  // `getCropGrowDurationMs` is what gates the crop-yield AOEs (Laurie, Sir
-  // Goldensnout, Gnome, ...): they only re-arm once a full grow duration has
-  // passed since their last use. An instant-grown crop is harvested early by
-  // design, so unless the duration collapses to 0 the harvest silently loses
-  // every AOE bonus.
+  // The crop-yield AOEs (Laurie, Sir Goldensnout, Gnome, ...) key off the
+  // crop's `cycleStartedAt`, which this leaves alone, so an instant-grown crop
+  // keeps any AOE bonus it would otherwise get.
   getKeys(crops).forEach((plot) => {
     const plantedCrop = crops[plot].crop;
     if (!plantedCrop) return;
 
-    if (plantedCrop.baseDurationMs !== undefined) {
-      // Windowed (speed-rate model): zero the remaining work AND re-anchor the
-      // start to now, so readyAt resolves to `createdAt` exactly and the grow
-      // duration is 0 (mirrors usePetalBlessed / useGreenhouseGuru).
-      // Back-dating plantedAt instead would re-price the grow against past
-      // boost windows and leave the duration at the FULL base grow time.
-      plantedCrop.baseDurationMs = 0;
-      plantedCrop.plantedAt = createdAt;
-    } else {
-      // Legacy: back-date to make it ready, and bank the full grow time as
-      // boostedTime so the duration (base - boosted) is likewise 0.
-      plantedCrop.plantedAt = 1;
-      plantedCrop.boostedTime = CROPS[plantedCrop.name].harvestSeconds * 1000;
-    }
+    // Zero the remaining work AND re-anchor the start to now, so readyAt
+    // resolves to `createdAt` exactly and the grow duration is 0 (mirrors
+    // usePetalBlessed / useGreenhouseGuru). Back-dating plantedAt instead would
+    // re-price the grow against past boost windows and leave the duration at
+    // the FULL base grow time.
+    plantedCrop.cycleStartedAt = getCropCycleStartedAt(plantedCrop);
+    plantedCrop.baseDurationMs = 0;
+    plantedCrop.plantedAt = createdAt;
   });
 
   const basicScarecrowAOE = aoe["Basic Scarecrow"] ?? {};
@@ -120,15 +123,10 @@ function useGreenhouseGuru({
   getKeys(greenhousePot).forEach((pot) => {
     const { plant } = greenhousePot[pot];
     if (plant) {
-      // Windowed plants (speed-rate model) are made instantly ready by zeroing
-      // the remaining work — back-dating plantedAt would instead re-price the
-      // grow against past boost windows (mirrors instaGrowFlower). Legacy
-      // plants keep the plantedAt back-date.
-      if (plant.baseDurationMs !== undefined) {
-        plant.baseDurationMs = 0;
-      } else {
-        plant.plantedAt = 1;
-      }
+      // Made instantly ready by zeroing the remaining work — back-dating
+      // plantedAt would instead re-price the grow against past boost windows
+      // (mirrors instaGrowFlower).
+      plant.baseDurationMs = 0;
     }
   });
 
@@ -147,24 +145,14 @@ function usePetalBlessed({
     .forEach((bed) => {
       const { flower } = bed;
       if (flower) {
-        if (flower.baseDurationMs !== undefined) {
-          // Windowed (speed-rate model): zero the remaining work AND re-anchor
-          // the start to now so readyAt resolves to `createdAt` exactly.
-          // Back-dating plantedAt by the BASE grow time would instead re-price
-          // the grow against past boost windows — and leave a flower whose
-          // baked `baseDurationMs` EXCEEDS the base time (Flowery Abode's
-          // +growth-time debuff) still growing (mirrors instaGrowFlower).
-          flower.baseDurationMs = 0;
-          flower.plantedAt = createdAt;
-        } else {
-          // Legacy: back-date so plantedAt + base grow time === createdAt, and
-          // bank the full grow time as boostedTime so the total back-date the
-          // progress bar undoes stays accurate (mirrors useInstantGrowth).
-          const growTime =
-            FLOWER_SEEDS[FLOWERS[flower.name].seed].plantSeconds * 1000;
-          flower.plantedAt = createdAt - growTime;
-          flower.boostedTime = growTime;
-        }
+        // Zero the remaining work AND re-anchor the start to now so readyAt
+        // resolves to `createdAt` exactly. Back-dating plantedAt by the BASE
+        // grow time would instead re-price the grow against past boost windows
+        // — and leave a flower whose baked `baseDurationMs` EXCEEDS the base
+        // time (Flowery Abode's +growth-time debuff) still growing (mirrors
+        // instaGrowFlower).
+        flower.baseDurationMs = 0;
+        flower.plantedAt = createdAt;
       }
     });
   return flowerBeds;
@@ -178,14 +166,11 @@ function useGreaseLightning({
   getKeys(oilReserves).forEach((reserve) => {
     const { oil } = oilReserves[reserve];
     if (oil) {
-      // Instant recovery. Legacy: a far-past `drilledAt` makes the fixed recovery
-      // window already elapsed. Windowed (`baseDurationMs` set): also zero the
-      // remaining work so `computeReadyAt` collapses `readyAt` to `drilledAt`
-      // (mirrors instaGrowFlower / Greenhouse Guru).
+      // Instant recovery: zero the remaining work so `computeReadyAt`
+      // collapses `readyAt` to `drilledAt` (mirrors instaGrowFlower /
+      // Greenhouse Guru).
       oil.drilledAt = 1;
-      if (oil.baseDurationMs !== undefined) {
-        oil.baseDurationMs = 0;
-      }
+      oil.baseDurationMs = 0;
     }
   });
   return oilReserves;
@@ -200,32 +185,59 @@ function useInstantGratification({
 }): GameState {
   getKeys(BUILDING_DAILY_OIL_CAPACITY).forEach((buildingName) => {
     const building = game.buildings[buildingName]?.[0];
-    const queue = building?.crafting;
 
-    if (!building || !queue) return;
+    // A lifted building is paused until it is placed again (see `placeBuilding`).
+    if (!building?.crafting || !building.coordinates) return;
+    if (
+      isBuildingDisabled({
+        game,
+        name: buildingName,
+        id: building.id,
+        now: createdAt,
+      })
+    ) {
+      return;
+    }
+
+    // Settle the oil at activation; the completed recipe then pays for the oil it
+    // would have burned cooking out (see `burnRecipeOil`), and the recipe promoted
+    // behind it draws from what is left.
+    const settled = settleCookingOil({
+      game,
+      building,
+      buildingName,
+      at: createdAt,
+    });
+    const queue = building.crafting;
 
     const currentlyCooking = getCurrentCookingItem({
       building: building,
       createdAt,
       game,
+      oil: settled,
     });
 
     if (!currentlyCooking) return;
 
     const recipeIndex = currentlyCooking.index;
+    const oil = burnRecipeOil({
+      building,
+      buildingName,
+      index: recipeIndex,
+      at: createdAt,
+      windows: getCookingBoostWindows(game),
+    });
 
     queue[recipeIndex].readyAt = createdAt;
-    // Windowed (`baseDurationMs` set): also zero the remaining work, or the queue
-    // resolver would re-derive this recipe's ready time from its start + duration and
-    // undo the instant completion (mirrors the oil reserve above / instaGrowFlower).
-    if (queue[recipeIndex].baseDurationMs !== undefined) {
-      queue[recipeIndex].baseDurationMs = 0;
-      // Complete at activation, not at the old start: `recalculateQueue` splits
-      // ready/upcoming on the DERIVED chain, and a zero-work recipe derives
-      // `readyAt = startedAt`, so a stale start would drag every chained recipe
-      // behind this one into the ready half.
-      queue[recipeIndex].startedAt = createdAt;
-    }
+    // Also zero the remaining work, or the queue resolver would re-derive this
+    // recipe's ready time from its start + duration and undo the instant
+    // completion (mirrors the oil reserve above / instaGrowFlower).
+    queue[recipeIndex].baseDurationMs = 0;
+    // Complete at activation, not at the old start: `recalculateQueue` splits
+    // ready/upcoming on the DERIVED chain, and a zero-work recipe derives
+    // `readyAt = startedAt`, so a stale start would drag every chained recipe
+    // behind this one into the ready half.
+    queue[recipeIndex].startedAt = createdAt;
 
     building.crafting = recalculateQueue({
       queue,
@@ -233,6 +245,7 @@ function useInstantGratification({
       buildingName,
       game,
       isInstantCook: true,
+      oil,
     });
   });
 
@@ -247,17 +260,17 @@ function useBarnyardRouse({
   createdAt?: number;
 }): GameState {
   // Every animal building, derived so a new one cannot be missed here.
-  ANIMAL_BUILDING_KEYS.forEach((building) => {
-    const { animals } = game[building];
+  ANIMAL_BUILDING_TYPES.forEach((name) => {
+    // A building the Tornado disables works as if it isn't placed.
+    if (isBuildingDisabled({ game, name, now: createdAt })) return;
+
+    const { animals } = game[makeAnimalBuildingKey(name)];
     if (!animals) return;
 
     // Process each animal
     Object.values(animals).forEach((animal) => {
       if (getAnimalReadyAt(animal, game) < createdAt) return;
-      animal.awakeAt = createdAt;
-      // Drop the windowed marker so the wake time is exactly this instant rather
-      // than being re-derived from `asleepAt` + the shrine windows.
-      delete animal.baseDurationMs;
+      wakeAnimalAt(animal, game, createdAt);
     });
   });
 
@@ -274,7 +287,23 @@ function useSaltSurge({
   return rechargeAllSaltNodes(game, createdAt);
 }
 
-export function getSkillCooldown({
+/**
+ * Wearables that shorten every Power Skill cooldown. Each one worn by the
+ * Bumpkin or a farmhand applies, so they stack.
+ */
+const COOLDOWN_WEARABLES: Partial<Record<BumpkinItem, number>> = {
+  "Luna's Crescent": 0.5,
+  "Ascension Staff": 0.9,
+};
+
+function getActiveCooldownWearables(state: GameState): BumpkinItem[] {
+  return getKeys(COOLDOWN_WEARABLES).filter((name) =>
+    isWearableActive({ name, game: state }),
+  );
+}
+
+/** The Power Skill cooldown before any cooldown wearable. */
+function getBaseSkillCooldown({
   cooldown,
   state,
   skillName,
@@ -293,11 +322,24 @@ export function getSkillCooldown({
     }
   }
 
-  let boostedCooldown = new Decimal(base);
-  if (isWearableActive({ name: "Luna's Crescent", game: state })) {
-    boostedCooldown = boostedCooldown.mul(0.5);
-  }
-  return boostedCooldown.toNumber();
+  return base;
+}
+
+export function getSkillCooldown({
+  cooldown,
+  state,
+  skillName,
+}: {
+  cooldown: number;
+  state: GameState;
+  skillName?: BumpkinRevampSkillName;
+}) {
+  return getActiveCooldownWearables(state)
+    .reduce(
+      (boosted, name) => boosted.mul(COOLDOWN_WEARABLES[name] ?? 1),
+      new Decimal(getBaseSkillCooldown({ cooldown, state, skillName })),
+    )
+    .toNumber();
 }
 
 export function powerSkillDisabledConditions({
@@ -324,9 +366,12 @@ export function powerSkillDisabledConditions({
     flowers: { flowerBeds },
   } = state;
 
-  // Every animal across every animal building, derived rather than listed.
-  const allAnimals = ANIMAL_BUILDING_KEYS.flatMap((key) =>
-    Object.values(state[key].animals),
+  // Every animal across every animal building the Tornado leaves working,
+  // derived rather than listed.
+  const allAnimals = ANIMAL_BUILDING_TYPES.filter(
+    (name) => !isBuildingDisabled({ game: state, name, now: createdAt }),
+  ).flatMap((name) =>
+    Object.values(state[makeAnimalBuildingKey(name)].animals),
   );
   const { previousPowerUseAt } = bumpkin;
 
@@ -448,6 +493,15 @@ export function powerSkillDisabledConditions({
     }
 
     case "Greenhouse Guru": {
+      // A Greenhouse the Tornado disables works as if it isn't placed.
+      if (
+        isBuildingDisabled({ game: state, name: "Greenhouse", now: createdAt })
+      ) {
+        return {
+          disabled: true,
+          reason: translate("powerSkills.reason.greenhouseDisabledByTornado"),
+        };
+      }
       if (Object.values(pots).every((pot) => !pot.plant)) {
         return {
           disabled: true,
@@ -459,9 +513,28 @@ export function powerSkillDisabledConditions({
 
     case "Instant Gratification": {
       if (
-        getKeys(BUILDING_DAILY_OIL_CAPACITY).every(
-          (building) => !buildings[building]?.[0]?.crafting,
-        )
+        // Only a recipe still cooking can be completed: a lifted building is
+        // skipped on activation, and a queue whose recipes have all finished has
+        // nothing left to speed up. Same readiness as the activation; the tank
+        // at its last settle derives the same ready times as settling now.
+        getKeys(BUILDING_DAILY_OIL_CAPACITY).every((buildingName) => {
+          const building = buildings[buildingName]?.[0];
+          return (
+            !building?.coordinates ||
+            isBuildingDisabled({
+              game: state,
+              name: buildingName,
+              id: building.id,
+              now: createdAt,
+            }) ||
+            !getCurrentCookingItem({
+              building,
+              createdAt,
+              game: state,
+              oil: getCookingOil({ building, buildingName }),
+            })
+          );
+        })
       ) {
         return {
           disabled: true,
@@ -501,9 +574,20 @@ export function powerSkillDisabledConditions({
           (animal) => getAnimalReadyAt(animal, state) < createdAt,
         )
       ) {
+        // Asleep only in buildings the Tornado disables.
+        const asleepInDisabled = ANIMAL_BUILDING_TYPES.some(
+          (name) =>
+            isBuildingDisabled({ game: state, name, now: createdAt }) &&
+            Object.values(state[makeAnimalBuildingKey(name)].animals).some(
+              (animal) => getAnimalReadyAt(animal, state) >= createdAt,
+            ),
+        );
+
         return {
           disabled: true,
-          reason: translate("powerSkills.reason.animalsNotAsleep"),
+          reason: asleepInDisabled
+            ? translate("powerSkills.reason.animalBuildingsDisabledByTornado")
+            : translate("powerSkills.reason.animalsNotAsleep"),
         };
       }
       break;
@@ -643,6 +727,25 @@ export function skillUse({ state, action, createdAt = Date.now() }: Options) {
         }),
         inventory,
       );
+    }
+
+    // A cooldown wearable is used when the skill would still be on cooldown
+    // without it.
+    const lastUse = bumpkin.previousPowerUseAt[skill];
+    const baseCooldown = getBaseSkillCooldown({
+      cooldown: requirements.cooldown ?? 0,
+      state: stateCopy,
+      skillName: skill,
+    });
+    if (lastUse !== undefined && lastUse + baseCooldown > createdAt) {
+      stateCopy.boostsUsedAt = updateBoostUsed({
+        game: stateCopy,
+        boostNames: getActiveCooldownWearables(stateCopy).map((name) => ({
+          name,
+          value: `x${COOLDOWN_WEARABLES[name]}`,
+        })),
+        createdAt,
+      });
     }
 
     // Return the new state

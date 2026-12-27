@@ -1,3 +1,4 @@
+import { assertBuildingNotDisabled } from "features/game/lib/weatherTornado";
 import Decimal from "decimal.js-light";
 import { produce } from "immer";
 import { translate } from "lib/i18n/translate";
@@ -42,6 +43,8 @@ export function startAging({
       throw new Error(translate("error.requiredBuildingNotExist"));
     }
 
+    assertBuildingNotDisabled({ game, name: "Aging Shed", now: createdAt });
+
     if (!isFishName(action.fish)) {
       throw new Error("Invalid fish name");
     }
@@ -59,7 +62,9 @@ export function startAging({
 
     const baseXP = getFishBaseXP(action.fish);
     const fishCost = getBoostedAgingFishCost(game);
-    const { cost: saltCost, boostsUsed } = getBoostedAgingSaltCost(
+    const { cost: saltCost, boostsUsed: saltBoostsUsed } =
+      getBoostedAgingSaltCost(baseXP, game);
+    const { timeMs, boostsUsed: timeBoostsUsed } = getBoostedAgingTimeMs(
       baseXP,
       game,
     );
@@ -81,7 +86,7 @@ export function startAging({
       id: action.slotId,
       fish: action.fish,
       startedAt: createdAt,
-      readyAt: createdAt + getBoostedAgingTimeMs(baseXP, game),
+      readyAt: createdAt + timeMs,
       // Stamps the Ager rank applied at the time of starting, so collect pays
       // out at the rank whose inputs were charged above.
       skills: { Ager: getSkillLevel(game.bumpkin.skills, "Ager") },
@@ -92,7 +97,7 @@ export function startAging({
 
     game.boostsUsedAt = updateBoostUsed({
       game,
-      boostNames: boostsUsed,
+      boostNames: [...saltBoostsUsed, ...timeBoostsUsed],
       createdAt,
     });
   });

@@ -1,7 +1,10 @@
-import React, { useState } from "react";
+import React, { useContext, useState } from "react";
 
-import { useActor } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import { Button } from "components/ui/Button";
+import { Label } from "components/ui/Label";
+import { ButtonPanel } from "components/ui/Panel";
+import walletIcon from "assets/icons/wallet.png";
 import type { Bid, GameState } from "features/game/types/game";
 import type {
   AuctionResults,
@@ -23,19 +26,32 @@ import { GameWallet } from "features/wallet/Wallet";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { Loading } from "features/auth/components";
 import { useScrollRestoration } from "lib/utils/hooks/useScrollRestoration";
+import { Context } from "features/game/GameProvider";
+import type { MachineState } from "features/game/lib/gameMachine";
+import { playActionSound } from "lib/utils/actionSounds";
+
+const _linkedWallet = (state: MachineState) => state.context.linkedWallet;
 
 interface Props {
   auctionService: MachineInterpreter;
   gameState: GameState;
   onMint: (id: string) => void;
+  hasAuctionAccess: boolean;
+  showLinkWallet: boolean;
+  setShowLinkWallet: (show: boolean) => void;
 }
 export const AuctioneerContent: React.FC<Props> = ({
   auctionService,
   gameState,
   onMint,
+  hasAuctionAccess,
+  showLinkWallet,
+  setShowLinkWallet,
 }) => {
   const { t } = useAppTranslation();
-  const [auctioneerState, send] = useActor(auctionService);
+  const auctioneerState = useSelector(auctionService, (s) => s);
+  const { gameService } = useContext(Context);
+  const linkedWallet = useSelector(gameService, _linkedWallet);
 
   const [selectedAuctionId, setSelectedAuctionId] = useState<string>();
   const { scrollContainerRef, handleScroll } =
@@ -52,7 +68,7 @@ export const AuctioneerContent: React.FC<Props> = ({
           <p className="text-sm mb-2">{t("statements.auctioneer.one")}</p>
           <p className="text-sm mb-2">{t("statements.auctioneer.two")}</p>
           <a
-            href="https://docs.sunflower-land.com/getting-started/crypto-and-digital-collectibles"
+            href="https://docs.sunflower-land.com/web3-and-economy/wallets-and-collectibles"
             className="mx-auto text-xxs underline  pb-2 pt-2"
             target="_blank"
             rel="noreferrer"
@@ -60,7 +76,9 @@ export const AuctioneerContent: React.FC<Props> = ({
             {t("read.more")}
           </a>
         </div>
-        <Button onClick={() => send("CONTINUE")}>{t("continue")}</Button>
+        <Button onClick={() => auctionService.send({ type: "CONTINUE" })}>
+          {t("continue")}
+        </Button>
       </>
     );
   }
@@ -69,22 +87,34 @@ export const AuctioneerContent: React.FC<Props> = ({
     return (
       <div className="p-2">
         <p className="mb-2">{t("error.wentWrong")}</p>
-        <Button onClick={() => auctionService.send("REFRESH")}>
+        <Button onClick={() => auctionService.send({ type: "REFRESH" })}>
           {t("retry")}
         </Button>
       </div>
     );
   }
 
-  if (auctioneerState.matches("noAccess")) {
+  if (auctioneerState.matches("noWallet") && showLinkWallet) {
     return (
-      <GameWallet action="auction">
-        <div className="p-2">
-          <Button onClick={() => auctionService.send("REFRESH")}>
-            {t("continue")}
-          </Button>
-        </div>
-      </GameWallet>
+      <>
+        <p className="text-sm p-2">{t("auction.noWallet")}</p>
+        <GameWallet action="auction">
+          <div className="p-2">
+            <Button
+              onClick={() => {
+                setShowLinkWallet(false);
+
+                auctionService.send({
+                  type: "REFRESH",
+                  linkedAddress: linkedWallet,
+                });
+              }}
+            >
+              {t("continue")}
+            </Button>
+          </div>
+        </GameWallet>
+      </>
     );
   }
 
@@ -97,11 +127,19 @@ export const AuctioneerContent: React.FC<Props> = ({
       <DraftBid
         gameState={gameState}
         auction={auction}
-        maxTickets={9999999} // TODO
         onBid={(tickets: number) => {
-          auctionService.send("BID", { auctionId: auction.auctionId, tickets });
+          auctionService.send({
+            type: "BID",
+            auctionId: auction.auctionId,
+            tickets,
+          });
+          const sub = auctionService.subscribe((state) => {
+            if (state.matches("bidding")) return;
+            sub.unsubscribe();
+            if (state.matches("bidded")) playActionSound("confirm");
+          });
         }}
-        onBack={() => auctionService.send("CANCEL")}
+        onBack={() => auctionService.send({ type: "CANCEL" })}
       />
     );
   }
@@ -148,7 +186,7 @@ export const AuctioneerContent: React.FC<Props> = ({
     return (
       <Loser
         farmId={auctioneerState.context.farmId}
-        onRefund={() => auctionService.send("REFUND")}
+        onRefund={() => auctionService.send({ type: "REFUND" })}
         results={auctioneerState.context.results as AuctionResults}
       />
     );
@@ -174,31 +212,61 @@ export const AuctioneerContent: React.FC<Props> = ({
     );
   }
 
+  // Bidding needs a linked wallet, so say so before the player picks an auction.
+  // The reputation notice comes first, so only one notice shows at a time
+  const walletNotice = hasAuctionAccess &&
+    auctioneerState.matches("noWallet") && (
+      <div className="pt-2 pl-2">
+        <ButtonPanel onClick={() => setShowLinkWallet(true)}>
+          <div className="flex flex-col">
+            <Label type="default" icon={walletIcon}>
+              {t("auction.walletRequired")}
+            </Label>
+            <p className="text-xs">{t("auction.noWallet")}</p>
+          </div>
+        </ButtonPanel>
+      </div>
+    );
+
   if (selectedAuctionId) {
     const auction = auctioneerState.context.auctions.find(
       (auction) => auction.auctionId === selectedAuctionId,
     ) as IAuction;
 
     return (
-      <AuctionDetails
-        auction={auction}
-        game={gameState}
-        onDraftBid={() => {
-          auctionService.send("DRAFT_BID");
-        }}
-        isUpcomingItem={false}
-        onBack={() => setSelectedAuctionId(undefined)}
-      />
+      <>
+        {walletNotice}
+        <AuctionDetails
+          auction={auction}
+          game={gameState}
+          onDraftBid={() => {
+            if (auctioneerState.matches("noWallet")) {
+              // The reputation notice comes first, as with the wallet notice
+              if (hasAuctionAccess) {
+                setShowLinkWallet(true);
+              }
+              return;
+            }
+
+            auctionService.send({ type: "DRAFT_BID" });
+          }}
+          isUpcomingItem={false}
+          onBack={() => setSelectedAuctionId(undefined)}
+        />
+      </>
     );
   }
 
   return (
-    <Auctions
-      auctionService={auctionService}
-      onSelect={(id) => setSelectedAuctionId(id)}
-      game={gameState}
-      scrollContainerRef={scrollContainerRef}
-      onScroll={handleScroll}
-    />
+    <>
+      {walletNotice}
+      <Auctions
+        auctionService={auctionService}
+        onSelect={(id) => setSelectedAuctionId(id)}
+        game={gameState}
+        scrollContainerRef={scrollContainerRef}
+        onScroll={handleScroll}
+      />
+    </>
   );
 };

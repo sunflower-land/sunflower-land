@@ -16,7 +16,7 @@ import { OFFLINE_FARM } from "./landData";
  *
  * ## Manual testing in ART_MODE (run without VITE_API_URL)
  *
- * These flows have no jest coverage on the FE (server behavior is covered in
+ * These flows have no test coverage on the FE (server behavior is covered in
  * the API repo; UI is verified in-browser per house convention):
  *
  * Saved Layouts modal (landscaping → map button, needs the `savedLayouts`

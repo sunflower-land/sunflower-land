@@ -23,7 +23,9 @@ import type {
 } from "features/game/types/game";
 import {
   getAnimalFavoriteFood,
-  getAnimalLevel,
+  getAnimalShownLevel,
+  getNextClaimLevel,
+  getPendingClaims,
   getResourceDropAmount,
   isMaxLevel as isMaxAnimalLevel,
   isMuddy,
@@ -47,15 +49,25 @@ import { BoostsDisplay } from "components/ui/layouts/BoostsDisplay";
 import { useNodeTimer } from "features/game/lib/useNodeTimer";
 import { getAnimalBoostWindows } from "features/game/lib/boostWindows";
 import { formatNumber } from "lib/utils/formatNumber";
+import { playActionSound } from "lib/utils/actionSounds";
 
 const ProductionResource: React.FC<{
   resource: AnimalResource;
   amount: number;
+  baseAmount: number;
   boosts: { name: BoostName; value: string }[];
   state: GameState;
   showBoosts: boolean;
   onToggle: () => void;
-}> = ({ resource, amount, boosts, state, showBoosts, onToggle }) => {
+}> = ({
+  resource,
+  amount,
+  baseAmount,
+  boosts,
+  state,
+  showBoosts,
+  onToggle,
+}) => {
   const { t } = useAppTranslation();
   const anchorRef = useRef<HTMLButtonElement>(null);
   const hasBoosts = boosts.length > 0;
@@ -103,6 +115,10 @@ const ProductionResource: React.FC<{
       {content}
       <BoostsDisplay
         boosts={boosts}
+        base={{
+          value: formatNumber(baseAmount),
+          icon: ITEM_DETAILS[resource].image,
+        }}
         show={showBoosts}
         state={state}
         onClick={onToggle}
@@ -139,7 +155,7 @@ export const SleepingAnimalModal = ({
     startedAt: animal.asleepAt,
     baseDurationMs: animal.baseDurationMs,
     windows: getAnimalBoostWindows(state, animal.type),
-    legacyReadyAt: awakeAt,
+    fallbackReadyAt: awakeAt,
   });
   // The love slot is a wall-clock boundary, not a work timer.
   const { totalSeconds: secondsUntilLove } = useCountdown(
@@ -155,10 +171,8 @@ export const SleepingAnimalModal = ({
   const { count } = getCountAndType(state, toy);
 
   const onWakeUp = () => {
-    gameService.send("animal.wakeUp", {
-      animal: animal.type,
-      id,
-    });
+    gameService.send({ type: "animal.wakeUp", animal: animal.type, id });
+    playActionSound("pet");
     onClose();
   };
 
@@ -194,10 +208,13 @@ export const SleepingAnimalModal = ({
 
   const hasTool = getCountAndType(state, animal.item).count.gt(0);
 
-  const level = getAnimalLevel(animal.experience, animal.type);
+  // The level the player sees, and the level whose produce the next claim
+  // pays - they differ while the animal has a claim waiting.
+  const level = getAnimalShownLevel(animal);
   const isMaxLevel = isMaxAnimalLevel(animal.type, level);
+  const hasBankedClaims = getPendingClaims(animal) > 0;
   const production = Object.entries(
-    ANIMAL_RESOURCE_DROP[animal.type][level],
+    ANIMAL_RESOURCE_DROP[animal.type][getNextClaimLevel(animal)],
   ).map(([resource, baseAmount]) => {
     const result = getResourceDropAmount({
       game: state,
@@ -215,17 +232,20 @@ export const SleepingAnimalModal = ({
     };
   });
 
-  const xpToNext = isMaxLevel
-    ? (() => {
-        const levelBeforeMaxXP =
-          ANIMAL_LEVELS[animal.type][(level - 1) as AnimalLevel];
-        const maxLevelXP = ANIMAL_LEVELS[animal.type][level as AnimalLevel];
-        const cycleXP = maxLevelXP - levelBeforeMaxXP;
-        const excessXP = animal.experience - maxLevelXP;
-        return cycleXP - (excessXP % cycleXP);
-      })()
-    : ANIMAL_LEVELS[animal.type][(level + 1) as AnimalLevel] -
-      animal.experience;
+  // A banked claim has already earned its XP: nothing left to the next level.
+  const xpToNext = hasBankedClaims
+    ? 0
+    : isMaxLevel
+      ? (() => {
+          const levelBeforeMaxXP =
+            ANIMAL_LEVELS[animal.type][(level - 1) as AnimalLevel];
+          const maxLevelXP = ANIMAL_LEVELS[animal.type][level as AnimalLevel];
+          const cycleXP = maxLevelXP - levelBeforeMaxXP;
+          const excessXP = animal.experience - maxLevelXP;
+          return cycleXP - (excessXP % cycleXP);
+        })()
+      : ANIMAL_LEVELS[animal.type][(level + 1) as AnimalLevel] -
+        animal.experience;
 
   const { name: mutantName } = animal.reward?.items?.[0] ?? {};
 
@@ -263,21 +283,24 @@ export const SleepingAnimalModal = ({
               {":"}
             </span>
             <div className="flex flex-nowrap items-center gap-x-3 whitespace-nowrap">
-              {production.map(({ resource, amount, boostsUsed }) => (
-                <ProductionResource
-                  key={resource}
-                  resource={resource}
-                  amount={amount}
-                  boosts={boostsUsed}
-                  state={state}
-                  showBoosts={activeProductionResource === resource}
-                  onToggle={() =>
-                    setActiveProductionResource((active) =>
-                      active === resource ? null : resource,
-                    )
-                  }
-                />
-              ))}
+              {production.map(
+                ({ resource, amount, baseAmount, boostsUsed }) => (
+                  <ProductionResource
+                    key={resource}
+                    resource={resource}
+                    amount={amount}
+                    baseAmount={baseAmount}
+                    boosts={boostsUsed}
+                    state={state}
+                    showBoosts={activeProductionResource === resource}
+                    onToggle={() =>
+                      setActiveProductionResource((active) =>
+                        active === resource ? null : resource,
+                      )
+                    }
+                  />
+                ),
+              )}
             </div>
           </div>
         )}

@@ -1,5 +1,5 @@
 import React, { useContext, useState } from "react";
-import { useActor } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 
 import { Box } from "components/ui/Box";
 import { Button } from "components/ui/Button";
@@ -17,16 +17,18 @@ import { isCollectible } from "features/game/events/landExpansion/garbageSold";
 import { CLUTTER, type ClutterName } from "features/game/types/clutter";
 import { ShopSellDetails } from "components/ui/layouts/ShopSellDetails";
 import { getWearableImage } from "features/game/lib/getWearableImage";
+import type { MachineState } from "features/game/lib/gameMachine";
+import { playActionSound } from "lib/utils/actionSounds";
+
+const _gameMachineState = (state: MachineState) => state;
 
 const BULK_BURN_AMOUNT = 10;
 
 export const Incinerator: React.FC = () => {
   const { gameService } = useContext(Context);
-  const [
-    {
-      context: { state },
-    },
-  ] = useActor(gameService);
+  const {
+    context: { state },
+  } = useSelector(gameService, _gameMachineState);
 
   const clutter = getKeys(CLUTTER).sort(
     (a, b) => CLUTTER[b].sellUnit - CLUTTER[a].sellUnit,
@@ -35,10 +37,8 @@ export const Incinerator: React.FC = () => {
   const [selectedName, setSelectedName] = useState<ClutterName>(clutter[0]);
 
   const burn = (amount = 1) => {
-    gameService.send("clutter.burned", {
-      item: selectedName,
-      amount,
-    });
+    gameService.send({ type: "clutter.burned", item: selectedName, amount });
+    playActionSound("poof");
   };
 
   return (

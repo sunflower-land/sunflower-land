@@ -17,10 +17,9 @@ import { Button } from "components/ui/Button";
 import { useLocation, useNavigate } from "react-router";
 import { PIXEL_SCALE } from "features/game/lib/constants";
 import { Loading } from "features/auth/components/Loading";
-import { convertToTitleCase } from "features/island/hud/components/settings-menu/general-settings/Notifications";
 import { NPCIcon } from "features/island/bumpkin/components/NPC";
 import { interpretTokenUri } from "lib/utils/tokenUriBuilder";
-import { capitalize } from "lib/utils/capitalize";
+import { capitalize, convertToTitleCase } from "lib/utils/capitalize";
 import { ModalContext } from "features/game/components/modal/ModalProvider";
 import { getFlowerDashboard } from "./actions/getFlowerDashboard";
 import { LastUpdatedAt } from "components/LastUpdatedAt";
@@ -414,7 +413,7 @@ export const FlowerDashboard = () => {
                     className="text-xxs absolute top-1 right-1 underline cursor-pointer"
                     onClick={() => {
                       window.open(
-                        `https://docs.sunflower-land.com/getting-started/usdflower-erc20`,
+                        `https://docs.sunflower-land.com/web3-and-economy/flower-erc20`,
                         "_blank",
                       );
                     }}

@@ -25,10 +25,20 @@ import {
   TREE_RECOVERY_TIME,
 } from "features/game/lib/constants";
 import { OIL_RESERVE_RECOVERY_TIME } from "./drillOilReserve";
+import { getInitialOilLedger } from "./isCookingBuilding";
+import {
+  freshCropTimer,
+  freshFruitTimer,
+  freshOilTimer,
+  freshRockTimer,
+  freshTreeTimer,
+} from "features/game/lib/freshNodes";
 
-// Preloaded crops that will appear on plots when they reveal
-const EXPANSION_CROPS: Record<number, CropName> = {
-  4: "Sunflower",
+// Preloaded crops that will appear on plots when they reveal. The first plots
+// (expansion 4) arrive empty: the tutorial has the player plant them with the
+// free Sunflower Seeds (see getFreeSunflowerSeedsLeft).
+const EXPANSION_CROPS: Record<number, CropName | null> = {
+  4: null,
   5: "Rhubarb", // Spring-available crop for early cooking tutorial
   6: "Pumpkin",
   7: "Carrot",
@@ -102,7 +112,7 @@ export function revealLand({ state, createdAt = Date.now() }: Options) {
       game.trees[randomUUID().slice(0, 8)] = {
         x: coords.x + origin.x,
         y: coords.y + origin.y,
-        wood: { choppedAt: 0 },
+        wood: freshTreeTimer(),
       };
     });
     inventory.Tree = (inventory.Tree || new Decimal(0)).add(land.trees.length);
@@ -112,7 +122,7 @@ export function revealLand({ state, createdAt = Date.now() }: Options) {
       game.stones[randomUUID().slice(0, 8)] = {
         x: coords.x + origin.x,
         y: coords.y + origin.y,
-        stone: { minedAt: 0 },
+        stone: freshRockTimer("Stone Rock"),
       };
     });
     inventory["Stone Rock"] = (inventory["Stone Rock"] || new Decimal(0)).add(
@@ -124,7 +134,7 @@ export function revealLand({ state, createdAt = Date.now() }: Options) {
       game.iron[randomUUID().slice(0, 8)] = {
         x: coords.x + origin.x,
         y: coords.y + origin.y,
-        stone: { minedAt: 0 },
+        stone: freshRockTimer("Iron Rock"),
       };
     });
     inventory["Iron Rock"] = (inventory["Iron Rock"] || new Decimal(0)).add(
@@ -136,7 +146,7 @@ export function revealLand({ state, createdAt = Date.now() }: Options) {
       game.gold[randomUUID().slice(0, 8)] = {
         x: coords.x + origin.x,
         y: coords.y + origin.y,
-        stone: { minedAt: 0 },
+        stone: freshRockTimer("Gold Rock"),
       };
     });
     inventory["Gold Rock"] = (inventory["Gold Rock"] || new Decimal(0)).add(
@@ -148,7 +158,7 @@ export function revealLand({ state, createdAt = Date.now() }: Options) {
       game.crimstones[randomUUID().slice(0, 8)] = {
         x: coords.x + origin.x,
         y: coords.y + origin.y,
-        stone: { minedAt: 0 },
+        stone: freshRockTimer("Crimstone Rock"),
         minesLeft: 5,
       };
     });
@@ -157,15 +167,16 @@ export function revealLand({ state, createdAt = Date.now() }: Options) {
     ).add(land.crimstones?.length ?? 0);
 
     // Add Plots
+    const preloadedCrop =
+      EXPANSION_CROPS[landCount] === undefined
+        ? "Sunflower"
+        : EXPANSION_CROPS[landCount];
     land.plots?.forEach((coords) => {
       game.crops[randomUUID().slice(0, 8)] = {
         createdAt: Date.now(),
         x: coords.x + origin.x,
         y: coords.y + origin.y,
-        crop: {
-          name: EXPANSION_CROPS[landCount] ?? "Sunflower",
-          plantedAt: 0,
-        },
+        ...(preloadedCrop && { crop: freshCropTimer(preloadedCrop) }),
       };
     });
 
@@ -179,12 +190,7 @@ export function revealLand({ state, createdAt = Date.now() }: Options) {
         createdAt: Date.now(),
         x: coords.x + origin.x,
         y: coords.y + origin.y,
-        fruit: {
-          harvestedAt: 0,
-          harvestsLeft: 3,
-          name: "Apple",
-          plantedAt: 0,
-        },
+        fruit: { ...freshFruitTimer("Apple"), harvestsLeft: 3 },
       };
     });
     inventory["Fruit Patch"] = (inventory["Fruit Patch"] || new Decimal(0)).add(
@@ -197,7 +203,7 @@ export function revealLand({ state, createdAt = Date.now() }: Options) {
       game.sunstones[id] = {
         x: coords.x + origin.x,
         y: coords.y + origin.y,
-        stone: { minedAt: 0 },
+        stone: freshRockTimer("Sunstone Rock"),
         minesLeft: SUNSTONE_MINES,
       };
     });
@@ -213,7 +219,7 @@ export function revealLand({ state, createdAt = Date.now() }: Options) {
         game.ascensionCrystals[randomUUID()] = {
           x: coords.x + origin.x,
           y: coords.y + origin.y,
-          stone: { minedAt: 0 },
+          stone: freshRockTimer("Ascension Crystal"),
           minesLeft: 1,
         };
       });
@@ -257,9 +263,7 @@ export function revealLand({ state, createdAt = Date.now() }: Options) {
         y: coords.y + origin.y,
         createdAt,
         drilled: 0,
-        oil: {
-          drilledAt: 0,
-        },
+        oil: freshOilTimer(),
       };
     });
     inventory["Oil Reserve"] = (inventory["Oil Reserve"] || new Decimal(0)).add(
@@ -279,7 +283,9 @@ export function revealLand({ state, createdAt = Date.now() }: Options) {
       land.lavaPits?.length ?? 0,
     );
 
-    // Replenish all trees
+    // Replenish every tree, rock and oil reserve: back-date the start and
+    // leave no work, so it reads as ready whatever speed windows (e.g. a
+    // Flood's 0.5×) cover the look-back.
     game.trees = getKeys(game.trees).reduce<GameState["trees"]>((acc, id) => {
       return {
         ...acc,
@@ -290,6 +296,7 @@ export function revealLand({ state, createdAt = Date.now() }: Options) {
             choppedAt:
               (game.trees[id].removedAt ?? createdAt) -
               TREE_RECOVERY_TIME * 1000,
+            baseDurationMs: 0,
           },
         },
       };
@@ -306,6 +313,7 @@ export function revealLand({ state, createdAt = Date.now() }: Options) {
               minedAt:
                 (game.stones[id].removedAt ?? createdAt) -
                 STONE_RECOVERY_TIME * 1000,
+              baseDurationMs: 0,
             },
           },
         };
@@ -323,6 +331,7 @@ export function revealLand({ state, createdAt = Date.now() }: Options) {
             minedAt:
               (game.iron[id].removedAt ?? createdAt) -
               IRON_RECOVERY_TIME * 1000,
+            baseDurationMs: 0,
           },
         },
       };
@@ -338,6 +347,7 @@ export function revealLand({ state, createdAt = Date.now() }: Options) {
             minedAt:
               (game.gold[id].removedAt ?? createdAt) -
               GOLD_RECOVERY_TIME * 1000,
+            baseDurationMs: 0,
           },
         },
       };
@@ -354,6 +364,7 @@ export function revealLand({ state, createdAt = Date.now() }: Options) {
               minedAt:
                 (game.crimstones[id].removedAt ?? createdAt) -
                 CRIMSTONE_RECOVERY_TIME * 1000,
+              baseDurationMs: 0,
             },
           },
         };
@@ -373,6 +384,7 @@ export function revealLand({ state, createdAt = Date.now() }: Options) {
             drilledAt:
               (game.oilReserves[id].removedAt ?? createdAt) -
               OIL_RESERVE_RECOVERY_TIME * 1000,
+            baseDurationMs: 0,
           },
         },
       };
@@ -387,6 +399,7 @@ export function revealLand({ state, createdAt = Date.now() }: Options) {
           createdAt,
           id: "123",
           readyAt: createdAt,
+          ...getInitialOilLedger("Fire Pit", createdAt),
         },
       ];
     }

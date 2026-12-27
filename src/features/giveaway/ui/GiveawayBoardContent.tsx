@@ -14,6 +14,7 @@ import { hasFeatureAccess } from "lib/flags";
 import { CONFIG } from "lib/config";
 import { SUNNYSIDE } from "assets/sunnyside";
 import { useNow } from "lib/utils/hooks/useNow";
+import { playActionSound } from "lib/utils/actionSounds";
 import { millisecondsToString } from "lib/utils/time";
 
 import { getGiveaways } from "../actions/getGiveaways";
@@ -66,7 +67,8 @@ export const GiveawayBoardContent: React.FC<{ tab: "play" | "results" }> = ({
   // On a completed join effect, drop straight into the event (with its type).
   useEffect(() => {
     if (joinSettled && joining) {
-      gameService.send("CONTINUE");
+      gameService.send({ type: "CONTINUE" });
+      playActionSound("portal");
       navigate(`/giveaway/play/${joining.id}?type=${joining.type}`);
     }
   }, [joinSettled, joining, gameService, navigate]);
@@ -83,7 +85,8 @@ export const GiveawayBoardContent: React.FC<{ tab: "play" | "results" }> = ({
     // Offline / UI mode: no backend to join — enter the event directly.
     if (!CONFIG.API_URL) return enter(id, type);
     setJoining({ id, type });
-    gameService.send("giveaway.joined", {
+    gameService.send({
+      type: "giveaway.joined",
       effect: { type: "giveaway.joined", giveawayId: id },
       authToken: token,
     });

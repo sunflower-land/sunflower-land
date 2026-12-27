@@ -1,11 +1,12 @@
 import React, { useContext, useState } from "react";
 
 import worldMap from "assets/map/world_map.png";
+import holiday2026WorldMap from "assets/map/holiday_2026_world_map.png";
 
 import { Context } from "features/game/GameProvider";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { SUNNYSIDE } from "assets/sunnyside";
-import { useNavigate } from "react-router";
+import { useNavigate, useLocation } from "react-router";
 import { OuterPanel } from "components/ui/Panel";
 import { useSound } from "lib/utils/hooks/useSound";
 import {
@@ -16,8 +17,26 @@ import { Label } from "components/ui/Label";
 import { isMobile } from "mobile-device-detect";
 import { useSelector } from "@xstate/react";
 import { hasPlazaAccess } from "features/island/delivery/lib/onboarding";
+import { isAsciiText } from "lib/utils/textSupport";
+import { PIXEL_SCALE } from "features/game/lib/constants";
+import {
+  useIsStarterPointerTurn,
+  useStarterWeatherItem,
+} from "features/game/expansion/components/temperateSeason/useStarterWeatherItem";
+import { useTimeBasedFeatureAccess } from "lib/utils/hooks/useTimeBasedFeatureAccess";
 
 const showDebugBorders = false;
+
+const MapLabel: React.FC<{ children: string }> = ({ children }) => (
+  <span
+    className="map-text text-xxs sm:text-sm"
+    style={{
+      fontFamily: isAsciiText(children) ? undefined : "var(--font-family)",
+    }}
+  >
+    {children}
+  </span>
+);
 
 export const WorldMap: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const { gameService } = useContext(Context);
@@ -40,8 +59,19 @@ export const WorldMap: React.FC<{ onClose: () => void }> = ({ onClose }) => {
     meetsLevelRequirement(ascension, { ascension: 0, level });
   // The plaza opens early for tutorial players with Sunflowers to deliver
   const plazaAccess = hasPlazaAccess(state);
+  // The free weather item waits at Bailey's in the Plaza, after any other
+  // tutorial pointer, the calendar's included. Only from the farm: in the
+  // world the player is on their way already.
+  const starter = useStarterWeatherItem();
+  const isStarterPointerTurn = useIsStarterPointerTurn();
+  const inWorld = useLocation().pathname.startsWith("/world");
+  const showPlazaHelper =
+    plazaAccess && !!starter && !inWorld && isStarterPointerTurn;
   const hasFaction = state.faction;
   const canTeleportToFactionHouse = hasLevel(7) && hasFaction;
+  const isHoliday2026EventActive = useTimeBasedFeatureAccess(
+    "HOLIDAY_2026_EVENT_FLAG",
+  );
 
   const getFactionHouseRoute = () => {
     switch (hasFaction?.name) {
@@ -60,8 +90,10 @@ export const WorldMap: React.FC<{ onClose: () => void }> = ({ onClose }) => {
 
   return (
     <OuterPanel className="w-full relative shadow-xl">
-      <img src={worldMap} className="w-full" />
-
+      <img
+        src={isHoliday2026EventActive ? holiday2026WorldMap : worldMap}
+        className="w-full"
+      />
       {!plazaAccess && (
         <Label
           type="danger"
@@ -124,9 +156,7 @@ export const WorldMap: React.FC<{ onClose: () => void }> = ({ onClose }) => {
             </Label>
           )
         ) : (
-          <span className="map-text text-xxs sm:text-sm">
-            {t("world.infernos")}
-          </span>
+          <MapLabel>{t("world.infernos")}</MapLabel>
         )}
       </div>
       <div
@@ -162,7 +192,7 @@ export const WorldMap: React.FC<{ onClose: () => void }> = ({ onClose }) => {
           onClose();
         }}
       >
-        <span className="map-text text-xxs sm:text-sm">{t("world.home")}</span>
+        <MapLabel>{t("world.home")}</MapLabel>
       </div>
 
       <div
@@ -207,9 +237,18 @@ export const WorldMap: React.FC<{ onClose: () => void }> = ({ onClose }) => {
             </Label>
           )
         ) : (
-          <span className="map-text text-xxs sm:text-sm">
-            {t("world.plaza")}
-          </span>
+          <MapLabel>{t("world.plaza")}</MapLabel>
+        )}
+        {showPlazaHelper && (
+          <img
+            className="absolute z-30 animate-pulsate pointer-events-none"
+            src={SUNNYSIDE.icons.click_icon}
+            style={{
+              width: `${PIXEL_SCALE * 14}px`,
+              right: `${PIXEL_SCALE * -2}px`,
+              bottom: `${PIXEL_SCALE * -2}px`,
+            }}
+          />
         )}
       </div>
 
@@ -255,9 +294,7 @@ export const WorldMap: React.FC<{ onClose: () => void }> = ({ onClose }) => {
             </Label>
           )
         ) : (
-          <span className="map-text text-xxs sm:text-sm">
-            {t("world.kingdom")}
-          </span>
+          <MapLabel>{t("world.kingdom")}</MapLabel>
         )}
       </div>
 
@@ -303,9 +340,7 @@ export const WorldMap: React.FC<{ onClose: () => void }> = ({ onClose }) => {
             />
           )
         ) : (
-          <span className="map-text text-xxs sm:text-sm">
-            {t("world.faction")}
-          </span>
+          <MapLabel>{t("world.faction")}</MapLabel>
         )}
       </div>
 
@@ -353,9 +388,7 @@ export const WorldMap: React.FC<{ onClose: () => void }> = ({ onClose }) => {
             </Label>
           )
         ) : (
-          <span className="map-text text-xxs sm:text-sm">
-            {t("world.beach")}
-          </span>
+          <MapLabel>{t("world.beach")}</MapLabel>
         )}
       </div>
 
@@ -404,9 +437,7 @@ export const WorldMap: React.FC<{ onClose: () => void }> = ({ onClose }) => {
             </Label>
           )
         ) : (
-          <span className="map-text text-xxs sm:text-sm">
-            {t("world.digging")}
-          </span>
+          <MapLabel>{t("world.digging")}</MapLabel>
         )}
       </div>
 
@@ -452,11 +483,57 @@ export const WorldMap: React.FC<{ onClose: () => void }> = ({ onClose }) => {
             </Label>
           )
         ) : (
-          <span className="map-text text-xxs sm:text-sm">
-            {t("world.retreat")}
-          </span>
+          <MapLabel>{t("world.retreat")}</MapLabel>
         )}
       </div>
+
+      {isHoliday2026EventActive && (
+        <div
+          style={{
+            width: "22%",
+            height: "16%",
+            border: showDebugBorders ? "2px solid red" : "",
+            position: "absolute",
+            left: "40%",
+            bottom: "0%",
+          }}
+          className={`flex justify-center items-center ${
+            hasLevel(2) ? "cursor-pointer" : "cursor-not-allowed"
+          }`}
+          onClick={() => {
+            if (!hasLevel(2)) return;
+            travel.play();
+            navigate("/world/holiday_island_2026");
+            onClose();
+          }}
+        >
+          {!hasLevel(2) ? (
+            isMobile ? (
+              <img
+                src={SUNNYSIDE.icons.lock}
+                className="h-4 sm:h-6 ml-1 img-highlight"
+                onClick={() => {
+                  setShowPopup(true);
+                  setReqLvl(2);
+                  setTimeout(() => {
+                    setShowPopup(false);
+                  }, 1300);
+                }}
+              />
+            ) : (
+              <Label
+                type="default"
+                icon={SUNNYSIDE.icons.lock}
+                className="text-sm"
+              >
+                {t("world.lvl.requirement", { lvl: 2 })}
+              </Label>
+            )
+          ) : (
+            <MapLabel>{t("world.holidayEvent")}</MapLabel>
+          )}
+        </div>
+      )}
 
       {showPopup && (
         <Label

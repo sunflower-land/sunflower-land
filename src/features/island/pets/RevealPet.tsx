@@ -32,6 +32,7 @@ import blankWarthogBackground from "assets/pets/backgrounds/blank-warthog.webp";
 import blankWolfBackground from "assets/pets/backgrounds/blank-wolf.webp";
 import blankRamBackground from "assets/pets/backgrounds/blank-ram.webp";
 import { useNow } from "lib/utils/hooks/useNow";
+import { playActionSound } from "lib/utils/actionSounds";
 
 const BLANK_BACKGROUNDS: Record<PetTraits["type"], string> = {
   Bear: blankBearBackground,
@@ -92,11 +93,12 @@ export const RevealPet: React.FC = () => {
 
   if (!isActiveState) return null;
 
-  const onClose = () => gameService.send("CONTINUE");
+  const onClose = () => gameService.send({ type: "CONTINUE" });
 
   const onPlacePet = async () => {
-    gameService.send("CONTINUE");
-    gameService.send("LANDSCAPE", {
+    gameService.send({ type: "CONTINUE" });
+    gameService.send({
+      type: "LANDSCAPE",
       action: "nft.placed",
       placeable: {
         id: petToBeRevealed?.id.toString(),
@@ -223,12 +225,18 @@ export const RevealPet: React.FC = () => {
 
   if (unrevealedPet) {
     const revealPet = () => {
-      gameService.send("REVEAL", {
+      gameService.send({
+        type: "REVEAL",
         event: {
           type: "reveal.nftPet",
           petId: unrevealedPet.id,
           createdAt: new Date(),
         },
+      });
+      const sub = gameService.subscribe((state) => {
+        if (state.matches("revealing")) return;
+        sub.unsubscribe();
+        if (state.matches("revealed")) playActionSound("chest_open");
       });
     };
 

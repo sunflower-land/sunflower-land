@@ -1,9 +1,8 @@
 import React, { useState } from "react";
 import Decimal from "decimal.js-light";
 
-import { Box } from "components/ui/Box";
 import { Button } from "components/ui/Button";
-import { InnerPanel } from "components/ui/Panel";
+import { StackedPanelView } from "components/ui/StackedPanelView";
 import { Label } from "components/ui/Label";
 import { RequirementLabel } from "components/ui/RequirementsLabel";
 import { getFishBaseXP } from "features/game/types/aging";
@@ -30,7 +29,6 @@ import {
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { secondsToString } from "lib/utils/time";
 import { getKeys } from "lib/object";
-import { SUNNYSIDE } from "assets/sunnyside";
 import {
   type Consumable,
   CONSUMABLES,
@@ -39,6 +37,8 @@ import {
 import { getFoodExpBoost } from "features/game/expansion/lib/boosts";
 import { BoostsDisplay } from "components/ui/layouts/BoostsDisplay";
 import classNames from "classnames";
+import levelup from "assets/icons/level_up.png";
+import { formatNumber } from "lib/utils/formatNumber";
 
 function getMergedInventory(state: GameState): Inventory {
   return {
@@ -89,7 +89,7 @@ export const AgingRackEmpty: React.FC<Props> = ({
     .map((fishName) => {
       const baseXP = getFishBaseXP(fishName);
       const { cost: saltCost } = getBoostedAgingSaltCost(baseXP, gameState);
-      const timeMs = getBoostedAgingTimeMs(baseXP, gameState);
+      const { timeMs } = getBoostedAgingTimeMs(baseXP, gameState);
       const saltLabel = getTranslatedItemName("Salt");
 
       return {
@@ -104,67 +104,45 @@ export const AgingRackEmpty: React.FC<Props> = ({
     });
 
   return (
-    <>
-      <InnerPanel className="mb-1">
-        <Label
-          type={selectedFish ? "info" : "default"}
-          className="text-xs mb-2 ml-1"
-          icon={selectedFish && ITEM_DETAILS[selectedFish]?.image}
-        >
-          {selectedFish
-            ? getTranslatedItemName(selectedFish)
-            : t("agingShed.agingRack.selectFish")}
-        </Label>
-        <div className="flex flex-wrap gap-1 px-1 pb-1 overflow-auto max-h-48 scrollable items-start">
-          {fishOptions.map((opt) => {
-            const fishName = opt.value;
-
-            return (
-              <div
-                key={fishName}
-                className="flex flex-col items-center shrink-0 max-w-[72px]"
-              >
-                <Box
-                  image={opt.icon}
-                  count={merged[fishName]}
-                  isSelected={selectedFish === fishName}
-                  onClick={() => onSelectFish(fishName)}
-                  secondaryImage={
-                    hasEnoughAgingIngredients(merged, fishName, gameState)
-                      ? SUNNYSIDE.icons.confirm
-                      : SUNNYSIDE.icons.cancel
-                  }
-                />
-              </div>
-            );
-          })}
-        </div>
-      </InnerPanel>
-
-      {selectedFish && (
-        <SelectedFishDetails
-          selectedFish={selectedFish}
-          merged={merged}
-          gameState={gameState}
-          now={now}
-        />
-      )}
-
-      {validationMessage && (
-        <Label type="danger" className="text-xs px-1 mb-1">
-          {validationMessage}
-        </Label>
-      )}
-      {startError && (
-        <Label type="danger" className="text-xs px-1 mb-1">
-          {startError}
-        </Label>
-      )}
-
-      <Button disabled={startDisabled} onClick={onStart}>
-        {t("agingShed.agingRack.startAging")}
-      </Button>
-    </>
+    <StackedPanelView
+      title={
+        selectedFish
+          ? getTranslatedItemName(selectedFish)
+          : t("agingShed.agingRack.selectFish")
+      }
+      titleIcon={selectedFish && ITEM_DETAILS[selectedFish]?.image}
+      selected={!!selectedFish}
+      options={fishOptions.map((opt) => ({
+        id: opt.value,
+        image: opt.icon,
+        count: merged[opt.value],
+        selected: selectedFish === opt.value,
+        onClick: () => onSelectFish(opt.value),
+        status: hasEnoughAgingIngredients(merged, opt.value, gameState)
+          ? "ready"
+          : "missing",
+      }))}
+      panels={[
+        selectedFish && {
+          id: "details",
+          title: t("agingShed.agingRack.requirements"),
+          content: (
+            <SelectedFishDetails
+              selectedFish={selectedFish}
+              merged={merged}
+              gameState={gameState}
+              now={now}
+            />
+          ),
+        },
+      ]}
+      errors={[validationMessage, startError]}
+      action={
+        <Button disabled={startDisabled} onClick={onStart}>
+          {t("agingShed.agingRack.startAging")}
+        </Button>
+      }
+    />
   );
 };
 
@@ -174,8 +152,8 @@ const SelectedFishDetails: React.FC<{
   gameState: GameState;
   now: number;
 }> = ({ selectedFish, merged, gameState, now }) => {
-  const [boostDisplayBoosts, setBoostsUsed] = useState<
-    { name: BoostName; value: string }[] | undefined
+  const [boostDisplay, setBoostDisplay] = useState<
+    { boosts: { name: BoostName; value: string }[]; baseXp: number } | undefined
   >(undefined);
   const { t } = useAppTranslation();
   const { chance: primeAgedChance } = getPrimeAgedChance(gameState);
@@ -187,7 +165,8 @@ const SelectedFishDetails: React.FC<{
           gameState,
         ).cost,
         fishCost: getBoostedAgingFishCost(gameState),
-        timeMs: getBoostedAgingTimeMs(getFishBaseXP(selectedFish), gameState),
+        timeMs: getBoostedAgingTimeMs(getFishBaseXP(selectedFish), gameState)
+          .timeMs,
       }
     : undefined;
   if (!recipeDef) {
@@ -215,11 +194,8 @@ const SelectedFishDetails: React.FC<{
   const isPrimeAgedFishXpBoosted = boostedPrimeAgedFishXp.boostsUsed.length > 0;
 
   return (
-    <InnerPanel className="mb-1">
+    <>
       <div className="flex flex-col justify-between items-start">
-        <Label type="default" className="text-xs ml-1">
-          {t("agingShed.agingRack.requirements")}
-        </Label>
         <div className="flex flex-wrap p-2 gap-2">
           <RequirementLabel
             type="item"
@@ -249,7 +225,10 @@ const SelectedFishDetails: React.FC<{
           )}
           onClick={() =>
             isAgedFishXpBoosted
-              ? setBoostsUsed(boostedAgedFishXp.boostsUsed)
+              ? setBoostDisplay({
+                  boosts: boostedAgedFishXp.boostsUsed,
+                  baseXp: baseAgedFishXp,
+                })
               : undefined
           }
         >
@@ -290,7 +269,10 @@ const SelectedFishDetails: React.FC<{
           )}
           onClick={() =>
             isPrimeAgedFishXpBoosted
-              ? setBoostsUsed(boostedPrimeAgedFishXp.boostsUsed)
+              ? setBoostDisplay({
+                  boosts: boostedPrimeAgedFishXp.boostsUsed,
+                  baseXp: basePrimeAgedFishXp,
+                })
               : undefined
           }
         >
@@ -321,15 +303,19 @@ const SelectedFishDetails: React.FC<{
             )}
           </div>
         </div>
-        {boostDisplayBoosts && (
+        {boostDisplay && (
           <BoostsDisplay
-            boosts={boostDisplayBoosts}
-            show={!!boostDisplayBoosts}
+            boosts={boostDisplay.boosts}
+            base={{
+              value: `${formatNumber(boostDisplay.baseXp)}XP`,
+              icon: levelup,
+            }}
+            show={!!boostDisplay}
             state={gameState}
-            onClick={() => setBoostsUsed(undefined)}
+            onClick={() => setBoostDisplay(undefined)}
           />
         )}
       </div>
-    </InnerPanel>
+    </>
   );
 };

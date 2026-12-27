@@ -13,7 +13,7 @@ import { DepletingSunstone } from "./components/DepletingSunstone";
 import { useSound } from "lib/utils/hooks/useSound";
 import {
   getMineBoostWindows,
-  type BoostWindow,
+  areBoostWindowsEqual,
 } from "features/game/lib/boostWindows";
 import { useNodeTimer } from "features/game/lib/useNodeTimer";
 
@@ -30,20 +30,6 @@ const compareResource = (prev: Rock, next: Rock) => {
   return JSON.stringify(prev) === JSON.stringify(next);
 };
 
-// Field comparator for the mine boost windows so the selector skips re-renders
-// without allocating JSON strings per rock on every service update.
-const areBoostWindowsEqual = (a: BoostWindow[], b: BoostWindow[]) =>
-  a.length === b.length &&
-  a.every((window, index) => {
-    const other = b[index];
-    return (
-      other !== undefined &&
-      window.from === other.from &&
-      window.to === other.to &&
-      window.speed === other.speed
-    );
-  });
-
 interface Props {
   id: string;
   index: number;
@@ -56,7 +42,7 @@ export const Sunstone: React.FC<Props> = ({ id, index }) => {
 
   // When to hide the resource that pops out
   const [collecting, setCollecting] = useState(false);
-  const harvested = useRef<number>(0);
+  const [harvested, setHarvested] = useState(0);
   const divRef = useRef<HTMLDivElement>(null);
 
   const { play: miningFallAudio } = useSound("mining_fall");
@@ -104,9 +90,8 @@ export const Sunstone: React.FC<Props> = ({ id, index }) => {
     countdownSeconds: timeLeft,
   } = useNodeTimer({
     startedAt: minedAt,
-    baseDurationMs,
+    baseDurationMs: baseDurationMs ?? SUNSTONE_RECOVERY_TIME * 1000,
     windows: mineBoostWindows,
-    legacyReadyAt: minedAt + SUNSTONE_RECOVERY_TIME * 1000,
   });
   // Sunstone has no recovery boost, so readiness is purely `now` vs the local
   // readyAt — no need to subscribe to (or pass) the full game state. Equivalent to
@@ -128,13 +113,11 @@ export const Sunstone: React.FC<Props> = ({ id, index }) => {
   };
 
   const mine = async () => {
-    gameService.send("sunstoneRock.mined", {
-      index: id,
-    });
+    gameService.send({ type: "sunstoneRock.mined", index: id });
 
     if (showAnimations) {
       setCollecting(true);
-      harvested.current = 1;
+      setHarvested(1);
     }
 
     miningFallAudio();
@@ -142,7 +125,7 @@ export const Sunstone: React.FC<Props> = ({ id, index }) => {
     if (showAnimations) {
       await new Promise((res) => setTimeout(res, 3000));
       setCollecting(false);
-      harvested.current = 0;
+      setHarvested(0);
     }
   };
 
@@ -162,7 +145,7 @@ export const Sunstone: React.FC<Props> = ({ id, index }) => {
       {/* Depleting resource animation */}
       {collecting && (
         <DepletingSunstone
-          resourceAmount={harvested.current}
+          resourceAmount={harvested}
           minesLeft={resource.minesLeft}
         />
       )}

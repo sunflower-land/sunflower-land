@@ -6,10 +6,13 @@ import { InlineDialogue } from "../TypingMessage";
 import { NPC_WEARABLES } from "lib/npcs";
 import { SpecialEventModalContent } from "../SpecialEventModalContent";
 import { Context } from "features/game/GameProvider";
-import { useActor } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import type { SpecialEvent } from "features/game/types/specialEvents";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { Button } from "components/ui/Button";
+import type { MachineState } from "features/game/lib/gameMachine";
+
+const _gameMachineState = (state: MachineState) => state;
 
 interface Props {
   onClose: () => void;
@@ -33,7 +36,7 @@ export function rabbitsCaught() {
 
 export const Hopper: React.FC<Props> = ({ onClose }) => {
   const { gameService } = useContext(Context);
-  const [gameState] = useActor(gameService);
+  const gameState = useSelector(gameService, _gameMachineState);
 
   const { t } = useAppTranslation();
 

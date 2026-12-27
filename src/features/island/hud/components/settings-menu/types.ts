@@ -25,7 +25,7 @@ export type SettingMenuId =
   | "experiments"
   | "economyEditor"
   | "interiorExperiment"
-  | "landscapingExperiment"
+  | "savedLayoutsExperiment"
   | "toolShopBuyAll"
   | "statsLeaderboard"
   | "auctionCalendar"
@@ -39,7 +39,6 @@ export type SettingMenuId =
   | "appearance"
   | "behaviour"
   | "audio"
-  | "notifications"
 
   // Amoy Testnet Actions
   | "playerSearch"

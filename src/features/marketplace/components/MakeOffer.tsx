@@ -36,6 +36,7 @@ import {
   useIsLocked,
 } from "features/retreat/components/personhood/Locked";
 import { WithdrawCooldownNotice } from "./WithdrawCooldownNotice";
+import { playActionSound } from "lib/utils/actionSounds";
 
 const _balance = (state: MachineState) => state.context.state.balance;
 const _usd = (state: MachineState) => state.context.prices.sfl?.usd ?? 0.0;
@@ -88,7 +89,8 @@ export const MakeOffer: React.FC<{
   };
 
   const confirm = async ({ signature }: { signature?: string }) => {
-    gameService.send("marketplace.offerMade", {
+    gameService.send({
+      type: "marketplace.offerMade",
       effect: {
         type: "marketplace.offerMade",
         id: itemId,
@@ -100,6 +102,12 @@ export const MakeOffer: React.FC<{
       },
       authToken,
     });
+    const sub = gameService.subscribe((state) => {
+      if (state.matches("marketplaceOffering")) return;
+      sub.unsubscribe();
+      if (state.matches("marketplaceOfferingSuccess"))
+        playActionSound("confirm");
+    });
 
     onClose();
   };
@@ -109,7 +117,7 @@ export const MakeOffer: React.FC<{
       ? 0
       : calculateTradePoints({
           sfl: offer,
-          points: tradeType === "instant" ? 2 : 4,
+          points: 2,
         }).multipliedPoints;
 
   const needsLinkedWallet =

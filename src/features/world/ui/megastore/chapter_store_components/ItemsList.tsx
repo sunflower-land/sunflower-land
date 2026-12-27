@@ -20,7 +20,7 @@ import lock from "assets/icons/lock.png";
 import { ITEM_DETAILS } from "features/game/types/images";
 import type { InventoryItemName, Keys } from "features/game/types/game";
 import { Context } from "features/game/GameProvider";
-import { useActor } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import type { BumpkinItem } from "features/game/types/bumpkin";
 import Decimal from "decimal.js-light";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
@@ -48,6 +48,9 @@ import {
 } from "features/game/events/landExpansion/buyChapterItem";
 import { ARTEFACT_SHOP_KEYS } from "features/game/types/collectibles";
 import { useNow } from "lib/utils/hooks/useNow";
+import type { MachineState } from "features/game/lib/gameMachine";
+
+const _gameMachineState = (state: MachineState) => state;
 
 interface Props {
   itemsLabel?: string;
@@ -70,11 +73,9 @@ export const ItemsList: React.FC<Props> = ({
   const chapterArtefact = getChapterArtefact(now);
 
   //For Discount
-  const [
-    {
-      context: { state },
-    },
-  ] = useActor(gameService);
+  const {
+    context: { state },
+  } = useSelector(gameService, _gameMachineState);
 
   const getBalanceOfItem = (item: ChapterStoreItem): number => {
     // Use chapter-scoped purchase count so a recurring item from a previous

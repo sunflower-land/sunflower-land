@@ -2,6 +2,7 @@ import React, { useContext, useState } from "react";
 import { ButtonPanel, InnerPanel } from "components/ui/Panel";
 import {
   type BumpkinRevampSkillTree,
+  getRevampSkills,
   getRevampSkillTreeCategoriesByIsland,
 } from "features/game/types/bumpkinSkills";
 
@@ -28,9 +29,9 @@ import {
   getTimeUntilNextFreeReset,
 } from "features/game/events/landExpansion/resetSkills";
 import { SkillReset } from "./SkillReset";
-import { getAvailableRevampSkills } from "features/game/lib/skillAccess";
 import fruits from "assets/fruit/fruits.png";
 import Decimal from "decimal.js-light";
+import { playActionSound } from "lib/utils/actionSounds";
 export const SKILL_TREE_ICONS: Record<BumpkinRevampSkillTree, string> = {
   Crops: SUNNYSIDE.skills.crops,
   Trees: SUNNYSIDE.skills.trees,
@@ -44,6 +45,7 @@ export const SKILL_TREE_ICONS: Record<BumpkinRevampSkillTree, string> = {
   Machinery: ITEM_DETAILS["Crop Machine"].image,
   Compost: ITEM_DETAILS["Premium Composter"].image,
   Aging: ITEM_DETAILS["Salt"].image,
+  Cave: ITEM_DETAILS.Cave.image,
 };
 
 const _state = (state: MachineState) => state.context.state;
@@ -102,6 +104,7 @@ export const SkillCategoryList: React.FC<{
       type: "skills.reset",
       paymentType: resetType,
     });
+    playActionSound("poof");
     setShowSkillsResetModal(false);
 
     if (resetType === "gems") {
@@ -160,7 +163,7 @@ export const SkillCategoryList: React.FC<{
               </div>
               <div className="grid grid-cols-2 gap-1">
                 {categories.map((category) => {
-                  const skills = getAvailableRevampSkills(category, state);
+                  const skills = getRevampSkills(category);
                   const icon = SKILL_TREE_ICONS[skills[0].tree];
                   const skillsAcquiredInCategoryCount = getKeys({
                     ...bumpkin?.skills,

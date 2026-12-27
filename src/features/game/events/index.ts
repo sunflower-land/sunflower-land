@@ -56,10 +56,6 @@ import {
   type StartCaveBatchAction,
 } from "./landExpansion/startCaveBatch";
 import {
-  speedUpCaveBatch,
-  type SpeedUpCaveBatchAction,
-} from "./landExpansion/speedUpCaveBatch";
-import {
   digCaveTile,
   type DigCaveTileAction,
 } from "./landExpansion/digCaveTile";
@@ -138,6 +134,10 @@ import {
   type ClaimAchievementAction,
 } from "./landExpansion/claimAchievement";
 import { craftTool, type CraftToolAction } from "./landExpansion/craftTool";
+import {
+  craftWeatherItem,
+  type CraftWeatherItemAction,
+} from "./landExpansion/craftWeatherItem";
 import {
   buyDecoration,
   type BuyDecorationAction,
@@ -581,6 +581,14 @@ import {
   type AcknowledgeCalendarEventAction,
 } from "./landExpansion/acknowledgeCalendarEvent";
 import {
+  acknowledgeWeatherEvent,
+  type AcknowledgeWeatherEventAction,
+} from "./landExpansion/acknowledgeWeatherEvent";
+import {
+  claimWeatherItem,
+  type ClaimWeatherItemAction,
+} from "./landExpansion/claimWeatherItem";
+import {
   acknowledgeTcs,
   type AcknowledgeTcsAction,
 } from "./landExpansion/acknowledgeTcs";
@@ -665,6 +673,10 @@ import {
   updateExperiment,
   type ExperimentToggledAction,
 } from "./updateExperiment";
+import {
+  selectPlayerBadge,
+  type SelectPlayerBadgeAction,
+} from "./selectPlayerBadge";
 import {
   updateToolShopSettings,
   type UpdateToolShopSettingsAction,
@@ -755,9 +767,19 @@ import {
   type FlipCollectibleAction,
 } from "./landExpansion/flipCollectible";
 import {
+  paintCollectible,
+  type PaintCollectibleAction,
+} from "./landExpansion/paintCollectible";
+import {
+  removeCollectiblePaint,
+  type RemoveCollectiblePaintAction,
+} from "./landExpansion/removeCollectiblePaint";
+import { buyPaint, type BuyPaintAction } from "./landExpansion/buyPaint";
+import {
   flipFarmHand,
   type FlipFarmHandAction,
 } from "./landExpansion/flipFarmHand";
+import { flipNFT, type FlipNFTAction } from "./landExpansion/flipNFT";
 import {
   flipBumpkin,
   type FlipBumpkinAction,
@@ -839,6 +861,10 @@ import {
   renewWeatherCollectible,
   type RenewWeatherCollectibleAction,
 } from "./landExpansion/renewWeatherCollectible";
+import {
+  upgradeWildflowerLure,
+  type UpgradeWildflowerLureAction,
+} from "./landExpansion/upgradeWildflowerLure";
 import {
   placeWaterTrap,
   type PlaceWaterTrapAction,
@@ -942,6 +968,8 @@ export type PlayingEvent =
   | SeedBoughtAction
   | ClaimAchievementAction
   | CraftToolAction
+  | CraftWeatherItemAction
+  | ClaimWeatherItemAction
   | BuyDecorationAction
   | BuyMonumentAction
   | SellCropAction
@@ -1038,6 +1066,7 @@ export type PlayingEvent =
   | RedeemTradeRewardsAction
   | DailyResetAction
   | AcknowledgeCalendarEventAction
+  | AcknowledgeWeatherEventAction
   | AcknowledgeTcsAction
   | CollectLavaPitAction
   | StartLavaPitAction
@@ -1052,6 +1081,7 @@ export type PlayingEvent =
   | EconomiesEnabledAction
   | InteriorsEnabledAction
   | ExperimentToggledAction
+  | SelectPlayerBadgeAction
   | UpdateToolShopSettingsAction
   | BuyMinigameItemAction
   | AcknowledgeRewardBoxAction
@@ -1079,6 +1109,7 @@ export type PlayingEvent =
   | RenewCollectibleAction
   | ExtendCollectibleAction
   | RenewWeatherCollectibleAction
+  | UpgradeWildflowerLureAction
   | CollectWaterTrapAction
   | PlaceWaterTrapAction
   | PlaceFarmHandAction
@@ -1094,7 +1125,6 @@ export type PlayingEvent =
   | UpgradeSaltSculptureAction
   | UpgradeInteriorAction
   | StartCaveBatchAction
-  | SpeedUpCaveBatchAction
   | DigCaveTileAction
   | DrillCaveTilesAction
   | ExpandCaveAction
@@ -1165,8 +1195,12 @@ export type PlacementEvent =
   | RemoveBeehiveAction
   | RemoveAllAction
   | FlipCollectibleAction
+  | PaintCollectibleAction
+  | RemoveCollectiblePaintAction
+  | BuyPaintAction
   | FlipFarmHandAction
   | FlipBumpkinAction
+  | FlipNFTAction
   | PlaceFarmHandAction
   | MoveFarmHandAction
   | RemoveFarmHandAction
@@ -1263,6 +1297,8 @@ export const PLAYING_EVENTS: Handlers<PlayingEvent> = {
   "seed.bought": seedBought,
   "achievement.claimed": claimAchievement,
   "tool.crafted": craftTool,
+  "weatherItem.crafted": craftWeatherItem,
+  "weatherItem.claimed": claimWeatherItem,
   "decoration.bought": buyDecoration,
   "monument.bought": buyMonument,
   "crop.sold": sellCrop,
@@ -1300,6 +1336,7 @@ export const PLAYING_EVENTS: Handlers<PlayingEvent> = {
   "collectible.renewed": renewCollectible,
   "collectible.extended": extendCollectible,
   "weatherCollectible.renewed": renewWeatherCollectible,
+  "wildflowerLure.upgraded": upgradeWildflowerLure,
   "bonus.claimed": claimBonus,
   "dailyReward.claimed": claimDailyReward,
   "compost.accelerated": accelerateComposter,
@@ -1357,6 +1394,7 @@ export const PLAYING_EVENTS: Handlers<PlayingEvent> = {
   "reward.redeemed": redeemTradeReward,
   "daily.reset": dailyReset,
   "calendarEvent.acknowledged": acknowledgeCalendarEvent,
+  "weather.acknowledged": acknowledgeWeatherEvent,
   "tcs.acknowledged": acknowledgeTcs,
   "lavaPit.collected": collectLavaPit,
   "lavaPit.started": startLavaPit,
@@ -1372,6 +1410,7 @@ export const PLAYING_EVENTS: Handlers<PlayingEvent> = {
   "economies.enabled": updateEconomiesEnabled,
   "interiors.enabled": updateInteriorsEnabled,
   "experiment.toggled": updateExperiment,
+  "badge.selected": selectPlayerBadge,
   "toolShop.settingsUpdated": updateToolShopSettings,
   "minigameItem.bought": buyEventShopItem,
   "rewardBox.acknowledged": acknowledgeRewardBox,
@@ -1408,7 +1447,6 @@ export const PLAYING_EVENTS: Handlers<PlayingEvent> = {
   "saltSculpture.upgraded": upgradeSaltSculpture,
   "interior.upgrade": upgradeInterior,
   "cave.batchStarted": startCaveBatch,
-  "cave.batchSpedUp": speedUpCaveBatch,
   "cave.dug": digCaveTile,
   "cave.drilled": drillCaveTiles,
   "cave.expanded": expandCave,
@@ -1457,6 +1495,7 @@ export const PLACEMENT_EVENTS: Handlers<PlacementEvent> = {
   "nft.placed": placeNFT,
   "nft.moved": moveBud,
   "nft.removed": removeNFT,
+  "nft.flipped": flipNFT,
   "farmHand.placed": placeFarmHand,
   "farmHand.moved": moveFarmHand,
   "farmHand.removed": removeFarmHand,
@@ -1490,6 +1529,9 @@ export const PLACEMENT_EVENTS: Handlers<PlacementEvent> = {
   "beehive.removed": removeBeehive,
   "items.removed": removeAll,
   "collectible.flipped": flipCollectible,
+  "collectible.painted": paintCollectible,
+  "collectible.paintRemoved": removeCollectiblePaint,
+  "paint.bought": buyPaint,
   "farmHand.flipped": flipFarmHand,
   "bumpkin.flipped": flipBumpkin,
 };

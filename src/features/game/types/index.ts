@@ -1,4 +1,5 @@
 import type { InventoryItemName } from "./game";
+import { RARECROW_IDS } from "./rarecrows";
 import type { LabelType } from "components/ui/Label";
 
 export enum LimitedItemType {
@@ -514,6 +515,8 @@ export const KNOWN_IDS: Record<InventoryItemName, number> = {
   "April Fools Token 2026": 774,
   "Skill Reset Ticket": 775,
   "Colors Token 2026": 776,
+  "Halloween Token 2026": 777,
+  "Holiday Token 2026": 778,
 
   "Australian Flag": 801,
   "Belgian Flag": 802,
@@ -636,6 +639,7 @@ export const KNOWN_IDS: Record<InventoryItemName, number> = {
   "Aging Shed": 1026,
   Pigpen: 1027,
   Cave: 1028,
+  Terrarium: 1029,
 
   // Temporary Bumpkin items
   "Chef Apron": 1101,
@@ -1195,6 +1199,27 @@ export const KNOWN_IDS: Record<InventoryItemName, number> = {
   "Bronze Slime Trophy": 2374,
   "Colors Ticket 2026": 2375,
 
+  //Halloween 2026 event items
+  "Corrupted Pumpkin": 2376,
+  "Huge Jack-o'-lantern": 2377,
+  "Haunted TV": 2378,
+  "Zombie Hand Toy": 2379,
+  "Cool Zombie Tombstone": 2380,
+  "Destroyed Sign": 2381,
+  "Skull Candles": 2382,
+  "Plague Crow": 2383,
+  "Skeleton Crow": 2384,
+  "Witch Crow": 2385,
+  "Fisherbird Crow": 2386,
+  "Chained Crow": 2387,
+  "Count Vlad Crow": 2388,
+  "Lual Crow": 2389,
+  "King Crow": 2390,
+  "Devil Crow": 2391,
+  "Pharaoh Crow": 2392,
+  "Cultist Crow": 2393,
+  "Halloween Ticket 2026": 2394,
+
   // Monument Items
   "Big Orange": 2281,
   "Big Apple": 2282,
@@ -1641,6 +1666,85 @@ export const KNOWN_IDS: Record<InventoryItemName, number> = {
   "Hearty Slop": 3095,
   "Rich Slop": 3096,
   "Gourmet Slop": 3097,
+
+  // Chapter 16 — Truffle cooking and the Spice Rack treat
+  "Ember-Roasted Truffle Potatoes": 3098,
+  "Truffle Cake": 3099,
+  "Creamy Truffle Risotto": 3100,
+  "Truffle Seasoning": 3101,
+  // Cave Dwellers chapter
+  Manatee: 3102,
+  "Duende Cap": 3103,
+  "Cave Dwellers Raffle Ticket": 3104,
+  "Cave Dwellers Banner": 3105,
+  "Clover Coin": 3106,
+  "Mushroom Chicken": 3107,
+  "Ladybug Cow": 3108,
+  "Beetle Sheep": 3109,
+  "Cyclops Bloom": 3110,
+  "Duende Monument": 3111,
+  "Spooky Bed": 3112,
+  "Giant Truffle": 3113,
+  "Mining Drill": 3114,
+  "Piggy Bank": 3115,
+  "Straw House": 3116,
+  "Stick House": 3117,
+  "Brick House": 3118,
+  "Big Bad Wolf": 3119,
+  "Pig Plush": 3120,
+  "Pig Doll": 3121,
+  Betta: 3122,
+  Macropinna: 3123,
+  // Rarecrows game migration: 3124 - 3227
+  ...RARECROW_IDS,
+  // Cave Dwellers track decorations (after the Rarecrow ids, up to 3271)
+  "Duende in a Bottle": 3272,
+  "Mushroom Log": 3273,
+  "Pot of Luck": 3274,
+  TNT: 3275,
+  "Warning Sign": 3276,
+  // Chapter Crop Week #2 leaderboard reward
+  "Crystal Cookie Champion": 3277,
+
+  Sandbag: 3278,
+  Balk: 3279,
+  "Pest Smoker": 3280,
+  "Thaw Stone": 3281,
+  "Merino Wool Insulation": 3282,
+  "Shade Cloth": 3283,
+  "Wildflower Lure": 3284,
+  "Community Bin": 3285,
+
+  // Christmas 2026 event
+  "Cookie Penguin": 3286,
+  "Hot Dog Penguin": 3287,
+  "Santa Gnome": 3288,
+  "Penguin Ornament": 3289,
+  "Pine Penguin": 3290,
+  "Reindeer Penguin": 3291,
+  "Candy Cane Penguin": 3292,
+  "Visor Penguin": 3293,
+  "Santa Figurine": 3294,
+  "Santa's Gift Machine": 3295,
+  "Dancing Snowman": 3296,
+  "Elf and Reindeer": 3297,
+  "Holiday Ticket 2026": 3298,
+  "Snow Globe Lamppost": 3299,
+  "Golden Penguin Trophy": 3300,
+  "Silver Penguin Trophy": 3301,
+  "Bronze Penguin Trophy": 3302,
+  // Paint (collectible.painted)
+  "Red Paint": 3303,
+  "Blue Paint": 3304,
+  "Green Paint": 3305,
+  "Purple Paint": 3306,
+  "Gold Paint": 3307,
+  // Placeholder names
+  "Common Dragon Egg": 3308,
+  "Rare Dragon Egg": 3309,
+  // 3310 was used by an item that no longer exists. Never reuse it.
+  "Expedition Relic": 3311,
+  "Golden Shrine": 3318,
 };
 
 // The reverse of above

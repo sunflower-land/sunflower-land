@@ -1,3 +1,4 @@
+import { assertBuildingNotDisabled } from "features/game/lib/weatherTornado";
 import Decimal from "decimal.js-light";
 import { isCollectibleBuilt } from "features/game/lib/collectibleBuilt";
 import {
@@ -48,6 +49,11 @@ export function getReadyAt({
     boostsUsed.push({ name: "Soil Krabby", value: "x0.9" });
   }
 
+  if (isCollectibleBuilt({ name: "Straw House", game: gameState })) {
+    timeToFinishMilliseconds = timeToFinishMilliseconds * 0.9;
+    boostsUsed.push({ name: "Straw House", value: "x0.9" });
+  }
+
   // gives a speed boost if the player has the Swift Decomposer skill
   const swiftDecomposerLevel = getSkillLevel(
     gameState.bumpkin?.skills ?? {},
@@ -75,6 +81,12 @@ export function getCompostAmount({
   let { produceAmount } = composterDetails[building];
   const boostsUsed: { name: BoostName; value: string }[] = [];
   const { skills } = game.bumpkin;
+
+  // Multiplies the base yield, so it's applied before the additive boosts
+  if (isCollectibleBuilt({ name: "Straw House", game })) {
+    produceAmount = produceAmount * 3;
+    boostsUsed.push({ name: "Straw House", value: "x3" });
+  }
 
   const efficientBinLevel = getSkillLevel(skills, "Efficient Bin");
   if (efficientBinLevel && building === "Compost Bin") {
@@ -123,6 +135,7 @@ export function startComposter({
 }: Options): GameState {
   return produce(state, (stateCopy) => {
     const { building } = action;
+
     const buildings = stateCopy.buildings[building] as CompostBuilding[];
     if (!buildings?.some((building) => !!building.coordinates)) {
       throw new Error(translate("error.composterNotExist"));
@@ -130,6 +143,12 @@ export function startComposter({
 
     const { inventory } = stateCopy;
     const composter = buildings[0];
+    assertBuildingNotDisabled({
+      game: stateCopy,
+      name: building,
+      id: composter.id,
+      now: createdAt,
+    });
     const { producing } = composter;
 
     if (producing) {

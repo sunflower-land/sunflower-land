@@ -36,9 +36,9 @@ import type { IslandType, LoveAnimalItem } from "features/game/types/game";
 import { getIslandName } from "features/game/types/game";
 import {
   getFreeToolAmount,
-  getPaidTutorialAxesLeft,
   getToolPrice,
   getToolUnitPrice,
+  getWorkbenchToolStock,
   isTutorialToolStockPhase,
 } from "features/game/events/landExpansion/craftTool";
 import { Restock } from "../../market/restock/Restock";
@@ -57,6 +57,7 @@ import { ToolBatchBuyModal } from "./ToolBatchBuyModal";
 import { needsFirstAxes, TUTORIAL_AXE_COUNT } from "../lib/onboarding";
 import { ModalContext } from "features/game/components/modal/ModalProvider";
 import { PIXEL_SCALE } from "features/game/lib/constants";
+import { playActionSound } from "lib/utils/actionSounds";
 
 const isLoveAnimalTool = (
   toolName: WorkbenchToolName | LoveAnimalItem,
@@ -125,10 +126,13 @@ export const Tools: React.FC = () => {
       gameService.getSnapshot().context.state,
     );
 
-    const state = gameService.send("tool.crafted", {
+    gameService.send({
+      type: "tool.crafted",
       tool: selectedName,
       amount,
     });
+    playActionSound("buy");
+    const state = gameService.getSnapshot();
 
     if (
       selectedName === "Axe" &&
@@ -154,22 +158,17 @@ export const Tools: React.FC = () => {
 
   const craftAnimalTool = (event: SyntheticEvent, amount: number) => {
     event.stopPropagation();
-    gameService.send("tool.crafted", {
-      tool: selectedName,
-      amount,
-    });
+    gameService.send({ type: "tool.crafted", tool: selectedName, amount });
+    playActionSound("buy");
     shortcutItem(selectedName);
   };
 
   // Tutorial Axes don't draw from the daily stock, so the craftable amount
-  // the UI works with is the stored stock plus the free batch plus the
-  // per-level paid budget - during the tutorial phase the stored Axe stock
-  // is zero and every craft comes off those allowances.
-  const paidBudget =
-    selectedName === "Axe" ? getPaidTutorialAxesLeft(state) : 0;
-  const stock = (state.stock[selectedName] || new Decimal(0))
-    .add(freeAmount)
-    .add(paidBudget);
+  // the UI works with comes from the free batch and the per-level paid
+  // budget instead - the stored Axe stock is ignored during that phase.
+  const stock = isLoveAnimalTool(selectedName)
+    ? new Decimal(0)
+    : getWorkbenchToolStock(selectedName, state);
 
   const bulkToolCraftAmount = makeBulkBuyTools(stock);
   const { t } = useAppTranslation();
@@ -363,7 +362,7 @@ export const Tools: React.FC = () => {
         ...LAND_TOOLS.map(([toolName]) => toolName),
         ...WATER_TOOLS.map(([toolName]) => toolName),
       ]),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
     [state],
   );
 

@@ -1,18 +1,22 @@
 import React, { useContext, useEffect, useRef } from "react";
-import { Game, AUTO } from "phaser";
+import { AUTO, Game } from "phaser";
 import NinePatchPlugin from "phaser3-rex-plugins/plugins/ninepatch-plugin.js";
 import VirtualJoystickPlugin from "phaser3-rex-plugins/plugins/virtualjoystick-plugin.js";
 
 import { Preloader } from "features/world/scenes/Preloader";
 import { PortalContext } from "./lib/PortalProvider";
-import { useActor } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import { PortalExampleScene } from "./PortalExampleScene";
 import { NPCModals } from "features/world/ui/NPCModals";
 import { InteractableModals } from "features/world/ui/InteractableModals";
+import {
+  crispGameConfig,
+  installPixelArtCanvas,
+} from "features/farmEngine/core/gameConfig";
 
 export const PortalExamplePhaser: React.FC = () => {
   const { portalService } = useContext(PortalContext);
-  const [portalState] = useActor(portalService);
+  const portalState = useSelector(portalService, (s) => s);
 
   const game = useRef<Game>(undefined);
 
@@ -24,6 +28,11 @@ export const PortalExamplePhaser: React.FC = () => {
 
   useEffect(() => {
     const config: Phaser.Types.Core.GameConfig = {
+      // Device-resolution canvas, as in the world [BaseScene.zoom].
+      ...crispGameConfig(),
+      // Always WebGL when available, as before: the farm's config falls back
+      // to Canvas when GPU acceleration is off, which drops tints and the
+      // night shader these scenes rely on.
       type: AUTO,
       fps: {
         target: 30,
@@ -31,9 +40,6 @@ export const PortalExamplePhaser: React.FC = () => {
       },
       backgroundColor: "#000000",
       parent: "phaser-example",
-
-      autoRound: true,
-      pixelArt: true,
       plugins: {
         global: [
           {
@@ -48,13 +54,10 @@ export const PortalExamplePhaser: React.FC = () => {
           },
         ],
       },
-      width: window.innerWidth,
-      height: window.innerHeight,
-
       physics: {
         default: "arcade",
         arcade: {
-          debug: true,
+          debug: false,
           gravity: { x: 0, y: 0 },
         },
       },
@@ -68,6 +71,7 @@ export const PortalExamplePhaser: React.FC = () => {
       ...config,
       parent: "game-content",
     });
+    const stopCanvas = installPixelArtCanvas(game.current);
 
     game.current.registry.set("initialScene", scene);
     game.current.registry.set("gameState", portalState.context.state);
@@ -75,6 +79,7 @@ export const PortalExamplePhaser: React.FC = () => {
     game.current.registry.set("portalService", portalService);
 
     return () => {
+      stopCanvas();
       game.current?.destroy(true);
     };
   }, []);
