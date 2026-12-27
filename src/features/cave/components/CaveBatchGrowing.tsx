@@ -1,9 +1,6 @@
-import React, { useRef, useState } from "react";
+import React from "react";
 
-import {
-  CAVE_RECIPES,
-  type CaveTileType,
-} from "features/game/types/caveRecipes";
+import { CAVE_RECIPES } from "features/game/types/caveRecipes";
 import { getCavePatchComposition } from "features/game/types/cavePatch";
 import type { CaveBatch, GameState } from "features/game/types/game";
 import { ITEM_DETAILS } from "features/game/types/images";
@@ -14,24 +11,16 @@ import { Box } from "components/ui/Box";
 import { Button } from "components/ui/Button";
 import { Label } from "components/ui/Label";
 import { InnerPanel } from "components/ui/Panel";
-import { BoostsDisplay } from "components/ui/layouts/BoostsDisplay";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { formatNumber } from "lib/utils/formatNumber";
-import { getKeys } from "lib/object";
 import powerup from "assets/icons/level_up.png";
-import { RECIPE_IMAGE, TILE_IMAGE } from "./CaveBuriedTiles";
+import { CaveBuriedTiles, RECIPE_IMAGE } from "./CaveBuriedTiles";
 
 interface Props {
   batch: CaveBatch;
   game: GameState;
   now: number;
 }
-
-const TILE_LABELS = {
-  Mushroom: "cave.batch.tile.mushrooms",
-  Beetle: "cave.batch.tile.beetles",
-  Mud: "cave.batch.tile.mud",
-} as const;
 
 /**
  * The growing batch, laid out like a burning Lava Pit: the mix and time left,
@@ -40,36 +29,11 @@ const TILE_LABELS = {
  */
 export const CaveBatchGrowing: React.FC<Props> = ({ batch, game, now }) => {
   const { t } = useAppTranslation();
-  const [selectedTile, setSelectedTile] = useState<CaveTileType>();
-  const tileCountsRef = useRef<HTMLDivElement>(null);
 
   const image = ITEM_DETAILS[RECIPE_IMAGE[batch.recipe]].image;
   const { mudYieldMultiplier, composition } = CAVE_RECIPES[batch.recipe];
   const counts = getCavePatchComposition(batch.recipe, batch.skills);
   const { extraMushroomTiles = 0, extraBeetleTiles = 0 } = batch.skills ?? {};
-  const tileBoosts = (
-    [
-      {
-        tile: "Mushroom",
-        name: "Mushroom Bloom",
-        labelKey: "skill.mushroomBloom.name",
-        amount: extraMushroomTiles,
-      },
-      {
-        tile: "Beetle",
-        name: "Beetle Nest",
-        labelKey: "skill.beetleNest.name",
-        amount: extraBeetleTiles,
-      },
-    ] as const
-  ).filter((boost) => boost.amount > 0);
-  const selectedBoosts = tileBoosts
-    .filter((boost) => selectedTile === "Mud" || selectedTile === boost.tile)
-    .map(({ name, labelKey, amount }) => ({
-      name,
-      label: t(labelKey),
-      value: `${selectedTile === "Mud" ? "−" : "+"}${formatNumber(amount)}`,
-    }));
   const secondsLeft = Math.max(0, (batch.readyAt - now) / 1000);
 
   return (
@@ -105,51 +69,35 @@ export const CaveBatchGrowing: React.FC<Props> = ({ batch, game, now }) => {
           )}
         </div>
       </div>
-      <p className="mb-1 ml-1 text-xxs">{t("cave.batch.buried")}</p>
-      <div
-        ref={tileCountsRef}
-        className="mb-1 ml-1 flex flex-wrap gap-x-6 gap-y-1"
-      >
-        {getKeys(counts)
-          .filter((tile) => counts[tile] > 0)
-          .map((tile) => {
-            const boosted = tileBoosts.some(
-              (boost) => tile === "Mud" || tile === boost.tile,
-            );
-            return (
-              <Label
-                key={tile}
-                type="default"
-                icon={TILE_IMAGE[tile]}
-                secondaryIcon={boosted ? SUNNYSIDE.icons.lightning : undefined}
-                onClick={
-                  boosted
-                    ? () =>
-                        setSelectedTile(
-                          selectedTile === tile ? undefined : tile,
-                        )
-                    : undefined
-                }
-              >
-                {t(TILE_LABELS[tile], { count: formatNumber(counts[tile]) })}
-              </Label>
-            );
-          })}
-      </div>
-      {selectedTile && (
-        <BoostsDisplay
-          boosts={selectedBoosts}
-          base={{
-            value: formatNumber(composition[selectedTile]),
-            icon: TILE_IMAGE[selectedTile],
-          }}
-          show
-          state={game}
-          onClick={() => setSelectedTile(undefined)}
-          anchorRef={tileCountsRef}
-          portalAlign="left"
-        />
-      )}
+      <CaveBuriedTiles
+        counts={counts}
+        boostDetails={{
+          base: composition,
+          game,
+          rows: {
+            Mushroom:
+              extraMushroomTiles > 0
+                ? [
+                    {
+                      name: "Mushroom Bloom",
+                      label: t("skill.mushroomBloom.name"),
+                      value: `+${formatNumber(extraMushroomTiles)}`,
+                    },
+                  ]
+                : undefined,
+            Beetle:
+              extraBeetleTiles > 0
+                ? [
+                    {
+                      name: "Beetle Nest",
+                      label: t("skill.beetleNest.name"),
+                      value: `+${formatNumber(extraBeetleTiles)}`,
+                    },
+                  ]
+                : undefined,
+          },
+        }}
+      />
       <Button disabled className="mt-1">
         {t("cave.batch.growing")}
       </Button>
