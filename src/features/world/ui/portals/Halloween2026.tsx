@@ -1,3 +1,4 @@
+import { useNow } from "lib/utils/hooks/useNow";
 import React, { useContext, useState } from "react";
 import { Button } from "components/ui/Button";
 import { useSelector } from "@xstate/react";
@@ -30,8 +31,9 @@ export const Halloween2026: React.FC<Props> = ({ onClose }) => {
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
 
   const { t } = useAppTranslation();
+  const now = useNow();
 
-  const dateKey = new Date().toISOString().slice(0, 10);
+  const dateKey = new Date(now).toISOString().slice(0, 10);
   const history = minigame?.history ?? {};
 
   const dailyAttempt = history[dateKey] ?? { attempts: 0, highscore: 0 };
@@ -49,7 +51,10 @@ export const Halloween2026: React.FC<Props> = ({ onClose }) => {
   }
 
   const onClaim = () => {
-    gameService.send("minigame.prizeClaimed", { id: "halloween-2026-game-2" });
+    gameService.send({
+      type: "minigame.prizeClaimed",
+      id: "halloween-2026-game-2",
+    });
 
     onClose();
   };

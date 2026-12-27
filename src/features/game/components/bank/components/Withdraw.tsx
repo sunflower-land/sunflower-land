@@ -252,7 +252,8 @@ export const Withdraw: React.FC<Props> = ({ onClose }) => {
 
   const onWithdrawTokens = async (sfl: string, chainId: number) => {
     if (accountTradedRecently) return;
-    gameService.send("TRANSACT", {
+    gameService.send({
+      type: "TRANSACT",
       transaction: "transaction.flowerWithdrawn",
       request: {
         farmId,
@@ -264,7 +265,8 @@ export const Withdraw: React.FC<Props> = ({ onClose }) => {
 
   const onWithdrawItems = async (ids: number[], amounts: string[]) => {
     if (accountTradedRecently) return;
-    gameService.send("TRANSACT", {
+    gameService.send({
+      type: "TRANSACT",
       transaction: "transaction.itemsWithdrawn",
       request: { farmId, effect: { type: "withdraw.items", amounts, ids } },
     });
@@ -276,7 +278,8 @@ export const Withdraw: React.FC<Props> = ({ onClose }) => {
     wearableAmounts: number[],
   ) => {
     if (accountTradedRecently) return;
-    gameService.send("TRANSACT", {
+    gameService.send({
+      type: "TRANSACT",
       transaction: "transaction.wearablesWithdrawn",
       request: {
         effect: {
@@ -291,7 +294,8 @@ export const Withdraw: React.FC<Props> = ({ onClose }) => {
 
   const onWithdrawBuds = async (ids: number[]) => {
     if (accountTradedRecently) return;
-    gameService.send("TRANSACT", {
+    gameService.send({
+      type: "TRANSACT",
       transaction: "transaction.budWithdrawn",
       request: { effect: { type: "withdraw.buds", budIds: ids } },
     });
@@ -300,7 +304,8 @@ export const Withdraw: React.FC<Props> = ({ onClose }) => {
 
   const onWithdrawPets = async (ids: number[]) => {
     if (accountTradedRecently) return;
-    gameService.send("TRANSACT", {
+    gameService.send({
+      type: "TRANSACT",
       transaction: "transaction.petWithdrawn",
       request: { effect: { type: "withdraw.pets", petIds: ids } },
     });

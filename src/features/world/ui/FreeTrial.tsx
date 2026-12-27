@@ -10,6 +10,7 @@ import coinIcon from "assets/icons/coins.webp";
 import powerupIcon from "assets/icons/level_up.png";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import confetti from "canvas-confetti";
+import { playActionSound } from "lib/utils/actionSounds";
 
 interface Props {
   onClose: () => void;
@@ -19,7 +20,8 @@ export const FreeTrial: React.FC<Props> = ({ onClose }) => {
   const { gameService } = React.useContext(Context);
   const { t } = useAppTranslation();
   const handleStartTrial = () => {
-    gameService.send("trial.started");
+    gameService.send({ type: "trial.started" });
+    playActionSound("unlock");
     confetti();
     onClose();
   };

@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
+/* oxlint-disable @typescript-eslint/no-explicit-any */
 import type { Decimal } from "decimal.js-light";
 
 import type {
@@ -19,6 +19,7 @@ import type {
   TreeName,
 } from "./resources";
 import type { LegacyBadgeName } from "./skills";
+import type { PlayerBadge } from "./playerBadges";
 import type { BuildingName } from "./buildings";
 import type { GameEvent } from "../events";
 import type { BumpkinItem, Equipped as BumpkinParts } from "./bumpkin";
@@ -89,8 +90,10 @@ import type {
 import type { FermentationProductName } from "./fermentationProducts";
 import type { SpiceRackProductName } from "./spiceRackProducts";
 import type { BeetleName } from "./beetles";
+import type { ExpeditionItemName } from "./expeditionItems";
 import type { CaveTile } from "./cavePatch";
 import type { PickledCropName } from "./pickled";
+import type { PaintColour, PaintName } from "./paint";
 import { translate } from "lib/i18n/translate";
 import { capitalize } from "lib/utils/capitalize";
 import type { SpecialEvents } from "./specialEvents";
@@ -120,6 +123,7 @@ import type {
   CalendarEventName,
   SeasonalEventName,
 } from "./calendar";
+import type { Weather } from "./weather";
 import type { VipBundle } from "../lib/vipAccess";
 import type { InGameTaskName } from "../events/landExpansion/completeSocialTask";
 import type { TwitterPost, TwitterPostName } from "./social";
@@ -145,6 +149,7 @@ import type {
   WaterTrapName,
 } from "./crustaceans";
 import type { SaltFarm } from "./salt";
+import type { Terrarium } from "./terrarium";
 import type { AgingShed } from "../lib/agingShed";
 import type { SculptureName } from "./saltSculpture";
 
@@ -358,6 +363,8 @@ export type Coupons =
   | "Colors Ticket 2026"
   | "Halloween Token 2026"
   | "Halloween Ticket 2026"
+  | "Holiday Token 2026"
+  | "Holiday Ticket 2026"
   | "Cheer"
   | "CluckCoin"
   | Keys
@@ -552,6 +559,12 @@ export const COUPONS: Record<Coupons, { description: string }> = {
   },
   "Halloween Ticket 2026": {
     description: translate("description.halloweenTicket2025"),
+  },
+  "Holiday Token 2026": {
+    description: translate("description.holidayToken2026"),
+  },
+  "Holiday Ticket 2026": {
+    description: translate("description.holidayTicket2026"),
   },
 };
 
@@ -767,12 +780,15 @@ export type InventoryItemName =
   | PetName
   | PetResourceName
   | PetShopItemName
+  | "Golden Shrine"
   | CrustaceanName
   | ChapterRaffleTicket
   | PickledCropName
   | FermentationProductName
   | SpiceRackProductName
-  | BeetleName;
+  | BeetleName
+  | PaintName
+  | ExpeditionItemName;
 
 export type Inventory = Partial<Record<InventoryItemName, Decimal>>;
 
@@ -821,7 +837,8 @@ export type CriticalHitName =
   | InventoryItemName
   | BumpkinRevampSkillName
   | BumpkinItem
-  | "Native";
+  | "Native"
+  | "VIP Access";
 
 export type CriticalHit = Partial<Record<CriticalHitName, number>>;
 
@@ -1086,11 +1103,25 @@ export type PlacedItem = {
    */
   extendedMs?: number;
   /**
-   * When a season Guardian was last placed, so its sunshower boost only covers
-   * the time it was actually out — see `syncGuardianPlacements`. Absent on a
-   * Guardian placed before this was tracked (counts as placed since 0).
+   * When a season Guardian or a weather item was last placed, so its effect
+   * only covers the time it was actually out — see `syncGuardianPlacements`.
+   * Absent on one placed before this was tracked (counts as placed since 0).
    */
   placedAt?: number;
+  /**
+   * Weather item: the end of the event this copy was used on. It covers that
+   * event and greys out once it ends, until renewed — see `weatherItemCover`.
+   * Absent while unused; the client derives it until the server stores it.
+   */
+  usedUntil?: number;
+  /** Collectible painted with this colour (see `collectible.painted`). */
+  paint?: PaintColour;
+  /**
+   * Weather item: matching events that ended by this time are settled — the
+   * copy wasn't used on them (a Guardian covered them). Stored on load, so the
+   * decision survives the Guardian's history being pruned.
+   */
+  weatherCheckedUntil?: number;
 };
 
 export type ShakeItem = PlacedItem & { shakenAt?: number };
@@ -2011,7 +2042,6 @@ export type CaveMerchantOffer = {
   reward: { item: InventoryItemName; amount: number };
   /** Claims per player per visit. */
   limit: number;
-  curiosity: boolean;
 };
 
 /**
@@ -2432,6 +2462,20 @@ export type FarmHands = {
   bumpkins: Record<string, FarmHand>;
 };
 
+/**
+ * One withdrawal support prepared for a locked farm, mirrored from the API's
+ * `domain/events/withdraw/lockWithdrawn.ts`. The player fires it with
+ * `lock.withdrawn`; the API signs exactly this and deletes it.
+ */
+export type LockedWithdrawal = {
+  grantedAt: number;
+  expiresAt: number;
+} & (
+  | { type: "items"; items: Partial<Record<InventoryItemName, number>> }
+  | { type: "wearables"; wearables: Partial<Record<BumpkinItem, number>> }
+  | { type: "flower"; flower: number }
+);
+
 export interface GameState {
   home: Home;
   interior: Interior;
@@ -2447,6 +2491,7 @@ export interface GameState {
   };
 
   calendar: Calendar;
+  weather?: Weather;
   vip?: VIP;
   shipments: {
     restockedAt?: number;
@@ -2507,6 +2552,8 @@ export interface GameState {
     interiorsEnabled?: boolean;
     /** Opt-in experiments; unset falls back to EXPERIMENT_DEFAULTS. */
     experiments?: Partial<Record<ExperimentName, boolean>>;
+    /** The badge shown beside the player's name in the world [playerBadges.ts]. */
+    badge?: PlayerBadge;
     toolShop?: {
       buyAllEnabled?: boolean;
       buyAll?: Partial<
@@ -2691,6 +2738,8 @@ export interface GameState {
      */
     status: "investigating" | "permanent" | "ok" | "lock";
     isSocialVerified?: boolean;
+    /** A withdrawal support prepared for a locked farm. Read-only. */
+    withdrawalGrant?: LockedWithdrawal;
   };
 
   henHouse: AnimalBuilding;
@@ -2743,6 +2792,8 @@ export interface GameState {
     isAuthorised?: boolean;
     verifiedPostsAt?: number;
     tweets?: Partial<Record<TwitterPostName, TwitterPost>>;
+    /** Our X posts this farm has reposted for a reward, newest last. */
+    boostedTweetIds?: string[];
   };
   discord?: {
     connected: boolean;
@@ -2810,6 +2861,7 @@ export interface GameState {
   pets?: Pets;
 
   saltFarm: SaltFarm;
+  terrarium?: Terrarium;
   sculptures?: Partial<
     Record<SculptureName, { level: number; upgradedAt?: number }>
   >;

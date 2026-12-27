@@ -294,7 +294,7 @@ export function getPriceHistory({
   // Step in UTC days: the keys are UTC dates, and local-time stepping drifts
   // a day across a daylight-saving change.
   for (
-    let date = startDate;
+    const date = startDate;
     date <= today;
     date.setUTCDate(date.getUTCDate() + 1)
   ) {

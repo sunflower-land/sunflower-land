@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import Decimal from "decimal.js-light";
 import { leaveFaction } from "./leaveFaction";
 import { TEST_FARM } from "features/game/lib/constants";

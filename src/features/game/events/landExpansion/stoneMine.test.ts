@@ -1,3 +1,4 @@
+import { beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import Decimal from "decimal.js-light";
 import { placeStone } from "./placeStone";
 import { TEST_BUMPKIN } from "features/game/lib/bumpkinData";
@@ -41,7 +42,7 @@ const GAME_STATE: GameState = {
 
 describe("mineStone", () => {
   beforeAll(() => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
   });
 
   const itemId = KNOWN_IDS["Stone Rock"];
@@ -320,7 +321,7 @@ describe("mineStone", () => {
     let game = mineStone(payload);
 
     // 5 hours
-    jest.advanceTimersByTime(5 * 60 * 60 * 1000);
+    vi.advanceTimersByTime(5 * 60 * 60 * 1000);
     game = mineStone({
       ...payload,
       createdAt: Date.now(),

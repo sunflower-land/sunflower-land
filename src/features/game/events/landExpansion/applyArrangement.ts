@@ -239,6 +239,44 @@ const SURFACES: Record<PlaceableLocation, Surface> = {
 };
 
 /**
+ * A few farms hold the same placed instance twice (same name and id). The
+ * commit addresses instances by id, so only the first placed copy counts;
+ * later placed copies with that id are dropped. Unplaced entries are kept.
+ */
+const withoutDuplicatePlacements = <
+  T extends Pick<PlacedItem, "id" | "coordinates">,
+>(
+  group: T[],
+): T[] => {
+  const seen = new Set<string>();
+  return group.filter((item) => {
+    if (!item.coordinates) return true;
+    if (seen.has(item.id)) return false;
+    seen.add(item.id);
+    return true;
+  });
+};
+
+/** A copy of `state` with duplicate placements removed from `location`. */
+function dedupePlacements(
+  state: GameState,
+  location: PlaceableLocation,
+): GameState {
+  const surface = SURFACES[location];
+  const copy = cloneDeep(state);
+  const collectibles = surface.getCollectibles(copy) ?? {};
+  getObjectEntries(collectibles).forEach(([name, group]) => {
+    if (group) collectibles[name] = withoutDuplicatePlacements(group);
+  });
+  if (surface.hasBuildings) {
+    getObjectEntries(copy.buildings).forEach(([name, group]) => {
+      if (group) copy.buildings[name] = withoutDuplicatePlacements(group);
+    });
+  }
+  return copy;
+}
+
+/**
  * Capture what is currently placed on `location`, in the shape the commit
  * accepts. The client edits this locally and posts the result; a round trip
  * through {@link applyArrangement} with an untouched snapshot is a no-op.
@@ -256,7 +294,7 @@ export function snapshotSurface(
 
   getObjectEntries<Collectibles>(surface.getCollectibles(state) ?? {}).forEach(
     ([name, group]) => {
-      const placed = (group ?? [])
+      const placed = withoutDuplicatePlacements(group ?? [])
         .filter((item) => !!item.coordinates)
         .map((item) => ({
           id: item.id,
@@ -270,7 +308,7 @@ export function snapshotSurface(
   if (surface.hasBuildings) {
     const buildings: NonNullable<Arrangement["buildings"]> = {};
     getObjectEntries(state.buildings).forEach(([name, group]) => {
-      const placed = (group ?? [])
+      const placed = withoutDuplicatePlacements(group ?? [])
         .filter((item) => !!item.coordinates)
         .map((item) => ({
           id: item.id,
@@ -1098,7 +1136,7 @@ type Options = {
  * relocates mushrooms/airdrops/clutter under a footprint.
  */
 export function applyArrangement({
-  state,
+  state: input,
   action,
   farmId = 0,
   createdAt,
@@ -1110,10 +1148,11 @@ export function applyArrangement({
   }
   // A surface that hasn't been built has nothing to rearrange, and its bounds
   // check would reject every position anyway.
-  if (!surface.getCollectibles(state)) {
+  if (!surface.getCollectibles(input)) {
     throw new Error(`Arrangement location is not unlocked: ${location}`);
   }
 
+  const state = dedupePlacements(input, location);
   const conflicts: ArrangementConflict[] = [];
   const live = indexLive(state, location);
   const desired = indexDesired(state, location, action.arrangement, conflicts);
@@ -1446,9 +1485,9 @@ function placedElsewhere(
       return otherSurfaces.some(([, surface]) =>
         surface
           .getCollectibles(state)
-          ?.[
-            entry.name as CollectibleName
-          ]?.some((item) => item.id === entry.id && !!item.coordinates),
+          ?.[entry.name as CollectibleName]?.some(
+            (item) => item.id === entry.id && !!item.coordinates,
+          ),
       );
     case "bud": {
       const bud = state.buds?.[Number(entry.id)];
@@ -1502,11 +1541,22 @@ function placeEntry(
       const next = knownUnplaced
         ? withIsolatedCollectible(state, name, entry.id, run)
         : thaw(run(state));
+      // Tiles and rugs can share a cell, so skip instances that were already
+      // placed before this call - only the one just placed takes the id.
+      const alreadyPlaced = (
+        SURFACES[location].getCollectibles(state)?.[name] ?? []
+      )
+        .filter((c) => !!c.coordinates)
+        .map((c) => c.id);
       const item = SURFACES[location]
         .getCollectibles(next)!
-        [
-          name
-        ]!.find((c) => !!c.coordinates && c.coordinates.x === coordinates.x && c.coordinates.y === coordinates.y)!;
+        [name]!.find(
+          (c) =>
+            !!c.coordinates &&
+            c.coordinates.x === coordinates.x &&
+            c.coordinates.y === coordinates.y &&
+            !alreadyPlaced.includes(c.id),
+        )!;
       // The reducer may have reused another unplaced instance; the arrangement
       // is the contract, so the placed instance takes the requested id.
       item.id = entry.id;

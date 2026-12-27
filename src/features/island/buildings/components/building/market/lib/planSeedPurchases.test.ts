@@ -1,3 +1,13 @@
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vite-plus/test";
 import Decimal from "decimal.js-light";
 
 import {
@@ -25,7 +35,7 @@ const GAME_STATE: GameState = {
 
 describe("planSeedPurchases", () => {
   it("plans the max affordable amount of an affordable seed", () => {
-    const plan = planSeedPurchases(GAME_STATE, ["Sunflower Seed"]);
+    const plan = planSeedPurchases(GAME_STATE, ["Sunflower Seed"], Date.now());
 
     expect(plan.purchases).toHaveLength(1);
     expect(plan.purchases[0].seedName).toBe("Sunflower Seed");
@@ -43,16 +53,21 @@ describe("planSeedPurchases", () => {
       bumpkin: { ...INITIAL_BUMPKIN, experience: 100 },
     };
 
-    const plan = planSeedPurchases(state, ["Sunflower Seed", "Pumpkin Seed"]);
+    const plan = planSeedPurchases(
+      state,
+      ["Sunflower Seed", "Pumpkin Seed"],
+      Date.now(),
+    );
 
     expect(plan.purchases.map((p) => p.seedName)).toEqual(["Sunflower Seed"]);
   });
 
   it("does not plan the same seed twice when it appears more than once in the input", () => {
-    const plan = planSeedPurchases(GAME_STATE, [
-      "Sunflower Seed",
-      "Sunflower Seed",
-    ]);
+    const plan = planSeedPurchases(
+      GAME_STATE,
+      ["Sunflower Seed", "Sunflower Seed"],
+      Date.now(),
+    );
 
     expect(plan.purchases).toHaveLength(1);
   });
@@ -73,7 +88,7 @@ describe("planSeedPurchases", () => {
       },
     };
 
-    const plan = planSeedPurchases(state, ["Sunflower Seed"]);
+    const plan = planSeedPurchases(state, ["Sunflower Seed"], Date.now());
 
     expect(plan.purchases).toHaveLength(1);
     expect(plan.purchases[0].price).toBe(0);
@@ -89,7 +104,7 @@ describe("planSeedPurchases", () => {
       },
     };
 
-    const plan = planSeedPurchases(state, ["Sunflower Seed"]);
+    const plan = planSeedPurchases(state, ["Sunflower Seed"], Date.now());
 
     expect(plan.purchases).toHaveLength(0);
   });
@@ -111,7 +126,7 @@ describe("planSeedPurchases", () => {
       },
     };
 
-    const plan = planSeedPurchases(state, ["Tomato Seed"]);
+    const plan = planSeedPurchases(state, ["Tomato Seed"], Date.now());
 
     expect(plan.purchases).toHaveLength(0);
   });
@@ -123,7 +138,7 @@ describe("planSeedPurchases", () => {
     };
 
     // Pumpkin Seed requires level 2
-    const plan = planSeedPurchases(state, ["Pumpkin Seed"]);
+    const plan = planSeedPurchases(state, ["Pumpkin Seed"], Date.now());
 
     expect(plan.purchases).toHaveLength(0);
   });
@@ -137,7 +152,7 @@ describe("planSeedPurchases", () => {
       },
     };
 
-    const plan = planSeedPurchases(state, ["Sunflower Seed"]);
+    const plan = planSeedPurchases(state, ["Sunflower Seed"], Date.now());
 
     expect(plan.purchases).toHaveLength(0);
   });
@@ -151,7 +166,7 @@ describe("planSeedPurchases", () => {
       },
     };
 
-    const plan = planSeedPurchases(state, ["Sunflower Seed"]);
+    const plan = planSeedPurchases(state, ["Sunflower Seed"], Date.now());
 
     expect(plan.purchases).toHaveLength(0);
   });
@@ -170,7 +185,7 @@ describe("planSeedPurchases", () => {
       },
     };
 
-    const plan = planSeedPurchases(state, ["Sunflower Seed"]);
+    const plan = planSeedPurchases(state, ["Sunflower Seed"], Date.now());
 
     expect(plan.purchases).toHaveLength(1);
     expect(plan.purchases[0].amount).toBe(1);
@@ -190,7 +205,7 @@ describe("planSeedPurchases", () => {
       },
     };
 
-    const plan = planSeedPurchases(state, ["Celestine Seed"]);
+    const plan = planSeedPurchases(state, ["Celestine Seed"], Date.now());
 
     expect(plan.purchases).toHaveLength(0);
   });
@@ -207,16 +222,68 @@ describe("planSeedPurchases", () => {
         ...GAME_STATE.stock,
         "Celestine Seed": new Decimal(5),
       },
-      calendar: {
-        ...GAME_STATE.calendar,
-        fullMoon: { startedAt: Date.now(), triggeredAt: Date.now() },
+      // Weather skips the tutorial island.
+      island: { type: "spring" },
+      weather: {
+        forecast: [],
+        overlays: [
+          {
+            name: "fullMoon",
+            startAt: Date.now() - 60_000,
+            endAt: Date.now() + 60_000,
+          },
+        ],
       },
     };
 
-    const plan = planSeedPurchases(state, ["Celestine Seed"]);
+    const plan = planSeedPurchases(state, ["Celestine Seed"], Date.now());
 
     expect(plan.purchases).toHaveLength(1);
     expect(plan.purchases[0].seedName).toBe("Celestine Seed");
+  });
+
+  describe("without the Weather flag", () => {
+    // Weather is on for everyone from Mon 7 Dec 2026, so it's off here only
+    // before then.
+    const BEFORE_GO_LIVE = Date.UTC(2026, 11, 6, 12);
+    beforeEach(() => {
+      vi.useFakeTimers({ now: BEFORE_GO_LIVE });
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    const network = CONFIG.NETWORK;
+    beforeAll(() => {
+      CONFIG.NETWORK = "mainnet";
+    });
+    afterAll(() => {
+      CONFIG.NETWORK = network;
+    });
+
+    it("includes full moon seeds during a calendar full moon", () => {
+      const state: GameState = {
+        ...GAME_STATE,
+        bumpkin: { ...INITIAL_BUMPKIN, experience: 1_000_000 },
+        inventory: {
+          ...GAME_STATE.inventory,
+          "Fruit Patch": new Decimal(10),
+        },
+        stock: {
+          ...GAME_STATE.stock,
+          "Celestine Seed": new Decimal(5),
+        },
+        calendar: {
+          ...GAME_STATE.calendar,
+          fullMoon: { startedAt: Date.now(), triggeredAt: Date.now() },
+        },
+      };
+
+      const plan = planSeedPurchases(state, ["Celestine Seed"], Date.now());
+
+      expect(plan.purchases).toHaveLength(1);
+      expect(plan.purchases[0].seedName).toBe("Celestine Seed");
+    });
   });
 
   describe("Chapter Crop Week seed", () => {
@@ -228,10 +295,10 @@ describe("planSeedPurchases", () => {
     beforeEach(() => {
       previousNetwork = CONFIG.NETWORK;
       CONFIG.NETWORK = "mainnet";
-      jest.useFakeTimers();
+      vi.useFakeTimers();
     });
     afterEach(() => {
-      jest.useRealTimers();
+      vi.useRealTimers();
       CONFIG.NETWORK = previousNetwork;
     });
 
@@ -249,36 +316,49 @@ describe("planSeedPurchases", () => {
     };
 
     it("skips the seed for regular players outside of the event window", () => {
-      jest.setSystemTime(CHAPTER_CROP_WEEK.startDate.getTime() - 1);
+      vi.setSystemTime(CHAPTER_CROP_WEEK.startDate.getTime() - 1);
 
-      const plan = planSeedPurchases(stocked, [CHAPTER_CROP_WEEK_SEED]);
+      const plan = planSeedPurchases(
+        stocked,
+        [CHAPTER_CROP_WEEK_SEED],
+        Date.now(),
+      );
 
       expect(plan.purchases).toHaveLength(0);
     });
 
     it("includes the seed for admin testers before the event window", () => {
-      jest.setSystemTime(CHAPTER_CROP_WEEK.startDate.getTime() - 1);
+      vi.setSystemTime(CHAPTER_CROP_WEEK.startDate.getTime() - 1);
 
-      const plan = planSeedPurchases(admin, [CHAPTER_CROP_WEEK_SEED]);
+      const plan = planSeedPurchases(
+        admin,
+        [CHAPTER_CROP_WEEK_SEED],
+        Date.now(),
+      );
 
       expect(plan.purchases).toHaveLength(1);
       expect(plan.purchases[0].seedName).toBe(CHAPTER_CROP_WEEK_SEED);
     });
 
     it("includes the seed for everyone during the event window", () => {
-      jest.setSystemTime(CHAPTER_CROP_WEEK.startDate.getTime());
+      vi.setSystemTime(CHAPTER_CROP_WEEK.startDate.getTime());
 
-      const plan = planSeedPurchases(stocked, [CHAPTER_CROP_WEEK_SEED]);
+      const plan = planSeedPurchases(
+        stocked,
+        [CHAPTER_CROP_WEEK_SEED],
+        Date.now(),
+      );
 
       expect(plan.purchases).toHaveLength(1);
       expect(plan.purchases[0].seedName).toBe(CHAPTER_CROP_WEEK_SEED);
     });
 
     it("skips the seed for everyone, admins included, after the event ends", () => {
-      jest.setSystemTime(CHAPTER_CROP_WEEK.endDate.getTime());
+      vi.setSystemTime(CHAPTER_CROP_WEEK.endDate.getTime());
 
       expect(
-        planSeedPurchases(admin, [CHAPTER_CROP_WEEK_SEED]).purchases,
+        planSeedPurchases(admin, [CHAPTER_CROP_WEEK_SEED], Date.now())
+          .purchases,
       ).toHaveLength(0);
     });
   });

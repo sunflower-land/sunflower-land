@@ -11,8 +11,8 @@ import { TUTORIAL_PLOT_COUNT } from "features/island/plots/lib/tutorialPlots";
  * (market/lib/onboarding.ts, workBench/lib/onboarding.ts).
  *
  * Deliveries are the primary coin loop and the first one is the new player's
- * first coin task: harvest the 9 preloaded Sunflowers, then take them to
- * Betty at the Pumpkin Plaza.
+ * first coin task: harvest the 9 Sunflowers grown from the free seeds, then
+ * take them to Peggy at the Pumpkin Plaza.
  */
 
 const hasHarvestedTutorialSunflowers = (game: GameState): boolean =>
@@ -20,13 +20,24 @@ const hasHarvestedTutorialSunflowers = (game: GameState): boolean =>
 
 /**
  * Nudge a new player towards their first delivery: they are on the tutorial
- * island, have harvested the preloaded Sunflowers and have never fulfilled
+ * island, have harvested their first Sunflowers and have never fulfilled
  * a delivery.
  */
 export const needsFirstDelivery = (game: GameState): boolean =>
   game.island.type === "basic" &&
   hasHarvestedTutorialSunflowers(game) &&
   (game.delivery.fulfilledCount ?? 0) === 0;
+
+/**
+ * The tutorial's first delivery (Peggy's Sunflowers), while the player still
+ * needs to make it.
+ */
+export const getFirstDeliveryOrder = (game: GameState) =>
+  needsFirstDelivery(game)
+    ? game.delivery.orders.find(
+        (order) => order.from === "peggy" && !order.completedAt,
+      )
+    : undefined;
 
 /** Whether the player has ever fulfilled a delivery, from any NPC. */
 export const hasFulfilledFirstDelivery = (game: GameState): boolean =>

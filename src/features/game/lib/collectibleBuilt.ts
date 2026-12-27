@@ -1,4 +1,3 @@
-import type { HourglassType } from "features/island/collectibles/components/Hourglass";
 import type { CollectibleName } from "../types/craftables";
 import { getKeys } from "lib/object";
 import type { GameState, InventoryItemName, PlacedItem } from "../types/game";
@@ -7,6 +6,15 @@ import { isPetCollectible } from "../events/landExpansion/placeCollectible";
 import { getCollectiblesAcrossLocations } from "./getCollectiblesAcrossLocations";
 
 export { getCollectiblesAcrossLocations };
+
+export type HourglassType =
+  | "Gourmet Hourglass"
+  | "Harvest Hourglass"
+  | "Timber Hourglass"
+  | "Orchard Hourglass"
+  | "Blossom Hourglass"
+  | "Fisher's Hourglass"
+  | "Ore Hourglass";
 
 export function isCollectibleBuilt({
   name,
@@ -119,6 +127,39 @@ export function getCollectibleExpiry({
 }
 
 /**
+ * The shrines a placed Golden Shrine stands in for, for as long as it stays
+ * placed: the Obsidian Shrine and every animal shrine except the Legendary and
+ * Trading Shrines.
+ */
+export const GOLDEN_SHRINE_BUFFS: TemporaryCollectibleName[] = [
+  "Obsidian Shrine",
+  ...getKeys(PET_SHRINES).filter(
+    (name) => name !== "Legendary Shrine" && name !== "Trading Shrine",
+  ),
+];
+
+export const isGoldenShrineBuff = (name: TemporaryCollectibleName) =>
+  GOLDEN_SHRINE_BUFFS.includes(name);
+
+/**
+ * When a Golden Shrine stood on the farm: each placement since its `placedAt`
+ * and, once lifted, its `boostHistory` periods (see `syncGuardianPlacements`).
+ * Every real placement is stamped there, so an unstamped copy counts for
+ * nothing rather than as placed since time 0.
+ */
+export const getGoldenShrinePlacedPeriods = (
+  game: GameState,
+): { from: number; to: number }[] => [
+  ...getCollectiblesAcrossLocations(game, "Golden Shrine").flatMap(
+    (placement) =>
+      placement.coordinates && placement.placedAt !== undefined
+        ? [{ from: placement.placedAt, to: Number.MAX_SAFE_INTEGER }]
+        : [],
+  ),
+  ...(game.boostHistory?.["Golden Shrine"] ?? []),
+];
+
+/**
  * Useful for collectibles which expire after X time
  * Currently we only support Time Warp Totem
  */
@@ -131,6 +172,15 @@ export function isTemporaryCollectibleActive({
   game: GameState;
   now: number;
 }) {
+  if (
+    isGoldenShrineBuff(name) &&
+    getGoldenShrinePlacedPeriods(game).some(
+      (period) => period.from <= now && now < period.to,
+    )
+  ) {
+    return true;
+  }
+
   return getCollectiblesAcrossLocations(game, name).some(
     (placed) => getCollectibleExpiry({ name, collectible: placed }) > now,
   );

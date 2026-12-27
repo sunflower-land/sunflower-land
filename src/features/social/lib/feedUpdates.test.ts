@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import type { Interaction, Milestone } from "../types/types";
 import {
   interactionBelongsInFeed,
@@ -79,6 +80,40 @@ describe("interactionBelongsInFeed", () => {
       interactionBelongsInFeed({
         update: interaction("cheer", STRANGER),
         filter: "all",
+        following,
+      }),
+    ).toBe(false);
+  });
+
+  it("shows buddy updates from anyone under All", () => {
+    expect(
+      interactionBelongsInFeed({
+        update: interaction("buddy", STRANGER),
+        filter: "all",
+        following,
+      }),
+    ).toBe(true);
+    expect(
+      interactionBelongsInFeed({
+        update: interaction("buddy", STRANGER),
+        filter: "follow",
+        following,
+      }),
+    ).toBe(false);
+  });
+
+  it("shows a gift from anyone under All", () => {
+    expect(
+      interactionBelongsInFeed({
+        update: interaction("gift", STRANGER),
+        filter: "all",
+        following,
+      }),
+    ).toBe(true);
+    expect(
+      interactionBelongsInFeed({
+        update: interaction("gift", STRANGER),
+        filter: "chat",
         following,
       }),
     ).toBe(false);

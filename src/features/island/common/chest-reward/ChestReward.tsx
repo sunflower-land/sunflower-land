@@ -15,6 +15,7 @@ import { translate } from "lib/i18n/translate";
 import classNames from "classnames";
 import { CaptchaInfo } from "./CaptchaInfo";
 import { useMathRandom } from "lib/utils/hooks/useMathRandom";
+import { playActionSound } from "lib/utils/actionSounds";
 
 interface Props {
   collectedItem?: InventoryItemName;
@@ -51,12 +52,13 @@ export const ChestReward: React.FC<Props> = ({
 
   const open = () => {
     setOpened(true);
+    playActionSound("chest_open");
   };
 
   const fail = () => {
     close(false);
-    gameService.send("bot.detected");
-    gameService.send("REFRESH");
+    gameService.send({ type: "bot.detected" });
+    gameService.send({ type: "REFRESH" });
   };
 
   const close = (success: boolean) => {

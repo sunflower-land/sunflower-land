@@ -5,7 +5,7 @@ import { gameAnalytics } from "lib/gameAnalytics";
 import { Label } from "components/ui/Label";
 import { SUNNYSIDE } from "assets/sunnyside";
 import { Context } from "features/game/GameProvider";
-import { useActor } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import type {
   Airdrop,
   BoostName,
@@ -78,7 +78,10 @@ import {
 import type { TranslationKeys } from "lib/i18n/dictionaries/types";
 import { calculateRelationshipPoints } from "features/game/events/landExpansion/giftFlowers";
 import { FriendshipInfoPanel } from "components/ui/FriendshipInfoPanel";
-import { getActiveCalendarEvent } from "features/game/types/calendar";
+import {
+  getWeatherOverlays,
+  isWeatherOverlayActive,
+} from "features/game/lib/weatherOverlays";
 import { RequiredReputation } from "features/island/hud/components/reputation/Reputation";
 import { hasReputation, Reputation } from "features/game/lib/reputation";
 import { getCountAndType } from "features/island/hud/components/inventory/utils/inventory";
@@ -86,6 +89,10 @@ import { getChapterTaskPoints } from "features/game/types/tracks";
 import chapterPointsIcon from "assets/icons/red_medal_short.webp";
 import { hasTimeBasedFeatureAccess } from "lib/flags";
 import { SoftBan } from "features/retreat/components/personhood/SoftBan";
+import type { MachineState } from "features/game/lib/gameMachine";
+import { playActionSound } from "lib/utils/actionSounds";
+
+const _gameMachineState = (state: MachineState) => state;
 
 const BoostableRewardAmount: React.FC<{
   amount: string;
@@ -149,9 +156,10 @@ const OrderCard: React.FC<{
   game: GameState;
   onDeliver: () => void;
   hasRequirementsCheck: (order: Order) => boolean;
-}> = ({ order, game, hasRequirementsCheck }) => {
+  /** The parent's live clock, so Double Delivery flips while the card is open. */
+  now: number;
+}> = ({ order, game, hasRequirementsCheck, now }) => {
   const { balance, coins } = game;
-  const now = useNow();
 
   const makeRewardAmountForLabel = (order: Order) => {
     if (order.reward.sfl !== undefined) {
@@ -523,10 +531,13 @@ export const Gifts: React.FC<{
 
   const onGift = async () => {
     const previous = game.npcs?.[name]?.friendship?.points ?? 0;
-    const state = gameService.send("flowers.gifted", {
+    gameService.send({
+      type: "flowers.gifted",
       bumpkin: name,
       flower: selected,
     });
+    playActionSound("gift");
+    const state = gameService.getSnapshot();
 
     const difference =
       (state.context.state.npcs?.[name]?.friendship?.points ?? 0) - previous;
@@ -916,11 +927,17 @@ const hasGiftedToday = (game: GameState, npc: NPCName, now: number) => {
 export const BumpkinDelivery: React.FC<Props> = ({ onClose, npc }) => {
   const { t } = useAppTranslation();
   const { gameService } = useContext(Context);
-  const [gameState] = useActor(gameService);
+  const gameState = useSelector(gameService, _gameMachineState);
 
   const now = useNow({ live: true, intervalMs: 60_000 });
 
   const game = gameState.context.state;
+  const isDoubleDelivery = isWeatherOverlayActive({
+    game: game,
+    name: "doubleDelivery",
+    overlays: getWeatherOverlays(game),
+    now,
+  });
   const [showFlowers, setShowFlowers] = useState(false);
   const giftedToday = hasGiftedToday(game, npc, now);
   const [showSkipDialog, setShowSkipDialog] = useState(false);
@@ -958,8 +975,9 @@ export const BumpkinDelivery: React.FC<Props> = ({ onClose, npc }) => {
   const skip = (id: string) => {
     setShowSkipDialog(false);
     setIsSkipping(true);
-    gameService.send("order.skipped", { id });
-    gameService.send("SAVE");
+    gameService.send({ type: "order.skipped", id });
+    gameService.send({ type: "SAVE" });
+    playActionSound("confirm");
   };
 
   const { holiday } = getBumpkinHoliday({ now });
@@ -971,10 +989,12 @@ export const BumpkinDelivery: React.FC<Props> = ({ onClose, npc }) => {
     // Tutorial: the first delivery is the new player's first coin task.
     const isFirstDelivery = (game.delivery.fulfilledCount ?? 0) === 0;
 
-    gameService.send("order.delivered", {
+    gameService.send({
+      type: "order.delivered",
       id: delivery?.id,
       friendship: true,
     });
+    playActionSound("deliver");
 
     if (isFirstDelivery) {
       gameAnalytics.trackMilestone({
@@ -1111,7 +1131,7 @@ export const BumpkinDelivery: React.FC<Props> = ({ onClose, npc }) => {
           reward={gift}
           onClose={() => setGift(undefined)}
           onClaim={() => {
-            gameService.send("gift.claimed", { bumpkin: npc });
+            gameService.send({ type: "gift.claimed", bumpkin: npc });
             onClose && onClose();
           }}
         />
@@ -1193,9 +1213,7 @@ export const BumpkinDelivery: React.FC<Props> = ({ onClose, npc }) => {
               <div className="px-2 ">
                 <div className="flex flex-col justify-between items-stretch mb-2 gap-1">
                   <div className="flex flex-row justify-between w-full">
-                    {getActiveCalendarEvent({
-                      calendar: gameState.context.state.calendar,
-                    }) === "doubleDelivery" && !hasClaimedBonus ? (
+                    {isDoubleDelivery && !hasClaimedBonus ? (
                       <Label type="vibrant" icon={lightning}>
                         {t("double.rewards.delivery")}
                       </Label>
@@ -1252,6 +1270,7 @@ export const BumpkinDelivery: React.FC<Props> = ({ onClose, npc }) => {
                       order={delivery as Order}
                       hasRequirementsCheck={() => true}
                       onDeliver={deliver}
+                      now={now}
                     />
                     {!delivery.completedAt &&
                       !isLocked &&

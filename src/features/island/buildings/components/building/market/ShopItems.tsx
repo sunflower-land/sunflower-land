@@ -11,6 +11,9 @@ import { SeasonalSeeds } from "./SeasonalSeeds";
 import { SeasonalCrops } from "./SeasonalCrops";
 import book from "assets/icons/tier1_book.webp";
 import { CropGuide } from "./CropGuide";
+import { LegendaryEggShop } from "./LegendaryEggShop";
+import { EGG_TIER_DETAILS } from "features/game/types/eggTierDetails";
+import { testnetFeatureFlag } from "lib/flags";
 
 interface Props {
   onClose: () => void;
@@ -27,7 +30,7 @@ export const ShopItems: React.FC<Props> = ({
   showBuyHelper,
   showBuyTabHelper,
 }) => {
-  type Tab = "buy" | "sell" | "guide";
+  type Tab = "buy" | "sell" | "guide" | "eggs";
   const [tab, setTab] = useState<Tab>("buy");
   const { t } = useAppTranslation();
   const bumpkinParts: Partial<Equipped> = NPC_WEARABLES.betty;
@@ -54,6 +57,15 @@ export const ShopItems: React.FC<Props> = ({
           icon: book,
           name: t("guide"),
         },
+        ...(testnetFeatureFlag()
+          ? [
+              {
+                id: "eggs" as const,
+                icon: EGG_TIER_DETAILS["Legendary Dragon Egg"].image,
+                name: t("legendaryEgg.tab"),
+              },
+            ]
+          : []),
       ]}
       currentTab={tab}
       setCurrentTab={setTab}
@@ -63,6 +75,7 @@ export const ShopItems: React.FC<Props> = ({
       {tab === "buy" && <SeasonalSeeds />}
       {tab === "sell" && <SeasonalCrops />}
       {tab === "guide" && <CropGuide />}
+      {tab === "eggs" && <LegendaryEggShop />}
     </CloseButtonPanel>
   );
 };

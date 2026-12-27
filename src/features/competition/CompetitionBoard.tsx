@@ -42,6 +42,7 @@ import lockIcon from "assets/icons/lock.png";
 import calendarIcon from "assets/icons/calendar.webp";
 import { useNow } from "lib/utils/hooks/useNow";
 import { LastUpdatedAt } from "components/LastUpdatedAt";
+import { playActionSound } from "lib/utils/actionSounds";
 
 const _state = (state: MachineState) => state.context.state;
 
@@ -94,9 +95,11 @@ export const CompetitionModal: React.FC<{
         <div className="flex">
           <Button
             onClick={() => {
-              gameService.send("competition.started", {
+              gameService.send({
+                type: "competition.started",
                 name: competitionName,
               });
+              playActionSound("confirm");
             }}
           >
             {t("competition.letsGo")}

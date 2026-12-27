@@ -1,0 +1,175 @@
+import React, { useContext } from "react";
+import { useSelector } from "@xstate/react";
+
+import { Button } from "components/ui/Button";
+import { PIXEL_SCALE } from "features/game/lib/constants";
+import { Modal } from "components/ui/Modal";
+import { SpeakingModal } from "features/game/components/SpeakingModal";
+import { NPC_WEARABLES } from "lib/npcs";
+import { Context } from "features/game/GameProvider";
+import type { MachineState } from "features/game/lib/gameMachine";
+import type { FarmSurface } from "../core/surface";
+import { InteriorBumpkins } from "features/home/components/InteriorBumpkins";
+import { useVisiting } from "lib/utils/visitUtils";
+import { useAppTranslation } from "lib/i18n/useAppTranslations";
+import { interiorRoomRect } from "../layers/InteriorBackdropLayer";
+import { AnchorRender } from "./FarmOverlay";
+import type { ScreenRect } from "../bridge/anchors";
+import type { GameBridge } from "../bridge/GameBridge";
+
+/**
+ * Home-interior chrome that stays React [home/Home.tsx]: the unplaced-bumpkin
+ * row above the room and the exit button below it. Both are anchored to the
+ * room so they track the camera; the room art, painting and every placement
+ * are Phaser.
+ */
+
+const ROOM_ANCHOR = "interior-room";
+
+/** [Home.tsx] the one-time Pumpkin Pete welcome. */
+function hasReadHomeIntro() {
+  return !!localStorage.getItem("home.intro");
+}
+function acknowledgeHomeIntro() {
+  localStorage.setItem("home.intro", new Date().toISOString());
+}
+
+const _island = (state: MachineState) => state.context.state.island;
+const _landscaping = (state: MachineState) => state.matches("landscaping");
+
+const _interiorExpansion = (state: MachineState) =>
+  state.context.state.interior.expansion;
+
+export const InteriorUI: React.FC<{
+  bridge: GameBridge;
+  location: FarmSurface;
+}> = ({ bridge, location }) => {
+  const { gameService } = useContext(Context);
+  const { isVisiting } = useVisiting();
+  const { t } = useAppTranslation();
+  const island = useSelector(gameService, _island);
+  const landscaping = useSelector(gameService, _landscaping);
+
+  // Anchor to the room ART box, which is what the DOM positions this chrome
+  // against [Home.tsx] — not the inset placement grid.
+  // The room's own building sets its size [BarnInside.tsx uses the barn's
+  // level, HenHouseInside the hen house's], so the Exit sits under it.
+  const roomLevel = useSelector(gameService, (state: MachineState) => {
+    const game = state.context.state;
+    if (location === "barn") return game.barn.level;
+    if (location === "henHouse") return game.henHouse.level;
+    return game.petHouse?.level ?? 1;
+  });
+  const expansion = useSelector(gameService, _interiorExpansion);
+  const room = interiorRoomRect(location, island.type, roomLevel, expansion);
+  React.useEffect(() => {
+    if (!room) return;
+    bridge.anchors.setAnchor(ROOM_ANCHOR, room);
+    return () => bridge.anchors.removeAnchor(ROOM_ANCHOR);
+  }, [bridge, room?.x, room?.y, room?.width, room?.height]);
+
+  // A boolean snapshot: clickedId/selectedId/pending writes must not
+  // re-render this tree, only a deal starting or ending.
+  const dealActive = React.useSyncExternalStore(
+    (onChange) => bridge.animalDeal.subscribe(onChange),
+    () => bridge.animalDeal.get() !== null,
+  );
+
+  const [showIntro, setShowIntro] = React.useState(
+    () => location === "home" && !hasReadHomeIntro() && !isVisiting,
+  );
+
+  // Built once per host render and passed through AnchorRender, which alone
+  // follows the camera: the same element objects let React skip them.
+  const bumpkins = <InteriorBumpkins />;
+  const showBumpkins = location === "home" && !isVisiting;
+  // The interior floors navigate by stairs + HUD, not an exit button
+  // [Interior.tsx]; [Cave.tsx] the cave is left by its ladder, drawn in the
+  // scene.
+  const showExit =
+    !landscaping &&
+    !dealActive &&
+    location !== "interior" &&
+    location !== "level_one" &&
+    location !== "cave";
+  const exitButton = (
+    <Button
+      className={`absolute -bottom-16 pointer-events-auto ${
+        location === "petHouse" ? "left-[18px]" : ""
+      }`}
+      onClick={() =>
+        // Through the bridge so the room dissolves out first.
+        bridge.navigateTo(
+          isVisiting
+            ? `/visit/${gameService.getSnapshot().context.farmId}`
+            : "/",
+        )
+      }
+    >
+      {t("exit")}
+    </Button>
+  );
+
+  // The chrome lives inside the room's own box, scaled with the camera zoom
+  // as the DOM board scaled it [Home.tsx / BarnInside.tsx].
+  const renderChrome = (rect: ScreenRect) =>
+    room && (
+      <div
+        className="absolute pointer-events-none"
+        style={{
+          // [PetHouseInside.tsx] the chrome sits in the room's wrapper,
+          // which the img's half-tile nudge doesn't move.
+          left: `${
+            rect.left -
+            (location === "petHouse"
+              ? (rect.width / room.width) * (room.offsetX ?? 0)
+              : 0)
+          }px`,
+          top: `${rect.top}px`,
+          width: 0,
+          height: 0,
+          transform: `scale(${rect.width / (room.width * PIXEL_SCALE)})`,
+          transformOrigin: "0 0",
+        }}
+      >
+        <div
+          className="relative"
+          style={{
+            width: `${room.width * PIXEL_SCALE}px`,
+            height: `${room.height * PIXEL_SCALE}px`,
+          }}
+        >
+          {/* Only the house has the unplaced-bumpkin row [Home.tsx]. */}
+          {showBumpkins && (
+            <div className="absolute -top-16 left-0 w-full pointer-events-auto">
+              {bumpkins}
+            </div>
+          )}
+          {showExit && exitButton}
+        </div>
+      </div>
+    );
+
+  return (
+    <>
+      {/* [Home.tsx] first-visit intro */}
+      <Modal show={showIntro}>
+        <SpeakingModal
+          bumpkinParts={NPC_WEARABLES["pumpkin' pete"]}
+          message={[
+            { text: t("home-intro.one") },
+            { text: t("home-intro.two") },
+            { text: t("home-intro.three") },
+          ]}
+          onClose={() => {
+            setShowIntro(false);
+            acknowledgeHomeIntro();
+          }}
+        />
+      </Modal>
+      {/* Mounted even while the room is off camera (the overlay clips it):
+          the bumpkin row's modals live as long as the room [Home.tsx]. */}
+      <AnchorRender anchorId={ROOM_ANCHOR} render={renderChrome} keepMounted />
+    </>
+  );
+};

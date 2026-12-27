@@ -1,4 +1,4 @@
-import { useActor } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import React, { useContext } from "react";
 
 import { Context } from "features/game/GameProvider";
@@ -20,13 +20,17 @@ import { calculateTradePoints } from "features/game/events/landExpansion/addTrad
 import { isTradeResource } from "features/game/actions/tradeLimits";
 import { KNOWN_ITEMS } from "features/game/types";
 import { fallbackDisplayNameForMinigameCurrencyKey } from "features/marketplace/lib/minigameMarketplaceCopy";
+import type { MachineState } from "features/game/lib/gameMachine";
+import { playActionSound } from "lib/utils/actionSounds";
+
+const _gameMachineState = (state: MachineState) => state;
 
 /**
  * Display listings that have been fulfilled
  */
 export const OffersAcceptedPopup: React.FC = () => {
   const { gameService } = useContext(Context);
-  const [state] = useActor(gameService);
+  const state = useSelector(gameService, _gameMachineState);
 
   const { t } = useAppTranslation();
 
@@ -38,15 +42,14 @@ export const OffersAcceptedPopup: React.FC = () => {
   if (offersAcceptedIds.length === 0) return null;
 
   const claimAll = () => {
-    gameService.send("offer.claimed", {
-      tradeIds: offersAcceptedIds,
-    });
+    gameService.send({ type: "offer.claimed", tradeIds: offersAcceptedIds });
+    playActionSound("confirm");
 
     if (offersAcceptedIds.some((id) => trades.offers?.[id].signature)) {
-      gameService.send("RESET");
+      gameService.send({ type: "RESET" });
     }
 
-    gameService.send("CLOSE");
+    gameService.send({ type: "CLOSE" });
   };
 
   return (
@@ -59,7 +62,7 @@ export const OffersAcceptedPopup: React.FC = () => {
           <InlineDialogue message={t("marketplace.offersWereAccepted")} />
         </div>
         {offersAcceptedIds.map((listingId) => {
-          // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+          // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
           const offer = trades.offers![listingId];
           const itemName = getKeys(offer.items)[0];
           const itemId = tradeToId({ details: offer });
@@ -116,7 +119,10 @@ export const OffersAcceptedPopup: React.FC = () => {
         })}
       </div>
       <div className="flex space-x-1">
-        <Button className="w-full" onClick={() => gameService.send("CLOSE")}>
+        <Button
+          className="w-full"
+          onClick={() => gameService.send({ type: "CLOSE" })}
+        >
           {t("close")}
         </Button>
         <Button className="w-full" onClick={() => claimAll()}>

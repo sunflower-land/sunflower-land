@@ -1,4 +1,12 @@
 import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vite-plus/test";
+import {
   parseCaveMerchantSeen,
   readCaveMerchantSeen,
   subscribeCaveMerchantSeen,
@@ -9,7 +17,7 @@ const seen = { visit: "[1,1000]", offers: ["offer-a"] };
 
 describe("Cave merchant view storage", () => {
   beforeEach(() => localStorage.clear());
-  afterEach(() => jest.restoreAllMocks());
+  afterEach(() => vi.restoreAllMocks());
 
   it("persists views across consumers and scopes them to the farm", () => {
     writeCaveMerchantSeen(101, seen);
@@ -33,7 +41,7 @@ describe("Cave merchant view storage", () => {
   });
 
   it("notifies mounted consumers once per change and supports cross-tab updates", () => {
-    const listener = jest.fn();
+    const listener = vi.fn();
     const unsubscribe = subscribeCaveMerchantSeen(listener);
     writeCaveMerchantSeen(103, seen);
     writeCaveMerchantSeen(103, seen);
@@ -46,7 +54,7 @@ describe("Cave merchant view storage", () => {
   });
 
   it("keeps a farm-scoped session fallback when storage writes fail", () => {
-    jest.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
       throw new Error("Storage denied");
     });
     writeCaveMerchantSeen(104, seen);
@@ -55,7 +63,7 @@ describe("Cave merchant view storage", () => {
   });
 
   it("survives storage reads being denied", () => {
-    jest.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
       throw new Error("Storage denied");
     });
     expect(parseCaveMerchantSeen(readCaveMerchantSeen(106))).toBeUndefined();

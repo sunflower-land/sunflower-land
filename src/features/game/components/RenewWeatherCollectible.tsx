@@ -14,6 +14,7 @@ import type { GameState, Inventory } from "../types/game";
 import { getWeatherShop, type WeatherShopItem } from "../types/calendar";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { CloseButtonPanel } from "./CloseablePanel";
+import { playActionSound } from "lib/utils/actionSounds";
 
 type Props = {
   show: boolean;
@@ -41,7 +42,13 @@ export const RenewWeatherCollectible: React.FC<Props> = ({
   const gameState = useSelector(gameService, _gameState);
 
   const handleRenew = () => {
-    gameService.send("weatherCollectible.renewed", { name, location, id });
+    gameService.send({
+      type: "weatherCollectible.renewed",
+      name,
+      location,
+      id,
+    });
+    playActionSound("confirm");
   };
 
   return (

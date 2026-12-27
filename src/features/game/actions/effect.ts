@@ -4,6 +4,7 @@ import type { GameState } from "../types/game";
 import { makeGame } from "../lib/transforms";
 import { getRecordHash } from "lib/stateHash";
 import { secureFetch } from "lib/requestToken";
+import { createApiError } from "lib/apiError";
 
 const API_URL = CONFIG.API_URL;
 
@@ -29,10 +30,12 @@ type EffectName =
   | "twitter.unlinked"
   | "twitter.followed"
   | "twitter.posted"
+  | "twitter.boosted"
   | "twitter.showcased"
   | "showcase.removed"
   | "gems.bought"
   | "vip.bought"
+  | "legendaryEgg.bought"
   | "username.assigned"
   | "username.changed"
   | "streamReward.claimed"
@@ -40,6 +43,7 @@ type EffectName =
   | "withdraw.items"
   | "withdraw.wearables"
   | "withdraw.buds"
+  | "lock.withdrawn"
   | "wallet.linked"
   | "social.linked"
   | "social.loginToggled"
@@ -51,6 +55,14 @@ type EffectName =
   | "admin.NFTAssigned"
   | "marketplace.bulkListingsCancelled"
   | "marketplace.bulkOffersCancelled"
+  | "buddy.requested"
+  | "buddy.accepted"
+  | "buddy.declined"
+  | "buddy.removed"
+  | "communityBin.dropped"
+  | "communityBin.claimed"
+  | "playerGift.sent"
+  | "playerGift.claimed"
   | "farm.followed"
   | "farm.unfollowed"
   | "message.sent"
@@ -81,7 +93,11 @@ type EffectName =
   | "layout.applied"
   | "arrangement.saved";
 
-type VisitEffectName = "farm.helped" | "farm.cheered" | "farm.followed";
+type VisitEffectName =
+  | "farm.helped"
+  | "farm.cheered"
+  | "farm.followed"
+  | "communityBin.dropped";
 
 // IMPORTANT: If your effect does not go via a state in the state machine then exclude it here!
 // Create a type that excludes the events that are not individual state machine states
@@ -90,11 +106,21 @@ export type StateMachineEffectName = Exclude<
   | "withdraw.items"
   | "withdraw.wearables"
   | "withdraw.buds"
+  | "lock.withdrawn"
   | "account.migrated"
   | "moderation.kicked"
   | "moderation.muted"
   | "moderation.unmuted"
   | "farm.unfollowed"
+  // Only possible while visiting the buddy
+  | "communityBin.dropped"
+  // Posted directly: these change records, not the farm (see useBuddies.ts)
+  | "buddy.requested"
+  | "buddy.accepted"
+  | "buddy.declined"
+  | "buddy.removed"
+  // Posted directly: sending a gift changes neither farm (see useGifts.ts)
+  | "playerGift.sent"
   | "message.sent"
   | "liquidity.registered"
   // Fired inline from the captcha modal - no machine state
@@ -130,10 +156,12 @@ export type StateMachineStateName =
   | "unlinkingSocial"
   | "followingTwitter"
   | "postingTwitter"
+  | "boostingTwitter"
   | "showcasingTwitter"
   | "removingShowcase"
   | "buyingGems"
   | "buyingVIP"
+  | "buyingLegendaryEgg"
   | "assigningUsername"
   | "changingUsername"
   | "claimingStreamReward"
@@ -146,6 +174,8 @@ export type StateMachineStateName =
   | "assigningNFT"
   | "cheeringFarm"
   | "followingFarm"
+  | "claimingCommunityBin"
+  | "claimingGift"
   | "completingProject"
   | "unlockingFarmhand"
   | "helpingFarm"
@@ -170,7 +200,8 @@ export type StateMachineStateName =
 export type StateMachineVisitStateName =
   | "helpingFarm"
   | "cheeringFarmVisiting"
-  | "followingFarmVisiting";
+  | "followingFarmVisiting"
+  | "droppingCommunityBin";
 
 export type StateNameWithStatus =
   | `${StateMachineStateName}Success`
@@ -205,10 +236,12 @@ export const STATE_MACHINE_EFFECTS: Record<
   "twitter.unlinked": "unlinkingSocial",
   "twitter.followed": "followingTwitter",
   "twitter.posted": "postingTwitter",
+  "twitter.boosted": "boostingTwitter",
   "twitter.showcased": "showcasingTwitter",
   "showcase.removed": "removingShowcase",
   "gems.bought": "buyingGems",
   "vip.bought": "buyingVIP",
+  "legendaryEgg.bought": "buyingLegendaryEgg",
   "username.assigned": "assigningUsername",
   "username.changed": "changingUsername",
   "streamReward.claimed": "claimingStreamReward",
@@ -222,6 +255,8 @@ export const STATE_MACHINE_EFFECTS: Record<
   "admin.NFTAssigned": "assigningNFT",
   "farm.cheered": "cheeringFarm",
   "farm.followed": "followingFarm",
+  "communityBin.claimed": "claimingCommunityBin",
+  "playerGift.claimed": "claimingGift",
   "project.completed": "completingProject",
   "farmHand.unlocked": "unlockingFarmhand",
   "farm.helped": "helpingFarm",
@@ -250,6 +285,7 @@ export const STATE_MACHINE_VISIT_EFFECTS: Record<
   "farm.helped": "helpingFarm",
   "farm.cheered": "cheeringFarmVisiting",
   "farm.followed": "followingFarmVisiting",
+  "communityBin.dropped": "droppingCommunityBin",
 };
 
 export interface Effect {
@@ -300,6 +336,24 @@ type Request = {
   state?: GameState;
 };
 
+/**
+ * Statuses that are an outcome rather than a fault, named as autosave names
+ * them: an expired session, another device, or planned maintenance.
+ */
+async function getExpectedOutcome(
+  response: Response,
+): Promise<string | undefined> {
+  if (response.status === 401) return ERRORS.SESSION_EXPIRED;
+  if (response.status === 409) return ERRORS.MULTIPLE_DEVICES_OPEN;
+
+  if (response.status === 503) {
+    const body = await response.json().catch(() => null);
+    if (body?.message === "Temporary maintenance") return ERRORS.MAINTENANCE;
+  }
+
+  return undefined;
+}
+
 export async function postEffect(
   request: Request,
 ): Promise<{ gameState: GameState; data: any }> {
@@ -343,7 +397,17 @@ export async function postEffect(
   }
 
   if (response.status !== 200 || !response.ok) {
-    throw new Error(ERRORS.EFFECT_SERVER_ERROR);
+    // Same message as before; the request details ride along for reporting,
+    // with what the status means where autosave gives it a meaning.
+    const outcome = await getExpectedOutcome(response);
+
+    throw createApiError({
+      code: ERRORS.EFFECT_SERVER_ERROR,
+      status: response.status,
+      endpoint: "POST /event",
+      transactionId: request.transactionId,
+      ...(outcome ? { meta: { outcome } } : {}),
+    });
   }
 
   const { gameState, data } = await response.json();

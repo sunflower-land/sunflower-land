@@ -54,6 +54,7 @@ import { BountyRewardLabel } from "./BountyRewardLabel";
 import chapterPoints from "assets/icons/red_medal_short.webp";
 
 import { getChapterTaskPoints } from "features/game/types/tracks";
+import { playActionSound } from "lib/utils/actionSounds";
 const _exchange = (state: MachineState) => state.context.state.bounties;
 const _game = (state: MachineState) => state.context.state;
 
@@ -293,13 +294,12 @@ export const AnimalDeal: React.FC<{
         animal: currentAnimal,
         showStateChangeWarning: true,
       });
+      playActionSound("refuse");
       return;
     }
 
-    gameService.send("animal.sold", {
-      requestId: deal.id,
-      animalId,
-    });
+    gameService.send({ type: "animal.sold", requestId: deal.id, animalId });
+    playActionSound("sell");
 
     onSold();
   };

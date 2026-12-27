@@ -1,7 +1,15 @@
-import React, { useContext, useEffect, useState } from "react";
+import React, {
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import { useLocation, useNavigate } from "react-router";
 import { useInterval } from "lib/utils/hooks/useInterval";
 import { Balances } from "components/Balances";
-import { useActor, useSelector } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import { Context } from "features/game/GameProvider";
 import Decimal from "decimal.js-light";
 import { PIXEL_SCALE } from "features/game/lib/constants";
@@ -18,6 +26,7 @@ import { isMobile } from "mobile-device-detect";
 
 import {
   type LandscapingPlaceable,
+  type LandscapingPlaceableType,
   type MachineInterpreter,
   type MachineState,
   placeEvent,
@@ -34,13 +43,21 @@ import type { PlaceableLocation } from "features/game/types/collectibles";
 import { HudContainer } from "components/ui/HudContainer";
 import { RemoveHungryCaterpillarModal } from "../collectibles/RemoveHungryCaterpillarModal";
 import { useSound } from "lib/utils/hooks/useSound";
+import { playActionSound } from "lib/utils/actionSounds";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { RoundButton } from "components/ui/RoundButton";
-import { CraftDecorationsModal } from "./components/decorations/CraftDecorationsModal";
+import {
+  CraftDecorationsModal,
+  type DecorationsShopTab,
+} from "./components/decorations/CraftDecorationsModal";
 import { RemoveAllConfirmation } from "../collectibles/RemoveAllConfirmation";
 import { LandscapingConfirmation } from "../collectibles/LandscapingConfirmation";
 import { ArrangementConflictsPanel } from "./components/ArrangementConflictsPanel";
-import { commitArrangement } from "features/game/actions/arrangementEffects";
+import {
+  commitArrangement,
+  isArrangementCommitPending,
+  subscribeArrangementCommits,
+} from "features/game/actions/arrangementEffects";
 import { isSaveInFlight } from "features/game/actions/layoutEffects";
 import { SavedLayoutsModal } from "./components/SavedLayoutsModal";
 import { useNow } from "lib/utils/hooks/useNow";
@@ -54,8 +71,13 @@ import { ITEM_DETAILS } from "features/game/types/images";
 import { getChestItems } from "./components/inventory/utils/inventory";
 import type { NFTName } from "features/game/events/landExpansion/placeNFT";
 import { LandscapingChest } from "./components/LandscapingChest";
-import { LandscapingQuickPanel } from "./components/LandscapingQuickPanel";
+import {
+  LandscapingQuickPanel,
+  type QuickPanelTabId,
+} from "./components/LandscapingQuickPanel";
 import { InteriorFloorNav } from "features/interior/components/InteriorFloorNav";
+import type { MachineState as GameMachineState } from "features/game/lib/gameMachine";
+import { hasExperiment } from "features/game/types/experiments";
 
 const compareBalance = (prev: Decimal, next: Decimal) => {
   return prev.eq(next);
@@ -74,6 +96,22 @@ const compareBlockBucks = (prev: Decimal, next: Decimal) => {
 const selectMovingItem = (state: MachineState) => state.context.moving;
 const isIdle = (state: MachineState) => state.matches({ editing: "idle" });
 const selectRemovalMode = (state: MachineState) => !!state.context.removalMode;
+const selectPlacementDone = (state: MachineState) =>
+  !!state.context.placementDone;
+/** Carried when a failed floor arrival sends the player back. */
+type SurfaceRouteState = { landscapingSaveFailed?: boolean };
+
+/** Where each landscaping surface lives, for sending a player back to one. */
+const SURFACE_ROUTES: Record<PlaceableLocation, string> = {
+  farm: "/",
+  home: "/home",
+  petHouse: "/pet-house",
+  interior: "/interior",
+  level_one: "/level_one",
+};
+const _gameMachineState = (state: GameMachineState) => state;
+const _hasSavedLayouts = (state: GameMachineState) =>
+  hasExperiment(state.context.state, "savedLayouts");
 
 const LandscapingHudComponent: React.FC<{ location: PlaceableLocation }> = ({
   location,
@@ -84,18 +122,28 @@ const LandscapingHudComponent: React.FC<{ location: PlaceableLocation }> = ({
   // Flush pending actions every minute so the API never receives actions
   // older than its acceptance window.
   useInterval(() => {
-    gameService.send("SAVE");
+    gameService.send({ type: "SAVE" });
   }, 1000 * 60);
 
   const [showRemoveConfirmation, setShowRemoveConfirmation] = useState(false);
   const [showRemoveAllConfirmation, setShowRemoveAllConfirmation] =
     useState(false);
   const [showDecorations, setShowDecorations] = useState(false);
+  const [shopTab, setShopTab] = useState<DecorationsShopTab>("landscaping");
+  const [quickPanelTab, setQuickPanelTab] =
+    useState<QuickPanelTabId>("decorations");
   const [showSavedLayouts, setShowSavedLayouts] = useState(false);
   const [showDiscardConfirmation, setShowDiscardConfirmation] = useState(false);
   const [showSaveConfirmation, setShowSaveConfirmation] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [saveFailed, setSaveFailed] = useState(false);
+  // Also set when a failed floor arrival sent the player back here.
+  const { pathname, state: routeState } = useLocation() as {
+    pathname: string;
+    state: SurfaceRouteState | null;
+  };
+  const [saveFailed, setSaveFailed] = useState(
+    () => !!routeState?.landscapingSaveFailed,
+  );
   const [quickDragging, setQuickDragging] = useState(false);
   const button = useSound("button");
 
@@ -110,15 +158,23 @@ const LandscapingHudComponent: React.FC<{ location: PlaceableLocation }> = ({
   );
   // A live-action flush is mid-flight: leaving now would re-send its actions.
   const saveInFlight = useSelector(gameService, isSaveInFlight);
+  // An arrangement commit from any HUD - possibly one on a surface the player
+  // has since left - is still pending. Its reply replaces the draft, so no
+  // edits are accepted until it lands.
+  const commitPending = useSyncExternalStore(
+    useCallback(
+      (listener: () => void) =>
+        subscribeArrangementCommits(gameService, listener),
+      [gameService],
+    ),
+    () => isArrangementCommitPending(gameService),
+  );
   // The surface the draft is keyed to (set on LANDSCAPE, re-keyed on a switch).
   const landscapingLocation = useSelector(
     gameService,
     (state) => state.context.landscapingLocation,
   );
-  // Set only when the sandbox experiment is on (see lib/landscapingDraft.ts).
-  // With it off every edit is already saved, so there is no Save tick and
-  // nothing to discard - the HUD falls back to its pre-sandbox shape.
-  const sandbox = !!landscapingLocation;
+  const hasSavedLayouts = useSelector(gameService, _hasSavedLayouts);
 
   const child = gameService.getSnapshot().children
     .landscaping as MachineInterpreter;
@@ -147,14 +203,12 @@ const LandscapingHudComponent: React.FC<{ location: PlaceableLocation }> = ({
 
   const toggleRemovalMode = () => {
     button.play();
-    child.send("TOGGLE_REMOVAL_MODE");
+    child.send({ type: "TOGGLE_REMOVAL_MODE" });
   };
 
-  // Outside the sandbox there is nothing in flight worth blocking on: every
-  // edit is already saved and Cancel is just "leave landscaping". Inside it,
   // CANCEL tears the child out of `saving.autosaving`, killing the invoked
   // save before its SAVE_SUCCESS/SAVE_ERROR can come back.
-  const cancelBlocked = sandbox && (saving || saveInFlight);
+  const cancelBlocked = saving || saveInFlight || commitPending;
 
   const cancel = () => {
     if (cancelBlocked) return;
@@ -163,7 +217,7 @@ const LandscapingHudComponent: React.FC<{ location: PlaceableLocation }> = ({
       setShowDiscardConfirmation(true);
       return;
     }
-    child.send("CANCEL");
+    child.send({ type: "CANCEL" });
   };
 
   // The tick asks first when there is something to save; a clean draft just
@@ -178,38 +232,61 @@ const LandscapingHudComponent: React.FC<{ location: PlaceableLocation }> = ({
     void commitNow();
   };
 
-  const commitNow = async () => {
+  // fromPlayer is false for the quick-place auto-save: the drop already
+  // played its place sound, so only a failure is heard.
+  const commitNow = async (fromPlayer = true) => {
     if (saving || saveInFlight) return;
     setSaving(true);
     setSaveFailed(false);
     try {
-      await commitArrangement(gameService);
+      const saved = await commitArrangement(gameService);
+      if (!saved) playActionSound("refuse");
+      else if (fromPlayer) playActionSound("confirm");
     } catch {
       setSaveFailed(true);
+      playActionSound("refuse");
     } finally {
       setSaving(false);
     }
   };
 
+  // Landscaping was opened just to place a purchase or a chest item, and the
+  // player is done placing: save it and leave, as if they had pressed the
+  // tick, without the confirmation. A conflict or error keeps them here with
+  // the usual panel or message.
+  const placementDone = useSelector(child, selectPlacementDone);
+  useEffect(() => {
+    if (!placementDone || saving || saveInFlight) return;
+    child.send({ type: "PLACEMENT_SETTLED" });
+    void commitNow(false);
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [placementDone, saving, saveInFlight]);
+
   /**
    * Move the draft to another surface. A clean draft is simply re-keyed; a
    * dirty one saves the surface being left first (same overlay as Save) and
    * only reports success when the server accepted it - a conflict keeps the
-   * player where they are with the panel showing.
+   * player where they are with the panel showing. "rejected" covers a
+   * conflict or a save already running; "failed" is any other error.
    */
-  const switchSurface = async (next: PlaceableLocation): Promise<boolean> => {
-    if (saving || saveInFlight) return false;
+  const switchSurface = async (
+    next: PlaceableLocation,
+  ): Promise<"switched" | "rejected" | "failed"> => {
+    if (saving || saveInFlight) return "rejected";
     if (!isDirty) {
       gameService.send({ type: "SURFACE_CHANGED", location: next });
-      return true;
+      return "switched";
     }
     setSaving(true);
     setSaveFailed(false);
     try {
-      return await commitArrangement(gameService, { nextLocation: next });
+      const saved = await commitArrangement(gameService, {
+        nextLocation: next,
+      });
+      return saved ? "switched" : "rejected";
     } catch {
       setSaveFailed(true);
-      return false;
+      return "failed";
     } finally {
       setSaving(false);
     }
@@ -219,13 +296,79 @@ const LandscapingHudComponent: React.FC<{ location: PlaceableLocation }> = ({
   // URL can land the player on another surface with landscaping still
   // active and the draft still keyed to the one they left. Settle it the same
   // way: save that surface, then continue here.
+  //
+  // This is about how the player arrived, not later changes, so it settles
+  // once. Until it has, the saving overlay stays up so nothing is edited on
+  // this surface: those edits would be keyed to the surface being left and
+  // wiped by its commit. If they arrive mid-save it waits for that save to
+  // land rather than giving up. If the save is rejected or fails, they are
+  // sent back to the surface the draft belongs to - the same outcome as the
+  // floor buttons, which never leave on a failed save - where the conflicts
+  // panel, Save and Cancel apply. A conflict is never re-committed.
+  //
+  // The overlay is never lowered on the way back: the redirect unmounts this
+  // HUD, so the surface it lands on takes over. A save error rides along in
+  // the route state (see `saveFailed`) for that HUD to show. If the player
+  // has already left this surface when the save resolves, nothing happens.
+  //
+  // Arriving while another HUD's commit is still pending (left a floor, then
+  // came straight back) also waits: once it lands, the draft may have been
+  // re-keyed to the floor that was left, and is settled back to this one.
+  const navigate = useNavigate();
+  const [arrivalPending, setArrivalPending] = useState(
+    () =>
+      isArrangementCommitPending(gameService) ||
+      (!!landscapingLocation && landscapingLocation !== location),
+  );
+  const arrivalStarted = useRef(false);
+  const mounted = useRef(true);
   useEffect(() => {
-    if (landscapingLocation && landscapingLocation !== location) {
-      void switchSurface(location);
+    mounted.current = true;
+    // The error flag has been read into `saveFailed`; drop it from history so
+    // revisiting this entry later doesn't show a stale error.
+    if (routeState?.landscapingSaveFailed) {
+      navigate(pathname, { replace: true, state: null });
     }
-    // Mount only: this is about how the player arrived, not later changes.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    return () => {
+      mounted.current = false;
+    };
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  useEffect(() => {
+    if (!arrivalPending || arrivalStarted.current) return;
+    if (saving || saveInFlight || commitPending) return;
+    arrivalStarted.current = true;
+    // Read fresh: a commit that just landed may have re-keyed the draft.
+    const source = gameService.getSnapshot().context.landscapingLocation;
+    if (!source || source === location) {
+      // Settles once, after the draft has saved
+      // oxlint-disable-next-line react-hooks/set-state-in-effect
+      setArrivalPending(false);
+      return;
+    }
+    void switchSurface(location).then((result) => {
+      if (!mounted.current) return;
+      if (result === "switched") {
+        setArrivalPending(false);
+        return;
+      }
+      const state: SurfaceRouteState = {
+        landscapingSaveFailed: result === "failed",
+      };
+      // Replace, so browser Back doesn't return to the surface that just
+      // failed and commit the same rejected arrangement again.
+      navigate(SURFACE_ROUTES[source], { replace: true, state });
+    });
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [arrivalPending, saving, saveInFlight, commitPending]);
+
+  // While a save or a floor arrival is settling, nothing may change the draft:
+  // the dimmed overlay blocks clicks, and the placement controller (whose
+  // Enter/Escape shortcuts listen on window) is unmounted until it lifts.
+  // A finished quick-place session counts too: its save may be waiting for
+  // an in-flight autosave, and anything moved meanwhile would be committed
+  // without the confirmation.
+  const locked = saving || arrivalPending || commitPending || placementDone;
   const gameState = useSelector(gameService, (state) => state.context.state);
   const farmHandIds = getKeys(gameState.farmHands.bumpkins);
 
@@ -259,7 +402,8 @@ const LandscapingHudComponent: React.FC<{ location: PlaceableLocation }> = ({
     }
 
     if (showRemoveConfirmation) {
-      child.send("REMOVE", {
+      child.send({
+        type: "REMOVE",
         event: action,
         id: selectedItem?.id,
         name: selectedItem?.name,
@@ -273,10 +417,7 @@ const LandscapingHudComponent: React.FC<{ location: PlaceableLocation }> = ({
 
   const removeAll = () => {
     if (showRemoveAllConfirmation) {
-      child.send("REMOVE_ALL", {
-        event: "items.removed",
-        location,
-      });
+      child.send({ type: "REMOVE_ALL", event: "items.removed", location });
       setShowRemoveAllConfirmation(false);
     } else {
       setShowRemoveAllConfirmation(true);
@@ -285,7 +426,8 @@ const LandscapingHudComponent: React.FC<{ location: PlaceableLocation }> = ({
 
   const flip = () => {
     if (selectedItem && isFlippable(selectedItem.name)) {
-      child.send("FLIP", {
+      child.send({
+        type: "FLIP",
         id: selectedItem.id,
         name: selectedItem.name,
         location,
@@ -349,11 +491,10 @@ const LandscapingHudComponent: React.FC<{ location: PlaceableLocation }> = ({
         <div className="absolute bottom-0 p-2.5 left-0 flex flex-col space-y-2.5">
           <InteriorFloorNav
             floor={location === "interior" ? "ground" : "level_one"}
-            beforeNavigate={
-              sandbox
-                ? (to) =>
-                    switchSurface(to === "ground" ? "interior" : "level_one")
-                : undefined
+            beforeNavigate={async (to) =>
+              (await switchSurface(
+                to === "ground" ? "interior" : "level_one",
+              )) === "switched" && mounted.current
             }
           />
         </div>
@@ -418,23 +559,21 @@ const LandscapingHudComponent: React.FC<{ location: PlaceableLocation }> = ({
                 top: `${PIXEL_SCALE * 31}px`,
               }}
             >
-              {sandbox && (
-                <RoundButton
-                  className="mb-3.5"
-                  disabled={saving || saveInFlight}
-                  onClick={save}
-                >
-                  <img
-                    src={SUNNYSIDE.icons.confirm}
-                    className="absolute group-active:translate-y-[2px]"
-                    style={{
-                      top: `${PIXEL_SCALE * 5.5}px`,
-                      left: `${PIXEL_SCALE * 5.5}px`,
-                      width: `${PIXEL_SCALE * 11}px`,
-                    }}
-                  />
-                </RoundButton>
-              )}
+              <RoundButton
+                className="mb-3.5"
+                disabled={saving || saveInFlight}
+                onClick={save}
+              >
+                <img
+                  src={SUNNYSIDE.icons.confirm}
+                  className="absolute group-active:translate-y-[2px]"
+                  style={{
+                    top: `${PIXEL_SCALE * 5.5}px`,
+                    left: `${PIXEL_SCALE * 5.5}px`,
+                    width: `${PIXEL_SCALE * 11}px`,
+                  }}
+                />
+              </RoundButton>
               <RoundButton
                 className="mb-3.5"
                 disabled={cancelBlocked}
@@ -453,14 +592,16 @@ const LandscapingHudComponent: React.FC<{ location: PlaceableLocation }> = ({
               <Chest
                 location={location}
                 onPlaceChestItem={(selected) => {
-                  child.send("SELECT", {
+                  child.send({
+                    type: "SELECT",
                     action: placeEvent(selected, location),
-                    placeable: { name: selected },
+                    placeable: { name: selected } as LandscapingPlaceableType,
                     multiple: true,
                   });
                 }}
                 onPlaceNFT={(id, nft) => {
-                  child.send("SELECT", {
+                  child.send({
+                    type: "SELECT",
                     action: "nft.placed",
                     placeable: { id, name: nft },
                     location,
@@ -470,7 +611,8 @@ const LandscapingHudComponent: React.FC<{ location: PlaceableLocation }> = ({
                   farmHandIds.length > 0
                     ? (id) => {
                         button.play();
-                        child.send("SELECT", {
+                        child.send({
+                          type: "SELECT",
                           placeable: { name: "FarmHand", id },
                           action: "farmHand.placed",
                           requirements: { coins: 0, ingredients: {} },
@@ -501,13 +643,14 @@ const LandscapingHudComponent: React.FC<{ location: PlaceableLocation }> = ({
                   <CraftDecorationsModal
                     show={showDecorations}
                     onHide={() => setShowDecorations(false)}
+                    tab={shopTab}
+                    onTabChange={setShopTab}
+                    onPaintBought={() => setQuickPanelTab("paint")}
                   />
                 </>
               )}
 
-              {/* Saved Layouts rides on the same experiment: it applies a
-                  whole arrangement, which only the sandbox can hold. */}
-              {location === "farm" && sandbox && (
+              {location === "farm" && hasSavedLayouts && (
                 <RoundButton
                   className="mb-3.5"
                   onClick={() => {
@@ -655,7 +798,7 @@ const LandscapingHudComponent: React.FC<{ location: PlaceableLocation }> = ({
             // saving.autosaving until the save lands.
             if (cancelBlocked) return;
             setShowDiscardConfirmation(false);
-            child.send("CANCEL");
+            child.send({ type: "CANCEL" });
           }}
         />
       )}
@@ -687,7 +830,7 @@ const LandscapingHudComponent: React.FC<{ location: PlaceableLocation }> = ({
         tick feels dead for the ~1s it takes. Dim the screen and block input
         until the response (success, conflicts, or failure) arrives.
       */}
-      {saving && (
+      {locked && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black bg-opacity-50">
           <Panel>
             <Loading text={t("landscaping.saving")} />
@@ -746,10 +889,16 @@ const LandscapingHudComponent: React.FC<{ location: PlaceableLocation }> = ({
         <LandscapingQuickPanel
           location={location}
           onQuickDragChange={setQuickDragging}
+          activeTab={quickPanelTab}
+          onTabChange={setQuickPanelTab}
+          onBuyPaint={() => {
+            setShopTab("paint");
+            setShowDecorations(true);
+          }}
         />
       )}
 
-      {!removalMode && !quickDragging && (
+      {!removalMode && !quickDragging && !locked && (
         <PlaceableController location={location} />
       )}
     </HudContainer>
@@ -763,7 +912,7 @@ const Chest: React.FC<{
   onPlaceFarmHand?: (id: string) => void;
 }> = ({ location, onPlaceChestItem, onPlaceNFT, onPlaceFarmHand }) => {
   const { gameService } = useContext(Context);
-  const [gameState] = useActor(gameService);
+  const gameState = useSelector(gameService, _gameMachineState);
   const [showChest, setShowChest] = useState(false);
   const chestItems = getChestItems(gameState.context.state);
 

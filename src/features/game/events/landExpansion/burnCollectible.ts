@@ -1,7 +1,7 @@
 import type { GameState } from "../../types/game";
 import type { CollectibleName } from "features/game/types/craftables";
 import type { PlaceableLocation } from "features/game/types/collectibles";
-import type { HourglassType } from "features/island/collectibles/components/Hourglass";
+import type { HourglassType } from "features/game/lib/collectibleBuilt";
 import Decimal from "decimal.js-light";
 import { produce } from "immer";
 import { PET_SHRINES } from "features/game/types/pets";

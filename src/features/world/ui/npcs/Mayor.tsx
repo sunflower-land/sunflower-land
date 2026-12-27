@@ -1,22 +1,30 @@
-import React, { useState, useContext, useCallback, useEffect } from "react";
-import { useActor, useSelector } from "@xstate/react";
+import React, { useState, useContext, useMemo, useEffect, useRef } from "react";
+import { useSelector } from "@xstate/react";
 import { Context } from "features/game/GameProvider";
 import * as AuthProvider from "features/auth/lib/Provider";
 
 import { Button } from "components/ui/Button";
 import { CloseButtonPanel } from "../../../game/components/CloseablePanel";
 import {
+  type Message,
   SpeakingModal,
   SpeakingText,
 } from "../../../game/components/SpeakingModal";
 import { NPC_WEARABLES } from "lib/npcs";
 import { validateUsername, checkUsername } from "lib/username";
-import { Panel } from "components/ui/Panel";
+import { ButtonPanel, Panel } from "components/ui/Panel";
+import { NPCIcon } from "features/island/bumpkin/components/NPC";
 import debounce from "lodash.debounce";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { Label } from "components/ui/Label";
 import { ITEM_DETAILS } from "features/game/types/images";
 import { gameAnalytics } from "lib/gameAnalytics";
+import { useNow } from "lib/utils/hooks/useNow";
+import { getPlazaNPCLabel, mayorGuideManager } from "./mayorGuide";
+import type { AuthMachineState } from "features/auth/lib/authMachine";
+import { playActionSound } from "lib/utils/actionSounds";
+
+const _authMachineState = (state: AuthMachineState) => state;
 
 const COOLDOWN = 1000 * 60 * 60 * 24 * 30; // 30 days
 const gemCost = 250;
@@ -27,7 +35,7 @@ interface MayorProps {
 
 export const Mayor: React.FC<MayorProps> = ({ onClose }) => {
   const { authService } = useContext(AuthProvider.Context);
-  const [authState] = useActor(authService);
+  const authState = useSelector(authService, _authMachineState);
 
   const { gameService } = useContext(Context);
   const currentUsername = useSelector(
@@ -58,22 +66,26 @@ export const Mayor: React.FC<MayorProps> = ({ onClose }) => {
     "idle" | "loading" | "success" | "error" | "checking"
   >("idle");
 
+  // Ticks until the name-change cooldown ends, so the option opens up even
+  // if it runs out while the panel is open
+  const now = useNow({ live: true, autoEndAt: lastChangeAt + COOLDOWN });
+
   const alreadyHaveUsername = !!currentUsername;
   const { t } = useAppTranslation();
 
   // debounced function to check if username is available
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const debouncedCheckUsername = useCallback(
-    debounce(async (token: string, username: string) => {
-      try {
-        const result = await checkUsername(token, username);
-        setValidationState(result.success ? null : "Username already taken");
-      } catch {
-        setValidationState("Error checking username, please try again");
-      } finally {
-        setState("idle");
-      }
-    }, 300),
+  const debouncedCheckUsername = useMemo(
+    () =>
+      debounce(async (token: string, username: string) => {
+        try {
+          const result = await checkUsername(token, username);
+          setValidationState(result.success ? null : "Username already taken");
+        } catch {
+          setValidationState("Error checking username, please try again");
+        } finally {
+          setState("idle");
+        }
+      }, 300),
     [],
   );
 
@@ -81,7 +93,8 @@ export const Mayor: React.FC<MayorProps> = ({ onClose }) => {
     setTab(1);
     setState("loading");
     try {
-      gameService.send("username.changed", {
+      gameService.send({
+        type: "username.changed",
         effect: { type: "username.changed", username: username as string },
         authToken: authState.context.user.rawToken as string,
       });
@@ -101,23 +114,62 @@ export const Mayor: React.FC<MayorProps> = ({ onClose }) => {
     }
   };
 
+  // Only a change that succeeds while open, not a success state left over from before mount
+  const wasUsernameChangeSuccess = useRef(usernameChangeSuccess);
   useEffect(() => {
     if (usernameChangeSuccess) {
+      if (!wasUsernameChangeSuccess.current) playActionSound("confirm");
+      // Follows the game machine's result
+      // oxlint-disable-next-line react-hooks/set-state-in-effect
       setState("success");
       setTab(4);
     }
+    wasUsernameChangeSuccess.current = usernameChangeSuccess;
   }, [usernameChangeSuccess]);
 
   useEffect(() => {
     if (usernameChangeFailed) {
+      // Follows the game machine's result
+      // oxlint-disable-next-line react-hooks/set-state-in-effect
       setState("error");
     }
   }, [usernameChangeFailed]);
 
-  const isOnCooldown = Date.now() - lastChangeAt < COOLDOWN;
+  const isOnCooldown = now - lastChangeAt < COOLDOWN;
   const daysToNextChange = Math.ceil(
-    (COOLDOWN - (Date.now() - lastChangeAt)) / (1000 * 60 * 60 * 24),
+    (COOLDOWN - (now - lastChangeAt)) / (1000 * 60 * 60 * 24),
   );
+
+  const guideNPCs = mayorGuideManager.npcs;
+  const canGuide = guideNPCs.length > 0;
+
+  // Changing a name: the cooldown, or the offer to pay for a new one
+  const nameChangeMessages: Message[] = isOnCooldown
+    ? [
+        {
+          text: t("mayor.plaza.usernameChangedRecently"),
+        },
+        {
+          text: t("mayor.plaza.cooldown", {
+            days: daysToNextChange,
+          }),
+        },
+      ]
+    : [
+        {
+          text: t("mayor.plaza.changeNamePrompt"),
+          actions: [
+            {
+              text: t("no.thanks"),
+              cb: onClose,
+            },
+            {
+              text: t("yes.please"),
+              cb: () => setTab(1),
+            },
+          ],
+        },
+      ];
 
   return (
     <>
@@ -125,39 +177,32 @@ export const Mayor: React.FC<MayorProps> = ({ onClose }) => {
         <Panel bumpkinParts={NPC_WEARABLES.mayor}>
           {alreadyHaveUsername ? (
             <SpeakingText
+              // Start over if the cooldown ends mid-dialogue: its messages change
+              key={String(isOnCooldown)}
               onClose={onClose}
               message={[
                 {
                   text: t("mayor.plaza.alreadyMet", {
                     username: currentUsername,
                   }),
+                  ...(canGuide && {
+                    actions: [
+                      {
+                        text: t("no.thanks"),
+                        cb: onClose,
+                      },
+                      {
+                        text: t("mayor.guide.changeName"),
+                        cb: () => setTab(6),
+                      },
+                      {
+                        text: t("mayor.guide.showMeAround"),
+                        cb: () => setTab(5),
+                      },
+                    ],
+                  }),
                 },
-                ...(isOnCooldown
-                  ? [
-                      {
-                        text: t("mayor.plaza.usernameChangedRecently"),
-                      },
-                      {
-                        text: t("mayor.plaza.cooldown", {
-                          days: daysToNextChange,
-                        }),
-                      },
-                    ]
-                  : [
-                      {
-                        text: t("mayor.plaza.changeNamePrompt"),
-                        actions: [
-                          {
-                            text: t("no.thanks"),
-                            cb: onClose,
-                          },
-                          {
-                            text: t("yes.please"),
-                            cb: () => setTab(1),
-                          },
-                        ],
-                      },
-                    ]),
+                ...(canGuide ? [] : nameChangeMessages),
               ]}
             />
           ) : (
@@ -179,6 +224,14 @@ export const Mayor: React.FC<MayorProps> = ({ onClose }) => {
                         onClose();
                       },
                     },
+                    ...(canGuide
+                      ? [
+                          {
+                            text: t("mayor.guide.showMeAround"),
+                            cb: () => setTab(5),
+                          },
+                        ]
+                      : []),
                     {
                       text: t("yes.please"),
                       cb: () => {
@@ -190,6 +243,44 @@ export const Mayor: React.FC<MayorProps> = ({ onClose }) => {
               ]}
             />
           )}
+        </Panel>
+      )}
+
+      {tab === 5 && (
+        <CloseButtonPanel
+          onClose={onClose}
+          onBack={() => setTab(0)}
+          title={t("mayor.guide.showMeAround")}
+          bumpkinParts={NPC_WEARABLES.mayor}
+        >
+          <div className="flex flex-col gap-1 p-1">
+            <span className="text-sm mb-1">{t("mayor.guide.whoToMeet")}</span>
+            <div className="grid grid-cols-2 overflow-y-auto max-h-[60vh] scrollable">
+              {guideNPCs.map((npc) => (
+                <ButtonPanel
+                  key={npc}
+                  className="flex flex-row items-center gap-1 m-0.5 text-xs"
+                  onClick={() => {
+                    onClose();
+                    mayorGuideManager.request(npc);
+                  }}
+                >
+                  <NPCIcon parts={NPC_WEARABLES[npc]} />
+                  <span className="truncate">{getPlazaNPCLabel(npc)}</span>
+                </ButtonPanel>
+              ))}
+            </div>
+          </div>
+        </CloseButtonPanel>
+      )}
+
+      {tab === 6 && (
+        <Panel bumpkinParts={NPC_WEARABLES.mayor}>
+          <SpeakingText
+            key={String(isOnCooldown)}
+            onClose={onClose}
+            message={nameChangeMessages}
+          />
         </Panel>
       )}
 
@@ -339,7 +430,7 @@ export const Mayor: React.FC<MayorProps> = ({ onClose }) => {
           <Button
             onClick={() => {
               onClose();
-              gameService.send("CONTINUE");
+              gameService.send({ type: "CONTINUE" });
             }}
           >
             {t("close")}

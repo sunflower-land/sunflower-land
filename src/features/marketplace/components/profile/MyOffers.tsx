@@ -3,7 +3,7 @@ import { InnerPanel, Panel } from "components/ui/Panel";
 import React, { useContext, useState } from "react";
 import * as Auth from "features/auth/lib/Provider";
 import { Context } from "features/game/GameProvider";
-import { useActor, useSelector } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import { getKeys } from "lib/object";
 import { getTradeableDisplay } from "../../lib/tradeables";
 import { tradeToId } from "../../lib/offers";
@@ -25,7 +25,9 @@ import trade from "assets/icons/trade.png";
 import { BulkRemoveTrades } from "../BulkRemoveListings";
 import { Button } from "components/ui/Button";
 import { MAX_ITEM_OFFERS } from "../../lib/tradeLimits";
+import type { MachineState } from "features/game/lib/gameMachine";
 
+const _gameMachineState = (state: MachineState) => state;
 const _authToken = (state: AuthMachineState) =>
   state.context.user.rawToken as string;
 
@@ -51,7 +53,7 @@ export const MyOffers: React.FC<Props> = ({ fullHeight = false }) => {
 
   const { gameService } = useContext(Context);
   const { authService } = useContext(Auth.Context);
-  const [gameState] = useActor(gameService);
+  const gameState = useSelector(gameService, _gameMachineState);
 
   const [claimId, setClaimId] = useState<string>();
   const [removeId, setRemoveId] = useState<string>();
@@ -111,13 +113,11 @@ export const MyOffers: React.FC<Props> = ({ fullHeight = false }) => {
   const claim = () => {
     const offer = offers[claimId as string];
 
-    gameService.send("offer.claimed", {
-      tradeIds: [claimId],
-    });
+    gameService.send({ type: "offer.claimed", tradeIds: [claimId] });
 
     // For on chain items let's fire a refresh
     if (offer.signature) {
-      gameService.send("RESET");
+      gameService.send({ type: "RESET" });
     }
 
     setClaimId(undefined);

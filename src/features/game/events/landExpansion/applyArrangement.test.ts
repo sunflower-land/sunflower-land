@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import Decimal from "decimal.js-light";
 import cloneDeep from "lodash.clonedeep";
 import { INITIAL_FARM, INITIAL_BUMPKIN } from "features/game/lib/constants";
@@ -111,6 +112,67 @@ describe("applyArrangement", () => {
 
     expect(result).toEqual(before);
     expect(state).toEqual(before);
+  });
+
+  describe("duplicate ids already on the farm", () => {
+    // Some farms carry the same placed instance twice (same name and id).
+    // Saving must still work, and the commit drops the extra copy.
+    const withDuplicateTile = (): GameState =>
+      withInventory(
+        {
+          ...baseFarm,
+          collectibles: {
+            "Black Tile": [
+              { id: "dup", coordinates: { x: 0, y: 0 } },
+              { id: "dup", coordinates: { x: 0, y: 0 } },
+              { id: "other", coordinates: { x: 1, y: 0 } },
+            ],
+          },
+          buildings: {
+            "Fire Pit": [
+              {
+                id: "fp",
+                coordinates: { x: -3, y: 3 },
+                createdAt: 1,
+                readyAt: 1,
+              },
+              {
+                id: "fp",
+                coordinates: { x: -3, y: 3 },
+                createdAt: 1,
+                readyAt: 1,
+              },
+            ],
+          },
+        },
+        { "Black Tile": 3, "Fire Pit": 1 },
+      );
+
+    it("snapshots each placed id once", () => {
+      const arrangement = snapshotSurface(withDuplicateTile(), "farm");
+
+      expect(arrangement.collectibles["Black Tile"]).toEqual([
+        { id: "dup", coordinates: { x: 0, y: 0 } },
+        { id: "other", coordinates: { x: 1, y: 0 } },
+      ]);
+      expect(arrangement.buildings!["Fire Pit"]).toEqual([
+        { id: "fp", coordinates: { x: -3, y: 3 } },
+      ]);
+    });
+
+    it("saves and drops the duplicate copy", () => {
+      const state = withDuplicateTile();
+      const arrangement = snapshotSurface(state, "farm");
+      arrangement.collectibles["Black Tile"]![1].coordinates = { x: 2, y: 0 };
+
+      const result = apply(state, arrangement);
+
+      expect(result.collectibles["Black Tile"]).toEqual([
+        { id: "dup", coordinates: { x: 0, y: 0 } },
+        { id: "other", coordinates: { x: 2, y: 0 } },
+      ]);
+      expect(result.buildings["Fire Pit"]).toHaveLength(1);
+    });
   });
 
   it("throws for a surface that is not unlocked", () => {
@@ -488,6 +550,26 @@ describe("applyArrangement", () => {
           oilSettledAt: createdAt,
         },
       ]);
+    });
+
+    it("keeps ids unique when a tile is placed on top of another tile", () => {
+      const state: GameState = {
+        ...withInventory(baseFarm, { "Yellow Tile": 2 }),
+        collectibles: {
+          "Yellow Tile": [{ id: "tile-1", coordinates: { x: 0, y: 0 } }],
+        },
+      };
+      const arrangement = snapshotSurface(state, "farm");
+      arrangement.collectibles["Yellow Tile"]!.push({
+        id: "tile-2",
+        coordinates: { x: 0, y: 0 },
+      });
+
+      const result = apply(state, arrangement);
+
+      expect(
+        result.collectibles["Yellow Tile"]!.map((tile) => tile.id).sort(),
+      ).toEqual(["tile-1", "tile-2"]);
     });
 
     it("places a chest node under the tier the client named", () => {
@@ -1426,5 +1508,38 @@ describe("applyArrangement", () => {
         plantedAt + baseDurationMs,
       );
     });
+  });
+});
+
+describe("applyArrangement keeps paint", () => {
+  it("keeps a painted collectible's colour when it moves", () => {
+    const state: GameState = withInventory(
+      {
+        ...baseFarm,
+        collectibles: {
+          "Basic Bear": [
+            {
+              id: "a",
+              coordinates: { x: 0, y: 0 },
+              createdAt: 1,
+              paint: "Red",
+            },
+          ],
+        },
+      },
+      { "Basic Bear": 1 },
+    );
+    const arrangement = snapshotSurface(state, "farm");
+    arrangement.collectibles!["Basic Bear"]![0].coordinates = { x: 3, y: 3 };
+
+    const result = apply(state, arrangement);
+
+    expect(result.collectibles["Basic Bear"]).toEqual([
+      expect.objectContaining({
+        id: "a",
+        paint: "Red",
+        coordinates: { x: 3, y: 3 },
+      }),
+    ]);
   });
 });

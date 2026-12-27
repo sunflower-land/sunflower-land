@@ -1,4 +1,10 @@
-import React, { useContext, useMemo, useState, type JSX } from "react";
+import React, {
+  useCallback,
+  useContext,
+  useMemo,
+  useState,
+  type JSX,
+} from "react";
 
 import { CROPS, type CropName } from "features/game/types/crops";
 import {
@@ -28,6 +34,15 @@ import {
   type BoostWindow,
 } from "features/game/lib/boostWindows";
 import { useNodeTimer } from "features/game/lib/useNodeTimer";
+import { useNow } from "lib/utils/hooks/useNow";
+import { PRE_ACTION_TICK_MS } from "features/game/lib/timerDisplay";
+import { hasTimeBasedFeatureAccess } from "lib/flags";
+import { useTimeBasedFeatureAccess } from "lib/utils/hooks/useTimeBasedFeatureAccess";
+import {
+  getUnprotectedThreat,
+  getWeatherEvents,
+} from "features/game/lib/weatherItemCover";
+import { getActiveWeather } from "features/game/types/weather";
 
 interface Props {
   cropName?: CropName;
@@ -44,9 +59,28 @@ interface Props {
 const _island = (state: MachineState) => state.context.state.island;
 const _calendar = (state: MachineState) => state.context.state.calendar;
 
+/** The weather insect plague is running and nothing covers it. */
+const isWeatherPlagueAt = (state: MachineState, now: number) => {
+  const game = state.context.state;
+  if (!hasTimeBasedFeatureAccess({ featureName: "WEATHER", game, now }))
+    return false;
+
+  return !!getUnprotectedThreat({
+    game,
+    name: "insectPlague",
+    events: getWeatherEvents(game),
+    now,
+  });
+};
+
+/** A weather Sun Shower is running. */
+const isWeatherSunshowerAt = (state: MachineState, now: number) =>
+  getActiveWeather({ weather: state.context.state.weather, now })?.name ===
+  "sunshower";
+
 const clampPercentage = (value: number) => Math.min(Math.max(value, 0), 100);
 
-const getGrowthStage = (
+export const getGrowthStage = (
   cropName?: CropName,
   percentage?: number,
 ): GrowthStage | undefined => {
@@ -57,7 +91,7 @@ const getGrowthStage = (
   return "seedling";
 };
 
-const getHarvestMetrics = ({
+export const getHarvestMetrics = ({
   cropName,
   plot,
   plantedAt,
@@ -107,6 +141,7 @@ export const FertilePlot: React.FC<Props> = ({
 
   const island = useSelector(gameService, _island);
   const calendar = useSelector(gameService, _calendar);
+  const weatherOn = useTimeBasedFeatureAccess("WEATHER");
 
   const [showTimerPopover, setShowTimerPopover] = useState(false);
   const { harvestSeconds, startAt, baseDurationMs } = useMemo(
@@ -148,9 +183,38 @@ export const FertilePlot: React.FC<Props> = ({
   const activeInsectPlague =
     getActiveCalendarEvent({ calendar }) === "insectPlague";
   const isProtected = calendar.insectPlague?.protected;
+  // Its own live clock (the node timer's stops once the crop is ready), only
+  // running while the Weather flag is on.
+  const weatherNow = useNow({
+    live: weatherOn,
+    intervalMs: PRE_ACTION_TICK_MS,
+  });
+  const weatherPlague = useSelector(
+    gameService,
+    useCallback(
+      (state: MachineState) => isWeatherPlagueAt(state, weatherNow),
+      [weatherNow],
+    ),
+  );
+  const weatherSunshower = useSelector(
+    gameService,
+    useCallback(
+      (state: MachineState) => isWeatherSunshowerAt(state, weatherNow),
+      [weatherNow],
+    ),
+  );
+  // Branch on the flag as harvest does: under Weather only the weather
+  // plague affects yield, so only it shows.
+  const showPlague = weatherOn
+    ? weatherPlague
+    : activeInsectPlague && !isProtected;
   const stage = getGrowthStage(cropName, growPercentage);
 
-  const isSunshower = getActiveCalendarEvent({ calendar }) === "sunshower";
+  // Under Weather only the weather Sun Shower speeds crops up, so only it
+  // shows.
+  const isSunshower = weatherOn
+    ? weatherSunshower
+    : getActiveCalendarEvent({ calendar }) === "sunshower";
 
   // Plot status indicators are packed into the four corners clockwise from the
   // top-left so they never overlap regardless of which are active.
@@ -174,12 +238,7 @@ export const FertilePlot: React.FC<Props> = ({
           ? [SPROUT_MIX_ICON, RAPID_ROOT_ICON]
           : [];
 
-  const weatherIcon =
-    activeInsectPlague && !isProtected
-      ? locust
-      : isSunshower
-        ? sunshower
-        : undefined;
+  const weatherIcon = showPlague ? locust : isSunshower ? sunshower : undefined;
 
   // Each icon is its own entry in priority order and takes the next free
   // corner. Any overflow beyond four shares the last corner.

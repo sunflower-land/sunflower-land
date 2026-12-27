@@ -27,6 +27,7 @@ import {
   formatOil,
   getCookingOilTank,
 } from "features/island/buildings/lib/cookingOilTank";
+import { playActionSound } from "lib/utils/actionSounds";
 
 interface OilTankProps {
   buildingName: BuildingName;
@@ -95,13 +96,15 @@ export const BuildingOilTank: React.FC<OilTankProps> = ({
   }
 
   const handleSupplyOil = (amount: number) => {
-    gameService.send("cookingOil.supplied", {
+    gameService.send({
+      type: "cookingOil.supplied",
       building: buildingName,
       buildingId,
       oilQuantity: amount,
     });
+    playActionSound("oil");
 
-    gameService.send("SAVE");
+    gameService.send({ type: "SAVE" });
 
     setShowAddOilModal(false);
     setTotalOilToAdd(0);

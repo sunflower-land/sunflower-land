@@ -1,4 +1,4 @@
-import React, { useContext, useEffect, useState } from "react";
+import React, { useContext, useState } from "react";
 import { PIXEL_SCALE } from "features/game/lib/constants";
 import { pixelTableBorderStyle } from "features/game/lib/style";
 import { Button } from "components/ui/Button";
@@ -8,7 +8,7 @@ import { Box as UiBox } from "components/ui/Box";
 import { PotionBox } from "./PotionBox";
 import { Label } from "components/ui/Label";
 import { Context } from "features/game/GameProvider";
-import { useActor, useSelector } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import type { PotionHouseMachineInterpreter } from "./lib/potionHouseMachine";
 import { calculateScore } from "features/game/events/landExpansion/mixPotion";
 import { MixingPotion } from "./MixingPotion";
@@ -19,6 +19,7 @@ import shadow from "assets/npcs/shadow.png";
 import coins from "assets/icons/coins.webp";
 import potionPoint from "assets/icons/potion_point.png";
 import { getPotionHouseFee } from "features/game/events/landExpansion/startPotion";
+import { playActionSound } from "lib/utils/actionSounds";
 
 interface Props {
   potionHouseService: PotionHouseMachineInterpreter;
@@ -35,7 +36,7 @@ const SINGLE_MULTIPLIER_MAX_REWARD = 50;
 export const Experiment: React.FC<Props> = ({ potionHouseService }) => {
   const { gameService } = useContext(Context);
 
-  const [potionState] = useActor(potionHouseService);
+  const potionState = useSelector(potionHouseService, (s) => s);
   const { t } = useAppTranslation();
 
   const {
@@ -67,49 +68,52 @@ export const Experiment: React.FC<Props> = ({ potionHouseService }) => {
   );
   const [multiplier, setMultiplier] = useState(currentGameMultiplier);
 
-  useEffect(() => {
-    if (isGuessing) return;
+  // While a guess is pending, keep showing the last score
+  const latestScore = isNewGame ? 0 : calculateScore(lastAttempt);
+  if (!isGuessing && score !== latestScore) setScore(latestScore);
 
-    if (isNewGame) {
-      setScore(0);
-      return;
-    }
-
-    const score = calculateScore(lastAttempt);
-
-    setScore(score);
-  }, [isNewGame, isGuessing]);
-
-  useEffect(() => {
+  const [prevGameMultiplier, setPrevGameMultiplier] = useState(
+    currentGameMultiplier,
+  );
+  if (prevGameMultiplier !== currentGameMultiplier) {
+    setPrevGameMultiplier(currentGameMultiplier);
     setMultiplier(currentGameMultiplier);
-  }, [currentGameMultiplier]);
+  }
 
   const onGuessSpotClick = (guessSpot: number) => {
     // REMOVE GUESS
     if (currentGuess[guessSpot]) {
-      potionHouseService.send("REMOVE_GUESS", { guessSpot });
+      potionHouseService.send({ type: "REMOVE_GUESS", guessSpot });
     }
 
-    potionHouseService.send("SELECT_GUESS_SPOT", { guessSpot });
+    potionHouseService.send({ type: "SELECT_GUESS_SPOT", guessSpot });
   };
 
   const onPotionBottleClick = (potionName: PotionName) => {
     // ADD
-    potionHouseService.send("ADD_GUESS", { guessSpot, potion: potionName });
+    potionHouseService.send({
+      type: "ADD_GUESS",
+      guessSpot,
+      potion: potionName,
+    });
+    playActionSound("place_item");
   };
 
   const onSubmit = () => {
-    gameService.send("potion.mixed", {
+    gameService.send({
+      type: "potion.mixed",
       attemptNumber: guessRow + 1,
       potions: currentGuess,
     });
-    gameService.send("SAVE");
-    potionHouseService.send("MIX_POTION");
+    gameService.send({ type: "SAVE" });
+    potionHouseService.send({ type: "MIX_POTION" });
+    playActionSound("cook_start");
   };
 
   const handleStart = () => {
-    gameService.send("potion.started", { multiplier });
-    potionHouseService.send("NEW_GAME", { multiplier });
+    gameService.send({ type: "potion.started", multiplier });
+    potionHouseService.send({ type: "NEW_GAME", multiplier });
+    playActionSound("craft_start");
   };
 
   const showStartButton =

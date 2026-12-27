@@ -22,6 +22,17 @@ import { BED_FARMHAND_COUNT } from "./beds";
 import { isCollectibleBuilt, EXPIRY_COOLDOWNS } from "../lib/collectibleBuilt";
 import { SKILL_RANKS, getSkillLevel } from "./bumpkinSkills";
 import { FRUITFUL_BLEND_YIELD } from "./fertilisers";
+import { getOneDayWeatherFrom, type WeatherEventName } from "./weather";
+import { getWeatherEvents } from "../lib/weatherItemCover";
+import { HEAVY_RAINS_CROP_YIELD } from "../lib/weatherHeavyRains";
+import { getSunShowerSpeeds } from "../lib/boostWindows";
+import { getBeeMigrationHoney, getLureHoneyBonus } from "../lib/weatherHoney";
+import { getLureTier } from "./weatherItems";
+import floodIcon from "assets/icons/flood.webp";
+import tornadoIcon from "assets/icons/tornado.webp";
+import locustIcon from "assets/icons/locust.webp";
+import greatFreezeIcon from "assets/icons/great-freeze.webp";
+import sunshowerIcon from "assets/icons/sunshower.webp";
 
 type FertiliserBuffLabelName =
   | "Sprout Mix"
@@ -175,6 +186,19 @@ const getTotemBuffLabels = (): BuffLabel[] => {
     },
   ];
 };
+
+/**
+ * The start of the event a weather item is for: the one running or the next in
+ * the forecast, or a one-day event when the forecast has none left. Decides
+ * which values the item's labels show.
+ */
+const getNextWeatherEventStart = (
+  game: GameState,
+  name: WeatherEventName,
+): number =>
+  getWeatherEvents(game).find(
+    (event) => event.name === name && event.endAt > Date.now(),
+  )?.startAt ?? getOneDayWeatherFrom(game);
 
 export const COLLECTIBLE_BUFF_LABELS: Partial<
   Record<InventoryItemName, (game: GameState) => BuffLabel[]>
@@ -2023,6 +2047,13 @@ export const COLLECTIBLE_BUFF_LABELS: Partial<
       boostTypeIcon: SUNNYSIDE.icons.lightning,
     },
   ],
+  "Golden Shrine": () => [
+    {
+      shortDescription: translate("description.goldenShrine.buff"),
+      labelType: "vibrant",
+      boostTypeIcon: SUNNYSIDE.icons.lightning,
+    },
+  ],
   "Mole Shrine": () => [
     {
       shortDescription: translate("description.moleShrine.buff.speed"),
@@ -2622,6 +2653,138 @@ export const COLLECTIBLE_BUFF_LABELS: Partial<
       boostedItemIcon: ITEM_DETAILS["Salt Lick"].image,
     },
   ],
+
+  // Weather items: each one covers a single weather event while placed.
+  Sandbag: () => [
+    {
+      shortDescription: translate("weather.item.protects", {
+        event: translate("weather.events.flood"),
+      }),
+      labelType: "success",
+      boostTypeIcon: floodIcon,
+    },
+  ],
+  Balk: () => [
+    {
+      shortDescription: translate("weather.item.protects", {
+        event: translate("weather.events.tornado"),
+      }),
+      labelType: "success",
+      boostTypeIcon: tornadoIcon,
+    },
+  ],
+  "Pest Smoker": () => [
+    {
+      shortDescription: translate("weather.item.protects", {
+        event: translate("weather.events.insectPlague"),
+      }),
+      labelType: "success",
+      boostTypeIcon: locustIcon,
+    },
+  ],
+  "Thaw Stone": () => [
+    {
+      shortDescription: translate("weather.item.protects", {
+        event: translate("weather.events.greatFreeze"),
+      }),
+      labelType: "success",
+      boostTypeIcon: greatFreezeIcon,
+    },
+  ],
+  "Merino Wool Insulation": () => {
+    const yields = HEAVY_RAINS_CROP_YIELD;
+
+    return [
+      {
+        shortDescription: translate("weather.item.cropYield", {
+          amount: yields.item,
+          event: translate("weather.events.heavyRains"),
+        }),
+        labelType: "success",
+        boostTypeIcon: powerup,
+        boostedItemIcon: SUNNYSIDE.icons.water,
+      },
+      {
+        // What the Guardian adds on top of the line above.
+        shortDescription: translate("weather.item.guardianExtraCropYield", {
+          amount: new Decimal(yields.itemBlessed).sub(yields.item).toNumber(),
+        }),
+        labelType: "success",
+        boostTypeIcon: powerup,
+        boostedItemIcon: SUNNYSIDE.icons.water,
+      },
+    ];
+  },
+  "Shade Cloth": (game) => {
+    const speeds = getSunShowerSpeeds(
+      getNextWeatherEventStart(game, "sunshower"),
+      game,
+    );
+
+    return [
+      {
+        shortDescription: translate("weather.item.cropGrowthSpeed", {
+          speed: speeds.boosted,
+          event: translate("weather.events.sunshower"),
+        }),
+        labelType: "info",
+        boostTypeIcon: SUNNYSIDE.icons.stopwatch,
+        boostedItemIcon: sunshowerIcon,
+      },
+      {
+        // What the Guardian adds on top of the line above.
+        shortDescription: translate(
+          "weather.item.guardianExtraCropGrowthSpeed",
+          {
+            speed: new Decimal(speeds.both).sub(speeds.boosted).toNumber(),
+          },
+        ),
+        labelType: "info",
+        boostTypeIcon: SUNNYSIDE.icons.stopwatch,
+        boostedItemIcon: sunshowerIcon,
+      },
+    ];
+  },
+  "Wildflower Lure": (game) => {
+    // This farm's Lure, by the flower it was made with.
+    const tier = getLureTier(game);
+    const startAt = getNextWeatherEventStart(game, "beeMigration");
+    const honey = getBeeMigrationHoney(startAt, game);
+    const lure = getLureHoneyBonus({ tier, blessed: false, startAt, game });
+    const lureBlessed = getLureHoneyBonus({
+      tier,
+      blessed: true,
+      startAt,
+      game,
+    });
+
+    return [
+      {
+        // Totals during the event (Bee Migration's own bonus plus the
+        // Lure's), as the forecast's event label shows them.
+        shortDescription: translate("weather.item.honeyRate", {
+          amount: new Decimal(honey.event).add(lure).toNumber(),
+          event: translate("weather.events.beeMigration"),
+        }),
+        labelType: "success",
+        boostTypeIcon: powerup,
+        boostedItemIcon: bee,
+      },
+      {
+        // What the Guardian adds on top of the line above.
+        shortDescription: translate("weather.item.guardianExtraHoneyRate", {
+          amount: new Decimal(honey.eventBlessed)
+            .add(lureBlessed)
+            .sub(honey.event)
+            .sub(lure)
+            .toNumber(),
+        }),
+        labelType: "success",
+        boostTypeIcon: powerup,
+        boostedItemIcon: bee,
+      },
+    ];
+  },
 
   // All items go above this line
 

@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import Decimal from "decimal.js-light";
 import { TEST_BUMPKIN } from "features/game/lib/bumpkinData";
 import { INITIAL_FARM } from "features/game/lib/constants";
@@ -9,8 +10,8 @@ import {
   getProcessedResourceAmount,
 } from "./collectProcessedResource";
 import type { ProcessingBuildingName } from "features/game/types/buildings";
-import type * as PrngModule from "lib/prng";
-import type * as GameTypesModule from "features/game/types";
+import { prngChance } from "lib/prng";
+import { KNOWN_IDS } from "features/game/types";
 
 const createdAt = Date.now();
 
@@ -239,12 +240,6 @@ describe("collectProcessedFood", () => {
     });
 
     it("yields 2 when the prng roll passes (deterministic hit counter)", () => {
-      const { prngChance } = jest.requireActual(
-        "lib/prng",
-      ) as typeof PrngModule;
-      const { KNOWN_IDS } = jest.requireActual(
-        "features/game/types",
-      ) as typeof GameTypesModule;
       const farmId = 42;
       let hitCounter = -1;
       for (let counter = 0; counter < 200; counter++) {
@@ -280,12 +275,6 @@ describe("collectProcessedFood", () => {
     });
 
     it("yields 1 when the prng roll fails (deterministic miss counter)", () => {
-      const { prngChance } = jest.requireActual(
-        "lib/prng",
-      ) as typeof PrngModule;
-      const { KNOWN_IDS } = jest.requireActual(
-        "features/game/types",
-      ) as typeof GameTypesModule;
       const farmId = 42;
       let missCounter = -1;
       for (let counter = 0; counter < 200; counter++) {
@@ -337,12 +326,6 @@ describe("collectProcessedFood", () => {
     // single batch by passing successive counter values. Each counter must
     // drive its own independent Bubble Aura roll — they must not correlate.
     it("uses the explicit counter so adjacent values can produce different rolls", () => {
-      const { prngChance } = jest.requireActual(
-        "lib/prng",
-      ) as typeof PrngModule;
-      const { KNOWN_IDS } = jest.requireActual(
-        "features/game/types",
-      ) as typeof GameTypesModule;
       const farmId = 42;
 
       let hitCounter = -1;
@@ -382,12 +365,6 @@ describe("collectProcessedFood", () => {
     });
 
     it("ignores farmActivity when an explicit counter is passed", () => {
-      const { prngChance } = jest.requireActual(
-        "lib/prng",
-      ) as typeof PrngModule;
-      const { KNOWN_IDS } = jest.requireActual(
-        "features/game/types",
-      ) as typeof GameTypesModule;
       const farmId = 42;
 
       let hitCounter = -1;

@@ -7,6 +7,7 @@ import React from "react";
 import socialScoreIcon from "assets/icons/social_score.webp";
 import { ITEM_DETAILS } from "features/game/types/images";
 import { useVipAccess } from "lib/utils/hooks/useVipAccess";
+import { playActionSound } from "lib/utils/actionSounds";
 
 interface Props {
   onClose: () => void;
@@ -18,11 +19,17 @@ export const FarmHelped: React.FC<Props> = ({ onClose }) => {
   const { t } = useAppTranslation();
 
   const handleClean = () => {
-    gameService.send("farm.helped", {
+    gameService.send({
+      type: "farm.helped",
       effect: {
         type: "farm.helped",
-        visitedFarmId: gameService.state.context.farmId,
+        visitedFarmId: gameService.getSnapshot().context.farmId,
       },
+    });
+    const sub = gameService.subscribe((state) => {
+      if (state.matches("helpingFarm")) return;
+      sub.unsubscribe();
+      if (state.matches("helpingFarmSuccess")) playActionSound("confirm");
     });
 
     onClose();

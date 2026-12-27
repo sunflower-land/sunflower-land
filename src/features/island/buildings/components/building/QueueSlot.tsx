@@ -12,6 +12,7 @@ import {
   isProcessingBuilding,
 } from "features/game/types/buildings";
 import { Panel } from "components/ui/Panel";
+import { playActionSound } from "lib/utils/actionSounds";
 
 interface QueueSlotProps {
   buildingName: BuildingName;
@@ -46,11 +47,13 @@ export const QueueSlot: React.FC<QueueSlotProps> = ({
       ? "processedResource.cancelled"
       : "recipe.cancelled";
 
-    gameService.send(eventType, {
+    gameService.send({
+      type: eventType,
       buildingName,
       buildingId,
       queueItem: item,
     });
+    playActionSound("pickup_item");
   };
 
   return (

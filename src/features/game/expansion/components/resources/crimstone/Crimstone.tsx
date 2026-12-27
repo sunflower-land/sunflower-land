@@ -1,6 +1,7 @@
 import React, { useContext, useEffect, useRef, useState } from "react";
 
 import { CRIMSTONE_RECOVERY_TIME } from "features/game/lib/constants";
+import { getCrimstoneResetAt } from "features/game/lib/resourceNodes";
 import { Context } from "features/game/GameProvider";
 
 import type {
@@ -14,7 +15,6 @@ import Decimal from "decimal.js-light";
 import { RecoveredCrimstone } from "./components/RecoveredCrimstone";
 import { DepletingCrimstone } from "./components/DepletingCrimstone";
 import { DepletedCrimstone } from "./components/DepletedCrimstone";
-import { getCrimstoneResetAt } from "./getCrimstoneStage";
 import { useSound } from "lib/utils/hooks/useSound";
 import { getCrimstoneDropAmount } from "features/game/events/landExpansion/mineCrimstone";
 import { isWearableActive } from "features/game/lib/wearables";
@@ -22,7 +22,7 @@ import { Transition } from "@headlessui/react";
 import lightning from "assets/icons/lightning.png";
 import {
   getMineBoostWindows,
-  type BoostWindow,
+  areBoostWindowsEqual,
 } from "features/game/lib/boostWindows";
 import { useNodeTimer } from "features/game/lib/useNodeTimer";
 import { useNow } from "lib/utils/hooks/useNow";
@@ -30,20 +30,6 @@ import { PRE_ACTION_TICK_MS } from "features/game/lib/timerDisplay";
 
 const HITS = 3;
 const tool = "Gold Pickaxe";
-
-// Field comparator for the mine boost windows so the selector skips re-renders
-// without allocating JSON strings per rock on every service update.
-const areBoostWindowsEqual = (a: BoostWindow[], b: BoostWindow[]) =>
-  a.length === b.length &&
-  a.every((window, index) => {
-    const other = b[index];
-    return (
-      other !== undefined &&
-      window.from === other.from &&
-      window.to === other.to &&
-      window.speed === other.speed
-    );
-  });
 
 const HasTool = (
   inventory: Partial<Record<InventoryItemName, Decimal>>,
@@ -74,7 +60,7 @@ export const Crimstone: React.FC<Props> = ({ id }) => {
 
   // When to hide the resource that pops out
   const [collecting, setCollecting] = useState(false);
-  const harvested = useRef<number>(0);
+  const [harvested, setHarvested] = useState(0);
   const divRef = useRef<HTMLDivElement>(null);
 
   const { play: miningFallAudio } = useSound("mining_fall");
@@ -134,7 +120,7 @@ export const Crimstone: React.FC<Props> = ({ id }) => {
   // later. A slow clock runs until that reset so the art picks it up without a
   // remount; the per-second `now` wins while the rock is recovering. The child
   // views key the art off this and readyAt, not off the timer label's reading.
-  const resetAt = getCrimstoneResetAt(minedAt);
+  const resetAt = getCrimstoneResetAt({ minedAt, readyAt });
   const resetClock = useNow({
     live: true,
     intervalMs: PRE_ACTION_TICK_MS,
@@ -193,9 +179,7 @@ export const Crimstone: React.FC<Props> = ({ id }) => {
   };
 
   const mine = async () => {
-    gameService.send("crimstoneRock.mined", {
-      index: id,
-    });
+    gameService.send({ type: "crimstoneRock.mined", index: id });
 
     // The reducer stamps the rock with the action's createdAt. Read it back to
     // apply the same minesLeft reset the reducer just did: the art's clock can
@@ -213,7 +197,7 @@ export const Crimstone: React.FC<Props> = ({ id }) => {
 
     if (showAnimations) {
       setCollecting(true);
-      harvested.current = crimstoneMined.toNumber();
+      setHarvested(crimstoneMined.toNumber());
     }
 
     miningFallAudio();
@@ -221,7 +205,7 @@ export const Crimstone: React.FC<Props> = ({ id }) => {
     if (showAnimations) {
       await new Promise((res) => setTimeout(res, 3000));
       setCollecting(false);
-      harvested.current = 0;
+      setHarvested(0);
     }
   };
 
@@ -257,7 +241,7 @@ export const Crimstone: React.FC<Props> = ({ id }) => {
       {/* Depleting resource animation */}
       {collecting && (
         <DepletingCrimstone
-          resourceAmount={harvested.current}
+          resourceAmount={harvested}
           minesLeft={resource.minesLeft}
           now={stageNow}
           readyAt={readyAt}

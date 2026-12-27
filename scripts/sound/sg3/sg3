@@ -1,0 +1,5 @@
+#!/bin/sh
+# soundgen3: every command runs in the skill's own uv environment, from
+# whatever directory it was called in (the repo is found from the cwd).
+HERE="$(cd "$(dirname "$0")" && pwd)"
+PYTHONPATH="$HERE${PYTHONPATH:+:$PYTHONPATH}" exec uv run --quiet --project "$HERE" python -m soundgen3.cli "$@"

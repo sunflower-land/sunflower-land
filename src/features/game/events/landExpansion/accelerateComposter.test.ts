@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import type { GameState } from "features/game/types/game";
 import {
   accelerateComposter,

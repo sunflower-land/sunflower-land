@@ -4,14 +4,17 @@ import { Button } from "components/ui/Button";
 import { GameWallet } from "features/wallet/Wallet";
 import { useGame } from "features/game/GameProvider";
 import * as AuthProvider from "features/auth/lib/Provider";
-import { useActor } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import { ClaimReward } from "features/game/expansion/components/ClaimReward";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
+import type { AuthMachineState } from "features/auth/lib/authMachine";
+
+const _authMachineState = (state: AuthMachineState) => state;
 
 export const BlockchainBox: React.FC = () => {
   const { gameService, gameState } = useGame();
   const { authService } = useContext(AuthProvider.Context);
-  const [authState] = useActor(authService);
+  const authState = useSelector(authService, _authMachineState);
   const [showWalletWall, setShowWalletWall] = useState(false);
 
   const { t } = useAppTranslation();
@@ -28,7 +31,8 @@ export const BlockchainBox: React.FC = () => {
   };
 
   const handleOpenBox = async () => {
-    gameService.send("blockchainBox.claimed", {
+    gameService.send({
+      type: "blockchainBox.claimed",
       effect: {
         type: "blockchainBox.claimed",
       },

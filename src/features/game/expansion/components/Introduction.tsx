@@ -1,5 +1,5 @@
 import React, { useContext } from "react";
-import { useActor } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import { Modal } from "components/ui/Modal";
 import { Panel } from "components/ui/Panel";
 import { acknowledgeIntroduction } from "features/announcements/announcementsStorage";
@@ -10,11 +10,14 @@ import { NPC_WEARABLES } from "lib/npcs";
 import { gameAnalytics } from "lib/gameAnalytics";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { Label } from "components/ui/Label";
+import type { MachineState } from "features/game/lib/gameMachine";
+
+const _gameMachineState = (state: MachineState) => state;
 
 export const Introduction: React.FC = () => {
   const { t } = useAppTranslation();
   const { gameService } = useContext(Context);
-  const [gameState, send] = useActor(gameService);
+  const gameState = useSelector(gameService, _gameMachineState);
 
   return (
     <Modal show={gameState.matches("introduction")}>
@@ -25,7 +28,7 @@ export const Introduction: React.FC = () => {
           <SpeakingText
             onClose={() => {
               acknowledgeIntroduction();
-              send("ACKNOWLEDGE");
+              gameService.send({ type: "ACKNOWLEDGE" });
 
               gameAnalytics.trackMilestone({
                 event: "Tutorial:Intro:Completed",

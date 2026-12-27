@@ -78,6 +78,7 @@ import {
 } from "features/game/lib/boostContributions";
 import { secondsToString } from "lib/utils/time";
 import type { MachineState } from "features/game/lib/gameMachine";
+import { playActionSound } from "lib/utils/actionSounds";
 
 const _cookingBoostWindows = (state: MachineState) =>
   getCookingBoostWindows(state.context.state);
@@ -289,10 +290,13 @@ export const Recipes: React.FC<Props> = ({
   const collect = () => {
     const before = gameService.getSnapshot().context.state;
 
-    const after = gameService.send("recipes.collected", {
+    gameService.send({
+      type: "recipes.collected",
       buildingId,
       building: buildingName,
     });
+    playActionSound("cook_collect");
+    const after = gameService.getSnapshot();
 
     // Tutorial: first tart in hand, Bruce tells the player to eat it.
     if (hasCollectedFirstTart(before, after.context.state)) {
@@ -306,11 +310,14 @@ export const Recipes: React.FC<Props> = ({
   ) => {
     const before = gameService.getSnapshot().context.state;
 
-    const after = gameService.send("recipe.spedUp", {
+    gameService.send({
+      type: "recipe.spedUp",
       buildingId,
       buildingName,
       paymentMethod,
     });
+    playActionSound("speed_up");
+    const after = gameService.getSnapshot();
 
     // Tutorial: speeding up puts the food straight into the inventory with no
     // collect step, so this is the third way a first tart can arrive.

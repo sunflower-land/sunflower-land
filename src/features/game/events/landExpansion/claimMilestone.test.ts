@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import { TEST_FARM } from "features/game/lib/constants";
 import type { GameState } from "features/game/types/game";
 import { getFishByType } from "features/island/hud/components/codex/lib/utils";

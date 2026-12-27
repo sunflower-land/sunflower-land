@@ -1,9 +1,11 @@
 import { BaseScene } from "./BaseScene";
 import { interactableModalManager } from "../ui/InteractableModals";
 import { translate } from "lib/i18n/translate";
+import { playActionSound } from "lib/utils/actionSounds";
 import { getFactionPrize } from "../ui/factions/weeklyPrize/FactionWeeklyPrize";
 import type { Coordinates } from "features/game/expansion/components/MapPlacement";
 import { getWeekKey } from "features/game/lib/factions";
+import { onGameEvent } from "features/game/lib/gameService";
 import type {
   CollectivePet,
   Faction,
@@ -254,6 +256,7 @@ export abstract class FactionHouseScene extends BaseScene {
             interactableModalManager.open("weekly_faction_prize");
           } else {
             this.currentPlayer?.speak(translate("base.iam.far.away"));
+            playActionSound("refuse");
           }
         });
       this.physics.add.existing(basicChest);
@@ -272,10 +275,10 @@ export abstract class FactionHouseScene extends BaseScene {
         }
       };
 
-      this.gameService.onEvent(listener);
+      const removeListener = onGameEvent(this.gameService, listener);
 
       this.events.on("shutdown", () => {
-        this.gameService.off(listener);
+        removeListener();
       });
     }
   }

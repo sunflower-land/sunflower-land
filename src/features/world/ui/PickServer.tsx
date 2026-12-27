@@ -17,9 +17,12 @@ import flowerIcon from "assets/icons/flower_token.webp";
 import { CloseButtonPanel } from "features/game/components/CloseablePanel";
 import { useNavigate } from "react-router";
 import { Context } from "features/game/GameProvider";
-import { useActor } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import type { PanelTabs } from "features/game/components/CloseablePanel";
+import type { MachineState } from "features/game/lib/gameMachine";
+
+const _gameMachineState = (state: MachineState) => state;
 
 interface Props {
   mmoService: MachineInterpreter;
@@ -42,7 +45,7 @@ export const PickServer: React.FC<Props> = ({ mmoService }) => {
   const { t } = useAppTranslation();
   const navigate = useNavigate();
   const { gameService } = useContext(Context);
-  const [gameState] = useActor(gameService);
+  const gameState = useSelector(gameService, _gameMachineState);
   const farmId = gameState.context.farmId;
 
   const serverMaxCapacity = MAX_PLAYERS;
@@ -97,7 +100,10 @@ export const PickServer: React.FC<Props> = ({ mmoService }) => {
                   )}
                   key={server.id}
                   onClick={() =>
-                    mmoService.send("PICK_SERVER", { serverId: server.id })
+                    mmoService.send({
+                      type: "PICK_SERVER",
+                      serverId: server.id,
+                    })
                   }
                 >
                   <div className="flex items-center">

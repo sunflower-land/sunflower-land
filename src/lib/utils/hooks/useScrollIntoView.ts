@@ -38,7 +38,7 @@ export enum Section {
   "Speed Chicken" = "speed-chicken",
   "Rich Chicken" = "rich-chicken",
   "Fat Chicken" = "fat-chicken",
-  "Rooster" = "rooster",
+  Rooster = "rooster",
   "Wicker Man" = "wicker-man",
   "War Recruiter" = "war-recruiter",
   "Christmas Bear" = "christmas-bear",
@@ -54,22 +54,3 @@ export enum Section {
   BeachParty = "beachParty",
   DawnBreakerBackGround = "dawnBreakerBackground",
 }
-
-export const useScrollIntoView = () => {
-  const scrollIntoView = (
-    id: Section | undefined,
-    behavior?: ScrollBehavior,
-  ) => {
-    if (!id) return;
-
-    const el = document.getElementById(id);
-
-    el?.scrollIntoView({
-      behavior: behavior || "smooth",
-      block: "center",
-      inline: "center",
-    });
-  };
-
-  return [scrollIntoView];
-};

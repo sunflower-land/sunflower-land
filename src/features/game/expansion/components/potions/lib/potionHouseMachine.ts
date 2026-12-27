@@ -1,4 +1,4 @@
-import { type Interpreter, type State, assign, createMachine } from "xstate";
+import { type ActorRefFrom, type SnapshotFrom, assign, setup } from "xstate";
 import {
   acknowledgePotionHouseIntro,
   getPotionHouseIntroRead,
@@ -52,19 +52,6 @@ export type PotionHouseState = {
   context: PotionHouseContext;
 };
 
-export type PotionMachineState = State<
-  PotionHouseContext,
-  PotionHouseEvent,
-  PotionHouseState
->;
-
-export type PotionHouseMachineInterpreter = Interpreter<
-  PotionHouseContext,
-  any,
-  PotionHouseEvent,
-  PotionHouseState
->;
-
 const nextValidAnimationIndex = (
   animationQueue: DesiredAnimation[],
   validAnimations: DesiredAnimation[],
@@ -94,27 +81,31 @@ function findNextGuessSpot(guess: Potions, currentGuessSpot: number): number {
   return currentGuessSpot;
 }
 
-export const potionHouseMachine = createMachine<
-  PotionHouseContext,
-  PotionHouseEvent,
-  PotionHouseState
->({
-  initial: "introduction",
-  context: {
-    guessSpot: 0,
-    currentGuess: [null, null, null, null],
-    isFinished: false,
-    isNewGame: false,
-    animationQueue: [],
-    score: null,
-    feedbackText: translate("rules.potion.feedback"),
-    multiplier: 1,
+const INITIAL_CONTEXT: PotionHouseContext = {
+  guessSpot: 0,
+  currentGuess: [null, null, null, null],
+  isFinished: false,
+  isNewGame: false,
+  animationQueue: [],
+  score: null,
+  feedbackText: translate("rules.potion.feedback"),
+  multiplier: 1,
+};
+
+export const potionHouseMachine = setup({
+  types: {} as {
+    context: PotionHouseContext;
+    events: PotionHouseEvent;
+    input: Partial<PotionHouseContext>;
   },
+}).createMachine({
+  initial: "introduction",
+  context: ({ input }) => ({ ...INITIAL_CONTEXT, ...input }),
   states: {
     introduction: {
       always: {
         target: "playing",
-        cond: () => !!getPotionHouseIntroRead(),
+        guard: () => !!getPotionHouseIntroRead(),
       },
       on: {
         ACKNOWLEDGE: {
@@ -131,8 +122,8 @@ export const potionHouseMachine = createMachine<
       states: {
         idle: {
           entry: assign({
-            animationQueue: (context) => [],
-            feedbackText: (context) => {
+            animationQueue: () => [],
+            feedbackText: ({ context }) => {
               return context.score !== null
                 ? getFeedbackText(context.score)
                 : context.feedbackText;
@@ -144,7 +135,7 @@ export const potionHouseMachine = createMachine<
           on: {
             NEXT_ANIMATION: {
               target: "#startMixing",
-              cond: (context) => {
+              guard: ({ context }) => {
                 const nextIndex = nextValidAnimationIndex(
                   context.animationQueue,
                   ["startMixing"],
@@ -153,7 +144,7 @@ export const potionHouseMachine = createMachine<
                 return context.animationQueue[nextIndex] === "startMixing";
               },
               actions: assign({
-                animationQueue: (context) => {
+                animationQueue: ({ context }) => {
                   const nextIndex = nextValidAnimationIndex(
                     context.animationQueue,
                     ["startMixing"],
@@ -163,7 +154,7 @@ export const potionHouseMachine = createMachine<
                     ? context.animationQueue.slice(nextIndex + 1)
                     : context.animationQueue;
                 },
-                score: (_, event) => event.score,
+                score: ({ event }) => event.score,
               }),
             },
           },
@@ -174,7 +165,7 @@ export const potionHouseMachine = createMachine<
             NEXT_ANIMATION: {
               target: "loopMixing",
               actions: assign({
-                score: (_, event) => event.score,
+                score: ({ event }) => event.score,
               }),
             },
           },
@@ -185,7 +176,7 @@ export const potionHouseMachine = createMachine<
             NEXT_ANIMATION: [
               {
                 target: "success",
-                cond: (context) => {
+                guard: ({ context }) => {
                   const nextIndex = nextValidAnimationIndex(
                     context.animationQueue,
                     ["success", "bomb"],
@@ -194,7 +185,7 @@ export const potionHouseMachine = createMachine<
                   return context.animationQueue[nextIndex] === "success";
                 },
                 actions: assign({
-                  animationQueue: (context) => {
+                  animationQueue: ({ context }) => {
                     const nextIndex = nextValidAnimationIndex(
                       context.animationQueue,
                       ["success", "bomb"],
@@ -204,12 +195,12 @@ export const potionHouseMachine = createMachine<
                       ? context.animationQueue.slice(nextIndex + 1)
                       : context.animationQueue;
                   },
-                  score: (_context, event) => event.score,
+                  score: ({ event }) => event.score,
                 }),
               },
               {
                 target: "bomb",
-                cond: (context) => {
+                guard: ({ context }) => {
                   const nextIndex = nextValidAnimationIndex(
                     context.animationQueue,
                     ["success", "bomb"],
@@ -218,7 +209,7 @@ export const potionHouseMachine = createMachine<
                   return context.animationQueue[nextIndex] === "bomb";
                 },
                 actions: assign({
-                  animationQueue: (context) => {
+                  animationQueue: ({ context }) => {
                     const nextIndex = nextValidAnimationIndex(
                       context.animationQueue,
                       ["success", "bomb"],
@@ -228,7 +219,7 @@ export const potionHouseMachine = createMachine<
                       ? context.animationQueue.slice(nextIndex + 1)
                       : context.animationQueue;
                   },
-                  score: (_, event) => event.score,
+                  score: ({ event }) => event.score,
                 }),
               },
             ],
@@ -239,7 +230,7 @@ export const potionHouseMachine = createMachine<
             NEXT_ANIMATION: {
               target: "idle",
               actions: assign({
-                score: (_, event) => event.score,
+                score: ({ event }) => event.score,
               }),
             },
           },
@@ -249,7 +240,7 @@ export const potionHouseMachine = createMachine<
             NEXT_ANIMATION: {
               target: "idle",
               actions: assign({
-                score: (_, event) => event.score,
+                score: ({ event }) => event.score,
               }),
             },
           },
@@ -257,7 +248,7 @@ export const potionHouseMachine = createMachine<
       },
       on: {
         REMOVE_GUESS: {
-          actions: assign((context, event) => {
+          actions: assign(({ context, event }) => {
             const newGuess: Potions = [...context.currentGuess];
             newGuess[event.guessSpot] = null;
 
@@ -268,7 +259,7 @@ export const potionHouseMachine = createMachine<
           }),
         },
         ADD_GUESS: {
-          actions: assign((context, event) => {
+          actions: assign(({ context, event }) => {
             const newGuess: Potions = [...context.currentGuess];
             newGuess[event.guessSpot] = event.potion;
 
@@ -282,7 +273,7 @@ export const potionHouseMachine = createMachine<
           }),
         },
         SELECT_GUESS_SPOT: {
-          actions: assign((context, event) => {
+          actions: assign(({ context, event }) => {
             return {
               ...context,
               guessSpot: event.guessSpot,
@@ -290,7 +281,7 @@ export const potionHouseMachine = createMachine<
           }),
         },
         MIX_POTION: {
-          actions: assign((context) => {
+          actions: assign(({ context }) => {
             return {
               ...context,
               guessSpot: 0,
@@ -304,7 +295,8 @@ export const potionHouseMachine = createMachine<
         },
         NEW_GAME: {
           target: "playing",
-          actions: assign((context, event) => ({
+          reenter: true,
+          actions: assign(({ context, event }) => ({
             guessSpot: 0,
             selectedPotion: Object.values(POTIONS)[0],
             currentGuess: [null, null, null, null],
@@ -316,7 +308,7 @@ export const potionHouseMachine = createMachine<
           })),
         },
         BOMB: {
-          actions: assign((context) => {
+          actions: assign(({ context }) => {
             return {
               ...context,
               animationQueue: [...context.animationQueue, "bomb"],
@@ -324,7 +316,7 @@ export const potionHouseMachine = createMachine<
           }),
         },
         SUCCESS: {
-          actions: assign((context) => {
+          actions: assign(({ context }) => {
             return {
               ...context,
               animationQueue: [...context.animationQueue, "success"],
@@ -334,5 +326,11 @@ export const potionHouseMachine = createMachine<
       },
     },
   },
-  on: { OPEN_RULES: "rules" },
+  on: { OPEN_RULES: ".rules" },
 });
+
+export type PotionMachineState = SnapshotFrom<typeof potionHouseMachine>;
+
+export type PotionHouseMachineInterpreter = ActorRefFrom<
+  typeof potionHouseMachine
+>;

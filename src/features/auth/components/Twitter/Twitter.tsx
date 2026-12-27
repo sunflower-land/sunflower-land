@@ -3,9 +3,8 @@ import { CloseButtonPanel } from "features/game/components/CloseablePanel";
 import React, { useContext, useEffect, useState } from "react";
 import { useGame } from "features/game/GameProvider";
 import { Button } from "components/ui/Button";
-import { useActor } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import * as AuthProvider from "features/auth/lib/Provider";
-import { CONFIG } from "lib/config";
 import { ButtonPanel, OuterPanel } from "components/ui/Panel";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { secondsToString } from "lib/utils/time";
@@ -25,8 +24,11 @@ import { TextInput } from "components/ui/TextInput";
 import { useNow } from "lib/utils/hooks/useNow";
 import { useVipAccess } from "lib/utils/hooks/useVipAccess";
 import { SocialUnlinkGate } from "../SocialUnlink";
-import { rememberSocialLinkAttempt } from "../../lib/socialLink";
+import { twitterOAuth } from "features/auth/actions/oauth";
 import type { ContentComponentProps } from "features/island/hud/components/settings-menu/types";
+import type { AuthMachineState } from "features/auth/lib/authMachine";
+
+const _authMachineState = (state: AuthMachineState) => state;
 
 const TWITTER_POST_DESCRIPTIONS: Record<TwitterPostName, TranslationKeys> = {
   FARM: "twitter.post.farm",
@@ -134,7 +136,7 @@ const TwitterPost: React.FC<{ name: TwitterPostName; onClose: () => void }> = ({
 }) => {
   const { gameService, gameState } = useGame();
   const { authService } = useContext(AuthProvider.Context);
-  const [authState] = useActor(authService);
+  const authState = useSelector(authService, _authMachineState);
   const now = useNow();
 
   const [url, setUrl] = useState<string>();
@@ -143,7 +145,8 @@ const TwitterPost: React.FC<{ name: TwitterPostName; onClose: () => void }> = ({
 
   const { t } = useAppTranslation();
   const claim = () => {
-    gameService.send("twitter.posted", {
+    gameService.send({
+      type: "twitter.posted",
       effect: {
         type: "twitter.posted",
         url,
@@ -162,16 +165,7 @@ const TwitterPost: React.FC<{ name: TwitterPostName; onClose: () => void }> = ({
           {t("twitter.share.earn")}
         </Label>
         <Button
-          onClick={() => {
-            const redirectUrl = `${CONFIG.API_URL}/oauth/twitter`;
-            const nonce = gameState.context.oauthNonce;
-
-            const url = `https://x.com/i/oauth2/authorize?response_type=code&client_id=${CONFIG.TWITTER_CLIENT_ID}&redirect_uri=${redirectUrl}&scope=tweet.read%20users.read%20follows.read%20offline.access&state=${nonce}&code_challenge=challenge&code_challenge_method=plain`;
-
-            // The API's error redirect does not say which provider failed
-            rememberSocialLinkAttempt("twitter");
-            window.location.href = url;
-          }}
+          onClick={() => twitterOAuth({ nonce: gameState.context.oauthNonce })}
         >
           {t("twitter.connect")}
         </Button>
@@ -191,7 +185,8 @@ const TwitterPost: React.FC<{ name: TwitterPostName; onClose: () => void }> = ({
               // Navigate to official twitter account
               window.open("https://x.com/0xsunflowerland", "_blank");
 
-              gameService.send("twitter.followed", {
+              gameService.send({
+                type: "twitter.followed",
                 effect: {
                   type: "twitter.followed",
                 },
@@ -353,8 +348,10 @@ const TwitterBanner: React.FC<{
   onClose: () => void;
   onVerify?: () => void;
 }> = ({ type, postName, onClose, onVerify }) => {
+  "use no memo";
+
   const { authService } = useContext(AuthProvider.Context);
-  const [authState] = useActor(authService);
+  const authState = useSelector(authService, _authMachineState);
   const { gameState } = useGame();
   const { t } = useAppTranslation();
   const now = useNow();
@@ -366,7 +363,7 @@ const TwitterBanner: React.FC<{
   // In last 7 days
   const hasCompleted =
     (twitter?.tweets?.[postName]?.completedAt ?? 0) >
-    Date.now() - 7 * 24 * 60 * 60 * 1000;
+    now - 7 * 24 * 60 * 60 * 1000;
 
   useEffect(() => {
     const load = async () => {
@@ -378,7 +375,7 @@ const TwitterBanner: React.FC<{
     };
 
     load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   if (!image) {

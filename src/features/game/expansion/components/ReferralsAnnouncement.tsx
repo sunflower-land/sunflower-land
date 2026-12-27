@@ -26,7 +26,7 @@ export const ReferralsAnnouncement: React.FC = () => {
 
   const close = () => {
     acknowledgeReferralsAnnouncement();
-    gameService.send("ACKNOWLEDGE");
+    gameService.send({ type: "ACKNOWLEDGE" });
   };
 
   return (

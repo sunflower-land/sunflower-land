@@ -1,4 +1,4 @@
-/* eslint-disable react-hooks/exhaustive-deps */
+/* oxlint-disable react-hooks/exhaustive-deps */
 import React, { useContext, useState, useEffect, useMemo, useRef } from "react";
 import { useSelector } from "@xstate/react";
 import type {
@@ -40,6 +40,7 @@ import { Button } from "components/ui/Button";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import vipIcon from "assets/icons/vip.webp";
 import { randomID } from "lib/utils/random";
+import { playActionSound } from "lib/utils/actionSounds";
 
 const _state = (state: MachineState) => state.context.state;
 
@@ -88,7 +89,7 @@ export const CraftTab: React.FC<Props> = ({
     now,
   } = useCraftingQueue(craftingBox);
 
-  const currentChapter = getCurrentChapter(Date.now());
+  const currentChapter = getCurrentChapter(now);
   const isVIP = useVipAccess({ game: state });
   const availableSlots = isVIP ? MAX_CRAFTING_SLOTS : 1;
   const isQueueFull = craftingQueue.length >= availableSlots;
@@ -295,8 +296,9 @@ export const CraftTab: React.FC<Props> = ({
       }
 
       setSelectedItems(newSelectedItems);
+      playActionSound("place_item");
     } catch (error) {
-      // eslint-disable-next-line no-console
+      // oxlint-disable-next-line no-console
       console.error("Invalid drag data", error);
     }
   };
@@ -326,6 +328,8 @@ export const CraftTab: React.FC<Props> = ({
     }
 
     setSelectedItems(newSelectedItems);
+    if (newSelectedItems[index]) playActionSound("place_item");
+    else if (selectedItems[index]) playActionSound("pickup_item");
   };
 
   const handleIngredientSelect = (ingredient: RecipeIngredient) => {
@@ -338,11 +342,13 @@ export const CraftTab: React.FC<Props> = ({
     const wasAddingToQueue = preparingSlotIndex > 0;
     const queueItemId = randomID();
 
-    gameService.send("crafting.started", {
+    gameService.send({
+      type: "crafting.started",
       ingredients: selectedItems,
       queueItemId,
     });
-    if (!currentRecipe) gameService.send("SAVE");
+    playActionSound(isBaseInstantRecipe ? "craft_collect" : "craft_start");
+    if (!currentRecipe) gameService.send({ type: "SAVE" });
 
     if (wasAddingToQueue && isBaseInstantRecipe) {
       setSelectedItemId(cooking?.id ?? null);
@@ -411,7 +417,8 @@ export const CraftTab: React.FC<Props> = ({
 
   const handleCollect = () => {
     const nextCooking = queue[0] ?? cooking;
-    gameService.send("crafting.collected");
+    gameService.send({ type: "crafting.collected" });
+    playActionSound("craft_collect");
     setSelectedItemId(nextCooking?.id ?? null);
     setPreparingSlotIndex(0);
     onQueueSelectionChange?.({ itemId: nextCooking?.id });
@@ -478,9 +485,12 @@ export const CraftTab: React.FC<Props> = ({
   };
 
   const handleCancelQueuedItem = () => {
-    button.play();
     if (!selectedItemId) return;
-    gameService.send("crafting.cancelled", { queueItemId: selectedItemId });
+    gameService.send({
+      type: "crafting.cancelled",
+      queueItemId: selectedItemId,
+    });
+    playActionSound("pickup_item");
     setSelectedItemId(cooking?.id ?? null);
     setPreparingSlotIndex(0);
     onQueueSelectionChange?.({ itemId: cooking?.id });
@@ -492,7 +502,8 @@ export const CraftTab: React.FC<Props> = ({
     cost: number,
     paymentMethod: "gems" | "coins" = "gems",
   ) => {
-    gameService.send("crafting.spedUp", { paymentMethod });
+    gameService.send({ type: "crafting.spedUp", paymentMethod });
+    playActionSound("speed_up");
     gameAnalytics.trackSink({
       currency: paymentMethod === "coins" ? "Coins" : "Gem",
       amount: cost,

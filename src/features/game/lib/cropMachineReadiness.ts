@@ -96,8 +96,10 @@ export function resolveCropMachine({
     const work = pack.baseDurationMs;
 
     // Out of fuel, or the machine is lifted: the pack never starts. Later
-    // packs can't start either, but fall through here naturally.
-    if (fuel <= 0 || (pauseAt !== undefined && t >= pauseAt)) {
+    // packs can't start either, but fall through here naturally. A residue
+    // too small to move the clock (`t + fuel === t`) counts as empty too,
+    // otherwise every queued pack "starts" and stalls at the same instant.
+    if (t + fuel <= t || (pauseAt !== undefined && t >= pauseAt)) {
       return { workRemainingMs: work };
     }
 

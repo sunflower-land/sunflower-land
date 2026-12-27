@@ -9,6 +9,7 @@ import {
 } from "../ui/market/lib/marketCache";
 import { getMarketPrices } from "features/game/actions/getMarketPrices";
 import { translate } from "lib/i18n/translate";
+import { playActionSound } from "lib/utils/actionSounds";
 
 const BUMPKINS: NPCBumpkin[] = [
   { npc: "goblet", x: 295, y: 62, direction: "right" },
@@ -99,6 +100,7 @@ export class RetreatScene extends BaseScene {
         interactableModalManager.open("goblin_market");
       } else {
         this.currentPlayer?.speak(translate("base.iam.far.away"));
+        playActionSound("refuse");
       }
     });
 
@@ -131,6 +133,7 @@ export class RetreatScene extends BaseScene {
         interactableModalManager.open("bank");
       } else {
         this.currentPlayer?.speak(translate("base.iam.far.away"));
+        playActionSound("refuse");
       }
     });
 
@@ -180,6 +183,7 @@ export class RetreatScene extends BaseScene {
           interactableModalManager.open("garbage_collector");
         } else {
           this.currentPlayer?.speak(translate("base.iam.far.away"));
+          playActionSound("refuse");
         }
       });
 
@@ -211,6 +215,7 @@ export class RetreatScene extends BaseScene {
         interactableModalManager.open("raffle");
       } else {
         this.currentPlayer?.speak(translate("base.iam.far.away"));
+        playActionSound("refuse");
       }
     });
 

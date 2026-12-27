@@ -19,6 +19,7 @@ import {
 import { capitalize } from "lodash";
 import { getObjectEntries } from "lib/object";
 import { useSelector } from "@xstate/react";
+import { playActionSound } from "lib/utils/actionSounds";
 
 interface RestockModalProps {
   onClose: () => void;
@@ -50,7 +51,8 @@ export const NPCRestockModal: React.FC<RestockModalProps> = ({
       return;
     }
 
-    gameService.send("npc.restocked", { npc });
+    gameService.send({ type: "npc.restocked", npc });
+    playActionSound("buy");
 
     gameAnalytics.trackSink({
       currency: "Gem",

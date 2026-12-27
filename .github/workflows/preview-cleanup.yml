@@ -12,7 +12,6 @@ on:
 
 permissions:
   contents: read
-  pull-requests: write
 
 env:
   PREVIEW_BUCKET: sunflower-land-ci-preview
@@ -23,12 +22,7 @@ jobs:
     environment: develop
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 10
-    env:
-      PR_NUMBER: ${{ github.event.pull_request.number }}
-      PREFIX: pr-${{ github.event.pull_request.number }}
     steps:
-      - uses: actions/checkout@v4
-
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
@@ -36,19 +30,9 @@ jobs:
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: ${{ env.AWS_REGION }}
 
-      - name: Delete s3://${{ env.PREVIEW_BUCKET }}/pr-${{ github.event.pull_request.number }}/
+      - name: Delete the PR's preview files
+        env:
+          PREFIX: pr-${{ github.event.pull_request.number }}
         run: |
-          set -uo pipefail
           aws s3 rm "s3://${PREVIEW_BUCKET}/${PREFIX}/" --recursive --only-show-errors \
             || echo "Nothing to delete under ${PREFIX}/"
-
-      - name: Update the preview comment
-        uses: actions/github-script@v7
-        with:
-          script: |
-            const upsert = require(`${process.env.GITHUB_WORKSPACE}/.github/preview/upsert-comment.js`);
-            await upsert(
-              { github, context, core },
-              Number(process.env.PR_NUMBER),
-              "### 🔍 PR preview\n\nThe preview for this pull request has been removed because the PR was closed.",
-            );

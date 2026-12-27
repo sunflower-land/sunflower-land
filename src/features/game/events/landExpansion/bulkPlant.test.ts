@@ -1,3 +1,4 @@
+import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import Decimal from "decimal.js-light";
 import { INITIAL_FARM } from "../../lib/constants";
 import type { GameState } from "../../types/game";
@@ -326,7 +327,7 @@ describe("getAvailablePlots", () => {
       },
     };
 
-    const plots = getAvailablePlots(state);
+    const plots = getAvailablePlots(state, Date.now());
     const plotIds = plots.map(([id]) => id);
 
     // Only "3" and "4" should be available; "1" and "2" are destroyed by tornado
@@ -352,7 +353,7 @@ describe("getAvailablePlots", () => {
       },
     };
 
-    const plots = getAvailablePlots(state);
+    const plots = getAvailablePlots(state, Date.now());
     const plotIds = plots.map(([id]) => id);
 
     expect(plotIds).toEqual(["3", "4"]);
@@ -377,7 +378,7 @@ describe("getAvailablePlots", () => {
       },
     };
 
-    const plots = getAvailablePlots(state);
+    const plots = getAvailablePlots(state, Date.now());
     const plotIds = plots.map(([id]) => id);
 
     expect(plotIds).toEqual(["3", "4"]);
@@ -401,7 +402,7 @@ describe("getAvailablePlots", () => {
       },
     };
 
-    const plots = getAvailablePlots(state);
+    const plots = getAvailablePlots(state, Date.now());
     // When protected, getAffectedWeather returns undefined, so all empty plots are available
     expect(plots).toHaveLength(2);
   });

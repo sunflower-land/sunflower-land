@@ -10,7 +10,7 @@ import Decimal from "decimal.js-light";
 import { wallet } from "lib/blockchain/wallet";
 import { getInventoryBalances } from "lib/blockchain/Inventory";
 import { balancesToInventory } from "lib/utils/visitUtils";
-import { toWei } from "web3-utils";
+import { parseUnits } from "viem";
 
 import chest from "assets/icons/chest.png";
 import petNFTEgg from "assets/icons/pet_nft_egg.png";
@@ -39,6 +39,7 @@ import { GameWallet } from "features/wallet/Wallet";
 import { getPetsBalance } from "lib/blockchain/Pets";
 import { getPetImage } from "features/island/pets/lib/petShared";
 import { getBudImage } from "lib/buds/types";
+import { playActionSound } from "lib/utils/actionSounds";
 
 export function transferInventoryItem(
   itemName: InventoryItemName,
@@ -240,7 +241,10 @@ const DepositOptions: React.FC<Props> = ({
   const handleDeposit = async () => {
     const itemIds = selectedItems.map((item) => KNOWN_IDS[item]);
     const itemAmounts = selectedItems.map((item) =>
-      toWei(inventoryToDeposit[item]?.toString() as string, getItemUnit(item)),
+      parseUnits(
+        inventoryToDeposit[item]?.toString() as string,
+        getItemUnit(item) === "ether" ? 18 : 0,
+      ).toString(),
     );
 
     const wearableIds = selectedWearables.map((item) => ITEM_IDS[item]);
@@ -256,6 +260,7 @@ const DepositOptions: React.FC<Props> = ({
       budIds: budsToDeposit,
       petIds: petsToDeposit,
     });
+    playActionSound("confirm");
 
     onClose && onClose();
   };
@@ -575,7 +580,7 @@ export const DepositWrapper: React.FC<{ onClose: () => void }> = ({
   const handleDeposit = (
     args: Pick<DepositArgs, "itemIds" | "itemAmounts">,
   ) => {
-    gameService.send("DEPOSIT", args);
+    gameService.send({ type: "DEPOSIT", ...args });
   };
 
   return (

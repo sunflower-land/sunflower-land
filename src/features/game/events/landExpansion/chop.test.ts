@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import Decimal from "decimal.js-light";
 import { TEST_BUMPKIN } from "features/game/lib/bumpkinData";
 import { EXPIRY_COOLDOWNS } from "features/game/lib/collectibleBuilt";
@@ -881,7 +882,7 @@ describe("chop", () => {
 
     function getCounter() {
       let counter = 0;
-      // eslint-disable-next-line no-constant-condition
+      // oxlint-disable-next-line no-constant-condition
       while (true) {
         if (
           prngChance({
@@ -1017,7 +1018,7 @@ describe("chop", () => {
 
       function getCounter() {
         let counter = 0;
-        // eslint-disable-next-line no-constant-condition
+        // oxlint-disable-next-line no-constant-condition
         while (true) {
           if (
             prngChance({

@@ -34,9 +34,11 @@ import {
   freshTreeTimer,
 } from "features/game/lib/freshNodes";
 
-// Preloaded crops that will appear on plots when they reveal
-const EXPANSION_CROPS: Record<number, CropName> = {
-  4: "Sunflower",
+// Preloaded crops that will appear on plots when they reveal. The first plots
+// (expansion 4) arrive empty: the tutorial has the player plant them with the
+// free Sunflower Seeds (see getFreeSunflowerSeedsLeft).
+const EXPANSION_CROPS: Record<number, CropName | null> = {
+  4: null,
   5: "Rhubarb", // Spring-available crop for early cooking tutorial
   6: "Pumpkin",
   7: "Carrot",
@@ -165,12 +167,16 @@ export function revealLand({ state, createdAt = Date.now() }: Options) {
     ).add(land.crimstones?.length ?? 0);
 
     // Add Plots
+    const preloadedCrop =
+      EXPANSION_CROPS[landCount] === undefined
+        ? "Sunflower"
+        : EXPANSION_CROPS[landCount];
     land.plots?.forEach((coords) => {
       game.crops[randomUUID().slice(0, 8)] = {
         createdAt: Date.now(),
         x: coords.x + origin.x,
         y: coords.y + origin.y,
-        crop: freshCropTimer(EXPANSION_CROPS[landCount] ?? "Sunflower"),
+        ...(preloadedCrop && { crop: freshCropTimer(preloadedCrop) }),
       };
     });
 
@@ -277,7 +283,9 @@ export function revealLand({ state, createdAt = Date.now() }: Options) {
       land.lavaPits?.length ?? 0,
     );
 
-    // Replenish all trees
+    // Replenish every tree, rock and oil reserve: back-date the start and
+    // leave no work, so it reads as ready whatever speed windows (e.g. a
+    // Flood's 0.5×) cover the look-back.
     game.trees = getKeys(game.trees).reduce<GameState["trees"]>((acc, id) => {
       return {
         ...acc,
@@ -288,6 +296,7 @@ export function revealLand({ state, createdAt = Date.now() }: Options) {
             choppedAt:
               (game.trees[id].removedAt ?? createdAt) -
               TREE_RECOVERY_TIME * 1000,
+            baseDurationMs: 0,
           },
         },
       };
@@ -304,6 +313,7 @@ export function revealLand({ state, createdAt = Date.now() }: Options) {
               minedAt:
                 (game.stones[id].removedAt ?? createdAt) -
                 STONE_RECOVERY_TIME * 1000,
+              baseDurationMs: 0,
             },
           },
         };
@@ -321,6 +331,7 @@ export function revealLand({ state, createdAt = Date.now() }: Options) {
             minedAt:
               (game.iron[id].removedAt ?? createdAt) -
               IRON_RECOVERY_TIME * 1000,
+            baseDurationMs: 0,
           },
         },
       };
@@ -336,6 +347,7 @@ export function revealLand({ state, createdAt = Date.now() }: Options) {
             minedAt:
               (game.gold[id].removedAt ?? createdAt) -
               GOLD_RECOVERY_TIME * 1000,
+            baseDurationMs: 0,
           },
         },
       };
@@ -352,6 +364,7 @@ export function revealLand({ state, createdAt = Date.now() }: Options) {
               minedAt:
                 (game.crimstones[id].removedAt ?? createdAt) -
                 CRIMSTONE_RECOVERY_TIME * 1000,
+              baseDurationMs: 0,
             },
           },
         };
@@ -371,6 +384,7 @@ export function revealLand({ state, createdAt = Date.now() }: Options) {
             drilledAt:
               (game.oilReserves[id].removedAt ?? createdAt) -
               OIL_RESERVE_RECOVERY_TIME * 1000,
+            baseDurationMs: 0,
           },
         },
       };

@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import type { Bud } from "../types/buds";
 import { getBudSpeedBoosts } from "./getBudSpeedBoosts";
 

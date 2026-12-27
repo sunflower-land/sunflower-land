@@ -11,23 +11,31 @@
 // 16: Less than 36 hrs
 // 20: Less than 48 hrs
 
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vite-plus/test";
 import { INITIAL_FARM } from "features/game/lib/constants";
 import { speedUpProcessing } from "./speedUpProcessing";
 import Decimal from "decimal.js-light";
 import { FISH_PROCESSING_TIME_SECONDS } from "features/game/types/fishProcessing";
 import type { ProcessedResource } from "features/game/types/processedFood";
 import type { GameState } from "features/game/types/game";
-import type * as PrngModule from "lib/prng";
-import type * as GameTypesModule from "features/game/types";
+import { prngChance } from "lib/prng";
+import { KNOWN_IDS } from "features/game/types";
 
 describe("instantProcessing", () => {
   beforeEach(() => {
-    jest.useFakeTimers();
-    jest.setSystemTime(new Date("2025-07-01T00:00:00Z"));
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2025-07-01T00:00:00Z"));
   });
 
   afterEach(() => {
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 
   const farmId = 1;
@@ -351,12 +359,6 @@ describe("instantProcessing", () => {
       throw new Error("No matching deterministic Bubble Aura counter found");
     };
     const rollFishFlake = (counter: number): boolean => {
-      const { prngChance } = jest.requireActual(
-        "lib/prng",
-      ) as typeof PrngModule;
-      const { KNOWN_IDS } = jest.requireActual(
-        "features/game/types",
-      ) as typeof GameTypesModule;
       return prngChance({
         farmId,
         itemId: KNOWN_IDS["Fish Flake"],

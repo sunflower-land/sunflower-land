@@ -30,9 +30,7 @@ export abstract class Preloader extends Phaser.Scene {
       // Load Sound Effects
       this.load.audio("dirt_footstep", SOUNDS.footsteps.dirt);
       this.load.audio("wood_footstep", SOUNDS.footsteps.wood);
-      this.load.audio("sand_footstep", SOUNDS.footsteps.sand);
       this.load.audio("nature_1", SOUNDS.loops.nature_1);
-      this.load.audio("boat", SOUNDS.loops.engine);
       this.load.audio("dig", SOUNDS.desert.dig);
       this.load.audio("drill", SOUNDS.desert.drill);
       this.load.audio("reveal", SOUNDS.desert.reveal);
@@ -61,6 +59,11 @@ export abstract class Preloader extends Phaser.Scene {
       this.load.image(
         "easter-tileset",
         `${CONFIG.PROTECTED_IMAGE_URL}/world/easter-map-extruded.png`,
+      );
+
+      this.load.image(
+        "holiday_island_2026_tileset",
+        `world/holiday_island_2026_assets/holiday_island_2026_tileset.png`,
       );
 
       this.load.image("speech_bubble", "world/speech_bubble.png");

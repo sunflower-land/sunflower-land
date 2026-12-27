@@ -1,4 +1,4 @@
-import { useActor } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import { CloseButtonPanel } from "features/game/components/CloseablePanel";
 import { SpeakingModal } from "features/game/components/SpeakingModal";
 import { type NPCName, NPC_WEARABLES, acknowledgeNPC } from "lib/npcs";
@@ -41,6 +41,10 @@ import { Context } from "features/game/GameProvider";
 import { PetShop } from "features/pets/petShop/PetShop";
 import { Streams } from "features/game/components/modal/components/Streams";
 import { HalloweenGift } from "./HalloweenGift";
+import type { MachineState } from "features/game/lib/gameMachine";
+import { Holiday2026Gift } from "./Holiday2026Gift";
+
+const _gameMachineState = (state: MachineState) => state;
 
 class NpcModalManager {
   private listener?: (npc: NPCName, isOpen: boolean) => void;
@@ -85,11 +89,9 @@ interface Props {
 export const NPCModals: React.FC<Props> = ({ id }) => {
   const { t } = useAppTranslation();
   const { gameService } = useContext(Context);
-  const [
-    {
-      context: { state },
-    },
-  ] = useActor(gameService);
+  const {
+    context: { state },
+  } = useSelector(gameService, _gameMachineState);
 
   const [npc, setNpc] = useState<NPCName>();
 
@@ -330,6 +332,30 @@ export const NPCModals: React.FC<Props> = ({ id }) => {
               {
                 text: translate("npc.Modal.slimeJoe"),
               },
+            ]}
+          />
+        )}
+
+        {npc === "santa" && (
+          <Holiday2026Gift npc="santa" onClose={closeModal} />
+        )}
+        {npc === "Frosty Jim" && (
+          <SpeakingModal
+            onClose={closeModal}
+            bumpkinParts={NPC_WEARABLES["Frosty Jim"]}
+            message={[
+              { text: translate("npc.Modal.frostyJim.one") },
+              { text: translate("npc.Modal.frostyJim.two") },
+            ]}
+          />
+        )}
+        {npc === "Nutcracker Joe" && (
+          <SpeakingModal
+            onClose={closeModal}
+            bumpkinParts={NPC_WEARABLES["Nutcracker Joe"]}
+            message={[
+              { text: translate("npc.Modal.nutcrackerJoe.one") },
+              { text: translate("npc.Modal.nutcrackerJoe.two") },
             ]}
           />
         )}

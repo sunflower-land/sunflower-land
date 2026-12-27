@@ -147,10 +147,10 @@ export async function autosave(request: Request) {
     await new Promise((res) => setTimeout(res, autosaveErrors * 5000));
   }
 
-  // eslint-disable-next-line no-console
+  // oxlint-disable-next-line no-console
   console.time("getGameHash");
   const stateHash = await getGameHash(request.state);
-  // eslint-disable-next-line no-console
+  // oxlint-disable-next-line no-console
   console.timeEnd("getGameHash");
 
   const response = await autosaveRequest({
@@ -203,7 +203,7 @@ export async function autosave(request: Request) {
 
   autosaveErrors = 0;
 
-  // eslint-disable-next-line prefer-const
+  // oxlint-disable-next-line prefer-const
   let { farm, changeset, announcements } = await sanitizeHTTPResponse<{
     farm: any;
     changeset: any;

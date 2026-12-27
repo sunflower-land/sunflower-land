@@ -8,12 +8,14 @@ import {
 import type { GameEventName, PlacementEvent } from "features/game/events";
 import type { CollectibleName } from "features/game/types/craftables";
 import {
+  type ActorRefFrom,
+  type AnyEventObject,
   assign,
-  createMachine,
-  type Interpreter,
+  enqueueActions,
+  fromPromise,
   sendParent,
-  type State,
-  choose,
+  setup,
+  type SnapshotFrom,
 } from "xstate";
 import type { Coordinates } from "../components/MapPlacement";
 import type { Inventory } from "features/game/types/game";
@@ -31,6 +33,7 @@ import type { FlipFarmHandAction } from "features/game/events/landExpansion/flip
 import type { FlipBumpkinAction } from "features/game/events/landExpansion/flipBumpkin";
 import type { FlipNFTAction } from "features/game/events/landExpansion/flipNFT";
 import type { NFTName } from "features/game/events/landExpansion/placeNFT";
+import { playActionSound } from "lib/utils/actionSounds";
 
 // Placement-event building lives in a leaf module so it can be unit-tested;
 // re-exported here because this is where the rest of the app imports it from.
@@ -59,32 +62,37 @@ export interface Context {
   maximum?: number;
 
   /**
-   * The landscaping sandbox experiment is on for this player: placements are
-   * drafted by the parent and only reach the server on Save. With it off the
-   * machine keeps its pre-sandbox behaviour - a purchase places the item in
-   * one live event and hands the player straight back to playing.
-   */
-  sandbox?: boolean;
-
-  /**
    * Bulk-removal mode. When true, the landscaping HUD collapses to a single
    * "exit" button and a red banner, and any click on a placed item dispatches
    * the matching `*.removed` event directly instead of selecting the item.
    */
   removalMode?: boolean;
+
+  /**
+   * Landscaping was opened just to place this item (bought from a shop, or
+   * placed from the chest), not with the hammer. Once the player is done
+   * placing, `placementDone` asks the HUD to save and leave, so the item
+   * doesn't sit unsaved in a draft the player never meant to open.
+   */
+  quickPlace?: boolean;
+  /** At least one item was dropped in this quick-place session. */
+  quickPlaced?: boolean;
+  /** The quick-place session is over; the HUD saves and leaves. */
+  placementDone?: boolean;
 }
 
 type SelectEvent = {
   type: "SELECT";
   placeable: LandscapingPlaceableType;
   action: GameEventName<PlacementEvent>;
-  requirements: {
+  requirements?: {
     coins: number;
     ingredients: Inventory;
   };
-  collisionDetected: boolean;
+  collisionDetected?: boolean;
   multiple?: boolean;
   maximum?: number;
+  location?: PlaceableLocation;
 };
 
 type UpdateEvent = {
@@ -98,6 +106,13 @@ type PlaceEvent = {
   nextOrigin?: Coordinates;
   nextWillCollide?: boolean;
   location: PlaceableLocation;
+  /** A paint brush keeps its item even from a single-drop select. */
+  paint?: boolean;
+  /**
+   * A shop brush painting with a piece already in the chest (one it just
+   * erased): place that piece instead of buying another.
+   */
+  fromChest?: boolean;
 };
 
 type RemoveEvent = {
@@ -155,7 +170,8 @@ export type BlockchainEvent =
   | FlipEvent
   | { type: "TOGGLE_REMOVAL_MODE" }
   | { type: "CANCEL" }
-  | { type: "BACK" };
+  | { type: "BACK" }
+  | { type: "PLACEMENT_SETTLED" };
 
 export type BlockchainState = {
   value:
@@ -173,26 +189,104 @@ export type BlockchainState = {
   context: Context;
 };
 
-export type MachineState = State<Context, BlockchainEvent, BlockchainState>;
+/** What the game machine hands over when it invokes landscaping. */
+export type LandscapingMachineInput = Partial<Context> & {
+  location?: PlaceableLocation;
+};
 
-export type MachineInterpreter = Interpreter<
-  Context,
-  any,
-  BlockchainEvent,
-  BlockchainState
->;
-
-export const landscapingMachine = createMachine<
+/** The game event that removes a placed item. */
+const sendRemoval = sendParent<
   Context,
   BlockchainEvent,
-  BlockchainState
+  undefined,
+  AnyEventObject,
+  BlockchainEvent
+>(({ event: e }) => {
+  const event = e as RemoveEvent;
+  const isResource = event.name in RESOURCE_MOVE_EVENTS;
+  const isNFT = event.name === "Bud" || event.name === "Pet";
+  const isFarmHand = event.name === "FarmHand";
+  const isBumpkin = event.name === "Bumpkin";
+  const hasLocation = !(event.name in RESOURCES_REMOVE_ACTIONS);
+
+  let nameField = {};
+  if (isNFT) nameField = { nft: event.name };
+  else if (!isResource && !isFarmHand && !isBumpkin)
+    nameField = { name: event.name };
+
+  return {
+    type: event.event,
+    ...nameField,
+    ...(!isBumpkin ? { id: event.id } : {}),
+    ...(hasLocation ? { location: event.location } : {}),
+  };
+});
+
+const playPlaceSound = ({ context }: { context: Context }) =>
+  playActionSound(needsDraftPlacement(context) ? "buy" : "place_item");
+
+/** After a drop with more to place: the next piece starts where told. */
+const keepPlacing = assign<
+  Context,
+  BlockchainEvent,
+  undefined,
+  BlockchainEvent,
+  never
 >({
+  collisionDetected: ({ event: e }) => !!(e as PlaceEvent).nextWillCollide,
+  origin: ({ event: e }) => (e as PlaceEvent).nextOrigin ?? { x: 0, y: 0 },
+  coordinates: ({ event: e }) => (e as PlaceEvent).nextOrigin ?? { x: 0, y: 0 },
+  quickPlaced: ({ context }) => !!context.quickPlace,
+});
+
+export const landscapingMachine = setup({
+  types: {} as {
+    context: Context;
+    events: BlockchainEvent;
+    input: LandscapingMachineInput;
+  },
+  actors: {
+    saveGame: fromPromise(
+      async ({
+        input,
+      }: {
+        input: { context: Context; event: BlockchainEvent };
+      }) => {
+        const { event } = input;
+        const saveEvent = event as SaveEvent;
+
+        const result = await saveGame(
+          saveEvent.gameMachineContext,
+          undefined,
+          saveEvent.farmId,
+          saveEvent.rawToken,
+        );
+
+        return result;
+      },
+    ),
+  },
+}).createMachine({
   id: "placeableMachine",
   type: "parallel",
-  preserveActionOrder: true,
+  context: ({ input }) => ({
+    coordinates: { x: 0, y: 0 },
+    collisionDetected: true,
+    requirements: { coins: 0, ingredients: {} },
+    ...input,
+  }),
   on: {
     CANCEL: {
-      target: ["saving.done", "editing.done"],
+      target: [".saving.done", ".editing.done"],
+    },
+    // The HUD has started the save for a finished quick-place session; from
+    // here on this is an ordinary landscaping session.
+    PLACEMENT_SETTLED: {
+      actions: assign({
+        quickPlace: () => false,
+        quickPlaced: () => false,
+        placementDone: () => false,
+      }),
     },
   },
   states: {
@@ -207,29 +301,19 @@ export const landscapingMachine = createMachine<
         },
         autosaving: {
           invoke: {
-            src: async (_: Context, event: any) => {
-              const saveEvent = event as SaveEvent;
-
-              const result = await saveGame(
-                saveEvent.gameMachineContext,
-                undefined,
-                saveEvent.farmId,
-                saveEvent.rawToken,
-              );
-
-              return result;
-            },
+            src: "saveGame",
+            input: ({ context, event }) => ({ context, event }),
             onDone: {
               target: "idle",
-              actions: sendParent((_, event) => ({
+              actions: sendParent(({ event }) => ({
                 type: "SAVE_SUCCESS",
-                data: event.data,
+                data: event.output,
               })),
             },
             onError: {
-              actions: sendParent((_, event) => ({
+              actions: sendParent(({ event }) => ({
                 type: "SAVE_ERROR",
-                data: event.data,
+                data: event.error,
               })),
             },
           },
@@ -246,23 +330,24 @@ export const landscapingMachine = createMachine<
           always: [
             {
               target: "placing",
-              cond: (context) => !!context.placeable,
+              guard: ({ context }) => !!context.placeable,
             },
           ],
           on: {
             SELECT: {
               target: "placing",
               actions: assign({
-                placeable: (_, event) => event.placeable,
-                action: (_, event) => event.action,
-                requirements: (_, event) => event.requirements,
-                multiple: (_, event) => event.multiple,
-                maximum: (_, event) => event.maximum,
+                placeable: ({ event }) => event.placeable,
+                action: ({ event }) => event.action,
+                requirements: ({ event }) =>
+                  event.requirements as Context["requirements"],
+                multiple: ({ event }) => event.multiple,
+                maximum: ({ event }) => event.maximum,
               }),
             },
             MOVE: {
               actions: assign({
-                moving: (_, event) => ({
+                moving: ({ event }) => ({
                   id: event.id,
                   name: event.name,
                 }),
@@ -270,34 +355,38 @@ export const landscapingMachine = createMachine<
             },
             BLUR: {
               actions: assign({
-                moving: (_) => undefined,
+                moving: () => undefined,
               }),
             },
             BUILD: {
               target: "idle",
+              reenter: true,
             },
             TOGGLE_REMOVAL_MODE: {
               actions: assign({
-                removalMode: (context) => !context.removalMode,
+                removalMode: ({ context }) => !context.removalMode,
                 // Entering removal mode should also clear any current
                 // selection so the floating action row goes away.
-                moving: (_) => undefined,
+                moving: () => undefined,
               }),
             },
             REMOVE_ALL: {
               target: "idle",
+              reenter: true,
               actions: [
-                sendParent((_context, event) => ({
+                sendParent(({ event }) => ({
                   type: event.event,
                   location: event.location,
                 })),
-                assign({ moving: (_) => undefined }),
+                assign({ moving: () => undefined }),
+                () => playActionSound("pickup_item"),
               ],
             },
             FLIP: {
               target: "idle",
+              reenter: true,
               actions: [
-                sendParent((_, event) => {
+                sendParent(({ event }) => {
                   if (event.name === "Bud" || event.name === "Pet") {
                     return {
                       type: "nft.flipped",
@@ -324,31 +413,16 @@ export const landscapingMachine = createMachine<
                     | FlipFarmHandAction
                     | FlipBumpkinAction;
                 }),
+                () => playActionSound("place_item"),
               ],
             },
             REMOVE: {
               target: "idle",
+              reenter: true,
               actions: [
-                sendParent((_context, event: RemoveEvent) => {
-                  const isResource = event.name in RESOURCE_MOVE_EVENTS;
-                  const isNFT = event.name === "Bud" || event.name === "Pet";
-                  const isFarmHand = event.name === "FarmHand";
-                  const isBumpkin = event.name === "Bumpkin";
-                  const hasLocation = !(event.name in RESOURCES_REMOVE_ACTIONS);
-
-                  let nameField = {};
-                  if (isNFT) nameField = { nft: event.name };
-                  else if (!isResource && !isFarmHand && !isBumpkin)
-                    nameField = { name: event.name };
-
-                  return {
-                    type: event.event,
-                    ...nameField,
-                    ...(!isBumpkin ? { id: event.id } : {}),
-                    ...(hasLocation ? { location: event.location } : {}),
-                  };
-                }),
-                assign({ moving: (_) => undefined }),
+                sendRemoval,
+                assign({ moving: () => undefined }),
+                () => playActionSound("pickup_item"),
               ],
             },
           },
@@ -357,87 +431,92 @@ export const landscapingMachine = createMachine<
           on: {
             UPDATE: {
               actions: assign({
-                coordinates: (_, event) => event.coordinates,
-                collisionDetected: (_, event) => event.collisionDetected,
+                coordinates: ({ event }) => event.coordinates,
+                collisionDetected: ({ event }) => event.collisionDetected,
               }),
             },
             BACK: {
               target: "idle",
               actions: assign({
-                placeable: (_) => undefined,
+                placeable: () => undefined,
+                // Stopping a quick-place session after dropping something
+                // saves what was dropped; backing out before any drop just
+                // returns to landscaping as an ordinary session, so later
+                // placements there stay a draft until Save.
+                placementDone: ({ context }) =>
+                  !!context.quickPlace && !!context.quickPlaced,
+                quickPlace: ({ context }) =>
+                  !!context.quickPlace && !!context.quickPlaced,
               }),
             },
             DRAG: {
               target: "dragging",
             },
+            // A paint brush's erase stroke [paintPlacement]: the brush stays.
+            REMOVE: {
+              actions: [sendRemoval, () => playActionSound("pickup_item")],
+            },
             PLACE: [
               {
                 target: "placing",
+                reenter: true,
+                guard: ({ event: e }) =>
+                  !!e.paint && !!e.fromChest && !!e.nextOrigin,
+                actions: [
+                  sendParent(({ context, event: e }) =>
+                    draftPlacementEvent(context, e.location),
+                  ),
+                  () => playActionSound("place_item"),
+                  keepPlacing,
+                ],
+              },
+              {
+                target: "placing",
+                reenter: true,
                 // They have more to place
-                cond: (context, e) => {
-                  return !!context.multiple && !!e.nextOrigin;
+                guard: ({ context, event: e }) => {
+                  return (!!context.multiple || !!e.paint) && !!e.nextOrigin;
                 },
                 actions: [
-                  sendParent((context, e) =>
+                  sendParent(({ context, event: e }) =>
                     settlePlacementEvent(context, e.location),
                   ),
                   // Buying several in a row settles one purchase per drop, so
                   // each one needs its own draft placement too.
-                  choose([
-                    {
-                      cond: needsDraftPlacement,
-                      actions: sendParent((context, e) =>
+                  enqueueActions(({ context, enqueue }) => {
+                    if (needsDraftPlacement(context)) {
+                      enqueue.sendParent(({ context, event: e }) =>
                         draftPlacementEvent(context, e.location),
-                      ),
-                    },
-                  ]),
-                  assign({
-                    collisionDetected: (_, event) => !!event.nextWillCollide,
-                    origin: (_, event) => event.nextOrigin ?? { x: 0, y: 0 },
-                    coordinates: (_, event) =>
-                      event.nextOrigin ?? { x: 0, y: 0 },
+                      );
+                    }
                   }),
-                ],
-              },
-              {
-                // Sandbox experiment off: crafting or constructing places the
-                // item in one live event and hands the player back to playing,
-                // the way landscaping worked before the sandbox.
-                target: ["#saving.done", "done"],
-                cond: (context) =>
-                  !context.sandbox &&
-                  (context.action === "collectible.crafted" ||
-                    context.action === "building.constructed"),
-                actions: [
-                  sendParent((context, e) =>
-                    settlePlacementEvent(context, e.location),
-                  ),
-                  assign({
-                    placeable: (_) => undefined,
-                  }),
+                  playPlaceSound,
+                  keepPlacing,
                 ],
               },
               {
                 // Stay in landscaping (the `saving` region keeps flushing live
-                // actions). In the sandbox a purchase is sent live WITHOUT
+                // actions). A purchase is sent live WITHOUT
                 // coordinates - the item lands in the chest - followed by a
                 // draft placement at the chosen tile, so Cancel keeps the
                 // purchase but not the placement. See lib/landscapingDraft.ts.
                 target: "idle",
                 actions: [
-                  sendParent((context, e) =>
+                  sendParent(({ context, event: e }) =>
                     settlePlacementEvent(context, e.location),
                   ),
-                  choose([
-                    {
-                      cond: needsDraftPlacement,
-                      actions: sendParent((context, e) =>
+                  enqueueActions(({ context, enqueue }) => {
+                    if (needsDraftPlacement(context)) {
+                      enqueue.sendParent(({ context, event: e }) =>
                         draftPlacementEvent(context, e.location),
-                      ),
-                    },
-                  ]),
+                      );
+                    }
+                  }),
+                  playPlaceSound,
                   assign({
-                    placeable: (_) => undefined,
+                    placeable: () => undefined,
+                    // The last drop of a quick-place session.
+                    placementDone: ({ context }) => !!context.quickPlace,
                   }),
                 ],
               },
@@ -449,7 +528,7 @@ export const landscapingMachine = createMachine<
             target: "placing",
             // Move the next piece
             actions: assign({
-              coordinates: (context) => {
+              coordinates: ({ context }) => {
                 return {
                   x: context.coordinates.x,
                   y: context.coordinates.y - 1,
@@ -462,8 +541,8 @@ export const landscapingMachine = createMachine<
           on: {
             UPDATE: {
               actions: assign({
-                coordinates: (_, event) => event.coordinates,
-                collisionDetected: (_, event) => event.collisionDetected,
+                coordinates: ({ event }) => event.coordinates,
+                collisionDetected: ({ event }) => event.collisionDetected,
               }),
             },
             DROP: {
@@ -478,3 +557,7 @@ export const landscapingMachine = createMachine<
     },
   },
 });
+
+export type MachineState = SnapshotFrom<typeof landscapingMachine>;
+
+export type MachineInterpreter = ActorRefFrom<typeof landscapingMachine>;

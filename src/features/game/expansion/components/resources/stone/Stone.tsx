@@ -16,26 +16,12 @@ import { getRequiredPickaxeAmount } from "features/game/events/landExpansion/sto
 import type { StoneRockName } from "features/game/types/resources";
 import {
   getMineBoostWindows,
-  type BoostWindow,
+  areBoostWindowsEqual,
 } from "features/game/lib/boostWindows";
 import { useNodeTimer } from "features/game/lib/useNodeTimer";
 
 const HITS = 3;
 const tool = "Pickaxe";
-
-// Field comparator for the mine boost windows so the selector skips re-renders
-// without allocating JSON strings per rock on every service update.
-const areBoostWindowsEqual = (a: BoostWindow[], b: BoostWindow[]) =>
-  a.length === b.length &&
-  a.every((window, index) => {
-    const other = b[index];
-    return (
-      other !== undefined &&
-      window.from === other.from &&
-      window.to === other.to &&
-      window.speed === other.speed
-    );
-  });
 
 const HasTool = (
   inventory: Partial<Record<InventoryItemName, Decimal>>,
@@ -74,7 +60,7 @@ export const Stone: React.FC<Props> = ({ id }) => {
   const [collecting, setCollecting] = useState(false);
 
   const divRef = useRef<HTMLDivElement>(null);
-  const harvested = useRef<number>(0);
+  const [harvested, setHarvested] = useState(0);
 
   const { play: miningFallAudio } = useSound("mining_fall");
 
@@ -168,16 +154,14 @@ export const Stone: React.FC<Props> = ({ id }) => {
     // was added (same timestamp, boosts and rolls as the mined event).
     const before =
       gameService.getSnapshot().context.state.inventory.Stone ?? new Decimal(0);
-    gameService.send("stoneRock.mined", {
-      index: id,
-    });
+    gameService.send({ type: "stoneRock.mined", index: id });
     const stoneMined = (
       gameService.getSnapshot().context.state.inventory.Stone ?? new Decimal(0)
     ).minus(before);
 
     if (showAnimations) {
       setCollecting(true);
-      harvested.current = stoneMined.toNumber();
+      setHarvested(stoneMined.toNumber());
     }
 
     miningFallAudio();
@@ -185,7 +169,7 @@ export const Stone: React.FC<Props> = ({ id }) => {
     if (showAnimations) {
       await new Promise((res) => setTimeout(res, 3000));
       setCollecting(false);
-      harvested.current = 0;
+      setHarvested(0);
     }
   };
 
@@ -208,7 +192,7 @@ export const Stone: React.FC<Props> = ({ id }) => {
       )}
 
       {/* Depleting resource animation */}
-      {collecting && <DepletingStone resourceAmount={harvested.current} />}
+      {collecting && <DepletingStone resourceAmount={harvested} />}
 
       {/* Depleted resource */}
       {mined && (

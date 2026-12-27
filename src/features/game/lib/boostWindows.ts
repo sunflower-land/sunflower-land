@@ -1,4 +1,6 @@
 import { GUARDIAN_BOOST, type SeasonGuardianName } from "./getActiveGuardian";
+import { isOneDayWeather } from "../types/weather";
+import type { WeatherItemName } from "../types/weatherItems";
 import { getKeys } from "lib/object";
 import { populateSeason } from "./season";
 import type {
@@ -11,9 +13,18 @@ import type {
 } from "../types/game";
 import {
   getCollectibleExpiry,
+  getGoldenShrinePlacedPeriods,
+  isGoldenShrineBuff,
   type TemporaryCollectibleName,
 } from "./collectibleBuilt";
 import { getCollectiblesAcrossLocations } from "./getCollectiblesAcrossLocations";
+import { hasTimeBasedFeatureAccess } from "lib/flags";
+import {
+  getWeatherEvents,
+  getWeatherItemCoverWindows,
+  isCoveredByGuardian,
+  WEATHER_LOOKBACK_MS,
+} from "./weatherItemCover";
 import type { AnimalType } from "../types/animals";
 import type { CookingBuildingName } from "../types/buildings";
 import type { RockName } from "../types/resources";
@@ -295,6 +306,177 @@ export const getSunshowerWindows = (game: GameState): BoostWindow[] => {
   return [live, ...history];
 };
 
+/** The season Guardian of the season `at` falls in. */
+export const getSeasonGuardian = (
+  at: number,
+): SeasonGuardianName | undefined => {
+  const { season } = populateSeason(at);
+
+  return getKeys(GUARDIAN_BOOST).find(
+    (name) => GUARDIAN_BOOST[name].season === season,
+  );
+};
+
+/**
+ * When a Guardian was placed: each placement since its `placedAt` (one placed
+ * before tracking existed counts as placed since 0) and, once lifted, its
+ * `boostHistory` periods (see `syncGuardianPlacements`).
+ */
+export const getGuardianPlacedPeriods = (
+  game: GameState,
+  guardian: SeasonGuardianName,
+): { from: number; to: number }[] => [
+  ...getCollectiblesAcrossLocations(game, guardian)
+    .filter((placement) => !!placement.coordinates)
+    .map((placement) => ({
+      from: placement.placedAt ?? 0,
+      to: Number.MAX_SAFE_INTEGER,
+    })),
+  ...(game.boostHistory?.[guardian] ?? []),
+];
+
+/**
+ * The farm's weather events that start once the Weather flag is on for it,
+ * so a window never applies from before the farm had weather.
+ */
+const getLiveWeatherEvents = (game: GameState) =>
+  getWeatherEvents(game).filter(({ startAt }) =>
+    hasTimeBasedFeatureAccess({
+      featureName: "WEATHER",
+      game,
+      now: startAt,
+    }),
+  );
+
+/**
+ * `windows` from `WEATHER_LOOKBACK_MS` before `now` on, when `now` is given:
+ * what a node placed back at `now` banks its lifted work against. Without
+ * `now`, every window.
+ */
+const withinWeatherLookback = (
+  windows: BoostWindow[],
+  now?: number,
+): BoostWindow[] =>
+  now === undefined
+    ? windows
+    : windows
+        .map((window) => ({
+          ...window,
+          from: Math.max(window.from, now - WEATHER_LOOKBACK_MS),
+        }))
+        .filter((window) => window.to > window.from);
+
+/**
+ * Crop growth during a weather Sun Shower: 2×, 3× while either the Shade Cloth
+ * or the season's Guardian covers it, 4× while both do.
+ */
+const SUN_SHOWER_SPEED = { base: 2, boosted: 3, both: 4 } as const;
+
+/** Before ONE_DAY_WEATHER_FROM. Delete once nothing reads those events. */
+const MULTI_DAY_SUN_SHOWER_SPEED = {
+  base: 1.3,
+  boosted: 1.6,
+  both: 2,
+} as const;
+
+/** The speeds of `game`'s Sun Shower starting at `startAt`. */
+export const getSunShowerSpeeds = (startAt: number, game: GameState) =>
+  isOneDayWeather(startAt, game)
+    ? SUN_SHOWER_SPEED
+    : MULTI_DAY_SUN_SHOWER_SPEED;
+
+/**
+ * The crop-plot windows of every scheduled weather Sun Shower (Weather flag).
+ * Each Sun Shower is cut wherever the Shade Cloth's cover or the Guardian's
+ * placement starts or stops, and each piece gets one speed from
+ * `getSunShowerSpeeds`, so the pieces never overlap each other.
+ */
+export const getWeatherSunShowerWindows = (
+  game: GameState,
+  now?: number,
+): BoostWindow[] =>
+  withinWeatherLookback(getEveryWeatherSunShowerWindow(game), now);
+
+const getEveryWeatherSunShowerWindow = (game: GameState): BoostWindow[] => {
+  const events = getLiveWeatherEvents(game);
+  const cloth = getWeatherItemCoverWindows({
+    game,
+    item: "Shade Cloth",
+    events,
+  });
+  const covers = (periods: { from: number; to: number }[], at: number) =>
+    periods.some((period) => period.from <= at && at < period.to);
+
+  return events
+    .filter((event) => event.name === "sunshower")
+    .flatMap((event) => {
+      const speeds = getSunShowerSpeeds(event.startAt, game);
+      const guardian = getSeasonGuardian(event.startAt);
+      const placed = guardian ? getGuardianPlacedPeriods(game, guardian) : [];
+
+      const cuts = [
+        event.startAt,
+        event.endAt,
+        ...[...cloth, ...placed].flatMap(({ from, to }) => [from, to]),
+      ].filter((at) => at >= event.startAt && at <= event.endAt);
+      const points = [...new Set(cuts)].sort((a, b) => a - b);
+
+      const windows: BoostWindow[] = [];
+      points.slice(0, -1).forEach((from, index) => {
+        const to = points[index + 1];
+        const withCloth = covers(cloth, from);
+        const withGuardian = covers(placed, from);
+        const speed =
+          withCloth && withGuardian
+            ? speeds.both
+            : withCloth || withGuardian
+              ? speeds.boosted
+              : speeds.base;
+
+        const last = windows[windows.length - 1];
+        if (last && last.to === from && last.speed === speed) {
+          last.to = to;
+        } else {
+          windows.push({ from, to, speed });
+        }
+      });
+
+      return windows;
+    });
+};
+
+/** Every resource node's speed while a Flood is unprotected. */
+export const FLOOD_SPEED = 0.5;
+
+/**
+ * The stretches of every scheduled weather Flood that nothing protects
+ * (Weather flag): each Flood its season's Guardian wasn't out for at the
+ * start, minus the time a Sandbag covered it. Resource nodes run at
+ * `FLOOD_SPEED` there, and honey at half rate.
+ */
+export const getWeatherFloodWindows = (
+  game: GameState,
+  now?: number,
+): BoostWindow[] =>
+  withinWeatherLookback(getEveryWeatherFloodWindow(game), now);
+
+const getEveryWeatherFloodWindow = (game: GameState): BoostWindow[] => {
+  const events = getLiveWeatherEvents(game);
+  const floods = events
+    .filter((event) => event.name === "flood")
+    .filter((event) => !isCoveredByGuardian(game, event))
+    .map((event) => ({
+      from: event.startAt,
+      to: event.endAt,
+      speed: FLOOD_SPEED,
+    }));
+
+  return withoutWindows(
+    floods,
+    getWeatherItemCoverWindows({ game, item: "Sandbag", events }),
+  );
+};
+
 /**
  * A season Guardian's own speed windows: each period a Guardian for the
  * sunshower day's season was placed, clipped to that sunshower. They stack on
@@ -313,23 +495,10 @@ export const getSunshowerGuardianWindows = (
 ): BoostWindow[] =>
   mergeWindows(
     getSunshowerWindows(game).flatMap((sunshower) => {
-      const { season } = populateSeason(sunshower.from);
-      const guardian = getKeys(GUARDIAN_BOOST).find(
-        (name) => GUARDIAN_BOOST[name].season === season,
-      );
+      const guardian = getSeasonGuardian(sunshower.from);
       if (!guardian || (only && guardian !== only)) return [];
 
-      const placed = [
-        ...getCollectiblesAcrossLocations(game, guardian)
-          .filter((placement) => !!placement.coordinates)
-          .map((placement) => ({
-            from: placement.placedAt ?? 0,
-            to: Number.MAX_SAFE_INTEGER,
-          })),
-        ...(game.boostHistory?.[guardian] ?? []),
-      ];
-
-      return placed
+      return getGuardianPlacedPeriods(game, guardian)
         .map((period) => ({
           from: Math.max(period.from, sunshower.from),
           to: Math.min(period.to, sunshower.to),
@@ -357,28 +526,62 @@ export const getMergedTotemWindows = (
     ...getBoostWindows({ game, name: "Time Warp Totem", speed }),
   ]);
 
+/** `windows` with the time any of `blockers` covers cut out. */
+export const withoutWindows = <T extends { from: number; to: number }>(
+  windows: T[],
+  blockers: { from: number; to: number }[],
+): T[] =>
+  blockers.reduce(
+    (pieces, blocker) =>
+      pieces.flatMap((piece) =>
+        [
+          { ...piece, to: Math.min(piece.to, blocker.from) },
+          { ...piece, from: Math.max(piece.from, blocker.to) },
+        ].filter((part) => part.to > part.from),
+      ),
+    windows,
+  );
+
 /**
  * The windowed speed boosts that apply to (plot) crop growth. Each is its own
  * window so overlapping boosts stack multiplicatively (Sparrow 1.35 × Harvest
  * 1.35 = 1.8225×); placements of the same boost are merged within
  * `getBoostWindows`.
  */
-export const getCropPlotBoostWindows = (game: GameState): BoostWindow[] => [
-  ...getBoostWindows({
-    game,
-    name: "Sparrow Shrine",
-    speed: CROP_PLOT_BOOST_SPEED["Sparrow Shrine"],
-  }),
-  ...getBoostWindows({
-    game,
-    name: "Harvest Hourglass",
-    speed: CROP_PLOT_BOOST_SPEED["Harvest Hourglass"],
-  }),
-  ...getMergedTotemWindows(game, CROP_PLOT_BOOST_SPEED["Super Totem"]),
-  ...getPowerHourWindows(game),
-  ...getSunshowerWindows(game),
-  ...getSunshowerGuardianWindows(game),
-];
+export const getCropPlotBoostWindows = (
+  game: GameState,
+  now?: number,
+): BoostWindow[] => {
+  const weather = getWeatherSunShowerWindows(game);
+  // A calendar Sun Shower record (and its Guardian's) only counts where no
+  // weather Sun Shower runs, so one left from before the Weather flag never
+  // multiplies with it. Every weather Sun Shower blocks it, even one before
+  // the lookback; only the weather windows returned are cut there.
+  const sunShower = [
+    ...withoutWindows(
+      [...getSunshowerWindows(game), ...getSunshowerGuardianWindows(game)],
+      weather,
+    ),
+    ...withinWeatherLookback(weather, now),
+  ];
+
+  return [
+    ...getBoostWindows({
+      game,
+      name: "Sparrow Shrine",
+      speed: CROP_PLOT_BOOST_SPEED["Sparrow Shrine"],
+    }),
+    ...getBoostWindows({
+      game,
+      name: "Harvest Hourglass",
+      speed: CROP_PLOT_BOOST_SPEED["Harvest Hourglass"],
+    }),
+    ...getMergedTotemWindows(game, CROP_PLOT_BOOST_SPEED["Super Totem"]),
+    ...getPowerHourWindows(game),
+    ...sunShower,
+    ...getWeatherFloodWindows(game, now),
+  ];
+};
 
 /**
  * The windowed speed boosts that apply to tree (wood) recovery. Each is its own
@@ -386,7 +589,10 @@ export const getCropPlotBoostWindows = (game: GameState): BoostWindow[] => [
  * they don't stack with each other (both 2×). Mirrors `getCropPlotBoostWindows`
  * for the trees activity.
  */
-export const getTreeBoostWindows = (game: GameState): BoostWindow[] => [
+export const getTreeBoostWindows = (
+  game: GameState,
+  now?: number,
+): BoostWindow[] => [
   ...getMergedTotemWindows(game, TREE_BOOST_SPEED["Super Totem"]),
   ...getBoostWindows({
     game,
@@ -398,6 +604,7 @@ export const getTreeBoostWindows = (game: GameState): BoostWindow[] => [
     name: "Badger Shrine",
     speed: TREE_BOOST_SPEED["Badger Shrine"],
   }),
+  ...getWeatherFloodWindows(game, now),
 ];
 
 /**
@@ -407,7 +614,10 @@ export const getTreeBoostWindows = (game: GameState): BoostWindow[] => [
  * 2×). Mirrors `getTreeBoostWindows` for the fruit activity. This is assembled
  * for PATCH fruit only — greenhouse fruit uses `getGreenhouseBoostWindows`.
  */
-export const getFruitBoostWindows = (game: GameState): BoostWindow[] => [
+export const getFruitBoostWindows = (
+  game: GameState,
+  now?: number,
+): BoostWindow[] => [
   ...getMergedTotemWindows(game, FRUIT_BOOST_SPEED["Super Totem"]),
   ...getBoostWindows({
     game,
@@ -419,6 +629,7 @@ export const getFruitBoostWindows = (game: GameState): BoostWindow[] => [
     name: "Toucan Shrine",
     speed: FRUIT_BOOST_SPEED["Toucan Shrine"],
   }),
+  ...getWeatherFloodWindows(game, now),
 ];
 
 /**
@@ -429,7 +640,10 @@ export const getFruitBoostWindows = (game: GameState): BoostWindow[] => [
  * fertiliser. Only Moth Shrine's grow-TIME half is windowed; its +1-flower yield
  * stays baked in getFlowerAmount. Mirrors `getFruitBoostWindows` for flowers.
  */
-export const getFlowerBoostWindows = (game: GameState): BoostWindow[] => [
+export const getFlowerBoostWindows = (
+  game: GameState,
+  now?: number,
+): BoostWindow[] => [
   ...getBoostWindows({
     game,
     name: "Blossom Hourglass",
@@ -440,6 +654,7 @@ export const getFlowerBoostWindows = (game: GameState): BoostWindow[] => [
     name: "Moth Shrine",
     speed: FLOWER_BOOST_SPEED["Moth Shrine"],
   }),
+  ...getWeatherFloodWindows(game, now),
 ];
 
 /**
@@ -449,12 +664,17 @@ export const getFlowerBoostWindows = (game: GameState): BoostWindow[] => [
  * getOilDropAmount. Empty set (no Stag Shrine) makes `computeReadyAt` reduce to
  * `drilledAt + baseDurationMs`.
  */
-export const getOilBoostWindows = (game: GameState): BoostWindow[] =>
-  getBoostWindows({
+export const getOilBoostWindows = (
+  game: GameState,
+  now?: number,
+): BoostWindow[] => [
+  ...getBoostWindows({
     game,
     name: "Stag Shrine",
     speed: OIL_BOOST_SPEED["Stag Shrine"],
-  });
+  }),
+  ...getWeatherFloodWindows(game, now),
+];
 
 /**
  * The windowed speed boosts that apply to an animal's sleep. At most one shrine
@@ -685,9 +905,10 @@ export const getGreenhouseBoostWindows = (
 /**
  * The windowed speed boosts that apply to a rock's recovery, by resource family.
  * Coverage differs per resource: stone gets Badger Shrine (not Mole), iron & gold
- * get Mole Shrine (not Badger), crimstone gets Mole Shrine only, and sunstone (+
- * the unmigrated Ascension Crystal) have no temporary recovery boost — the empty
- * set makes `computeReadyAt` reduce to `minedAt + baseDurationMs`. The two totems
+ * get Mole Shrine (not Badger), crimstone gets Mole Shrine only, and sunstone has
+ * no temporary recovery boost. Every rock but the Ascension Crystal (which has no
+ * timer) is slowed by an unprotected weather Flood; an empty set makes
+ * `computeReadyAt` reduce to `minedAt + baseDurationMs`. The two totems
  * merge so they don't stack (both 2×); Ore Hourglass applies to stone/iron/gold.
  * Tier-2/3 rock names (e.g. Fused Stone, Prime Gold) map to their base family.
  * Mirrors `getTreeBoostWindows` for the mines activity.
@@ -695,6 +916,18 @@ export const getGreenhouseBoostWindows = (
 export const getMineBoostWindows = (
   game: GameState,
   rockName: RockName,
+  now?: number,
+): BoostWindow[] =>
+  rockName === "Ascension Crystal"
+    ? []
+    : [
+        ...getRockBoostWindows(game, rockName),
+        ...getWeatherFloodWindows(game, now),
+      ];
+
+const getRockBoostWindows = (
+  game: GameState,
+  rockName: Exclude<RockName, "Ascension Crystal">,
 ): BoostWindow[] => {
   switch (rockName) {
     case "Stone Rock":
@@ -739,7 +972,6 @@ export const getMineBoostWindows = (
         speed: MINE_BOOST_SPEED["Mole Shrine"],
       });
     case "Sunstone Rock":
-    case "Ascension Crystal":
       return [];
   }
 };
@@ -785,7 +1017,18 @@ export function getBoostWindows({
     speed,
   }));
 
-  return mergeWindows([...live, ...history].filter((w) => w.to > w.from));
+  // A placed Golden Shrine is this shrine too. Merged, not stacked.
+  const golden = isGoldenShrineBuff(name)
+    ? getGoldenShrinePlacedPeriods(game).map(({ from, to }) => ({
+        from,
+        to,
+        speed,
+      }))
+    : [];
+
+  return mergeWindows(
+    [...live, ...history, ...golden].filter((w) => w.to > w.from),
+  );
 }
 
 /** Finalised boost windows older than this (relative to now) can't affect any
@@ -945,6 +1188,8 @@ export function appendBoostHistory(
   name:
     | TemporaryCollectibleName
     | SeasonGuardianName
+    | WeatherItemName
+    | "Golden Shrine"
     | "Sunshower"
     | "Power hour",
   window: BoostHistoryWindow,
@@ -958,7 +1203,8 @@ export function appendBoostHistory(
   // such a window would silently un-do growth a machine already completed.
   const anchor = getEarliestLedgerAnchor(
     game,
-    name in COOKING_BOOST_SPEED,
+    // The Golden Shrine is the Boar Shrine too.
+    name in COOKING_BOOST_SPEED || name === "Golden Shrine",
     now,
   );
   const horizon = Math.min(

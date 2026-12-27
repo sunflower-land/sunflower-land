@@ -1,5 +1,5 @@
 import { CONFIG } from "lib/config";
-import { fromWei } from "web3-utils";
+import { formatEther } from "viem";
 import ABI from "./abis/AccountMinter";
 import { parseMetamaskError } from "./utils";
 import { onboardingAnalytics } from "lib/onboardingAnalytics";
@@ -65,7 +65,7 @@ export async function createNewAccount({
     currency: "MATIC",
     // Unique ID to prevent duplicate events
     transaction_id: `create-${account}`,
-    value: Number(fromWei(fee)),
+    value: Number(formatEther(BigInt(fee))),
     items: [
       {
         item_id: "NFT_ACCOUNT",

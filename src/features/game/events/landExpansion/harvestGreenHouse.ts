@@ -1,3 +1,9 @@
+import { assertBuildingNotDisabled } from "features/game/lib/weatherTornado";
+import {
+  getUnprotectedThreat,
+  getWeatherEvents,
+} from "features/game/lib/weatherItemCover";
+import { hasTimeBasedFeatureAccess } from "lib/flags";
 import type {
   BoostName,
   CriticalHitName,
@@ -150,6 +156,25 @@ export function getGreenhouseCropYieldAmount({
     boostsUsed.push({ name: "Greenhouse Goodie", value: "+0.2" });
   }
 
+  // The insect plague's x0.5 comes last, after the Greenhouse bonuses (with the
+  // Weather flag; getCropYieldAmount leaves Greenhouse crops to this).
+  if (
+    isGreenhouseCrop(crop) &&
+    hasTimeBasedFeatureAccess({
+      featureName: "WEATHER",
+      game,
+      now: createdAt,
+    }) &&
+    getUnprotectedThreat({
+      game,
+      name: "insectPlague",
+      events: getWeatherEvents(game),
+      now: createdAt,
+    })
+  ) {
+    amount = amount * 0.5;
+  }
+
   return { amount, boostsUsed };
 }
 
@@ -184,6 +209,8 @@ export function harvestGreenHouse({
     if (!game.buildings.Greenhouse.some((b) => b.coordinates !== undefined)) {
       throw new Error("Greenhouse is not placed");
     }
+
+    assertBuildingNotDisabled({ game, name: "Greenhouse", now: createdAt });
 
     if (!game.bumpkin) {
       throw new Error("No Bumpkin");

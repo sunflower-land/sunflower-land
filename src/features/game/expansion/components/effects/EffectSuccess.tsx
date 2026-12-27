@@ -18,7 +18,7 @@ const SuccessSkip: React.FC = () => {
   useEffect(() => {
     // After 500ms, send a continue event
     setTimeout(() => {
-      gameService.send("CONTINUE");
+      gameService.send({ type: "CONTINUE" });
     }, 500);
   }, []);
 
@@ -47,6 +47,11 @@ export const EFFECT_SUCCESS_COMPONENTS: Partial<
   ),
   marketplaceBuyingBulkResourcesSuccess: <BulkPurchaseSuccess />,
   claimingAuctionRaffleSuccess: <SuccessSkip />,
+  // The plant appearing, and the reward toasts, are the feedback
+  droppingCommunityBinSuccess: <SuccessSkip />,
+  claimingCommunityBinSuccess: <SuccessSkip />,
+  // The gift modal shows what was claimed
+  claimingGiftSuccess: <SuccessSkip />,
 };
 
 function camelToDotCase(str: string): string {
@@ -78,7 +83,7 @@ export const EffectSuccess: React.FC<{ state: string }> = ({ state }) => {
       </div>
       <Button
         onClick={() => {
-          gameService.send("CONTINUE");
+          gameService.send({ type: "CONTINUE" });
         }}
       >
         {t("continue")}

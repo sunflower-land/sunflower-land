@@ -22,7 +22,8 @@ export type MinigameName =
   | "memory"
   | "chaacs-temple"
   | "colors-2026"
-  | "halloween-2026-game-2";
+  | "halloween-2026-game-2"
+  | "christmas-2026";
 
 export const SUPPORTED_MINIGAMES: MinigameName[] = [
   "crop-boom",
@@ -49,4 +50,5 @@ export const SUPPORTED_MINIGAMES: MinigameName[] = [
   "chaacs-temple",
   "colors-2026",
   "halloween-2026-game-2",
+  "christmas-2026",
 ];

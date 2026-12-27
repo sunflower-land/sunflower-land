@@ -9,6 +9,9 @@ export type SubmitMinigameScoreAction = {
   type: "minigame.scoreSubmitted";
   id: MinigameName;
   score: number;
+  // Sent by portals with a free-play mode; false = free play, which doesn't count
+  // for the highscore
+  ranked?: boolean;
 };
 
 type Options = {
@@ -46,16 +49,23 @@ export function submitMinigameScore({
       highscore: 0,
     };
 
+    // A free-play run doesn't count for the highscore, but still pays the prize
+    const ranked = action.ranked !== false;
+
     minigames.games[action.id] = {
       ...minigame,
       history: {
         ...minigame.history,
         [todayKey]: {
           ...daily,
-          highscore: Math.max(daily.highscore, action.score),
+          highscore: ranked
+            ? Math.max(daily.highscore, action.score)
+            : daily.highscore,
         },
       },
-      highscore: Math.max(daily.highscore, action.score),
+      highscore: ranked
+        ? Math.max(daily.highscore, action.score)
+        : minigame.highscore,
     };
 
     const { prizes } = minigames;
@@ -66,9 +76,15 @@ export function submitMinigameScore({
     // If higher than highscore on easter, clear prize claimed
     if (
       prize &&
+      ranked &&
       action.id === "easter-eggstravaganza" &&
       action.score > prize.score
     ) {
+      delete minigames.games[action.id]?.history[todayKey].prizeClaimedAt;
+    }
+
+    // The Christmas 2026 prize pays every run: a new run can be claimed again
+    if (prize && action.id === "christmas-2026") {
       delete minigames.games[action.id]?.history[todayKey].prizeClaimedAt;
     }
 

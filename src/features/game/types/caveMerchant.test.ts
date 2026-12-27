@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import type { Cave, CaveMerchantOffer } from "./game";
 import {
   getAvailableCaveMerchantOffers,
@@ -11,7 +12,6 @@ const offer: CaveMerchantOffer = {
   cost: { item: "Wood", amount: 10 },
   reward: { item: "Sand Shovel", amount: 1 },
   limit: 3,
-  curiosity: false,
 };
 const makeCave = (): Cave => ({
   builtAt: 0,
@@ -66,7 +66,6 @@ describe("unseen Cave merchant offers", () => {
     { cost: { item: "Wood" as const, amount: 20 } },
     { reward: { item: "Sand Drill" as const, amount: 2 } },
     { limit: 4 },
-    { curiosity: true },
   ])("recognises updated stock within the same visit: %p", (update) => {
     const cave = makeCave();
     const seen = viewCaveMerchantOffers(cave, NOW);

@@ -15,6 +15,16 @@ import { isWearableActive } from "./wearables";
 import cloneDeep from "lodash.clonedeep";
 import { updateBoostUsed } from "../types/updateBoostUsed";
 import { SKILL_RANKS, getSkillLevel } from "../types/bumpkinSkills";
+import Decimal from "decimal.js-light";
+import { getWeatherEvents } from "./weatherItemCover";
+import {
+  getBeeMigrationHoney,
+  getLureHoneyBonus,
+  getWeatherHoneyBonus,
+  getWeatherHoneyBoundaries,
+  getWeatherHoneyFactor,
+} from "./weatherHoney";
+import { getLureTier } from "../types/weatherItems";
 
 /**
  * updateBeehives runs on any event that changes the state for bees or flowers
@@ -31,40 +41,103 @@ const getHoneyProductionRate = (
   now: number,
 ): { rate: number; boostsUsed: { name: BoostName; value: string }[] } => {
   const { bumpkin } = game;
-  let rate = 1;
+  let rate = new Decimal(1);
   const boostsUsed: { name: BoostName; value: string }[] = [];
 
   if (isCollectibleBuilt({ name: "Queen Bee", game })) {
-    rate += 1;
+    rate = rate.add(1);
     boostsUsed.push({ name: "Queen Bee", value: "+1" });
   }
 
   if (isWearableActive({ name: "Beekeeper Hat", game })) {
-    rate += 0.2;
+    rate = rate.add(0.2);
     boostsUsed.push({ name: "Beekeeper Hat", value: "+0.2" });
   }
 
   const hyperBeesLevel = getSkillLevel(bumpkin.skills, "Hyper Bees");
   if (hyperBeesLevel) {
     const bonus = SKILL_RANKS["Hyper Bees"].ranks[hyperBeesLevel - 1];
-    rate += bonus;
+    rate = rate.add(bonus);
     boostsUsed.push({ name: "Hyper Bees", value: `+${bonus}` });
   }
 
   const floweryAbodeLevel = getSkillLevel(bumpkin.skills, "Flowery Abode");
   if (floweryAbodeLevel) {
     const bonus = SKILL_RANKS["Flowery Abode"].rate[floweryAbodeLevel - 1];
-    rate += bonus;
+    rate = rate.add(bonus);
     boostsUsed.push({ name: "Flowery Abode", value: `+${bonus}` });
   }
 
   if (isTemporaryCollectibleActive({ name: "Bear Shrine", game, now })) {
-    rate += 0.5;
+    rate = rate.add(0.5);
     boostsUsed.push({ name: "Bear Shrine", value: "+0.5" });
   }
 
-  return { rate, boostsUsed };
+  return { rate: rate.toNumber(), boostsUsed };
 };
+
+/**
+ * The honey rate at `at`: the boosts as they stand at `now`, plus the
+ * weather's bonus at `at` (Bee Migration and the Wildflower Lure), all halved
+ * during an unprotected Flood. The weather's part changes on its own at the
+ * times `getWeatherHoneyBoundaries` lists.
+ */
+export const getHoneyRateAt = (
+  game: GameState,
+  now: number,
+  at: number,
+): { rate: number; boostsUsed: { name: BoostName; value: string }[] } => {
+  const base = getHoneyProductionRate(game, now);
+  const weather = getWeatherHoneyBonus({
+    game,
+    events: getWeatherEvents(game),
+    at,
+  });
+  // An unprotected Flood halves the whole rate, as a final multiplier.
+  const factor = getWeatherHoneyFactor({ game, at });
+  if (weather.amount === 0 && factor === 1) return base;
+
+  const honey = getBeeMigrationHoney(at, game);
+
+  return {
+    rate: new Decimal(base.rate).add(weather.amount).mul(factor).toNumber(),
+    boostsUsed: [
+      ...base.boostsUsed,
+      ...weather.boostsUsed.map((name) =>
+        name === "Wildflower Lure"
+          ? {
+              name,
+              // The Lure's whole part, Blessed when the Guardian is out too.
+              value: `+${getLureHoneyBonus({
+                tier: getLureTier(game),
+                blessed: weather.boostsUsed.length > 1,
+                startAt: at,
+                game,
+              })}`,
+            }
+          : {
+              // The Guardian's share of the event's own part (+1 vs +0.5);
+              // its share of the Lure is already in the Lure's value.
+              name,
+              value: `+${new Decimal(honey.eventBlessed)
+                .sub(honey.event)
+                .toNumber()}`,
+            },
+      ),
+    ],
+  };
+};
+
+/** The first time after `at` the honey rate changes by itself, if any. */
+const getNextHoneyRateChange = (
+  game: GameState,
+  at: number,
+): number | undefined =>
+  getWeatherHoneyBoundaries({
+    game,
+    events: getWeatherEvents(game),
+    from: at,
+  })[0];
 
 export const DEFAULT_HONEY_PRODUCTION_TIME = 24 * 60 * 60 * 1000;
 
@@ -113,7 +186,9 @@ interface UpdateBeehives {
 
 type BeehiveDetail = {
   beehiveAvailableAt: number;
+  /** Time left to fill the hive, at `rate`. */
   availableTime: number;
+  rate: number;
 };
 
 type FlowerDetail = {
@@ -296,15 +371,15 @@ const getBeehiveDetail = ({
   const lastAttachment = beehive.flowers
     .slice()
     .sort((a, b) => b.attachedUntil - a.attachedUntil)[0];
+  const beehiveAvailableAt = lastAttachment
+    ? lastAttachment.attachedUntil
+    : createdAt;
+  const { rate } = getHoneyRateAt(game, createdAt, beehiveAvailableAt);
 
   return {
-    beehiveAvailableAt: lastAttachment
-      ? lastAttachment.attachedUntil
-      : createdAt,
-    availableTime: Math.ceil(
-      (DEFAULT_HONEY_PRODUCTION_TIME - produced) /
-        getHoneyProductionRate(game, createdAt).rate,
-    ),
+    beehiveAvailableAt,
+    availableTime: Math.ceil((DEFAULT_HONEY_PRODUCTION_TIME - produced) / rate),
+    rate,
   };
 };
 
@@ -352,7 +427,11 @@ const attachFlowers = ({ game, createdAt }: AttachFlowers) => {
     createdAt,
   });
 
-  // eslint-disable-next-line no-constant-condition
+  // Set when an attachment was cut where the rate changes: the next round
+  // carries on with the same flower and hive, as if it hadn't been cut.
+  let carryOn: { flowerId: string; hiveId: string } | undefined;
+
+  // oxlint-disable-next-line no-constant-condition
   while (true) {
     flowerDetails = Object.fromEntries(
       Object.entries(flowerDetails).filter(
@@ -365,13 +444,22 @@ const attachFlowers = ({ game, createdAt }: AttachFlowers) => {
       ),
     );
 
-    const flower = Object.entries(flowerDetails).sort(
-      (a, b) => a[1].flowerAvailableAt - b[1].flowerAvailableAt,
-    )[0];
+    const carried =
+      carryOn && flowerDetails[carryOn.flowerId] && hiveDetails[carryOn.hiveId]
+        ? carryOn
+        : undefined;
 
-    const hive = Object.entries(hiveDetails).sort(
-      (a, b) => a[1].beehiveAvailableAt - b[1].beehiveAvailableAt,
-    )[0];
+    const flower = carried
+      ? ([carried.flowerId, flowerDetails[carried.flowerId]] as const)
+      : Object.entries(flowerDetails).sort(
+          (a, b) => a[1].flowerAvailableAt - b[1].flowerAvailableAt,
+        )[0];
+
+    const hive = carried
+      ? ([carried.hiveId, hiveDetails[carried.hiveId]] as const)
+      : Object.entries(hiveDetails).sort(
+          (a, b) => a[1].beehiveAvailableAt - b[1].beehiveAvailableAt,
+        )[0];
 
     // Nothing more to be done
     if (!flower || !hive) break;
@@ -383,15 +471,41 @@ const attachFlowers = ({ game, createdAt }: AttachFlowers) => {
       hiveDetail.beehiveAvailableAt,
       flowerDetail.flowerAvailableAt,
     );
-    const attachedUntil =
-      attachedAt +
-      Math.min(hiveDetail.availableTime, flowerDetail.availableTime);
 
-    const { rate, boostsUsed: productionBoostsUsed } = getHoneyProductionRate(
+    // A flower keeps growing while it waits for the hive: count its time left
+    // from when the attachment starts. One that finished growing first gives
+    // this hive nothing.
+    flowerDetail.availableTime -= attachedAt - flowerDetail.flowerAvailableAt;
+    flowerDetail.flowerAvailableAt = attachedAt;
+    if (flowerDetail.availableTime <= 0) continue;
+
+    const { rate, boostsUsed: productionBoostsUsed } = getHoneyRateAt(
       stateCopy,
       createdAt,
+      attachedAt,
     );
     boostsUsed.push(...productionBoostsUsed);
+
+    // The hive's time left was worked out at its previous rate: convert the
+    // honey that time stands for to the rate from here.
+    if (rate !== hiveDetail.rate) {
+      hiveDetail.availableTime = Math.ceil(
+        (hiveDetail.availableTime * hiveDetail.rate) / rate,
+      );
+      hiveDetail.rate = rate;
+    }
+
+    // Stop where the rate changes by itself (e.g. Bee Migration starting);
+    // the next round attaches the rest at the new rate.
+    const nextChange = getNextHoneyRateChange(stateCopy, attachedAt);
+    const uncutUntil =
+      attachedAt +
+      Math.min(hiveDetail.availableTime, flowerDetail.availableTime);
+    const attachedUntil = Math.min(
+      uncutUntil,
+      nextChange ?? Number.MAX_SAFE_INTEGER,
+    );
+    carryOn = attachedUntil < uncutUntil ? { flowerId, hiveId } : undefined;
 
     // Attach to hive
     activeBeehives[hiveId].flowers.push({
@@ -455,6 +569,27 @@ const clearBankedAttachments = (beehives: Beehives) => {
 };
 
 /**
+ * The honey rate from `now` on, as `time:rate` pairs at `now` and at every
+ * time it changes by itself. Two states with the same schedule produce the
+ * same honey, so placing a Lure before Bee Migration (which changes nothing
+ * yet) still counts as a rate change.
+ */
+export const getHoneyRateSchedule = (game: GameState, now: number): string => {
+  const times = [
+    now,
+    ...getWeatherHoneyBoundaries({
+      game,
+      events: getWeatherEvents(game),
+      from: now,
+    }),
+  ];
+
+  return times
+    .map((at) => `${at}:${getHoneyRateAt(game, now, at).rate}`)
+    .join(",");
+};
+
+/**
  * Rate boosts (Queen Bee, Beekeeper Hat, Hyper Bees, Flowery Abode, Bear Shrine)
  * change through events that don't touch bees or flowers. When an event changes
  * the honey production rate, bank honey up to `createdAt` at the old rates and
@@ -470,14 +605,33 @@ export function refreshBeehivesOnRateChange({
   gameAfter: GameState;
   createdAt: number;
 }): GameState {
-  const before = getHoneyProductionRate(gameBefore, createdAt).rate;
-  const after = getHoneyProductionRate(gameAfter, createdAt).rate;
+  if (
+    getHoneyRateSchedule(gameBefore, createdAt) ===
+    getHoneyRateSchedule(gameAfter, createdAt)
+  ) {
+    return gameAfter;
+  }
 
-  if (before === after) return gameAfter;
+  return {
+    ...gameAfter,
+    beehives: resettleBeehives({ game: gameAfter, createdAt }),
+  };
+}
 
-  let beehives = updateProducedHoney({ game: gameAfter, createdAt });
+/**
+ * Bank honey up to `createdAt` at the rates it was made at, then rebuild every
+ * hive's schedule at the rates from now on. For a change the place events
+ * don't cover, e.g. a saved layout placing a rate boost.
+ */
+export function resettleBeehives({
+  game,
+  createdAt,
+}: {
+  game: GameState;
+  createdAt: number;
+}): Beehives {
+  let beehives = updateProducedHoney({ game, createdAt });
   beehives = clearBankedAttachments(beehives);
-  beehives = attachFlowers({ game: { ...gameAfter, beehives }, createdAt });
 
-  return { ...gameAfter, beehives };
+  return attachFlowers({ game: { ...game, beehives }, createdAt });
 }

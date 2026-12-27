@@ -78,6 +78,8 @@ const SuppliesSection: React.FC<{ slug: string }> = ({ slug }) => {
   }, [slug, loadSupplies]);
 
   useEffect(() => {
+    // Loads on opening and when the filters change
+    // oxlint-disable-next-line react-hooks/set-state-in-effect
     void refresh();
   }, [refresh]);
 
@@ -220,6 +222,8 @@ const PlayersSection: React.FC<{ slug: string }> = ({ slug }) => {
   }, [slug, limit, skip, appliedFarmId, loadPlayers]);
 
   useEffect(() => {
+    // Loads on opening and when the filters change
+    // oxlint-disable-next-line react-hooks/set-state-in-effect
     void refresh();
   }, [refresh]);
 

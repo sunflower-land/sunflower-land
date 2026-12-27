@@ -13,6 +13,7 @@ import {
   toOrdinalSuffix,
 } from "./AuctionLeaderboardTable";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
+import { playActionSound } from "lib/utils/actionSounds";
 
 interface Props {
   auctionService: MachineInterpreter;
@@ -29,9 +30,10 @@ export const TieBreaker: React.FC<Props> = ({
   const { t } = useAppTranslation();
 
   const refund = () => {
-    gameService.send("bid.refunded");
-    auctionService.send("REFUND");
-    gameService.send("SAVE");
+    gameService.send({ type: "bid.refunded" });
+    playActionSound("coins_gain");
+    auctionService.send({ type: "REFUND" });
+    gameService.send({ type: "SAVE" });
   };
 
   return (

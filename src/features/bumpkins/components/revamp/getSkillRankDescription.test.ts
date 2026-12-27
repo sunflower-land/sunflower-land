@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import { getSkillRankDescription } from "./getSkillRankDescription";
 import { translate } from "lib/i18n/translate";
 import { SKILL_RANKS } from "features/game/types/bumpkinSkills";
@@ -65,5 +66,31 @@ describe("getSkillRankDescription — Healthy Livestock", () => {
 
     expect(buff).toEqual(expected);
     expect(debuff).toBeUndefined();
+  });
+});
+
+describe("getSkillRankDescription — Frenzied Fish", () => {
+  it("shows its own ranks by default", () => {
+    expect(
+      [1, 2, 3].map((rank) =>
+        getSkillRankDescription("Frenzied Fish", rank, t),
+      ),
+    ).toEqual([
+      { buff: "During fish frenzy, +1 fish and 50% chance of +1 fish" },
+      { buff: "During fish frenzy, +2 fish and 50% chance of +1 fish" },
+      { buff: "During fish frenzy, +3 fish" },
+    ]);
+  });
+
+  it("shows the ranks of the weather before the one-day events", () => {
+    expect(
+      [1, 2, 3].map((rank) =>
+        getSkillRankDescription("Frenzied Fish", rank, t, { weather: true }),
+      ),
+    ).toEqual([
+      { buff: "During fish frenzy, 60% chance of +1 fish" },
+      { buff: "During fish frenzy, +1 fish" },
+      { buff: "During fish frenzy, +1 fish and 20% chance of +1 fish" },
+    ]);
   });
 });

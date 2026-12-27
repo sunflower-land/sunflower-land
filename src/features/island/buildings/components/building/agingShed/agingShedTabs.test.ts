@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import { createInitialAgingShed } from "features/game/lib/agingShed";
 import { getReadyAgingShedTabs } from "./agingShedTabs";
 

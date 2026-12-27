@@ -58,6 +58,7 @@ import {
 } from "features/game/lib/animals";
 import { formatNumber } from "lib/utils/formatNumber";
 import { SquareIcon } from "components/ui/SquareIcon";
+import { playActionSound } from "lib/utils/actionSounds";
 
 function acknowledgeIntro() {
   localStorage.setItem(
@@ -128,6 +129,7 @@ export const AnimalBuildingModal: React.FC<Props> = ({
       animal: selectedName,
       id: uuidv4().slice(0, 8),
     });
+    playActionSound("buy");
   };
 
   const getAnimalCount = (animalType: AnimalType) =>

@@ -130,7 +130,7 @@ export const Plot: React.FC<Props> = ({ id }) => {
     getTutorialHarvestPlot({ game: state, now }) === id;
   const showPlantArrow =
     activeNudge === "plant-plot" &&
-    getTutorialPlantPlot({ game: state, now }) === id;
+    getTutorialPlantPlot({ game: state }) === id;
 
   // Union the plot's own Rapid Root / Sproutroot Surprise fertiliser window
   // (per-plot, keyed off fertilisedAt) with the game-global crop boost windows,
@@ -168,15 +168,18 @@ export const Plot: React.FC<Props> = ({ id }) => {
 
   if (!isFertile) return <NonFertilePlot />;
 
-  const weather = getAffectedWeather({ id, game: state });
+  const weather = getAffectedWeather({ id, game: state, createdAt: now });
 
   if (weather === "tornado") return <TornadoPlot game={state} />;
   if (weather === "tsunami") return <TsunamiPlot game={state} />;
-  if (weather === "greatFreeze") return <GreatFreezePlot game={state} />;
+  if (weather === "greatFreeze") {
+    return <GreatFreezePlot game={state} now={now} />;
+  }
 
   const harvestCrop = async (plot: CropPlot) => {
     if (!plot.crop) return;
-    const newState = gameService.send("crop.harvested", { index: id });
+    gameService.send({ type: "crop.harvested", index: id });
+    const newState = gameService.getSnapshot();
 
     harvestAudio();
     const cropAmount =
@@ -295,7 +298,8 @@ export const Plot: React.FC<Props> = ({ id }) => {
 
     // apply fertilisers
     if (!readyToHarvest && seed && seed in CROP_COMPOST) {
-      gameService.send("plot.fertilised", {
+      gameService.send({
+        type: "plot.fertilised",
         plotID: id,
         fertiliser: seed,
       });
@@ -313,11 +317,13 @@ export const Plot: React.FC<Props> = ({ id }) => {
         setShowSeasonalSeed(true);
       }
 
-      const newState = gameService.send("seed.planted", {
+      gameService.send({
+        type: "seed.planted",
         index: id,
         item: seed,
         cropId: uuidv4().slice(0, 8),
       });
+      const newState = gameService.getSnapshot();
 
       plantAudio();
 

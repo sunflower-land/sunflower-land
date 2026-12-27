@@ -48,6 +48,7 @@ import { isWearableActive } from "features/game/lib/wearables";
 import { getPetFoodRequests } from "features/game/events/pets/feedPet";
 import * as Auth from "features/auth/lib/Provider";
 import type { AuthMachineState } from "features/auth/lib/authMachine";
+import { playActionSound } from "lib/utils/actionSounds";
 
 interface Props {
   show: boolean;
@@ -105,7 +106,9 @@ export const PetModal: React.FC<Props> = ({
   const petId = isNFTPet ? data.id : data?.name;
 
   const handleFeed = (food: CookableName) => {
-    const state = gameService.send("pet.fed", { petId, food });
+    gameService.send({ type: "pet.fed", petId, food });
+    playActionSound("feed");
+    const state = gameService.getSnapshot();
 
     const hasVictoriaApron = isWearableActive({
       game: state.context.state,
@@ -123,23 +126,28 @@ export const PetModal: React.FC<Props> = ({
         );
         const fedRequests = petData.requests.foodFed;
         if (requests.every((request) => fedRequests?.includes(request))) {
-          gameService.send("SAVE");
+          gameService.send({ type: "SAVE" });
         }
       }
     }
   };
 
   const handlePetFetch = (fetch: PetResourceName) => {
-    gameService.send("pet.fetched", {
-      petId,
-      fetch,
-    });
+    gameService.send({ type: "pet.fetched", petId, fetch });
+    playActionSound("pickup_item");
   };
 
   const handleResetRequests = () => {
-    gameService.send("reset.petRequests", {
+    gameService.send({
+      type: "reset.petRequests",
       effect: { type: "reset.petRequests", petId },
       authToken,
+    });
+    const sub = gameService.subscribe((state) => {
+      if (state.matches("resettingPetRequests")) return;
+      sub.unsubscribe();
+      if (state.matches("resettingPetRequestsSuccess"))
+        playActionSound("confirm");
     });
   };
 
@@ -162,7 +170,10 @@ export const PetModal: React.FC<Props> = ({
               <div className="flex flex-row gap-2 items-center">
                 <Checkbox
                   checked={!!data.walking}
-                  onChange={() => gameService.send("pet.walked", { petId })}
+                  onChange={() => {
+                    gameService.send({ type: "pet.walked", petId });
+                    if (!data.walking) playActionSound("pet");
+                  }}
                 />
                 <p className="text-xs">{t("pets.follow")}</p>
               </div>
@@ -311,7 +322,7 @@ export const PetModal: React.FC<Props> = ({
             todayDate={todayDate}
             handleResetRequests={handleResetRequests}
             onAcknowledged={() => {
-              gameService.send("CONTINUE");
+              gameService.send({ type: "CONTINUE" });
             }}
             onBack={() => setDisplay("feeding")}
           />

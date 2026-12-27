@@ -7,6 +7,7 @@ import type { AuctionResults } from "features/game/lib/auctionMachine";
 import { Context } from "features/game/GameProvider";
 import { AuctionLeaderboardTable } from "./AuctionLeaderboardTable";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
+import { playActionSound } from "lib/utils/actionSounds";
 interface Props {
   onRefund: () => void;
   results: AuctionResults;
@@ -19,9 +20,10 @@ export const Loser: React.FC<Props> = ({ farmId, onRefund, results }) => {
   const { gameService } = useContext(Context);
 
   const refund = () => {
-    gameService.send("bid.refunded");
+    gameService.send({ type: "bid.refunded" });
+    playActionSound("coins_gain");
     onRefund();
-    gameService.send("SAVE");
+    gameService.send({ type: "SAVE" });
   };
 
   return (

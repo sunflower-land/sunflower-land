@@ -4,7 +4,7 @@ import { PIXEL_SCALE } from "features/game/lib/constants";
 import { FeedbackIcons } from "./lib/types";
 import { Button } from "components/ui/Button";
 import potionMasterIdleSheet from "assets/npcs/potion_master_sheet_idle.png";
-import { SpringValue } from "react-spring";
+import { SpringValue } from "@react-spring/web";
 import Spritesheet from "components/animation/SpriteAnimator";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 
@@ -17,6 +17,8 @@ export const IntroPage: React.FC<IntroProps> = ({ onClose }) => {
   const [loaded, setLoaded] = React.useState(false);
 
   React.useEffect(() => {
+    // Mounts the spritesheet once the panel is on the page
+    // oxlint-disable-next-line react-hooks/set-state-in-effect
     setLoaded(true);
   }, []);
 

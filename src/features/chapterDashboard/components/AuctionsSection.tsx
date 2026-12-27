@@ -109,6 +109,8 @@ export const AuctionsSection: React.FC<Props> = ({
   gameState,
   token,
 }) => {
+  "use no memo";
+
   const { t } = useAppTranslation();
   const now = useNow({ live: true });
   const [showMore, setShowMore] = useState(false);
@@ -131,7 +133,7 @@ export const AuctionsSection: React.FC<Props> = ({
       setIsLoading(false);
     };
     load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   if (isLoading) {

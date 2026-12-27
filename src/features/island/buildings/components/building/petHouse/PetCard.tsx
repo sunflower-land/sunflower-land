@@ -44,9 +44,7 @@ interface Props {
   handlePetPet: (petName: number | PetName) => void;
   isBulkFeed?: boolean;
   selectedFeed?: { petId: PetName | number; food: CookableName }[];
-  setSelectedFeed?: (
-    feed: { petId: PetName | number; food: CookableName }[],
-  ) => void;
+  onToggleFeed?: (petName: number | PetName, food: CookableName) => void;
   isBulkFetch?: boolean;
   selectedFetchKeys?: Set<string>;
   fetchPlanAmounts?: Map<string, number>;
@@ -125,7 +123,7 @@ export const PetCard: React.FC<Props> = ({
   handlePetPet,
   isBulkFeed,
   selectedFeed,
-  setSelectedFeed,
+  onToggleFeed,
   isBulkFetch,
   selectedFetchKeys,
   fetchPlanAmounts,
@@ -237,7 +235,7 @@ export const PetCard: React.FC<Props> = ({
             const isDisabled =
               (!canFeed && !isSelected) || alreadyFed || isFoodLocked;
 
-            const xp = getPetExperience({
+            const { experience: xp } = getPetExperience({
               basePetXP: getPetRequestXP(food),
               game: state,
               petLevel,
@@ -246,7 +244,7 @@ export const PetCard: React.FC<Props> = ({
               now,
             });
 
-            const energy = getPetEnergy({
+            const { energy } = getPetEnergy({
               game: state,
               basePetEnergy: getPetRequestXP(food),
               petLevel,
@@ -262,16 +260,8 @@ export const PetCard: React.FC<Props> = ({
             );
 
             const handleFoodClick = () => {
-              if (isBulkFeed && setSelectedFeed && selectedFeed) {
-                if (isSelected) {
-                  setSelectedFeed(
-                    selectedFeed.filter(
-                      (item) => !(item.petId === petName && item.food === food),
-                    ),
-                  );
-                } else {
-                  setSelectedFeed([...selectedFeed, { petId: petName, food }]);
-                }
+              if (isBulkFeed && onToggleFeed) {
+                onToggleFeed(petName, food);
               } else {
                 handleFeed(petName, food);
               }

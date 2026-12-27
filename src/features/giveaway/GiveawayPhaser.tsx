@@ -1,5 +1,5 @@
 import React, { useContext, useEffect, useRef } from "react";
-import { Game, AUTO } from "phaser";
+import { AUTO, Game } from "phaser";
 import NinePatchPlugin from "phaser3-rex-plugins/plugins/ninepatch-plugin.js";
 import NinePatch2Plugin from "phaser3-rex-plugins/plugins/ninepatch2-plugin.js";
 import VirtualJoystickPlugin from "phaser3-rex-plugins/plugins/virtualjoystick-plugin.js";
@@ -19,6 +19,11 @@ import {
   DEFAULT_MINIGAME,
   GIVEAWAY_MINIGAMES,
 } from "./lib/minigames";
+import { releaseFarmEngineNow } from "features/farmEngine/core/engineHost";
+import {
+  crispGameConfig,
+  installPixelArtCanvas,
+} from "features/farmEngine/core/gameConfig";
 
 export const GiveawayPhaser: React.FC<{
   minigame?: MinigameType;
@@ -27,6 +32,8 @@ export const GiveawayPhaser: React.FC<{
   /** Per-game input channel (shape depends on the game — see each scene). */
   controls?: unknown;
 }> = ({ minigame = DEFAULT_MINIGAME, mmoService, controls }) => {
+  "use no memo";
+
   const { gameService } = useContext(GameContext);
   const { authService } = useContext(Auth.Context);
   const { bridge } = useContext(GiveawayContext);
@@ -48,14 +55,17 @@ export const GiveawayPhaser: React.FC<{
     const scenes = [Preloader, ...GIVEAWAY_SCENE_LIST];
 
     const config: Phaser.Types.Core.GameConfig = {
+      // Device-resolution canvas, as in the world [BaseScene.zoom].
+      ...crispGameConfig(),
+      // Always WebGL when available, as before: the farm's config falls back
+      // to Canvas when GPU acceleration is off, which drops tints and the
+      // night shader these scenes rely on.
       type: AUTO,
       // 60fps (the world runs at 30) — the race has a lerping camera and a
       // constantly-moving runner, which shows up as stutter at 30.
       fps: { target: 60, smoothStep: true },
       backgroundColor: "#000000",
       parent: parentRef.current ?? undefined,
-      autoRound: true,
-      pixelArt: true,
       // Must mirror the world's plugin set: BumpkinContainer's name Label needs
       // `rexNinePatch2`, and BaseScene expects the `navMeshPlugin` mapping.
       plugins: {
@@ -77,8 +87,6 @@ export const GiveawayPhaser: React.FC<{
           },
         ],
       },
-      width: window.innerWidth,
-      height: window.innerHeight,
       physics: {
         default: "arcade",
         arcade: { debug: false, gravity: { x: 0, y: 0 } },
@@ -87,10 +95,13 @@ export const GiveawayPhaser: React.FC<{
       loader: { crossOrigin: "anonymous" },
     };
 
+    // The farm engine may still be in its release grace: free it first.
+    releaseFarmEngineNow();
     game.current = new Game({
       ...config,
       parent: parentRef.current ?? undefined,
     });
+    const stopCanvas = installPixelArtCanvas(game.current);
 
     game.current.registry.set("initialScene", sceneKey);
     game.current.registry.set("giveawayBridge", bridge);
@@ -117,11 +128,12 @@ export const GiveawayPhaser: React.FC<{
 
     return () => {
       subscription.unsubscribe();
+      stopCanvas();
       game.current?.destroy(true);
     };
     // Intentionally mount once — `bridge` is a stable object whose getters read
     // the latest data, so the game never needs re-creating on data changes.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (

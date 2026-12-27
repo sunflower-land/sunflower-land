@@ -1,3 +1,4 @@
+import type { WeatherItemName } from "./weatherItems";
 import type { GameState, InventoryItemName, RecipeCraftableName } from "./game";
 import type { DollName, RecipeCollectibleName } from "../lib/crafting";
 import type {
@@ -136,6 +137,7 @@ export type CraftedEvent = `${
   | HeliosBlacksmithItem
   | TreasureCollectibleItem
   | PotionHouseItemName
+  | WeatherItemName
   | LanternName
   | Keys
   | PurchaseableBait
@@ -252,6 +254,9 @@ export type FarmActivityName =
   | "Rod Casted"
   | "Farm Cheered"
   | "Farm Helped"
+  | "Community Bin Dropped"
+  | "Community Bin Claimed"
+  | "Gift Claimed"
   | `${MonumentName} Completed`
   | "Daily Reward Collected"
   | "VIP Coins Saved"

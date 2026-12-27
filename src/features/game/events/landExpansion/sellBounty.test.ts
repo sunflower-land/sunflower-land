@@ -1,3 +1,4 @@
+import { describe, expect, it, vi } from "vite-plus/test";
 import Decimal from "decimal.js-light";
 
 import type { GameState } from "features/game/types/game";
@@ -167,8 +168,8 @@ describe("sellBounty", () => {
 
   it("rewards Amber Fossil", () => {
     const mockDate = new Date(2024, 7, 10); // Time during Pharaoh's Treasure
-    jest.useFakeTimers();
-    jest.setSystemTime(mockDate);
+    vi.useFakeTimers();
+    vi.setSystemTime(mockDate);
 
     const action: SellBountyAction = {
       type: "bounty.sold",
@@ -181,13 +182,13 @@ describe("sellBounty", () => {
       new Decimal(1),
     );
 
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 
   it("rewards Horseshoe at Bull Run Season", () => {
     const mockDate = new Date(2024, 11, 11);
-    jest.useFakeTimers();
-    jest.setSystemTime(mockDate);
+    vi.useFakeTimers();
+    vi.setSystemTime(mockDate);
     const action: SellBountyAction = {
       type: "bounty.sold",
       requestId: "3",
@@ -202,8 +203,8 @@ describe("sellBounty", () => {
 
   it("rewards sfl", () => {
     const mockDate = new Date(2024, 11, 11);
-    jest.useFakeTimers();
-    jest.setSystemTime(mockDate);
+    vi.useFakeTimers();
+    vi.setSystemTime(mockDate);
     const action: SellBountyAction = {
       type: "bounty.sold",
       requestId: "4",
@@ -216,8 +217,8 @@ describe("sellBounty", () => {
 
   it("rewards +1 Horseshoe when Cowboy Hat is worn during Bull Run Season", () => {
     const mockDate = new Date(2024, 11, 11);
-    jest.useFakeTimers();
-    jest.setSystemTime(mockDate);
+    vi.useFakeTimers();
+    vi.setSystemTime(mockDate);
     const action: SellBountyAction = {
       type: "bounty.sold",
       requestId: "3",
@@ -245,8 +246,8 @@ describe("sellBounty", () => {
 
   it("rewards +1 Horseshoe when Cowboy Shirt is worn during Bull Run Season", () => {
     const mockDate = new Date(2024, 11, 11);
-    jest.useFakeTimers();
-    jest.setSystemTime(mockDate);
+    vi.useFakeTimers();
+    vi.setSystemTime(mockDate);
     const action: SellBountyAction = {
       type: "bounty.sold",
       requestId: "3",
@@ -274,8 +275,8 @@ describe("sellBounty", () => {
 
   it("rewards +1 Horseshoe when Cowboy Trouser is worn during Bull Run Season", () => {
     const mockDate = new Date(2024, 11, 11);
-    jest.useFakeTimers();
-    jest.setSystemTime(mockDate);
+    vi.useFakeTimers();
+    vi.setSystemTime(mockDate);
     const action: SellBountyAction = {
       type: "bounty.sold",
       requestId: "3",
@@ -303,8 +304,8 @@ describe("sellBounty", () => {
 
   it("stacks Cowboy Set boost at Bull Run Season", () => {
     const mockDate = new Date(2024, 11, 11);
-    jest.useFakeTimers();
-    jest.setSystemTime(mockDate);
+    vi.useFakeTimers();
+    vi.setSystemTime(mockDate);
     const action: SellBountyAction = {
       type: "bounty.sold",
       requestId: "3",
@@ -334,8 +335,8 @@ describe("sellBounty", () => {
 
   it("rewards +1 TimeShard when Acorn Hat is worn during Winds of Change Chapter", () => {
     const mockDate = new Date(2025, 2, 5);
-    jest.useFakeTimers();
-    jest.setSystemTime(mockDate);
+    vi.useFakeTimers();
+    vi.setSystemTime(mockDate);
 
     const action: SellBountyAction = {
       type: "bounty.sold",
@@ -364,8 +365,8 @@ describe("sellBounty", () => {
 
   it("stacks timeshard boosts during Winds of Change Chapter", () => {
     const mockDate = new Date(2025, 2, 5);
-    jest.useFakeTimers();
-    jest.setSystemTime(mockDate);
+    vi.useFakeTimers();
+    vi.setSystemTime(mockDate);
 
     const action: SellBountyAction = {
       type: "bounty.sold",
@@ -457,8 +458,8 @@ describe("sellBounty", () => {
 
   it("applies the chapter ticket boost from createdAt, not the clock", () => {
     // The clock is in Ascension Age, the action is in Cave Dwellers.
-    jest.useFakeTimers();
-    jest.setSystemTime(new Date("2026-10-01T00:00:00Z"));
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-10-01T00:00:00Z"));
     const createdAt = new Date("2026-12-01T00:00:00Z").getTime();
 
     const result = sellBounty({

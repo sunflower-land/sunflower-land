@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import { EXPANSION_ORIGINS, LAND_SIZE } from "./constants";
 import { getIslandSpawnPositions, reAnchorToIsland } from "./island";
 

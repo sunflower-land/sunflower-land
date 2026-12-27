@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import { INITIAL_BUMPKIN, TEST_FARM } from "features/game/lib/constants";
 import { fertiliseGreenhouse } from "./fertiliseGreenhouse";
 import { harvestGreenHouse } from "./harvestGreenHouse";

@@ -30,6 +30,7 @@ import {
 } from "../lib/collectibleExtension";
 import { Box } from "components/ui/Box";
 import { CloseButtonPanel } from "./CloseablePanel";
+import { playActionSound } from "lib/utils/actionSounds";
 
 type Props = {
   show: boolean;
@@ -69,7 +70,14 @@ export const TemporaryCollectibleModal: React.FC<Props> = ({
   const coinBalance = useSelector(gameService, _coinBalance);
 
   const handleExtend = (payWith: TemporaryCollectibleName) => {
-    gameService.send("collectible.extended", { name, location, id, payWith });
+    gameService.send({
+      type: "collectible.extended",
+      name,
+      location,
+      id,
+      payWith,
+    });
+    playActionSound("confirm");
     onHide();
   };
 

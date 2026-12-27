@@ -5,9 +5,20 @@ import { PIXEL_SCALE } from "features/game/lib/constants";
 import { NoticeboardItems } from "features/world/ui/kingdom/KingdomNoticeboard";
 import React from "react";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
+import { PET_REQUEST_FOOD_XP } from "features/game/types/pets";
+
+const xpRange = (xpByFood: Record<string, number>) => {
+  const values = Object.values(xpByFood);
+  return { min: Math.min(...values), max: Math.max(...values) };
+};
+
+const EASY_XP = xpRange(PET_REQUEST_FOOD_XP.easy);
+const MEDIUM_XP = xpRange(PET_REQUEST_FOOD_XP.medium);
+const HARD_XP = xpRange(PET_REQUEST_FOOD_XP.hard);
 
 export const Feed: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   const { t } = useAppTranslation();
+
   return (
     <InnerPanel className="relative overflow-y-auto max-h-[400px] scrollable">
       <div className="flex items-center gap-2">
@@ -28,7 +39,14 @@ export const Feed: React.FC<{ onBack: () => void }> = ({ onBack }) => {
             icon: SUNNYSIDE.icons.expression_confused,
           },
           {
-            text: t("petGuide.feed.description2"),
+            text: t("petGuide.feed.description2.perFood", {
+              easyMin: EASY_XP.min,
+              easyMax: EASY_XP.max,
+              mediumMin: MEDIUM_XP.min,
+              mediumMax: MEDIUM_XP.max,
+              hardMin: HARD_XP.min,
+              hardMax: HARD_XP.max,
+            }),
             icon: SUNNYSIDE.icons.lightning,
           },
           {
