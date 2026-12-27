@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import { INITIAL_FARM } from "features/game/lib/constants";
 import { claimFactionPrize } from "./claimFactionPrize";
 import type { Faction, GameState } from "features/game/types/game";

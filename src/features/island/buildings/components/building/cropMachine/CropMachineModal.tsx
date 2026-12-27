@@ -9,8 +9,12 @@ import type {
   Inventory,
 } from "features/game/types/game";
 import type { BoostWindow } from "features/game/lib/boostWindows";
-import { hasFeatureAccess } from "lib/flags";
-import { projectSeconds } from "features/game/lib/timerDisplay";
+import {
+  PRE_ACTION_TICK_MS,
+  projectSeconds,
+} from "features/game/lib/timerDisplay";
+import { useNow } from "lib/utils/hooks/useNow";
+import { useTimeBasedFeatureAccess } from "lib/utils/hooks/useTimeBasedFeatureAccess";
 import { calculateCropProgress } from "./lib/calculateCropProgress";
 import {
   getCropMachineFuelAt,
@@ -22,6 +26,9 @@ import {
   type MachineInterpreter,
   isCropPackReady,
   useCropMachineLiveNow,
+  _paused,
+  _running,
+  _idle,
 } from "./lib/cropMachine";
 import { Box } from "components/ui/Box";
 import {
@@ -54,7 +61,6 @@ import { Button } from "components/ui/Button";
 import Decimal from "decimal.js-light";
 import { CROP_SEEDS, type CropSeedName } from "features/game/types/crops";
 import { useSelector } from "@xstate/react";
-import { _paused, _running, _idle } from "./CropMachine";
 import { Context } from "features/game/GameProvider";
 import type { MachineState } from "features/game/lib/gameMachine";
 import { ModalOverlay } from "components/ui/ModalOverlay";
@@ -64,6 +70,7 @@ import { TimeRemainingLabel } from "./components/TimeRemainingLabel";
 import { OilTank } from "./components/OilTank";
 import { formatNumber, setPrecision } from "lib/utils/formatNumber";
 import { getPackYieldAmount } from "features/game/events/landExpansion/harvestCropMachine";
+import { ConfirmationModal } from "components/ui/ConfirmationModal";
 
 interface Props {
   show: boolean;
@@ -127,6 +134,13 @@ export const CropMachineModalContent: React.FC<Props> = ({
   const { gameService } = useContext(Context);
   const state = useSelector(gameService, _state);
   const now = useCropMachineLiveNow(queue, { enabled: show });
+  // `now` stops once every pack is ready, but under Weather the yield depends
+  // on the time (the insect plague), so the yield preview reads a live clock.
+  const weatherOn = useTimeBasedFeatureAccess("WEATHER");
+  const yieldNow = useNow({
+    live: show && weatherOn,
+    intervalMs: PRE_ACTION_TICK_MS,
+  });
   const farmId = useSelector(gameService, _farmId);
   const growingCropPackIndex = useSelector(service, _growingCropPackIndex);
   const idle = useSelector(service, _idle);
@@ -140,6 +154,8 @@ export const CropMachineModalContent: React.FC<Props> = ({
   );
   const [selectedSeed, setSelectedSeed] = useState<CropSeedName>();
   const [showOverlayScreen, setShowOverlayScreen] = useState<boolean>(false);
+  const [showHarvestAllConfirm, setShowHarvestAllConfirm] =
+    useState<boolean>(false);
   const [totalSeeds, setTotalSeeds] = useState(0);
   const [totalOil, setTotalOil] = useState(0);
   type Tab = "cropMachine";
@@ -166,7 +182,7 @@ export const CropMachineModalContent: React.FC<Props> = ({
   useLayoutEffect(() => {
     if (show) {
       // We intentionally reset modal UI state when it opens / active pack changes.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
+      // oxlint-disable-next-line react-hooks/set-state-in-effect
       setSelectedPackIndex(growingCropPackIndex ?? 0);
       setSelectedSeed(undefined);
       setTotalSeeds(0);
@@ -277,6 +293,7 @@ export const CropMachineModalContent: React.FC<Props> = ({
   const handleHarvestAll = () => {
     onHarvestAll();
     setSelectedPackIndex(0);
+    setShowHarvestAllConfirm(false);
   };
 
   const handleAddOil = () => {
@@ -295,28 +312,29 @@ export const CropMachineModalContent: React.FC<Props> = ({
     isCropPackReady(pack, now),
   ).length;
 
-  // The next supplied pack will be windowed if the machine already is, or the
-  // moment a flagged player supplies it (the event converts the machine) — so
-  // the pre-action preview excludes the Tortoise from the baked duration and
+  // The next supplied pack is always windowed (supplying converts the machine) —
+  // `calculateCropTime` never bakes the Tortoise in, so the pre-action preview
   // projects the actual time through its window instead.
-  const packWillBeWindowed =
-    windowed || hasFeatureAccess(state, "SPEED_BOOSTS");
-
+  //
   // A pack ALREADY in the queue is windowed only if it carries the per-pack
-  // MARKER — never because the flag is on. A legacy pack on a not-yet-converted
-  // machine still has the Tortoise baked into its stored duration, so treating
-  // it as windowed would take the shrine back out of `calculateCropTime` and
-  // then project it through the live window, counting it twice.
+  // MARKER. A legacy pack on a not-yet-converted machine still has the Tortoise
+  // baked into its stored schedule, so projecting it through the live window
+  // would count the shrine twice.
   const selectedPackWindowed = selectedPack?.baseDurationMs !== undefined;
 
   // Windows are sampled from the instant the pack actually GROWS, not from
   // `now`: packs run sequentially, so a queued pack starts only once those
   // ahead of it finish. Anchoring at `now` would credit it a window that will
-  // have expired by then (or miss one that only opens later).
+  // have expired by then. A window that opens only after the pack starts is
+  // left out until it opens [projectSeconds].
   const projectPackSeconds = (
     seconds: number,
     { windowed: isWindowed, at }: { windowed: boolean; at: number },
-  ) => (isWindowed ? projectSeconds({ seconds, windows, at }) : seconds);
+  ) =>
+    isWindowed
+      ? // A running pack began before now: a shrine placed since then counts.
+        projectSeconds({ seconds, windows, at, shownAt: Math.max(at, now) })
+      : seconds;
 
   // On a resolved windowed pack that has not begun, `startTime` IS its derived
   // start (see `getResolvedCropMachineQueue`). A pack the fuel cannot reach has
@@ -327,15 +345,13 @@ export const CropMachineModalContent: React.FC<Props> = ({
   // everything already queued has finished. Any pack without a derived finish
   // is stalled, which leaves that instant unknowable: fall back to now.
   const nextPackStartsAt = useMemo(() => {
-    if (!packWillBeWindowed) return now;
-
     let startsAt = now;
     for (const pack of queue) {
       if (pack.readyAt === undefined) return now;
       startsAt = Math.max(startsAt, pack.readyAt);
     }
     return startsAt;
-  }, [packWillBeWindowed, queue, now]);
+  }, [queue, now]);
 
   // The machine's effective speed right now (1 unless a windowed pack is
   // actively growing under a Tortoise window) — drives the ⚡ label.
@@ -400,7 +416,7 @@ export const CropMachineModalContent: React.FC<Props> = ({
       getPackYieldAmount({
         state,
         pack: selectedPack,
-        createdAt: now,
+        createdAt: weatherOn ? yieldNow : now,
         prngArgs: { farmId, initialCounter },
       }).amount)
     : 0;
@@ -578,11 +594,9 @@ export const CropMachineModalContent: React.FC<Props> = ({
                                     amount: totalSeeds,
                                   },
                                   state,
-                                  now,
-                                  { windowed: packWillBeWindowed },
                                 ).milliSeconds / 1000,
                                 {
-                                  windowed: packWillBeWindowed,
+                                  windowed: true,
                                   at: nextPackStartsAt,
                                 },
                               ),
@@ -667,8 +681,6 @@ export const CropMachineModalContent: React.FC<Props> = ({
                                   amount: selectedPack.seeds,
                                 },
                                 state,
-                                now,
-                                { windowed: selectedPackWindowed },
                               ).milliSeconds) / 1000,
                             {
                               windowed: selectedPackWindowed,
@@ -711,7 +723,7 @@ export const CropMachineModalContent: React.FC<Props> = ({
             {readyPackCount > 1 && (
               <Button
                 className="w-auto px-2 py-1 whitespace-nowrap"
-                onClick={handleHarvestAll}
+                onClick={() => setShowHarvestAllConfirm(true)}
               >
                 {t("cropMachine.harvestAll", { count: readyPackCount })}
               </Button>
@@ -860,6 +872,18 @@ export const CropMachineModalContent: React.FC<Props> = ({
           </div>
         </InnerPanel>
       </ModalOverlay>
+      <ConfirmationModal
+        show={showHarvestAllConfirm}
+        onHide={() => setShowHarvestAllConfirm(false)}
+        messages={[
+          t("cropMachine.harvestAllConfirm", { count: readyPackCount }),
+        ]}
+        onCancel={() => setShowHarvestAllConfirm(false)}
+        onConfirm={handleHarvestAll}
+        confirmButtonLabel={t("cropMachine.harvestAll", {
+          count: readyPackCount,
+        })}
+      />
     </CloseButtonPanel>
   );
 };

@@ -10,6 +10,11 @@ import { INTERIOR_CANVAS } from "features/game/expansion/placeable/lib/interiorL
 import { PET_NFT_DIMENSIONS } from "features/game/types/pets";
 import type { LandscapingPlaceable } from "features/game/expansion/placeable/landscapingMachine";
 import type { PlacementEvent } from "../index";
+import type { BurnCollectibleAction } from "./burnCollectible";
+import {
+  hasCollectibleExpired,
+  isInventoryRenewableCollectible,
+} from "features/game/lib/renewableCollectibles";
 import { removeCollectible } from "./removeCollectible";
 import { placeCollectible } from "./placeCollectible";
 import { removeBumpkinPlacement } from "./removeBumpkinPlacement";
@@ -379,16 +384,41 @@ function getImportStep({
  * `*.removed` events the import uses, which hand each item back to the player's
  * inventory. Used to clear out whatever the import couldn't move.
  *
+ * Expired totems and hourglasses are spent and can't be removed, only burned,
+ * so those are burned - the same as digging one up on the farm.
+ *
  * Reuses {@link getImportStep} for the event shapes rather than repeating the
  * per-kind literals; the destination passed here only shapes the place event,
  * which is discarded.
  */
-export function getHomeRemovalEvents(state: GameState): PlacementEvent[] {
-  return getHomeItems(state).map(
-    (item) =>
-      getImportStep({ item, location: "interior", coordinates: { x: 0, y: 0 } })
-        .events[0],
-  );
+export function getHomeRemovalEvents(
+  state: GameState,
+  now: number,
+): (PlacementEvent | BurnCollectibleAction)[] {
+  return getHomeItems(state).map((item) => {
+    const name = item.name as CollectibleName;
+
+    if (item.kind === "collectible" && isInventoryRenewableCollectible(name)) {
+      const collectible = state.home.collectibles[name]?.find(
+        ({ id }) => id === item.id,
+      );
+
+      if (collectible && hasCollectibleExpired({ name, collectible, now })) {
+        return {
+          type: "collectible.burned",
+          name,
+          id: collectible.id,
+          location: "home",
+        };
+      }
+    }
+
+    return getImportStep({
+      item,
+      location: "interior",
+      coordinates: { x: 0, y: 0 },
+    }).events[0];
+  });
 }
 
 /**

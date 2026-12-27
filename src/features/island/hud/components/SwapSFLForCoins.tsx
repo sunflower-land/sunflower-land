@@ -18,6 +18,7 @@ import { Context } from "features/game/GameProvider";
 import { useSelector } from "@xstate/react";
 import type { MachineState } from "features/game/lib/gameMachine";
 import { Button } from "components/ui/Button";
+import { playActionSound } from "lib/utils/actionSounds";
 
 const COIN_IMAGES = [coinsScattered, coinsIcon, coinsStack];
 
@@ -36,7 +37,8 @@ export const SwapSFLForCoins: React.FC<{ onClose: () => void }> = ({
   >(undefined);
 
   const handleSFLtoCoinsExchange = (packageId: number) => {
-    gameService.send("sfl.exchanged", { packageId });
+    gameService.send({ type: "sfl.exchanged", packageId });
+    playActionSound("coins_gain");
     setExchangePackageId(undefined);
     onClose();
   };

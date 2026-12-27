@@ -7,12 +7,13 @@ import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { millisecondsToString } from "lib/utils/time";
 import { useNow } from "lib/utils/hooks/useNow";
 import * as Auth from "features/auth/lib/Provider";
-import React, { useContext } from "react";
+import React, { useContext, useEffect, useRef } from "react";
 import { Button } from "components/ui/Button";
 import { ErrorMessage } from "features/auth/ErrorMessage";
 import { Loading } from "features/auth/components";
 import { InnerPanel } from "components/ui/Panel";
 import type { GameState } from "features/game/types/game";
+import { playActionSound } from "lib/utils/actionSounds";
 
 export const STREAM_REWARD_COOLDOWN = 1000 * 60 * 5;
 
@@ -80,6 +81,13 @@ export const StreamReward: React.FC<{ streamerId: number }> = ({
     }),
   );
 
+  // Only a claim that succeeds while open, not a success state left over from before mount
+  const wasSuccess = useRef(isSuccess);
+  useEffect(() => {
+    if (isSuccess && !wasSuccess.current) playActionSound("claim_reward");
+    wasSuccess.current = isSuccess;
+  }, [isSuccess]);
+
   const now = useNow({
     live: true,
     intervalMs: 60000,
@@ -105,13 +113,14 @@ export const StreamReward: React.FC<{ streamerId: number }> = ({
   const hasReachedLimit = !isNewDay && (dailyCount ?? 0) >= 10;
 
   const claimReward = () => {
-    gameService.send("streamReward.claimed", {
+    gameService.send({
+      type: "streamReward.claimed",
       effect: { type: "streamReward.claimed", streamerId },
       authToken: authService.getSnapshot().context.user.rawToken as string,
     });
   };
 
-  const acknowledge = () => gameService.send("CONTINUE");
+  const acknowledge = () => gameService.send({ type: "CONTINUE" });
 
   const rewardHeaderProps: RewardHeaderProps = {
     timeToNextClaim,

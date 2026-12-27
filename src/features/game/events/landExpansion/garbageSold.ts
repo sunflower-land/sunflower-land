@@ -2,12 +2,17 @@ import Decimal from "decimal.js-light";
 import type { BumpkinItem } from "features/game/types/bumpkin";
 import { trackFarmActivity } from "features/game/types/farmActivity";
 import type { GameState, InventoryItemName } from "features/game/types/game";
-import { GARBAGE, type GarbageName } from "features/game/types/garbage";
+import {
+  GARBAGE,
+  type GarbageName,
+  isLegacyWeatherItemGarbage,
+} from "features/game/types/garbage";
 import { produce } from "immer";
 import { KNOWN_IDS } from "features/game/types";
 import { availableWardrobe } from "./equip";
 import { getChestItems } from "features/island/hud/components/inventory/utils/inventory";
 import { getObjectEntries } from "lib/object";
+import { hasTimeBasedFeatureAccess } from "lib/flags";
 
 export type SellGarbageAction = {
   type: "garbage.sold";
@@ -18,6 +23,7 @@ export type SellGarbageAction = {
 type Options = {
   state: Readonly<GameState>;
   action: SellGarbageAction;
+  createdAt?: number;
 };
 
 export const isCollectible = (
@@ -30,7 +36,10 @@ export const getItemCount = (item: GarbageName, state: GameState): Decimal => {
 
   // Get initial count based on item type
   const isChestItem =
-    item === "Water Well" || item === "Hen House" || item === "Tent";
+    item === "Water Well" ||
+    item === "Hen House" ||
+    item === "Tent" ||
+    isLegacyWeatherItemGarbage(item);
 
   if (!isCollectible(item)) {
     count = availableWardrobe(state)[item] ?? 0;
@@ -65,7 +74,11 @@ export const getItemCount = (item: GarbageName, state: GameState): Decimal => {
   return new Decimal(count);
 };
 
-export function sellGarbage({ state, action }: Options) {
+export function sellGarbage({
+  state,
+  action,
+  createdAt = Date.now(),
+}: Options) {
   return produce(state, (game) => {
     const { item, amount } = action;
     const { bumpkin, inventory, wardrobe } = game;
@@ -75,6 +88,18 @@ export function sellGarbage({ state, action }: Options) {
     }
 
     if (!(item in GARBAGE)) {
+      throw new Error("Not for sale");
+    }
+
+    // The Weather Shop items still protect while the Weather flag is off.
+    if (
+      isLegacyWeatherItemGarbage(item) &&
+      !hasTimeBasedFeatureAccess({
+        featureName: "WEATHER",
+        game,
+        now: createdAt,
+      })
+    ) {
       throw new Error("Not for sale");
     }
 

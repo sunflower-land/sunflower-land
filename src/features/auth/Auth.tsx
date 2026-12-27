@@ -1,5 +1,5 @@
 import React, { useContext } from "react";
-import { useActor } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import { Modal } from "components/ui/Modal";
 
 import * as AuthProvider from "features/auth/lib/Provider";
@@ -27,6 +27,9 @@ import { SystemMessageWidget } from "features/announcements/SystemMessageWidget"
 import { Game3WinnerWidget } from "features/announcements/Game3WinnerWidget";
 
 import plankLogo from "assets/brand/plank_logo.png";
+import type { AuthMachineState } from "features/auth/lib/authMachine";
+
+const _authMachineState = (state: AuthMachineState) => state;
 
 type Props = {
   showOfflineModal: boolean;
@@ -34,7 +37,7 @@ type Props = {
 
 export const Auth: React.FC<Props> = ({ showOfflineModal }) => {
   const { authService } = useContext(AuthProvider.Context);
-  const [authState] = useActor(authService);
+  const authState = useSelector(authService, _authMachineState);
   const { t } = useAppTranslation();
 
   return (

@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import Decimal from "decimal.js-light";
 import { LEVEL_EXPERIENCE } from "features/game/lib/level";
 import { INITIAL_BUMPKIN, TEST_FARM } from "../../lib/constants";
@@ -13,7 +14,7 @@ import { getNextLoveAvailableAt, isAnimalNeedingLove } from "./loveAnimal";
 import { placeBuilding } from "./placeBuilding";
 import { RECIPES } from "features/game/lib/crafting";
 import { getCookingQueueReadyAts } from "features/game/lib/cookingReadiness";
-import { getExpiryCooldown } from "features/game/lib/collectibleBuilt";
+import { EXPIRY_COOLDOWNS } from "features/game/lib/collectibleBuilt";
 
 const GAME_STATE: GameState = {
   ...TEST_FARM,
@@ -52,6 +53,29 @@ describe("Place building", () => {
     });
 
     expect(state.buildings["Water Well"]).toHaveLength(1);
+  });
+
+  it("starts a new cooking building on the oil ledger", () => {
+    const state = placeBuilding({
+      farmId,
+      state: {
+        ...GAME_STATE,
+        inventory: {
+          "Fire Pit": new Decimal(1),
+          "Basic Land": new Decimal(10),
+        },
+        buildings: {},
+      },
+      action: {
+        id: "123",
+        type: "building.placed",
+        name: "Fire Pit",
+        coordinates: { x: 2, y: 2 },
+      },
+      createdAt: dateNow,
+    });
+
+    expect(state.buildings["Fire Pit"]?.[0].oilSettledAt).toEqual(dateNow);
   });
 
   it("places multiple buildings", () => {
@@ -536,7 +560,7 @@ describe("Place building", () => {
         ...GAME_STATE,
         inventory: { "Fire Pit": new Decimal(1) },
       };
-      const cooldown = getExpiryCooldown("Gourmet Hourglass", base);
+      const cooldown = EXPIRY_COOLDOWNS["Gourmet Hourglass"];
 
       const state = place({
         ...base,
@@ -698,9 +722,11 @@ describe("Place building", () => {
       createdAt: dateNow,
     });
 
-    expect(state.greenhouse.pots["123"].plant?.plantedAt).toEqual(
-      dateNow - 60000,
-    );
+    expect(state.greenhouse.pots["123"].plant).toMatchObject({
+      plantedAt: dateNow,
+      // 44h raw Olive grow, less the 1 min banked before the lift.
+      baseDurationMs: 44 * 60 * 60 * 1000 - 60000,
+    });
   });
 
   it("banks accrued work for windowed greenhouse plants on move", () => {
@@ -1382,7 +1408,6 @@ describe("Place building", () => {
     expect(state.henHouse.animals["456"].asleepAt).toEqual(dateNow - 180000);
     expect(state.henHouse.animals["789"].asleepAt).toEqual(dateNow - 180000);
   });
-  // FE + BE jest run amoy, so SPEED_BOOSTS is ON by default here.
   it("shifts a windowed animal's sleep across a lift without losing duration", () => {
     const SLEEP = 24 * 60 * 60 * 1000;
     const state = placeBuilding({
@@ -1440,8 +1465,7 @@ describe("Place building", () => {
   });
   // Regression: the lift must not hand back a love slot. `asleepAt` is the love
   // cadence anchor as well as the sleep timer's start, so moving it forward
-  // compresses the cycle and re-opens slots the player already spent — the same
-  // reason migrateSpeedBoosts refuses to freeze animals.
+  // compresses the cycle and re-opens slots the player already spent.
   it("does not grant an extra love slot when a windowed animal's building is lifted", () => {
     const HOUR = 60 * 60 * 1000;
     const SLEEP = 24 * HOUR;
@@ -1538,8 +1562,7 @@ describe("Place building", () => {
       "Bantam Shrine": [
         {
           id: "b",
-          createdAt:
-            asleepAt + 12 * HOUR - getExpiryCooldown("Bantam Shrine", base),
+          createdAt: asleepAt + 12 * HOUR - EXPIRY_COOLDOWNS["Bantam Shrine"],
           readyAt: 0,
           coordinates: { x: 5, y: 5 },
         },

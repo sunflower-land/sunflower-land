@@ -1,6 +1,6 @@
 import React, { useContext, useMemo, useState } from "react";
 import useSWR from "swr";
-import { useActor } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 
 import { Loading } from "features/auth/components";
 import * as AuthProvider from "features/auth/lib/Provider";
@@ -12,6 +12,11 @@ import { loadRaffles } from "./actions/loadRaffles";
 import { ChapterRaffleResult } from "./ChapterRaffleResult";
 import type { RaffleDefinition } from "features/retreat/components/auctioneer/types";
 import { RaffleCard } from "./UpcomingRaffles";
+import type { AuthMachineState } from "features/auth/lib/authMachine";
+import type { MachineState } from "features/game/lib/gameMachine";
+
+const _authMachineState = (state: AuthMachineState) => state;
+const _gameMachineState = (state: MachineState) => state;
 
 const rafflesFetcher = async ([, token]: [string, string]): Promise<
   RaffleDefinition[]
@@ -25,9 +30,9 @@ const rafflesFetcher = async ([, token]: [string, string]): Promise<
 export const RaffleHistory: React.FC = () => {
   const { t } = useAppTranslation();
   const { authService } = useContext(AuthProvider.Context);
-  const [authState] = useActor(authService);
+  const authState = useSelector(authService, _authMachineState);
   const { gameService } = useContext(GameContext);
-  const [gameState] = useActor(gameService);
+  const gameState = useSelector(gameService, _gameMachineState);
 
   const token = authState.context.user.rawToken as string | undefined;
   const farmId = gameState.context.farmId ?? 0;

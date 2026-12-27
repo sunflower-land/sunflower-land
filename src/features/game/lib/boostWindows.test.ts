@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import {
   computeReadyAt,
   getBoostWindows,
@@ -20,6 +21,7 @@ import {
   getOilBoostWindows,
   OIL_BOOST_SPEED,
   appendBoostHistory,
+  getCookingBoostWindows,
   getCropPlotBoostWindows,
   getPowerHourWindows,
   getSunshowerGuardianWindows,
@@ -29,11 +31,17 @@ import {
   type BoostWindow,
 } from "./boostWindows";
 import { GUARDIAN_BOOST } from "./getActiveGuardian";
+import {
+  getCookingOil,
+  getCookingOilAt,
+  getCookingQueueReadyAts,
+} from "./cookingReadiness";
 import { populateSeason } from "./season";
 import { getObjectEntries } from "lib/object";
-import { getExpiryCooldown } from "./collectibleBuilt";
+import { EXPIRY_COOLDOWNS } from "./collectibleBuilt";
 import { TEST_FARM } from "./constants";
 import type {
+  BuildingProduct,
   CropFertiliser,
   GameState,
   GreenhouseFertiliser,
@@ -196,7 +204,7 @@ describe("getBoostWindows", () => {
     expect(windows).toEqual([
       {
         from: createdAt,
-        to: createdAt + getExpiryCooldown("Sparrow Shrine", TEST_FARM),
+        to: createdAt + EXPIRY_COOLDOWNS["Sparrow Shrine"],
         speed: CROP_PLOT_BOOST_SPEED["Sparrow Shrine"],
       },
     ]);
@@ -229,7 +237,7 @@ describe("getBoostWindows", () => {
     expect(windows).toEqual([
       {
         from: createdAt,
-        to: createdAt + getExpiryCooldown("Sparrow Shrine", TEST_FARM),
+        to: createdAt + EXPIRY_COOLDOWNS["Sparrow Shrine"],
         speed: CROP_PLOT_BOOST_SPEED["Sparrow Shrine"],
       },
     ]);
@@ -271,7 +279,7 @@ describe("getBoostWindows", () => {
 
   it("merges overlapping placements into one window (no double-multiply)", () => {
     const createdAt = 1_000_000;
-    const cooldown = getExpiryCooldown("Sparrow Shrine", TEST_FARM);
+    const cooldown = EXPIRY_COOLDOWNS["Sparrow Shrine"];
     // Second shrine placed 1h later — its window overlaps the first's.
     const secondCreatedAt = createdAt + 60 * 60 * 1000;
     const windows = getBoostWindows({
@@ -321,7 +329,7 @@ describe("getBoostWindows", () => {
   });
 
   it("unions a live placement with a disjoint history interval", () => {
-    const cooldown = getExpiryCooldown("Sparrow Shrine", TEST_FARM);
+    const cooldown = EXPIRY_COOLDOWNS["Sparrow Shrine"];
     const liveCreatedAt = 1_000_000;
     const windows = getBoostWindows({
       game: {
@@ -397,9 +405,9 @@ describe("appendBoostHistory", () => {
   it("keeps a window a windowed crop machine's ledger still needs", () => {
     // A windowed machine banks work forward from `oilSettledAt`, so every
     // window ending after that anchor is still load-bearing. The anchor only
-    // advances on a crop-machine event or a flagged load, so a flag rollback
-    // (migrateSpeedBoosts returns early) can leave it older than the prune
-    // horizon — and pruning then silently un-does completed growth.
+    // advances when the machine is settled, while pruning runs on any event, so
+    // an untouched machine can leave it older than the prune horizon — and
+    // pruning then silently un-does completed growth.
     const now = 100 * DAY;
     const anchor = now - 30 * DAY;
     const game = {
@@ -413,7 +421,17 @@ describe("appendBoostHistory", () => {
             readyAt: 0,
             oilSettledAt: anchor,
             unallocatedOilTime: 0,
-            queue: [],
+            // A pack still in flight (stalled on an empty tank) reads the
+            // windows from the anchor on.
+            queue: [
+              {
+                crop: "Sunflower",
+                seeds: 10,
+                growTimeRemaining: 0,
+                totalGrowTime: 4 * HOUR,
+                baseDurationMs: 4 * HOUR,
+              },
+            ],
           },
         ],
       },
@@ -434,6 +452,60 @@ describe("appendBoostHistory", () => {
       { from: now - 500, to: now },
     ]);
   });
+
+  it.each([
+    ["an empty queue", []],
+    [
+      "only finished packs",
+      [
+        {
+          crop: "Sunflower",
+          seeds: 10,
+          growTimeRemaining: 0,
+          totalGrowTime: 4 * HOUR,
+          readyAt: 1000,
+        },
+      ],
+    ],
+  ])(
+    "does not hold history back for an idle crop machine (%s)",
+    (_label, queue) => {
+      // Only a pack still carrying `baseDurationMs` re-derives work from the
+      // windows; an idle machine's anchor must not pin history forever.
+      const now = 100 * DAY;
+      const anchor = now - 30 * DAY;
+      const game = {
+        ...TEST_FARM,
+        buildings: {
+          "Crop Machine": [
+            {
+              coordinates: { x: 0, y: 0 },
+              createdAt: 0,
+              id: "1",
+              readyAt: 0,
+              oilSettledAt: anchor,
+              unallocatedOilTime: 0,
+              queue,
+            },
+          ],
+        },
+        boostHistory: {
+          "Tortoise Shrine": [{ from: anchor, to: anchor + HOUR }],
+        },
+      } as unknown as GameState;
+
+      appendBoostHistory(
+        game,
+        "Tortoise Shrine",
+        { from: now - 500, to: now },
+        now,
+      );
+
+      expect(game.boostHistory?.["Tortoise Shrine"]).toEqual([
+        { from: now - 500, to: now },
+      ]);
+    },
+  );
 
   it("still prunes a window that predates even the oldest ledger anchor", () => {
     const now = 100 * DAY;
@@ -466,6 +538,295 @@ describe("appendBoostHistory", () => {
     expect(game.boostHistory?.["Tortoise Shrine"]).toEqual([
       { from: now - 500, to: now },
     ]);
+  });
+
+  describe("cooking queues", () => {
+    // A cooking queue is a chain: every chained recipe re-derives its start from
+    // the head's `startedAt` through the boost windows, so a window in the head's
+    // first hours still decides when the LAST recipe is ready. Four VIP slots of
+    // the 48h Creamy Truffle Risotto keep a chain alive for 8 days - longer than
+    // the 7-day prune horizon.
+    const T0 = 100 * DAY;
+    const RISOTTO = 48 * HOUR;
+    const HOURGLASS = { from: T0, to: T0 + 6 * HOUR };
+    // The window appended to trigger the prune: an hourglass that expired before
+    // the chain began, burned only now, so it doesn't move the chain itself.
+    const BURNED = { from: T0 - 10 * HOUR, to: T0 - 4 * HOUR };
+
+    const risottos = (): BuildingProduct[] => [
+      {
+        name: "Creamy Truffle Risotto",
+        readyAt: 0,
+        startedAt: T0,
+        baseDurationMs: RISOTTO,
+      },
+      ...[1, 2, 3].map(() => ({
+        name: "Creamy Truffle Risotto" as const,
+        readyAt: 0,
+        baseDurationMs: RISOTTO,
+      })),
+    ];
+
+    const farm = ({
+      crafting = risottos(),
+      lifted,
+    }: {
+      crafting?: BuildingProduct[];
+      lifted?: { removedAt: number };
+    } = {}) =>
+      ({
+        ...TEST_FARM,
+        buildings: {
+          ...TEST_FARM.buildings,
+          Kitchen: [
+            {
+              id: "1",
+              createdAt: 0,
+              readyAt: 0,
+              ...(lifted
+                ? { removedAt: lifted.removedAt }
+                : { coordinates: { x: 0, y: 0 } }),
+              crafting,
+            },
+          ],
+        },
+        boostHistory: { "Gourmet Hourglass": [HOURGLASS] },
+      }) as unknown as GameState;
+
+    const tailReadyAt = (game: GameState) =>
+      getCookingQueueReadyAts({
+        crafting: game.buildings.Kitchen?.[0].crafting ?? [],
+        game,
+      })[3];
+
+    it("keeps a window an uncollected chain still re-derives from", () => {
+      // The 6h hourglass cooks 12h of the head's work in 6h, saving 6h on the
+      // whole chain: tail = T0 + 4 x 48h - 6h = T0 + 186h.
+      const game = farm();
+      expect(tailReadyAt(game)).toEqual(T0 + 186 * HOUR);
+
+      // At T0 + 187h the tail is ready and the hourglass window ended more than
+      // 7 days ago. Another Gourmet Hourglass being burned must not prune it -
+      // that would push the tail back to T0 + 192h and un-ready a finished dish.
+      const now = T0 + 187 * HOUR;
+      appendBoostHistory(game, "Gourmet Hourglass", BURNED, now);
+
+      expect(game.boostHistory?.["Gourmet Hourglass"]).toEqual([
+        HOURGLASS,
+        BURNED,
+      ]);
+      expect(tailReadyAt(game)).toEqual(T0 + 186 * HOUR);
+    });
+
+    it("keeps a window a lifted building still banks from on placement", () => {
+      // A lifted Kitchen with no oil ledger banks the work done before the lift
+      // only when it is placed again, re-deriving it through the windows - so it
+      // can need them for as long as it stays in the inventory.
+      const now = T0 + 60 * DAY;
+      const game = farm({ lifted: { removedAt: T0 + 100 * HOUR } });
+
+      appendBoostHistory(game, "Gourmet Hourglass", BURNED, now);
+
+      expect(game.boostHistory?.["Gourmet Hourglass"]).toEqual([
+        HOURGLASS,
+        BURNED,
+      ]);
+    });
+
+    it("only holds back the history of boosts that speed up cooking", () => {
+      // The same lifted Kitchen pins its cooking windows for as long as it sits
+      // in the inventory, but an Ore Hourglass can't change a recipe, so its
+      // history still prunes on the usual 7-day horizon.
+      const now = T0 + 60 * DAY;
+      const game = farm({ lifted: { removedAt: T0 + 100 * HOUR } });
+      game.boostHistory = {
+        ...game.boostHistory,
+        "Ore Hourglass": [HOURGLASS],
+      };
+
+      appendBoostHistory(game, "Ore Hourglass", BURNED, now);
+
+      expect(game.boostHistory?.["Ore Hourglass"]).toEqual([BURNED]);
+    });
+
+    it("keeps a window an earlier recipe still needs when a later one is anchored", () => {
+      // The hourglass makes the head ready at T0 + 42h (unboosted T0 + 48h). A
+      // 1h recipe cooked on the then-idle Kitchen is anchored at T0 + 43h, and the
+      // Kitchen is lifted at T0 + 44h. The LAST recipe's unboosted end is the
+      // lift, but the head's is 4h after it: on placement it banks the work done
+      // by the lift through the windows, and without the hourglass it would come
+      // back with 4h left to cook.
+      const now = T0 + 60 * DAY;
+      const game = farm({
+        crafting: [
+          {
+            name: "Creamy Truffle Risotto",
+            readyAt: 0,
+            startedAt: T0,
+            baseDurationMs: RISOTTO,
+          },
+          {
+            name: "Creamy Truffle Risotto",
+            readyAt: 0,
+            startedAt: T0 + 43 * HOUR,
+            baseDurationMs: HOUR,
+          },
+        ],
+        lifted: { removedAt: T0 + 44 * HOUR },
+      });
+
+      appendBoostHistory(game, "Gourmet Hourglass", BURNED, now);
+
+      expect(game.boostHistory?.["Gourmet Hourglass"]).toEqual([
+        HOURGLASS,
+        BURNED,
+      ]);
+    });
+
+    it("keeps a window an unsettled clock-burn recipe still burns oil by", () => {
+      // A recipe queued before the work burn (`oilBoost` but no `oilRate`) burns
+      // its oil per REAL day until it is ready, so its window decides how much
+      // oil it burned even once it is done - until a settle pins that down.
+      const recipe: BuildingProduct = {
+        name: "Creamy Truffle Risotto",
+        readyAt: 0,
+        startedAt: T0,
+        baseDurationMs: RISOTTO,
+        oilBoost: 0.25,
+      };
+      const game = farm({ crafting: [recipe] });
+      const kitchen = game.buildings.Kitchen?.[0];
+      if (!kitchen) throw new Error("No Kitchen");
+      kitchen.oil = 20;
+      kitchen.oilSettledAt = T0;
+
+      const oilAt = (at: number) =>
+        getCookingOilAt({
+          crafting: [recipe],
+          windows: getCookingBoostWindows(game),
+          oil: getCookingOil({ building: kitchen, buildingName: "Kitchen" })!,
+          at,
+        });
+
+      // Oil speeds it up 1 / (1 - 0.25) = 4/3x. The 6h hourglass at 2x does
+      // 6 x 2 x 4/3 = 16h of work; the other 32h take 32 / (4/3) = 24h, so it is
+      // ready at T0 + 30h (T0 + 36h unboosted) - well before now, unboosted or
+      // not. It burned 30h x 6.75/day = 8.4375 oil, leaving 11.5625.
+      const now = T0 + 8 * DAY;
+      expect(oilAt(now)).toBeCloseTo(11.5625);
+
+      appendBoostHistory(game, "Gourmet Hourglass", BURNED, now);
+
+      expect(game.boostHistory?.["Gourmet Hourglass"]).toEqual([
+        HOURGLASS,
+        BURNED,
+      ]);
+      expect(oilAt(now)).toBeCloseTo(11.5625);
+    });
+
+    it.each([
+      [
+        "every recipe would be ready by now even unboosted",
+        () => farm(),
+        // Unboosted tail = T0 + 192h.
+        T0 + 192 * HOUR,
+      ],
+      [
+        "a lifted building whose queue was done by the lift even unboosted",
+        () => farm({ lifted: { removedAt: T0 + 192 * HOUR } }),
+        T0 + 60 * DAY,
+      ],
+      [
+        "a finished recipe on the work burn (same oil however fast it cooked)",
+        () => {
+          const game = farm({
+            crafting: [
+              {
+                name: "Creamy Truffle Risotto",
+                readyAt: 0,
+                startedAt: T0,
+                baseDurationMs: RISOTTO,
+                oilBoost: 0.25,
+                oilRate: 5,
+              },
+            ],
+          });
+          const kitchen = game.buildings.Kitchen?.[0];
+          if (kitchen) {
+            kitchen.oil = 20;
+            kitchen.oilSettledAt = T0;
+          }
+          return game;
+        },
+        T0 + 8 * DAY,
+      ],
+      [
+        "a finished oil-boosted recipe in a building that still deducts oil per recipe",
+        () =>
+          farm({
+            crafting: [
+              {
+                name: "Creamy Truffle Risotto",
+                readyAt: 0,
+                startedAt: T0,
+                baseDurationMs: RISOTTO,
+                oilBoost: 0.25,
+              },
+            ],
+          }),
+        T0 + 8 * DAY,
+      ],
+      [
+        "a clock-burn recipe a settle has already pinned (zero work)",
+        () => {
+          // Settled at T0 + 2h: the clock-burn head was pinned at its finish,
+          // and the work-burn recipe behind it finished long ago.
+          const game = farm({
+            crafting: [
+              {
+                name: "Creamy Truffle Risotto",
+                readyAt: T0 + HOUR,
+                startedAt: T0 + HOUR,
+                baseDurationMs: 0,
+                oilBoost: 0.25,
+              },
+              {
+                name: "Creamy Truffle Risotto",
+                readyAt: 0,
+                baseDurationMs: RISOTTO,
+                oilBoost: 0.25,
+                oilRate: 5,
+              },
+            ],
+          });
+          const kitchen = game.buildings.Kitchen?.[0];
+          if (kitchen) {
+            kitchen.oil = 20;
+            kitchen.oilSettledAt = T0 + 2 * HOUR;
+          }
+          return game;
+        },
+        T0 + 8 * DAY,
+      ],
+      [
+        "a legacy queue (fixed ready times)",
+        () =>
+          farm({
+            crafting: [
+              { name: "Creamy Truffle Risotto", readyAt: T0 + 300 * HOUR },
+            ],
+          }),
+        T0 + 187 * HOUR,
+      ],
+    ])("does not hold history back for %s", (_label, makeGame, now) => {
+      // A finished queue cannot change readiness however many windows it loses,
+      // so an uncollected dish must not pin history forever.
+      const game = makeGame();
+
+      appendBoostHistory(game, "Gourmet Hourglass", BURNED, now);
+
+      expect(game.boostHistory?.["Gourmet Hourglass"]).toEqual([BURNED]);
+    });
   });
 
   it("records for any temporary collectible (future-proof, even if not windowed yet)", () => {
@@ -776,7 +1137,7 @@ describe("getTreeBoostWindows", () => {
 
     expect(windows).toContainEqual({
       from: createdAt,
-      to: createdAt + getExpiryCooldown("Timber Hourglass", TEST_FARM),
+      to: createdAt + EXPIRY_COOLDOWNS["Timber Hourglass"],
       speed: TREE_BOOST_SPEED["Timber Hourglass"],
     });
   });
@@ -792,7 +1153,7 @@ describe("getTreeBoostWindows", () => {
 
     expect(windows).toContainEqual({
       from: createdAt,
-      to: createdAt + getExpiryCooldown("Badger Shrine", TEST_FARM),
+      to: createdAt + EXPIRY_COOLDOWNS["Badger Shrine"],
       speed: TREE_BOOST_SPEED["Badger Shrine"],
     });
   });
@@ -816,7 +1177,7 @@ describe("getTreeBoostWindows", () => {
     expect(totemWindows).toEqual([
       {
         from: createdAt,
-        to: createdAt + getExpiryCooldown("Super Totem", TEST_FARM),
+        to: createdAt + EXPIRY_COOLDOWNS["Super Totem"],
         speed: TREE_BOOST_SPEED["Super Totem"],
       },
     ]);
@@ -826,7 +1187,7 @@ describe("getTreeBoostWindows", () => {
     // The booster is gone from collectibles, but its finalised window survives
     // in boostHistory so an in-progress tree still gets the recovered credit.
     const from = 1_000_000;
-    const to = from + getExpiryCooldown("Timber Hourglass", TEST_FARM);
+    const to = from + EXPIRY_COOLDOWNS["Timber Hourglass"];
     const windows = getTreeBoostWindows({
       ...TEST_FARM,
       collectibles: {},
@@ -873,7 +1234,7 @@ describe("getFruitBoostWindows", () => {
 
     expect(windows).toContainEqual({
       from: createdAt,
-      to: createdAt + getExpiryCooldown("Orchard Hourglass", TEST_FARM),
+      to: createdAt + EXPIRY_COOLDOWNS["Orchard Hourglass"],
       speed: FRUIT_BOOST_SPEED["Orchard Hourglass"],
     });
   });
@@ -889,7 +1250,7 @@ describe("getFruitBoostWindows", () => {
 
     expect(windows).toContainEqual({
       from: createdAt,
-      to: createdAt + getExpiryCooldown("Toucan Shrine", TEST_FARM),
+      to: createdAt + EXPIRY_COOLDOWNS["Toucan Shrine"],
       speed: FRUIT_BOOST_SPEED["Toucan Shrine"],
     });
   });
@@ -912,7 +1273,7 @@ describe("getFruitBoostWindows", () => {
     expect(totemWindows).toEqual([
       {
         from: createdAt,
-        to: createdAt + getExpiryCooldown("Super Totem", TEST_FARM),
+        to: createdAt + EXPIRY_COOLDOWNS["Super Totem"],
         speed: FRUIT_BOOST_SPEED["Super Totem"],
       },
     ]);
@@ -941,7 +1302,7 @@ describe("getFruitBoostWindows", () => {
 
   it("includes a removed/burned Orchard Hourglass via boostHistory", () => {
     const from = 1_000_000;
-    const to = from + getExpiryCooldown("Orchard Hourglass", TEST_FARM);
+    const to = from + EXPIRY_COOLDOWNS["Orchard Hourglass"];
     const windows = getFruitBoostWindows({
       ...TEST_FARM,
       collectibles: {},
@@ -985,7 +1346,7 @@ describe("getFlowerBoostWindows", () => {
 
     expect(windows).toContainEqual({
       from: createdAt,
-      to: createdAt + getExpiryCooldown("Blossom Hourglass", TEST_FARM),
+      to: createdAt + EXPIRY_COOLDOWNS["Blossom Hourglass"],
       speed: FLOWER_BOOST_SPEED["Blossom Hourglass"],
     });
   });
@@ -1001,7 +1362,7 @@ describe("getFlowerBoostWindows", () => {
 
     expect(windows).toContainEqual({
       from: createdAt,
-      to: createdAt + getExpiryCooldown("Moth Shrine", TEST_FARM),
+      to: createdAt + EXPIRY_COOLDOWNS["Moth Shrine"],
       speed: FLOWER_BOOST_SPEED["Moth Shrine"],
     });
   });
@@ -1044,7 +1405,7 @@ describe("getFlowerBoostWindows", () => {
 
   it("includes a removed/burned Blossom Hourglass via boostHistory", () => {
     const from = 1_000_000;
-    const to = from + getExpiryCooldown("Blossom Hourglass", TEST_FARM);
+    const to = from + EXPIRY_COOLDOWNS["Blossom Hourglass"];
     const windows = getFlowerBoostWindows({
       ...TEST_FARM,
       collectibles: {},
@@ -1077,7 +1438,7 @@ describe("getOilBoostWindows", () => {
 
     expect(windows).toContainEqual({
       from: createdAt,
-      to: createdAt + getExpiryCooldown("Stag Shrine", TEST_FARM),
+      to: createdAt + EXPIRY_COOLDOWNS["Stag Shrine"],
       speed: OIL_BOOST_SPEED["Stag Shrine"],
     });
   });
@@ -1099,7 +1460,7 @@ describe("getOilBoostWindows", () => {
 
   it("includes a removed/burned Stag Shrine via boostHistory", () => {
     const from = 1_000_000;
-    const to = from + getExpiryCooldown("Stag Shrine", TEST_FARM);
+    const to = from + EXPIRY_COOLDOWNS["Stag Shrine"];
     const windows = getOilBoostWindows({
       ...TEST_FARM,
       collectibles: {},
@@ -1362,7 +1723,7 @@ describe("getMineBoostWindows", () => {
 
       expect(windows).toContainEqual({
         from: createdAt,
-        to: createdAt + getExpiryCooldown("Super Totem", TEST_FARM),
+        to: createdAt + EXPIRY_COOLDOWNS["Super Totem"],
         speed: MINE_BOOST_SPEED["Super Totem"],
       });
     });
@@ -1375,7 +1736,7 @@ describe("getMineBoostWindows", () => {
 
       expect(windows).toContainEqual({
         from: createdAt,
-        to: createdAt + getExpiryCooldown("Badger Shrine", TEST_FARM),
+        to: createdAt + EXPIRY_COOLDOWNS["Badger Shrine"],
         speed: MINE_BOOST_SPEED["Badger Shrine"],
       });
     });
@@ -1388,7 +1749,7 @@ describe("getMineBoostWindows", () => {
 
       expect(windows).toContainEqual({
         from: createdAt,
-        to: createdAt + getExpiryCooldown("Ore Hourglass", TEST_FARM),
+        to: createdAt + EXPIRY_COOLDOWNS["Ore Hourglass"],
         speed: MINE_BOOST_SPEED["Ore Hourglass"],
       });
     });
@@ -1410,7 +1771,7 @@ describe("getMineBoostWindows", () => {
       expect(totemWindows).toEqual([
         {
           from: createdAt,
-          to: createdAt + getExpiryCooldown("Super Totem", TEST_FARM),
+          to: createdAt + EXPIRY_COOLDOWNS["Super Totem"],
           speed: MINE_BOOST_SPEED["Super Totem"],
         },
       ]);
@@ -1432,17 +1793,17 @@ describe("getMineBoostWindows", () => {
       expect(windows).toHaveLength(3);
       expect(windows).toContainEqual({
         from: createdAt,
-        to: createdAt + getExpiryCooldown("Super Totem", TEST_FARM),
+        to: createdAt + EXPIRY_COOLDOWNS["Super Totem"],
         speed: MINE_BOOST_SPEED["Super Totem"],
       });
       expect(windows).toContainEqual({
         from: createdAt,
-        to: createdAt + getExpiryCooldown("Ore Hourglass", TEST_FARM),
+        to: createdAt + EXPIRY_COOLDOWNS["Ore Hourglass"],
         speed: MINE_BOOST_SPEED["Ore Hourglass"],
       });
       expect(windows).toContainEqual({
         from: createdAt,
-        to: createdAt + getExpiryCooldown("Badger Shrine", TEST_FARM),
+        to: createdAt + EXPIRY_COOLDOWNS["Badger Shrine"],
         speed: MINE_BOOST_SPEED["Badger Shrine"],
       });
 
@@ -1478,7 +1839,7 @@ describe("getMineBoostWindows", () => {
 
       expect(windows).toContainEqual({
         from: createdAt,
-        to: createdAt + getExpiryCooldown("Mole Shrine", TEST_FARM),
+        to: createdAt + EXPIRY_COOLDOWNS["Mole Shrine"],
         speed: MINE_BOOST_SPEED["Mole Shrine"],
       });
     });
@@ -1491,7 +1852,7 @@ describe("getMineBoostWindows", () => {
 
       expect(windows).toContainEqual({
         from: createdAt,
-        to: createdAt + getExpiryCooldown("Ore Hourglass", TEST_FARM),
+        to: createdAt + EXPIRY_COOLDOWNS["Ore Hourglass"],
         speed: MINE_BOOST_SPEED["Ore Hourglass"],
       });
     });
@@ -1513,7 +1874,7 @@ describe("getMineBoostWindows", () => {
       expect(totemWindows).toEqual([
         {
           from: createdAt,
-          to: createdAt + getExpiryCooldown("Super Totem", TEST_FARM),
+          to: createdAt + EXPIRY_COOLDOWNS["Super Totem"],
           speed: MINE_BOOST_SPEED["Super Totem"],
         },
       ]);
@@ -1533,17 +1894,17 @@ describe("getMineBoostWindows", () => {
       expect(windows).toHaveLength(3);
       expect(windows).toContainEqual({
         from: createdAt,
-        to: createdAt + getExpiryCooldown("Super Totem", TEST_FARM),
+        to: createdAt + EXPIRY_COOLDOWNS["Super Totem"],
         speed: MINE_BOOST_SPEED["Super Totem"],
       });
       expect(windows).toContainEqual({
         from: createdAt,
-        to: createdAt + getExpiryCooldown("Ore Hourglass", TEST_FARM),
+        to: createdAt + EXPIRY_COOLDOWNS["Ore Hourglass"],
         speed: MINE_BOOST_SPEED["Ore Hourglass"],
       });
       expect(windows).toContainEqual({
         from: createdAt,
-        to: createdAt + getExpiryCooldown("Mole Shrine", TEST_FARM),
+        to: createdAt + EXPIRY_COOLDOWNS["Mole Shrine"],
         speed: MINE_BOOST_SPEED["Mole Shrine"],
       });
 
@@ -1575,7 +1936,7 @@ describe("getMineBoostWindows", () => {
       expect(windows).toEqual([
         {
           from: createdAt,
-          to: createdAt + getExpiryCooldown("Mole Shrine", TEST_FARM),
+          to: createdAt + EXPIRY_COOLDOWNS["Mole Shrine"],
           speed: MINE_BOOST_SPEED["Mole Shrine"],
         },
       ]);
@@ -1638,7 +1999,7 @@ describe("getMineBoostWindows", () => {
       // Stone family → Badger present, Mole absent.
       expect(getMineBoostWindows(game, "Fused Stone Rock")).toContainEqual({
         from: createdAt,
-        to: createdAt + getExpiryCooldown("Badger Shrine", TEST_FARM),
+        to: createdAt + EXPIRY_COOLDOWNS["Badger Shrine"],
         speed: MINE_BOOST_SPEED["Badger Shrine"],
       });
     });
@@ -1654,7 +2015,7 @@ describe("getMineBoostWindows", () => {
       );
       expect(getMineBoostWindows(game, "Prime Gold Rock")).toContainEqual({
         from: createdAt,
-        to: createdAt + getExpiryCooldown("Mole Shrine", TEST_FARM),
+        to: createdAt + EXPIRY_COOLDOWNS["Mole Shrine"],
         speed: MINE_BOOST_SPEED["Mole Shrine"],
       });
     });
@@ -1670,7 +2031,7 @@ describe("getMineBoostWindows", () => {
       );
       expect(getMineBoostWindows(game, "Refined Iron Rock")).toContainEqual({
         from: createdAt,
-        to: createdAt + getExpiryCooldown("Mole Shrine", TEST_FARM),
+        to: createdAt + EXPIRY_COOLDOWNS["Mole Shrine"],
         speed: MINE_BOOST_SPEED["Mole Shrine"],
       });
     });
@@ -1705,7 +2066,7 @@ describe("getGreenhouseBoostWindows", () => {
     };
     const expected = {
       from: createdAt,
-      to: createdAt + getExpiryCooldown("Tortoise Shrine", TEST_FARM),
+      to: createdAt + EXPIRY_COOLDOWNS["Tortoise Shrine"],
       speed: GREENHOUSE_BOOST_SPEED["Tortoise Shrine"],
     };
 
@@ -1726,7 +2087,7 @@ describe("getGreenhouseBoostWindows", () => {
     };
     const expected = {
       from: createdAt,
-      to: createdAt + getExpiryCooldown("Harvest Hourglass", TEST_FARM),
+      to: createdAt + EXPIRY_COOLDOWNS["Harvest Hourglass"],
       speed: GREENHOUSE_BOOST_SPEED["Harvest Hourglass"],
     };
 
@@ -1749,7 +2110,7 @@ describe("getGreenhouseBoostWindows", () => {
 
     expect(getGreenhouseBoostWindows(game, "Grape")).toContainEqual({
       from: createdAt,
-      to: createdAt + getExpiryCooldown("Orchard Hourglass", TEST_FARM),
+      to: createdAt + EXPIRY_COOLDOWNS["Orchard Hourglass"],
       speed: GREENHOUSE_BOOST_SPEED["Orchard Hourglass"],
     });
     expect(getGreenhouseBoostWindows(game, "Rice")).toEqual([]);
@@ -1778,7 +2139,7 @@ describe("getGreenhouseBoostWindows", () => {
     expect(totemWindows).toEqual([
       {
         from: createdAt,
-        to: createdAt + getExpiryCooldown("Super Totem", TEST_FARM),
+        to: createdAt + EXPIRY_COOLDOWNS["Super Totem"],
         speed: GREENHOUSE_BOOST_SPEED["Super Totem"],
       },
     ]);
@@ -1788,7 +2149,7 @@ describe("getGreenhouseBoostWindows", () => {
     // The shrine is gone from collectibles, but its finalised window survives
     // in boostHistory so an in-progress plant keeps the earned credit.
     const from = 1_000_000;
-    const to = from + getExpiryCooldown("Tortoise Shrine", TEST_FARM);
+    const to = from + EXPIRY_COOLDOWNS["Tortoise Shrine"];
     const windows = getGreenhouseBoostWindows(
       {
         ...TEST_FARM,
@@ -1860,7 +2221,7 @@ describe("getAnimalBoostWindows", () => {
     const game = withShrine("Collie Shrine");
     const expected = {
       from: createdAt,
-      to: createdAt + getExpiryCooldown("Collie Shrine", TEST_FARM),
+      to: createdAt + EXPIRY_COOLDOWNS["Collie Shrine"],
       speed: ANIMAL_BOOST_SPEED["Collie Shrine"],
     };
 
@@ -1873,7 +2234,7 @@ describe("getAnimalBoostWindows", () => {
 
     expect(getAnimalBoostWindows(game, "Chicken")).toContainEqual({
       from: createdAt,
-      to: createdAt + getExpiryCooldown("Bantam Shrine", TEST_FARM),
+      to: createdAt + EXPIRY_COOLDOWNS["Bantam Shrine"],
       speed: ANIMAL_BOOST_SPEED["Bantam Shrine"],
     });
   });

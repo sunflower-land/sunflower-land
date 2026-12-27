@@ -1,4 +1,4 @@
-import React, { useContext } from "react";
+import React, { useContext, useEffect } from "react";
 import { Modal } from "components/ui/Modal";
 import { Panel } from "components/ui/Panel";
 import type { MutantAnimal } from "features/game/types/game";
@@ -7,6 +7,7 @@ import { COLLECTIBLE_BUFF_LABELS } from "features/game/types/collectibleItemBuff
 
 import { Button } from "components/ui/Button";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
+import { playActionSound } from "lib/utils/actionSounds";
 import { Label } from "components/ui/Label";
 import chest from "assets/icons/chest.png";
 import { ITEM_DETAILS } from "features/game/types/images";
@@ -26,6 +27,10 @@ export const MutantAnimalModal = ({ mutant, show, onContinue }: Props) => {
   const { gameService } = useContext(Context);
   const state = useSelector(gameService, _state);
   const boost = COLLECTIBLE_BUFF_LABELS[mutant]?.(state);
+
+  useEffect(() => {
+    if (show) playActionSound("claim_reward");
+  }, [show]);
 
   return (
     <Modal show={show} dialogClassName="max-w-[480px]">

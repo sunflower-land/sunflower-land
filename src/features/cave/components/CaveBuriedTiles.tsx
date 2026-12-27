@@ -1,10 +1,10 @@
-import React from "react";
+import React, { useRef, useState } from "react";
 
 import type {
   CaveRecipeName,
   CaveTileType,
 } from "features/game/types/caveRecipes";
-import type { InventoryItemName } from "features/game/types/game";
+import type { GameState, InventoryItemName } from "features/game/types/game";
 import type { BeetleName } from "features/game/types/beetles";
 import { BEETLE_RARITY_WEIGHTS } from "features/game/types/cavePatch";
 import {
@@ -14,6 +14,7 @@ import {
 import { getKeys } from "lib/object";
 import { SUNNYSIDE } from "assets/sunnyside";
 import { Label } from "components/ui/Label";
+import { BoostsDisplay } from "components/ui/layouts/BoostsDisplay";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 
 /** A representative item image for each recipe / buried tile kind. */
@@ -29,13 +30,15 @@ export const TILE_IMAGE: Record<CaveTileType, string> = {
 };
 
 /**
- * The chance of each Beetle kind in a patch's Beetle tiles. With Rare Breeds
- * the boosted odds are shown next to the base odds, struck through.
+ * The chance of each Beetle kind in a patch's Beetle tiles.
  */
 export const CaveBeetleOdds: React.FC<{
   odds?: Record<BeetleName, number>;
-}> = ({ odds = BEETLE_RARITY_WEIGHTS }) => {
+  state: GameState;
+}> = ({ odds = BEETLE_RARITY_WEIGHTS, state }) => {
   const { t } = useAppTranslation();
+  const [selected, setSelected] = useState<BeetleName>();
+  const oddsAnchor = useRef<HTMLButtonElement>(null);
 
   return (
     <>
@@ -44,7 +47,7 @@ export const CaveBeetleOdds: React.FC<{
         {getKeys(BEETLE_RARITY_WEIGHTS).map((beetle) => {
           const base = BEETLE_RARITY_WEIGHTS[beetle];
           const chance = odds[beetle] ?? base;
-          return (
+          const label = (
             <Label
               key={beetle}
               type={chance === base ? "default" : "vibrant"}
@@ -64,13 +67,39 @@ export const CaveBeetleOdds: React.FC<{
                       base,
                     })}
               </span>
-              <span aria-hidden>
-                {`${chance}%`}
-                {chance !== base && (
-                  <span className="line-through opacity-60 ml-1">{`${base}%`}</span>
-                )}
-              </span>
+              <span aria-hidden>{`${chance}%`}</span>
             </Label>
+          );
+          if (chance === base) return label;
+
+          const adjustment = chance - base;
+          return (
+            <div key={beetle} className="relative">
+              <button
+                ref={selected === beetle ? oddsAnchor : undefined}
+                type="button"
+                aria-expanded={selected === beetle}
+                onClick={() =>
+                  setSelected(selected === beetle ? undefined : beetle)
+                }
+              >
+                {label}
+              </button>
+              <BoostsDisplay
+                boosts={[
+                  {
+                    name: "Rare Breeds",
+                    value: `${adjustment > 0 ? "+" : ""}${adjustment}%`,
+                  },
+                ]}
+                base={{ value: `${base}%`, icon: ITEM_DETAILS[beetle].image }}
+                show={selected === beetle}
+                state={state}
+                onClick={() => setSelected(undefined)}
+                anchorRef={oddsAnchor}
+                portalAlign="center"
+              />
+            </div>
           );
         })}
       </div>

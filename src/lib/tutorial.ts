@@ -36,7 +36,7 @@ export function acknowledgeTutorial(tutorialName: TutorialName) {
       JSON.stringify(newAcknowledgements),
     );
   } catch (e) {
-    // eslint-disable-next-line no-console
+    // oxlint-disable-next-line no-console
     console.warn("Could not save tutorial acknowledgement: ", e);
   }
 }
@@ -76,7 +76,7 @@ function getAcknowledgements(): Tutorials {
 
     return parsed as Tutorials;
   } catch (e) {
-    // eslint-disable-next-line no-console
+    // oxlint-disable-next-line no-console
     console.warn("Could not read tutorial acknowledgements: ", e);
     return {};
   }

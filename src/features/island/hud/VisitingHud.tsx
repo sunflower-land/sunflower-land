@@ -1,7 +1,7 @@
 import React, { useContext, useEffect, useState } from "react";
 
 import { Balances } from "components/Balances";
-import { useActor, useSelector } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import { Context } from "features/game/GameProvider";
 
 import { InnerPanel, OuterPanel } from "components/ui/Panel";
@@ -14,6 +14,7 @@ import { RoundButton } from "components/ui/RoundButton";
 import { SUNNYSIDE } from "assets/sunnyside";
 import { HudContainer } from "components/ui/HudContainer";
 import { useLocation, useNavigate } from "react-router";
+import { useSurfaceNavigate } from "lib/utils/hooks/useSurfaceNavigate";
 import type { MachineState } from "features/game/lib/gameMachine";
 import { NPCIcon } from "../bumpkin/components/NPC";
 import { Label } from "components/ui/Label";
@@ -37,6 +38,9 @@ import { WorldFeedButton } from "features/social/components/WorldFeedButton";
 import { QuickCheerButton } from "features/social/components/QuickCheerButton";
 import classNames from "classnames";
 import { isMobile } from "mobile-device-detect";
+import { playActionSound } from "lib/utils/actionSounds";
+
+const _gameMachineState = (state: MachineState) => state;
 
 /**
  * `fromRoute` is wherever the player was standing when they started the visit.
@@ -71,7 +75,7 @@ const _autosaving = (state: MachineState) => state.matches("autosaving");
  */
 export const VisitingHud: React.FC = () => {
   const { gameService, fromRoute } = useContext(Context);
-  const [gameState] = useActor(gameService);
+  const gameState = useSelector(gameService, _gameMachineState);
 
   const helpRequired = getHelpRequired({
     game: gameState.context.state,
@@ -85,7 +89,7 @@ export const VisitingHud: React.FC = () => {
 
   const [showVisitorGuide, setShowVisitorGuide] = useState(() => {
     const hasHitLimit = hasHitHelpLimit({
-      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+      // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
       game: gameState.context.visitorState!,
       totalHelpedToday: gameState.context.totalHelpedToday ?? 0,
     });
@@ -103,6 +107,8 @@ export const VisitingHud: React.FC = () => {
 
   const { t } = useAppTranslation();
   const navigate = useNavigate();
+  // Room-to-room hops dissolve like the room's own exits on the canvas farm.
+  const surfaceNavigate = useSurfaceNavigate();
   const { pathname } = useLocation();
   const { visitedFarmId } = useVisiting();
 
@@ -115,7 +121,8 @@ export const VisitingHud: React.FC = () => {
   const isInsideVisitedHouse = /\/(interior|level_one)\/?$/.test(pathname);
 
   const handleEndVisit = () => {
-    gameService.send("END_VISIT");
+    gameService.send({ type: "END_VISIT" });
+    playActionSound("portal");
 
     const target = ENDS_ON_OWN_FARM.some((route) => fromRoute?.includes(route))
       ? "/"
@@ -131,7 +138,7 @@ export const VisitingHud: React.FC = () => {
     // Store acknowledgment in local storage
     localStorage.setItem("visitorGuideAcknowledged", "true");
     setShowVisitorGuide(false);
-    gameService.send("SAVE");
+    gameService.send({ type: "SAVE" });
   };
 
   useEffect(() => {
@@ -251,7 +258,7 @@ export const VisitingHud: React.FC = () => {
           onClick={(e) => {
             e.stopPropagation();
             e.preventDefault();
-            gameService.send("SAVE");
+            gameService.send({ type: "SAVE" });
           }}
         >
           {saving ? (
@@ -293,7 +300,7 @@ export const VisitingHud: React.FC = () => {
             onClick={(e) => {
               e.stopPropagation();
               e.preventDefault();
-              navigate(getInteriorExitRoute({ visitedFarmId }));
+              surfaceNavigate(getInteriorExitRoute({ visitedFarmId }));
             }}
           >
             <img

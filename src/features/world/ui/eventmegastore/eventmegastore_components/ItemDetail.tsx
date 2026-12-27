@@ -23,18 +23,19 @@ import confetti from "canvas-confetti";
 import type { BumpkinItem } from "features/game/types/bumpkin";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import {
-  HALLOWEEN_2026_EVENT_ITEMS,
+  HOLIDAY_2026_EVENT_ITEMS,
   type EventStoreCollectible,
   type EventStoreItem,
   type EventStoreWearable,
   type EventTierItemName,
-} from "features/game/types/halloween2026EventShop";
+} from "features/game/types/holiday2026EventShop";
 import { getItemDescription } from "../EventStore";
 import { getKeys } from "lib/object";
 import { SFLDiscount } from "features/game/lib/SFLDiscount";
 
 import { REWARD_BOXES } from "features/game/types/rewardBoxes";
 import { MINIGAME_SHOP_ITEMS } from "features/game/types/minigameShop";
+import { playActionSound } from "lib/utils/actionSounds";
 
 interface ItemOverlayProps {
   item: EventStoreItem | null;
@@ -65,7 +66,9 @@ export const ItemDetail: React.FC<ItemOverlayProps> = ({
   const sflBalance = useSelector(gameService, _sflBalance);
   const inventory = useSelector(gameService, _inventory);
 
-  const [imageWidth, setImageWidth] = useState<number>(0);
+  const [imageWidth, setImageWidth] = useState<number>(
+    isWearable ? PIXEL_SCALE * 50 : 0,
+  );
   const [showSuccess, setShowSuccess] = useState<boolean>(false);
   const [confirmBuy, setConfirmBuy] = useState<boolean>(false);
   //For Discount
@@ -74,7 +77,7 @@ export const ItemDetail: React.FC<ItemOverlayProps> = ({
   const now = useNow();
   const chapterTicket = getChapterTicket(now);
   const chapterArtefact = getChapterArtefact(now);
-  const eventStore = HALLOWEEN_2026_EVENT_ITEMS;
+  const eventStore = HOLIDAY_2026_EVENT_ITEMS;
   const tiers =
     tier === "basic"
       ? "basic"
@@ -89,9 +92,8 @@ export const ItemDetail: React.FC<ItemOverlayProps> = ({
               : "basic";
 
   const shop =
-    gameService.getSnapshot().context.state.minigames.games[
-      "halloween-2026-game-2"
-    ]?.shop;
+    gameService.getSnapshot().context.state.minigames.games["christmas-2026"]
+      ?.shop;
 
   const eventCollectiblesCrafted = Object.keys(shop?.items ?? {}).length;
   const eventWearablesCrafted = Object.keys(shop?.wearables ?? {}).length;
@@ -114,28 +116,24 @@ export const ItemDetail: React.FC<ItemOverlayProps> = ({
     tier === "extra" && eventItemsCrafted >= eventStore.extra.requirement;
 
   const itemsCrafted = isWearable
-    ? (state.minigames.games["halloween-2026-game-2"]?.shop?.wearables?.[
+    ? (state.minigames.games["christmas-2026"]?.shop?.wearables?.[
         itemName as BumpkinItem
       ] ?? 0)
-    : (state.minigames.games["halloween-2026-game-2"]?.shop?.items?.[
+    : (state.minigames.games["christmas-2026"]?.shop?.items?.[
         itemName as InventoryItemName
       ] ?? 0);
 
   const canCraftMore =
     itemsCrafted <
-    (MINIGAME_SHOP_ITEMS["halloween-2026-game-2"]?.[
-      itemName as EventTierItemName
-    ]?.max ?? 1);
+    (MINIGAME_SHOP_ITEMS["christmas-2026"]?.[itemName as EventTierItemName]
+      ?.max ?? 1);
 
   const description = getItemDescription(item, state);
   const { sfl = 0 } = item?.cost || {};
   const itemReq = item?.cost?.items;
 
   useLayoutEffect(() => {
-    if (isWearable) {
-      setImageWidth(PIXEL_SCALE * 50);
-      return;
-    }
+    if (isWearable) return;
 
     const imgElement = new Image();
 
@@ -211,10 +209,12 @@ export const ItemDetail: React.FC<ItemOverlayProps> = ({
   const handleBuy = () => {
     if (!item) return;
 
-    gameService.send("minigameItem.bought", {
-      id: "halloween-2026-game-2",
+    gameService.send({
+      type: "minigameItem.bought",
+      id: "christmas-2026",
       name: itemName,
     });
+    playActionSound("buy");
 
     if (!isWearable) {
       shortcutItem(itemName as InventoryItemName);
@@ -356,7 +356,7 @@ export const ItemDetail: React.FC<ItemOverlayProps> = ({
                       {t("season.megastore.crafting.limit.max", {
                         limit: itemsCrafted,
                         max:
-                          MINIGAME_SHOP_ITEMS["halloween-2026-game-2"]?.[
+                          MINIGAME_SHOP_ITEMS["christmas-2026"]?.[
                             itemName as EventTierItemName
                           ]?.max ?? 1,
                       })}

@@ -48,6 +48,7 @@ import {
 
 import lockIcon from "assets/icons/lock.png";
 import { ChestRewardsList } from "components/ui/ChestRewardsList";
+import { playActionSound } from "lib/utils/actionSounds";
 
 interface ItemOverlayProps {
   item: ChapterStoreItem;
@@ -254,10 +255,12 @@ export const ItemDetail: React.FC<ItemOverlayProps> = ({
   const handleBuy = () => {
     if (!item || !itemName) return;
 
-    gameService.send("chapterItem.bought", {
+    gameService.send({
+      type: "chapterItem.bought",
       name: itemName,
       tier: tiers,
     });
+    playActionSound("buy");
 
     if (!isWearable) {
       shortcutItem(itemName as InventoryItemName);

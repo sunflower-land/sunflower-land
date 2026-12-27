@@ -1,6 +1,12 @@
 import { OFFLINE_FARM } from "features/game/lib/landData";
 import type { GameState } from "features/game/types/game";
-import { assign, createMachine, type Interpreter, type State } from "xstate";
+import {
+  type ActorRefFrom,
+  type SnapshotFrom,
+  assign,
+  fromPromise,
+  setup,
+} from "xstate";
 import { getJwt, getUrl, loadPortal } from "../../actions/loadPortal";
 import { CONFIG } from "lib/config";
 import { decodeToken } from "features/auth/actions/login";
@@ -18,22 +24,41 @@ export type PortalState = {
   context: Context;
 };
 
-export type MachineInterpreter = Interpreter<
-  Context,
-  any,
-  PortalEvent,
-  PortalState
->;
+export const portalMachine = setup({
+  types: {} as {
+    context: Context;
+    events: PortalEvent;
+  },
+  actors: {
+    loadPortalGame: fromPromise(
+      async ({ input }: { input: { context: Context } }) => {
+        const { context } = input;
 
-export type PortalMachineState = State<Context, PortalEvent, PortalState>;
+        if (!getUrl()) {
+          return {
+            game: OFFLINE_FARM,
+          };
+        }
 
-export const portalMachine = createMachine({
+        const { farmId } = decodeToken(context.jwt as string);
+
+        // Load the game data
+        const { game } = await loadPortal({
+          portalId: CONFIG.PORTAL_APP,
+          token: context.jwt as string,
+        });
+
+        return { game, farmId };
+      },
+    ),
+  },
+}).createMachine({
   id: "festivalOfColorsMachine",
   initial: "initialising",
   context: {
     id: 0,
     jwt: getJwt(),
-    state: CONFIG.API_URL ? undefined : OFFLINE_FARM,
+    state: (CONFIG.API_URL ? undefined : OFFLINE_FARM) as GameState,
   },
   states: {
     initialising: {
@@ -41,7 +66,7 @@ export const portalMachine = createMachine({
         {
           target: "unauthorised",
           // TODO: Also validate token
-          cond: (context) => !!CONFIG.API_URL && !context.jwt,
+          guard: ({ context }) => !!CONFIG.API_URL && !context.jwt,
         },
         {
           target: "loading",
@@ -52,29 +77,14 @@ export const portalMachine = createMachine({
     loading: {
       id: "loading",
       invoke: {
-        src: async (context) => {
-          if (!getUrl()) {
-            return {
-              game: OFFLINE_FARM,
-            };
-          }
-
-          const { farmId } = decodeToken(context.jwt as string);
-
-          // Load the game data
-          const { game } = await loadPortal({
-            portalId: CONFIG.PORTAL_APP,
-            token: context.jwt as string,
-          });
-
-          return { game, farmId };
-        },
+        src: "loadPortalGame",
+        input: ({ context, event }) => ({ context, event }),
         onDone: [
           {
             target: "playing",
             actions: assign({
-              state: (_: any, event) => event.data.game,
-              id: (_: any, event) => event.data.farmId,
+              state: ({ event }) => event.output.game,
+              id: ({ event }) => event.output.farmId as number,
             }),
           },
         ],
@@ -107,3 +117,7 @@ export const portalMachine = createMachine({
     unauthorised: {},
   },
 });
+
+export type MachineInterpreter = ActorRefFrom<typeof portalMachine>;
+
+export type PortalMachineState = SnapshotFrom<typeof portalMachine>;

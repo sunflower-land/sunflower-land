@@ -9,7 +9,7 @@ import {
   type PotionHouseMachineInterpreter,
   potionHouseMachine,
 } from "./lib/potionHouseMachine";
-import { useActor, useInterpret } from "@xstate/react";
+import { useActorRef, useSelector } from "@xstate/react";
 import { Context } from "features/game/GameProvider";
 import book from "src/assets/icons/tier1_book.webp";
 
@@ -23,11 +23,11 @@ export const PotionHouse: React.FC<Props> = ({ onClose }) => {
   const potionHouse = gameService.getSnapshot().context.state.potionHouse;
   const isNewGame = !potionHouse || potionHouse?.game.status === "finished";
 
-  const potionHouseService = useInterpret(potionHouseMachine, {
-    context: { isNewGame },
+  const potionHouseService = useActorRef(potionHouseMachine, {
+    input: { isNewGame },
   }) as unknown as PotionHouseMachineInterpreter;
 
-  const [state, send] = useActor(potionHouseService);
+  const state = useSelector(potionHouseService, (s) => s);
 
   return (
     <div
@@ -39,7 +39,7 @@ export const PotionHouse: React.FC<Props> = ({ onClose }) => {
         {/* Header */}
         <div className="flex mb-3 w-full justify-center">
           <div
-            onClick={() => send("OPEN_RULES")}
+            onClick={() => potionHouseService.send({ type: "OPEN_RULES" })}
             style={{
               height: `${PIXEL_SCALE * 11}px`,
               width: `${PIXEL_SCALE * 11}px`,
@@ -55,13 +55,17 @@ export const PotionHouse: React.FC<Props> = ({ onClose }) => {
         </div>
         <div className="flex flex-col grow mb-1">
           {state.matches("introduction") && (
-            <IntroPage onClose={() => send("ACKNOWLEDGE")} />
+            <IntroPage
+              onClose={() => potionHouseService.send({ type: "ACKNOWLEDGE" })}
+            />
           )}
           {state.matches("playing") && (
             <Experiment potionHouseService={potionHouseService} />
           )}
           {state.matches("rules") && (
-            <Rules onDone={() => send("ACKNOWLEDGE")} />
+            <Rules
+              onDone={() => potionHouseService.send({ type: "ACKNOWLEDGE" })}
+            />
           )}
         </div>
       </div>

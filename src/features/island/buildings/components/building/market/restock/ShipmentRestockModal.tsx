@@ -1,4 +1,4 @@
-import { useActor } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import confetti from "canvas-confetti";
 import { Box } from "components/ui/Box";
 import { Button } from "components/ui/Button";
@@ -14,6 +14,10 @@ import { CROP_LIFECYCLE } from "features/island/plots/lib/plant";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import React, { useContext } from "react";
 import stockIcon from "assets/icons/stock.webp";
+import type { MachineState } from "features/game/lib/gameMachine";
+import { playActionSound } from "lib/utils/actionSounds";
+
+const _gameMachineState = (state: MachineState) => state;
 
 export const ShipmentRestockModal: React.FC<{
   onClose: () => void;
@@ -21,10 +25,11 @@ export const ShipmentRestockModal: React.FC<{
   const { t } = useAppTranslation();
 
   const { gameService, showAnimations } = useContext(Context);
-  const [gameState] = useActor(gameService);
+  const gameState = useSelector(gameService, _gameMachineState);
 
   const replenish = () => {
-    gameService.send("shipment.restocked");
+    gameService.send({ type: "shipment.restocked" });
+    playActionSound("claim_reward");
 
     if (showAnimations) confetti();
     onClose();

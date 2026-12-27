@@ -6,9 +6,12 @@ import { SpeakingModal } from "features/game/components/SpeakingModal";
 import { NPC_WEARABLES } from "lib/npcs";
 import { CloseButtonPanel } from "features/game/components/CloseablePanel";
 import { ClaimReward } from "features/game/expansion/components/ClaimReward";
-import { useActor } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import { translate } from "lib/i18n/translate";
 import { useNow } from "lib/utils/hooks/useNow";
+import type { MachineState } from "features/game/lib/gameMachine";
+
+const _gameMachineState = (state: MachineState) => state;
 
 interface Props {
   onClose: () => void;
@@ -18,7 +21,7 @@ export const NyeButton: React.FC<Props> = ({ onClose }) => {
   const [showReward, setShowReward] = useState(false);
 
   const { gameService, showAnimations } = useContext(Context);
-  const [gameState] = useActor(gameService);
+  const gameState = useSelector(gameService, _gameMachineState);
 
   const now = useNow();
 
@@ -39,9 +42,7 @@ export const NyeButton: React.FC<Props> = ({ onClose }) => {
             coins: 0,
           }}
           onClaim={() => {
-            gameService.send("bonus.claimed", {
-              name: "2024-nye-bonus",
-            });
+            gameService.send({ type: "bonus.claimed", name: "2024-nye-bonus" });
             onClose();
           }}
         />

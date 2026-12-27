@@ -14,7 +14,9 @@ export type InteractionType =
   | "milestone"
   | "announcement"
   | "cheer"
-  | "help";
+  | "help"
+  | "buddy"
+  | "gift";
 
 export type Interaction = {
   type: InteractionType;

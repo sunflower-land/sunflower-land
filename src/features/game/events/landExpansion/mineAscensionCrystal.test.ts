@@ -1,3 +1,4 @@
+import { beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import Decimal from "decimal.js-light";
 import { TEST_FARM, INITIAL_BUMPKIN } from "../../lib/constants";
 import type { GameState } from "../../types/game";
@@ -31,7 +32,7 @@ const GAME_STATE: GameState = {
 
 describe("mineAscensionCrystal", () => {
   beforeAll(() => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
   });
 
   it("throws an error if the bumpkin is missing", () => {

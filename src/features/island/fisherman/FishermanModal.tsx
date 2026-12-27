@@ -17,7 +17,12 @@ import { type NPCName, NPC_WEARABLES } from "lib/npcs";
 import { FishingGuide } from "./FishingGuide";
 import { getDailyFishingCount } from "features/game/types/fishing";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
-import { isFishFrenzy, isFullMoon } from "features/game/types/calendar";
+import { getFishFrenzy } from "./fishFrenzy";
+import {
+  getWeatherOverlays,
+  isWeatherOverlayActive,
+} from "features/game/lib/weatherOverlays";
+import { useNow } from "lib/utils/hooks/useNow";
 import { capitalizeFirstLetters } from "lib/utils/capitalize";
 import { FishermanExtras } from "./FishermanExtras";
 import type { MachineState } from "features/game/lib/gameMachine";
@@ -41,6 +46,7 @@ interface Props {
     chum?: InventoryItemName,
     multiplier?: number,
     guaranteedCatch?: FishName,
+    reelPacksToBuy?: number,
   ) => void;
   onClose: () => void;
   npc?: NPCName;
@@ -71,12 +77,19 @@ export const FishermanModal: React.FC<Props> = ({
 
   const dailyFishingCount = getDailyFishingCount(state);
 
+  const now = useNow();
+  const fishFrenzy = getFishFrenzy({ game: state, now });
   const [showFishFrenzy, setShowFishFrenzy] = React.useState(
-    isFishFrenzy(state) && dailyFishingCount === 0,
+    fishFrenzy.isActive && dailyFishingCount === 0,
   );
 
   const [showFullMoon, setShowFullMoon] = React.useState(
-    isFullMoon(state) && dailyFishingCount === 0,
+    isWeatherOverlayActive({
+      game: state,
+      name: "fullMoon",
+      overlays: getWeatherOverlays(state),
+      now,
+    }) && dailyFishingCount === 0,
   );
 
   type Tab = "fish" | "guide" | "extras";
@@ -123,7 +136,18 @@ export const FishermanModal: React.FC<Props> = ({
               text: t("fishermanModal.crazyHappening"),
             },
             {
-              text: t("fishermanModal.bonusFish"),
+              // The weather Fish Frenzy's Guardian adds a second fish; before
+              // the one-day events the frenzy is a chance of one more fish.
+              text:
+                fishFrenzy.chance !== undefined
+                  ? t("fishermanModal.bonusFishChance", {
+                      chance: fishFrenzy.chance,
+                    })
+                  : fishFrenzy.fish && fishFrenzy.fish > 1
+                    ? t("fishermanModal.bonusFishMany", {
+                        amount: fishFrenzy.fish,
+                      })
+                    : t("fishermanModal.bonusFish"),
             },
           ]}
           onClose={() => {

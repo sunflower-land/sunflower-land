@@ -1,9 +1,8 @@
-import React, { useContext, useEffect, useState } from "react";
+import React, { useContext, useState } from "react";
 import { Modal } from "components/ui/Modal";
 import clipboard from "clipboard";
 
 import { Button } from "components/ui/Button";
-import * as Auth from "features/auth/lib/Provider";
 
 import { Context as GameContext } from "features/game/GameProvider";
 
@@ -18,11 +17,11 @@ import { About } from "./about/About";
 import { AppearanceSettings } from "./general-settings/AppearanceSettings";
 import { AudioSettings } from "./general-settings/AudioSettings";
 import { BehaviourSettings } from "./general-settings/BehaviourSettings";
-import { Notifications } from "./general-settings/Notifications";
 import { BlockchainSettings } from "./blockchain-settings/BlockchainSettings";
 import { usePWAInstall } from "features/pwa/PWAInstallProvider";
 import { fixInstallPromptTextStyles } from "features/pwa/lib/fixInstallPromptStyles";
 import { useIsPWA } from "lib/utils/hooks/useIsPWA";
+import { isPwaEnabled } from "lib/phaserPreview";
 import {
   isMobile,
   isIOS,
@@ -49,12 +48,6 @@ import { Preferences } from "./general-settings/Preferences";
 import { DEV_TimeMachine } from "./developer-options/DEV_TimeMachine";
 import { CONFIG } from "lib/config";
 import { createPortal } from "react-dom";
-import type { AuthMachineState } from "features/auth/lib/authMachine";
-import {
-  getSubscriptionsForFarmId,
-  type Subscriptions,
-} from "features/game/actions/subscriptions";
-import { preload } from "swr";
 import { useSelector } from "@xstate/react";
 import type { MachineState } from "features/game/lib/gameMachine";
 import { ReferralWidget } from "features/announcements/AnnouncementWidgets";
@@ -66,7 +59,7 @@ import { ExperimentsSettings } from "./experiments-settings/ExperimentsSettings"
 import { BetaFeatures } from "./beta-features/BetaFeatures";
 import { EconomyEditorExperimentSettings } from "./experiments-settings/EconomyEditorExperimentSettings";
 import { InteriorExperimentSettings } from "./experiments-settings/InteriorExperimentSettings";
-import { LandscapingExperimentSettings } from "./experiments-settings/LandscapingExperimentSettings";
+import { SavedLayoutsExperimentSettings } from "./experiments-settings/SavedLayoutsExperimentSettings";
 import { ToolShopBuyAllExperimentSettings } from "./experiments-settings/ToolShopBuyAllExperimentSettings";
 import { StatsLeaderboardExperimentSettings } from "./experiments-settings/StatsLeaderboardExperimentSettings";
 import { AuctionCalendarExperimentSettings } from "./experiments-settings/AuctionCalendarExperimentSettings";
@@ -76,14 +69,6 @@ import { TelegramBody } from "features/auth/components/Telegram/Telegram";
 import { Discord } from "./general-settings/DiscordModal";
 
 export type { ContentComponentProps, SettingMenuId };
-
-export const subscriptionsFetcher = ([, token, farmId]: [
-  string,
-  string,
-  number,
-]): Promise<Subscriptions> => {
-  return getSubscriptionsForFarmId(farmId, token);
-};
 
 const GameOptions: React.FC<ContentComponentProps> = ({ onSubMenuClick }) => {
   const { gameService } = useContext(GameContext);
@@ -145,7 +130,7 @@ const GameOptions: React.FC<ContentComponentProps> = ({ onSubMenuClick }) => {
       content: <span>{t("gameOptions.about")}</span>,
       onClick: () => onSubMenuClick("about"),
     },
-    ...(!isPWA
+    ...(isPwaEnabled && !isPWA
       ? [
           {
             id: "installApp",
@@ -204,18 +189,6 @@ interface GameOptionsModalProps {
   onClose: () => void;
 }
 
-const _token = (state: AuthMachineState) =>
-  state.context.user.rawToken as string;
-
-const _farmId = (state: MachineState) => state.context.farmId;
-
-const preloadSubscriptions = async (token: string, farmId: number) => {
-  preload(
-    ["/notifications/subscriptions", token, farmId],
-    subscriptionsFetcher,
-  );
-};
-
 // Keep the settings modal open while an unlink is mid-flight so the
 // machine can't get stranded in a hidden state.
 const _unlinkingSocial = (state: MachineState) =>
@@ -233,11 +206,7 @@ export const GameOptionsModal: React.FC<GameOptionsModalProps> = ({
   show,
   onClose,
 }) => {
-  const { authService } = useContext(Auth.Context);
-
-  const token = useSelector(authService, _token);
   const { gameService } = useContext(GameContext);
-  const farmId = useSelector(gameService, _farmId);
   const [selected, setSelected] = useState<SettingMenuId>("main");
   const [showTimeMachine, setShowTimeMachine] = useState(false);
   const isLinkingSocial = useSelector(gameService, _linkingSocial);
@@ -257,11 +226,6 @@ export const GameOptionsModal: React.FC<GameOptionsModalProps> = ({
     isLinkingWallet ||
     isLinkingWalletSuccess ||
     isUnlinkingSocial;
-
-  useEffect(() => {
-    if (farmId) preloadSubscriptions(token, farmId);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [farmId]);
 
   const onHide = async () => {
     onClose();
@@ -411,10 +375,10 @@ export const SETTING_MENUS: Record<SettingMenuId, SettingMenu> = {
     parent: "experiments",
     content: InteriorExperimentSettings,
   },
-  landscapingExperiment: {
-    title: translate("gameOptions.experiments.landscaping"),
+  savedLayoutsExperiment: {
+    title: translate("gameOptions.experiments.savedLayouts"),
     parent: "experiments",
-    content: LandscapingExperimentSettings,
+    content: SavedLayoutsExperimentSettings,
   },
   toolShopBuyAll: {
     title: translate("gameOptions.experiments.toolShopBuyAll"),
@@ -467,11 +431,6 @@ export const SETTING_MENUS: Record<SettingMenuId, SettingMenu> = {
     title: translate("gameOptions.generalSettings.changeLanguage"),
     parent: "preferences",
     content: LanguageSwitcher,
-  },
-  notifications: {
-    title: translate("gameOptions.generalSettings.notifications"),
-    parent: "preferences",
-    content: Notifications,
   },
 
   // Developer Options

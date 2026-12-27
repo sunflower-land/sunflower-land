@@ -14,6 +14,8 @@ type Props = {
   direction: "left" | "right";
   type: InteractionType;
   onClick?: () => void;
+  /** A speech bubble as tall as its text, for a quick reply button */
+  compact?: boolean;
 };
 
 export const InteractionBubble: React.FC<Props> = ({
@@ -21,8 +23,9 @@ export const InteractionBubble: React.FC<Props> = ({
   direction,
   type,
   onClick,
+  compact,
 }) => {
-  if (type === "follow") {
+  if (type === "follow" || type === "buddy") {
     return (
       <div
         className={classNames("relative min-h-[57px]", {
@@ -36,6 +39,29 @@ export const InteractionBubble: React.FC<Props> = ({
             ...LABEL_STYLES.default.borderStyle,
             background: LABEL_STYLES.default.background,
             color: LABEL_STYLES.default.textColour,
+          }}
+        >
+          {children}
+        </div>
+      </div>
+    );
+  }
+
+  // A gift is a reward
+  if (type === "gift") {
+    return (
+      <div
+        className={classNames("relative min-h-[57px]", {
+          "cursor-pointer": onClick,
+        })}
+        onClick={onClick}
+      >
+        <div
+          className="flex flex-col gap-1 p-1"
+          style={{
+            ...LABEL_STYLES.warning.borderStyle,
+            background: LABEL_STYLES.warning.background,
+            color: LABEL_STYLES.warning.textColour,
           }}
         >
           {children}
@@ -95,7 +121,8 @@ export const InteractionBubble: React.FC<Props> = ({
 
   return (
     <div
-      className={classNames("relative min-h-[57px]", {
+      className={classNames("relative", {
+        "min-h-[57px]": !compact,
         "cursor-pointer": onClick,
       })}
       onClick={onClick}

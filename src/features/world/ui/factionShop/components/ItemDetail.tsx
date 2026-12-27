@@ -1,3 +1,4 @@
+import { useNow } from "lib/utils/hooks/useNow";
 import React, { useContext, useLayoutEffect, useState } from "react";
 import { SUNNYSIDE } from "assets/sunnyside";
 import { Label } from "components/ui/Label";
@@ -9,7 +10,7 @@ import type {
 } from "features/game/types/game";
 
 import { Context } from "features/game/GameProvider";
-import { useActor, useSelector } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import { PIXEL_SCALE } from "features/game/lib/constants";
 import { InnerPanel } from "components/ui/Panel";
 import classNames from "classnames";
@@ -31,6 +32,9 @@ import {
   type FactionShopItemName,
 } from "features/game/types/factionShop";
 import { getSpeedBoostDescription } from "features/game/lib/getItemDescription";
+import { playActionSound } from "lib/utils/actionSounds";
+
+const _gameMachineState = (state: MachineState) => state;
 
 interface ItemOverlayProps {
   item: FactionShopItem | null;
@@ -58,11 +62,9 @@ export const ItemDetail: React.FC<ItemOverlayProps> = ({
   const { t } = useAppTranslation();
   const { shortcutItem, gameService, showAnimations } = useContext(Context);
 
-  const [
-    {
-      context: { state },
-    },
-  ] = useActor(gameService);
+  const {
+    context: { state },
+  } = useSelector(gameService, _gameMachineState);
 
   const inventory = useSelector(gameService, _inventory);
   const wardrobe = useSelector(gameService, _wardrobe);
@@ -77,7 +79,7 @@ export const ItemDetail: React.FC<ItemOverlayProps> = ({
   useLayoutEffect(() => {
     if (isWearable) {
       // Valid use case here as we are reading the width of the image
-      // eslint-disable-next-line react-hooks/set-state-in-effect
+      // oxlint-disable-next-line react-hooks/set-state-in-effect
       setImageWidth(PIXEL_SCALE * 50);
       return;
     }
@@ -154,9 +156,8 @@ export const ItemDetail: React.FC<ItemOverlayProps> = ({
   const handleBuy = () => {
     if (!item) return;
 
-    gameService.send("factionShopItem.bought", {
-      item: item.name,
-    });
+    gameService.send({ type: "factionShopItem.bought", item: item.name });
+    playActionSound("buy");
 
     if (!isWearable) {
       shortcutItem(item.name as InventoryItemName);
@@ -232,10 +233,11 @@ export const ItemDetail: React.FC<ItemOverlayProps> = ({
   const isKey = (name: FactionShopItemName): name is Keys =>
     name in FACTION_SHOP_KEYS;
   const keysBoughtAt = keysBought?.factionShop[item?.name as Keys]?.boughtAt;
+  const now = useNow();
   const keysBoughtToday =
     !!keysBoughtAt &&
     new Date(keysBoughtAt).toISOString().substring(0, 10) ===
-      new Date().toISOString().substring(0, 10);
+      new Date(now).toISOString().substring(0, 10);
 
   const keysAmountBoughtToday = keysBoughtToday ? 1 : 0;
 
@@ -336,7 +338,6 @@ export const ItemDetail: React.FC<ItemOverlayProps> = ({
                       {(item &&
                         getSpeedBoostDescription({
                           item: item.name as InventoryItemName,
-                          game: state,
                         })) ??
                         item?.shortDescription}
                     </span>

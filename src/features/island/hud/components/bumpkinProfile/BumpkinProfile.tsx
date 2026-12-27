@@ -1,6 +1,7 @@
+import { useNow } from "lib/utils/hooks/useNow";
 import React, { useContext, useEffect, useRef, useState } from "react";
 import { Modal } from "components/ui/Modal";
-import { useActor } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 
 import { BumpkinModal } from "features/bumpkins/components/BumpkinModal";
 import { DynamicNFT } from "features/bumpkins/components/DynamicNFT";
@@ -26,6 +27,9 @@ import {
 import { getSkillCooldown } from "features/game/events/landExpansion/skillUsed";
 import { Label } from "components/ui/Label";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
+import type { MachineState } from "features/game/lib/gameMachine";
+
+const _gameMachineState = (state: MachineState) => state;
 
 const DIMENSIONS = {
   original: 80,
@@ -96,11 +100,6 @@ export const BumpkinAvatar: React.FC<AvatarProps> = ({
   const ascension = getAscensionLevel({ experience, ascensionLevel });
   const level = ascension.level;
 
-  useEffect(() => {
-    goToProgress();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [level, experience, ascensionLevel]);
-
   const goToProgress = () => {
     if (progressBarEl.current) {
       const { currentExperienceProgress, experienceToNextLevel } = ascension;
@@ -115,6 +114,11 @@ export const BumpkinAvatar: React.FC<AvatarProps> = ({
       progressBarEl.current.goToAndPause(Math.floor(scaledToProgress));
     }
   };
+
+  useEffect(() => {
+    goToProgress();
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [level, experience, ascensionLevel]);
 
   if (!bumpkin) return null;
 
@@ -234,7 +238,7 @@ export const BumpkinProfile: React.FC = () => {
   const profile = useSound("profile");
 
   const { gameService } = useContext(Context);
-  const [gameState] = useActor(gameService);
+  const gameState = useSelector(gameService, _gameMachineState);
   const {
     context: { state },
   } = gameState;
@@ -246,20 +250,8 @@ export const BumpkinProfile: React.FC = () => {
     ascensionLevel,
   }).level;
   const showSkillPointAlert = hasUnacknowledgedSkillPoints(state);
-
-  useEffect(() => {
-    goToProgress();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [level, experience]);
-
-  const handleShowHomeModal = () => {
-    profile.play();
-    setViewSkillsTab(showSkillPointAlert);
-    setShowModal(true);
-    if (showSkillPointAlert) {
-      acknowledgeSkillPoints(state);
-    }
-  };
+  // Live: the badge lights up when a skill comes off cooldown
+  const now = useNow({ live: true, intervalMs: 60_000 });
 
   const goToProgress = () => {
     if (progressBarEl.current) {
@@ -275,6 +267,20 @@ export const BumpkinProfile: React.FC = () => {
 
       const scaledToProgress = percent * (SPRITE_STEPS - 1);
       progressBarEl.current.goToAndPause(Math.floor(scaledToProgress));
+    }
+  };
+
+  useEffect(() => {
+    goToProgress();
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [level, experience]);
+
+  const handleShowHomeModal = () => {
+    profile.play();
+    setViewSkillsTab(showSkillPointAlert);
+    setShowModal(true);
+    if (showSkillPointAlert) {
+      acknowledgeSkillPoints(state);
     }
   };
 
@@ -307,7 +313,7 @@ export const BumpkinProfile: React.FC = () => {
       const nextSkillUse =
         (previousPowerUseAt?.[skill.name as BumpkinRevampSkillName] ?? 0) +
         boostedCooldown;
-      return nextSkillUse < Date.now();
+      return nextSkillUse < now;
     });
 
   return (

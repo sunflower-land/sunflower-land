@@ -14,6 +14,9 @@ jobs:
     runs-on: ubuntu-24.04-arm
     environment: develop
     concurrency: testnet-translate
+    # The checkout and the commit use TRANSLATOR_GITHUB_TOKEN.
+    permissions:
+      contents: read
 
     steps:
       - name: Checkout repository
@@ -26,15 +29,9 @@ jobs:
         with:
           node-version: "24"
 
+      # The translation needs no package install scripts.
       - name: Install dependencies
-        run: yarn install
-
-      - name: Configure AWS Credentials
-        uses: aws-actions/configure-aws-credentials@v4
-        with:
-          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          aws-region: us-east-2
+        run: yarn install --ignore-scripts
 
       - name: Configure Git user
         run: |
@@ -49,9 +46,16 @@ jobs:
           git pull origin main
 
       - name: Run translation script
+        id: translate
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
         run: yarn translate
 
+      # The script fails the job when a term could not be translated, but it
+      # still writes the terms that were. Commit those, so only the missing
+      # ones are left for the next run.
       - uses: EndBug/add-and-commit@v9
+        if: ${{ !cancelled() && steps.translate.conclusion != 'skipped' }}
         with:
           message: "[BOT] Update translations [skip ci]"
           committer_name: Translator Bot

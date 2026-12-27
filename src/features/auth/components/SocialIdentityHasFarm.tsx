@@ -26,7 +26,7 @@ export const SocialIdentityHasFarm: React.FC = () => {
           {t("linkedAccounts.error.socialIdentityHasFarm.two")}
         </p>
       </div>
-      <Button onClick={() => gameService.send("CONTINUE")}>
+      <Button onClick={() => gameService.send({ type: "CONTINUE" })}>
         {t("continue")}
       </Button>
     </>

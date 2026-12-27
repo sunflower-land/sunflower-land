@@ -1,12 +1,13 @@
 import React, {
   useCallback,
   useContext,
+  useSyncExternalStore,
   useEffect,
   useMemo,
   useRef,
   useState,
 } from "react";
-import { useActor, useSelector } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import classNames from "classnames";
 
 import { Context } from "features/game/GameProvider";
@@ -17,7 +18,8 @@ import {
   placeEvent,
 } from "features/game/expansion/placeable/landscapingMachine";
 import type { PlaceableLocation } from "features/game/types/collectibles";
-import { getKeys } from "lib/object";
+import { getKeys, getValues } from "lib/object";
+import type { PlacedItem } from "features/game/types/game";
 import {
   getChestBuds,
   getChestFarmHands,
@@ -37,6 +39,7 @@ import {
 } from "features/game/types/buildings";
 import { isPetNFTRevealed, PET_TYPES } from "features/game/types/pets";
 import { Box, type BoxProps } from "components/ui/Box";
+import { Button } from "components/ui/Button";
 import {
   getTranslatedItemName,
   ITEM_DETAILS,
@@ -69,6 +72,7 @@ import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import type { NFTName } from "features/game/events/landExpansion/placeNFT";
 import { NPCPlaceable } from "features/island/bumpkin/components/NPC";
 import { PIXEL_SCALE, GRID_WIDTH_PX } from "features/game/lib/constants";
+import { getClientToGridOverride } from "features/game/expansion/lib/gridPointer";
 import { Section } from "lib/utils/hooks/useScrollIntoView";
 import { useNow } from "lib/utils/hooks/useNow";
 import { OuterPanel, InnerPanel } from "components/ui/Panel";
@@ -77,8 +81,17 @@ import { SquareIcon } from "components/ui/SquareIcon";
 import { useSound } from "lib/utils/hooks/useSound";
 import { detectCollision } from "features/game/expansion/placeable/lib/collisionDetection";
 import { RESOURCE_DIMENSIONS } from "features/game/types/resources";
+import type { MachineState } from "features/game/lib/gameMachine";
+import { PAINTS, type PaintName } from "features/game/types/paint";
+import { paintBrush } from "features/game/expansion/placeable/lib/paintBrush";
 
-type TabId = ChestCategoryId | ChestSpecialCategoryId;
+const _gameMachineState = (state: MachineState) => state;
+
+export type QuickPanelTabId =
+  | ChestCategoryId
+  | ChestSpecialCategoryId
+  | "paint";
+type TabId = QuickPanelTabId;
 
 // Resources and buildings can only be placed on the farm.
 const FARM_ONLY_TABS = new Set<TabId>(["resource.nodes", "buildings"]);
@@ -122,18 +135,26 @@ interface DragOrigin {
 interface Props {
   location: PlaceableLocation;
   onQuickDragChange: (active: boolean) => void;
+  // Lifted to the HUD so buying paint in the shop can open the Paint tab.
+  activeTab: TabId;
+  onTabChange: (tab: TabId) => void;
+  onBuyPaint: () => void;
 }
 
 export const LandscapingQuickPanel: React.FC<Props> = ({
   location,
   onQuickDragChange,
+  activeTab,
+  onTabChange,
+  onBuyPaint,
 }) => {
   const { t } = useAppTranslation();
   const { gameService } = useContext(Context);
-  const [gameState] = useActor(gameService);
+  const gameState = useSelector(gameService, _gameMachineState);
   const state = gameState.context.state;
   const now = useNow();
   const tabSound = useSound("tab");
+  const brush = useSyncExternalStore(paintBrush.subscribe, paintBrush.get);
 
   const child = gameService.getSnapshot().children
     .landscaping as MachineInterpreter;
@@ -141,7 +162,6 @@ export const LandscapingQuickPanel: React.FC<Props> = ({
   const isIdle = useSelector(child, (s) => s.matches({ editing: "idle" }));
   const movingItem = useSelector(child, (s) => s.context.moving);
 
-  const [activeTab, setActiveTab] = useState<TabId>("decorations");
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [currentPage, setCurrentPage] = useState(_savedPage);
   const [pendingDragPlacement, setPendingDragPlacement] = useState<{
@@ -176,6 +196,11 @@ export const LandscapingQuickPanel: React.FC<Props> = ({
   }, []);
 
   const computeGridPos = useCallback((clientX: number, clientY: number) => {
+    // The Phaser farm registers a camera-based converter (there is no
+    // GenesisBlock element on the canvas farm).
+    const toGrid = getClientToGridOverride();
+    if (toGrid) return toGrid(clientX, clientY);
+
     // Use the actual land center (GenesisBlock element) as the coordinate origin,
     // not the viewport center. When the player scrolls, the land shifts away from
     // the viewport center, so window.innerWidth/2 would give wrong grid coords.
@@ -198,7 +223,8 @@ export const LandscapingQuickPanel: React.FC<Props> = ({
       freshChild: MachineInterpreter,
     ) => {
       if (item.name === "Bud" || item.name === "Pet") {
-        freshChild.send("SELECT", {
+        freshChild.send({
+          type: "SELECT",
           action: "nft.placed",
           placeable: {
             id: (item as { id: string; name: NFTName }).id,
@@ -209,7 +235,8 @@ export const LandscapingQuickPanel: React.FC<Props> = ({
           location: loc,
         } as any);
       } else if (item.name === "FarmHand") {
-        freshChild.send("SELECT", {
+        freshChild.send({
+          type: "SELECT",
           placeable: {
             name: "FarmHand",
             id: (item as { id: string }).id,
@@ -219,14 +246,16 @@ export const LandscapingQuickPanel: React.FC<Props> = ({
           collisionDetected: false,
         } as any);
       } else if (item.name === "Bumpkin") {
-        freshChild.send("SELECT", {
+        freshChild.send({
+          type: "SELECT",
           placeable: { name: "Bumpkin", id: BUMPKIN_PLACEABLE_ID },
           action: "bumpkin.placed",
           requirements: { coins: 0, ingredients: {} },
           collisionDetected: false,
         } as any);
       } else {
-        freshChild.send("SELECT", {
+        freshChild.send({
+          type: "SELECT",
           action: placeEvent(item.name as LandscapingPlaceable, loc),
           placeable: { name: item.name as LandscapingPlaceable },
           requirements: { coins: 0, ingredients: {} },
@@ -257,7 +286,7 @@ export const LandscapingQuickPanel: React.FC<Props> = ({
         drag.activated = true;
         wasDragRef.current = true;
         sendSelect(drag.item, location, freshChild);
-        freshChild.send("DRAG");
+        freshChild.send({ type: "DRAG" });
         onQuickDragChange(true);
       }
 
@@ -314,10 +343,10 @@ export const LandscapingQuickPanel: React.FC<Props> = ({
         .landscaping as MachineInterpreter;
 
       // DROP transitions from dragging → placing
-      freshChild.send("DROP");
+      freshChild.send({ type: "DROP" });
 
       if (collision) {
-        freshChild.send("BACK");
+        freshChild.send({ type: "BACK" });
       } else {
         freshChild.send({
           type: "UPDATE",
@@ -337,8 +366,8 @@ export const LandscapingQuickPanel: React.FC<Props> = ({
       onQuickDragChange(false);
       const freshChild = gameService.getSnapshot().children
         .landscaping as MachineInterpreter;
-      freshChild.send("DROP");
-      freshChild.send("BACK");
+      freshChild.send({ type: "DROP" });
+      freshChild.send({ type: "BACK" });
     };
 
     window.addEventListener("pointermove", handleMove, { capture: true });
@@ -391,7 +420,7 @@ export const LandscapingQuickPanel: React.FC<Props> = ({
       getKeys(chestMap)
         .filter((item) => chestMap[item]?.gt(0))
         .filter((item) => (location === "petHouse" ? item in PET_TYPES : true)),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
     [chestMap, location],
   );
 
@@ -433,6 +462,18 @@ export const LandscapingQuickPanel: React.FC<Props> = ({
     (tab) => (!tab.farmOnly || location === "farm") && tab.hasItems,
   );
 
+  // Paint is always offered (pets can't be painted, so not in the Pet
+  // House): with no paint it says where to get some.
+  const canPaint = location !== "petHouse";
+  if (canPaint) {
+    visibleTabs.push({
+      id: "paint",
+      label: t("landscape.paint"),
+      icon: ITEM_DETAILS["Red Paint"].image,
+      hasItems: true,
+    });
+  }
+
   // Fall back to the first visible tab when the active one has no items.
   const effectiveTab: TabId | undefined = visibleTabs.some(
     (tab) => tab.id === activeTab,
@@ -440,30 +481,71 @@ export const LandscapingQuickPanel: React.FC<Props> = ({
     ? activeTab
     : visibleTabs[0]?.id;
 
+  // The brush only lives while the Paint tab is open.
+  useEffect(() => {
+    if (effectiveTab !== "paint") paintBrush.set(null);
+  }, [effectiveTab]);
+  useEffect(() => () => paintBrush.set(null), []);
+
+  const ownedPaints = getKeys(PAINTS).filter((name: PaintName) =>
+    state.inventory[name]?.gte(1),
+  );
+  // Something here is painted, so the eraser has work to do.
+  const placedHere: Partial<Record<string, PlacedItem[]>> | undefined =
+    location === "home"
+      ? state.home.collectibles
+      : location === "interior"
+        ? state.interior.ground.collectibles
+        : location === "level_one"
+          ? state.interior.level_one?.collectibles
+          : location === "farm"
+            ? state.collectibles
+            : undefined;
+  const hasPainted = getValues(placedHere ?? {}).some((placed) =>
+    // Chest copies keep their paint but have no coordinates.
+    placed?.some((item) => !!item.coordinates && !!item.paint),
+  );
+  const brushPaint: PaintName | null =
+    brush && brush !== "eraser" ? `${brush} Paint` : null;
+  const brushEmpty =
+    (!!brushPaint && !state.inventory[brushPaint]?.gte(1)) ||
+    (brush === "eraser" && !hasPainted);
+  // Out of the picked colour (or nothing left to erase): drop the brush so
+  // presses select again.
+  useEffect(() => {
+    if (brushEmpty) paintBrush.set(null);
+  }, [brushEmpty]);
+
   // ── Placement helpers ──────────────────────────────────────────────────
   const doPlace = (item: LandscapingPlaceableType) => {
     if (item.name === "Bud" || item.name === "Pet") {
-      child.send("SELECT", {
+      child.send({
+        type: "SELECT",
         action: "nft.placed",
         placeable: { id: item.id, name: item.name as NFTName },
         location,
       });
     } else if (item.name === "FarmHand") {
-      child.send("SELECT", {
+      child.send({
+        type: "SELECT",
         placeable: { name: "FarmHand", id: item.id },
         action: "farmHand.placed",
         requirements: { coins: 0, ingredients: {} },
       });
     } else if (item.name === "Bumpkin") {
-      child.send("SELECT", {
+      child.send({
+        type: "SELECT",
         placeable: { name: "Bumpkin", id: BUMPKIN_PLACEABLE_ID },
         action: "bumpkin.placed",
         requirements: { coins: 0, ingredients: {} },
       });
     } else {
-      child.send("SELECT", {
+      child.send({
+        type: "SELECT",
         action: placeEvent(item.name as LandscapingPlaceable, location),
-        placeable: { name: item.name as LandscapingPlaceable },
+        placeable: {
+          name: item.name as LandscapingPlaceable,
+        } as LandscapingPlaceableType,
         multiple: true,
       });
     }
@@ -491,6 +573,32 @@ export const LandscapingQuickPanel: React.FC<Props> = ({
 
   // ── Items for the active tab ───────────────────────────────────────────
   const items = useMemo(() => {
+    if (effectiveTab === "paint") {
+      const paints = ownedPaints.map((name) => (
+        <Box
+          key={name}
+          count={state.inventory[name]}
+          image={ITEM_DETAILS[name].image}
+          tooltip={getTranslatedItemName(name)}
+          isSelected={brush === PAINTS[name]}
+          onClick={() =>
+            paintBrush.set(brush === PAINTS[name] ? null : PAINTS[name])
+          }
+        />
+      ));
+      if (!hasPainted) return paints;
+      return [
+        ...paints,
+        <Box
+          key="eraser"
+          image={SUNNYSIDE.icons.cancel}
+          tooltip={t("landscape.paint.eraser")}
+          isSelected={brush === "eraser"}
+          onClick={() => paintBrush.set(brush === "eraser" ? null : "eraser")}
+        />,
+      ];
+    }
+
     const wrapBox = (
       key: string,
       item: LandscapingPlaceableType,
@@ -629,7 +737,7 @@ export const LandscapingQuickPanel: React.FC<Props> = ({
         alreadyPlaced,
       );
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [
     effectiveTab,
     chestMap,
@@ -638,14 +746,20 @@ export const LandscapingQuickPanel: React.FC<Props> = ({
     farmHands,
     canPlaceBumpkin,
     state.bumpkin,
+    state.inventory,
+    brush,
+    hasPainted,
     now,
   ]);
 
   const totalPages = Math.ceil(items.length / MOBILE_ITEMS_PER_PAGE);
+  // The list can get shorter without a tab click (buying paint opens the Paint
+  // tab), so keep the page within it.
+  const page = Math.max(0, Math.min(currentPage, totalPages - 1));
   const pagedItems = isMobile
     ? items.slice(
-        currentPage * MOBILE_ITEMS_PER_PAGE,
-        (currentPage + 1) * MOBILE_ITEMS_PER_PAGE,
+        page * MOBILE_ITEMS_PER_PAGE,
+        (page + 1) * MOBILE_ITEMS_PER_PAGE,
       )
     : items;
 
@@ -662,7 +776,9 @@ export const LandscapingQuickPanel: React.FC<Props> = ({
             <div className="flex items-center">
               <img src={SUNNYSIDE.icons.drag} className="h-4 mr-1" />
               <span className="text-white text-xs">
-                {"Quick drag and drop"}
+                {effectiveTab === "paint"
+                  ? t("landscape.paint.hint")
+                  : "Quick drag and drop"}
               </span>
             </div>
             <img
@@ -696,7 +812,7 @@ export const LandscapingQuickPanel: React.FC<Props> = ({
                       isActive={effectiveTab === tab.id}
                       onClick={() => {
                         tabSound.play();
-                        setActiveTab(tab.id);
+                        onTabChange(tab.id);
                         setCurrentPage(0);
                         _savedScrollLeft = 0;
                         _savedPage = 0;
@@ -728,10 +844,10 @@ export const LandscapingQuickPanel: React.FC<Props> = ({
                     <img
                       src={SUNNYSIDE.icons.arrow_left}
                       className={classNames("h-6 flex-shrink-0 mr-1", {
-                        "opacity-30 pointer-events-none": currentPage === 0,
-                        "cursor-pointer": currentPage > 0,
+                        "opacity-30 pointer-events-none": page === 0,
+                        "cursor-pointer": page > 0,
                       })}
-                      onClick={() => setCurrentPage((p) => Math.max(0, p - 1))}
+                      onClick={() => setCurrentPage(page - 1)}
                     />
                   )}
 
@@ -755,10 +871,17 @@ export const LandscapingQuickPanel: React.FC<Props> = ({
                         {pagedItems}
                       </div>
                     ) : (
-                      <div className="h-full flex items-center justify-center px-4">
-                        <span className="text-xs">
-                          {t("statements.empty.chest")}
+                      <div className="h-full flex flex-col items-center justify-center gap-1 px-4">
+                        <span className="text-xs text-center">
+                          {effectiveTab === "paint"
+                            ? t("landscape.paint.none")
+                            : t("statements.empty.chest")}
                         </span>
+                        {effectiveTab === "paint" && (
+                          <Button className="w-auto" onClick={onBuyPaint}>
+                            {t("landscape.paint.buy")}
+                          </Button>
+                        )}
                       </div>
                     )}
                   </div>
@@ -768,12 +891,10 @@ export const LandscapingQuickPanel: React.FC<Props> = ({
                       src={SUNNYSIDE.icons.arrow_right}
                       className={classNames("h-6 flex-shrink-0 ml-1", {
                         "opacity-30 pointer-events-none":
-                          currentPage >= totalPages - 1,
-                        "cursor-pointer": currentPage < totalPages - 1,
+                          page >= totalPages - 1,
+                        "cursor-pointer": page < totalPages - 1,
                       })}
-                      onClick={() =>
-                        setCurrentPage((p) => Math.min(totalPages - 1, p + 1))
-                      }
+                      onClick={() => setCurrentPage(page + 1)}
                     />
                   )}
                 </div>
@@ -789,8 +910,8 @@ export const LandscapingQuickPanel: React.FC<Props> = ({
           onCancel={() => {
             const freshChild = gameService.getSnapshot().children
               .landscaping as MachineInterpreter;
-            freshChild.send("DROP");
-            freshChild.send("BACK");
+            freshChild.send({ type: "DROP" });
+            freshChild.send({ type: "BACK" });
             onQuickDragChange(false);
             setPendingDragPlacement(null);
           }}
@@ -798,7 +919,7 @@ export const LandscapingQuickPanel: React.FC<Props> = ({
             const { gridX, gridY } = pendingDragPlacement;
             const freshChild = gameService.getSnapshot().children
               .landscaping as MachineInterpreter;
-            freshChild.send("DROP");
+            freshChild.send({ type: "DROP" });
             freshChild.send({
               type: "UPDATE",
               coordinates: { x: gridX, y: gridY },

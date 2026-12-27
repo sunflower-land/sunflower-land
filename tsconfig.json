@@ -18,7 +18,7 @@
     "verbatimModuleSyntax": true,
     "noEmit": true,
     "jsx": "react-jsx",
-    "types": ["node", "vite/client", "jest"],
+    "types": ["node", "vite/client"],
     "paths": {
       "features/*": ["./src/features/*"],
       "assets/*": ["./src/assets/*"],

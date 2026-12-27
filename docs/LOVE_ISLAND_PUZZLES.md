@@ -1156,11 +1156,11 @@ Rules:
 - `button` of `-1` (or anything that isn't `0..24`): if `current` is
   undefined, ignore. Else delete `standing[farmId]` and start the hold on
   `current` (`heldUntil[current] = now + 500`, `heldBy[current] =
-farmId`), done.
+  farmId`), done.
 - Otherwise check the player is there: with `p = state.players[sessionId]`,
   their feet are at `(p.x, p.y + 6)` (`LOVE_BUTTONS_FEET_OFFSET_Y`), and
   must be within `10 + 8` px (`LOVE_BUTTONS_HALF_SIZE +
-LOVE_BUTTONS_ROOM_SLACK`) of the button's tile centre on both axes -
+  LOVE_BUTTONS_ROOM_SLACK`) of the button's tile centre on both axes -
   `getLoveButtonAt({ buttons, x, y, slack: 8 }) === button`. Ignore if not
   (the client only sends while its feet are on it, so this only guards
   forged messages; the slack covers a position update still in flight).

@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import { TEST_FARM } from "features/game/lib/constants";
 import type {
   BuildingProduct,
@@ -446,7 +447,7 @@ describe("collect Recipes", () => {
     chance: number,
   ) {
     let counter = 0;
-    // eslint-disable-next-line no-constant-condition
+    // oxlint-disable-next-line no-constant-condition
     while (true) {
       if (
         prngChance({

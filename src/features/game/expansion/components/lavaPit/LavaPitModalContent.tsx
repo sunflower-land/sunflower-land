@@ -29,6 +29,7 @@ import { BoostsDisplay } from "components/ui/layouts/BoostsDisplay";
 import { LAVA_PIT_TIME } from "features/game/events/landExpansion/startLavaPit";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { LavaPitGuide } from "./LavaPitGuide";
+import { playActionSound } from "lib/utils/actionSounds";
 
 const _inventory = (state: MachineState) => state.context.state.inventory;
 const _lavaPit = (id: string) => (state: MachineState) =>
@@ -65,15 +66,17 @@ export const LavaPitModalContent: React.FC<Props> = ({ onClose, id }) => {
   const isLavaPitTimeBoosted = boostsUsed.length > 0;
 
   const throwResourcesIntoPit = () => {
-    gameService.send("lavaPit.started", { id });
+    gameService.send({ type: "lavaPit.started", id });
+    playActionSound("craft_start");
   };
 
   const collectLavaPit = () => {
-    gameService.send("lavaPit.collected", { id });
+    gameService.send({ type: "lavaPit.collected", id });
+    playActionSound("craft_collect");
   };
 
   const { requirements } = getLavaPitRequirements(
-    gameService.state.context.state,
+    gameService.getSnapshot().context.state,
     now,
   );
 

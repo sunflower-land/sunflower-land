@@ -1,6 +1,4 @@
-import { GRID_WIDTH_PX } from "features/game/lib/constants";
 import { getKeys } from "lib/object";
-import React, { memo } from "react";
 import { SUNNYSIDE } from "assets/sunnyside";
 
 /**
@@ -269,42 +267,3 @@ export function getDirtImage(
   const edgeNames = getKeys(edges).filter((edge) => !!edges[edge]);
   return IMAGE_PATHS[edgeNames.join("_")]?.[biome] ?? NO_EDGE[biome];
 }
-
-interface Props {
-  grid: GameGrid;
-  biome: LandBiomeName;
-}
-
-const Renderer: React.FC<Props> = ({ grid, biome }) => {
-  const xPositions = getKeys(grid).map(Number);
-
-  const dirt = xPositions.flatMap((x) => {
-    const yPositions = getKeys(grid[x]).map(Number);
-
-    return yPositions.map((y) => {
-      if (grid[x][y] !== "Dirt Path") {
-        return;
-      }
-
-      const image = getDirtImage(grid, x, y, biome);
-
-      return (
-        <img
-          className="absolute"
-          src={image}
-          key={`${x}_${y}`}
-          style={{
-            top: `calc(50% - ${GRID_WIDTH_PX * y}px)`,
-            left: `calc(50% + ${GRID_WIDTH_PX * x}px)`,
-            height: `${GRID_WIDTH_PX}px`,
-            width: `${GRID_WIDTH_PX}px`,
-          }}
-        />
-      );
-    });
-  });
-
-  return <>{dirt}</>;
-};
-
-export const DirtRenderer = memo(Renderer);

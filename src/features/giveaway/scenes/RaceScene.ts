@@ -1,3 +1,4 @@
+import { playActionSound } from "lib/utils/actionSounds";
 import mapJson from "assets/map/run.json";
 import type { SceneId } from "features/world/mmoMachine";
 import { BaseScene } from "features/world/scenes/BaseScene";
@@ -51,6 +52,8 @@ const PIXELS_PER_METRE = SQUARE_WIDTH;
  */
 export class RaceScene extends BaseScene {
   sceneId: SceneId = "giveaway_race";
+  // No player zoom [BaseScene.userZoomEnabled]: its track is framed for the default view.
+  protected userZoomEnabled = false;
 
   private startX = 0;
   private maxX = Number.POSITIVE_INFINITY;
@@ -138,7 +141,8 @@ export class RaceScene extends BaseScene {
         strokeThickness: 2,
       })
       .setOrigin(0.5)
-      .setResolution(4)
+      // One texel per device pixel at the camera's zoom.
+      .setResolution(this.zoom)
       .setDepth(Number.MAX_SAFE_INTEGER)
       .setVisible(false);
 
@@ -146,6 +150,11 @@ export class RaceScene extends BaseScene {
     RACE_COLORS.forEach((color, index) => {
       this.input.keyboard?.on(`keydown-${color.key}`, () => this.press(index));
     });
+  }
+
+  /** A resize can change the world scale: keep the cue one texel per device pixel. */
+  protected onCanvasRefit() {
+    this.cueLabel?.setResolution(this.zoom);
   }
 
   /**
@@ -193,6 +202,7 @@ export class RaceScene extends BaseScene {
     // Forward one square on a hit, back one square on a miss.
     this.hop(correct ? HOP_DISTANCE : -WRONG_PENALTY);
     if (correct) this.pickTarget();
+    playActionSound(correct ? "boing" : "refuse");
 
     // Tell the HUD so it can animate the button (and cross a wrong one).
     this.controls?.onFeedback(color, correct);
@@ -302,10 +312,6 @@ export class RaceScene extends BaseScene {
         giveawayId: this.bridge?.giveawayId,
       });
     }
-
-    this.soundEffects?.forEach((audio) =>
-      audio.setVolumeAndPan(player.x, player.y),
-    );
 
     player.setDepth(Math.floor(player.y));
   }

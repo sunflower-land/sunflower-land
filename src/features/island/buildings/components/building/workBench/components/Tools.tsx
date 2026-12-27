@@ -57,6 +57,7 @@ import { ToolBatchBuyModal } from "./ToolBatchBuyModal";
 import { needsFirstAxes, TUTORIAL_AXE_COUNT } from "../lib/onboarding";
 import { ModalContext } from "features/game/components/modal/ModalProvider";
 import { PIXEL_SCALE } from "features/game/lib/constants";
+import { playActionSound } from "lib/utils/actionSounds";
 
 const isLoveAnimalTool = (
   toolName: WorkbenchToolName | LoveAnimalItem,
@@ -125,10 +126,13 @@ export const Tools: React.FC = () => {
       gameService.getSnapshot().context.state,
     );
 
-    const state = gameService.send("tool.crafted", {
+    gameService.send({
+      type: "tool.crafted",
       tool: selectedName,
       amount,
     });
+    playActionSound("buy");
+    const state = gameService.getSnapshot();
 
     if (
       selectedName === "Axe" &&
@@ -154,10 +158,8 @@ export const Tools: React.FC = () => {
 
   const craftAnimalTool = (event: SyntheticEvent, amount: number) => {
     event.stopPropagation();
-    gameService.send("tool.crafted", {
-      tool: selectedName,
-      amount,
-    });
+    gameService.send({ type: "tool.crafted", tool: selectedName, amount });
+    playActionSound("buy");
     shortcutItem(selectedName);
   };
 
@@ -360,7 +362,7 @@ export const Tools: React.FC = () => {
         ...LAND_TOOLS.map(([toolName]) => toolName),
         ...WATER_TOOLS.map(([toolName]) => toolName),
       ]),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
     [state],
   );
 

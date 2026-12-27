@@ -1,3 +1,10 @@
+import {
+  getUnprotectedThreat,
+  getWeatherEvents,
+  getWindfallBonus,
+} from "features/game/lib/weatherItemCover";
+import { getHeavyRainsCropYield } from "features/game/lib/weatherHeavyRains";
+import { hasTimeBasedFeatureAccess } from "lib/flags";
 import type {
   AOE,
   BoostName,
@@ -52,6 +59,7 @@ import { updateBoostUsed } from "features/game/types/updateBoostUsed";
 import cloneDeep from "lodash.clonedeep";
 import {
   canUseYieldBoostAOE,
+  getCropCycleStartedAt,
   isCollectibleOnFarm,
   setAOELastUsed,
 } from "features/game/lib/aoe";
@@ -111,17 +119,9 @@ export const isWinterCrop = (
 };
 
 /**
- * When a planted crop is ready, across both boost models. New crops (with
- * `baseDurationMs`) derive their ready time live from the crop-plot speed windows
- * plus any per-plot fertiliser (Rapid Root / Sproutroot Surprise) window; legacy
- * crops use their back-dated `plantedAt` + base grow time.
- *
- * Branching on `baseDurationMs` — NOT the `SPEED_BOOSTS` flag — is intentional:
- * the marker makes a crop permanently speed-rate, so it keeps windowed timing
- * (and its baked permanent boosts) even if the flag is rolled back, matching every
- * other windowed activity. The fertiliser windows are merged unconditionally here
- * for the same reason as the collectible windows; only the plant / fertilise WRITE
- * paths gate on the flag.
+ * When a planted crop is ready: `plantedAt` plus `baseDurationMs` of work,
+ * derived live from the crop speed windows and the plot's fertiliser. A crop with
+ * no marker reads as the raw grow time.
  */
 export const getCropReadyAt = (
   plantedCrop: PlantedCrop,
@@ -129,18 +129,15 @@ export const getCropReadyAt = (
   game: GameState,
   fertiliser?: CropFertiliser,
 ): number => {
-  if (plantedCrop.baseDurationMs !== undefined) {
-    return computeReadyAt({
-      startedAt: plantedCrop.plantedAt,
-      baseDurationMs: plantedCrop.baseDurationMs,
-      windows: [
-        ...getCropPlotBoostWindows(game),
-        ...getCropFertiliserWindows(fertiliser),
-      ],
-    });
-  }
-
-  return plantedCrop.plantedAt + cropDetails.harvestSeconds * 1000;
+  return computeReadyAt({
+    startedAt: plantedCrop.plantedAt,
+    baseDurationMs:
+      plantedCrop.baseDurationMs ?? cropDetails.harvestSeconds * 1000,
+    windows: [
+      ...getCropPlotBoostWindows(game),
+      ...getCropFertiliserWindows(fertiliser),
+    ],
+  });
 };
 
 export const isReadyToHarvest = (
@@ -166,26 +163,6 @@ export function isCropGrowing(plot: CropPlot, game: GameState) {
     plot.fertiliser,
   );
 }
-
-/**
- * The crop's real grow duration (ms), used to gate AOE yield-boost
- * re-availability. New crops derive it from the live speed windows so an active
- * Sparrow Shrine shortens it to match the actual time-to-harvest (matching how
- * legacy crops folded the shrine into `boostedTime`); legacy crops keep their
- * back-dated boosted time.
- */
-const getCropGrowDurationMs = (
-  cropName: CropName | GreenHouseCropName,
-  plantedCrop: PlantedCrop | undefined,
-  game: GameState,
-  fertiliser?: CropFertiliser,
-): number => {
-  const cropDetails = CROPS[cropName as CropName];
-  return plantedCrop?.baseDurationMs !== undefined
-    ? getCropReadyAt(plantedCrop, cropDetails, game, fertiliser) -
-        plantedCrop.plantedAt
-    : cropDetails.harvestSeconds * 1000 - (plantedCrop?.boostedTime ?? 0);
-};
 
 type CropYieldAmountArgs = {
   crop: CropName | GreenHouseCropName;
@@ -572,8 +549,7 @@ export function getCropYieldAmount({
         updatedAoe,
         "Scary Mike",
         { dx, dy },
-        getCropGrowDurationMs(crop, plot?.crop, game, plot?.fertiliser),
-        createdAt,
+        plot?.crop ? getCropCycleStartedAt(plot.crop) : createdAt,
       );
 
       if (canUseAoe) {
@@ -642,8 +618,7 @@ export function getCropYieldAmount({
         updatedAoe,
         "Chonky Scarecrow",
         { dx, dy },
-        getCropGrowDurationMs(crop, plot?.crop, game, plot?.fertiliser),
-        createdAt,
+        plot?.crop ? getCropCycleStartedAt(plot.crop) : createdAt,
       );
 
       if (canUseAoe) {
@@ -688,8 +663,7 @@ export function getCropYieldAmount({
         updatedAoe,
         "Sir Goldensnout",
         { dx, dy },
-        getCropGrowDurationMs(crop, plot?.crop, game, plot?.fertiliser),
-        createdAt,
+        plot?.crop ? getCropCycleStartedAt(plot.crop) : createdAt,
       );
 
       if (canUseAoe) {
@@ -737,8 +711,7 @@ export function getCropYieldAmount({
         updatedAoe,
         "Laurie the Chuckle Crow",
         { dx, dy },
-        getCropGrowDurationMs(crop, plot.crop, game, plot.fertiliser),
-        createdAt,
+        plot?.crop ? getCropCycleStartedAt(plot.crop) : createdAt,
       );
 
       if (canUseAoe) {
@@ -797,8 +770,7 @@ export function getCropYieldAmount({
         updatedAoe,
         "Queen Cornelia",
         { dx, dy },
-        getCropGrowDurationMs(crop, plot?.crop, game, plot?.fertiliser),
-        createdAt,
+        plot?.crop ? getCropCycleStartedAt(plot.crop) : createdAt,
       );
 
       if (canUseAoe) {
@@ -855,8 +827,7 @@ export function getCropYieldAmount({
         updatedAoe,
         "Gnome",
         { dx, dy },
-        getCropGrowDurationMs(crop, plot?.crop, game, plot?.fertiliser),
-        createdAt,
+        plot?.crop ? getCropCycleStartedAt(plot.crop) : createdAt,
       );
       if (canUseAoe) {
         setAOELastUsed(updatedAoe, "Gnome", { dx, dy }, createdAt);
@@ -989,16 +960,60 @@ export function getCropYieldAmount({
    * Calendar events should be applied below this comment
    */
 
-  // Insect plague
-  const isInsectPlagueActive =
-    getActiveCalendarEvent({ calendar: game.calendar }) === "insectPlague";
-  const isProtected = game.calendar.insectPlague?.protected;
+  // Insect plague (calendar, Weather flag off): ×0.5 on the boosted yield.
+  if (
+    !hasTimeBasedFeatureAccess({
+      featureName: "WEATHER",
+      game,
+      now: createdAt,
+    })
+  ) {
+    const isInsectPlagueActive =
+      getActiveCalendarEvent({ calendar: game.calendar }) === "insectPlague";
+    const isProtected = game.calendar.insectPlague?.protected;
 
-  if (isInsectPlagueActive && !isProtected) {
-    amount = amount * 0.5;
+    if (isInsectPlagueActive && !isProtected) {
+      amount = amount * 0.5;
+    }
   }
 
   if (
+    hasTimeBasedFeatureAccess({
+      featureName: "WEATHER",
+      game,
+      now: createdAt,
+    })
+  ) {
+    // Weather Bountiful Harvest: a flat bonus per harvest.
+    const windfall = getWindfallBonus({
+      game,
+      name: "bountifulHarvest",
+      events: getWeatherEvents(game),
+      now: createdAt,
+    });
+    if (windfall.amount) {
+      // Decimal, so 2.3 + 0.4 is 2.7 rather than 2.6999999999999997.
+      amount = new Decimal(amount).add(windfall.amount).toNumber();
+      boostsUsed.push({
+        name: windfall.guardian ?? "bountifulHarvest",
+        value: `+${windfall.amount}`,
+      });
+    }
+
+    // Weather Heavy Rains: a flat change per harvest (Merino Wool Insulation
+    // / Guardian).
+    const rains = getHeavyRainsCropYield({
+      game,
+      events: getWeatherEvents(game),
+      at: createdAt,
+    });
+    // It takes at most what the harvest has, so a harvest never goes below 0.
+    const rainsChange = Math.max(rains.amount, -Math.max(amount, 0));
+    amount = new Decimal(amount).add(rainsChange).toNumber();
+    rains.boostsUsed.forEach((name) =>
+      boostsUsed.push({ name, value: `+${rains.amount}` }),
+    );
+  } else if (
     getActiveCalendarEvent({ calendar: game.calendar }) === "bountifulHarvest"
   ) {
     amount += 1;
@@ -1010,6 +1025,26 @@ export function getCropYieldAmount({
       amount += 1;
       boostsUsed.push({ name: activeGuardian, value: "+1" });
     }
+  }
+
+  // Weather insect plague: the final ×0.5, after every bonus above (Pest Smoker
+  // / Guardian cover). Greenhouse crops are halved in
+  // getGreenhouseCropYieldAmount instead, after their Greenhouse bonuses.
+  if (
+    hasTimeBasedFeatureAccess({
+      featureName: "WEATHER",
+      game,
+      now: createdAt,
+    }) &&
+    !isGreenhouseCrop(crop) &&
+    getUnprotectedThreat({
+      game,
+      name: "insectPlague",
+      events: getWeatherEvents(game),
+      now: createdAt,
+    })
+  ) {
+    amount = amount * 0.5;
   }
 
   return {
@@ -1118,6 +1153,7 @@ export function harvestCropFromPlot({
   const cropAffectedBy = getAffectedWeather({
     id: plotId,
     game,
+    createdAt,
   });
 
   if (cropAffectedBy) {

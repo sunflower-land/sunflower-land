@@ -141,7 +141,7 @@ export type ActionForm = {
    * Custom: mint editor uses item + amount + chance% rows (saved as `mintUiDropChances` on the action).
    */
   customMintDropChances?: boolean;
-  /** Custom: cooldown in seconds after each successful use (0 = off). Saved as `cooldownSeconds`. */
+  /** Custom: cooldown in seconds after each successful use. Saved as `cooldownSeconds`. The API enforces at least 1s per action (`MIN_ACTION_COOLDOWN_SECONDS`), so 0 means the 1s minimum, not off. */
   customCooldownSeconds?: number;
   /** Custom: max lifetime invocations per farm (0 = unlimited). Saved as `maxCalls`. */
   customMaxCalls?: number;

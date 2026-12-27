@@ -23,7 +23,7 @@ export function mfTrack(name: string, data?: Record<string, unknown>): void {
   try {
     MoonForgeAnalytics.trackEvent(name, data);
   } catch (e) {
-    // eslint-disable-next-line no-console
+    // oxlint-disable-next-line no-console
     console.log(`MoonForge analytics error: `, e);
   }
 }
@@ -35,7 +35,7 @@ export function mfScreen(name: string): void {
   try {
     MoonForgeAnalytics.trackScreenView(name);
   } catch (e) {
-    // eslint-disable-next-line no-console
+    // oxlint-disable-next-line no-console
     console.log(`MoonForge analytics error: `, e);
   }
 }
@@ -50,7 +50,7 @@ export function mfIdentify(
   try {
     MoonForgeAnalytics.identify(userId, traits);
   } catch (e) {
-    // eslint-disable-next-line no-console
+    // oxlint-disable-next-line no-console
     console.log(`MoonForge analytics error: `, e);
   }
 }
@@ -63,7 +63,7 @@ export function mfSetUser(userId: string, tags?: Record<string, string>): void {
   try {
     MoonForgeErrorTracker.setUser(userId, tags);
   } catch (e) {
-    // eslint-disable-next-line no-console
+    // oxlint-disable-next-line no-console
     console.log(`MoonForge analytics error: `, e);
   }
 }
@@ -76,7 +76,7 @@ export function mfSetScene(sceneName: string): void {
   try {
     MoonForgeErrorTracker.setGameState({ sceneName });
   } catch (e) {
-    // eslint-disable-next-line no-console
+    // oxlint-disable-next-line no-console
     console.log(`MoonForge analytics error: `, e);
   }
 }
@@ -102,12 +102,12 @@ export function mfExperiment(experimentId: string, variant: string): void {
 
     if (result instanceof Promise) {
       result.catch((e) => {
-        // eslint-disable-next-line no-console
+        // oxlint-disable-next-line no-console
         console.log(`MoonForge analytics error: `, e);
       });
     }
   } catch (e) {
-    // eslint-disable-next-line no-console
+    // oxlint-disable-next-line no-console
     console.log(`MoonForge analytics error: `, e);
   }
 }

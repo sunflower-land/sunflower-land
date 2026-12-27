@@ -423,7 +423,8 @@ export const AirdropPlayer: React.FC<
       .map((id) => parseInt(id.trim()))
       .filter((id) => !isNaN(id));
 
-    gameService.send("reward.airdropped", {
+    gameService.send({
+      type: "reward.airdropped",
       effect: {
         type: "reward.airdropped",
         coins,
@@ -541,7 +542,7 @@ export const AirdropPlayer: React.FC<
           farmIds={farmIds}
           setFarmIds={setFarmIds}
           airdroppingRewardFailed={airdroppingRewardFailed}
-          closeErrorModal={() => gameService.send("CONTINUE")}
+          closeErrorModal={() => gameService.send({ type: "CONTINUE" })}
           errorCode={errorCode}
           transactionId={transactionId}
         />
@@ -563,7 +564,7 @@ export const AirdropPlayer: React.FC<
       showAdvancedItems={showAdvancedItems}
       advancedItemsProps={advancedItemsProps}
       airdroppingRewardFailed={airdroppingRewardFailed}
-      closeErrorModal={() => gameService.send("CONTINUE")}
+      closeErrorModal={() => gameService.send({ type: "CONTINUE" })}
       errorCode={errorCode}
       transactionId={transactionId}
     />

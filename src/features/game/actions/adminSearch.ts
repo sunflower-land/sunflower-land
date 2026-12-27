@@ -25,6 +25,7 @@ export async function loadGameStateForAdmin({
 }): Promise<{
   visitedFarmState: VisitGameState;
   id: number;
+  depositAddresses: { chainId: number; address: string | null }[];
 }> {
   const url = new URL(`${CONFIG.API_URL}/data`);
   url.searchParams.set("type", "adminSearch");
@@ -66,5 +67,6 @@ export async function loadGameStateForAdmin({
   return {
     visitedFarmState: data?.data?.state,
     id: data?.data?.id,
+    depositAddresses: data?.data?.depositAddresses ?? [],
   };
 }

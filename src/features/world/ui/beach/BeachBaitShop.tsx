@@ -23,6 +23,7 @@ import { useSelector } from "@xstate/react";
 import { CraftingRequirements } from "components/ui/layouts/CraftingRequirements";
 import { Button } from "components/ui/Button";
 import Decimal from "decimal.js-light";
+import { playActionSound } from "lib/utils/actionSounds";
 
 export const BeachBaitShop: React.FC = () => {
   const { t } = useAppTranslation();
@@ -54,11 +55,13 @@ export const BeachBaitShop: React.FC = () => {
   };
 
   const craft = (amount: number) => {
-    gameService.send("optionPurchaseItem.bought", {
+    gameService.send({
+      type: "optionPurchaseItem.bought",
       item: selectedName,
       purchaseType,
       amount,
     });
+    playActionSound("buy");
 
     const blockBucks = purchaseType
       ? (selectedItem.purchaseOptions[purchaseType]?.ingredients?.Gem ??

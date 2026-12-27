@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import { INITIAL_BUMPKIN, TEST_FARM } from "features/game/lib/constants";
 import {
   buyAnimal,
@@ -194,6 +195,10 @@ describe("buyAnimal", () => {
         type: "Cow",
         state: "idle",
         createdAt: expect.any(Number),
+        // Awake, on the speed-rate model: no sleep to do.
+        asleepAt: 0,
+        awakeAt: 0,
+        baseDurationMs: 0,
       },
     });
   });

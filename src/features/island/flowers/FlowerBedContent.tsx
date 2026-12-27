@@ -26,6 +26,7 @@ import { SquareIcon } from "components/ui/SquareIcon";
 import { secondsToString } from "lib/utils/time";
 import { getFlowerTime } from "features/game/events/landExpansion/plantFlower";
 import { useNow } from "lib/utils/hooks/useNow";
+import { playActionSound } from "lib/utils/actionSounds";
 import type { GameState } from "features/game/types/game";
 import {
   getPreActionDisplay,
@@ -43,6 +44,11 @@ const isFlower = (name: FlowerCrossBreedName): name is FlowerName =>
 interface Props {
   id: string;
   onClose: () => void;
+  /** Pre-fill both slots, e.g. from a recipe on the Recipes tab. */
+  initialSeed?: FlowerSeedName;
+  initialCrossbreed?: FlowerCrossBreedName;
+  /** Called with what was planted, e.g. to remember it for the next bed. */
+  onPlant?: (seed: FlowerSeedName, crossbreed: FlowerCrossBreedName) => void;
 }
 
 /**
@@ -57,26 +63,34 @@ const useFlowerSeedTime = (state: GameState, seed?: FlowerSeedName) => {
   if (!seed) return { displaySeconds: 0 };
 
   return getPreActionDisplay({
-    seconds: getFlowerTime(seed, state, now).seconds,
+    seconds: getFlowerTime(seed, state).seconds,
     baseSeconds: FLOWER_SEEDS[seed].plantSeconds,
-    namedBoostCount: getFlowerTime(seed, state, now).boostsUsed.length,
+    namedBoostCount: getFlowerTime(seed, state).boostsUsed.length,
     windows: getSeedBoostWindows(state, seed),
     at: now,
   });
 };
 
-export const FlowerBedContent: React.FC<Props> = ({ id, onClose }) => {
+export const FlowerBedContent: React.FC<Props> = ({
+  id,
+  onClose,
+  initialSeed,
+  initialCrossbreed,
+  onPlant,
+}) => {
   const { t } = useAppTranslation();
   const { gameService } = useContext(Context);
   const state = useSelector(gameService, (state) => state.context.state);
   const { inventory, flowers } = state;
 
   const [selecting, setSelecting] = useState<"seed" | "crossbreed" | null>(
-    "seed",
+    initialSeed ? "crossbreed" : "seed",
   );
-  const [seed, setSeed] = useState<FlowerSeedName>();
+  const [seed, setSeed] = useState<FlowerSeedName | undefined>(initialSeed);
 
-  const [crossbreed, setCrossBreed] = useState<FlowerCrossBreedName>();
+  const [crossbreed, setCrossBreed] = useState<
+    FlowerCrossBreedName | undefined
+  >(initialCrossbreed);
   const selectedSeedTime = useFlowerSeedTime(state, seed);
 
   const selectSeed = (name: FlowerSeedName) => {
@@ -108,6 +122,8 @@ export const FlowerBedContent: React.FC<Props> = ({ id, onClose }) => {
       seed: seed as FlowerSeedName,
       crossbreed: crossbreed as FlowerCrossBreedName,
     });
+    playActionSound("plant");
+    onPlant?.(seed as FlowerSeedName, crossbreed as FlowerCrossBreedName);
     onClose();
   };
 

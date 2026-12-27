@@ -24,8 +24,11 @@ import {
 } from "features/game/lib/timerDisplay";
 import { getNodeBoostWindows } from "features/game/lib/seedBoostWindows";
 import {
+  countNamedBoosts,
   getBoostContributionEntries,
   getNodeBoostContributions,
+  getSlowdownEntries,
+  type BoostPanelEntry,
 } from "features/game/lib/boostContributions";
 import {
   INITIAL_STOCK,
@@ -62,7 +65,10 @@ type CooldownDisplay = {
   nodeLabel: string;
   baseSeconds: number;
   recoverySeconds: number;
-  boostsUsed: { name: BoostName; value: string }[];
+  /** A Flood made the recovery longer (see `getPreActionDisplay`). */
+  isSlowed: boolean;
+  /** Named boosts, and the time a Flood adds (`getSlowdownEntries`). */
+  boostsUsed: BoostPanelEntry[];
   image?: string;
 };
 
@@ -75,7 +81,7 @@ type GuideNodeWithRecovery = {
   resourceImage?: string;
   resourceLabelKey?: TranslationKeys;
   toolName: WorkbenchToolName;
-  getRecovery: (opts: { game: GameState; now: number }) => {
+  getRecovery: (opts: { game: GameState }) => {
     baseTimeMs: number;
     recoveryTimeMs: number;
     boostsUsed: { name: BoostName; value: string }[];
@@ -87,54 +93,49 @@ const LAND_NODES_WITH_RECOVERY: GuideNodeWithRecovery[] = [
     nodeName: "Tree",
     resourceName: "Wood",
     toolName: "Axe",
-    getRecovery: ({ game, now }) =>
-      getTreeRecoveryTimeForDisplay({ game, now }),
+    getRecovery: ({ game }) => getTreeRecoveryTimeForDisplay({ game }),
     recoveryLabelKey: "resource.treeRecoveryTime",
   },
   {
     nodeName: "Stone Rock",
     resourceName: "Stone",
     toolName: "Pickaxe",
-    getRecovery: ({ game, now }) =>
-      getStoneRecoveryTimeForDisplay({ game, now }),
+    getRecovery: ({ game }) => getStoneRecoveryTimeForDisplay({ game }),
     recoveryLabelKey: "resource.stoneRecoveryTime",
   },
   {
     nodeName: "Iron Rock",
     resourceName: "Iron",
     toolName: "Stone Pickaxe",
-    getRecovery: ({ game, now }) =>
-      getIronRecoveryTimeForDisplay({ game, now }),
+    getRecovery: ({ game }) => getIronRecoveryTimeForDisplay({ game }),
     recoveryLabelKey: "resource.ironRecoveryTime",
   },
   {
     nodeName: "Gold Rock",
     resourceName: "Gold",
     toolName: "Iron Pickaxe",
-    getRecovery: ({ game, now }) =>
-      getGoldRecoveryTimeForDisplay({ game, now }),
+    getRecovery: ({ game }) => getGoldRecoveryTimeForDisplay({ game }),
     recoveryLabelKey: "resource.goldRecoveryTime",
   },
   {
     nodeName: "Crimstone Rock",
     toolName: "Gold Pickaxe",
     resourceName: "Crimstone",
-    getRecovery: ({ game, now }) =>
-      getCrimstoneRecoveryTimeForDisplay({ game, now }),
+    getRecovery: ({ game }) => getCrimstoneRecoveryTimeForDisplay({ game }),
     recoveryLabelKey: "resource.crimstoneRecoveryTime",
   },
   {
     nodeName: "Sunstone Rock",
     toolName: "Gold Pickaxe",
     resourceName: "Sunstone",
-    getRecovery: ({ game }) => getSunstoneRecoveryTimeForDisplay(game),
+    getRecovery: () => getSunstoneRecoveryTimeForDisplay(),
     recoveryLabelKey: "resource.sunstoneRecoveryTime",
   },
   {
     nodeName: "Oil Reserve",
     toolName: "Oil Drill",
     resourceName: "Oil",
-    getRecovery: ({ game, now }) => getOilRecoveryTimeForDisplay({ game, now }),
+    getRecovery: ({ game }) => getOilRecoveryTimeForDisplay({ game }),
     recoveryLabelKey: "resource.oilRecoveryTime",
   },
 ];
@@ -328,8 +329,6 @@ const StockCell: React.FC<{
         className="w-3 mx-1 flex-shrink-0"
         alt=""
       />
-      {/* No inline strikethrough base stock: the compact guide row can't fit
-          it on narrow screens; the base is still shown in the boosts panel. */}
       <BoostsDisplay
         boosts={boosts}
         base={{ value: baseStock.toString(), icon: stockIcon }}
@@ -394,24 +393,26 @@ const CooldownCell: React.FC<{
   const { t } = useAppTranslation();
   const anchorRef = useRef<HTMLDivElement>(null);
   const boostsKey = `${toolName}-${cooldown.nodeLabel}`;
-  const hasNamedBoosts = cooldown.boostsUsed.length > 0;
-  // Named boosts can be itemised in the panel; a live speed window cannot, but
-  // the panel still opens for it — it carries the base time, which no longer
-  // appears inline.
+  const hasNamedBoosts = countNamedBoosts(cooldown.boostsUsed) > 0;
   const hasBoosts = isPreActionBoosted({
     displaySeconds: cooldown.recoverySeconds,
     baseSeconds: cooldown.baseSeconds,
     hasNamedBoosts,
+    isSlowed: cooldown.isSlowed,
   });
+
+  // A Flood can keep the time above base even with named boosts; the cell then
+  // shows the plain time but still opens the breakdown.
+  const showsBreakdown = hasBoosts || hasNamedBoosts;
 
   const recoveryTimeStr = secondsToString(cooldown.recoverySeconds, {
-    length: hasBoosts ? "medium" : "short",
+    length: showsBreakdown ? "medium" : "short",
   });
   const baseTimeStr = secondsToString(cooldown.baseSeconds, {
-    length: hasBoosts ? "medium" : "short",
+    length: showsBreakdown ? "medium" : "short",
   });
 
-  if (hasBoosts) {
+  if (showsBreakdown) {
     return (
       <div
         ref={anchorRef}
@@ -424,7 +425,11 @@ const CooldownCell: React.FC<{
         <div className="flex items-center gap-1.5 flex-wrap">
           <div className="flex items-center">
             <img
-              src={SUNNYSIDE.icons.lightning}
+              src={
+                hasBoosts
+                  ? SUNNYSIDE.icons.lightning
+                  : SUNNYSIDE.icons.stopwatch
+              }
               className="w-3 mr-1 flex-shrink-0"
               alt=""
             />
@@ -432,8 +437,6 @@ const CooldownCell: React.FC<{
               {cooldown.recoverySeconds > 0 ? recoveryTimeStr : t("instant")}
             </span>
           </div>
-          {/* No inline strikethrough base time: the base time is shown in the
-              boosts panel instead, keeping the compact guide row narrow. */}
         </div>
         {cooldown.baseSeconds > 0 && (
           <BoostsDisplay
@@ -476,7 +479,6 @@ const NodeRow: React.FC<NodeRowProps> = ({
 }) => {
   const { baseTimeMs, recoveryTimeMs, boostsUsed } = node.getRecovery({
     game: state,
-    now,
   });
 
   // A live speed window (hourglass / totem / shrine) is NOT folded into
@@ -489,19 +491,26 @@ const NodeRow: React.FC<NodeRowProps> = ({
   // The windowed boosters aren't in `boostsUsed` (they apply over the recovery
   // rather than being baked into it), so name them for the boost panel with the
   // time each one actually saves.
-  const windowedBoosts = getBoostContributionEntries({
+  // A Flood's added time sits between the baked and windowed boosts, so the
+  // panel's rows add up to the time shown.
+  const entryArgs = {
     contributions: node.nodeName
       ? getNodeBoostContributions(state, node.nodeName, now)
       : [],
     seconds: recoveryTimeMs / 1000,
     at: now,
-    formatSeconds: (seconds) => secondsToString(seconds, { length: "medium" }),
-  });
-  const allBoostsUsed = [...boostsUsed, ...windowedBoosts];
-  const { displaySeconds } = getPreActionDisplay({
+    formatSeconds: (seconds: number) =>
+      secondsToString(seconds, { length: "medium" }),
+  };
+  const allBoostsUsed = [
+    ...boostsUsed,
+    ...getSlowdownEntries(entryArgs),
+    ...getBoostContributionEntries(entryArgs),
+  ];
+  const { displaySeconds, isSlowed } = getPreActionDisplay({
     seconds: recoveryTimeMs / 1000,
     baseSeconds: baseTimeMs / 1000,
-    namedBoostCount: allBoostsUsed.length,
+    namedBoostCount: countNamedBoosts(allBoostsUsed),
     windows,
     at: now,
   });
@@ -519,6 +528,7 @@ const NodeRow: React.FC<NodeRowProps> = ({
     nodeLabel: translate(node.recoveryLabelKey),
     baseSeconds: baseTimeMs / 1000,
     recoverySeconds: displaySeconds,
+    isSlowed,
     boostsUsed: allBoostsUsed,
   };
 

@@ -70,7 +70,6 @@ import {
 } from "features/game/lib/cookingReadiness";
 import {
   formatOil,
-  getCookingOilTank,
   getPreviewOilTiming,
 } from "features/island/buildings/lib/cookingOilTank";
 import {
@@ -79,6 +78,7 @@ import {
 } from "features/game/lib/boostContributions";
 import { secondsToString } from "lib/utils/time";
 import type { MachineState } from "features/game/lib/gameMachine";
+import { playActionSound } from "lib/utils/actionSounds";
 
 const _cookingBoostWindows = (state: MachineState) =>
   getCookingBoostWindows(state.context.state);
@@ -198,36 +198,25 @@ export const Recipes: React.FC<Props> = ({
   };
 
   const recipeStartAt = getNewRecipeStartAt() ?? now;
-  const { byTheClock: oilByTheClock } = getCookingOilTank({
-    game: state,
-    building: selectedBuilding,
-    buildingName,
-    at: now,
-  });
   const {
     reducedSecs: cookingTime,
     baseDurationMs,
     boostsUsed: timeBoostsUsed,
   } = getReadyAt({
-    buildingId: buildingId ?? "",
     item: selected.name,
     createdAt: recipeStartAt,
     game: state,
-    oilByTheClock,
   });
   // On a clock-drain building the oil is a live speed rather than a cut baked into
   // the duration, so the preview cooks under it like any other window.
-  const previewOilTiming =
-    baseDurationMs === undefined
-      ? undefined
-      : getPreviewOilTiming({
-          game: state,
-          building: selectedBuilding,
-          buildingName,
-          item: selected.name,
-          baseDurationMs,
-          now,
-        });
+  const previewOilTiming = getPreviewOilTiming({
+    game: state,
+    building: selectedBuilding,
+    buildingName,
+    item: selected.name,
+    baseDurationMs,
+    now,
+  });
   const previewOilWindow = previewOilTiming?.oilWindow;
   const previewWindows = previewOilWindow
     ? [...cookingBoostWindows, previewOilWindow]
@@ -271,47 +260,43 @@ export const Recipes: React.FC<Props> = ({
   // than being baked into it), so name them for the boost panel with the time
   // each one actually saves. Evaluated at the recipe's START, so a booster that
   // will have expired by the time a queued recipe begins is correctly left out.
-  const cookingWindowedBoosts =
-    baseDurationMs === undefined
-      ? []
-      : getBoostContributionEntries({
-          contributions: [
-            ...getCookingBoostContributions(state, recipeStartAt),
-            ...(previewOilWindow
-              ? [{ name: "Building Oil" as const, windows: [previewOilWindow] }]
-              : []),
-          ],
-          seconds: baseDurationMs / 1000,
-          at: recipeStartAt,
-          formatSeconds: (seconds) =>
-            secondsToString(seconds, { length: "medium" }),
-        });
+  const cookingWindowedBoosts = getBoostContributionEntries({
+    contributions: [
+      ...getCookingBoostContributions(state, recipeStartAt),
+      ...(previewOilWindow
+        ? [{ name: "Building Oil" as const, windows: [previewOilWindow] }]
+        : []),
+    ],
+    seconds: baseDurationMs / 1000,
+    at: recipeStartAt,
+    formatSeconds: (seconds) => secondsToString(seconds, { length: "medium" }),
+  });
 
   const allTimeBoostsUsed = [...timeBoostsUsed, ...cookingWindowedBoosts];
 
   // Project the preview from when this recipe would actually START — the end of the
   // current queue, not now. A boost running today may well have expired by the time
   // a recipe queued behind three others begins, and the projection has to say so.
-  const timeDisplay =
-    baseDurationMs === undefined
-      ? undefined
-      : getPreActionDisplay({
-          seconds: baseDurationMs / 1000,
-          baseSeconds: baseTimeSeconds,
-          namedBoostCount: allTimeBoostsUsed.length,
-          windows: previewWindows,
-          at: recipeStartAt,
-        });
+  const timeDisplay = getPreActionDisplay({
+    seconds: baseDurationMs / 1000,
+    baseSeconds: baseTimeSeconds,
+    namedBoostCount: allTimeBoostsUsed.length,
+    windows: previewWindows,
+    at: recipeStartAt,
+  });
 
   const cook = () => onCook(selected.name);
 
   const collect = () => {
     const before = gameService.getSnapshot().context.state;
 
-    const after = gameService.send("recipes.collected", {
+    gameService.send({
+      type: "recipes.collected",
       buildingId,
       building: buildingName,
     });
+    playActionSound("cook_collect");
+    const after = gameService.getSnapshot();
 
     // Tutorial: first tart in hand, Bruce tells the player to eat it.
     if (hasCollectedFirstTart(before, after.context.state)) {
@@ -325,11 +310,14 @@ export const Recipes: React.FC<Props> = ({
   ) => {
     const before = gameService.getSnapshot().context.state;
 
-    const after = gameService.send("recipe.spedUp", {
+    gameService.send({
+      type: "recipe.spedUp",
       buildingId,
       buildingName,
       paymentMethod,
     });
+    playActionSound("speed_up");
+    const after = gameService.getSnapshot();
 
     // Tutorial: speeding up puts the food straight into the inventory with no
     // collect step, so this is the third way a first tart can arrive.

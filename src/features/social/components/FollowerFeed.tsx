@@ -1,4 +1,4 @@
-/* eslint-disable react-hooks/exhaustive-deps */
+/* oxlint-disable react-hooks/exhaustive-deps */
 import { Label } from "components/ui/Label";
 import { InnerPanel } from "components/ui/Panel";
 import React, {
@@ -34,6 +34,7 @@ import { InteractionSenderMetadata } from "./InteractionSenderMetadata";
 import { PIXEL_SCALE } from "features/game/lib/constants";
 import { NPCIcon } from "features/island/bumpkin/components/NPC";
 import { useFeed } from "../FeedContext";
+import { mergeChatUpdate } from "../lib/feedUpdates";
 import silhouette from "assets/npcs/silhouette.webp";
 
 type Props = {
@@ -115,6 +116,8 @@ export const FollowerFeed: React.FC<Props> = ({
   useEffect(() => {
     if (newLocalMessagesCount > 0 && scrolledToBottom) {
       clearUnread(unreadCount - newLocalMessagesCount);
+      // Reached by scrolling: tells the server too
+      // oxlint-disable-next-line react-hooks/set-state-in-effect
       setNewLocalMessagesCount(0);
     }
   }, [scrolledToBottom, newLocalMessagesCount]);
@@ -125,18 +128,21 @@ export const FollowerFeed: React.FC<Props> = ({
       onInteraction: async (update) => {
         if (update.sender.id !== playerId) return;
 
+        // A duplicate leaves the cache as it was: don't count it as unread
+        let isNew = false;
         await mutate(
-          (current = []) => {
-            return [[update, ...(current[0] ?? [])], ...current.slice(1)];
+          (current) => {
+            const next = mergeChatUpdate(current, update);
+            isNew = next !== current;
+            return next;
           },
-          {
-            revalidate: false,
-          },
+          { revalidate: false },
         );
+        if (!isNew) return;
 
         // Use the ref to determine the scrolled state to avoid it being caught in a closure
         if (!isScrolledToBottomRef.current) {
-          setNewLocalMessagesCount(newLocalMessagesCount + 1);
+          setNewLocalMessagesCount((count) => count + 1);
         } else {
           scrollToBottom();
         }
@@ -144,9 +150,10 @@ export const FollowerFeed: React.FC<Props> = ({
       onMilestone: async (update) => {
         if (update.sender.id !== playerId) return;
 
-        await mutate((current = []) => {
-          return [[update, ...(current[0] ?? [])], ...current.slice(1)];
-        });
+        // Revalidates (as before): a mutation during the initial history
+        // request makes SWR drop that response, so without a refetch only
+        // the milestone would show and paging would stop
+        await mutate((current) => mergeChatUpdate(current, update));
       },
     },
   });
@@ -175,6 +182,8 @@ export const FollowerFeed: React.FC<Props> = ({
   useEffect(() => {
     if (inView && hasMore && !isLoadingMore) {
       // Set the current scroll information and load more messages
+      // Measured on the page, just before older messages load
+      // oxlint-disable-next-line react-hooks/set-state-in-effect
       setPrevScrollHeight(scrollNode?.scrollHeight ?? 0);
       setPrevScrollTop(scrollNode?.scrollTop ?? 0);
       loadMore();
@@ -198,7 +207,9 @@ export const FollowerFeed: React.FC<Props> = ({
       const loaderHeight = loaderRef.current?.clientHeight ?? 0;
       const scrollDifference = currentScrollHeight - prevScrollHeight;
 
-      scrollNode.scrollTop = prevScrollTop + scrollDifference - loaderHeight;
+      scrollNode.scrollTo({
+        top: prevScrollTop + scrollDifference - loaderHeight,
+      });
     }
   }, [isLoadingMore, prevScrollHeight, prevScrollTop, scrollNode]);
 

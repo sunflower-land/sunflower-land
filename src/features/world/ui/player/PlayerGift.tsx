@@ -1,5 +1,6 @@
+import { useNow } from "lib/utils/hooks/useNow";
 import React from "react";
-import { useActor } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import { SUNNYSIDE } from "assets/sunnyside";
 import { Button } from "components/ui/Button";
 import { Label } from "components/ui/Label";
@@ -11,10 +12,14 @@ import { ChestRevealing } from "../chests/ChestRevealing";
 import { Context } from "features/game/GameProvider";
 import giftIcon from "assets/icons/gift.png";
 import { InnerPanel } from "components/ui/Panel";
+import type { MachineState } from "features/game/lib/gameMachine";
+import { playActionSound } from "lib/utils/actionSounds";
+
+const _gameMachineState = (state: MachineState) => state;
 
 export const PlayerGift: React.FC = () => {
   const { gameService } = useContext(Context);
-  const [gameState] = useActor(gameService);
+  const gameState = useSelector(gameService, _gameMachineState);
 
   const { pumpkinPlaza } = gameState.context.state;
 
@@ -27,10 +32,12 @@ export const PlayerGift: React.FC = () => {
 
   const open = async () => {
     setIsPicking(true);
+    playActionSound("chest_open");
 
     await new Promise((resolve) => setTimeout(resolve, 5000));
 
-    gameService.send("REVEAL", {
+    gameService.send({
+      type: "REVEAL",
       event: {
         type: "giftGiver.opened",
         createdAt: new Date(),
@@ -43,10 +50,11 @@ export const PlayerGift: React.FC = () => {
   const openedAt = pumpkinPlaza.giftGiver?.openedAt ?? 0;
 
   // Have they opened one today already?
+  const now = useNow();
   const hasOpened =
     !!openedAt &&
     new Date(openedAt).toISOString().substring(0, 10) ===
-      new Date().toISOString().substring(0, 10);
+      new Date(now).toISOString().substring(0, 10);
 
   if (isPicking || (gameState.matches("revealing") && isRevealing)) {
     return (

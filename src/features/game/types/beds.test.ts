@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import { BED_FARMHAND_COUNT, getPlacedBedNames } from "./beds";
 import { getKeys } from "lib/object";
 import type { Collectibles, PlacedItem } from "./game";

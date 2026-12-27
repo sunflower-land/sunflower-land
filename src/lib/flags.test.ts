@@ -1,3 +1,11 @@
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vite-plus/test";
 import Decimal from "decimal.js-light";
 import { hasFeatureAccess, hasTimeBasedFeatureAccess } from "./flags";
 import { TEST_FARM } from "features/game/lib/constants";
@@ -41,10 +49,8 @@ describe("hasFeatureAccess", () => {
   // invoke feature-gated code with `{} as GameState` (no inventory). On mainnet
   // the beta flag must read inventory safely and return false, not crash.
   it("does not throw for a beta feature when the game has no inventory", () => {
-    expect(() =>
-      hasFeatureAccess({} as GameState, "SPEED_BOOSTS"),
-    ).not.toThrow();
-    expect(hasFeatureAccess({} as GameState, "SPEED_BOOSTS")).toBe(false);
+    expect(() => hasFeatureAccess({} as GameState, "JEST_TEST")).not.toThrow();
+    expect(hasFeatureAccess({} as GameState, "JEST_TEST")).toBe(false);
   });
 });
 
@@ -58,7 +64,7 @@ describe("hasTimeBasedFeatureAccess", () => {
 
   afterEach(() => {
     CONFIG.NETWORK = previousNetwork;
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 
   describe("TICKETS_FROM_COIN_NPC", () => {
@@ -148,10 +154,105 @@ describe("hasTimeBasedFeatureAccess", () => {
     });
   });
 
+  describe("WEATHER", () => {
+    // Public go-live: Mon 7 Dec 2026 00:00 UTC.
+    const goLive = new Date("2026-12-07T00:00:00Z").getTime();
+
+    it("is on for a Beta Pass holder on mainnet before the go-live", () => {
+      expect(
+        hasTimeBasedFeatureAccess({
+          featureName: "WEATHER",
+          now: goLive - 1,
+          game: {
+            ...TEST_FARM,
+            username: "not-on-the-team",
+            inventory: { "Beta Pass": new Decimal(1) },
+          },
+        }),
+      ).toBe(true);
+    });
+
+    it("is off on mainnet without a Beta Pass before the go-live, even for a team username", () => {
+      expect(
+        hasTimeBasedFeatureAccess({
+          featureName: "WEATHER",
+          now: goLive - 1,
+          game: { ...TEST_FARM, username: "Elias" },
+        }),
+      ).toBe(false);
+    });
+
+    it("is on for everyone on mainnet from the go-live", () => {
+      expect(
+        hasTimeBasedFeatureAccess({
+          featureName: "WEATHER",
+          now: goLive,
+          game: TEST_FARM,
+        }),
+      ).toBe(true);
+      expect(
+        hasTimeBasedFeatureAccess({
+          featureName: "WEATHER",
+          now: goLive + 365 * 24 * 60 * 60 * 1000,
+          game: TEST_FARM,
+        }),
+      ).toBe(true);
+    });
+  });
+
+  describe.each(["EXPEDITIONS", "DRAGONLINGS", "DRAGONLING_TRADING"] as const)(
+    "%s",
+    (featureName) => {
+      // Placeholder start, far in the future. Update this when the flag is dated.
+      const start = new Date("2100-01-01T00:00:00Z").getTime();
+
+      it("is off on mainnet today, even with a Beta Pass", () => {
+        expect(
+          hasTimeBasedFeatureAccess({
+            featureName,
+            now: Date.now(),
+            game: { ...TEST_FARM, inventory: { "Beta Pass": new Decimal(1) } },
+          }),
+        ).toBe(false);
+      });
+
+      it("is off on mainnet just before the start", () => {
+        expect(
+          hasTimeBasedFeatureAccess({
+            featureName,
+            now: start - 1,
+            game: TEST_FARM,
+          }),
+        ).toBe(false);
+      });
+
+      it("is on for everyone on mainnet from the start", () => {
+        expect(
+          hasTimeBasedFeatureAccess({
+            featureName,
+            now: start,
+            game: TEST_FARM,
+          }),
+        ).toBe(true);
+      });
+
+      it("is on for everyone on testnet before the start", () => {
+        CONFIG.NETWORK = "amoy";
+        expect(
+          hasTimeBasedFeatureAccess({
+            featureName,
+            now: Date.now(),
+            game: TEST_FARM,
+          }),
+        ).toBe(true);
+      });
+    },
+  );
+
   it("HALLOWEEN_2026 is true at mocked wall clock during the window", () => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     const t = new Date("2026-10-29T12:00:00Z").getTime();
-    jest.setSystemTime(t);
+    vi.setSystemTime(t);
     expect(
       hasTimeBasedFeatureAccess({
         featureName: "HALLOWEEN_2026_EVENT_FLAG",

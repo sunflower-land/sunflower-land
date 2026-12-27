@@ -1,6 +1,6 @@
 import React, { useContext } from "react";
 import classNames from "classnames";
-import { useNavigate } from "react-router";
+import { useSurfaceNavigate } from "lib/utils/hooks/useSurfaceNavigate";
 import { useSelector } from "@xstate/react";
 
 import { PIXEL_SCALE } from "features/game/lib/constants";
@@ -41,7 +41,7 @@ export const InteriorFloorNav: React.FC<Props> = ({
   beforeNavigate,
 }) => {
   const { gameService } = useContext(Context);
-  const navigate = useNavigate();
+  const navigate = useSurfaceNavigate();
 
   const expansion = useSelector(gameService, _expansion);
   const hasUpgradedInterior = useSelector(gameService, _hasUpgradedInterior);

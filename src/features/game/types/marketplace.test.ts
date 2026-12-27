@@ -1,3 +1,4 @@
+import { afterAll, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import { getPriceHistory } from "./marketplace";
 
 function buildDay({ date, low }: { date: string; low: number }) {
@@ -12,12 +13,12 @@ function buildDay({ date, low }: { date: string; low: number }) {
 
 describe("getPriceHistory", () => {
   beforeAll(() => {
-    jest.useFakeTimers();
-    jest.setSystemTime(new Date("2025-01-10T00:00:00.000Z"));
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2025-01-10T00:00:00.000Z"));
   });
 
   afterAll(() => {
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 
   it("fills low=0 using the next older date when sorted newest-first", () => {

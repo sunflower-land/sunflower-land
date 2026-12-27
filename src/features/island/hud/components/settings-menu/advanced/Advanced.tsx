@@ -25,7 +25,7 @@ export const Advanced: React.FC<ContentComponentProps> = ({
   const hasBetaAccess = useSelector(gameService, _hasBetaAccess);
 
   const refreshSession = () => {
-    gameService.send("RESET");
+    gameService.send({ type: "RESET" });
     onClose();
   };
 

@@ -25,18 +25,24 @@ export function projectSeconds({
   seconds,
   windows,
   at,
+  shownAt = at,
 }: {
   seconds: number;
   windows: BoostWindow[];
   at: number;
+  /** The current time, when the task began earlier than now. Defaults to `at`. */
+  shownAt?: number;
 }): number {
-  if (windows.length === 0) return seconds;
+  // Weather that is forecast but has not begun is left out: the time only
+  // changes once the event starts.
+  const started = windows.filter((window) => window.from <= shownAt);
+  if (started.length === 0) return seconds;
 
   return (
     (computeReadyAt({
       startedAt: at,
       baseDurationMs: seconds * 1000,
-      windows,
+      windows: started,
     }) -
       at) /
     1000
@@ -58,6 +64,9 @@ export function projectSeconds({
  * - A live speed WINDOW carries no name (a `BoostWindow` is just an interval and
  *   a rate), so it shows only as a shorter projected time, with nothing to
  *   itemise.
+ *
+ * A window below 1× (a weather Flood) makes the time longer instead. That's
+ * `isSlowed`, and a slower time never uses the boosted layout.
  */
 export function getPreActionDisplay({
   seconds,
@@ -76,11 +85,20 @@ export function getPreActionDisplay({
   displaySeconds: number;
   /** Whether the panel has boosts it can list (and so should be clickable). */
   hasNamedBoosts: boolean;
-  /** Whether to use the boosted layout (struck-through base time). */
+  /** Whether to mark the displayed time as boosted. */
   isBoosted: boolean;
+  /** Whether a window below 1× (a Flood) made the time longer. */
+  isSlowed: boolean;
 } {
   const displaySeconds = projectSeconds({ seconds, windows, at });
   const hasNamedBoosts = namedBoostCount > 0;
+  const isSlowed =
+    displaySeconds >
+    projectSeconds({
+      seconds,
+      windows: windows.filter((window) => window.speed >= 1),
+      at,
+    });
 
   return {
     displaySeconds,
@@ -89,28 +107,35 @@ export function getPreActionDisplay({
       displaySeconds,
       baseSeconds,
       hasNamedBoosts,
+      isSlowed,
     }),
+    isSlowed,
   };
 }
 
 /**
- * Whether a pre-action panel should use its boosted layout (a struck-through
- * base time). Exported for the shared detail layouts, which are handed an
+ * Whether a pre-action panel should use its boosted layout. Exported for the
+ * shared detail layouts, which are handed an
  * already-projected duration rather than the windows behind it.
  */
 export function isPreActionBoosted({
   displaySeconds,
   baseSeconds,
   hasNamedBoosts,
+  isSlowed = false,
 }: {
   displaySeconds: number;
   baseSeconds?: number;
   hasNamedBoosts: boolean;
+  /** A Flood made it longer (see `getPreActionDisplay`). */
+  isSlowed?: boolean;
 }): boolean {
   if (baseSeconds === undefined) return false;
 
   return (
     displaySeconds < baseSeconds ||
-    (hasNamedBoosts && displaySeconds > baseSeconds)
+    // A named debuff lengthening the time still lists its boosts; a Flood
+    // doesn't make a longer time look boosted.
+    (hasNamedBoosts && !isSlowed && displaySeconds > baseSeconds)
   );
 }

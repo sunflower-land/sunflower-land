@@ -11,6 +11,14 @@
 // 16: Less than 36 hrs
 // 20: Less than 48 hrs
 
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vite-plus/test";
 import { INITIAL_FARM } from "features/game/lib/constants";
 import { speedUpRecipe } from "./speedUpRecipe";
 import Decimal from "decimal.js-light";
@@ -21,16 +29,16 @@ import type {
   PlacedItem,
 } from "features/game/types/game";
 import { supplyCookingOil } from "./supplyCookingOil";
-import { cook, getCookingOilBoost } from "./cook";
+import { cook } from "./cook";
 
 describe("instantCook", () => {
   beforeEach(() => {
-    jest.useFakeTimers();
-    jest.setSystemTime(new Date("2025-07-01T00:00:00Z"));
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2025-07-01T00:00:00Z"));
   });
 
   afterEach(() => {
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 
   const farmId = 1;
@@ -571,12 +579,6 @@ describe("instantCook", () => {
 
     expect(afterOilAddedState.buildings["Deli"]?.[0].oil).toBe(10);
 
-    const boostedCookingTime = getCookingOilBoost(
-      "Fermented Fish",
-      afterOilAddedState,
-      "123",
-    );
-
     const afterFermentedFishCookedState = cook({
       state: afterOilAddedState,
       farmId: 1,
@@ -592,8 +594,6 @@ describe("instantCook", () => {
     const sixteenHoursInMs = sixteenHours * 1000;
     const fishShouldBeReadyAt = now + twentyMinutesMs + sixteenHoursInMs;
 
-    // Fermented fish should be ready 16 hours after 10 oil consumption
-    expect(boostedCookingTime.timeToCook).toEqual(sixteenHours); // 16 hours;
     // The tank burns while the fish cooks rather than when it is queued.
     expect(afterFermentedFishCookedState.buildings["Deli"]?.[0].oil).toBe(10);
     expect(

@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import { getPreActionDisplay, projectSeconds } from "./timerDisplay";
 import type { BoostWindow } from "./boostWindows";
 
@@ -45,15 +46,41 @@ describe("projectSeconds", () => {
     );
   });
 
-  it("credits a window that only starts later in the task", () => {
-    // 1h at 1×, then 2× for the remaining 3h of work → 1h + 1.5h = 2.5h.
+  it("leaves out a window that has not started yet", () => {
+    // Counted, this would read 1h + 1.5h = 2.5h; it shows once it begins.
     const windows: BoostWindow[] = [
       { from: at + HOUR_MS, to: at + 10 * HOUR_MS, speed: 2 },
     ];
 
     expect(projectSeconds({ seconds: 4 * HOUR, windows, at })).toEqual(
-      2.5 * HOUR,
+      4 * HOUR,
     );
+  });
+
+  it("counts a window from the moment it starts", () => {
+    const windows: BoostWindow[] = [
+      { from: at + HOUR_MS, to: at + 10 * HOUR_MS, speed: 2 },
+    ];
+
+    expect(
+      projectSeconds({ seconds: 4 * HOUR, windows, at: at + HOUR_MS }),
+    ).toEqual(2 * HOUR);
+  });
+
+  it("counts a window that started after the task did, once it has begun", () => {
+    // Started 1h ago, 2× from 30m ago: 30m at 1×, then 3.5h of work in 1.75h.
+    const windows: BoostWindow[] = [
+      { from: at - HOUR_MS / 2, to: at + 10 * HOUR_MS, speed: 2 },
+    ];
+
+    expect(
+      projectSeconds({
+        seconds: 4 * HOUR,
+        windows,
+        at: at - HOUR_MS,
+        shownAt: at,
+      }),
+    ).toEqual(2.25 * HOUR);
   });
 
   it("stacks overlapping windows multiplicatively", () => {
@@ -108,6 +135,7 @@ describe("getPreActionDisplay", () => {
       displaySeconds: base,
       hasNamedBoosts: false,
       isBoosted: false,
+      isSlowed: false,
     });
   });
 
@@ -118,6 +146,7 @@ describe("getPreActionDisplay", () => {
       displaySeconds: 2 * HOUR,
       hasNamedBoosts: false,
       isBoosted: true,
+      isSlowed: false,
     });
   });
 
@@ -139,6 +168,53 @@ describe("getPreActionDisplay", () => {
     expect(displaySeconds).toEqual(1.5 * HOUR);
     expect(isBoosted).toBe(true);
     expect(hasNamedBoosts).toBe(true);
+  });
+
+  describe("during a Flood (a window below 1×)", () => {
+    const flood: BoostWindow[] = [
+      { from: at, to: at + 10 * HOUR_MS, speed: 0.5 },
+    ];
+
+    it("shows the slower time without the boosted layout", () => {
+      expect(call({ windows: flood })).toEqual({
+        displaySeconds: 8 * HOUR,
+        hasNamedBoosts: false,
+        isBoosted: false,
+        isSlowed: true,
+      });
+    });
+
+    it("doesn't draw a slower time as a speed-up, even with named boosts", () => {
+      // 3h after the named boost, doubled by the Flood to 6h: longer than the
+      // 4h base.
+      expect(
+        call({ seconds: 3 * HOUR, namedBoostCount: 1, windows: flood }),
+      ).toMatchObject({ displaySeconds: 6 * HOUR, isBoosted: false });
+    });
+
+    it("keeps the boosted layout when the boosts still beat the base", () => {
+      // 1h after the named boost, 2h with the Flood: still under the 4h base.
+      expect(
+        call({ seconds: HOUR, namedBoostCount: 1, windows: flood }),
+      ).toMatchObject({ displaySeconds: 2 * HOUR, isBoosted: true });
+    });
+
+    it("isn't slowed by a speed-up window", () => {
+      expect(call({ windows: live })).toMatchObject({ isSlowed: false });
+    });
+
+    it("isn't slowed by a Flood that has not started yet", () => {
+      const upcoming: BoostWindow[] = [
+        { from: at + HOUR_MS, to: at + 10 * HOUR_MS, speed: 0.5 },
+      ];
+
+      expect(call({ windows: upcoming })).toEqual({
+        displaySeconds: 4 * HOUR,
+        hasNamedBoosts: false,
+        isBoosted: false,
+        isSlowed: false,
+      });
+    });
   });
 
   it("does not claim a boost for a debuffed (longer) time", () => {

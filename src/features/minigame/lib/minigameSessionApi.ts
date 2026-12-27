@@ -120,10 +120,14 @@ export async function getMinigameSession(
     error?: string;
   };
   if (!res.ok) {
-    throw new Error(
-      typeof json.error === "string"
-        ? json.error
-        : `Load failed (${res.status})`,
+    // The status lets the dashboard log in again on a 401.
+    throw Object.assign(
+      new Error(
+        typeof json.error === "string"
+          ? json.error
+          : `Load failed (${res.status})`,
+      ),
+      { status: res.status },
     );
   }
   const payload = json.data;

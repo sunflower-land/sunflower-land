@@ -7,13 +7,16 @@ import { Button } from "components/ui/Button";
 import { discordOAuth } from "../actions/oauth";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { Context } from "features/game/GameProvider";
-import { useActor } from "@xstate/react";
+import { useSelector } from "@xstate/react";
+import type { MachineState } from "features/game/lib/gameMachine";
+
+const _gameMachineState = (state: MachineState) => state;
 
 export const NotOnDiscordServer: React.FC = () => {
   const { authService } = useContext(AuthProvider.Context);
 
   const { gameService } = useContext(Context);
-  const [gameState] = useActor(gameService);
+  const gameState = useSelector(gameService, _gameMachineState);
 
   const { t } = useAppTranslation();
   return (
@@ -51,7 +54,7 @@ export const NotOnDiscordServer: React.FC = () => {
           onClick={() => {
             // Remove query parameters from url
             window.history.pushState({}, "", window.location.pathname);
-            gameService.send("REFRESH");
+            gameService.send({ type: "REFRESH" });
           }}
           className="mr-1"
         >

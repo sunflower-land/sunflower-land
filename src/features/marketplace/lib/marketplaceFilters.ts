@@ -178,13 +178,13 @@ export const groupTraitFilters = (filters: TraitFilter[]): TraitFilterMap => {
       acc[filter.collection] = {};
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+    // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
     if (!acc[filter.collection]![filter.trait]) {
-      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+      // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
       acc[filter.collection]![filter.trait] = [];
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+    // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
     acc[filter.collection]![filter.trait]!.push(filter.value);
 
     return acc;

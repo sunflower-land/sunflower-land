@@ -2,7 +2,7 @@ import React, { useContext, useState } from "react";
 import "./amplifyStyles.css";
 
 import { FaceLivenessDetectorCore } from "@aws-amplify/ui-react-liveness";
-import { useActor } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import * as AuthProvider from "features/auth/lib/Provider";
 import { useGame } from "features/game/GameProvider";
 import { Button } from "components/ui/Button";
@@ -16,12 +16,16 @@ import { SUNNYSIDE } from "assets/sunnyside";
 import {
   faceCooldownUntil,
   getFaceRecognitionAttemptsLeft,
+  isFaceVerified,
 } from "./lib/faceRecognition";
 import { isMobile } from "mobile-device-detect";
 import { HudContainer } from "components/ui/HudContainer";
 import { secondsToString } from "lib/utils/time";
 import { InstallAppModal } from "features/island/hud/components/settings-menu/general-settings/InstallAppModal";
 import { useNow } from "lib/utils/hooks/useNow";
+import type { AuthMachineState } from "features/auth/lib/authMachine";
+
+const _authMachineState = (state: AuthMachineState) => state;
 
 // Text keys embedded in the liveness detector
 const TRANSLATION_KEYS: TranslationKeys[] = [
@@ -83,14 +87,54 @@ const TRANSLATION_KEYS: TranslationKeys[] = [
   "waitingCameraPermissionText",
 ];
 
+type ScanErrorText = { heading: TranslationKeys; message: TranslationKeys };
+
+const SERVER_ERROR_TEXT: ScanErrorText = {
+  heading: "serverHeaderText",
+  message: "serverMessageText",
+};
+
+// Errors that end the session. Camera errors are not listed: they happen before
+// the session is used, and the detector's own screen lets the player retry.
+const SCAN_ERROR_TEXT: Record<string, ScanErrorText> = {
+  CONNECTION_TIMEOUT: {
+    heading: "connectionTimeoutHeaderText",
+    message: "connectionTimeoutMessageText",
+  },
+  TIMEOUT: { heading: "timeoutHeaderText", message: "timeoutMessageText" },
+  RUNTIME_ERROR: { heading: "clientHeaderText", message: "clientMessageText" },
+  FACE_DISTANCE_ERROR: {
+    heading: "faceDistanceHeaderText",
+    message: "faceDistanceMessageText",
+  },
+  MULTIPLE_FACES_ERROR: {
+    heading: "multipleFacesHeaderText",
+    message: "multipleFacesMessageText",
+  },
+  MOBILE_LANDSCAPE_ERROR: {
+    heading: "landscapeHeaderText",
+    message: "landscapeMessageText",
+  },
+};
+
+const CAMERA_ERRORS = [
+  "CAMERA_ACCESS_ERROR",
+  "CAMERA_FRAMERATE_ERROR",
+  "DEFAULT_CAMERA_NOT_FOUND_ERROR",
+];
+
 export const FaceRecognition: React.FC<{ skipIntro?: boolean }> = ({
   skipIntro = false,
 }) => {
   const { authService } = useContext(AuthProvider.Context);
-  const [authState] = useActor(authService);
+  const authState = useSelector(authService, _authMachineState);
 
   const [showIntro, setShowIntro] = useState(!skipIntro);
   const [showMobileInstall, setShowMobileInstall] = useState(false);
+  const [scanError, setScanError] = useState<{
+    sessionId: string;
+    state: string;
+  }>();
   const { t } = useAppTranslation();
 
   const now = useNow({ live: true });
@@ -106,7 +150,8 @@ export const FaceRecognition: React.FC<{ skipIntro?: boolean }> = ({
 
   const handleAnalysisComplete = async () => {
     // Go off to the server and check the session ID if it has completed
-    gameService.send("faceRecognition.completed", {
+    gameService.send({
+      type: "faceRecognition.completed",
       effect: {
         type: "faceRecognition.completed",
       },
@@ -115,7 +160,8 @@ export const FaceRecognition: React.FC<{ skipIntro?: boolean }> = ({
   };
 
   const start = () => {
-    gameService.send("faceRecognition.started", {
+    gameService.send({
+      type: "faceRecognition.started",
       effect: {
         type: "faceRecognition.started",
       },
@@ -158,15 +204,22 @@ export const FaceRecognition: React.FC<{ skipIntro?: boolean }> = ({
 
       const isOnCooldown = now < cooldownUntil;
 
+      // Already verified - only a soft banned player needs to scan again
+      const canTryAgain =
+        !isFaceVerified({ game: gameState.context.state }) ||
+        gameState.context.state.ban.status === "investigating";
+
       return (
         <div>
           <RecognitionAttempt
             game={gameState.context.state}
             event={lastAttempt}
           />
-          <Button disabled={isOnCooldown} onClick={start}>
-            {t("faceRecognition.tryAgain")}
-          </Button>
+          {canTryAgain && (
+            <Button disabled={isOnCooldown} onClick={start}>
+              {t("faceRecognition.tryAgain")}
+            </Button>
+          )}
         </div>
       );
     }
@@ -198,6 +251,20 @@ export const FaceRecognition: React.FC<{ skipIntro?: boolean }> = ({
 
   const { id: sessionId, token } = faceRecognition.session;
 
+  // A session can only be used once, so retrying means closing this one first
+  if (scanError?.sessionId === sessionId) {
+    const { heading, message } =
+      SCAN_ERROR_TEXT[scanError.state] ?? SERVER_ERROR_TEXT;
+
+    return (
+      <div>
+        <Label type="danger">{t(heading)}</Label>
+        <p className="text-sm my-2 ml-1">{t(message)}</p>
+        <Button onClick={handleAnalysisComplete}>{t("tryAgainText")}</Button>
+      </div>
+    );
+  }
+
   return (
     <div>
       <TimerDisplay time={expires} />
@@ -225,8 +292,14 @@ export const FaceRecognition: React.FC<{ skipIntro?: boolean }> = ({
         sessionId={sessionId}
         region="us-east-1"
         onAnalysisComplete={handleAnalysisComplete}
-        onError={(e) => {
-          throw e;
+        // Never throw here: it stops the detector from leaving the camera view
+        onError={({ state, error }) => {
+          // oxlint-disable-next-line no-console
+          console.error("Face recognition error", state, error?.name);
+
+          if (!CAMERA_ERRORS.includes(state)) {
+            setScanError({ sessionId, state });
+          }
         }}
         displayText={TRANSLATION_KEYS.reduce(
           (acc, key) => {

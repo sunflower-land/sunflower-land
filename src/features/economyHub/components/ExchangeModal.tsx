@@ -8,6 +8,7 @@ import { Button } from "components/ui/Button";
 import { SUNNYSIDE } from "assets/sunnyside";
 import { PIXEL_SCALE } from "features/game/lib/constants";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
+import { playActionSound } from "lib/utils/actionSounds";
 
 import { Context as GameContext } from "features/game/GameProvider";
 import * as AuthProvider from "features/auth/lib/Provider";
@@ -65,7 +66,7 @@ export const ExchangeModal: React.FC<Props> = ({ onClose, exchanges }) => {
         snap.matches("exchangingEconomySuccess") ||
         snap.matches("exchangingEconomyFailed")
       ) {
-        gameService.send("CONTINUE");
+        gameService.send({ type: "CONTINUE" });
       }
     };
   }, [gameService]);
@@ -73,7 +74,8 @@ export const ExchangeModal: React.FC<Props> = ({ onClose, exchanges }) => {
   const confirmExchange = () => {
     if (!pending) return;
     setInFlightId(pending.id);
-    gameService.send("economies.exchanged", {
+    gameService.send({
+      type: "economies.exchanged",
       effect: {
         type: "economies.exchanged",
         id: pending.id,
@@ -84,13 +86,21 @@ export const ExchangeModal: React.FC<Props> = ({ onClose, exchanges }) => {
 
   const acknowledge = () => {
     setInFlightId(null);
-    gameService.send("CONTINUE");
+    gameService.send({ type: "CONTINUE" });
     setPending(null);
   };
 
   const showWorking = !!pending && inFlightId === pending.id && isClaiming;
   const showDone = !!pending && inFlightId === pending.id && isSuccess;
   const showErr = !!pending && inFlightId === pending.id && isFailed;
+
+  useEffect(() => {
+    if (showDone) playActionSound("confirm");
+  }, [showDone]);
+
+  useEffect(() => {
+    if (showErr) playActionSound("refuse");
+  }, [showErr]);
 
   const confirmBackdrop =
     showWorking || showDone || showErr ? ("static" as const) : true;

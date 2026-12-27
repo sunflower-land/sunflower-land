@@ -2,6 +2,7 @@
 // (below) leaves nothing behind — woodlands.json's object layers rendered as
 // Phaser missing-texture boxes once the map was hidden.
 import mapJson from "assets/map/run.json";
+import { playActionSound } from "lib/utils/actionSounds";
 import type { SceneId } from "features/world/mmoMachine";
 import { BaseScene } from "features/world/scenes/BaseScene";
 import { BumpkinContainer } from "features/world/containers/BumpkinContainer";
@@ -87,6 +88,8 @@ const CHOPPER_SPOTS: { x: number; y: number }[] = (() => {
  */
 export class ChopScene extends BaseScene {
   sceneId: SceneId = "giveaway_chop";
+  // No player zoom [BaseScene.userZoomEnabled]: its timing bar and logs are laid out for the default view.
+  protected userZoomEnabled = false;
 
   private score = 0;
   private chopping = false;
@@ -451,6 +454,7 @@ export class ChopScene extends BaseScene {
     this.bridge?.onScoreChange(this.score);
     this.addTapMark(this.markerOffset);
     this.showStrikeFeedback(points);
+    playActionSound(points > 0 ? "craft_collect" : "refuse");
 
     // Fire the swing for this tap.
     if (this.currentPlayer) this.swing(this.currentPlayer);

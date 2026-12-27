@@ -36,7 +36,6 @@ import {
   makeAnimalBuildingKey,
 } from "features/game/lib/animals";
 import { getAnimalBoostWindows } from "features/game/lib/boostWindows";
-import { hasFeatureAccess } from "lib/flags";
 import {
   getBoostContributionEntries,
   getAnimalBoostContributions,
@@ -59,6 +58,7 @@ import {
 } from "features/game/lib/animals";
 import { formatNumber } from "lib/utils/formatNumber";
 import { SquareIcon } from "components/ui/SquareIcon";
+import { playActionSound } from "lib/utils/actionSounds";
 
 function acknowledgeIntro() {
   localStorage.setItem(
@@ -129,6 +129,7 @@ export const AnimalBuildingModal: React.FC<Props> = ({
       animal: selectedName,
       id: uuidv4().slice(0, 8),
     });
+    playActionSound("buy");
   };
 
   const getAnimalCount = (animalType: AnimalType) =>
@@ -157,23 +158,14 @@ export const AnimalBuildingModal: React.FC<Props> = ({
     animalType: selectedName,
     game: state,
   });
-  // Gate on the SAME flag `getBoostedAwakeAt` uses to decide what it bakes.
-  // Flag-off it still bakes the shrine into `maturityTimeMs`, so projecting
-  // through the windows as well would count it twice (and list a boost the
-  // player isn't on). The windows themselves exist regardless of the flag.
-  const boostsWindowed = hasFeatureAccess(state, "SPEED_BOOSTS");
-  const maturityWindows = boostsWindowed
-    ? getAnimalBoostWindows(state, selectedName)
-    : [];
+  const maturityWindows = getAnimalBoostWindows(state, selectedName);
   // The windowed shrine isn't in `boostsUsed` (it applies over the sleep rather
   // than being baked into it), so name it for the boost panel: the time it
   // actually saves.
   const maturityBoostsUsed = [
     ...maturityTime.boostsUsed,
     ...getBoostContributionEntries({
-      contributions: boostsWindowed
-        ? getAnimalBoostContributions(state, selectedName)
-        : [],
+      contributions: getAnimalBoostContributions(state, selectedName),
       seconds: maturityTime.maturityTimeMs / 1000,
       at: now,
       formatSeconds: (seconds) =>

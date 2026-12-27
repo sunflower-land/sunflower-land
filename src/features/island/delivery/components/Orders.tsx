@@ -63,16 +63,25 @@ import { isMobile } from "mobile-device-detect";
 import { getImageUrl } from "lib/utils/getImageURLS";
 import { ITEM_IDS } from "features/game/types/bumpkin";
 import { Context } from "features/game/GameProvider";
-import { getActiveCalendarEvent } from "features/game/types/calendar";
+import {
+  getWeatherOverlays,
+  isWeatherOverlayActive,
+} from "features/game/lib/weatherOverlays";
 import { getCountAndType } from "features/island/hud/components/inventory/utils/inventory";
 import { useNow } from "lib/utils/hooks/useNow";
 import { useCountdown } from "lib/utils/hooks/useCountdown";
+import { playActionSound } from "lib/utils/actionSounds";
 import { OrderCard } from "./OrderCard";
 import { LockedOrderCard } from "./LockedOrderCard";
 import { pixelVibrantBorderStyle } from "features/game/lib/style";
 import { getChapterTaskPoints } from "features/game/types/tracks";
 import { hasTimeBasedFeatureAccess } from "lib/flags";
 import { BoostsDisplay } from "components/ui/layouts/BoostsDisplay";
+import {
+  cancelDeliveryNavigation,
+  startDeliveryNavigation,
+  useDeliveryNavigation,
+} from "features/world/lib/deliveryNavigation";
 
 // Bumpkins
 export const BEACH_BUMPKINS: NPCName[] = [
@@ -93,6 +102,10 @@ export const RETREAT_BUMPKINS: NPCName[] = [
   "guria",
   "gordo",
 ];
+
+// The guiding arrow only helps players learn where NPCs are, so travelling
+// to a delivery only turns it on for their first few deliveries
+const DELIVERY_ARROW_MAX_FULFILLED = 3;
 
 interface Props {
   selectedId?: string;
@@ -135,12 +148,19 @@ export const DeliveryOrders: React.FC<Props> = ({
   const { delivery, balance: sfl, coins, npcs, bumpkin } = state;
 
   const navigate = useNavigate();
+  const deliveryNavigation = useDeliveryNavigation();
 
   const [showSkipDialog, setShowSkipDialog] = useState(false);
   const [isRevealing, setIsRevealing] = useState(false);
 
   const now = useNow({ live: true });
   const chapterTicket = getChapterTicket(now);
+  const isDoubleDelivery = isWeatherOverlayActive({
+    game: state,
+    name: "doubleDelivery",
+    overlays: getWeatherOverlays(state),
+    now,
+  });
 
   const orders = delivery.orders
     .filter((order) => now >= order.readyAt)
@@ -169,8 +189,9 @@ export const DeliveryOrders: React.FC<Props> = ({
   const skip = () => {
     setShowSkipDialog(false);
     onSelect(undefined);
-    gameService.send("order.skipped", { id: previewOrder?.id });
-    gameService.send("SAVE");
+    gameService.send({ type: "order.skipped", id: previewOrder?.id });
+    playActionSound("confirm");
+    gameService.send({ type: "SAVE" });
   };
 
   const select = (id: string) => {
@@ -368,8 +389,7 @@ export const DeliveryOrders: React.FC<Props> = ({
         <div className="p-1">
           <div className="flex justify-between gap-1 flex-wrap w-full">
             <Label type="default">{t("deliveries")}</Label>
-            {getActiveCalendarEvent({ calendar: state.calendar }) ===
-              "doubleDelivery" && (
+            {isDoubleDelivery && (
               <Label type="vibrant" icon={lightning}>
                 {t("double.rewards.deliveries")}
               </Label>
@@ -389,6 +409,7 @@ export const DeliveryOrders: React.FC<Props> = ({
             return (
               <OrderCard
                 state={state}
+                now={now}
                 key={order.id}
                 order={order}
                 selected={previewOrder}
@@ -439,6 +460,7 @@ export const DeliveryOrders: React.FC<Props> = ({
             return (
               <OrderCard
                 state={state}
+                now={now}
                 key={order.id}
                 order={order}
                 selected={previewOrder}
@@ -470,6 +492,7 @@ export const DeliveryOrders: React.FC<Props> = ({
             return (
               <OrderCard
                 state={state}
+                now={now}
                 key={order.id}
                 order={order}
                 selected={previewOrder}
@@ -747,21 +770,28 @@ export const DeliveryOrders: React.FC<Props> = ({
                   {/* Points are displayed below in the purple badge. */}
                 </div>
                 <div className="mb-1">
-                  {getActiveCalendarEvent({ calendar: state.calendar }) ===
-                    "doubleDelivery" &&
-                    !hasClaimedBonus && (
-                      <Label type="vibrant" icon={lightning}>
-                        {t("2x.rewards")}
-                      </Label>
-                    )}
+                  {isDoubleDelivery && !hasClaimedBonus && (
+                    <Label type="vibrant" icon={lightning}>
+                      {t("2x.rewards")}
+                    </Label>
+                  )}
                 </div>
-                <div>
+                <div className="flex gap-1">
                   {!previewOrder.completedAt &&
                     hasOrderRequirements({ order: previewOrder, state }) && (
                       <Button
                         className="!text-xs !mt-0 !-mb-1"
                         onClick={() => {
-                          gameService.send("SAVE");
+                          gameService.send({ type: "SAVE" });
+                          if (
+                            (state.delivery.fulfilledCount ?? 0) <
+                            DELIVERY_ARROW_MAX_FULFILLED
+                          ) {
+                            startDeliveryNavigation({
+                              orderId: previewOrder.id,
+                              npc: previewOrder.from,
+                            });
+                          }
                           onClose();
                           {
                             if (
@@ -802,6 +832,15 @@ export const DeliveryOrders: React.FC<Props> = ({
                           ),
                           location: getLocationName(previewOrder.from),
                         })}
+                      </Button>
+                    )}
+                  {!previewOrder.completedAt &&
+                    deliveryNavigation?.orderId === previewOrder.id && (
+                      <Button
+                        className="!text-xs !mt-0 !-mb-1"
+                        onClick={cancelDeliveryNavigation}
+                      >
+                        {t("deliveries.cancelNavigation")}
                       </Button>
                     )}
                 </div>

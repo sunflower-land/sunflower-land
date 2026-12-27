@@ -1,4 +1,5 @@
-import { useActor } from "@xstate/react";
+import { useNow } from "lib/utils/hooks/useNow";
+import { useSelector } from "@xstate/react";
 import React, { useContext, useEffect, useState } from "react";
 
 import manekiNekoShaking from "assets/sfts/maneki_neko.gif";
@@ -13,15 +14,11 @@ import { Modal } from "components/ui/Modal";
 import useUiRefresher from "lib/utils/hooks/useUiRefresher";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { ChestRevealing } from "features/world/ui/chests/ChestRevealing";
-import { Popover, PopoverButton, PopoverPanel } from "@headlessui/react";
-import {
-  SFTDetailPopoverBuffs,
-  SFTDetailPopoverInnerPanel,
-  SFTDetailPopoverLabel,
-  SFTDetailPopoverTradeDetails,
-} from "components/ui/SFTDetailPopover";
 import { Label } from "components/ui/Label";
 import { secondsToString } from "lib/utils/time";
+import type { MachineState } from "features/game/lib/gameMachine";
+
+const _gameMachineState = (state: MachineState) => state;
 
 export const canShake = (shakenAt?: number) => {
   if (!shakenAt) return true;
@@ -36,11 +33,10 @@ interface Props {
   open: boolean;
 }
 
-const ManekiNekoLabel = () => {
+export const ManekiNekoLabel = () => {
   const { t } = useAppTranslation();
-  useUiRefresher();
 
-  const date = new Date();
+  const date = new Date(useNow({ live: true }));
 
   const nextRefreshInSeconds =
     24 * 60 * 60 -
@@ -61,7 +57,7 @@ const ManekiNekoLabel = () => {
 
 export const ManekiNekoImage: React.FC<Props> = ({ id, open }) => {
   const { gameService, showAnimations } = useContext(Context);
-  const [gameState] = useActor(gameService);
+  const gameState = useSelector(gameService, _gameMachineState);
   useUiRefresher();
   // Combine all Maneki Nekos across every placement surface (farm, home,
   // interior ground, interior level_one) so the shake cooldown is global.
@@ -89,7 +85,8 @@ export const ManekiNekoImage: React.FC<Props> = ({ id, open }) => {
       return;
     }
 
-    gameService.send("REVEAL", {
+    gameService.send({
+      type: "REVEAL",
       event: {
         type: "maneki.shook",
         id,
@@ -100,7 +97,7 @@ export const ManekiNekoImage: React.FC<Props> = ({ id, open }) => {
 
   useEffect(() => {
     if (open) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
+      // oxlint-disable-next-line react-hooks/set-state-in-effect
       shake();
     }
   }, [open]);
@@ -159,26 +156,5 @@ export const ManekiNekoImage: React.FC<Props> = ({ id, open }) => {
         </Modal>
       )}
     </>
-  );
-};
-
-export const ManekiNeko: React.FC<{ id: string }> = ({ id }) => {
-  return (
-    <Popover>
-      <PopoverButton as="div" className="cursor-pointer">
-        {({ open }) => <ManekiNekoImage open={open} id={id} />}
-      </PopoverButton>
-      <PopoverPanel
-        anchor={{ to: "left start" }}
-        className="flex pointer-events-none"
-      >
-        <SFTDetailPopoverInnerPanel>
-          <SFTDetailPopoverLabel name={"Maneki Neko"} />
-          <ManekiNekoLabel />
-          <SFTDetailPopoverBuffs name={"Maneki Neko"} />
-          <SFTDetailPopoverTradeDetails name={"Maneki Neko"} />
-        </SFTDetailPopoverInnerPanel>
-      </PopoverPanel>
-    </Popover>
   );
 };

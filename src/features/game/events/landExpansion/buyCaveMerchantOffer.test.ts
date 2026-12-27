@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import Decimal from "decimal.js-light";
 import { TEST_FARM } from "features/game/lib/constants";
 import type {
@@ -38,7 +39,6 @@ const OFFERS: CaveMerchantOffer[] = [
   cost: { item: cost, amount: costAmount },
   reward: { item: reward, amount: rewardAmount },
   limit,
-  curiosity: false,
 })) as CaveMerchantOffer[];
 
 const OPENS_AT = Date.UTC(2026, 10, 2);

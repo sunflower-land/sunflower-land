@@ -1,7 +1,7 @@
 import { NPC_WEARABLES } from "lib/npcs";
 import { ANIMATION, getAnimationUrl } from "../../lib/animations";
 import { getKeys } from "lib/object";
-import { BaseScene } from "../BaseScene";
+import { SQUARE_WIDTH } from "features/game/lib/constants";
 import type { BumpkinParts } from "lib/utils/tokenUriBuilder";
 
 /**
@@ -100,5 +100,17 @@ export class ExampleAnimationScene extends Phaser.Scene {
     width: window.innerWidth,
     height: window.innerHeight,
   };
-  initialiseCamera = BaseScene.prototype.initialiseCamera;
+  initialiseCamera() {
+    const camera = this.cameras.main;
+    camera.setBounds(
+      0,
+      0,
+      this.map.width * SQUARE_WIDTH,
+      this.map.height * SQUARE_WIDTH,
+    );
+    // The canvas is drawn at device resolution [crispGameConfig], so the
+    // camera zooms by its DPR (1 / scale.zoom) on top of the demo's 3.
+    camera.setZoom(this.zoom / this.scale.zoom);
+    camera.fadeIn(500);
+  }
 }

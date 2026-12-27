@@ -1,13 +1,16 @@
-import { useActor } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import { Context } from "features/game/GameProvider";
 import React, { useContext } from "react";
 import { ClaimReward } from "./ClaimReward";
 import { getKeys } from "lib/object";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
+import type { MachineState } from "features/game/lib/gameMachine";
+
+const _gameMachineState = (state: MachineState) => state;
 
 export const SomethingArrived: React.FC = () => {
   const { gameService } = useContext(Context);
-  const [gameState] = useActor(gameService);
+  const gameState = useSelector(gameService, _gameMachineState);
 
   const { t } = useAppTranslation();
 
@@ -35,7 +38,7 @@ export const SomethingArrived: React.FC = () => {
         sfl,
         coins,
       }}
-      onClaim={() => gameService.send("ACKNOWLEDGE")}
+      onClaim={() => gameService.send({ type: "ACKNOWLEDGE" })}
     />
   );
 };

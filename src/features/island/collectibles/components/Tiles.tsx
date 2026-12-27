@@ -1,6 +1,3 @@
-import { PIXEL_SCALE } from "features/game/lib/constants";
-import React from "react";
-
 import type { GameGrid } from "features/game/expansion/placeable/lib/makeGrid";
 import blackTile from "assets/decorations/tiles/black_tile.webp";
 import blueTile from "assets/decorations/tiles/blue_tile.webp";
@@ -16,8 +13,6 @@ import purpleTileConnected from "assets/decorations/tiles/connectedTile/purple_t
 import redTileConnected from "assets/decorations/tiles/connectedTile/red_tile.webp";
 import yellowTileConnected from "assets/decorations/tiles/connectedTile/yellow_tile.webp";
 import type { TileName } from "features/game/types/decorations";
-import { SFTDetailPopover } from "components/ui/SFTDetailPopover";
-
 const TILES: Record<TileName, string> = {
   "Black Tile": blackTile,
   "Blue Tile": blueTile,
@@ -42,13 +37,6 @@ type Edges = {
   connected: boolean;
 };
 
-interface Props {
-  name: TileName;
-  x: number;
-  y: number;
-  grid: GameGrid;
-}
-
 /** The tile sprite for (x,y) — its connected variant when a tile sits below. */
 export function getTileImage(
   name: TileName,
@@ -65,20 +53,3 @@ export function getTileImage(
   }
   return TILES[name];
 }
-
-export const Tiles: React.FC<Props> = ({ name, x, y, grid }) => {
-  const image = getTileImage(name, grid, x, y);
-
-  return (
-    <SFTDetailPopover name={name}>
-      <img
-        className="absolute"
-        src={image}
-        key={`${x}_${y}`}
-        style={{
-          width: `${PIXEL_SCALE * 16}px`,
-        }}
-      />
-    </SFTDetailPopover>
-  );
-};

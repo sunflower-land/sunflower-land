@@ -48,10 +48,18 @@ cache
 !/.cursor/rules/
 !/.cursor/rules/**
 
-# Claude Code: keep personal project rules local
-/CLAUDE.md
+# Claude Code: CLAUDE.md is shared (see CODEOWNERS); personal rules go in CLAUDE.local.md
+/CLAUDE.local.md
 /.claude/
 
 /*.json
 /docs/superpowers/
-/AGENTS.md
+
+# Locally licensed fonts for the progress-bar lab (dev only, never commit)
+src/assets/fonts/local/
+
+# Sound effect takes and the sg3 environment (scripts/sound)
+/.soundgen3/
+/scripts/sound/sg3/.venv/
+__pycache__/
+.pytest_cache/

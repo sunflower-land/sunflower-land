@@ -10,9 +10,12 @@ import { PIXEL_SCALE } from "../lib/constants";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { useIsAudioMuted } from "lib/utils/hooks/useIsAudioMuted";
 import { useIsMusicPaused } from "lib/utils/hooks/useIsMusicPaused";
+import { useAudioVolume } from "lib/utils/hooks/useAudioVolume";
+import { VolumeSlider } from "components/ui/VolumeSlider";
+import { SongChecklist } from "./SongChecklist";
 
 interface Props {
-  song: Song;
+  song?: Song;
   handlePreviousSong: () => void;
   handleNextSong: () => void;
 }
@@ -26,6 +29,10 @@ export const AudioMenuContent: React.FC<Props> = ({
 
   const { isAudioMuted, toggleAudioMuted } = useIsAudioMuted();
   const { isMusicPaused, toggleMusicPaused } = useIsMusicPaused();
+  const { volume: musicVolume, setVolume: setMusicVolume } =
+    useAudioVolume("music");
+  const { volume: effectsVolume, setVolume: setEffectsVolume } =
+    useAudioVolume("effects");
 
   return (
     <div className="p-1 relative">
@@ -40,38 +47,46 @@ export const AudioMenuContent: React.FC<Props> = ({
             animationPlayState: isMusicPaused ? "paused" : "running",
           }}
         >
-          {song.name} {"-"} {song.artist}
+          {song ? `${song.name} - ${song.artist}` : t("music.songs.none")}
         </p>
       </div>
 
       {/* Music controls */}
-      <div className="flex space-x-2 justify-content-between mb-4">
-        <img
-          src={arrow_previous}
-          className="cursor-pointer hover:img-highlight"
-          onClick={handlePreviousSong}
-          alt="previous song button"
-          style={{
-            width: `${PIXEL_SCALE * 11}px`,
-          }}
-        />
-        <img
-          src={isMusicPaused ? play : pause}
-          className="cursor-pointer hover:img-highlight"
-          onClick={toggleMusicPaused}
-          alt="play / pause song button"
-          style={{
-            width: `${PIXEL_SCALE * 10}px`,
-          }}
-        />
-        <img
-          src={arrow_next}
-          className="cursor-pointer hover:img-highlight"
-          onClick={handleNextSong}
-          alt="next song button"
-          style={{
-            width: `${PIXEL_SCALE * 11}px`,
-          }}
+      <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center space-x-2">
+          <img
+            src={arrow_previous}
+            className="cursor-pointer hover:img-highlight"
+            onClick={handlePreviousSong}
+            alt="previous song button"
+            style={{
+              width: `${PIXEL_SCALE * 11}px`,
+            }}
+          />
+          <img
+            src={isMusicPaused ? play : pause}
+            className="cursor-pointer hover:img-highlight"
+            onClick={toggleMusicPaused}
+            alt="play / pause song button"
+            style={{
+              width: `${PIXEL_SCALE * 10}px`,
+            }}
+          />
+          <img
+            src={arrow_next}
+            className="cursor-pointer hover:img-highlight"
+            onClick={handleNextSong}
+            alt="next song button"
+            style={{
+              width: `${PIXEL_SCALE * 11}px`,
+            }}
+          />
+        </div>
+        <VolumeSlider
+          className="w-1/2"
+          volume={musicVolume}
+          onChange={setMusicVolume}
+          label={t("music.volume")}
         />
       </div>
 
@@ -79,15 +94,25 @@ export const AudioMenuContent: React.FC<Props> = ({
       <p className="mb-2">
         {t("sound.effects")} {isAudioMuted ? t("off") : t("on")}
       </p>
-      <img
-        src={isAudioMuted ? sound_off : sound_on}
-        className="cursor-pointer hover:img-highlight"
-        onClick={toggleAudioMuted}
-        alt="mute / unmute sound effects button"
-        style={{
-          width: `${PIXEL_SCALE * 13}px`,
-        }}
-      />
+      <div className="flex items-center justify-between">
+        <img
+          src={isAudioMuted ? sound_off : sound_on}
+          className="cursor-pointer hover:img-highlight"
+          onClick={toggleAudioMuted}
+          alt="mute / unmute sound effects button"
+          style={{
+            width: `${PIXEL_SCALE * 13}px`,
+          }}
+        />
+        <VolumeSlider
+          className="w-1/2"
+          volume={effectsVolume}
+          onChange={setEffectsVolume}
+          label={t("sound.effects.volume")}
+        />
+      </div>
+
+      <SongChecklist />
     </div>
   );
 };

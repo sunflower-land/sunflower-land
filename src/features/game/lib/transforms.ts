@@ -23,6 +23,7 @@ export function makeGame(farm: any): GameState {
     ),
     wardrobe: farm.wardrobe,
     calendar: farm.calendar,
+    weather: farm.weather,
     vip: farm.vip,
     previousWardrobe: farm.previousWardrobe,
     competitions: farm.competitions,
@@ -154,6 +155,7 @@ export function makeGame(farm: any): GameState {
     socialFarming: farm.socialFarming,
     pets: farm.pets,
     saltFarm: farm.saltFarm ?? { level: 0, nodes: {} },
+    terrarium: farm.terrarium,
     sculptures: farm.sculptures,
     tcsAcknowledged: farm.tcsAcknowledged,
   };

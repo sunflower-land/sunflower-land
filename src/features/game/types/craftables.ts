@@ -228,7 +228,8 @@ export type CollectibleName =
   | MonumentName
   | PetName
   | PetShrineName
-  | "Obsidian Shrine";
+  | "Obsidian Shrine"
+  | "Golden Shrine";
 
 export type ToolName =
   | "Axe"
@@ -1491,6 +1492,8 @@ export const COLLECTIBLES_DIMENSIONS: Record<CollectibleName, Dimensions> = {
   Macaw: { width: 1, height: 1 },
   Butterfly: { width: 1, height: 1 },
   "Salt Sculpture": { width: 3, height: 3 },
+  // Plots are 4 x 2, with the compost bin beside them
+  "Community Bin": { width: 2, height: 2 },
 
   Pufferfish: { width: 1, height: 1 },
   "Fat Crab": { width: 1, height: 1 },
@@ -1534,6 +1537,7 @@ export const COLLECTIBLES_DIMENSIONS: Record<CollectibleName, Dimensions> = {
   "Stag Shrine": { width: 1, height: 1 },
   "Legendary Shrine": { width: 2, height: 2 },
   "Obsidian Shrine": { width: 1, height: 1 },
+  "Golden Shrine": { width: 2, height: 2 },
   "Mole Shrine": { width: 1, height: 1 },
   "Bear Shrine": { width: 1, height: 1 },
   "Tortoise Shrine": { width: 1, height: 1 },

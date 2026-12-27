@@ -69,10 +69,11 @@ export const DeveloperOptions: React.FC<ContentComponentProps> = ({
           <Button
             onClick={() => {
               // Fires on your own farm - handy for testing the captcha flow
-              gameService.send("admin.captchaTriggered", {
+              gameService.send({
+                type: "admin.captchaTriggered",
                 effect: {
                   type: "admin.captchaTriggered",
-                  farmId: gameService.state.context.farmId,
+                  farmId: gameService.getSnapshot().context.farmId,
                 },
               });
               onClose();

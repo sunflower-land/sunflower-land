@@ -5,7 +5,7 @@ import { SUNNYSIDE } from "assets/sunnyside";
 import type { FishName, MarineMarvelName } from "features/game/types/fishing";
 import { Button } from "components/ui/Button";
 import { ResizableBar } from "components/ui/ProgressBar";
-import { useSpring, animated } from "react-spring";
+import { useSpring, animated } from "@react-spring/web";
 import { SensitiveButton } from "components/ui/SensitiveButton";
 import { ITEM_DETAILS } from "features/game/types/images";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";

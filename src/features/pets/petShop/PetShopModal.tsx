@@ -19,6 +19,7 @@ import {
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { secondsToString } from "lib/utils/time";
 import React, { useContext, useState } from "react";
+import { playActionSound } from "lib/utils/actionSounds";
 
 export const PetShopModal: React.FC = () => {
   const [selectedItem, setSelectedItem] = useState<PetShopItemName>(
@@ -66,7 +67,8 @@ export const PetShopModal: React.FC = () => {
   };
 
   const buy = () => {
-    gameService.send("collectible.crafted", { name: selectedItem });
+    gameService.send({ type: "collectible.crafted", name: selectedItem });
+    playActionSound("buy");
   };
 
   return (

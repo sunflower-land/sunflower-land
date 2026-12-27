@@ -24,6 +24,7 @@ import { NPC_WEARABLES } from "lib/npcs";
 import { useCountdown } from "lib/utils/hooks/useCountdown";
 import { useNow } from "lib/utils/hooks/useNow";
 import React, { useContext, useState } from "react";
+import { playActionSound } from "lib/utils/actionSounds";
 
 interface Props {
   readonly?: boolean;
@@ -208,9 +209,8 @@ export const Deal: React.FC<{
   const now = useNow();
   const ticket = getChapterTicket(now);
   const sell = () => {
-    gameService.send("bounty.sold", {
-      requestId: deal.id,
-    });
+    gameService.send({ type: "bounty.sold", requestId: deal.id });
+    playActionSound("deliver");
 
     onSold();
   };

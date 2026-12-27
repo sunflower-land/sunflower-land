@@ -1,4 +1,4 @@
-/* eslint-disable react-hooks/exhaustive-deps */
+/* oxlint-disable react-hooks/exhaustive-deps */
 import { SUNNYSIDE } from "assets/sunnyside";
 import classNames from "classnames";
 import { Label } from "components/ui/Label";
@@ -19,6 +19,7 @@ import promote from "assets/icons/promote.webp";
 import followIcon from "assets/icons/follow.webp";
 import helpIcon from "assets/icons/help.webp";
 import cheer from "assets/icons/cheer.webp";
+import giftIcon from "assets/icons/gift.png";
 
 import type { MachineState } from "features/game/lib/gameMachine";
 import { Context } from "features/game/GameProvider";
@@ -40,6 +41,7 @@ import { FollowsIndicator } from "./components/FollowsIndicator";
 import { FollowList } from "./components/FollowList";
 import { useFeed } from "./FeedContext";
 import { useOnMachineTransition } from "lib/utils/hooks/useOnMachineTransition";
+import { playActionSound } from "lib/utils/actionSounds";
 import { Button } from "components/ui/Button";
 import socialPointsIcon from "assets/icons/social_score.webp";
 import { discoveryModalManager } from "./lib/discoveryModalManager";
@@ -54,6 +56,17 @@ import { getHelpLimit } from "features/game/types/monuments";
 import { Modal } from "components/ui/Modal";
 import { CloseButtonPanel } from "features/game/components/CloseablePanel";
 import { PickServer } from "features/island/hud/components/settings-menu/plaza-settings/PickServer";
+import {
+  interactionBelongsInFeed,
+  mergeFeedUpdate,
+  milestoneBelongsInFeed,
+} from "./lib/feedUpdates";
+import type { Gift } from "features/game/types/playerGifts";
+import { getGiftDay } from "features/game/types/playerGifts";
+import { useGifts } from "./hooks/useGifts";
+import { SendGiftModal } from "./components/SendGiftModal";
+import { ClaimGiftModal } from "./components/ClaimGiftModal";
+import { GiftReceivedCard } from "./components/GiftReceivedCard";
 
 type Props = {
   type: "world" | "local";
@@ -97,21 +110,29 @@ const _game = (state: MachineState) =>
 const _token = (state: AuthMachineState) =>
   state.context.user.rawToken as string;
 
-const mergeUpdates = (
-  current: { feed: Interaction[]; following: number[] }[] | undefined,
-  update: Interaction,
-) => {
-  if (!current || current.length === 0) {
-    return [{ feed: [update], following: [] }];
-  }
-  return [
-    {
-      feed: [update, ...(current[0]?.feed ?? [])],
-      following: current[0]?.following ?? [],
-    },
-    ...current.slice(1),
-  ];
-};
+/**
+ * Gifts that have already popped up this session. The feed remounts on every
+ * scene change, so this lives outside it. Once closed, a gift waits in the
+ * feed until the next load.
+ */
+const shownGifts = new Set<string>();
+
+/**
+ * A gift waits this long after the game is first playable before it pops up,
+ * so it isn't one more popup on top of everything shown on login.
+ */
+const GIFT_POPUP_DELAY_MS = 60 * 1000;
+
+/**
+ * When the game first became playable for this farm. The feed remounts, and a
+ * different farm can log in without a page reload, so it is kept per farm.
+ */
+let playingSince: { farmId: number; at: number } | undefined;
+
+const _isPlaying = (state: MachineState) => state.matches("playing");
+
+/** Gifts waiting to be opened are pinned above the feed, this many at a time */
+const PINNED_GIFTS = 3;
 
 const getUTCDateKey = (timestamp: number) =>
   new Date(timestamp).toISOString().split("T")[0];
@@ -128,7 +149,9 @@ export const Feed: React.FC<Props> = ({
   server,
   type,
 }) => {
-  const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const [scrollContainer, setScrollContainer] = useState<HTMLDivElement | null>(
+    null,
+  );
   const { gameService } = useContext(Context);
   const { authService } = useContext(AuthProvider.Context);
 
@@ -163,6 +186,63 @@ export const Feed: React.FC<Props> = ({
     mutate,
   } = useFeedInteractions(token, farmId, selectedFilter, type === "world");
   const { setUnreadCount, lastAcknowledged, clearUnread } = useFeed();
+
+  // Loaded for everyone: a player who can't send gifts can still be sent one
+  const gifts = useGifts();
+  const now = useNow({ live: true, intervalMs: 60_000 });
+  /** The send modal, and who it opens on */
+  const [sendingGift, setSendingGift] = useState<{ to?: number }>();
+  const [openingGift, setOpeningGift] = useState<Gift>();
+  const hasGiftToSend =
+    !gifts.gifts?.sentToday ||
+    getGiftDay(gifts.gifts.sentToday.sentAt) !== getGiftDay(now);
+
+  const isPlaying = useSelector(gameService, _isPlaying);
+  const playingAt =
+    playingSince?.farmId === farmId ? playingSince.at : undefined;
+  // Ticks until the popup delay is over, then stops
+  const giftClock = useNow({
+    live: true,
+    intervalMs: 5_000,
+    autoEndAt:
+      playingAt === undefined ? undefined : playingAt + GIFT_POPUP_DELAY_MS,
+  });
+
+  useEffect(() => {
+    if (isPlaying && playingAt === undefined) {
+      playingSince = { farmId, at: giftClock };
+    }
+  }, [isPlaying, giftClock, farmId, playingAt]);
+
+  const canPopUpGift =
+    isPlaying &&
+    playingAt !== undefined &&
+    giftClock >= playingAt + GIFT_POPUP_DELAY_MS;
+
+  // A gift pops up a while after login, only while playing, one at a time
+  useEffect(() => {
+    if (!canPopUpGift || openingGift || sendingGift || gifts.isVisiting) {
+      return;
+    }
+
+    const gift = gifts.gifts?.received.find(({ id }) => !shownGifts.has(id));
+    if (!gift) return;
+
+    shownGifts.add(gift.id);
+    // Opens once per gift, when its delay is up
+    // oxlint-disable-next-line react-hooks/set-state-in-effect
+    setOpeningGift(gift);
+  }, [
+    canPopUpGift,
+    gifts.gifts?.received,
+    gifts.isVisiting,
+    openingGift,
+    sendingGift,
+  ]);
+
+  const handleCloseFeed = (): void => {
+    setShowFeed(false);
+  };
 
   // Handle clicks outside the feed to close it
   useEffect(() => {
@@ -202,6 +282,15 @@ export const Feed: React.FC<Props> = ({
     }
   }, [showFeed]);
 
+  // The feed stays mounted, so it can reopen on the Following list. While a
+  // gift is waiting, open on the activity view instead, where gifts are pinned.
+  const [wasFeedShown, setWasFeedShown] = useState(false);
+  if (wasFeedShown !== showFeed) {
+    setWasFeedShown(showFeed);
+    // Only on opening, so the Following list can still be picked afterwards
+    if (showFeed && gifts.gifts?.received.length) setShowFollowing(false);
+  }
+
   useEffect(() => {
     storeFilter(selectedFilter);
   }, [selectedFilter]);
@@ -210,15 +299,37 @@ export const Feed: React.FC<Props> = ({
     farmId,
     callbacks: {
       onInteraction: async (update) => {
-        await mutate((current) => mergeUpdates(current, update), {
+        if (update.type === "gift") gifts.refresh();
+
+        // Only the list for the selected filter takes the entry: a cheer has
+        // no place under "Helped"
+        if (
+          !interactionBelongsInFeed({
+            update,
+            filter: selectedFilter,
+            following,
+          })
+        ) {
+          return;
+        }
+
+        await mutate((current) => mergeFeedUpdate(current, update), {
           revalidate: false,
         });
       },
       onMilestone: async (update) => {
-        // Don't show global milestones for non-world feeds if you are not following the sender
-        if (update.isGlobal && !following.includes(update.sender.id)) return;
+        if (
+          !milestoneBelongsInFeed({
+            update,
+            filter: selectedFilter,
+            following,
+            isWorldFeed: type === "world",
+          })
+        ) {
+          return;
+        }
 
-        await mutate((current) => mergeUpdates(current, update), {
+        await mutate((current) => mergeFeedUpdate(current, update), {
           revalidate: false,
         });
       },
@@ -284,16 +395,23 @@ export const Feed: React.FC<Props> = ({
   };
 
   const handleFollowClick = (id: number) => {
-    gameService.send("farm.followed", {
+    gameService.send({
+      type: "farm.followed",
       effect: {
         type: "farm.followed",
         followedId: id,
       },
     });
-  };
-
-  const handleCloseFeed = (): void => {
-    setShowFeed(false);
+    const sub = gameService.subscribe((s) => {
+      if (s.matches("followingFarm") || s.matches("followingFarmVisiting"))
+        return;
+      sub.unsubscribe();
+      if (
+        s.matches("followingFarmSuccess") ||
+        s.matches("followingFarmVisitingSuccess")
+      )
+        playActionSound("confirm");
+    });
   };
 
   const handleServerLabelClick = () => {
@@ -326,6 +444,35 @@ export const Feed: React.FC<Props> = ({
           <PickServer onClose={() => setShowPickServer(false)} />
         </CloseButtonPanel>
       </Modal>
+      {sendingGift && (
+        <SendGiftModal
+          gifts={gifts.gifts}
+          loadFailed={gifts.loadFailed}
+          canSend={gifts.canSend}
+          initialFarmId={sendingGift.to}
+          pending={gifts.pending}
+          error={gifts.error}
+          onReload={gifts.refresh}
+          onSend={gifts.send}
+          onSearch={gifts.search}
+          onClose={() => setSendingGift(undefined)}
+        />
+      )}
+      {openingGift && (
+        <ClaimGiftModal
+          gift={openingGift}
+          profile={gifts.gifts?.profiles[openingGift.from]}
+          canGiftBack={
+            hasGiftToSend && !!gifts.gifts?.mutuals.includes(openingGift.from)
+          }
+          onGiftBack={() => {
+            gifts.clearError();
+            setSendingGift({ to: openingGift.from });
+            setOpeningGift(undefined);
+          }}
+          onClose={() => setOpeningGift(undefined)}
+        />
+      )}
       <div className="flex flex-col gap-2 h-full w-full">
         <div className="sticky top-0 flex flex-col z-10 bg-[#e4a672]">
           <div className="flex items-center gap-2 pb-1">
@@ -356,6 +503,21 @@ export const Feed: React.FC<Props> = ({
                 </button>
               )}
             </div>
+            <img
+              src={giftIcon}
+              className={classNames("cursor-pointer shrink-0", {
+                "opacity-50": !hasGiftToSend,
+              })}
+              alt={t("gifts.send.title")}
+              title={t("gifts.send.title")}
+              style={{ height: `${PIXEL_SCALE * 9}px` }}
+              onClick={() => {
+                gifts.clearError();
+                // Picks up anyone followed since the gifts were loaded
+                gifts.refresh();
+                setSendingGift({});
+              }}
+            />
             <img
               src={SUNNYSIDE.icons.close}
               className="cursor-pointer"
@@ -444,7 +606,7 @@ export const Feed: React.FC<Props> = ({
           <>
             <SearchBar context="following" onSearchResults={setSearchResults} />
             <div
-              ref={scrollContainerRef}
+              ref={setScrollContainer}
               className="flex flex-col gap-2 overflow-hidden overflow-y-auto scrollable"
             >
               <FollowList
@@ -456,11 +618,24 @@ export const Feed: React.FC<Props> = ({
                 networkCount={following.length}
                 showLabel={false}
                 networkType="following"
-                scrollContainerRef={scrollContainerRef}
+                scrollContainer={scrollContainer}
                 navigateToPlayer={handleFollowingClick}
               />
             </div>
           </>
+        )}
+
+        {!showFollowing && !!gifts.gifts?.received.length && (
+          <div className="flex flex-col gap-1 pr-1 shrink-0">
+            {gifts.gifts.received.slice(0, PINNED_GIFTS).map((gift) => (
+              <GiftReceivedCard
+                key={gift.id}
+                gift={gift}
+                profile={gifts.gifts?.profiles[gift.from]}
+                onOpen={() => setOpeningGift(gift)}
+              />
+            ))}
+          </div>
         )}
 
         {!showFollowing && (
@@ -485,6 +660,8 @@ export const Feed: React.FC<Props> = ({
 const HelpIconWithPopover: React.FC<{
   helpedThemToday: boolean;
 }> = ({ helpedThemToday }) => {
+  "use no memo";
+
   const [showPopover, setShowPopover] = useState(false);
 
   return (
@@ -526,6 +703,8 @@ const HelpIconWithPopover: React.FC<{
 };
 
 const OlderPostsSeparator: React.FC = () => {
+  "use no memo";
+
   const { t } = useAppTranslation();
 
   return (
@@ -536,6 +715,8 @@ const OlderPostsSeparator: React.FC = () => {
 };
 
 const CheerGivenIcon: React.FC = () => {
+  "use no memo";
+
   return (
     <div
       className="flex h-8 w-10 items-center justify-center cursor-default"
@@ -578,7 +759,9 @@ const FeedContent: React.FC<FeedContentProps> = ({
   loadMore,
   filter,
 }) => {
-  const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const [scrollContainer, setScrollContainer] = useState<HTMLDivElement | null>(
+    null,
+  );
   const loaderRef = useRef<HTMLDivElement>(null);
   const { t } = useAppTranslation();
   const [canPaginate, setCanPaginate] = useState(false);
@@ -590,26 +773,24 @@ const FeedContent: React.FC<FeedContentProps> = ({
 
   // Intersection observer to load more interactions when the loader is in view
   const { ref: intersectionRef, inView } = useInView({
-    root: scrollContainerRef.current,
+    root: scrollContainer,
     rootMargin: "0px",
     threshold: 0.1,
   });
 
   useLayoutEffect(() => {
-    const el = scrollContainerRef.current;
+    const el = scrollContainer;
     if (!el) return;
     // tiny buffer so off-by-1 doesn’t trigger
+    // Measured on the page
+    // oxlint-disable-next-line react-hooks/set-state-in-effect
     setCanPaginate(el.scrollHeight > el.clientHeight + 2);
     setHasMeasuredScroll(true);
-  }, [feed.length, filter]);
+  }, [scrollContainer, feed.length, filter]);
 
   useEffect(() => {
-    if (scrollContainerRef.current) {
-      scrollContainerRef.current.scrollTo({
-        top: 0,
-      });
-    }
-  }, [filter]);
+    scrollContainer?.scrollTo({ top: 0 });
+  }, [scrollContainer, filter]);
 
   useEffect(() => {
     const shouldLoadMore =
@@ -666,7 +847,7 @@ const FeedContent: React.FC<FeedContentProps> = ({
 
   return (
     <div
-      ref={scrollContainerRef}
+      ref={setScrollContainer}
       className="scrollable overflow-hidden overflow-y-auto"
     >
       <div className="flex flex-col gap-1 pr-1">
@@ -748,6 +929,13 @@ const FeedContent: React.FC<FeedContentProps> = ({
                           />
                         )}
                         {!!interaction.cheeredThemToday && <CheerGivenIcon />}
+                        {interaction.type === "gift" && (
+                          <img
+                            src={giftIcon}
+                            className="w-5 h-5 mx-2.5"
+                            alt=""
+                          />
+                        )}
                       </div>
                     </div>
                     {!isAtMaxFollowing && (
@@ -788,6 +976,8 @@ const FeedContent: React.FC<FeedContentProps> = ({
 };
 
 const RelativeTime: React.FC<{ createdAt: number }> = ({ createdAt }) => {
+  "use no memo";
+
   const now = useNow({ live: true });
   return <>{getRelativeTime(createdAt, now)}</>;
 };

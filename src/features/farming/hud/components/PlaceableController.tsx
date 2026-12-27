@@ -5,7 +5,7 @@ import React, {
   useMemo,
   useState,
 } from "react";
-import { useActor, useSelector } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import { Button } from "components/ui/Button";
 import { OuterPanel } from "components/ui/Panel";
 import type {
@@ -16,6 +16,7 @@ import { Context } from "features/game/GameProvider";
 
 import { PIXEL_SCALE } from "features/game/lib/constants";
 import { SUNNYSIDE } from "assets/sunnyside";
+import { useStarterItemToPlace } from "features/game/expansion/components/temperateSeason/useStarterWeatherItem";
 import coins from "assets/icons/coins.webp";
 import { getChestItems } from "features/island/hud/components/inventory/utils/inventory";
 import { ITEM_DETAILS } from "features/game/types/images";
@@ -48,7 +49,11 @@ import {
   type UpgradableBuildingType,
 } from "features/game/events/landExpansion/upgradeBuilding";
 import { getCurrentBiome } from "features/island/biomes/biomes";
-import { EXPIRY_COOLDOWNS } from "features/game/lib/collectibleBuilt";
+import {
+  canPlaceAnother,
+  isPaintable,
+  paintSource,
+} from "features/game/expansion/placeable/lib/paintPlacement";
 import type { Coordinates } from "features/game/expansion/components/MapPlacement";
 import { COMPETITION_POINTS } from "features/game/types/competitions";
 import { useNow } from "lib/utils/hooks/useNow";
@@ -116,18 +121,16 @@ export const PlaceableController: React.FC<Props> = ({ location }) => {
   const child = gameService.getSnapshot().children
     .landscaping as MachineInterpreter;
   const { t } = useAppTranslation();
-  const [
-    {
-      context: {
-        collisionDetected,
-        placeable,
-        requirements,
-        coordinates,
-        maximum,
-      },
+  const {
+    context: {
+      collisionDetected,
+      placeable,
+      requirements,
+      coordinates,
+      maximum,
     },
-    send,
-  ] = useActor(child);
+  } = useSelector(child, (s) => s);
+  const send = child.send;
   const placingState = useSelector(child, (state) =>
     state.matches({ editing: "placing" }),
   );
@@ -139,6 +142,8 @@ export const PlaceableController: React.FC<Props> = ({ location }) => {
   const [pendingConfirmation, setPendingConfirmation] = useState(false);
 
   const now = useNow();
+  // The free weather item from Bailey: point at confirm until it's placed
+  const starterToPlace = useStarterItemToPlace();
 
   // Calculate blocking conditions early so they can be used in keyboard handler
   const isPetCollectible = placeable?.name
@@ -233,7 +238,15 @@ export const PlaceableController: React.FC<Props> = ({ location }) => {
     placeable?.name === "Fox Shrine" &&
     now < COMPETITION_POINTS.BUILDING_FRIENDSHIPS.endAt;
 
+  // A paint brush keeps its item after the last one is down (erasing hands
+  // pieces back), so the bar must not place from an empty chest.
+  const isBrushEmpty =
+    !!placeable &&
+    isPaintable(placeable.name) &&
+    !paintSource({ state, placeable, requirements, maximum });
+
   const isPlacementBlocked =
+    isBrushEmpty ||
     collisionDetected ||
     isWrongLocation ||
     isFoxShrineDisabled ||
@@ -265,54 +278,12 @@ export const PlaceableController: React.FC<Props> = ({ location }) => {
     // Read before the placement lands: afterwards the scarecrow is on the farm.
     const isFirstScarecrow = isPlacingFirstScarecrow(state, placeable.name);
 
-    const items = getChestItems(state);
-
-    const available =
-      placeable?.name === "Bud" ||
-      placeable?.name === "Pet" ||
-      placeable?.name === "FarmHand" ||
-      placeable?.name === "Bumpkin"
-        ? new Decimal(1)
-        : (items[placeable.name] ?? new Decimal(0));
-
-    let hasRequirements = false;
-    if (requirements) {
-      const hasCoins = state.coins > requirements.coins * 2;
-      const hasIngredients = getKeys(requirements.ingredients).every((name) =>
-        state.inventory[name]?.gte(requirements.ingredients[name]?.mul(2) ?? 0),
-      );
-
-      hasRequirements = hasCoins && hasIngredients;
-    }
-
-    let placeMore = false;
-
-    // Placing from chest
-    if (!requirements) {
-      placeMore = available.gt(1);
-    } else {
-      placeMore = hasRequirements;
-    }
-
-    // Prevents accidental multiple placements
-    if (placeable?.name && placeable.name in EXPIRY_COOLDOWNS) {
-      placeMore = false;
-    }
-
-    if (
-      placeable?.name === "Bud" ||
-      placeable?.name === "Pet" ||
-      placeable?.name === "FarmHand" ||
-      placeable?.name === "Bumpkin"
-    ) {
-      placeMore = false;
-    } else {
-      const previous = state.inventory[placeable.name] ?? new Decimal(0);
-
-      if (maximum && previous.gte(maximum - 1)) {
-        placeMore = false;
-      }
-    }
+    const placeMore = canPlaceAnother({
+      state,
+      placeable,
+      requirements,
+      maximum,
+    });
 
     if (placeMore) {
       const nextPosition = calculateNextPlacement({
@@ -374,7 +345,7 @@ export const PlaceableController: React.FC<Props> = ({ location }) => {
   }, [placingState, placeable, executePlacement]);
 
   const handleCancelPlacement = useCallback(() => {
-    send("BACK");
+    send({ type: "BACK" });
     setPreviousPosition(undefined);
   }, [send]);
 
@@ -552,16 +523,32 @@ export const PlaceableController: React.FC<Props> = ({ location }) => {
             />
           </Button>
 
-          <Button
-            disabled={isPlacementBlocked}
-            onClick={handleConfirmPlacement}
-          >
-            <img
-              src={SUNNYSIDE.icons.confirm}
-              alt="confirm"
-              style={{ width: `${PIXEL_SCALE * 12}px` }}
-            />
-          </Button>
+          <div className="relative flex w-full">
+            <Button
+              disabled={isPlacementBlocked}
+              onClick={handleConfirmPlacement}
+            >
+              <img
+                src={SUNNYSIDE.icons.confirm}
+                alt="confirm"
+                style={{ width: `${PIXEL_SCALE * 12}px` }}
+              />
+            </Button>
+            {/* Once it can go down; "Drag me" covers the moving */}
+            {!isPlacementBlocked &&
+              !!starterToPlace &&
+              placeable?.name === starterToPlace && (
+                <img
+                  className="absolute pointer-events-none z-30 animate-pulsate"
+                  src={SUNNYSIDE.icons.click_icon}
+                  style={{
+                    width: `${PIXEL_SCALE * 14}px`,
+                    right: `${PIXEL_SCALE * -4}px`,
+                    bottom: `${PIXEL_SCALE * -4}px`,
+                  }}
+                />
+              )}
+          </div>
         </div>
       </OuterPanel>
 

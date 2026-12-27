@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import Decimal from "decimal.js-light";
 import { INITIAL_FARM, TEST_FARM } from "../constants";
 import { isDailyRewardReady } from "../../events/landExpansion/claimDailyReward";

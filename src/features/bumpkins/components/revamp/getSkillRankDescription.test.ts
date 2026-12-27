@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import { getSkillRankDescription } from "./getSkillRankDescription";
 import { translate } from "lib/i18n/translate";
 import { SKILL_RANKS } from "features/game/types/bumpkinSkills";
@@ -7,14 +8,6 @@ type T = Parameters<typeof getSkillRankDescription>[2];
 const t = translate as unknown as T;
 
 describe("getSkillRankDescription — floating point safety", () => {
-  // 1 - 0.55 = 0.44999999999999996 in raw JS, which would render literally in
-  // the panel. The reduction -> multiplier conversion must stay float-exact.
-  it("renders Turbo Fry rank 2 as a clean x0.45", () => {
-    const { buff } = getSkillRankDescription("Turbo Fry", 2, t);
-
-    expect(buff).toEqual("x0.45 Kitchen cooking time with oil");
-  });
-
   // No rank of any upgradeable skill may surface a float artefact (a long run of
   // 0s/9s from lossy decimal maths). All maxLevel === 3, so ranks 1..3 cover it.
   it("never renders a floating point artefact for any skill/rank", () => {
@@ -36,19 +29,17 @@ describe("getSkillRankDescription — floating point safety", () => {
   });
 });
 
-describe("getSkillRankDescription — oil skills under SPEED_BOOSTS", () => {
+describe("getSkillRankDescription — oil skills", () => {
   it("reads as a cooking speed rather than a time cut", () => {
-    const speedBoosts = { speedBoosts: true };
-
-    expect(
-      getSkillRankDescription("Swift Sizzle", 1, t, speedBoosts).buff,
-    ).toEqual("1.67x Fire Pit cooking speed with oil");
-    expect(
-      getSkillRankDescription("Turbo Fry", 3, t, speedBoosts).buff,
-    ).toEqual("2.5x Kitchen cooking speed with oil");
-    expect(
-      getSkillRankDescription("Fry Frenzy", 3, t, speedBoosts).buff,
-    ).toEqual("3.33x Deli cooking speed with oil");
+    expect(getSkillRankDescription("Swift Sizzle", 1, t).buff).toEqual(
+      "1.67x Fire Pit cooking speed with oil",
+    );
+    expect(getSkillRankDescription("Turbo Fry", 3, t).buff).toEqual(
+      "2.5x Kitchen cooking speed with oil",
+    );
+    expect(getSkillRankDescription("Fry Frenzy", 3, t).buff).toEqual(
+      "3.33x Deli cooking speed with oil",
+    );
   });
 });
 
@@ -75,5 +66,31 @@ describe("getSkillRankDescription — Healthy Livestock", () => {
 
     expect(buff).toEqual(expected);
     expect(debuff).toBeUndefined();
+  });
+});
+
+describe("getSkillRankDescription — Frenzied Fish", () => {
+  it("shows its own ranks by default", () => {
+    expect(
+      [1, 2, 3].map((rank) =>
+        getSkillRankDescription("Frenzied Fish", rank, t),
+      ),
+    ).toEqual([
+      { buff: "During fish frenzy, +1 fish and 50% chance of +1 fish" },
+      { buff: "During fish frenzy, +2 fish and 50% chance of +1 fish" },
+      { buff: "During fish frenzy, +3 fish" },
+    ]);
+  });
+
+  it("shows the ranks of the weather before the one-day events", () => {
+    expect(
+      [1, 2, 3].map((rank) =>
+        getSkillRankDescription("Frenzied Fish", rank, t, { weather: true }),
+      ),
+    ).toEqual([
+      { buff: "During fish frenzy, 60% chance of +1 fish" },
+      { buff: "During fish frenzy, +1 fish" },
+      { buff: "During fish frenzy, +1 fish and 20% chance of +1 fish" },
+    ]);
   });
 });

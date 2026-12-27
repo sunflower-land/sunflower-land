@@ -1,4 +1,4 @@
-import React, { useContext, type JSX } from "react";
+import React, { type JSX } from "react";
 
 import { PIXEL_SCALE, SQUARE_WIDTH } from "features/game/lib/constants";
 import {
@@ -6,26 +6,8 @@ import {
   type ResourceName,
   type TreeName,
 } from "features/game/types/resources";
-import { Gold } from "features/game/expansion/components/resources/gold/Gold";
-import { Iron } from "features/game/expansion/components/resources/iron/Iron";
-import { Stone } from "features/game/expansion/components/resources/stone/Stone";
-import { Tree } from "features/game/expansion/components/resources/tree/Tree";
 import { SUNNYSIDE } from "assets/sunnyside";
-import { Plot } from "../plots/Plot";
-import { FruitPatch } from "../fruit/FruitPatch";
-import { Boulder } from "../boulder/Boulder";
 import { ITEM_DETAILS } from "features/game/types/images";
-import { Context } from "features/game/GameProvider";
-import { useSelector } from "@xstate/react";
-import { MoveableComponent } from "../collectibles/MovableComponent";
-import type { MachineState } from "features/game/lib/gameMachine";
-import { Crimstone } from "features/game/expansion/components/resources/crimstone/Crimstone";
-import { Beehive } from "features/game/expansion/components/resources/beehive/Beehive";
-import { FlowerBed } from "../flowers/FlowerBed";
-import { Sunstone } from "features/game/expansion/components/resources/sunstone/Sunstone";
-import { AscensionCrystal } from "features/game/expansion/components/resources/ascensionCrystal/AscensionCrystal";
-import { OilReserve } from "features/game/expansion/components/resources/oilReserve/OilReserve";
-import { LavaPit } from "features/game/expansion/components/lavaPit/LavaPit";
 import { TREE_SIZE_VARIANTS, TREE_VARIANTS } from "../lib/alternateArt";
 import { getCurrentBiome } from "../biomes/biomes";
 import type { GameState, TemperateSeasonName } from "features/game/types/game";
@@ -305,60 +287,3 @@ export const READONLY_RESOURCE_COMPONENTS = ({
     ),
   };
 };
-
-export const RESOURCE_COMPONENTS: Record<
-  ResourceName,
-  React.FC<ResourceProps>
-> = {
-  "Crop Plot": Plot,
-  "Gold Rock": Gold,
-  "Iron Rock": Iron,
-  "Stone Rock": Stone,
-  "Crimstone Rock": Crimstone,
-  Tree: Tree,
-  "Fruit Patch": FruitPatch,
-  Boulder: Boulder,
-  Beehive: Beehive,
-  "Flower Bed": FlowerBed,
-  "Sunstone Rock": Sunstone,
-  "Oil Reserve": OilReserve,
-  "Lava Pit": LavaPit,
-  "Fused Stone Rock": Stone,
-  "Reinforced Stone Rock": Stone,
-  "Ancient Tree": Tree,
-  "Sacred Tree": Tree,
-  "Refined Iron Rock": Iron,
-  "Tempered Iron Rock": Iron,
-  "Pure Gold Rock": Gold,
-  "Prime Gold Rock": Gold,
-  // TODO: placeholder visuals (reuses Sunstone art) until dedicated crystal art.
-  "Ascension Crystal": AscensionCrystal,
-};
-
-const isLandscaping = (state: MachineState) => state.matches("landscaping");
-
-const MoveableResource: React.FC<ResourceProps> = (props) => {
-  const Component = RESOURCE_COMPONENTS[props.name];
-
-  return (
-    <MoveableComponent x={props.x} y={props.y} {...(props as any)}>
-      <Component {...props} />
-    </MoveableComponent>
-  );
-};
-
-const LandscapingResource: React.FC<ResourceProps> = (props) => {
-  return <MoveableResource {...props} />;
-};
-
-const ResourceComponent: React.FC<ResourceProps> = (props) => {
-  const { gameService } = useContext(Context);
-  const landscaping = useSelector(gameService, isLandscaping);
-  const Component = RESOURCE_COMPONENTS[props.name];
-
-  if (landscaping) return <LandscapingResource {...props} />;
-
-  return <Component {...props} />;
-};
-
-export const Resource = React.memo(ResourceComponent);

@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import Decimal from "decimal.js-light";
 import { INITIAL_FARM } from "features/game/lib/constants";
 import type { GameState } from "features/game/types/game";
@@ -116,10 +117,11 @@ describe("bulkFeedPets", () => {
     ]);
     expect(resultState.pets?.common?.Barkley?.requests.fedAt).toEqual(now);
     expect(resultState.pets?.common?.Meowchi?.requests.fedAt).toEqual(now);
-    expect(resultState.pets?.common?.Barkley?.energy).toEqual(100);
-    expect(resultState.pets?.common?.Meowchi?.energy).toEqual(100);
-    expect(resultState.pets?.common?.Barkley?.experience).toEqual(100);
-    expect(resultState.pets?.common?.Meowchi?.experience).toEqual(100);
+    // Bumpkin Salad gives 70 base pet XP and energy
+    expect(resultState.pets?.common?.Barkley?.energy).toEqual(70);
+    expect(resultState.pets?.common?.Meowchi?.energy).toEqual(70);
+    expect(resultState.pets?.common?.Barkley?.experience).toEqual(70);
+    expect(resultState.pets?.common?.Meowchi?.experience).toEqual(70);
   });
 
   it("allows bulk feed for free with Paw Aura", () => {
@@ -194,5 +196,6 @@ describe("bulkFeedPets", () => {
     expect(resultState.pets?.common?.Meowchi?.requests.foodFed).toEqual([
       "Bumpkin Salad",
     ]);
+    expect(resultState.boostsUsedAt?.["Paw Aura"]).toEqual(now);
   });
 });

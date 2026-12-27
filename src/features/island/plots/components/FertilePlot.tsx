@@ -1,4 +1,10 @@
-import React, { useContext, useMemo, useState, type JSX } from "react";
+import React, {
+  useCallback,
+  useContext,
+  useMemo,
+  useState,
+  type JSX,
+} from "react";
 
 import { CROPS, type CropName } from "features/game/types/crops";
 import {
@@ -28,6 +34,15 @@ import {
   type BoostWindow,
 } from "features/game/lib/boostWindows";
 import { useNodeTimer } from "features/game/lib/useNodeTimer";
+import { useNow } from "lib/utils/hooks/useNow";
+import { PRE_ACTION_TICK_MS } from "features/game/lib/timerDisplay";
+import { hasTimeBasedFeatureAccess } from "lib/flags";
+import { useTimeBasedFeatureAccess } from "lib/utils/hooks/useTimeBasedFeatureAccess";
+import {
+  getUnprotectedThreat,
+  getWeatherEvents,
+} from "features/game/lib/weatherItemCover";
+import { getActiveWeather } from "features/game/types/weather";
 
 interface Props {
   cropName?: CropName;
@@ -44,9 +59,28 @@ interface Props {
 const _island = (state: MachineState) => state.context.state.island;
 const _calendar = (state: MachineState) => state.context.state.calendar;
 
+/** The weather insect plague is running and nothing covers it. */
+const isWeatherPlagueAt = (state: MachineState, now: number) => {
+  const game = state.context.state;
+  if (!hasTimeBasedFeatureAccess({ featureName: "WEATHER", game, now }))
+    return false;
+
+  return !!getUnprotectedThreat({
+    game,
+    name: "insectPlague",
+    events: getWeatherEvents(game),
+    now,
+  });
+};
+
+/** A weather Sun Shower is running. */
+const isWeatherSunshowerAt = (state: MachineState, now: number) =>
+  getActiveWeather({ weather: state.context.state.weather, now })?.name ===
+  "sunshower";
+
 const clampPercentage = (value: number) => Math.min(Math.max(value, 0), 100);
 
-const getGrowthStage = (
+export const getGrowthStage = (
   cropName?: CropName,
   percentage?: number,
 ): GrowthStage | undefined => {
@@ -57,7 +91,7 @@ const getGrowthStage = (
   return "seedling";
 };
 
-const getHarvestMetrics = ({
+export const getHarvestMetrics = ({
   cropName,
   plot,
   plantedAt,
@@ -67,41 +101,24 @@ const getHarvestMetrics = ({
   plantedAt?: number;
 }): {
   harvestSeconds: number;
-  /** Ready time for a legacy crop; unused (0) when `baseDurationMs` is set —
-   * `useNodeTimer` derives the windowed ready time live from the windows. */
-  legacyReadyAt: number;
   startAt: number;
-  baseDurationMs?: number;
+  baseDurationMs: number;
 } => {
   const plantedTimestamp = plantedAt ?? plot.crop?.plantedAt ?? 0;
 
   if (!cropName || !plantedTimestamp) {
-    return { harvestSeconds: 0, legacyReadyAt: 0, startAt: 0 };
+    return { harvestSeconds: 0, startAt: 0, baseDurationMs: 0 };
   }
 
+  // A crop with no marker reads as its raw grow time.
   const baseDurationMs =
-    plot.crop?.name === cropName ? plot.crop?.baseDurationMs : undefined;
-
-  if (baseDurationMs !== undefined) {
-    return {
-      baseDurationMs,
-      harvestSeconds: baseDurationMs / 1000,
-      legacyReadyAt: 0,
-      startAt: plantedTimestamp,
-    };
-  }
-
-  // Legacy model: back-dated plantedAt + base grow time.
-  const baseHarvestSeconds = CROPS[cropName].harvestSeconds;
-  const boostOffsetMs =
-    plot.crop?.name === cropName ? (plot.crop?.boostedTime ?? 0) : 0;
-  const harvestSeconds = Math.max(baseHarvestSeconds - boostOffsetMs / 1000, 0);
-  const startAt = plantedTimestamp + boostOffsetMs;
+    (plot.crop?.name === cropName ? plot.crop?.baseDurationMs : undefined) ??
+    CROPS[cropName].harvestSeconds * 1000;
 
   return {
-    harvestSeconds,
-    legacyReadyAt: startAt + harvestSeconds * 1000,
-    startAt,
+    baseDurationMs,
+    harvestSeconds: baseDurationMs / 1000,
+    startAt: plantedTimestamp,
   };
 };
 
@@ -124,9 +141,10 @@ export const FertilePlot: React.FC<Props> = ({
 
   const island = useSelector(gameService, _island);
   const calendar = useSelector(gameService, _calendar);
+  const weatherOn = useTimeBasedFeatureAccess("WEATHER");
 
   const [showTimerPopover, setShowTimerPopover] = useState(false);
-  const { harvestSeconds, legacyReadyAt, startAt, baseDurationMs } = useMemo(
+  const { harvestSeconds, startAt, baseDurationMs } = useMemo(
     () => getHarvestMetrics({ cropName, plot, plantedAt }),
     [cropName, plantedAt, plot],
   );
@@ -138,7 +156,6 @@ export const FertilePlot: React.FC<Props> = ({
     startedAt: startAt,
     baseDurationMs,
     windows: boostWindows,
-    legacyReadyAt,
     live: startAt > 0,
   });
   const isGrowing = harvestSeconds > 0 ? readyAt > currentTime : false;
@@ -147,35 +164,57 @@ export const FertilePlot: React.FC<Props> = ({
   // wall-clock rate while a boost window is running.
   let growPercentage = 100;
   if (readyAt > 0 && harvestSeconds > 0) {
-    if (baseDurationMs !== undefined) {
-      // Work banked before a landscaping lift (see placePlot): already done, so
-      // it counts toward the displayed progress but not toward the remaining
-      // time. Undefined for crops that were never lifted.
-      const bankedMs =
-        plot.crop?.name === cropName ? (plot.crop?.boostedTime ?? 0) : 0;
-      const workDoneMs = workAccruedAt({
-        startedAt: startAt,
-        at: currentTime,
-        windows: boostWindows,
-      });
-      growPercentage = clampPercentage(
-        ((bankedMs + workDoneMs) / (baseDurationMs + bankedMs)) * 100,
-      );
-    } else {
-      growPercentage = clampPercentage(
-        100 -
-          (Math.max((readyAt - currentTime) / 1000, 0) / harvestSeconds) * 100,
-      );
-    }
+    // Work banked before a landscaping lift (see placePlot): already done, so
+    // it counts toward the displayed progress but not toward the remaining
+    // time. Undefined for crops that were never lifted.
+    const bankedMs =
+      plot.crop?.name === cropName ? (plot.crop?.boostedTime ?? 0) : 0;
+    const workDoneMs = workAccruedAt({
+      startedAt: startAt,
+      at: currentTime,
+      windows: boostWindows,
+    });
+    growPercentage = clampPercentage(
+      ((bankedMs + workDoneMs) / (baseDurationMs + bankedMs)) * 100,
+    );
   }
   const timeLeft = readyAt > 0 && harvestSeconds > 0 ? countdownSeconds : 0;
 
   const activeInsectPlague =
     getActiveCalendarEvent({ calendar }) === "insectPlague";
   const isProtected = calendar.insectPlague?.protected;
+  // Its own live clock (the node timer's stops once the crop is ready), only
+  // running while the Weather flag is on.
+  const weatherNow = useNow({
+    live: weatherOn,
+    intervalMs: PRE_ACTION_TICK_MS,
+  });
+  const weatherPlague = useSelector(
+    gameService,
+    useCallback(
+      (state: MachineState) => isWeatherPlagueAt(state, weatherNow),
+      [weatherNow],
+    ),
+  );
+  const weatherSunshower = useSelector(
+    gameService,
+    useCallback(
+      (state: MachineState) => isWeatherSunshowerAt(state, weatherNow),
+      [weatherNow],
+    ),
+  );
+  // Branch on the flag as harvest does: under Weather only the weather
+  // plague affects yield, so only it shows.
+  const showPlague = weatherOn
+    ? weatherPlague
+    : activeInsectPlague && !isProtected;
   const stage = getGrowthStage(cropName, growPercentage);
 
-  const isSunshower = getActiveCalendarEvent({ calendar }) === "sunshower";
+  // Under Weather only the weather Sun Shower speeds crops up, so only it
+  // shows.
+  const isSunshower = weatherOn
+    ? weatherSunshower
+    : getActiveCalendarEvent({ calendar }) === "sunshower";
 
   // Plot status indicators are packed into the four corners clockwise from the
   // top-left so they never overlap regardless of which are active.
@@ -199,12 +238,7 @@ export const FertilePlot: React.FC<Props> = ({
           ? [SPROUT_MIX_ICON, RAPID_ROOT_ICON]
           : [];
 
-  const weatherIcon =
-    activeInsectPlague && !isProtected
-      ? locust
-      : isSunshower
-        ? sunshower
-        : undefined;
+  const weatherIcon = showPlague ? locust : isSunshower ? sunshower : undefined;
 
   // Each icon is its own entry in priority order and takes the next free
   // corner. Any overflow beyond four shares the last corner.

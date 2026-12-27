@@ -26,6 +26,7 @@ import {
   useMarketplaceNavigation,
 } from "features/marketplace/lib/navigation";
 import { KNOWN_IDS } from "features/game/types";
+import { useStarterItemToPlace } from "features/game/expansion/components/temperateSeason/useStarterWeatherItem";
 
 interface Props {
   state: GameState;
@@ -74,8 +75,14 @@ export const Inventory: React.FC<Props> = ({
   const { openMarketplace } = useMarketplaceNavigation();
   const [isOpen, setIsOpen] = useState(false);
   const [basketItem, setBasketItem] = useState<InventoryItemName>();
-  const showPlaceFirstHelper =
+  // The free weather item, claimed from Bailey, waiting to go on the farm.
+  // Its hand takes over from the first-place pulse.
+  const starterItemToPlace = useStarterItemToPlace();
+  const starterToPlace =
+    location === "farm" && onPlace ? starterItemToPlace : undefined;
+  const needsFirstPlace =
     location !== "petHouse" && hasChestItemAndNoCollectiblesPlaced(state);
+  const showPlaceFirstHelper = !starterToPlace && needsFirstPlace;
 
   useEffect(() => {
     const eventSubscription = PubSub.subscribe("OPEN_INVENTORY", () => {
@@ -113,6 +120,13 @@ export const Inventory: React.FC<Props> = ({
       ? { name: inventoryRestore.selectedItem as CollectibleName }
       : undefined;
 
+  const openInventory = () => {
+    // While the free item waits, opening lands on it, whatever was picked
+    // before. Stored, so it stays put if the threat ends while it's open.
+    if (starterToPlace) setSelectedChestItem({ name: starterToPlace });
+    setIsOpen(true);
+  };
+
   const handleBasketItemClick = (item: InventoryItemName) => {
     setBasketItem(item);
 
@@ -145,7 +159,9 @@ export const Inventory: React.FC<Props> = ({
         {location !== "petHouse" ? (
           <BasketButton
             pulse={showPlaceFirstHelper}
-            onClick={() => setIsOpen(true)}
+            // The chest has its own hand while it is open
+            helper={!!starterToPlace && !isOpen && !inventoryRestore}
+            onClick={openInventory}
           />
         ) : (
           <ChestButton onClick={() => setIsOpen(true)} />
@@ -177,7 +193,8 @@ export const Inventory: React.FC<Props> = ({
       <InventoryItemsModal
         key={
           isOpen
-            ? `open-${!!showPlaceFirstHelper}`
+            ? // Not keyed on the free item's hand, which can go while it's open
+              `open-${needsFirstPlace}`
             : `closed-${inventoryRestore?.tab ?? "none"}`
         }
         show={isOpen || !!inventoryRestore}
@@ -223,7 +240,9 @@ export const Inventory: React.FC<Props> = ({
         isFullUser={isFullUser}
         location={location}
         defaultToChest={
-          showPlaceFirstHelper || inventoryRestore?.tab === "Chest"
+          showPlaceFirstHelper ||
+          (!!starterToPlace && inventoryRestore?.tab !== "Basket") ||
+          inventoryRestore?.tab === "Chest"
         }
       />
     </>

@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import Decimal from "decimal.js-light";
 import { claimVipReferralMilestones } from "./claimVipReferralMilestones";
 import { INITIAL_FARM } from "features/game/lib/constants";

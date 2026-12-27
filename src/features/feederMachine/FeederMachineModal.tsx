@@ -58,6 +58,7 @@ import { BulkMixModal } from "./BulkMixModal";
 import { BEETLES, type BeetleName } from "features/game/types/beetles";
 import { MAX_BULK_MIX_AMOUNT } from "./bulkMixFeed";
 import { PigFeedMixer } from "./PigFeedMixer";
+import { playActionSound } from "lib/utils/actionSounds";
 
 interface Props {
   show: boolean;
@@ -112,6 +113,21 @@ export const FeederMachineModal: React.FC<Props> = ({
   const [pigFeedInputs, setPigFeedInputs] = useState<
     Partial<Record<PigFeedName, InventoryItemName>>
   >({});
+  // The default input is the one with the most left, which changes as a mix
+  // spends it. Pin the inputs a mix used so the next mix doesn't switch; an
+  // input the player picked is kept.
+  const pinPigFeedInputs = (
+    mixed: { item: BulkMixItem; ingredient?: InventoryItemName }[],
+  ) =>
+    setPigFeedInputs((prev) => {
+      const next = { ...prev };
+      mixed.forEach(({ item, ingredient }) => {
+        if (isPigFeed(item) && ingredient && !next[item]) {
+          next[item] = ingredient;
+        }
+      });
+      return next;
+    });
   const [storedQuickItem, setSelectedQuickItem] = useState<FeederQuickItem>();
   const selectedQuickItem =
     tab === "care" &&
@@ -224,11 +240,15 @@ export const FeederMachineModal: React.FC<Props> = ({
   };
 
   const mix = (amount = 1) => {
-    gameService.send("feed.mixed", {
+    gameService.send({
+      type: "feed.mixed",
       item: selectedName,
       ingredient,
       amount,
     });
+    playActionSound("craft_start");
+
+    pinPigFeedInputs([{ item: selectedName, ingredient }]);
 
     shortcutItem(selectedName);
   };
@@ -342,7 +362,9 @@ export const FeederMachineModal: React.FC<Props> = ({
     const entries = bulkMixEntries;
     const mixedItems = entries.map(({ item }) => item);
 
-    gameService.send("feeds.bulkMixed", { feeds: entries });
+    gameService.send({ type: "feeds.bulkMixed", feeds: entries });
+    playActionSound("craft_start");
+    pinPigFeedInputs(entries);
 
     if (mixedItems.length === 1) {
       shortcutItem(mixedItems[0]);

@@ -30,6 +30,11 @@ import { FACTION_ITEMS } from "features/game/lib/factions";
 import { produce } from "immer";
 import { getActiveCalendarEvent } from "features/game/types/calendar";
 import { getActiveGuardian } from "features/game/lib/getActiveGuardian";
+import {
+  getWeatherEvents,
+  getWindfallBonus,
+} from "features/game/lib/weatherItemCover";
+import { hasTimeBasedFeatureAccess } from "lib/flags";
 import { getFruitfulBlendBuff } from "./fertiliseFruitPatch";
 import { updateBoostUsed } from "features/game/types/updateBoostUsed";
 import { prngChance } from "lib/prng";
@@ -273,7 +278,23 @@ export function getFruitYield({
     boostsUsed.push({ name: "Legendary Shrine", value: "+1" });
   }
 
-  if (
+  if (hasTimeBasedFeatureAccess({ featureName: "WEATHER", game, now })) {
+    // Weather Bountiful Harvest: a flat bonus per harvest.
+    const windfall = getWindfallBonus({
+      game,
+      name: "bountifulHarvest",
+      events: getWeatherEvents(game),
+      now,
+    });
+    if (windfall.amount) {
+      // Decimal, so 2.3 + 0.4 is 2.7 rather than 2.6999999999999997.
+      amount = new Decimal(amount).add(windfall.amount).toNumber();
+      boostsUsed.push({
+        name: windfall.guardian ?? "bountifulHarvest",
+        value: `+${windfall.amount}`,
+      });
+    }
+  } else if (
     getActiveCalendarEvent({ calendar: game.calendar }) === "bountifulHarvest"
   ) {
     amount += 1;
@@ -357,43 +378,21 @@ export function harvestFruit({
       stateCopy.inventory[name]?.add(amount) ?? new Decimal(amount);
 
     patch.fruit.harvestsLeft = patch.fruit.harvestsLeft - 1;
-    // A fruit already on the windowed model (baseDurationMs set) stays windowed
-    // for its remaining harvests even if SPEED_BOOSTS is later rolled back —
-    // otherwise the read path (which keys off baseDurationMs) would keep windowed
-    // timing while the write silently reverted it to legacy mid-life. Patch
-    // fertiliser persists across harvests; passing it into getPlantedAt applies
-    // Turbofruit Mix to replenishment timing for every remaining harvest.
-    const forceWindowed = patch.fruit.baseDurationMs !== undefined;
+    // Patch fertiliser persists across harvests; Turbofruit Mix speeds every
+    // remaining replenish live through its window (see getTurbofruitMixWindows).
     const {
       plantedAt: newPlantedAt,
       baseDurationMs: newBaseDurationMs,
-      boostedTime: newBoostedTime,
       boostsUsed: fruitPlantedBoostsUsed,
-    } = getPlantedAt(
-      seed,
-      stateCopy,
-      createdAt,
-      patch.fertiliser?.name,
-      forceWindowed,
-    );
+    } = getPlantedAt(seed, stateCopy, createdAt);
     delete patch.fruit.amount;
     // New replenish phase starts with a fresh progress bar: drop the previous
-    // phase's value (banked work when windowed, back-date when legacy) and, for
-    // a legacy replenish, record THIS phase's back-date so the bar starts empty.
-    if (newBoostedTime !== undefined) {
-      patch.fruit.boostedTime = newBoostedTime;
-    } else {
-      delete patch.fruit.boostedTime;
-    }
+    // phase's value (banked work, or a back-date on legacy-shaped data).
+    delete patch.fruit.boostedTime;
     patch.fruit.harvestedAt = newPlantedAt;
-    // Windowed replenish stores the real harvestedAt + a permanent-boost-only
-    // base recovery; a legacy (never-windowed) fruit under flag-off back-dates
-    // harvestedAt instead, so clear any baseDurationMs.
-    if (newBaseDurationMs !== undefined) {
-      patch.fruit.baseDurationMs = newBaseDurationMs;
-    } else {
-      delete patch.fruit.baseDurationMs;
-    }
+    // Replenish stores the real harvestedAt + a permanent-boost-only base
+    // recovery.
+    patch.fruit.baseDurationMs = newBaseDurationMs;
 
     const activityName: FarmActivityName = `${name} Harvested`;
 

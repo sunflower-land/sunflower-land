@@ -26,8 +26,12 @@ export interface Player extends Schema {
   username: string;
   farmId: number;
   faction?: FactionName;
+  /** The badge beside the name, e.g. "faction:goblins" [playerBadges.ts]. */
+  badge?: string;
   x: number;
   y: number;
+  /** Short id in the movement channel's frames (PLAZA_SCALE rooms only). */
+  pid?: number;
   /** Community-game score, submitted live by the mini-game the player is in.
    * Authoritative for the giveaway leaderboard. Optional until the room syncs it. */
   points?: number;

@@ -13,6 +13,9 @@ import { getObjectEntries } from "lib/object";
 import { isAnimalBuildingType } from "../../types/animals";
 import { makeAnimalBuilding, makeAnimalBuildingKey } from "../../lib/animals";
 import { getKeys } from "lib/object";
+import { getInitialOilLedger } from "./isCookingBuilding";
+import { createInitialTerrarium } from "../../types/terrarium";
+import { hasTimeBasedFeatureAccess } from "lib/flags";
 
 export enum CONSTRUCT_BUILDING_ERRORS {
   NO_BUMPKIN = "You do not have a Bumpkin!",
@@ -46,6 +49,17 @@ export function constructBuilding({
 }: Options): GameState {
   return produce(state, (stateCopy) => {
     const { bumpkin, coins, buildings } = stateCopy;
+
+    if (
+      action.name === "Terrarium" &&
+      !hasTimeBasedFeatureAccess({
+        featureName: "DRAGONLINGS",
+        game: stateCopy,
+        now: createdAt,
+      })
+    ) {
+      throw new Error("The Terrarium is not available");
+    }
 
     const hasBuiltBuilding = (buildings[action.name] || []).length > 0;
 
@@ -105,6 +119,7 @@ export function constructBuilding({
       createdAt: createdAt,
       ...(action.coordinates ? { coordinates: action.coordinates } : {}),
       readyAt: createdAt + buildingToConstruct.constructionSeconds * 1000,
+      ...getInitialOilLedger(action.name, createdAt),
     };
 
     stateCopy.farmActivity = trackFarmActivity(
@@ -150,6 +165,11 @@ export function constructBuilding({
         tier: 1,
         machines: { "1": {} },
       };
+    }
+
+    // Guarded so an existing Terrarium is never reset.
+    if (action.name === "Terrarium" && !stateCopy.terrarium) {
+      stateCopy.terrarium = createInitialTerrarium();
     }
 
     return stateCopy;

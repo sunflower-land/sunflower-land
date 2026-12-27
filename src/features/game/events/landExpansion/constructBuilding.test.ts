@@ -1,6 +1,8 @@
+import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import Decimal from "decimal.js-light";
+import { CONFIG } from "lib/config";
 import { LEVEL_EXPERIENCE } from "features/game/lib/level";
-import { BUILDINGS } from "features/game/types/buildings";
+import { BUILDINGS, type BuildingName } from "features/game/types/buildings";
 import { INITIAL_FARM, TEST_FARM } from "../../lib/constants";
 import type { GameState } from "../../types/game";
 import {
@@ -299,6 +301,7 @@ describe("Construct building", () => {
       coordinates: { x: 1, y: 1 },
       readyAt: expect.any(Number),
       createdAt: date,
+      oilSettledAt: date,
     });
   });
 
@@ -778,7 +781,7 @@ describe("constructBuilding: Pigpen gating", () => {
       createdAt: dateNow,
     });
 
-  // The Pigpen is testnet-only, and jest runs on amoy, so the flag is on for
+  // The Pigpen is testnet-only, and the tests run on amoy, so the flag is on for
   // every test below without any inventory item granting it.
   it("builds a Pigpen", () => {
     expect(build(farm).buildings.Pigpen).toHaveLength(1);
@@ -957,5 +960,143 @@ describe("constructBuilding: Cave", () => {
         bumpkin: { ...TEST_BUMPKIN, experience: LEVEL_EXPERIENCE[10] },
       }),
     ).toThrow(CONSTRUCT_BUILDING_ERRORS.BUMPKIN_LEVEL_NOT_MET);
+  });
+});
+
+describe("constructBuilding: Terrarium", () => {
+  const dateNow = Date.now();
+
+  const farm: GameState = {
+    ...GAME_STATE,
+    bumpkin: { ...TEST_BUMPKIN, experience: LEVEL_EXPERIENCE[11] },
+    coins: 1_000,
+    island: { ...GAME_STATE.island, type: "spring" },
+    terrarium: undefined,
+    inventory: {
+      ...GAME_STATE.inventory,
+      "Basic Land": new Decimal(9),
+      Wood: new Decimal(100),
+      Stone: new Decimal(100),
+    },
+  };
+
+  const build = (state: GameState) =>
+    constructBuilding({
+      state,
+      action: {
+        type: "building.constructed",
+        name: "Terrarium",
+        id: "1",
+        coordinates: { x: 0, y: 0 },
+      },
+      createdAt: dateNow,
+    });
+
+  it("builds a Terrarium for the placeholder price", () => {
+    const state = build(farm);
+
+    expect(state.buildings.Terrarium).toHaveLength(1);
+    expect(state.inventory.Terrarium).toEqual(new Decimal(1));
+    // 1 hour.
+    expect(state.buildings.Terrarium?.[0].readyAt).toEqual(
+      dateNow + 60 * 60 * 1000,
+    );
+    // 1,000 - 200 coins, 100 - 20 Wood, 100 - 5 Stone.
+    expect(state.coins).toEqual(800);
+    expect(state.inventory.Wood).toEqual(new Decimal(80));
+    expect(state.inventory.Stone).toEqual(new Decimal(95));
+  });
+
+  it("creates the level 1 terrarium state", () => {
+    expect(build(farm).terrarium).toEqual({ level: 1, dragonlings: {} });
+  });
+
+  it("keeps an existing terrarium state", () => {
+    const terrarium: GameState["terrarium"] = { level: 3, dragonlings: {} };
+
+    expect(build({ ...farm, terrarium }).terrarium).toEqual({
+      level: 3,
+      dragonlings: {},
+    });
+  });
+
+  it("rejects a second Terrarium", () => {
+    expect(() => build(build(farm))).toThrow(
+      CONSTRUCT_BUILDING_ERRORS.BUILDING_ALREADY_BUILT,
+    );
+  });
+
+  it("requires Spring Island", () => {
+    expect(() =>
+      build({ ...farm, island: { ...farm.island, type: "basic" } }),
+    ).toThrow("You do not have the required island expansion");
+  });
+
+  describe("with the flag off", () => {
+    const network = CONFIG.NETWORK;
+
+    beforeEach(() => {
+      CONFIG.NETWORK = "mainnet";
+    });
+
+    afterEach(() => {
+      CONFIG.NETWORK = network;
+    });
+
+    it("rejects the Terrarium", () => {
+      expect(() => build(farm)).toThrow("The Terrarium is not available");
+    });
+  });
+});
+
+describe("constructBuilding: oil ledger", () => {
+  const now = Date.now();
+
+  // Enough of everything to build `name` on a desert island at level 64.
+  const build = (name: BuildingName, coordinates?: { x: number; y: number }) =>
+    constructBuilding({
+      state: {
+        ...GAME_STATE,
+        buildings: {},
+        trees: {},
+        stones: {},
+        coins: 100_000,
+        inventory: {
+          ...(BUILDINGS[name].ingredients as GameState["inventory"]),
+          "Basic Land": new Decimal(5),
+        },
+        bumpkin: { ...TEST_BUMPKIN, experience: LEVEL_EXPERIENCE[64] },
+        island: { type: "desert" },
+      },
+      action: {
+        type: "building.constructed",
+        id: "123",
+        name,
+        coordinates,
+      },
+      createdAt: now,
+    }).buildings[name]?.[0];
+
+  // Otherwise the building reads as one still deducting oil per recipe until
+  // its first cook, supply or load converts it.
+  // Fire Pit is not constructable: it comes with land 5 (`revealLand`).
+  it.each([
+    "Kitchen",
+    "Bakery",
+    "Deli",
+    "Smoothie Shack",
+    "Crop Machine",
+  ] as const)("starts %s on the oil ledger", (name) => {
+    expect(build(name, { x: 1, y: 1 })?.oilSettledAt).toEqual(now);
+  });
+
+  it("starts the ledger for a building constructed into the chest", () => {
+    expect(build("Bakery")?.oilSettledAt).toEqual(now);
+  });
+
+  it("leaves buildings without an oil tank alone", () => {
+    expect(build("Water Well", { x: 1, y: 1 })).not.toHaveProperty(
+      "oilSettledAt",
+    );
   });
 });

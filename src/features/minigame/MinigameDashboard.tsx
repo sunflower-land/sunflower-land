@@ -6,7 +6,7 @@ import React, {
   useState,
 } from "react";
 import { useNavigate, useParams } from "react-router";
-import { useActor } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import Decimal from "decimal.js-light";
 import { Button } from "components/ui/Button";
 import { InnerPanel } from "components/ui/Panel";
@@ -68,6 +68,12 @@ import { formatNumber } from "lib/utils/formatNumber";
 import type { MinigameLoadError } from "./lib/minigameDashboardTypes";
 import { makeGame } from "features/game/lib/transforms";
 import type { GameState } from "features/game/types/game";
+import type { MachineState } from "features/game/lib/gameMachine";
+import type { AuthMachineState } from "features/auth/lib/authMachine";
+import { playActionSound } from "lib/utils/actionSounds";
+
+const _gameMachineState = (state: MachineState) => state;
+const _authMachineState = (state: AuthMachineState) => state;
 
 function runtimeAfterFlowerMint(
   runtime: PlayerEconomyRuntimeState,
@@ -102,9 +108,9 @@ export const MinigameDashboard: React.FC = () => {
   const { t } = useAppTranslation();
 
   const { gameService } = useContext(GameContext);
-  const [gameState] = useActor(gameService);
+  const gameState = useSelector(gameService, _gameMachineState);
   const { authService } = useContext(AuthProvider.Context);
-  const [authState] = useActor(authService);
+  const authState = useSelector(authService, _authMachineState);
   const farmId = gameState.context.farmId;
   const userToken = authState.context.user.rawToken as string | undefined;
   const [loading, setLoading] = useState(true);
@@ -176,7 +182,7 @@ export const MinigameDashboard: React.FC = () => {
         setShowWelcomeModal(true);
       });
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- use activity primitive, not full runtime object
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- use activity primitive, not full runtime object
   }, [slug, runtime?.activity]);
 
   useEffect(() => {
@@ -212,6 +218,8 @@ export const MinigameDashboard: React.FC = () => {
   useEffect(() => {
     if (!slug) return;
     let cancelled = false;
+    // Shown while the request below runs
+    // oxlint-disable-next-line react-hooks/set-state-in-effect
     setLeaderboardLoading(true);
     setLeaderboardError(null);
     (async () => {
@@ -388,6 +396,7 @@ export const MinigameDashboard: React.FC = () => {
     });
     if (!local.ok) {
       setShopActionError(local.error);
+      playActionSound("refuse");
       return;
     }
 
@@ -410,6 +419,7 @@ export const MinigameDashboard: React.FC = () => {
 
     if (!CONFIG.API_URL) {
       applyRuntime(local.state);
+      playActionSound("buy");
       bumpPayloadSupplies();
       setShowShopConfirm(false);
       setShowMobileShop(false);
@@ -421,6 +431,7 @@ export const MinigameDashboard: React.FC = () => {
 
     if (!userToken || farmId == null) {
       setShopActionError(t("minigame.dashboard.signInToAction"));
+      playActionSound("refuse");
       return;
     }
 
@@ -428,6 +439,7 @@ export const MinigameDashboard: React.FC = () => {
     const snapshotSupplies = { ...payload.economySupplies };
 
     applyRuntime(local.state);
+    playActionSound("buy");
     bumpPayloadSupplies();
     setShowShopConfirm(false);
     setShowMobileShop(false);
@@ -479,6 +491,7 @@ export const MinigameDashboard: React.FC = () => {
           e instanceof Error ? e.message : t("minigame.dashboard.actionFailed"),
         );
         setShowActionSyncError(true);
+        playActionSound("refuse");
       }
     })();
   };
@@ -509,6 +522,7 @@ export const MinigameDashboard: React.FC = () => {
 
     if (!CONFIG.API_URL) {
       applyRuntime(nextRuntime);
+      playActionSound("buy");
       gameService.send({
         type: "UPDATE",
         state: makeGame({
@@ -527,6 +541,7 @@ export const MinigameDashboard: React.FC = () => {
 
     if (!userToken || farmId == null) {
       setShopActionError(t("minigame.dashboard.signInToAction"));
+      playActionSound("refuse");
       return;
     }
 
@@ -534,6 +549,7 @@ export const MinigameDashboard: React.FC = () => {
     const purchaseId = item.purchaseId;
 
     applyRuntime(nextRuntime);
+    playActionSound("buy");
     gameService.send({
       type: "UPDATE",
       state: makeGame({
@@ -586,6 +602,7 @@ export const MinigameDashboard: React.FC = () => {
           e instanceof Error ? e.message : t("minigame.dashboard.actionFailed"),
         );
         setShowActionSyncError(true);
+        playActionSound("refuse");
       }
     })();
   };
@@ -888,6 +905,7 @@ export const MinigameDashboard: React.FC = () => {
           onConfirm={() => {
             setShowAdventureConfirm(false);
             setShowPortal(true);
+            playActionSound("portal");
           }}
         >
           <p className="text-xs mb-2 whitespace-pre-line">

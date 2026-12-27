@@ -1,3 +1,4 @@
+import { playActionSound } from "lib/utils/actionSounds";
 import mapJSON from "assets/map/beach.json";
 
 import type { SceneId } from "../mmoMachine";
@@ -28,7 +29,9 @@ import Decimal from "decimal.js-light";
 import { isTouchDevice } from "../lib/device";
 import { hasReadDigbyIntro } from "../ui/beach/Digby";
 import { isWearableActive } from "features/game/lib/wearables";
-import type { EventObject } from "xstate/lib/types";
+import { onGameEvent } from "features/game/lib/gameService";
+import type { EventObject } from "xstate";
+import { hasSceneSound, playSceneSound } from "../lib/AudioController";
 
 const convertToSnakeCase = (str: string) => {
   return str.replaceAll(" ", "_").toLowerCase();
@@ -76,6 +79,7 @@ export class BeachScene extends BaseScene {
   dugItems: Phaser.GameObjects.Image[] = [];
   currentSelectedItem: InventoryItemName | undefined;
   isRevealing = false;
+  controlsEnabled = true;
   coordsToDig:
     | { x: number; y: number }
     | { x: number; y: number }[]
@@ -351,6 +355,7 @@ export class BeachScene extends BaseScene {
         interactableModalManager.open("rare_chest");
       } else {
         this.currentPlayer?.speak(translate("base.iam.far.away"));
+        playActionSound("refuse");
       }
     });
 
@@ -362,10 +367,10 @@ export class BeachScene extends BaseScene {
       }
     };
 
-    this.gameService.onEvent(listener);
+    const removeListener = onGameEvent(this.gameService, listener);
 
     this.events.on("shutdown", () => {
-      this.gameService.off(listener);
+      removeListener();
     });
 
     const pirateChest = this.add.sprite(105, 255, "pirate_chest"); // Placeholder, will insert pirate chest sprite when it's ready
@@ -382,12 +387,13 @@ export class BeachScene extends BaseScene {
         interactableModalManager.open("pirate_chest");
       } else {
         this.currentPlayer?.speak(translate("base.iam.far.away"));
+        playActionSound("refuse");
       }
     });
 
-    this.sound.add("drill");
-    this.sound.add("dig");
-    this.sound.add("reveal");
+    (["drill", "dig", "reveal"] as const).forEach((key) => {
+      if (hasSceneSound(this, key)) this.sound.add(key);
+    });
 
     this.setUpDigSite();
 
@@ -397,8 +403,8 @@ export class BeachScene extends BaseScene {
 
     this.desertStormTimer = setTimeout(() => {
       // Trigger a no op save event to fetch latest patterns
-      this.gameService.send("kingdomChores.refreshed");
-      this.gameService.send("SAVE");
+      this.gameService.send({ type: "kingdomChores.refreshed" });
+      this.gameService.send({ type: "SAVE" });
 
       this.resetSite();
     }, secondsTillDesertStorm() * 1000);
@@ -443,6 +449,7 @@ export class BeachScene extends BaseScene {
         npcModalManager.open("jafar");
       } else {
         this.currentPlayer?.speak(translate("base.iam.far.away"));
+        playActionSound("refuse");
       }
     });
 
@@ -784,6 +791,8 @@ export class BeachScene extends BaseScene {
   };
 
   public disableControls() {
+    this.controlsEnabled = false;
+
     if (this.input.keyboard) {
       this.input.keyboard.enabled = false;
     }
@@ -794,12 +803,23 @@ export class BeachScene extends BaseScene {
   }
 
   public enableControls() {
+    this.controlsEnabled = true;
+
     if (this.input.keyboard) {
       this.input.keyboard.enabled = true;
     }
 
     if (this.joystick) {
       this.joystick.setEnable(true);
+    }
+  }
+
+  public initialiseJoystick() {
+    super.initialiseJoystick();
+
+    // A joystick created on the first touch mid-dig must stay disabled
+    if (!this.controlsEnabled) {
+      this.joystick?.setEnable(false);
     }
   }
 
@@ -1096,6 +1116,7 @@ export class BeachScene extends BaseScene {
       this.noToolHoverBox
         ?.setPosition(x + this.cellSize - 4, y + this.cellSize - 4)
         .setVisible(true);
+      playActionSound("refuse");
       return;
     }
 
@@ -1110,7 +1131,10 @@ export class BeachScene extends BaseScene {
       this.cannotDig({ rectX, rectY, col: x, row: y }),
     );
 
-    if (noAvailableSpots) return;
+    if (noAvailableSpots) {
+      playActionSound("refuse");
+      return;
+    }
 
     // check if this rectangle is currently the selected one
     if (this.drillConfirmBox?.x === x && this.drillConfirmBox?.y === y) {
@@ -1140,7 +1164,10 @@ export class BeachScene extends BaseScene {
     row: number;
     col: number;
   }) => {
-    if (this.cannotDig({ rectX, rectY, row, col })) return;
+    if (this.cannotDig({ rectX, rectY, row, col })) {
+      playActionSound("refuse");
+      return;
+    }
 
     // check if this rectangle is currently the selected one
     if (this.confirmBox?.x === rectX && this.confirmBox?.y === rectY) {
@@ -1182,7 +1209,8 @@ export class BeachScene extends BaseScene {
     this.isRevealing = true;
     this.coordsToDig = { x: col, y: row };
     // Send off reveal game event
-    this.gameService.send("REVEAL", {
+    this.gameService.send({
+      type: "REVEAL",
       event: { type: "desert.dug", x: col, y: row, createdAt: new Date() },
     });
 
@@ -1196,7 +1224,8 @@ export class BeachScene extends BaseScene {
     this.isRevealing = true;
     this.coordsToDig = coords;
     // Send off reveal game event
-    this.gameService.send("REVEAL", {
+    this.gameService.send({
+      type: "REVEAL",
       event: { type: "desert.drilled", coords, createdAt: new Date() },
     });
   };
@@ -1336,9 +1365,12 @@ export class BeachScene extends BaseScene {
     this.mmoServer?.state?.players.forEach((player, sessionId) => {
       if (sessionId === this.mmoServer?.sessionId) return;
 
+      // The state's x/y can be stale when positions come on the movement
+      // channel: use the newest known position.
+      const position = this.latestPlayerPosition(sessionId) ?? player;
       const otherPlayerBounds = new Phaser.Geom.Rectangle(
-        player.x,
-        player.y,
+        position.x,
+        position.y,
         16,
         16,
       );
@@ -1366,10 +1398,8 @@ export class BeachScene extends BaseScene {
         this.playerEntities[sessionId]?.showSmoke();
 
         this.otherDiggers.delete(sessionId);
-        this.playerEntities[sessionId]?.setPosition(
-          this.mmoServer?.state?.players.get(sessionId)?.x,
-          this.mmoServer?.state?.players.get(sessionId)?.y,
-        );
+        const latest = this.latestPlayerPosition(sessionId);
+        this.playerEntities[sessionId]?.setPosition(latest?.x, latest?.y);
       }
     });
   }
@@ -1475,7 +1505,7 @@ export class BeachScene extends BaseScene {
     const sfx = this.selectedItem === "Sand Drill" ? "drill" : "dig";
 
     if (!this.digSoundsCooldown) {
-      this.sound.play(sfx, { volume: 0.1 });
+      playSceneSound(this, sfx, { volume: 0.1 });
       this.digSoundsCooldown = true;
       this.time.addEvent({
         delay: 500,
@@ -1488,7 +1518,7 @@ export class BeachScene extends BaseScene {
 
   public handleRevealSFX() {
     if (!this.digSoundsCooldown) {
-      this.sound.play("reveal", { volume: 0.1 });
+      playSceneSound(this, "reveal", { volume: 0.1 });
       this.digSoundsCooldown = true;
       this.time.addEvent({
         delay: 1000,
@@ -1560,26 +1590,10 @@ export class BeachScene extends BaseScene {
     const isMoving =
       this.movementAngle !== undefined && this.walkingSpeed !== 0;
 
-    if (this.soundEffects) {
-      this.soundEffects.forEach((audio) =>
-        audio.setVolumeAndPan(
-          this.currentPlayer?.x ?? 0,
-          this.currentPlayer?.y ?? 0,
-        ),
-      );
-    } else {
-      // eslint-disable-next-line no-console
-      console.error("audioController is undefined");
-    }
-
-    if (this.walkAudioController) {
-      this.walkAudioController.handleWalkSound(
-        isMoving || this.isPlayerTweening,
-      );
-    } else {
-      // eslint-disable-next-line no-console
-      console.error("walkAudioController is undefined");
-    }
+    // Unset when the footstep sound didn't load.
+    this.walkAudioController?.handleWalkSound(
+      isMoving || this.isPlayerTweening,
+    );
 
     if (isMoving || this.isPlayerTweening) {
       this.currentPlayer.walk();
@@ -1620,7 +1634,7 @@ export class BeachScene extends BaseScene {
 
       const onComplete = () => {
         // Move out of revealed state
-        this.gameService.send("CONTINUE");
+        this.gameService.send({ type: "CONTINUE" });
         this.currentPlayer?.sprite?.off("animationstop", onComplete);
 
         const sfxKey = this.selectedItem === "Sand Drill" ? "drill" : "dig";

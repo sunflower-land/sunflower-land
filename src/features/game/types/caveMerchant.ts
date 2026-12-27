@@ -71,7 +71,6 @@ export function getCaveMerchantOfferKey(offer: CaveMerchantOffer): string {
     offer.reward.item,
     offer.reward.amount,
     offer.limit,
-    offer.curiosity,
   ]);
 }
 

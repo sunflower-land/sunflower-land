@@ -28,7 +28,7 @@ export const HalloweenGift: React.FC<{
   const [step, setStep] = useState<Step>(isClaimed ? "claimed" : "speaking");
 
   const claim = () => {
-    gameService.send("bonus.claimed", { name: BONUS_NAME });
+    gameService.send({ type: "bonus.claimed", name: BONUS_NAME });
     onClose();
   };
 

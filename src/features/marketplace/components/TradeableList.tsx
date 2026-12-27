@@ -1,5 +1,5 @@
 import React, { useContext, useState } from "react";
-import { useActor, useSelector } from "@xstate/react";
+import { useSelector } from "@xstate/react";
 import { Box } from "components/ui/Box";
 import { Label } from "components/ui/Label";
 import { Context } from "features/game/GameProvider";
@@ -33,6 +33,7 @@ import { calculateTradePoints } from "features/game/events/landExpansion/addTrad
 import {
   isAccountTradedWithin90Days,
   selectGameState,
+  type MachineState,
 } from "features/game/lib/gameMachine";
 import { getDayOfYear } from "lib/utils/time";
 import {
@@ -49,6 +50,9 @@ import {
   Locked,
   useIsLocked,
 } from "features/retreat/components/personhood/Locked";
+import { playActionSound } from "lib/utils/actionSounds";
+
+const _gameMachineState = (state: MachineState) => state;
 
 type TradeableListItemProps = {
   authToken: string;
@@ -72,7 +76,7 @@ export const TradeableListItem: React.FC<TradeableListItemProps> = ({
   economy,
 }) => {
   const { gameService } = useContext(Context);
-  const [gameState] = useActor(gameService);
+  const gameState = useSelector(gameService, _gameMachineState);
   const { t } = useAppTranslation();
 
   const [showConfirmation, setShowConfirmation] = useState(false);
@@ -164,7 +168,8 @@ export const TradeableListItem: React.FC<TradeableListItemProps> = ({
 
   const confirm = async ({ signature }: { signature?: string }) => {
     if (accountTradedRecently) return;
-    gameService.send("marketplace.listed", {
+    gameService.send({
+      type: "marketplace.listed",
       effect: {
         type: "marketplace.listed",
         itemId: id,
@@ -176,6 +181,12 @@ export const TradeableListItem: React.FC<TradeableListItemProps> = ({
         ...(display.type === "economies" && economy ? { economy } : {}),
       },
       authToken,
+    });
+    const sub = gameService.subscribe((state) => {
+      if (state.matches("marketplaceListing")) return;
+      sub.unsubscribe();
+      if (state.matches("marketplaceListingSuccess"))
+        playActionSound("confirm");
     });
 
     onClose();
@@ -213,6 +224,8 @@ export const TradeableListItem: React.FC<TradeableListItemProps> = ({
         }).multipliedPoints;
 
   const isLessThanOffer = price <= highestOffer && !isResource;
+
+  if (locked) return <Locked />;
 
   if (
     showConfirmation &&
@@ -333,8 +346,6 @@ export const TradeableListItem: React.FC<TradeableListItemProps> = ({
       />
     );
   }
-
-  if (locked) return <Locked />;
 
   const usd = gameService.getSnapshot().context.prices.sfl?.usd ?? 0.0;
 

@@ -1,3 +1,4 @@
+import { describe, expect, it, vi } from "vite-plus/test";
 import type { GameState } from "features/game/types/game";
 import { completeNPCChore } from "./completeNPCChore";
 import { INITIAL_BUMPKIN, TEST_FARM } from "features/game/lib/constants";
@@ -198,8 +199,8 @@ describe("completeNPCChore", () => {
 
   it("provides +1 ticket rewards for Cowboy Hat at Bull Run Season", () => {
     const mockDate = new Date(2024, 11, 11);
-    jest.useFakeTimers();
-    jest.setSystemTime(mockDate);
+    vi.useFakeTimers();
+    vi.setSystemTime(mockDate);
     const state: GameState = {
       ...TEST_FARM,
       bumpkin: {
@@ -262,8 +263,8 @@ describe("completeNPCChore", () => {
 
   it("provides +1 ticket rewards for Cowboy Shirt at Bull Run Season", () => {
     const mockDate = new Date(2024, 11, 11);
-    jest.useFakeTimers();
-    jest.setSystemTime(mockDate);
+    vi.useFakeTimers();
+    vi.setSystemTime(mockDate);
     const state: GameState = {
       ...TEST_FARM,
       bumpkin: {
@@ -296,8 +297,8 @@ describe("completeNPCChore", () => {
 
   it("provides +1 ticket rewards for Cowboy Trouser at Bull Run Season", () => {
     const mockDate = new Date(2024, 11, 11);
-    jest.useFakeTimers();
-    jest.setSystemTime(mockDate);
+    vi.useFakeTimers();
+    vi.setSystemTime(mockDate);
     const state: GameState = {
       ...TEST_FARM,
       bumpkin: {
@@ -330,8 +331,8 @@ describe("completeNPCChore", () => {
 
   it("stacks Cowboy Set boost at Bull Run Season", () => {
     const mockDate = new Date(2024, 11, 11);
-    jest.useFakeTimers();
-    jest.setSystemTime(mockDate);
+    vi.useFakeTimers();
+    vi.setSystemTime(mockDate);
     const state: GameState = {
       ...TEST_FARM,
       bumpkin: {
@@ -366,8 +367,8 @@ describe("completeNPCChore", () => {
 
   it("does not provide +1 tickets when Cowboy Trouser is worn outside Bull Run Season", () => {
     const mockDate = new Date("2024-10-30T15:00:00Z");
-    jest.useFakeTimers();
-    jest.setSystemTime(mockDate);
+    vi.useFakeTimers();
+    vi.setSystemTime(mockDate);
     const state: GameState = {
       ...TEST_FARM,
       bumpkin: {
@@ -400,8 +401,8 @@ describe("completeNPCChore", () => {
 
   it("provides +1 ticket rewards for Acorn Hat at Winds of Change", () => {
     const mockDate = new Date(2025, 2, 5);
-    jest.useFakeTimers();
-    jest.setSystemTime(mockDate);
+    vi.useFakeTimers();
+    vi.setSystemTime(mockDate);
     const state: GameState = {
       ...TEST_FARM,
       bumpkin: {
@@ -433,8 +434,8 @@ describe("completeNPCChore", () => {
   });
   it("stacks timeshard boosts at Winds of Change", () => {
     const mockDate = new Date(2025, 2, 5);
-    jest.useFakeTimers();
-    jest.setSystemTime(mockDate);
+    vi.useFakeTimers();
+    vi.setSystemTime(mockDate);
     const state: GameState = {
       ...TEST_FARM,
       bumpkin: {
@@ -485,8 +486,8 @@ describe("completeNPCChore", () => {
 
   it("stacks Duende Set boost at Cave Dwellers", () => {
     const mockDate = new Date("2026-11-10T00:00:00Z");
-    jest.useFakeTimers();
-    jest.setSystemTime(mockDate);
+    vi.useFakeTimers();
+    vi.setSystemTime(mockDate);
     const state: GameState = {
       ...TEST_FARM,
       bumpkin: {

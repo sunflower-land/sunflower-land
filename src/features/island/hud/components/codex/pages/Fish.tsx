@@ -47,6 +47,7 @@ import {
 } from "features/game/types/chapters";
 import { useNow } from "lib/utils/hooks/useNow";
 import { Box } from "components/ui/Box";
+import { playActionSound } from "lib/utils/actionSounds";
 
 const FISH_BY_TYPE = getFishByType();
 
@@ -149,7 +150,8 @@ export const Fish: React.FC<Props> = ({ onMilestoneReached, state }) => {
   }, [snapToSection]);
 
   const handleClaimReward = (milestone: MilestoneName) => {
-    gameService.send("milestone.claimed", { milestone });
+    gameService.send({ type: "milestone.claimed", milestone });
+    playActionSound("claim_reward");
     onMilestoneReached(milestone);
     setSelectedMilestone(undefined);
   };

@@ -24,6 +24,7 @@ import { SUNNYSIDE } from "assets/sunnyside";
 import { NPC_WEARABLES } from "lib/npcs";
 import { secondsToString } from "lib/utils/time";
 import { useNow } from "lib/utils/hooks/useNow";
+import { playActionSound } from "lib/utils/actionSounds";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 
 import { Modal } from "components/ui/Modal";
@@ -198,6 +199,7 @@ export const CaveMerchantModal: React.FC<{ onClose: () => void }> = ({
       visit: visit.index,
       slot,
     });
+    playActionSound("buy");
   };
 
   const owned = (item: CaveMerchantOffer["cost"]["item"]) =>
@@ -275,13 +277,11 @@ export const CaveMerchantModal: React.FC<{ onClose: () => void }> = ({
                     "opacity-70": soldOut,
                   })}
                 >
+                  {/* Just the cost, so the badge stays inside the box; the
+                      shortfall is spelled out next to it. */}
                   <TradeBox
                     image={ITEM_DETAILS[offer.cost.item].image}
-                    amount={
-                      short
-                        ? `${owned(offer.cost.item).toString()}/${required.toString()}`
-                        : required.toString()
-                    }
+                    amount={required.toString()}
                     short={short}
                   />
                   <img
@@ -304,8 +304,10 @@ export const CaveMerchantModal: React.FC<{ onClose: () => void }> = ({
                     >
                       {short && !soldOut
                         ? t("cave.merchant.needMore", {
+                            // Round up so the shortfall is never understated.
                             amount: required
                               .minus(owned(offer.cost.item))
+                              .toDecimalPlaces(2, Decimal.ROUND_UP)
                               .toString(),
                             item: getTranslatedItemName(offer.cost.item),
                           })
@@ -313,11 +315,6 @@ export const CaveMerchantModal: React.FC<{ onClose: () => void }> = ({
                             cost: itemText(offer.reward),
                           })}
                     </span>
-                    {offer.curiosity && (
-                      <Label type="vibrant">
-                        {t("cave.merchant.curiosity")}
-                      </Label>
-                    )}
                   </div>
                   <div className="flex w-24 shrink-0 flex-col items-center gap-1">
                     {soldOut ? (

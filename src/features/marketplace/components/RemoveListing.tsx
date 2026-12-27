@@ -16,6 +16,7 @@ import {
 import { TimerDisplay } from "features/retreat/components/auctioneer/AuctionDetails";
 import { useCountdown } from "lib/utils/hooks/useCountdown";
 import { useNow } from "lib/utils/hooks/useNow";
+import { playActionSound } from "lib/utils/actionSounds";
 
 const _trades = (state: MachineState) => state.context.state.trades;
 
@@ -47,12 +48,19 @@ export const RemoveListing: React.FC<Props> = ({
     !!initiatedAt && now - initiatedAt < TRADE_INITIATION_MS;
 
   const confirm = async () => {
-    gameService.send("marketplace.listingCancelled", {
+    gameService.send({
+      type: "marketplace.listingCancelled",
       effect: {
         type: "marketplace.listingCancelled",
         id: listingId,
       },
       authToken,
+    });
+    const sub = gameService.subscribe((state) => {
+      if (state.matches("marketplaceListingCancelling")) return;
+      sub.unsubscribe();
+      if (state.matches("marketplaceListingCancellingSuccess"))
+        playActionSound("pickup_item");
     });
 
     onClose();

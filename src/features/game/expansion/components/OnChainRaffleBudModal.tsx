@@ -27,11 +27,12 @@ export const OnChainRaffleBudModal: React.FC<Props> = ({ budId }) => {
   const budTraits = getBudTraits(budId);
   const buffs = getBudBuffs(budId);
 
-  const onClose = () => gameService.send("CONTINUE");
+  const onClose = () => gameService.send({ type: "CONTINUE" });
 
   const onPlaceBud = () => {
-    gameService.send("CONTINUE");
-    gameService.send("LANDSCAPE", {
+    gameService.send({ type: "CONTINUE" });
+    gameService.send({
+      type: "LANDSCAPE",
       action: "nft.placed",
       placeable: {
         id: budId.toString(),

@@ -1,5 +1,4 @@
 import type { GameState } from "features/game/types/game";
-import { hasExperiment } from "features/game/types/experiments";
 import type { PlaceableLocation } from "features/game/types/collectibles";
 import { PLACEMENT_EVENTS, type GameEvent } from "features/game/events";
 import { processEvent } from "features/game/lib/processEvent";
@@ -44,6 +43,10 @@ export const LIVE_LANDSCAPING_EVENTS: ReadonlySet<string> = new Set([
   "building.constructed",
   "biome.bought",
   "biome.applied",
+  // Paint is spent as it's used, and Save only sends the arrangement.
+  "paint.bought",
+  "collectible.painted",
+  "collectible.paintRemoved",
 ]);
 
 /**
@@ -81,28 +84,19 @@ export const isDraftEvent = (
 export const isDraftDirty = (context: Pick<DraftContext, "draftActions">) =>
   context.draftActions.length > 0;
 
-/**
- * Enter landscaping. The sandbox is an opt-in experiment while it rolls out:
- * with it off nothing is keyed to a surface, so `isDraftEvent` is false for
- * every edit and landscaping streams live events exactly as it did before.
- * This is the single gate - everything downstream keys off
- * `landscapingLocation` being set.
- */
+/** Enter landscaping, keyed to the surface being arranged. */
 export const beginDraft = (
   state: GameState,
   location: PlaceableLocation,
 ): Pick<
   DraftContext,
   "baseState" | "draftActions" | "landscapingLocation" | "arrangementConflicts"
-> => {
-  const sandboxed = hasExperiment(state, "newLandscaping");
-  return {
-    baseState: sandboxed ? state : undefined,
-    draftActions: [],
-    landscapingLocation: sandboxed ? location : undefined,
-    arrangementConflicts: undefined,
-  };
-};
+> => ({
+  baseState: state,
+  draftActions: [],
+  landscapingLocation: location,
+  arrangementConflicts: undefined,
+});
 
 const run = (
   state: GameState,
@@ -133,10 +127,20 @@ export const compactDraftActions = (
   const isMove = type.endsWith(".moved");
   if (!isMove) return [...draftActions, next];
 
-  const id = (next as { id?: string }).id;
-  const last = draftActions[draftActions.length - 1];
-  const lastId = (last as { id?: string } | undefined)?.id;
-  if (last && last.type === next.type && lastId === id) {
+  // The same placement: ids are only unique per item name (collectibles,
+  // buildings) or per NFT kind (a Bud and a Pet can share "7").
+  type Target = { id?: string; name?: string; nft?: string };
+  const target = next as Target;
+  const last = draftActions[draftActions.length - 1] as
+    | (PastAction & Target)
+    | undefined;
+  if (
+    last &&
+    last.type === next.type &&
+    last.id === target.id &&
+    last.name === target.name &&
+    last.nft === target.nft
+  ) {
     return [...draftActions.slice(0, -1), next];
   }
   return [...draftActions, next];

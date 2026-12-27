@@ -32,6 +32,7 @@ import { getPlotsToFertilise } from "features/game/events/landExpansion/bulkFert
 import { getRelativeTime, millisecondsToString } from "lib/utils/time";
 import { ConfirmButton } from "components/ui/ConfirmButton";
 import { useNow } from "lib/utils/hooks/useNow";
+import { playActionSound } from "lib/utils/actionSounds";
 
 interface PowerSkillsProps {
   onHide: () => void;
@@ -118,27 +119,34 @@ const PowerSkillsContent: React.FC<{
 
   const useSkill = () => {
     if (isCropFertiliserSkill) {
-      gameService.send("plots.bulkFertilised", {
+      gameService.send({
+        type: "plots.bulkFertilised",
         fertiliser: skillName === "Sprout Surge" ? "Sprout Mix" : "Rapid Root",
       });
+      playActionSound("fertilise");
 
       return;
     }
 
     if (isFruitFertiliserSkill) {
+      let fertilised = false;
       Object.entries(fruitPatches).map(([id, fruitPatch]) => {
         if (!fruitPatch.fertiliser) {
-          gameService.send("fruitPatch.fertilised", {
+          fertilised = true;
+          gameService.send({
+            type: "fruitPatch.fertilised",
             patchID: id,
             fertiliser: "Fruitful Blend",
           });
         }
       });
+      if (fertilised) playActionSound("fertilise");
 
       return;
     }
 
-    gameService.send("skill.used", { skill: skillName });
+    gameService.send({ type: "skill.used", skill: skillName });
+    playActionSound("confirm");
   };
 
   const boostedCooldown = getSkillCooldown({

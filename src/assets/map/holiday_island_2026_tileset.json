@@ -1,0 +1,15 @@
+{
+  "columns": 108,
+  "image": "../../../public/world/holiday_island_2026_assets/holiday_island_2026_tileset.png",
+  "imageheight": 720,
+  "imagewidth": 1944,
+  "margin": 1,
+  "name": "holiday_island_2026_tileset",
+  "spacing": 2,
+  "tilecount": 4320,
+  "tiledversion": "1.11.2",
+  "tileheight": 16,
+  "tilewidth": 16,
+  "type": "tileset",
+  "version": "1.10"
+}
