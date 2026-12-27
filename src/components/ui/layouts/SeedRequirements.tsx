@@ -20,10 +20,7 @@ import { SquareIcon } from "../SquareIcon";
 import { formatDateRange, secondsToString } from "lib/utils/time";
 import { SUNNYSIDE } from "assets/sunnyside";
 import classNames from "classnames";
-import {
-  getPreActionDisplay,
-  isPreActionBoosted,
-} from "features/game/lib/timerDisplay";
+import { getPreActionDisplay } from "features/game/lib/timerDisplay";
 import { getCropMachineBoostWindows } from "features/game/lib/boostWindows";
 import {
   getBoostContributionEntries,
@@ -102,8 +99,6 @@ interface RequirementsProps {
     seconds: number;
     /** Named boosts, and the time a Flood adds (`getSlowdownEntries`). */
     boostsUsed: BoostPanelEntry[];
-    /** A Flood made the time longer (see `getPreActionDisplay`). */
-    isSlowed?: boolean;
   };
   baseTimeSeconds?: number;
   level?: LevelRequirement;
@@ -294,13 +289,7 @@ export const SeedRequirements: React.FC<Props> = ({
 
     const hasNamedBoosts = countNamedBoosts(time?.boostsUsed ?? []) > 0;
     const isTimeBoosted =
-      !!time &&
-      isPreActionBoosted({
-        displaySeconds: time.seconds,
-        baseSeconds: baseTimeSeconds,
-        hasNamedBoosts,
-        isSlowed: time.isSlowed,
-      });
+      !!time && baseTimeSeconds !== undefined && time.seconds < baseTimeSeconds;
 
     const showsTimeBreakdown =
       !!baseTimeSeconds && (isTimeBoosted || hasNamedBoosts);

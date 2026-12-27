@@ -223,6 +223,7 @@ export const CraftingRequirements: React.FC<Props> = ({
   const { t } = useAppTranslation();
   const [showIngredients, setShowIngredients] = useState(false);
   const timeBoostsRef = useRef<HTMLDivElement>(null);
+  const xpBoostsRef = useRef<HTMLDivElement>(null);
   const getStock = () => {
     if (!stock) return <></>;
 
@@ -476,6 +477,7 @@ export const CraftingRequirements: React.FC<Props> = ({
               ) {
                 return (
                   <div
+                    ref={xpBoostsRef}
                     className="flex flex-row sm:flex-col items-center cursor-pointer"
                     onClick={() => setShowBoosts(!showBoosts)}
                   >
@@ -489,6 +491,7 @@ export const CraftingRequirements: React.FC<Props> = ({
                       show={showBoosts}
                       state={gameState}
                       onClick={() => setShowBoosts(!showBoosts)}
+                      anchorRef={xpBoostsRef}
                     />
                   </div>
                 );

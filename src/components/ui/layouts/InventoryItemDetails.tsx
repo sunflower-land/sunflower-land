@@ -15,7 +15,6 @@ import { RequirementLabel } from "../RequirementsLabel";
 import { SquareIcon } from "../SquareIcon";
 import { COLLECTIBLE_BUFF_LABELS } from "features/game/types/collectibleItemBuffs";
 import { Label } from "../Label";
-import { isPreActionBoosted } from "features/game/lib/timerDisplay";
 import {
   countNamedBoosts,
   type BoostPanelEntry,
@@ -61,7 +60,6 @@ interface HarvestsRequirementProps {
  * @param timeSeconds The wait time in seconds for using the item.
  * @param baseTimeSeconds The base wait time before boosts (shown in the boost details).
  * @param timeBoostsUsed The boosts applied to the grow time (for clickable boost display).
- * @param timeIsSlowed Whether a Flood made the wait longer (see `getPreActionDisplay`).
  * @param harvests The min/max harvests for the item.
  * @param xp The XP gained for consuming the item.
  * @param xpBoostsUsed The boosts applied to food XP (for clickable boost display).
@@ -75,7 +73,6 @@ interface PropertiesProps {
   baseTimeSeconds?: number;
   /** Named boosts, and the time a Flood adds (`getSlowdownEntries`). */
   timeBoostsUsed?: BoostPanelEntry[];
-  timeIsSlowed?: boolean;
   harvests?: HarvestsRequirementProps;
   xp?: Decimal;
   xpBoostsUsed?: { name: BoostName; value: string }[];
@@ -192,12 +189,9 @@ export const InventoryItemDetails: React.FC<Props> = ({
 
       const hasNamedBoosts =
         countNamedBoosts(properties.timeBoostsUsed ?? []) > 0;
-      const isTimeBoosted = isPreActionBoosted({
-        displaySeconds: properties.timeSeconds,
-        baseSeconds: properties.baseTimeSeconds,
-        hasNamedBoosts,
-        isSlowed: properties.timeIsSlowed,
-      });
+      const isTimeBoosted =
+        properties.baseTimeSeconds !== undefined &&
+        properties.timeSeconds < properties.baseTimeSeconds;
 
       // A Flood can keep the time above base even with named boosts: show the
       // plain time, but still let it open the breakdown.

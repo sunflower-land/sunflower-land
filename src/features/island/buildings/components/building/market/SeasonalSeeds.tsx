@@ -480,14 +480,13 @@ export const SeasonalSeeds: React.FC = () => {
     ...getSlowdownEntries(plantEntryArgs),
     ...getBoostContributionEntries(plantEntryArgs),
   ];
-  const { displaySeconds: plantDisplaySeconds, isSlowed: plantIsSlowed } =
-    getPreActionDisplay({
-      seconds: plantTime.seconds,
-      baseSeconds: baseTime,
-      namedBoostCount: countNamedBoosts(plantBoostsUsed),
-      windows: getSeedBoostWindows(state, selectedName),
-      at: now,
-    });
+  const { displaySeconds: plantDisplaySeconds } = getPreActionDisplay({
+    seconds: plantTime.seconds,
+    baseSeconds: baseTime,
+    namedBoostCount: countNamedBoosts(plantBoostsUsed),
+    windows: getSeedBoostWindows(state, selectedName),
+    at: now,
+  });
 
   const getHarvestCount = () => {
     if (!yields) return undefined;
@@ -639,7 +638,6 @@ export const SeasonalSeeds: React.FC = () => {
             time: {
               seconds: plantDisplaySeconds,
               boostsUsed: plantBoostsUsed,
-              isSlowed: plantIsSlowed,
             },
             baseTimeSeconds: baseTime,
             restriction: {

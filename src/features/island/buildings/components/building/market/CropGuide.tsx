@@ -667,17 +667,14 @@ const GrowthTimeCell: React.FC<{
     ...getSlowdownEntries(entryArgs),
     ...getBoostContributionEntries(entryArgs),
   ];
-  const {
-    displaySeconds,
-    hasNamedBoosts,
-    isBoosted: isTimeBoosted,
-  } = getPreActionDisplay({
+  const { displaySeconds, hasNamedBoosts } = getPreActionDisplay({
     seconds: boostedTime.seconds,
     baseSeconds,
     namedBoostCount: countNamedBoosts(boostsUsed),
     windows: getSeedBoostWindows(state, seed),
     at: now,
   });
+  const isTimeBoosted = displaySeconds < baseSeconds;
   const showMediumTime = Math.max(baseSeconds, displaySeconds) > 24 * 60 * 60;
 
   // A Flood can keep the time above base even with named boosts: show the plain

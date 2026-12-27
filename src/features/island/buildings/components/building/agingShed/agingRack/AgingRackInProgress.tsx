@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 
 import { Button } from "components/ui/Button";
 import { InnerPanel } from "components/ui/Panel";
@@ -47,6 +47,7 @@ export const AgingRackInProgress: React.FC<Props> = ({
 }) => {
   const { t } = useAppTranslation();
   const [showBoosts, setShowBoosts] = useState(false);
+  const xpBoostsRef = useRef<HTMLDivElement>(null);
   const timeRemainingMs = Math.max(0, slot.readyAt - now);
   const isReady = timeRemainingMs <= 0;
 
@@ -103,6 +104,7 @@ export const AgingRackInProgress: React.FC<Props> = ({
               waitSeconds={Math.max(0, (slot.readyAt - slot.startedAt) / 1000)}
             />
             <div
+              ref={xpBoostsRef}
               className={classNames("flex flex-row items-center", {
                 "cursor-pointer": isXpBoosted,
               })}
@@ -124,6 +126,7 @@ export const AgingRackInProgress: React.FC<Props> = ({
                   show={showBoosts}
                   state={game}
                   onClick={() => setShowBoosts(!showBoosts)}
+                  anchorRef={xpBoostsRef}
                 />
               )}
             </div>
