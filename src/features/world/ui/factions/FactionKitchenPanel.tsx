@@ -35,6 +35,7 @@ import { BoostInfoPanel } from "./BoostInfoPanel";
 import { useCountdown } from "lib/utils/hooks/useCountdown";
 import { useNow } from "lib/utils/hooks/useNow";
 import { playActionSound } from "lib/utils/actionSounds";
+import { useSound } from "lib/utils/hooks/useSound";
 
 interface Props {
   bumpkinParts: Equipped;
@@ -60,6 +61,7 @@ export const FactionKitchenPanel: React.FC<Props> = ({ bumpkinParts }) => {
 
   const kitchen = faction.kitchen;
 
+  const button = useSound("button");
   const [selectedRequestIdx, setSelectedRequestIdx] = useState(0);
   const [showConfirm, setShowConfirm] = useState(false);
   const [showBoostInfo, setShowBoostInfo] = useState(false);
@@ -164,7 +166,10 @@ export const FactionKitchenPanel: React.FC<Props> = ({ bumpkinParts }) => {
                               "flex relative flex-col flex-1 items-center p-2 cursor-pointer hover:bg-brown-300",
                               { "img-highlight": selectedRequestIdx === idx },
                             )}
-                            onClick={() => setSelectedRequestIdx(idx)}
+                            onClick={() => {
+                              button.play();
+                              setSelectedRequestIdx(idx);
+                            }}
                           >
                             <div className="flex flex-1 justify-center items-center mb-4 w-full relative">
                               <SquareIcon

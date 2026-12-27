@@ -9,6 +9,7 @@ import { SUNNYSIDE } from "assets/sunnyside";
 import { useNavigate, useLocation } from "react-router";
 import { OuterPanel } from "components/ui/Panel";
 import { useSound } from "lib/utils/hooks/useSound";
+import { playActionSound } from "lib/utils/actionSounds";
 import {
   getAscensionLevel,
   meetsLevelRequirement,
@@ -127,7 +128,10 @@ export const WorldMap: React.FC<{ onClose: () => void }> = ({ onClose }) => {
           hasLevel(30) ? "cursor-pointer" : "cursor-not-allowed"
         }`}
         onClick={() => {
-          if (!hasLevel(30)) return;
+          if (!hasLevel(30)) {
+            playActionSound("refuse");
+            return;
+          }
           travel.play();
           navigate("/world/infernos");
           onClose();
@@ -208,7 +212,10 @@ export const WorldMap: React.FC<{ onClose: () => void }> = ({ onClose }) => {
           plazaAccess ? "cursor-pointer" : "cursor-not-allowed"
         }`}
         onClick={() => {
-          if (!plazaAccess) return;
+          if (!plazaAccess) {
+            playActionSound("refuse");
+            return;
+          }
           travel.play();
           navigate("/world/plaza");
           onClose();
@@ -265,7 +272,10 @@ export const WorldMap: React.FC<{ onClose: () => void }> = ({ onClose }) => {
           hasLevel(7) ? "cursor-pointer" : "cursor-not-allowed"
         }`}
         onClick={() => {
-          if (!hasLevel(7)) return;
+          if (!hasLevel(7)) {
+            playActionSound("refuse");
+            return;
+          }
           travel.play();
           navigate("/world/kingdom");
           onClose();
@@ -311,7 +321,10 @@ export const WorldMap: React.FC<{ onClose: () => void }> = ({ onClose }) => {
           canTeleportToFactionHouse ? "cursor-pointer" : "cursor-not-allowed"
         }`}
         onClick={() => {
-          if (!canTeleportToFactionHouse) return;
+          if (!canTeleportToFactionHouse) {
+            playActionSound("refuse");
+            return;
+          }
           travel.play();
           navigate(getFactionHouseRoute());
           onClose();
@@ -357,7 +370,10 @@ export const WorldMap: React.FC<{ onClose: () => void }> = ({ onClose }) => {
           hasLevel(4) ? "cursor-pointer" : "cursor-not-allowed"
         }`}
         onClick={() => {
-          if (!hasLevel(4)) return;
+          if (!hasLevel(4)) {
+            playActionSound("refuse");
+            return;
+          }
           travel.play();
           navigate("/world/beach", {
             state: { previousSceneId: "default" },
@@ -406,7 +422,10 @@ export const WorldMap: React.FC<{ onClose: () => void }> = ({ onClose }) => {
           hasLevel(4) ? "cursor-pointer" : "cursor-not-allowed"
         }`}
         onClick={() => {
-          if (!hasLevel(4)) return;
+          if (!hasLevel(4)) {
+            playActionSound("refuse");
+            return;
+          }
           travel.play();
           navigate("/world/beach", {
             state: { previousSceneId: "digging" },
@@ -454,7 +473,10 @@ export const WorldMap: React.FC<{ onClose: () => void }> = ({ onClose }) => {
           hasLevel(5) ? "cursor-pointer" : "cursor-not-allowed"
         }`}
         onClick={() => {
-          if (!hasLevel(5)) return;
+          if (!hasLevel(5)) {
+            playActionSound("refuse");
+            return;
+          }
           travel.play();
           navigate("/world/retreat");
           onClose();
@@ -501,7 +523,10 @@ export const WorldMap: React.FC<{ onClose: () => void }> = ({ onClose }) => {
             hasLevel(2) ? "cursor-pointer" : "cursor-not-allowed"
           }`}
           onClick={() => {
-            if (!hasLevel(2)) return;
+            if (!hasLevel(2)) {
+              playActionSound("refuse");
+              return;
+            }
             travel.play();
             navigate("/world/holiday_island_2026");
             onClose();

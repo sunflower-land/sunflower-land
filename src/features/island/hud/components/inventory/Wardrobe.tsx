@@ -26,6 +26,7 @@ import {
   pixelGrayBorderStyle,
   pixelVibrantBorderStyle,
 } from "features/game/lib/style";
+import { useSound } from "lib/utils/hooks/useSound";
 
 // Order the wearable slots the way a player thinks about an outfit, rather
 // than the internal Wallet key order.
@@ -58,6 +59,7 @@ interface Props {
 export const Wardrobe: React.FC<Props> = ({ state }) => {
   const divRef = useRef<HTMLDivElement>(null);
   const { t } = useAppTranslation();
+  const button = useSound("button");
   const [search, setSearch] = useState("");
   const [activeCategories, setActiveCategories] = useState<string[]>([]);
   const [selected, setSelected] = useState<BumpkinItem | undefined>();
@@ -193,7 +195,10 @@ export const Wardrobe: React.FC<Props> = ({ state }) => {
                             "hover:img-highlight": selectedItem !== item,
                           },
                         )}
-                        onClick={() => setSelected(item)}
+                        onClick={() => {
+                          button.play();
+                          setSelected(item);
+                        }}
                       >
                         {isEquipped && (
                           <img

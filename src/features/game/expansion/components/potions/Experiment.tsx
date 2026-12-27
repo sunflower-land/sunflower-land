@@ -20,6 +20,7 @@ import coins from "assets/icons/coins.webp";
 import potionPoint from "assets/icons/potion_point.png";
 import { getPotionHouseFee } from "features/game/events/landExpansion/startPotion";
 import { playActionSound } from "lib/utils/actionSounds";
+import { useSound } from "lib/utils/hooks/useSound";
 
 interface Props {
   potionHouseService: PotionHouseMachineInterpreter;
@@ -63,6 +64,7 @@ export const Experiment: React.FC<Props> = ({ potionHouseService }) => {
   const reward = potionHouse?.game.reward;
   const currentGameMultiplier = potionHouse?.game.multiplier ?? 1;
 
+  const button = useSound("button");
   const [score, setScore] = useState(
     isNewGame ? 0 : calculateScore(lastAttempt),
   );
@@ -84,6 +86,9 @@ export const Experiment: React.FC<Props> = ({ potionHouseService }) => {
     // REMOVE GUESS
     if (currentGuess[guessSpot]) {
       potionHouseService.send({ type: "REMOVE_GUESS", guessSpot });
+      playActionSound("pickup_item");
+    } else {
+      button.play();
     }
 
     potionHouseService.send({ type: "SELECT_GUESS_SPOT", guessSpot });
