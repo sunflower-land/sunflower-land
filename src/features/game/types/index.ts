@@ -639,6 +639,7 @@ export const KNOWN_IDS: Record<InventoryItemName, number> = {
   "Aging Shed": 1026,
   Pigpen: 1027,
   Cave: 1028,
+  Terrarium: 1029,
 
   // Temporary Bumpkin items
   "Chef Apron": 1101,
@@ -1732,6 +1733,18 @@ export const KNOWN_IDS: Record<InventoryItemName, number> = {
   "Golden Penguin Trophy": 3300,
   "Silver Penguin Trophy": 3301,
   "Bronze Penguin Trophy": 3302,
+  // Paint (collectible.painted)
+  "Red Paint": 3303,
+  "Blue Paint": 3304,
+  "Green Paint": 3305,
+  "Purple Paint": 3306,
+  "Gold Paint": 3307,
+  // Placeholder names
+  "Common Dragon Egg": 3308,
+  "Rare Dragon Egg": 3309,
+  // 3310 was used by an item that no longer exists. Never reuse it.
+  "Expedition Relic": 3311,
+  "Golden Shrine": 3318,
 };
 
 // The reverse of above

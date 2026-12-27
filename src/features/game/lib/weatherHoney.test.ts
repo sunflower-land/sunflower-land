@@ -1,3 +1,4 @@
+import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import Decimal from "decimal.js-light";
 import { produce } from "immer";
 import { renewWeatherCollectible } from "../events/landExpansion/renewWeatherCollectible";

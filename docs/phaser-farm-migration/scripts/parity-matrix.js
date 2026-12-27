@@ -40,11 +40,12 @@ const MATRIX = [
   // ONLY=basic-spring-3 re-captures a single combination (rapid full-matrix
   // reruns trip CDN 429s).
   const only = process.env.ONLY;
-  const combos = only
-    ? MATRIX.filter((c) => c.join("-") === only)
-    : MATRIX;
+  const combos = only ? MATRIX.filter((c) => c.join("-") === only) : MATRIX;
 
-  const browser = await chromium.launch({ channel: "chrome", args: ["--no-sandbox"] });
+  const browser = await chromium.launch({
+    channel: "chrome",
+    args: ["--no-sandbox"],
+  });
   const results = [];
 
   for (const [island, season, expansions] of combos) {
@@ -95,7 +96,11 @@ const MATRIX = [
       await page.evaluate(() => {
         const el = document.getElementById("genesisBlock");
         if (!el) return;
-        el.scrollIntoView({ behavior: "instant", block: "center", inline: "center" });
+        el.scrollIntoView({
+          behavior: "instant",
+          block: "center",
+          inline: "center",
+        });
         const r = el.getBoundingClientRect();
         const dx = r.left + r.width / 2 - window.innerWidth / 2;
         const dy = r.top + r.height / 2 - window.innerHeight / 2;
@@ -119,16 +124,18 @@ const MATRIX = [
 
     // Sample FPS over 3s via the dev game handle (transient navigations
     // during boot can kill the context — treat as n/a, keep the run going).
-    const fps = await page.evaluate(async () => {
-      const game = window.__farmGame;
-      if (!game) return null;
-      const samples = [];
-      for (let i = 0; i < 6; i++) {
-        await new Promise((resolve) => setTimeout(resolve, 500));
-        samples.push(game.loop.actualFps);
-      }
-      return Math.round(samples.reduce((a, b) => a + b, 0) / samples.length);
-    }).catch(() => null);
+    const fps = await page
+      .evaluate(async () => {
+        const game = window.__farmGame;
+        if (!game) return null;
+        const samples = [];
+        for (let i = 0; i < 6; i++) {
+          await new Promise((resolve) => setTimeout(resolve, 500));
+          samples.push(game.loop.actualFps);
+        }
+        return Math.round(samples.reduce((a, b) => a + b, 0) / samples.length);
+      })
+      .catch(() => null);
     results.push({ name, fps });
     console.log(`${name}: fps=${fps ?? "n/a"}`);
     await page.close();

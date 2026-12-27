@@ -35,6 +35,7 @@ import { SFLDiscount } from "features/game/lib/SFLDiscount";
 
 import { REWARD_BOXES } from "features/game/types/rewardBoxes";
 import { MINIGAME_SHOP_ITEMS } from "features/game/types/minigameShop";
+import { playActionSound } from "lib/utils/actionSounds";
 
 interface ItemOverlayProps {
   item: EventStoreItem | null;
@@ -65,7 +66,9 @@ export const ItemDetail: React.FC<ItemOverlayProps> = ({
   const sflBalance = useSelector(gameService, _sflBalance);
   const inventory = useSelector(gameService, _inventory);
 
-  const [imageWidth, setImageWidth] = useState<number>(0);
+  const [imageWidth, setImageWidth] = useState<number>(
+    isWearable ? PIXEL_SCALE * 50 : 0,
+  );
   const [showSuccess, setShowSuccess] = useState<boolean>(false);
   const [confirmBuy, setConfirmBuy] = useState<boolean>(false);
   //For Discount
@@ -130,10 +133,7 @@ export const ItemDetail: React.FC<ItemOverlayProps> = ({
   const itemReq = item?.cost?.items;
 
   useLayoutEffect(() => {
-    if (isWearable) {
-      setImageWidth(PIXEL_SCALE * 50);
-      return;
-    }
+    if (isWearable) return;
 
     const imgElement = new Image();
 
@@ -214,6 +214,7 @@ export const ItemDetail: React.FC<ItemOverlayProps> = ({
       id: "christmas-2026",
       name: itemName,
     });
+    playActionSound("buy");
 
     if (!isWearable) {
       shortcutItem(itemName as InventoryItemName);

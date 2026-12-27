@@ -26,6 +26,7 @@ import { useNavigate } from "react-router";
 import { LeaveFaction } from "../LeaveFaction";
 import { LastUpdatedAt } from "components/LastUpdatedAt";
 import type { MachineState } from "features/game/lib/gameMachine";
+import { playActionSound } from "lib/utils/actionSounds";
 
 const _gameMachineState = (state: MachineState) => state;
 
@@ -57,6 +58,7 @@ export const Emblems: React.FC<Props> = ({ emblem, factionName }) => {
   const leave = () => {
     gameService.send({ type: "faction.left" });
     gameService.send({ type: "SAVE" });
+    playActionSound("confirm");
     navigate("/world/kingdom");
   };
 

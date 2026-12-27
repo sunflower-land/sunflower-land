@@ -1,4 +1,4 @@
-/* eslint-disable react-hooks/exhaustive-deps */
+/* oxlint-disable react-hooks/exhaustive-deps */
 import { Label } from "components/ui/Label";
 import { InnerPanel } from "components/ui/Panel";
 import React, {
@@ -116,6 +116,8 @@ export const FollowerFeed: React.FC<Props> = ({
   useEffect(() => {
     if (newLocalMessagesCount > 0 && scrolledToBottom) {
       clearUnread(unreadCount - newLocalMessagesCount);
+      // Reached by scrolling: tells the server too
+      // oxlint-disable-next-line react-hooks/set-state-in-effect
       setNewLocalMessagesCount(0);
     }
   }, [scrolledToBottom, newLocalMessagesCount]);
@@ -180,6 +182,8 @@ export const FollowerFeed: React.FC<Props> = ({
   useEffect(() => {
     if (inView && hasMore && !isLoadingMore) {
       // Set the current scroll information and load more messages
+      // Measured on the page, just before older messages load
+      // oxlint-disable-next-line react-hooks/set-state-in-effect
       setPrevScrollHeight(scrollNode?.scrollHeight ?? 0);
       setPrevScrollTop(scrollNode?.scrollTop ?? 0);
       loadMore();
@@ -203,7 +207,9 @@ export const FollowerFeed: React.FC<Props> = ({
       const loaderHeight = loaderRef.current?.clientHeight ?? 0;
       const scrollDifference = currentScrollHeight - prevScrollHeight;
 
-      scrollNode.scrollTop = prevScrollTop + scrollDifference - loaderHeight;
+      scrollNode.scrollTo({
+        top: prevScrollTop + scrollDifference - loaderHeight,
+      });
     }
   }, [isLoadingMore, prevScrollHeight, prevScrollTop, scrollNode]);
 

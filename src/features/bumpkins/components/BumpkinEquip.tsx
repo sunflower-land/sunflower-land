@@ -36,6 +36,7 @@ import { Context } from "features/game/GameProvider";
 import { useSelector } from "@xstate/react";
 import { getWearableImage } from "features/game/lib/getWearableImage";
 import { ConfirmationModal } from "components/ui/ConfirmationModal";
+import { playActionSound } from "lib/utils/actionSounds";
 
 const REQUIRED: BumpkinPart[] = ["background", "body", "hair", "shoes", "tool"];
 
@@ -127,6 +128,7 @@ export const BumpkinEquip: React.FC<Props> = ({
     }
 
     setEquipped(outfit);
+    playActionSound("equip");
   };
 
   const unequipPart = (name: BumpkinItem) => {
@@ -139,6 +141,7 @@ export const BumpkinEquip: React.FC<Props> = ({
     delete outfit[part];
 
     setEquipped(outfit);
+    playActionSound("pickup_item");
   };
 
   const finish = (equipment: BumpkinParts) => {
@@ -152,6 +155,7 @@ export const BumpkinEquip: React.FC<Props> = ({
     if (!isEqual(appliedEquipment, equipment)) return false;
 
     setBaseEquipment(equipment); // Reset dirty baseline only after the event applies
+    playActionSound("equip");
     return true;
   };
 
@@ -458,6 +462,7 @@ export const BumpkinEquip: React.FC<Props> = ({
           if (!localFarmHandId) return;
 
           gameService.send({ type: "farmhand.promoted", id: localFarmHandId });
+          playActionSound("confirm");
           gameService.send({ type: "SAVE" });
           setLocalFarmHandId(undefined);
           onSelect?.(undefined);

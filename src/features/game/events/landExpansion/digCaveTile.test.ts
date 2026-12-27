@@ -1,3 +1,4 @@
+import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import Decimal from "decimal.js-light";
 import { TEST_FARM } from "features/game/lib/constants";
 import type {
@@ -617,7 +618,7 @@ describe("digCaveTile: Cave skills", () => {
 
 describe("digCaveTile: Cave Dwellers VIP Beetle bonus", () => {
   // The window's testnet bypass would hide the start date (local .env runs
-  // jest on amoy), so exercise mainnet semantics here.
+  // the tests on amoy), so exercise mainnet semantics here.
   let previousNetwork: (typeof CONFIG)["NETWORK"];
 
   beforeEach(() => {

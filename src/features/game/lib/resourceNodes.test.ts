@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import type { GameState, Rock, Tree } from "../types/game";
 import type { RockName, UpgradedResourceName } from "../types/resources";
 import { INITIAL_FARM, STONE_RECOVERY_TIME } from "./constants";

@@ -37,7 +37,7 @@ export const loadLanguage = (lng: LanguageCode): Promise<boolean> => {
     })
     .catch((error) => {
       delete loading[lng];
-      // eslint-disable-next-line no-console
+      // oxlint-disable-next-line no-console
       console.error(`Failed to load "${lng}" translations`, error);
       return false;
     });
@@ -155,7 +155,7 @@ if (process.env.NODE_ENV !== "metadata") {
       },
     },
     (err) => {
-      // eslint-disable-next-line no-console
+      // oxlint-disable-next-line no-console
       if (err) console.error("Something went wrong loading", err);
     },
   );

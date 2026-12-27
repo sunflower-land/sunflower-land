@@ -15,10 +15,14 @@ const file = path.resolve(
   "../../../src/features/island/resources/Resource.tsx",
 );
 const src = fs.readFileSync(file, "utf8");
-const body = src.slice(src.indexOf("  return {", src.indexOf("READONLY_RESOURCE_COMPONENTS")));
+const body = src.slice(
+  src.indexOf("  return {", src.indexOf("READONLY_RESOURCE_COMPONENTS")),
+);
 
 // Split on top-level `"Name": () => (` entries.
-const entries = [...body.matchAll(/^\s{4}"?([A-Za-z][A-Za-z 0-9']*)"?: \(\) => \(/gm)];
+const entries = [
+  ...body.matchAll(/^\s{4}"?([A-Za-z][A-Za-z 0-9']*)"?: \(\) => \(/gm),
+];
 const out = [];
 for (let i = 0; i < entries.length; i++) {
   const start = entries[i].index;
@@ -28,17 +32,25 @@ for (let i = 0; i < entries.length; i++) {
 
   const num = (prop) => {
     // `prop: `${PIXEL_SCALE * N}px`` (N may be negative/decimal), or bare PIXEL_SCALE
-    const re = new RegExp(prop + ":\\s*`\\$\\{PIXEL_SCALE\\s*\\*\\s*(-?[\\d.]+)\\}px`");
+    const re = new RegExp(
+      prop + ":\\s*`\\$\\{PIXEL_SCALE\\s*\\*\\s*(-?[\\d.]+)\\}px`",
+    );
     const m = chunk.match(re);
     if (m) return parseFloat(m[1]);
     const bare = new RegExp(prop + ":\\s*`\\$\\{PIXEL_SCALE\\}px`");
     return bare.test(chunk) ? 1 : undefined;
   };
 
-  const src_ = chunk.match(/src=\{(?:ITEM_DETAILS\["([^"]+)"\]\.image|SUNNYSIDE\.([\w.]+))\}/);
+  const src_ = chunk.match(
+    /src=\{(?:ITEM_DETAILS\["([^"]+)"\]\.image|SUNNYSIDE\.([\w.]+))\}/,
+  );
   out.push({
     name,
-    art: src_ ? (src_[1] ? `ITEM_DETAILS["${src_[1]}"].image` : `SUNNYSIDE.${src_[2]}`) : null,
+    art: src_
+      ? src_[1]
+        ? `ITEM_DETAILS["${src_[1]}"].image`
+        : `SUNNYSIDE.${src_[2]}`
+      : null,
     width: num("width"),
     top: num("top"),
     bottom: num("bottom"),

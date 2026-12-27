@@ -1,3 +1,4 @@
+import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import Decimal from "decimal.js-light";
 import { INITIAL_FARM } from "../../lib/constants";
 import type { GameState } from "../../types/game";

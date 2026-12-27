@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import { serializeByKey } from "./serializeByKey";
 
 /** A task whose completion the test controls. */

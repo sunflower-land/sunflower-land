@@ -8,6 +8,7 @@ import {
   DialogBackdrop,
 } from "@headlessui/react";
 import { useSound } from "lib/utils/hooks/useSound";
+import { controlJustSounded } from "lib/utils/soundVariation";
 import { useCountOpenModal } from "./openModals";
 
 interface ModalProps {
@@ -77,12 +78,16 @@ export const Modal: React.FC<React.PropsWithChildren<ModalProps>> = ({
               leave="ease-out duration-75"
               leaveFrom="opacity-100"
               leaveTo="opacity-0"
+              // One sound per gesture: a panel opened or closed by a control
+              // that just made its own sound (a Button, a tab, a HUD icon, a
+              // tapped building) stays silent. Panels opened from the world,
+              // or closed by the backdrop or Escape, keep their sound.
               beforeEnter={() => {
-                if (backdrop) openSound.play();
+                if (backdrop && !controlJustSounded()) openSound.play();
                 onShow?.();
               }}
               beforeLeave={() => {
-                closeSound.play();
+                if (!controlJustSounded()) closeSound.play();
               }}
               afterLeave={() => onExited?.()}
             >

@@ -13,6 +13,7 @@ import { postEffect } from "features/game/actions/effect";
 import { randomID } from "lib/utils/random";
 import { useGame } from "features/game/GameProvider";
 import { Panel } from "components/ui/Panel";
+import { playActionSound } from "lib/utils/actionSounds";
 
 const _token = (state: AuthMachineState) =>
   state.context.user.rawToken as string | undefined;
@@ -74,6 +75,7 @@ export const FlowerRewards: React.FC<{ onClose: () => void }> = ({
         type: "success",
         message: t("success"),
       });
+      playActionSound("confirm");
 
       await mutate();
     } catch (err) {
@@ -84,6 +86,7 @@ export const FlowerRewards: React.FC<{ onClose: () => void }> = ({
             ? err.message
             : t("transaction.somethingWentWrong"),
       });
+      playActionSound("refuse");
     } finally {
       setRegistering(false);
     }

@@ -43,6 +43,7 @@ import { gridRectToWorld } from "../../core/coordinates";
 import { rowDepth } from "../../core/depths";
 import { registerMovableArt } from "../../core/movableArt";
 import { EntityRenderer } from "../EntityRenderer";
+import { playActionSound } from "lib/utils/actionSounds";
 
 /**
  * [PetSprite.tsx z-10] the hunger bubble paints above every collectible, so
@@ -703,8 +704,9 @@ export class PetRenderer extends EntityRenderer<Slice> {
       type: "pet.visitingPets",
       pet: petId,
       totalHelpedToday: machine.context.totalHelpedToday ?? 0,
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      // oxlint-disable-next-line @typescript-eslint/no-explicit-any
     } as any);
+    playActionSound("pet");
     if (isHelpComplete({ game: this.game() })) {
       this.bridge.farmModal.open("farmHelped");
     }
@@ -732,11 +734,13 @@ export class PetRenderer extends EntityRenderer<Slice> {
       : false;
     if (isPetNeglected(pet, now) && !typeFed) {
       this.bridge.dispatch({ type: "pet.neglected", petId: Number(id) });
+      playActionSound("pet");
       this.playXpFloat(`nft#${id}`, -500);
       return;
     }
     if (isPetNapping(pet, now) && !typeFed) {
       this.bridge.dispatch({ type: "pet.pet", petId: Number(id) });
+      playActionSound("pet");
       this.playXpFloat(`nft#${id}`, 10);
       return;
     }
@@ -765,11 +769,13 @@ export class PetRenderer extends EntityRenderer<Slice> {
     }
     if (isPetNeglected(pet, now)) {
       this.bridge.dispatch({ type: "pet.neglected", petId: name });
+      playActionSound("pet");
       this.playXpFloat(key, -500);
       return;
     }
     if (isPetNapping(pet, now)) {
       this.bridge.dispatch({ type: "pet.pet", petId: name });
+      playActionSound("pet");
       this.playXpFloat(key, 10);
       return;
     }

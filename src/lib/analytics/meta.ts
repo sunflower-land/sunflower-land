@@ -71,7 +71,7 @@ export function initMetaPixel() {
   }
 
   // Meta Pixel bootstrap (slightly adapted to TS / linting)
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  // oxlint-disable-next-line @typescript-eslint/no-explicit-any
   const w = window as any;
   const fbq: any = function (...args: any[]) {
     fbq.callMethod ? fbq.callMethod(...args) : fbq.queue.push(args);
@@ -114,7 +114,7 @@ export function trackMetaEvent(
   params?: MetaCustomParams,
 ) {
   if (!canTrack()) return;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  // oxlint-disable-next-line @typescript-eslint/no-explicit-any
   (window.fbq as any)("track", eventName, params ?? {}, { eventID: eventId });
 }
 
@@ -128,7 +128,7 @@ export function trackMetaCustomEvent(
   const id = eventId ?? randomID();
 
   // For custom events: fbq('trackCustom', name, params, { eventID })
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  // oxlint-disable-next-line @typescript-eslint/no-explicit-any
   (window.fbq as any)("trackCustom", eventName, params ?? {}, { eventID: id });
 }
 

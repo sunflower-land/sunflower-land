@@ -1,3 +1,4 @@
+import { useNow } from "lib/utils/hooks/useNow";
 import { useSelector } from "@xstate/react";
 import React, { useContext, useEffect, useState } from "react";
 
@@ -34,9 +35,8 @@ interface Props {
 
 export const ManekiNekoLabel = () => {
   const { t } = useAppTranslation();
-  useUiRefresher();
 
-  const date = new Date();
+  const date = new Date(useNow({ live: true }));
 
   const nextRefreshInSeconds =
     24 * 60 * 60 -
@@ -97,7 +97,7 @@ export const ManekiNekoImage: React.FC<Props> = ({ id, open }) => {
 
   useEffect(() => {
     if (open) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
+      // oxlint-disable-next-line react-hooks/set-state-in-effect
       shake();
     }
   }, [open]);

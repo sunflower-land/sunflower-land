@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import Decimal from "decimal.js-light";
 import { TEST_FARM } from "features/game/lib/constants";
 import type { GameState } from "features/game/types/game";
@@ -62,6 +63,14 @@ describe("landscapingDraft", () => {
       expect(isDraftEvent("monument.bought", "farm")).toBe(false);
       expect(isDraftEvent("building.constructed", "farm")).toBe(false);
       expect(isDraftEvent("biome.applied", "farm")).toBe(false);
+    });
+
+    it("keeps paint live, so Save doesn't drop it", () => {
+      expect(isDraftEvent("paint.bought", "farm")).toBe(false);
+      expect(isDraftEvent("collectible.painted", "farm")).toBe(false);
+      expect(isDraftEvent("collectible.painted", "home")).toBe(false);
+      expect(isDraftEvent("collectible.paintRemoved", "farm")).toBe(false);
+      expect(isDraftEvent("collectible.paintRemoved", "home")).toBe(false);
     });
 
     it("drafts placement edits on every placeable surface", () => {

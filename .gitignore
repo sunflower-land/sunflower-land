@@ -57,3 +57,9 @@ cache
 
 # Locally licensed fonts for the progress-bar lab (dev only, never commit)
 src/assets/fonts/local/
+
+# Sound effect takes and the sg3 environment (scripts/sound)
+/.soundgen3/
+/scripts/sound/sg3/.venv/
+__pycache__/
+.pytest_cache/

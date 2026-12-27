@@ -26,7 +26,7 @@ function initMoonForge() {
       trackNetworkErrors: true,
     });
   } catch (e) {
-    // eslint-disable-next-line no-console
+    // oxlint-disable-next-line no-console
     console.log(`MoonForge analytics error: `, e);
   }
 }

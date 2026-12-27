@@ -4,6 +4,7 @@ import { addNoise } from "lib/images";
 import { randomBoolean, randomDouble, randomInt } from "lib/utils/random";
 import { SUNNYSIDE } from "assets/sunnyside";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
+import { playActionSound } from "lib/utils/actionSounds";
 
 interface Props {
   onOpen: () => void;
@@ -42,6 +43,7 @@ export const ChestCaptcha: React.FC<Props> = ({ onOpen, onFail }) => {
   const { t } = useAppTranslation();
   const miss = () => {
     setFailedCount((prev) => prev + 1);
+    playActionSound("refuse");
 
     if (failedCount + 1 >= ATTEMPTS) {
       onFail();

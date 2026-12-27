@@ -60,7 +60,7 @@ export const Stone: React.FC<Props> = ({ id }) => {
   const [collecting, setCollecting] = useState(false);
 
   const divRef = useRef<HTMLDivElement>(null);
-  const harvested = useRef<number>(0);
+  const [harvested, setHarvested] = useState(0);
 
   const { play: miningFallAudio } = useSound("mining_fall");
 
@@ -161,7 +161,7 @@ export const Stone: React.FC<Props> = ({ id }) => {
 
     if (showAnimations) {
       setCollecting(true);
-      harvested.current = stoneMined.toNumber();
+      setHarvested(stoneMined.toNumber());
     }
 
     miningFallAudio();
@@ -169,7 +169,7 @@ export const Stone: React.FC<Props> = ({ id }) => {
     if (showAnimations) {
       await new Promise((res) => setTimeout(res, 3000));
       setCollecting(false);
-      harvested.current = 0;
+      setHarvested(0);
     }
   };
 
@@ -192,7 +192,7 @@ export const Stone: React.FC<Props> = ({ id }) => {
       )}
 
       {/* Depleting resource animation */}
-      {collecting && <DepletingStone resourceAmount={harvested.current} />}
+      {collecting && <DepletingStone resourceAmount={harvested} />}
 
       {/* Depleted resource */}
       {mined && (

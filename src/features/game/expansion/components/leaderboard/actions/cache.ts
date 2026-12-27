@@ -29,7 +29,7 @@ export function cacheLeaderboard<T extends keyof Leaderboards>({
   try {
     localStorage.setItem(`${name}.${CACHE_KEY}`, JSON.stringify(data));
   } catch (e) {
-    // eslint-disable-next-line no-console
+    // oxlint-disable-next-line no-console
     console.error(e);
   }
 }

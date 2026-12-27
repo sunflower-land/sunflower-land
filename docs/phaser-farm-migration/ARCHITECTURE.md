@@ -83,7 +83,7 @@ src/features/farmEngine/
 │   ├── LandscapingController.ts  # enters/leaves edit mode from machine state, grid overlay, dim
 │   ├── GhostPlaceable.ts         # drag ghost, collision tint, keyboard nudge, multi-place
 │   └── MoveController.ts         # drag/flip/remove of placed entities (MovableComponent's replacement)
-├── eventBanners/             # "Auction is live!" and other live events: a screen-fixed scene over the farm or the world that takes no input
+├── eventBanners/             # "Auction is live!" and other live events: played on a see-through canvas above the HUD, over the farm or the world; takes no input
 ├── overlay/
 │   ├── FarmOverlay.tsx       # React portal layer above the canvas; renders anchored hover UI
 │   ├── FarmModals.tsx        # one React modal per FarmModalName — the UI half of in-world clicks
@@ -214,6 +214,8 @@ Everything HUD-level stays in the existing React tree, untouched. HOVER popovers
 This means **zero rewrite of the popover/panel components** (`TimerPopover.tsx`, `Panel.tsx`) and pixel-identical hover UI. Hover/click intents originate in Phaser (`pointerover` → `overlayController.show("timer-popover", anchorId, props)`), flow through a small typed overlay store — **multi-listener, subscription-based; not a single-`listener` manager singleton like `npcModalManager`**.
 
 Modals are simpler: they're screen-centred. A Phaser click either dispatches a machine event, opens a global modal (`bridge.openModal(type)` → the existing `ModalProvider`), or opens an **in-world modal** (`bridge.farmModal.open(name)` → `overlay/FarmModals.tsx`, which hosts one React modal per `FarmModalName` — the snorkler dialogue, Pete's tabs, the restock shipment, the island-upgrade flow, expansion requirements...). Adding a new in-world interaction = sprite + click in a renderer, a name in `FarmModalName`, a case in `FarmModals`. The `SHOW_MODAL` state-map modals keep working unchanged.
+
+The Terrarium is the exception: it has no modal. Its cabinet pops up over the farm, drawn in Phaser (`features/terrarium/TerrariumScene.ts`), because its contents are meant to be dragged and animated. It opens through `farmModal.open` like the rest, but `FarmModals` mounts a host that plays the scene on the canvas over the HUD (`eventBanners/bannerOverlay.ts`) and counts it as an open modal.
 
 ## Landscaping mode
 

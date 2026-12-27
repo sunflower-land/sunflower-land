@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useLayoutEffect, useRef } from "react";
+import React, { useState, useLayoutEffect, useRef } from "react";
 import classNames from "classnames";
 import type Decimal from "decimal.js-light";
 import { Label, type LabelType } from "./Label";
@@ -32,20 +32,19 @@ export const CountLabel: React.FC<CountLabelProps> = ({
   parentDivRef,
 }) => {
   const [showHiddenCountLabel, setShowHiddenCountLabel] = useState(false);
-  const [shortCount, setShortCount] = useState("");
 
   const labelRef = useRef<HTMLDivElement>(null);
 
   const precisionCount = setPrecision(count, 4);
   const fullCount = precisionCount.toString();
 
-  useEffect(() => {
-    setShortCount(shortenCount(precisionCount));
-  }, [precisionCount]);
+  const shortCount = shortenCount(precisionCount);
 
-  useEffect(() => {
+  const [prevIsHover, setPrevIsHover] = useState(isHover);
+  if (prevIsHover !== isHover) {
+    setPrevIsHover(isHover);
     setShowHiddenCountLabel(false);
-  }, [isHover]);
+  }
 
   // The hovered label shows the full count, which can be much wider than the
   // short one. It grows leftwards from the box, so in a box near the left edge

@@ -4,9 +4,8 @@
  * docs/phaser-farm-migration/). BASE_URL is baked in at build time, so /play
  * and local dev builds are unaffected.
  */
-// Optional chaining: Jest's esbuild shim leaves import.meta as {}.
 export const isPhaserPreviewBuild = ["/phaser/", "/phaser2/", "/v2/"].includes(
-  import.meta.env?.BASE_URL ?? "",
+  import.meta.env.BASE_URL,
 );
 
 /**

@@ -17,6 +17,8 @@ export const IntroPage: React.FC<IntroProps> = ({ onClose }) => {
   const [loaded, setLoaded] = React.useState(false);
 
   React.useEffect(() => {
+    // Mounts the spritesheet once the panel is on the page
+    // oxlint-disable-next-line react-hooks/set-state-in-effect
     setLoaded(true);
   }, []);
 

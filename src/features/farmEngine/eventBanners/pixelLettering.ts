@@ -90,9 +90,11 @@ const rgb = (color: number) => [
   color & 0xff,
 ];
 
-function bakeGlyph(
-  scene: Phaser.Scene,
-  key: string,
+/**
+ * One glyph on its own canvas: the ink starts PAD + 1 px in, on a baseline
+ * PAD + ASCENT px down. `draw` paints it again.
+ */
+function paintGlyph(
   grapheme: string,
   font: string,
   advance: number,
@@ -105,13 +107,13 @@ function bakeGlyph(
   canvas.width = width;
   canvas.height = height;
   const context = canvas.getContext("2d");
-  if (!context) return false;
+  if (!context) return undefined;
 
   const large = document.createElement("canvas");
   large.width = width * OVERSAMPLE;
   large.height = height * OVERSAMPLE;
   const ink = large.getContext("2d", { willReadFrequently: true });
-  if (!ink) return false;
+  if (!ink) return undefined;
   ink.scale(OVERSAMPLE, OVERSAMPLE);
   ink.font = font;
   ink.textBaseline = "alphabetic";
@@ -153,10 +155,65 @@ function bakeGlyph(
   }
   const draw = () => context.putImageData(out, 0, 0);
   draw();
-  const texture = scene.textures.addCanvas(key, canvas);
+  return { canvas, context, draw };
+}
+
+function bakeGlyph(
+  scene: Phaser.Scene,
+  key: string,
+  grapheme: string,
+  font: string,
+  advance: number,
+  tones: LetteringTones,
+) {
+  const glyph = paintGlyph(grapheme, font, advance, tones);
+  if (!glyph) return false;
+  const texture = scene.textures.addCanvas(key, glyph.canvas);
   texture?.setFilter(1 /* NEAREST */);
-  keepPainted(texture, context, draw);
+  keepPainted(texture, glyph.context, glyph.draw);
   return true;
+}
+
+/** How wide `text` letters, in art px. */
+export function measureLettering(text: string, weight: LetteringWeight) {
+  const measure = document.createElement("canvas").getContext("2d");
+  if (!measure) return 0;
+  measure.font = faceFor(weight).font;
+  return Math.round(measure.measureText(text).width);
+}
+
+/**
+ * The same lettering drawn straight onto a 2D canvas (a photo, not a scene):
+ * `text` centred on `centreX`, on the baseline `baselineY`. Call after
+ * loadLetteringFonts.
+ */
+export function drawLettering(
+  context: CanvasRenderingContext2D,
+  text: string,
+  weight: LetteringWeight,
+  tones: LetteringTones,
+  centreX: number,
+  baselineY: number,
+) {
+  const { font } = faceFor(weight);
+  const measure = document.createElement("canvas").getContext("2d");
+  if (!measure) return;
+  measure.font = font;
+  const start = Math.round(centreX - measure.measureText(text).width / 2);
+  let prefix = "";
+  splitGraphemes(text).forEach((grapheme) => {
+    const left = Math.round(measure.measureText(prefix).width);
+    prefix += grapheme;
+    if (!grapheme.trim()) return;
+    const advance = Math.ceil(measure.measureText(grapheme).width);
+    const glyph = paintGlyph(grapheme, font, advance, tones);
+    if (!glyph) return;
+    context.drawImage(
+      glyph.canvas,
+      start + left - (PAD + 1),
+      Math.round(baselineY) - (PAD + ASCENT),
+    );
+  });
 }
 
 /**

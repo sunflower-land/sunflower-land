@@ -49,7 +49,7 @@ jobs:
       # Only public configuration is passed; placeholders stand in for the
       # values testnet.yml takes from secrets.
       - name: Build (ART_MODE, no API)
-        run: yarn vite build --outDir preview-dist
+        run: yarn vp build --outDir preview-dist
         env:
           NODE_OPTIONS: --max-old-space-size=6144
           CI: false

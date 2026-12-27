@@ -1,4 +1,6 @@
-/* eslint-disable react-hooks/exhaustive-deps */
+/* oxlint-disable react-hooks/exhaustive-deps */
+import { analyticsEvents } from "lib/analyticsEvents";
+import { WORLD_SCENE_CREATED } from "./scenes/BaseScene";
 import React, { useContext, useEffect, useRef, useState } from "react";
 import { AUTO, Game } from "phaser";
 import { useSelector } from "@xstate/react";
@@ -75,7 +77,6 @@ import {
 import { clearWorldDevHooks, exposeWorldDevHooks } from "./dev/worldDevHooks";
 import { installWorldFramePacer } from "./lib/worldFramePacer";
 import { installWorldEventBanners } from "./lib/worldEventBanners";
-import { EventBannerScene } from "features/farmEngine/eventBanners/EventBannerScene";
 import { useUpcomingAuctionFeed } from "features/farmEngine/eventBanners/upcomingAuction";
 import { subscribeSelector } from "features/farmEngine/bridge/subscriptions";
 
@@ -107,7 +108,13 @@ const _state = (state: GameMachineState) => state.context.state;
 const _hasAirdropAccess = (state: GameMachineState) =>
   hasFeatureAccess(state.context.state, "AIRDROP_PLAYER");
 
-export const PhaserComponent: React.FC<Props> = ({ mmoService, route }) => {
+export const PhaserComponent: React.FC<Props> = ({
+  mmoService,
+  route,
+  isCommunity,
+}) => {
+  "use no memo";
+
   const { t } = useAppTranslation();
 
   const { authService } = useContext(AuthProvider.Context);
@@ -151,7 +158,7 @@ export const PhaserComponent: React.FC<Props> = ({ mmoService, route }) => {
 
   useEffect(() => {
     // Set up community APIs
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    // oxlint-disable-next-line @typescript-eslint/no-explicit-any
     (window as any).CommunityAPI = prepareAPI({
       farmId: loggedInFarmId,
       jwt: rawToken,
@@ -210,6 +217,15 @@ export const PhaserComponent: React.FC<Props> = ({ mmoService, route }) => {
     const stopCanvas = installPixelArtCanvas(game.current);
     // Art-mode builds only: lets measurement scripts reach the game.
     exposeWorldDevHooks(game.current);
+    // Funnel step for analytics: the first world scene the player sees. This
+    // component only renders past the scene-access check, and the scene is
+    // shown whatever the multiplayer room is doing. Community islands don't
+    // count.
+    if (!isCommunity) {
+      game.current.events.once(WORLD_SCENE_CREATED, () =>
+        analyticsEvents.track("world.first_visit"),
+      );
+    }
 
     game.current.registry.set("mmoService", mmoService); // LEGACY
     game.current.registry.set(
@@ -258,6 +274,8 @@ export const PhaserComponent: React.FC<Props> = ({ mmoService, route }) => {
 
     const removeListener = onGameEvent(gameService, listener);
 
+    // Only once the game exists
+    // oxlint-disable-next-line react-hooks/set-state-in-effect
     setLoaded(true);
 
     return () => {
@@ -293,13 +311,8 @@ export const PhaserComponent: React.FC<Props> = ({ mmoService, route }) => {
   useEffect(() => {
     if (!loaded || !route) return;
 
-    // The event banner plays over these scenes; it is never one of them.
-    const places = (isActive: boolean) =>
-      (game.current?.scene.getScenes(isActive) ?? []).filter(
-        (s) => !(s instanceof EventBannerScene),
-      );
-
-    const activeScene = places(false)
+    const activeScene = game.current?.scene
+      .getScenes(false)
       // Corn maze pauses when game is over so we need to filter for active and paused scenes.
       .filter((s) => s.scene.isActive() || s.scene.isPaused())[0];
 
@@ -307,7 +320,7 @@ export const PhaserComponent: React.FC<Props> = ({ mmoService, route }) => {
     // as the SPAWNS lookup key (when no override is supplied) and as the
     // value sent to the mmo machine on SWITCH_SCENE.
     const autoDerivedPreviousSceneId =
-      (places(true)[0]?.scene.key as SceneId) ?? scene;
+      (game.current?.scene.getScenes(true)[0]?.scene.key as SceneId) ?? scene;
     // The spawn-lookup key may be a non-scene sentinel like "digging" or
     // "default" supplied via location.state.
     const spawnFromKey = previousSceneOverride ?? autoDerivedPreviousSceneId;

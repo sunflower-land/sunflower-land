@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
+/* oxlint-disable @typescript-eslint/no-explicit-any */
 // CROPS
 import appleSeed from "assets/fruit/apple/apple_seed.png";
 import orangeSeed from "assets/fruit/orange/orange_seed.png";
@@ -244,6 +244,11 @@ import benevolenceFlag from "assets/sfts/benevolence_flag.png";
 import devotionFlag from "assets/sfts/devotion_flag.png";
 
 import paintCan from "assets/sfts/paint_can.png";
+import redPaint from "assets/sfts/paint/red_paint.png";
+import bluePaint from "assets/sfts/paint/blue_paint.png";
+import greenPaint from "assets/sfts/paint/green_paint.png";
+import purplePaint from "assets/sfts/paint/purple_paint.png";
+import goldPaint from "assets/sfts/paint/gold_paint.png";
 import jellyLamp from "assets/sfts/jelly_lamp.webp";
 
 // Resources
@@ -1027,6 +1032,7 @@ import brush from "assets/animals/brush.webp";
 import musicBox from "assets/animals/music_box.webp";
 
 import craftingBox from "assets/buildings/crafting_table.webp";
+import terrarium from "assets/terrarium/building.png";
 
 import sturdyBed from "assets/bumpkins/sturdy_bed.webp";
 import desertBed from "assets/bumpkins/desert_bed.webp";
@@ -1423,6 +1429,7 @@ import tortoiseShrine from "assets/sfts/shrines/tortoise_shrine.webp";
 import toucanShrine from "assets/sfts/shrines/toucan_shrine.webp";
 import legendaryShrine from "assets/sfts/shrines/legendary_shrine.webp";
 import obsidianShrine from "assets/sfts/shrines/obsidian_shrine.webp";
+import goldenShrine from "assets/sfts/shrines/golden_shrine.webp";
 import tradingShrine from "assets/sfts/shrines/trading_shrine.webp";
 import divingHelmet from "assets/sfts/diving_helmet.webp";
 
@@ -2843,6 +2850,11 @@ export const ITEM_DETAILS: Items = {
     image: SUNNYSIDE.building.cave,
     description: translate("description.cave"),
     translatedName: translate("building.cave"),
+  },
+  Terrarium: {
+    image: terrarium,
+    description: translate("description.terrarium"),
+    translatedName: translate("building.terrarium"),
   },
   Deli: {
     image: SUNNYSIDE.building.deli,
@@ -6305,6 +6317,46 @@ export const ITEM_DETAILS: Items = {
     }),
     translatedName: translate("resource.pinkBeetle"),
   },
+  "Red Paint": {
+    image: redPaint,
+    description: translate("description.paint"),
+    translatedName: translate("paint.red"),
+  },
+  "Blue Paint": {
+    image: bluePaint,
+    description: translate("description.paint"),
+    translatedName: translate("paint.blue"),
+  },
+  "Green Paint": {
+    image: greenPaint,
+    description: translate("description.paint"),
+    translatedName: translate("paint.green"),
+  },
+  "Purple Paint": {
+    image: purplePaint,
+    description: translate("description.paint"),
+    translatedName: translate("paint.purple"),
+  },
+  "Gold Paint": {
+    image: goldPaint,
+    description: translate("description.paint"),
+    translatedName: translate("paint.gold"),
+  },
+  "Common Dragon Egg": {
+    image: SUNNYSIDE.icons.expression_confused, // TODO: final art
+    description: translate("description.commonDragonEgg"),
+    translatedName: translate("resource.commonDragonEgg"),
+  },
+  "Rare Dragon Egg": {
+    image: SUNNYSIDE.icons.expression_confused, // TODO: final art
+    description: translate("description.rareDragonEgg"),
+    translatedName: translate("resource.rareDragonEgg"),
+  },
+  "Expedition Relic": {
+    image: SUNNYSIDE.icons.expression_confused, // TODO: final art
+    description: translate("description.expeditionRelic"),
+    translatedName: translate("resource.expeditionRelic"),
+  },
   "Amber Beetle": {
     image: amberBeetle,
     description: translate("description.amberBeetle", {
@@ -7823,6 +7875,11 @@ export const ITEM_DETAILS: Items = {
     image: obsidianShrine,
     description: translate("description.obsidianShrine"),
     translatedName: translate("shrine.obsidian"),
+  },
+  "Golden Shrine": {
+    image: goldenShrine,
+    description: translate("description.goldenShrine"),
+    translatedName: translate("shrine.golden"),
   },
   Moonfur: {
     image: SUNNYSIDE.resource.moonfur,

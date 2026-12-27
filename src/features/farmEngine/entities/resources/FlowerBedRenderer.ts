@@ -21,6 +21,7 @@ import {
   type RenderContext,
 } from "./ResourceNodeRenderer";
 import type { ArtSpec } from "./lib";
+import { playActionSound } from "lib/utils/actionSounds";
 
 /**
  * Flower beds [island/flowers/FlowerBed.tsx]. One 48px-wide image per state
@@ -293,6 +294,7 @@ export class FlowerBedRenderer extends ResourceNodeRenderer<FlowerBedNode> {
     }
 
     this.bridge.dispatch({ type: "flower.harvested", id });
+    playActionSound("harvest");
   }
 
   /** [MovableComponent] the bar moves with the dragged node. */

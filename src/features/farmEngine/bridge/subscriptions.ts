@@ -39,7 +39,7 @@ export function subscribeSelector<S>(
   let failures = 0;
   const report = (error: unknown) => {
     failures += 1;
-    // eslint-disable-next-line no-console
+    // oxlint-disable-next-line no-console
     if (failures <= 3) console.error("[farmEngine] subscriber threw", error);
   };
   // A selector that can't read this farm's data must not throw out of the

@@ -43,6 +43,7 @@ import { burst } from "../../core/juice";
 import { fitWidth } from "../../core/pixelArt";
 import { EntityRenderer } from "../EntityRenderer";
 import { CAVE_DEPTHS, caveTileX, caveTileY } from "./caveGeometry";
+import { playActionSound } from "lib/utils/actionSounds";
 import {
   caveTutorialSeen,
   createCaveHand,
@@ -683,7 +684,12 @@ export class CavePatchRenderer extends EntityRenderer<Slice> {
     if (selected === "Sand Drill") {
       const square = getCaveDrillSquare(tile.x, tile.y);
       const hasDrill = !!game.inventory["Sand Drill"]?.gt(0);
-      if (!hasDrill || !hasBoard || square.every(isDug)) return;
+      if (!hasBoard) return;
+      if (!hasDrill) {
+        playActionSound("refuse");
+        return;
+      }
+      if (square.every(isDug)) return;
       this.dig(machineId, square, "Sand Drill");
       return;
     }
@@ -692,7 +698,11 @@ export class CavePatchRenderer extends EntityRenderer<Slice> {
     if (isDug(tile)) return;
     const hasShovel = !!game.inventory["Sand Shovel"]?.gt(0);
     // The seed arrives with the save that follows the batch start.
-    if (!hasShovel || !hasBoard) return;
+    if (!hasBoard) return;
+    if (!hasShovel) {
+      playActionSound("refuse");
+      return;
+    }
     // The tile becomes a dug tile under the pointer.
     this.setHovered(undefined);
     this.dig(machineId, [tile], "Sand Shovel");
@@ -722,6 +732,7 @@ export class CavePatchRenderer extends EntityRenderer<Slice> {
     if (newlyDug.length) {
       this.lastDugMachine = machineId;
       this.puff(Number(machineId), newlyDug);
+      playActionSound("dig");
     }
 
     const feedback = getCaveDigFeedback({
@@ -732,6 +743,8 @@ export class CavePatchRenderer extends EntityRenderer<Slice> {
       tool,
     });
     if (feedback.length) {
+      // Just after the dig sound, so the two don't land on top of each other.
+      this.scene.time.delayedCall(100, () => playActionSound("claim_reward"));
       this.showFeedback(Number(machineId), feedback, {
         x:
           coords.reduce((sum, point) => sum + point.x, 0) / coords.length + 0.5,

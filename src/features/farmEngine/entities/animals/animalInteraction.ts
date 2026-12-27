@@ -40,6 +40,7 @@ import { isWearableActive } from "features/game/lib/wearables";
 import { translate } from "lib/i18n/translate";
 import type { GameBridge } from "../../bridge/GameBridge";
 import { playSound } from "../../core/sounds";
+import { playActionSound } from "lib/utils/actionSounds";
 
 /**
  * The animal click decision tree [barn/components/Cow.tsx handleClick — the
@@ -235,6 +236,7 @@ export class AnimalInteraction {
           playSound("feed_animal");
           return;
         }
+        playActionSound("refuse");
         return this.effects.showMessage(id, translate("animal.noFoodMessage"));
       }
     }
@@ -265,6 +267,7 @@ export class AnimalInteraction {
         playSound("feed_animal");
         return;
       }
+      playActionSound("refuse");
       return this.effects.showMessage(id, translate("animal.noFoodMessage"));
     }
 
@@ -274,7 +277,10 @@ export class AnimalInteraction {
 
     if (ready) return this.claim(id, animal);
 
-    if (locked) return this.effects.openLocked(id);
+    if (locked) {
+      playActionSound("refuse");
+      return this.effects.openLocked(id);
+    }
 
     // Awake and hungry: one click feeds the whole batch that gets the animal
     // ready [Cow.tsx requiredFoodQty].
@@ -310,6 +316,7 @@ export class AnimalInteraction {
       // A Beetle is one per click; anything else is the whole batch.
       const needed = getFeedQuantity(feedItem, requiredQty);
       if (count.lt(needed)) {
+        playActionSound("refuse");
         return this.effects.showMessage(
           id,
           translate("animal.notEnoughFood", { amount: needed.toNumber() }),
@@ -318,6 +325,7 @@ export class AnimalInteraction {
       return this.feed(id, animal, feedItem, batch);
     }
 
+    playActionSound("refuse");
     this.effects.showMessage(id, translate("animal.noFoodMessage"));
   }
 
@@ -420,6 +428,7 @@ export class AnimalInteraction {
       return;
     }
 
+    playActionSound("refuse");
     this.effects.showMessage(id, translate("animal.noMedicine"));
   }
 

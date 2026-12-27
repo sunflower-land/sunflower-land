@@ -1,3 +1,11 @@
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vite-plus/test";
 import Decimal from "decimal.js-light";
 import { hasFeatureAccess, hasTimeBasedFeatureAccess } from "./flags";
 import { TEST_FARM } from "features/game/lib/constants";
@@ -56,7 +64,7 @@ describe("hasTimeBasedFeatureAccess", () => {
 
   afterEach(() => {
     CONFIG.NETWORK = previousNetwork;
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 
   describe("TICKETS_FROM_COIN_NPC", () => {
@@ -192,10 +200,59 @@ describe("hasTimeBasedFeatureAccess", () => {
     });
   });
 
+  describe.each(["EXPEDITIONS", "DRAGONLINGS", "DRAGONLING_TRADING"] as const)(
+    "%s",
+    (featureName) => {
+      // Placeholder start, far in the future. Update this when the flag is dated.
+      const start = new Date("2100-01-01T00:00:00Z").getTime();
+
+      it("is off on mainnet today, even with a Beta Pass", () => {
+        expect(
+          hasTimeBasedFeatureAccess({
+            featureName,
+            now: Date.now(),
+            game: { ...TEST_FARM, inventory: { "Beta Pass": new Decimal(1) } },
+          }),
+        ).toBe(false);
+      });
+
+      it("is off on mainnet just before the start", () => {
+        expect(
+          hasTimeBasedFeatureAccess({
+            featureName,
+            now: start - 1,
+            game: TEST_FARM,
+          }),
+        ).toBe(false);
+      });
+
+      it("is on for everyone on mainnet from the start", () => {
+        expect(
+          hasTimeBasedFeatureAccess({
+            featureName,
+            now: start,
+            game: TEST_FARM,
+          }),
+        ).toBe(true);
+      });
+
+      it("is on for everyone on testnet before the start", () => {
+        CONFIG.NETWORK = "amoy";
+        expect(
+          hasTimeBasedFeatureAccess({
+            featureName,
+            now: Date.now(),
+            game: TEST_FARM,
+          }),
+        ).toBe(true);
+      });
+    },
+  );
+
   it("HALLOWEEN_2026 is true at mocked wall clock during the window", () => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     const t = new Date("2026-10-29T12:00:00Z").getTime();
-    jest.setSystemTime(t);
+    vi.setSystemTime(t);
     expect(
       hasTimeBasedFeatureAccess({
         featureName: "HALLOWEEN_2026_EVENT_FLAG",

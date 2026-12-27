@@ -1,3 +1,4 @@
+import { describe, expect, it, vi } from "vite-plus/test";
 import { claimDailyReward } from "./claimDailyReward";
 import Decimal from "decimal.js-light";
 import { INITIAL_FARM } from "features/game/lib/constants";
@@ -566,8 +567,8 @@ describe("claimDailyReward", () => {
   });
 
   it("should reward a banner if they have a vip pass and have not claimed a banner yet during crabs and traps chapter", () => {
-    jest.useFakeTimers();
-    jest.setSystemTime(CHAPTERS["Crabs and Traps"].startDate);
+    vi.useFakeTimers();
+    vi.setSystemTime(CHAPTERS["Crabs and Traps"].startDate);
     const now = Date.now();
     const state = claimDailyReward({
       state: {
@@ -593,12 +594,12 @@ describe("claimDailyReward", () => {
       createdAt: now,
     });
     expect(state.inventory["Crabs and Traps Banner"]).toEqual(new Decimal(1));
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 
   it("should not reward a banner if they have don't have vip access", () => {
-    jest.useFakeTimers();
-    jest.setSystemTime(CHAPTERS["Crabs and Traps"].startDate);
+    vi.useFakeTimers();
+    vi.setSystemTime(CHAPTERS["Crabs and Traps"].startDate);
     const now = Date.now();
     const state = claimDailyReward({
       state: {
@@ -620,12 +621,12 @@ describe("claimDailyReward", () => {
       createdAt: now,
     });
     expect(state.inventory["Crabs and Traps Banner"]).toBeUndefined();
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 
   it("shouldn't reward a banner if they have claimed a banner already during crabs and traps chapter", () => {
-    jest.useFakeTimers();
-    jest.setSystemTime(CHAPTERS["Crabs and Traps"].startDate);
+    vi.useFakeTimers();
+    vi.setSystemTime(CHAPTERS["Crabs and Traps"].startDate);
     const now = Date.now();
     const state = claimDailyReward({
       state: {
@@ -653,6 +654,6 @@ describe("claimDailyReward", () => {
       createdAt: now,
     });
     expect(state.inventory["Crabs and Traps Banner"]).toEqual(new Decimal(1));
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 });

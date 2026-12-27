@@ -42,7 +42,7 @@ export const Sunstone: React.FC<Props> = ({ id, index }) => {
 
   // When to hide the resource that pops out
   const [collecting, setCollecting] = useState(false);
-  const harvested = useRef<number>(0);
+  const [harvested, setHarvested] = useState(0);
   const divRef = useRef<HTMLDivElement>(null);
 
   const { play: miningFallAudio } = useSound("mining_fall");
@@ -117,7 +117,7 @@ export const Sunstone: React.FC<Props> = ({ id, index }) => {
 
     if (showAnimations) {
       setCollecting(true);
-      harvested.current = 1;
+      setHarvested(1);
     }
 
     miningFallAudio();
@@ -125,7 +125,7 @@ export const Sunstone: React.FC<Props> = ({ id, index }) => {
     if (showAnimations) {
       await new Promise((res) => setTimeout(res, 3000));
       setCollecting(false);
-      harvested.current = 0;
+      setHarvested(0);
     }
   };
 
@@ -145,7 +145,7 @@ export const Sunstone: React.FC<Props> = ({ id, index }) => {
       {/* Depleting resource animation */}
       {collecting && (
         <DepletingSunstone
-          resourceAmount={harvested.current}
+          resourceAmount={harvested}
           minesLeft={resource.minesLeft}
         />
       )}

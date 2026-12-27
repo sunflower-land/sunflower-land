@@ -1,10 +1,4 @@
-import React, {
-  useContext,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import React, { useContext, useLayoutEffect, useRef, useState } from "react";
 import { useSelector } from "@xstate/react";
 import { Box } from "components/ui/Box";
 import { Button } from "components/ui/Button";
@@ -112,6 +106,7 @@ import {
   CHAPTER_CROP_WEEK_SEED,
   hasChapterCropWeekAccess,
 } from "features/game/types/chapterCropWeek";
+import { playActionSound } from "lib/utils/actionSounds";
 
 export const SEASON_ICONS: Record<TemperateSeasonName, string> = {
   spring: springIcon,
@@ -224,6 +219,7 @@ export const SeasonalSeeds: React.FC = () => {
       !before.farmActivity?.["Sunflower Seed Bought"];
 
     gameService.send({ type: "seed.bought", item: selectedName, amount });
+    playActionSound("buy");
 
     shortcutItem(selectedName);
 
@@ -555,20 +551,15 @@ export const SeasonalSeeds: React.FC = () => {
     ...(isCropWeek ? [CHAPTER_CROP_WEEK_SEED] : []),
   ];
 
-  const buyAllPlan = useMemo(
-    () =>
-      planSeedPurchases(
-        state,
-        [
-          ...currentSeasonSeeds,
-          ...cropMachineSeeds,
-          ...FULL_MOON_SEEDS,
-          ...(isCropWeek ? [CHAPTER_CROP_WEEK_SEED] : []),
-        ],
-        now,
-      ),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [state, currentSeasonSeeds, cropMachineSeeds, isCropWeek, now],
+  const buyAllPlan = planSeedPurchases(
+    state,
+    [
+      ...currentSeasonSeeds,
+      ...cropMachineSeeds,
+      ...FULL_MOON_SEEDS,
+      ...(isCropWeek ? [CHAPTER_CROP_WEEK_SEED] : []),
+    ],
+    now,
   );
 
   const buyAllSeeds = () => {
@@ -585,11 +576,12 @@ export const SeasonalSeeds: React.FC = () => {
         // Don't let one seed's edge case (e.g. a race with a state change
         // since the plan was computed) abort the rest of the purchases.
         failures.push(seedName);
-        // eslint-disable-next-line no-console
+        // oxlint-disable-next-line no-console
         console.error(`[BuyAllSeeds] Failed to buy ${seedName}:`, error);
       }
     });
 
+    if (failures.length < buyAllPlan.purchases.length) playActionSound("buy");
     setBuyAllFailures(failures);
     showConfirmBuyAllModal(false);
 

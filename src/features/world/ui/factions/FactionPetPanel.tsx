@@ -55,6 +55,7 @@ import nightshadeEmblem from "assets/icons/nightshade_emblem.webp";
 import xpIcon from "assets/icons/xp.png";
 import { useNow } from "lib/utils/hooks/useNow";
 import { useCountdown } from "lib/utils/hooks/useCountdown";
+import { playActionSound } from "lib/utils/actionSounds";
 
 const FACTION_EMBLEM_ICONS: Record<FactionName, string> = {
   goblins: goblinEmblem,
@@ -67,7 +68,8 @@ export const PET_SLEEP_DURATION = 7 * 24 * 60 * 60 * 1000;
 
 const PetSleeping = ({ onWake }: { onWake: () => void }) => {
   const { t } = useAppTranslation();
-  const week = getWeekKey({ date: new Date() });
+  const now = useNow();
+  const week = getWeekKey({ date: new Date(now) });
   const beginningOfWeek = new Date(week).getTime();
   const wakeTime = beginningOfWeek + PET_SLEEP_DURATION;
 
@@ -170,7 +172,7 @@ export const FactionPetPanel: React.FC<Props> = ({ onClose }) => {
 
       setPetState(getPetState(data));
     } catch (e) {
-      // eslint-disable-next-line no-console
+      // oxlint-disable-next-line no-console
       console.error("Error fetching updated pet data: ", e);
     } finally {
       setRefreshing(false);
@@ -300,6 +302,7 @@ const FactionPetContent: React.FC<{
       requestIndex: selectedRequestIdx,
       amount,
     });
+    playActionSound("feed");
     if (!autosaving) gameService.send({ type: "SAVE" });
 
     const totalXP = getTotalXPForRequest(

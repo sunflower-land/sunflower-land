@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import Decimal from "decimal.js-light";
 import { type PackageId, exchangeSFLtoCoins } from "./exchangeSFLtoCoins";
 import { TEST_FARM } from "features/game/lib/constants";

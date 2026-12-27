@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import { COOKABLES } from "./consumables";
 import {
   getPetLevel,

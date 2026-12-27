@@ -45,6 +45,7 @@ import { Context } from "features/game/GameProvider";
 import { BoostsDisplay } from "components/ui/layouts/BoostsDisplay";
 import { randomID } from "lib/utils/random";
 import { padRecipeIngredients } from "./craftingBoxUtils";
+import { playActionSound } from "lib/utils/actionSounds";
 
 const _state = (state: MachineState) => state.context.state;
 
@@ -295,6 +296,7 @@ export const RecipesTab: React.FC<Props> = ({ handleSetupRecipe }) => {
         ingredients: padRecipeIngredients(recipe),
         queueItemId: randomID(),
       });
+      playActionSound("craft_collect");
       return;
     }
 

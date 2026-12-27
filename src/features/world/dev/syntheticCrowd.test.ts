@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import { tokenUriBuilder } from "lib/utils/tokenUriBuilder";
 import {
   buildCrowd,

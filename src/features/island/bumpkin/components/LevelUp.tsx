@@ -24,6 +24,7 @@ import { translate } from "lib/i18n/translate";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { SEEDS } from "features/game/types/seeds";
 import { getBuildingBumpkinLevelRequired } from "features/game/expansion/lib/buildingRequirements";
+import { useTimeBasedFeatureAccess } from "lib/utils/hooks/useTimeBasedFeatureAccess";
 
 const BONUS_UNLOCKS: Record<number, { text: string; icon: string }[]> = {
   3: [
@@ -166,11 +167,14 @@ export const LevelUp: React.FC<Props> = ({
   wearables,
   ascension,
 }) => {
+  "use no memo";
+
   const { t } = useAppTranslation();
+  const hasTerrarium = useTimeBasedFeatureAccess("DRAGONLINGS");
 
   useEffect(() => {
     mfTrack("bumpkin_leveled_up", { new_level: level });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const shareMessage = ascension
@@ -187,7 +191,12 @@ export const LevelUp: React.FC<Props> = ({
   };
 
   // Crop/building unlocks are keyed by legacy levels; ascension within-levels grant none.
-  const unlocks = ascension ? [] : (LEVEL_UP_UNLOCKS[level] ?? []);
+  const unlocks = ascension
+    ? []
+    : (LEVEL_UP_UNLOCKS[level] ?? []).filter(
+        // As in the Build tab: no Terrarium until the player can build one.
+        ({ text }) => text !== "Terrarium" || hasTerrarium,
+      );
 
   return (
     <div className="flex flex-col items-center">

@@ -34,6 +34,7 @@ export type BuildingName =
   | "Barn"
   | "Pigpen"
   | "Cave"
+  | "Terrarium"
   | "Fish Market"
   | "Crafting Box"
   | "Pet House"
@@ -164,6 +165,17 @@ export const BUILDINGS: Record<BuildingName, BuildingBluePrint> = {
   // the time investment lives in the Cave tiers (CAVE_TIERS). The cost is the
   // discussion #7721 entrance cost.
   Cave: {
+    unlocksAtLevel: { ascension: 0, level: 11 },
+    coins: 200,
+    constructionSeconds: 60 * 60,
+    ingredients: {
+      Wood: new Decimal(20),
+      Stone: new Decimal(5),
+    },
+    requiredIsland: "spring",
+  },
+  // TODO: every value here is a placeholder, copied from the Cave.
+  Terrarium: {
     unlocksAtLevel: { ascension: 0, level: 11 },
     coins: 200,
     constructionSeconds: 60 * 60,
@@ -355,6 +367,7 @@ export const BUILDINGS_DIMENSIONS: Record<BuildingName, Dimensions> = {
   Pigpen: { width: 3, height: 3 },
   // TODO(Chapter 16): placeholder footprint, sized to the 50x55 Cave sprite.
   Cave: { width: 3, height: 3 },
+  Terrarium: { width: 3, height: 4 },
   "Fish Market": { width: 3, height: 3 },
   "Crafting Box": { width: 3, height: 2 },
   "Pet House": { width: 3, height: 3 },

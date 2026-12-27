@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useContext, useEffect, useState } from "react";
+import React, { Suspense, useContext, useEffect, useState } from "react";
 import { useSelector } from "@xstate/react";
 import { Routes, Route, HashRouter } from "react-router";
 
@@ -10,7 +10,7 @@ import { ConsentBanner } from "features/auth/components/ConsentBanner";
 import { Forbidden } from "features/auth/components/Forbidden";
 import { LandExpansion } from "features/game/expansion/LandExpansion";
 import { CONFIG } from "lib/config";
-import { Builder } from "features/builder/Builder";
+import { lazyPage } from "lib/lazyPage";
 import type { AuthMachineState } from "features/auth/lib/authMachine";
 import { ZoomProvider } from "components/ZoomProvider";
 import { LoadingFallback } from "./LoadingFallback";
@@ -22,41 +22,94 @@ import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { SUNNYSIDE } from "assets/sunnyside";
 import { INITIAL_FARM, PIXEL_SCALE } from "features/game/lib/constants";
 import classNames from "classnames";
-import { Marketplace } from "features/marketplace/Marketplace";
-import { LedgerDashboardProfile } from "features/ledgerDashboard/LedgerDashboardProfile";
 import { hasFeatureAccess } from "lib/flags";
 import { GameProvider } from "features/game/GameProvider";
-import { FlowerDashboard } from "features/flowerDashboard/FlowerDashboard";
-import { EconomyDashboard } from "features/economyDashboard/EconomyDashboard";
-import { RetentionDashboard } from "features/retentionDashboard/RetentionDashboard";
-import { ChapterDashboard } from "features/chapterDashboard/ChapterDashboard";
-import { EconomyHub } from "features/economyHub/EconomyHub";
 import { GameWrapper } from "features/game/expansion/Game";
 import { FarmPhaser } from "features/farmEngine/lazyFarm";
 import { ModalProvider } from "features/game/components/modal/ModalProvider";
 import { FeedProvider } from "features/social/FeedContext";
-import { MinigameDashboard } from "features/minigame/MinigameDashboard";
-import {
-  PlayerEconomyEditor,
-  PlayerEconomyEditorCreate,
-  PlayerEconomyEditorEdit,
-} from "features/playerEconomyEditor/PlayerEconomyEditor";
 
 // Lazy load routes
-const World = lazy(() =>
+const World = lazyPage("World", () =>
   import("features/world/World").then((m) => ({ default: m.World })),
 );
 
-const GiveawayApp = lazy(() =>
+const GiveawayApp = lazyPage("GiveawayApp", () =>
   import("features/giveaway/GiveawayApp").then((m) => ({
     default: m.GiveawayApp,
   })),
 );
 
 // Only reached from the Kingdom noticeboard, so keep it out of the startup bundle
-const HallOfFame = lazy(() =>
+const HallOfFame = lazyPage("HallOfFame", () =>
   import("features/hallOfFame/HallOfFame").then((m) => ({
     default: m.HallOfFame,
+  })),
+);
+
+const Marketplace = lazyPage("Marketplace", () =>
+  import("features/marketplace/Marketplace").then((m) => ({
+    default: m.Marketplace,
+  })),
+);
+
+const LedgerDashboardProfile = lazyPage("LedgerDashboardProfile", () =>
+  import("features/ledgerDashboard/LedgerDashboardProfile").then((m) => ({
+    default: m.LedgerDashboardProfile,
+  })),
+);
+
+const FlowerDashboard = lazyPage("FlowerDashboard", () =>
+  import("features/flowerDashboard/FlowerDashboard").then((m) => ({
+    default: m.FlowerDashboard,
+  })),
+);
+
+const EconomyDashboard = lazyPage("EconomyDashboard", () =>
+  import("features/economyDashboard/EconomyDashboard").then((m) => ({
+    default: m.EconomyDashboard,
+  })),
+);
+
+const RetentionDashboard = lazyPage("RetentionDashboard", () =>
+  import("features/retentionDashboard/RetentionDashboard").then((m) => ({
+    default: m.RetentionDashboard,
+  })),
+);
+
+const ChapterDashboard = lazyPage("ChapterDashboard", () =>
+  import("features/chapterDashboard/ChapterDashboard").then((m) => ({
+    default: m.ChapterDashboard,
+  })),
+);
+
+const EconomyHub = lazyPage("EconomyHub", () =>
+  import("features/economyHub/EconomyHub").then((m) => ({
+    default: m.EconomyHub,
+  })),
+);
+
+const MinigameDashboard = lazyPage("MinigameDashboard", () =>
+  import("features/minigame/MinigameDashboard").then((m) => ({
+    default: m.MinigameDashboard,
+  })),
+);
+
+const PlayerEconomyEditor = lazyPage("PlayerEconomyEditor", () =>
+  import("features/playerEconomyEditor/PlayerEconomyEditor").then((m) => ({
+    default: m.PlayerEconomyEditor,
+  })),
+);
+
+const PlayerEconomyEditorCreate = lazyPage("PlayerEconomyEditorCreate", () =>
+  import("features/playerEconomyEditor/PlayerEconomyEditor").then((m) => ({
+    default: m.PlayerEconomyEditorCreate,
+  })),
+);
+
+const PlayerEconomyEditorEdit = lazyPage("PlayerEconomyEditorEdit", () =>
+  import("features/playerEconomyEditor/PlayerEconomyEditor").then((m) => ({
+    default: m.PlayerEconomyEditorEdit,
   })),
 );
 
@@ -194,12 +247,6 @@ export const Navigation: React.FC = () => {
                                   element={<LandExpansion key="visit" />}
                                 />
 
-                                {CONFIG.NETWORK === "amoy" && (
-                                  <Route
-                                    path="/builder"
-                                    element={<Builder key="builder" />}
-                                  />
-                                )}
                                 {hasFeatureAccess(INITIAL_FARM, "LEDGER") && (
                                   <>
                                     <Route

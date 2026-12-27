@@ -15,6 +15,7 @@ import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import React, { useContext } from "react";
 import stockIcon from "assets/icons/stock.webp";
 import type { MachineState } from "features/game/lib/gameMachine";
+import { playActionSound } from "lib/utils/actionSounds";
 
 const _gameMachineState = (state: MachineState) => state;
 
@@ -28,6 +29,7 @@ export const ShipmentRestockModal: React.FC<{
 
   const replenish = () => {
     gameService.send({ type: "shipment.restocked" });
+    playActionSound("claim_reward");
 
     if (showAnimations) confetti();
     onClose();

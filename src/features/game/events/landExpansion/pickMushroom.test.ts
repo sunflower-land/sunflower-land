@@ -1,3 +1,4 @@
+import { beforeEach, describe, expect, it } from "vite-plus/test";
 import Decimal from "decimal.js-light";
 import { TEST_FARM } from "features/game/lib/constants";
 import type { GameState, Mushroom } from "features/game/types/game";

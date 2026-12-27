@@ -19,6 +19,7 @@ import { COLLECTIBLE_BUFF_LABELS } from "../types/collectibleItemBuffs";
 import { EXPIRY_COOLDOWNS } from "../lib/collectibleBuilt";
 import { secondsToString } from "lib/utils/time";
 import { CloseButtonPanel } from "./CloseablePanel";
+import { playActionSound } from "lib/utils/actionSounds";
 
 type Props = {
   show: boolean;
@@ -47,6 +48,7 @@ export const RenewPetShrine: React.FC<Props> = ({
 
   const handleRenew = () => {
     gameService.send({ type: "petShrine.renewed", name, location, id });
+    playActionSound("confirm");
   };
 
   return (

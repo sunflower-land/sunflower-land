@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import {
   WORLD_MIN_USER_ZOOM,
   WORLD_WHEEL_ZOOM_SENSITIVITY,

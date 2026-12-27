@@ -393,6 +393,9 @@ export function floatBob(
   );
 }
 
+/** While pressed, where the art springs back to [press]. */
+const PRESS_REST_Y = "juicePressRestY";
+
 /**
  * Press feedback: art sinks 1px while the pointer is held on it and springs
  * back on release. Clicks fire on release (so a pan that starts on an entity
@@ -407,7 +410,26 @@ export function press(target: Movable): () => void {
   const stepRest = target.getData(STEP_REST_Y) as number | undefined;
   const base = stepRest ?? target.y;
   target.y = base + 1;
+  target.setData(PRESS_REST_Y, base);
   return () => {
-    if (target.active && target.y === base + 1) target.y = base;
+    if (!target.active) return;
+    const rest = target.getData(PRESS_REST_Y) as number | undefined;
+    target.setData(PRESS_REST_Y, undefined);
+    // Walking moves it by fractions of a pixel: allow for rounding.
+    if (rest !== undefined && Math.abs(target.y - (rest + 1)) < 1e-6) {
+      target.y = rest;
+    }
   };
+}
+
+/**
+ * The art was moved by `dy` as a whole (an NPC walking): its press and hop
+ * rest spots move with it, so a release still springs it back into line.
+ */
+export function shiftRest(target: Movable, dy: number) {
+  if (!target.data) return;
+  for (const key of [PRESS_REST_Y, STEP_REST_Y]) {
+    const rest = target.getData(key) as number | undefined;
+    if (rest !== undefined) target.setData(key, rest + dy);
+  }
 }

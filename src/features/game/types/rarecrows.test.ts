@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import { KNOWN_IDS } from ".";
 import { COLLECTIBLES_DIMENSIONS } from "./craftables";
 import { ITEM_DETAILS } from "./images";

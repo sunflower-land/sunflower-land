@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useId, useRef, useState } from "react";
+import React, { useCallback, useId, useRef, useState } from "react";
 import { Button } from "components/ui/Button";
 import { Label } from "components/ui/Label";
 import { InnerPanel } from "components/ui/Panel";
@@ -198,10 +198,12 @@ export const EconomySiteFilesUpload: React.FC<{
 
   const slugTrim = slug.trim();
 
-  useEffect(() => {
+  const [prevSlug, setPrevSlug] = useState(slugTrim);
+  if (prevSlug !== slugTrim) {
+    setPrevSlug(slugTrim);
     setRecentIndexUpload(false);
     setInvalidateAfterUploadError(null);
-  }, [slugTrim]);
+  }
   const hasApi = Boolean(CONFIG.API_URL);
 
   const setRow = useCallback((id: string, patch: Partial<UploadRow>) => {

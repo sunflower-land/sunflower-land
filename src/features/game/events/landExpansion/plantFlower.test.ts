@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import Decimal from "decimal.js-light";
 import { getFlowerTime, plantFlower } from "./plantFlower";
 import type { GameState } from "features/game/types/game";

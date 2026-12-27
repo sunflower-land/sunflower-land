@@ -135,7 +135,7 @@ export const BasicsTab: React.FC<{
     if (looksLikeMinigamesSunflowerLandUrl(p) && p !== expected) {
       onChange({ playUrl: expected });
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- sync hosted URL to slug; onChange is stable enough via parent updateForm
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- sync hosted URL to slug; onChange is stable enough via parent updateForm
   }, [slugTrim, form.playUrl]);
 
   /** Hosted adventure URL: set canonical when slug exists and play URL is still empty. */
@@ -143,7 +143,7 @@ export const BasicsTab: React.FC<{
     if (!slugTrim) return;
     if (form.playUrl.trim() !== "") return;
     onChange({ playUrl: canonicalHostedMinigamePlayUrl(slugTrim) });
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only fill default when slug set and playUrl empty
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- only fill default when slug set and playUrl empty
   }, [slugTrim]);
 
   const handleConfirmReset = useCallback(async () => {

@@ -1,3 +1,4 @@
+import { afterAll, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import {
   secondsToString as t,
   getTimeLeft,
@@ -562,12 +563,12 @@ describe("time", () => {
   });
 
   describe("getTimeLeft", () => {
-    const RealDate = Date;
-
     const getTimestamp = (datetime: string) => new Date(datetime).getTime();
 
     beforeAll(() => {
-      global.Date.now = jest.fn(() => getTimestamp("2022-04-17T00:00:00"));
+      vi.spyOn(Date, "now").mockReturnValue(
+        getTimestamp("2022-04-17T00:00:00"),
+      );
     });
 
     it("should return 0 if elapsed", () => {
@@ -594,7 +595,7 @@ describe("time", () => {
     });
 
     afterAll(() => {
-      global.Date = RealDate;
+      vi.restoreAllMocks();
     });
   });
 

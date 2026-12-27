@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import { INITIAL_FARM } from "features/game/lib/constants";
 import { RECIPES } from "features/game/lib/crafting";
 import {
@@ -117,6 +118,7 @@ describe("speedUpCrafting", () => {
       now: createdAt,
       game: state,
     });
+    state.inventory = { ...state.inventory };
     state.inventory.Gem = new Decimal(gemsNeeded);
     const newState = speedUpCrafting({
       state,
@@ -150,6 +152,7 @@ describe("speedUpCrafting", () => {
       now: createdAt,
       game: state,
     });
+    state.inventory = { ...state.inventory };
     state.inventory.Gem = new Decimal(gemsNeeded);
     const newState = speedUpCrafting({
       state,
@@ -679,6 +682,7 @@ describe("speedUpCrafting", () => {
       now: createdAt,
       game: state,
     });
+    state.inventory = { ...state.inventory };
     state.inventory.Gem = new Decimal(gemsNeeded);
     const newState = speedUpCrafting({
       state,

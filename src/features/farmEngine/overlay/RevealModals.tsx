@@ -17,6 +17,7 @@ import { Revealed } from "features/game/components/Revealed";
 import { ChestRevealing } from "features/world/ui/chests/ChestRevealing";
 import { NPC_WEARABLES } from "lib/npcs";
 import { setImageWidth } from "lib/images";
+import { playActionSound } from "lib/utils/actionSounds";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import type { GameBridge, FarmModalRequest } from "../bridge/GameBridge";
 
@@ -61,6 +62,7 @@ const GenieLampHost: React.FC<{ id: string; onClose: () => void }> = ({
         createdAt: new Date(),
       },
     });
+    playActionSound("chest_open");
   };
 
   if (revealing && isRevealing) {

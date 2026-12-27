@@ -43,6 +43,7 @@ import {
   EmptyAgingShedRackSlot,
   MAX_AGING_SHED_RACK_SLOTS,
 } from "../AgingShedRackSlot";
+import { playActionSound } from "lib/utils/actionSounds";
 
 function getMergedInventory(state: GameState): Inventory {
   return {
@@ -201,6 +202,7 @@ export const FermentationRackPanel: React.FC = () => {
         jobId: uuidv4().slice(0, 8),
       });
       gameService.send({ type: "SAVE" });
+      playActionSound("craft_start");
     } catch (e) {
       setStartError(e instanceof Error ? e.message : String(e));
     }
@@ -212,6 +214,7 @@ export const FermentationRackPanel: React.FC = () => {
     try {
       gameService.send({ type: "fermentation.collected" });
       gameService.send({ type: "SAVE" });
+      playActionSound("craft_collect");
       setSelectedSlotId(null);
     } catch (e) {
       setCollectError(e instanceof Error ? e.message : String(e));

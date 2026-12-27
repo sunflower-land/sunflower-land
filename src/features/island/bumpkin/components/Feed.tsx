@@ -24,6 +24,7 @@ import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { Label } from "components/ui/Label";
 import { InnerPanel } from "components/ui/Panel";
 import { useNow } from "lib/utils/hooks/useNow";
+import { playActionSound } from "lib/utils/actionSounds";
 import {
   type FoodCategory,
   groupFoodByCategory,
@@ -178,6 +179,7 @@ export const Feed: React.FC<Props> = ({
         amount,
       }),
     );
+    playActionSound("feed");
   };
 
   const feedAllFoods = () => {
@@ -204,6 +206,7 @@ export const Feed: React.FC<Props> = ({
         });
       }
     });
+    playActionSound("feed");
   };
 
   const { boostedExp, boostsUsed } = getFoodExpBoost({

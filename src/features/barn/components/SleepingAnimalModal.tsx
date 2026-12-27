@@ -49,6 +49,7 @@ import { BoostsDisplay } from "components/ui/layouts/BoostsDisplay";
 import { useNodeTimer } from "features/game/lib/useNodeTimer";
 import { getAnimalBoostWindows } from "features/game/lib/boostWindows";
 import { formatNumber } from "lib/utils/formatNumber";
+import { playActionSound } from "lib/utils/actionSounds";
 
 const ProductionResource: React.FC<{
   resource: AnimalResource;
@@ -171,6 +172,7 @@ export const SleepingAnimalModal = ({
 
   const onWakeUp = () => {
     gameService.send({ type: "animal.wakeUp", animal: animal.type, id });
+    playActionSound("pet");
     onClose();
   };
 

@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import { INITIAL_FARM } from "features/game/lib/constants";
 import { getAnimalToy, wakeAnimal } from "./wakeUpAnimal";
 import Decimal from "decimal.js-light";

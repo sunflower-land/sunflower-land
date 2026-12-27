@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import { INITIAL_FARM } from "features/game/lib/constants";
 import { buyEventShopItem } from "./buyPortalItem";
 import Decimal from "decimal.js-light";
@@ -941,7 +942,7 @@ describe("minigameItem.bought", () => {
       ).toThrow("rare tier is locked");
     });
 
-    it("costs 10050 tokens to buy one of every item", () => {
+    it("costs 10550 tokens to buy one of every item", () => {
       const total = Object.values(HOLIDAY_2026_STORE).reduce(
         (sum, { cost }) => sum + (cost.items["Holiday Token 2026"] ?? 0),
         0,
@@ -952,9 +953,9 @@ describe("minigameItem.bought", () => {
       // rare: Rare Key 600 + Visor 600 + Snow Globe 700 + Frosty Shorts 300
       //   + Frosty Boots 500 = 2700
       // epic: Luxury Key 900 + Santa Gnome 600 + Santa's Gift Machine 600 = 2100
-      // mega: Super Totem 2000 + Silent Night 1000 + Dancing Snowman 500 = 3500
-      // 1750 + 2700 + 2100 + 3500 = 10050
-      expect(total).toEqual(10050);
+      // mega: Super Totem 2500 + Silent Night 1000 + Dancing Snowman 500 = 4000
+      // 1750 + 2700 + 2100 + 4000 = 10550
+      expect(total).toEqual(10550);
     });
   });
 });

@@ -26,6 +26,7 @@ import {
 import type { FloatingShopItem } from "features/game/types/floatingIsland";
 import { getKeys } from "lib/object";
 import { ChestRewardsList } from "components/ui/ChestRewardsList";
+import { playActionSound } from "lib/utils/actionSounds";
 
 interface ItemOverlayProps {
   item: FloatingShopItem | null;
@@ -259,6 +260,7 @@ export const ItemDetail: React.FC<ItemOverlayProps> = ({
     if (!item) return;
 
     gameService.send({ type: "floatingShopItem.bought", name: item.name });
+    playActionSound("buy");
 
     if (!isWearable) {
       shortcutItem(item.name as InventoryItemName);

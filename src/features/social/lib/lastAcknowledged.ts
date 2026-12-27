@@ -1,4 +1,4 @@
-/* eslint-disable no-console */
+/* oxlint-disable no-console */
 const LAST_ACKNOWLEDGED_KEY = "lastAcknowledgedInteractionTimestamp";
 
 /**

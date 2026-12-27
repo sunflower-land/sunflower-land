@@ -135,6 +135,8 @@ const ImportHomeFlow: React.FC<{ open: boolean; onClose: () => void }> = ({
   open,
   onClose,
 }) => {
+  "use no memo";
+
   const { gameService } = useContext(Context);
   const {
     phase,
@@ -157,9 +159,11 @@ const ImportHomeFlow: React.FC<{ open: boolean; onClose: () => void }> = ({
   useEffect(() => {
     if (!open) return;
     reset();
+    // Restarts the import each time it opens
+    // oxlint-disable-next-line react-hooks/set-state-in-effect
     setChoice("place");
     setPlan(getHomeImportPlan(gameService.getSnapshot().context.state));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
   const handleClose = () => {

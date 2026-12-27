@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import Decimal from "decimal.js-light";
 import { INITIAL_FARM } from "features/game/lib/constants";
 import type { GameState } from "features/game/types/game";
@@ -133,7 +134,7 @@ describe("bulkMixFeed", () => {
           type: "feeds.bulkMixed",
           feeds: [
             { item: "Kernel Blend", amount: 1 },
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            // oxlint-disable-next-line @typescript-eslint/no-explicit-any
             { item: "Sunflower Seed" as any, amount: 1 },
           ],
         },

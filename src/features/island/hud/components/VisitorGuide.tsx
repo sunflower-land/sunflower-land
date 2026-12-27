@@ -28,6 +28,7 @@ import { BinTask } from "features/island/collectibles/components/communityBin/Bi
 
 import helpIcon from "assets/icons/help.webp";
 import clutterIcon from "assets/clutter/clutter.webp";
+import { playActionSound } from "lib/utils/actionSounds";
 
 interface VisitorGuideProps {
   farmHelpRequired: number;
@@ -37,7 +38,7 @@ interface VisitorGuideProps {
 }
 
 const _visitorState = (state: MachineState) => {
-  // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+  // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
   return state.context.visitorState!;
 };
 const _totalHelpedToday = (state: MachineState) =>
@@ -77,6 +78,7 @@ export const VisitorGuide: React.FC<VisitorGuideProps> = ({
 
   const handleIncreaseLimit = () => {
     gameService.send({ type: "helpLimit.increased" });
+    playActionSound("buy");
     setShowConfirmation(false);
     setSkipConfirmation(false);
   };

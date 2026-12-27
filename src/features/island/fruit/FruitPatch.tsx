@@ -1,4 +1,4 @@
-import React, { useContext, useRef, useState } from "react";
+import React, { useContext, useState } from "react";
 
 import { PIXEL_SCALE } from "features/game/lib/constants";
 import { Context } from "features/game/GameProvider";
@@ -92,7 +92,7 @@ export const FruitPatch: React.FC<Props> = ({ id }) => {
   const [collectedWoodAmount, setCollectedWoodAmount] = useState<number>();
   const [showQuickSelect, setShowQuickSelect] = useState(false);
   const [showSeasonalSeed, setShowSeasonalSeed] = useState(false);
-  const fruitHarvested = useRef(0);
+  const [fruitHarvested, setFruitHarvested] = useState(0);
   const fruitPatch = useSelector(
     gameService,
     (state) => state.context.state.fruitPatches[id],
@@ -173,7 +173,7 @@ export const FruitPatch: React.FC<Props> = ({ id }) => {
 
     setCollectingFruit(true);
     setCollectedFruitName(name);
-    fruitHarvested.current += amount;
+    setFruitHarvested((total) => total + amount);
 
     harvestAudio();
     setPlayShakingAnimation(true);
@@ -182,7 +182,7 @@ export const FruitPatch: React.FC<Props> = ({ id }) => {
 
     setCollectingFruit(false);
     setCollectedFruitName(undefined);
-    fruitHarvested.current = 0;
+    setFruitHarvested(0);
     setPlayShakingAnimation(false);
   };
 
@@ -278,7 +278,7 @@ export const FruitPatch: React.FC<Props> = ({ id }) => {
         {collectingFruit && (
           <ResourceDropAnimator
             resourceName={collectedFruitName}
-            resourceAmount={fruitHarvested.current}
+            resourceAmount={fruitHarvested}
           />
         )}
 

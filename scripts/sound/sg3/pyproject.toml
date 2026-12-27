@@ -1,0 +1,22 @@
+[project]
+name = "soundgen3"
+version = "0.1.0"
+description = "Local game-audio pipeline: ElevenLabs generation, a light finish and an ear gate, prompts kept in the repo"
+requires-python = ">=3.12"
+dependencies = [
+  "matplotlib>=3.8",
+  "mosqito>=1.2",
+  "numpy>=2.2.6",
+  "scipy>=1.11",
+  "soundfile>=0.13",
+]
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

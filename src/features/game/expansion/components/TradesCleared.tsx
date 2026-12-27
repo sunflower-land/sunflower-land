@@ -14,6 +14,7 @@ import type { InventoryItemName } from "features/game/types/game";
 import { tradeToId } from "features/marketplace/lib/offers";
 import { getTradeableDisplay } from "features/marketplace/lib/tradeables";
 import type { MachineState } from "features/game/lib/gameMachine";
+import { playActionSound } from "lib/utils/actionSounds";
 
 const _gameMachineState = (state: MachineState) => state;
 
@@ -30,6 +31,7 @@ export const TradesCleared: React.FC = () => {
 
   const clearAll = () => {
     gameService.send({ type: "trades.cleared" });
+    playActionSound("confirm");
 
     gameService.send({ type: "CLOSE" });
   };
@@ -53,7 +55,7 @@ export const TradesCleared: React.FC = () => {
           <>
             <Label type="default">{t("marketplace.listings")}</Label>
             {clearedListings.map((listingId) => {
-              // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+              // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
               const listing = trades.listings![listingId];
               const itemName = getKeys(listing.items)[0];
               const itemId = tradeToId({ details: listing });
@@ -94,7 +96,7 @@ export const TradesCleared: React.FC = () => {
           <>
             <Label type="default">{t("marketplace.offers")}</Label>
             {clearedOffers.map((offerId) => {
-              // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+              // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
               const offer = trades.offers![offerId];
               const itemName = getKeys(offer.items)[0];
               const itemId = tradeToId({ details: offer });

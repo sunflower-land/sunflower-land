@@ -8,6 +8,7 @@ import { ButtonPanel } from "components/ui/Panel";
 import { SUNNYSIDE } from "assets/sunnyside";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { useCountdown } from "lib/utils/hooks/useCountdown";
+import { playActionSound } from "lib/utils/actionSounds";
 import { CONFIG } from "lib/config";
 import * as Auth from "features/auth/lib/Provider";
 import { Context as GameContext } from "features/game/GameProvider";
@@ -91,6 +92,7 @@ export const CommunityGameCountdown: React.FC = () => {
   useEffect(() => {
     if (joinSettled && joining) {
       gameService.send({ type: "CONTINUE" });
+      playActionSound("portal");
       navigate(`/giveaway/play/${joining.id}?type=${joining.type}`);
     }
   }, [joinSettled, joining, gameService, navigate]);
@@ -117,6 +119,7 @@ export const CommunityGameCountdown: React.FC = () => {
     // Offline mode, or a game that's already live (can't be joined) — go
     // straight in. Otherwise join, then navigate once the effect settles.
     if (!CONFIG.API_URL || next.status === "live") {
+      playActionSound("portal");
       navigate(dest);
       return;
     }

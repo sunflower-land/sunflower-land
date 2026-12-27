@@ -1,4 +1,5 @@
 import type Phaser from "phaser";
+import { markPhotoUi } from "features/photoMode/lib/photoUi";
 import { SUNNYSIDE } from "assets/sunnyside";
 import { PIXEL_SCALE } from "features/game/lib/constants";
 import { formatNumber } from "lib/utils/formatNumber";
@@ -108,7 +109,9 @@ export class RequestBubbleSprite {
       }
     }
 
-    this.container = scene.add.container(x, y, children).setDepth(depth);
+    this.container = markPhotoUi(
+      scene.add.container(x, y, children).setDepth(depth),
+    );
   }
 
   /** Fit the nineslice around the content and place the row [RequestBubble]. */

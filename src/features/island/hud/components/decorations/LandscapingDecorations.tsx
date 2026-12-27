@@ -37,6 +37,7 @@ export const LandscapingDecorations: React.FC<Props> = ({ onClose }) => {
   const coins = useSelector(gameService, (state) => state.context.state.coins);
 
   const price = selected.coins ?? 0;
+  const ingredients = selected.ingredients;
 
   const landscapingMachine = gameService.getSnapshot().children
     .landscaping as MachineInterpreter;
@@ -69,8 +70,8 @@ export const LandscapingDecorations: React.FC<Props> = ({ onClose }) => {
   };
 
   const lessIngredients = () =>
-    getKeys(selected.ingredients).some((name) =>
-      selected.ingredients[name]?.greaterThan(inventory[name] || 0),
+    getKeys(ingredients).some((name) =>
+      ingredients[name]?.greaterThan(inventory[name] || 0),
     );
 
   const biome = getCurrentBiome(state.island);
@@ -81,7 +82,7 @@ export const LandscapingDecorations: React.FC<Props> = ({ onClose }) => {
         <CraftingRequirements
           gameState={state}
           details={{ item: selected.name }}
-          requirements={{ resources: selected.ingredients, coins: price }}
+          requirements={{ resources: ingredients, coins: price }}
           actionView={
             <Button disabled={lessFunds() || lessIngredients()} onClick={buy}>
               {t("buy")}

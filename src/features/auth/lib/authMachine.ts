@@ -27,6 +27,7 @@ import {
   getFirstTouch,
 } from "lib/analytics/attribution";
 import { hasAdConsent } from "lib/analytics/consent";
+import { analyticsEvents } from "lib/analyticsEvents";
 import { META_EVENT_IDS, trackMetaEvent } from "lib/analytics/meta";
 import { claimFarm } from "../actions/claimFarm";
 import type { BumpkinParts } from "lib/utils/tokenUriBuilder";
@@ -312,6 +313,7 @@ export const authMachine = setup({
       visitingFarmId: undefined,
     }),
     clearSession: () => {
+      analyticsEvents.reset();
       removeJWT();
       removeMinigameJWTs();
     },

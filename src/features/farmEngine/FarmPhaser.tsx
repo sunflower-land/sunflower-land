@@ -71,6 +71,10 @@ import { SftPopoverUI } from "./overlay/SftPopoverUI";
 import { FarmLoading } from "./overlay/FarmLoading";
 import { HardwareAccelerationTip } from "./overlay/HardwareAccelerationTip";
 import { GraphicsLostPrompt } from "./overlay/GraphicsLostPrompt";
+import { PhotoMode } from "features/photoMode/PhotoMode";
+import { HudContainer } from "components/ui/HudContainer";
+import { hasFeatureAccess } from "lib/flags";
+import { farmCaptureTarget } from "features/photoMode/lib/targets";
 
 /**
  * React mount for the Phaser farm — the only place React and the engine meet.
@@ -214,6 +218,11 @@ const takeHeld = (game: Phaser.Game): HeldScene | undefined => {
 
 const _isMachinePaused = (state: MachineState) => !!state.context.paused;
 const _isLandscaping = (state: MachineState) => state.matches("landscaping");
+const _hasPhotoMode = (state: MachineState) =>
+  hasFeatureAccess(state.context.state, "PHOTO_MODE");
+
+/** What can stop the farm taking input; see `deafGates`. */
+type InputGate = "modal" | "route" | "anyModal";
 
 const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
   const {
@@ -223,10 +232,12 @@ const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
     showTimers,
     showAnimations,
     enableQuickSelect,
+    wanderingFarmHands,
     gpuAcceleration,
   } = useContext(Context);
   const { openModal } = useContext(ModalContext);
   const isLandscaping = useSelector(gameService, _isLandscaping);
+  const hasPhotoMode = useSelector(gameService, _hasPhotoMode);
   const isMachinePaused = useSelector(gameService, _isMachinePaused);
   const { isVisiting } = useVisiting();
   // [Interior.tsx / LevelOne.tsx] an unavailable floor is only its empty
@@ -266,8 +277,15 @@ const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
       showTimers,
       showAnimations,
       enableQuickSelect,
+      wanderingFarmHands,
     }),
-    [selectedItem, showTimers, showAnimations, enableQuickSelect],
+    [
+      selectedItem,
+      showTimers,
+      showAnimations,
+      enableQuickSelect,
+      wanderingFarmHands,
+    ],
   );
 
   useEffect(() => {
@@ -302,6 +320,34 @@ const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
     scene: FarmScene | undefined;
     warm: boolean;
   }>(() => ({ scene: undefined, warm: isEngineWarm() }));
+
+  // While an in-world modal is open — or a nested route like the marketplace
+  // has taken the screen — the world must go deaf: Phaser also listens at
+  // window level, so a tap on the UI would otherwise land in the scene too
+  // (project-ii's lesson). Both gates feed one enable so neither re-enables
+  // input while the other still wants it off.
+  // `anyModal` covers every Modal primitive outside FarmModals too (the pet
+  // house and animal house panels, ModalProvider's global modals, HUD
+  // modals): over the DOM farm each one's backdrop blocked the world.
+  const deafGates = useRef<Record<InputGate, boolean>>({
+    modal: false,
+    route: false,
+    anyModal: false,
+  });
+  // Reads refs only, so it is stable — the memoised overlay, modal host and
+  // HUD below don't re-render on every provider change.
+  const setInputGate = useCallback((gate: InputGate, deaf: boolean) => {
+    deafGates.current[gate] = deaf;
+    const game = gameRef.current;
+    if (!game) return;
+    const { modal, route, anyModal } = deafGates.current;
+    game.input.enabled = !modal && !route && !anyModal;
+    // A modal opening mid-press swallows the pointerup, leaving isDown stuck
+    // true — the camera would then pan forever after the modal closes.
+    game.input.pointers.forEach((pointer) => pointer.reset());
+    // The same goes for the camera's own record of that press.
+    sceneRef.current?.farmCamera?.resetPress();
+  }, []);
 
   // Leaving for another surface deafens this one first. Every route change
   // the engine or its overlay starts goes through bridge.navigateTo.
@@ -382,52 +428,34 @@ const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
   // Gestures that start on overlay DOM drive this surface's camera.
   const getCamera = useCallback(() => sceneRef.current?.farmCamera, []);
 
-  // While an in-world modal is open — or a nested route like the marketplace
-  // has taken the screen — the world must go deaf: Phaser also listens at
-  // window level, so a tap on the UI would otherwise land in the scene too
-  // (project-ii's lesson). Both gates feed one enable so neither re-enables
-  // input while the other still wants it off.
-  // `anyModal` covers every Modal primitive outside FarmModals too (the pet
-  // house and animal house panels, ModalProvider's global modals, HUD
-  // modals): over the DOM farm each one's backdrop blocked the world.
-  const deafGates = useRef({ modal: false, route: false, anyModal: false });
-  // Reads refs only, so it is stable — the memoised overlay, modal host and
-  // HUD below don't re-render on every provider change.
-  const applyInputGate = useCallback(() => {
+  const getCaptureTarget = useCallback(() => {
     const game = gameRef.current;
-    if (!game) return;
-    const { modal, route, anyModal } = deafGates.current;
-    game.input.enabled = !modal && !route && !anyModal;
-    // A modal opening mid-press swallows the pointerup, leaving isDown stuck
-    // true — the camera would then pan forever after the modal closes.
-    game.input.pointers.forEach((pointer) => pointer.reset());
-    // The same goes for the camera's own record of that press.
-    sceneRef.current?.farmCamera?.resetPress();
-  }, []);
+    const scene = sceneRef.current;
+    if (!game || !scene) return undefined;
+    return farmCaptureTarget(game, scene, surface === "farm");
+  }, [surface]);
 
   const onModalOpenChange = useCallback(
     (open: boolean) => {
-      deafGates.current.modal = open;
-      applyInputGate();
+      setInputGate("modal", open);
       // Scene-side feedback (yield floats) holds until the modal is gone.
       bridge.modalOpen.set(open);
       // The world behind the backdrop steps at a lower rate meanwhile.
       if (gameRef.current) setModalCovering(gameRef.current, open);
     },
-    [applyInputGate, bridge],
+    [setInputGate, bridge],
   );
 
   useEffect(() => {
     const onCount = (count: number) => {
       const open = count > 0;
       if (deafGates.current.anyModal === open) return;
-      deafGates.current.anyModal = open;
-      applyInputGate();
+      setInputGate("anyModal", open);
     };
     onCount(openModals.get());
     return openModals.subscribe(onCount);
-    // applyInputGate reads refs only.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // setInputGate uses refs only.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [mounted.scene]);
 
   // [Land.tsx `!paused && islandElements`] PAUSE/PLAY (the island upgrade,
@@ -446,8 +474,7 @@ const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
   const outlet = useOutlet();
   const hasNestedRoute = outlet !== null;
   useEffect(() => {
-    deafGates.current.route = hasNestedRoute;
-    applyInputGate();
+    setInputGate("route", hasNestedRoute);
     // The marketplace (or any page) covers the farm: an open SFT popover
     // must not float over it [the DOM popover unmounted with the board].
     if (hasNestedRoute) bridge.sftPopover.set(null);
@@ -467,8 +494,8 @@ const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
       covered = false;
       setEnginePaused(game, "route", false);
     };
-    // applyInputGate reads refs only; the gate value is the dependency.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // setInputGate uses refs only; the gate value is the dependency.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [hasNestedRoute]);
 
   // Memoised: FarmPhaserSurface re-renders on every game-context change
@@ -543,6 +570,12 @@ const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
           (marketplace, dashboards), so its state survives the visit; the
           route's body portal below covers it. */}
       {hud}
+      {/* Design mode's camera: a photo of the whole farm (or room). */}
+      {hasPhotoMode && isLandscaping && !hasNestedRoute && (
+        <HudContainer>
+          <PhotoMode getTarget={getCaptureTarget} />
+        </HudContainer>
+      )}
       {/* Nested routes (marketplace, dashboards) render above the canvas
           farm, in the same wrapper the DOM farm gives them [Land.tsx]: a
           full-bleed, opaque-by-its-own-background surface that swallows

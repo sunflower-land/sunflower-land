@@ -38,6 +38,7 @@ import { gridToWorld } from "../../core/coordinates";
 import { DEPTHS } from "../../core/depths";
 import { EntityRenderer } from "../EntityRenderer";
 import { queueSheet, type SheetSpec } from "./lib";
+import { playActionSound } from "lib/utils/actionSounds";
 
 /**
  * The fisherman + dock [island/fisherman/Fisherman.tsx + FishermanNPC.tsx].
@@ -458,6 +459,7 @@ export class FishermanRenderer extends EntityRenderer<Slice> {
       return;
     }
     this.playRange(desired);
+    if (desired === "reeling") playActionSound("fish_bite");
   }
 
   private currentWharf(): Wharf {
@@ -485,15 +487,18 @@ export class FishermanRenderer extends EntityRenderer<Slice> {
     this.npc.play(key);
 
     if (state === "casting") {
+      playActionSound("fish_cast");
       // [onCastFinish -> waiting; the caught effect -> reeling]
       this.npc.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => {
         const wharf = this.currentWharf();
         this.playRange(
           wharf.caught ? "reeling" : wharf.castedAt ? "waiting" : "idle",
         );
+        if (wharf.caught) playActionSound("fish_bite");
       });
     }
     if (state === "caught") {
+      if (openCaught) playActionSound("fish_catch");
       this.npc.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => {
         // [onCaughtFinish] caught modal + back to idle.
         this.awaitingClaim = !!this.currentWharf().caught;

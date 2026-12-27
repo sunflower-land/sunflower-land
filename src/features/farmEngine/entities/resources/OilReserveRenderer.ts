@@ -21,6 +21,7 @@ import {
 import { queueImage } from "../../core/assets";
 import { queueArt, resolveArtObject } from "../../core/animated";
 import { playYieldFloat } from "../../components/YieldFloat";
+import { playActionSound } from "lib/utils/actionSounds";
 import {
   ResourceNodeRenderer,
   type NodeObjects,
@@ -167,16 +168,16 @@ export class OilReserveRenderer extends ResourceNodeRenderer<OilNode> {
     const now = Date.now();
     const drills = game.inventory["Oil Drill"] ?? new Decimal(0);
     // Still recovering, or no drill: show the timer / "Craft drill" popover.
-    if (
-      !canDrillOilReserve(node, game, now) ||
-      drills.lt(getRequiredOilDrillAmount(game).amount)
-    ) {
+    const ready = canDrillOilReserve(node, game, now);
+    if (!ready || drills.lt(getRequiredOilDrillAmount(game).amount)) {
+      if (ready) playActionSound("refuse");
       this.showIdleClickPopover(id);
       return;
     }
 
     const amount = Number(getOilDropAmount(game, node, now).amount);
     this.bridge.dispatch({ type: "oilReserve.drilled", id });
+    playActionSound("drill");
 
     // [OilReserve.tsx] the yield number shows with animations off too.
     {

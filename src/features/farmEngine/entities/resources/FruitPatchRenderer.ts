@@ -41,6 +41,7 @@ import {
   type RenderContext,
 } from "./ResourceNodeRenderer";
 import type { ArtSpec } from "./lib";
+import { playActionSound } from "lib/utils/actionSounds";
 
 /**
  * Fruit patches [island/fruit/FruitPatch.tsx + components]. Five stages via
@@ -435,6 +436,7 @@ export class FruitPatchRenderer extends ResourceNodeRenderer<FruitNode> {
           patchID: id,
           fertiliser: selected,
         });
+        playActionSound("fertilise");
         return;
       }
       if (
@@ -484,7 +486,10 @@ export class FruitPatchRenderer extends ResourceNodeRenderer<FruitNode> {
         game,
       );
       const hasAxes = axesNeeded <= 0 || !!game.inventory.Axe?.gte(axesNeeded);
-      if (!hasAxes) return;
+      if (!hasAxes) {
+        playActionSound("refuse");
+        return;
+      }
       if (
         !isCollectibleBuilt({ name: "Foreman Beaver", game }) &&
         !game.bumpkin?.skills["No Axe No Worries"]
@@ -559,6 +564,7 @@ export class FruitPatchRenderer extends ResourceNodeRenderer<FruitNode> {
         patchID: id,
         fertiliser: selected,
       });
+      playActionSound("fertilise");
     }
   }
 

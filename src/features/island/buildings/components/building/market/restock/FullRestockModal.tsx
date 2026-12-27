@@ -17,6 +17,7 @@ import { TREASURE_TOOLS, WORKBENCH_TOOLS } from "features/game/types/tools";
 import { SEEDS } from "features/game/types/seeds";
 import { CROP_LIFECYCLE } from "features/island/plots/lib/plant";
 import { getObjectEntries } from "lib/object";
+import { playActionSound } from "lib/utils/actionSounds";
 
 interface RestockModalProps {
   onClose: () => void;
@@ -46,6 +47,7 @@ export const FullRestockModal: React.FC<RestockModalProps> = ({
     }
 
     gameService.send({ type: "shops.restocked" });
+    playActionSound("buy");
 
     gameAnalytics.trackSink({
       currency: "Gem",

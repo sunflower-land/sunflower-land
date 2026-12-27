@@ -17,6 +17,7 @@ import { useGame } from "features/game/GameProvider";
 import upIcon from "assets/icons/level_up.png";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { ConfirmButton } from "components/ui/ConfirmButton";
+import { playActionSound } from "lib/utils/actionSounds";
 
 interface Props {
   game: GameState;
@@ -35,6 +36,7 @@ export const Buy: React.FC<Props> = ({ game }) => {
 
   const buy = async () => {
     gameService.send({ type: "resource.bought", name: selected });
+    playActionSound("buy");
 
     setBought(selected);
 

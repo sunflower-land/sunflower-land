@@ -1,3 +1,4 @@
+import { useNow } from "lib/utils/hooks/useNow";
 import { useSelector } from "@xstate/react";
 import { SUNNYSIDE } from "assets/sunnyside";
 import { Button } from "components/ui/Button";
@@ -12,6 +13,7 @@ import { Revealed } from "features/game/components/Revealed";
 import { Loading } from "features/auth/components";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import type { MachineState } from "features/game/lib/gameMachine";
+import { playActionSound } from "lib/utils/actionSounds";
 
 const _gameMachineState = (state: MachineState) => state;
 
@@ -56,6 +58,7 @@ export const VIPGiftContent: React.FC<Props> = ({ onClose }) => {
 
   const open = async () => {
     setIsPicking(true);
+    playActionSound("chest_open");
 
     await new Promise((resolve) => setTimeout(resolve, 5000));
 
@@ -70,7 +73,7 @@ export const VIPGiftContent: React.FC<Props> = ({ onClose }) => {
     setIsPicking(false);
   };
 
-  const currentDate = new Date();
+  const currentDate = new Date(useNow());
 
   const rewardEntry = MONTHLY_REWARDS_DATES.sort(
     (a, b) => new Date(b).getTime() - new Date(a).getTime(),

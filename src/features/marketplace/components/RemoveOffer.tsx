@@ -17,6 +17,7 @@ import type { MachineState } from "features/game/lib/gameMachine";
 import { useSelector } from "@xstate/react";
 import { TradeInitiated } from "./RemoveListing";
 import { useNow } from "lib/utils/hooks/useNow";
+import { playActionSound } from "lib/utils/actionSounds";
 
 interface Props {
   id: string;
@@ -45,6 +46,12 @@ export const RemoveOffer: React.FC<Props> = ({
         id,
       },
       authToken,
+    });
+    const sub = gameService.subscribe((state) => {
+      if (state.matches("marketplaceCancelling")) return;
+      sub.unsubscribe();
+      if (state.matches("marketplaceCancellingSuccess"))
+        playActionSound("coins_gain");
     });
 
     onClose();

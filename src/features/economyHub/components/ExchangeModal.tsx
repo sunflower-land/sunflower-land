@@ -8,6 +8,7 @@ import { Button } from "components/ui/Button";
 import { SUNNYSIDE } from "assets/sunnyside";
 import { PIXEL_SCALE } from "features/game/lib/constants";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
+import { playActionSound } from "lib/utils/actionSounds";
 
 import { Context as GameContext } from "features/game/GameProvider";
 import * as AuthProvider from "features/auth/lib/Provider";
@@ -92,6 +93,14 @@ export const ExchangeModal: React.FC<Props> = ({ onClose, exchanges }) => {
   const showWorking = !!pending && inFlightId === pending.id && isClaiming;
   const showDone = !!pending && inFlightId === pending.id && isSuccess;
   const showErr = !!pending && inFlightId === pending.id && isFailed;
+
+  useEffect(() => {
+    if (showDone) playActionSound("confirm");
+  }, [showDone]);
+
+  useEffect(() => {
+    if (showErr) playActionSound("refuse");
+  }, [showErr]);
 
   const confirmBackdrop =
     showWorking || showDone || showErr ? ("static" as const) : true;

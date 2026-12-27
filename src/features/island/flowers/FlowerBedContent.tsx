@@ -26,6 +26,7 @@ import { SquareIcon } from "components/ui/SquareIcon";
 import { secondsToString } from "lib/utils/time";
 import { getFlowerTime } from "features/game/events/landExpansion/plantFlower";
 import { useNow } from "lib/utils/hooks/useNow";
+import { playActionSound } from "lib/utils/actionSounds";
 import type { GameState } from "features/game/types/game";
 import {
   getPreActionDisplay,
@@ -121,6 +122,7 @@ export const FlowerBedContent: React.FC<Props> = ({
       seed: seed as FlowerSeedName,
       crossbreed: crossbreed as FlowerCrossBreedName,
     });
+    playActionSound("plant");
     onPlant?.(seed as FlowerSeedName, crossbreed as FlowerCrossBreedName);
     onClose();
   };

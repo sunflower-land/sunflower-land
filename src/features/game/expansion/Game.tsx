@@ -70,9 +70,9 @@ import type { TranslationKeys } from "lib/i18n/dictionaries/types";
 import type { PlacedItem } from "../types/game";
 import { Ocean } from "features/world/ui/Ocean";
 import { OffersAcceptedPopup } from "./components/OffersAcceptedPopup";
-import { Marketplace } from "features/marketplace/Marketplace";
 import { CompetitionModal } from "features/competition/CompetitionBoard";
 import { CalendarEvent } from "./components/temperateSeason/CalendarEvent";
+import { lazyPage } from "lib/lazyPage";
 import { DailyReset } from "../components/DailyReset";
 import { DailyResetModal } from "../components/DailyResetModal";
 import { RoninJinClaim } from "./components/RoninJinClaim";
@@ -97,6 +97,12 @@ import { DailyRewardClaim } from "../components/DailyReward";
 function camelToDotCase(str: string): string {
   return str.replace(/([a-z])([A-Z])/g, "$1.$2").toLowerCase() as string;
 }
+
+const Marketplace = lazyPage("Marketplace", () =>
+  import("features/marketplace/Marketplace").then((m) => ({
+    default: m.Marketplace,
+  })),
+);
 
 const land = SUNNYSIDE.land.island;
 

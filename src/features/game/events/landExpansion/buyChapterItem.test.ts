@@ -1,3 +1,4 @@
+import { describe, expect, it, vi } from "vite-plus/test";
 import Decimal from "decimal.js-light";
 import { buyChapterItem } from "./buyChapterItem";
 import { TEST_FARM } from "features/game/lib/constants";
@@ -184,8 +185,8 @@ describe("buyChapterItem", () => {
 
   it("throws an error if Acorn House item is already crafted", () => {
     const mockedDate = new Date(2025, 1, 5);
-    jest.useFakeTimers();
-    jest.setSystemTime(mockedDate);
+    vi.useFakeTimers();
+    vi.setSystemTime(mockedDate);
     expect(() =>
       buyChapterItem({
         state: {
@@ -211,8 +212,8 @@ describe("buyChapterItem", () => {
 
   it("does not throw an error if Treasure Key item is already crafted", () => {
     const mockedDate = new Date(2025, 1, 5);
-    jest.useFakeTimers();
-    jest.setSystemTime(mockedDate);
+    vi.useFakeTimers();
+    vi.setSystemTime(mockedDate);
     const state = buyChapterItem({
       state: {
         ...mockState,
@@ -239,8 +240,8 @@ describe("buyChapterItem", () => {
 
   it("throws an error if Igloo item is already crafted", () => {
     const mockedDate = new Date(2025, 1, 5);
-    jest.useFakeTimers();
-    jest.setSystemTime(mockedDate);
+    vi.useFakeTimers();
+    vi.setSystemTime(mockedDate);
     expect(() =>
       buyChapterItem({
         state: {
@@ -272,8 +273,8 @@ describe("buyChapterItem", () => {
 
   it("does not throw an error if Rare Key item is already crafted", () => {
     const mockedDate = new Date(2025, 1, 5);
-    jest.useFakeTimers();
-    jest.setSystemTime(mockedDate);
+    vi.useFakeTimers();
+    vi.setSystemTime(mockedDate);
 
     const state = buyChapterItem({
       state: {
@@ -304,8 +305,8 @@ describe("buyChapterItem", () => {
 
   it("throws an error if Mammoth item is already crafted", () => {
     const mockedDate = new Date(2025, 1, 5);
-    jest.useFakeTimers();
-    jest.setSystemTime(mockedDate);
+    vi.useFakeTimers();
+    vi.setSystemTime(mockedDate);
     expect(() =>
       buyChapterItem({
         state: {
@@ -341,8 +342,8 @@ describe("buyChapterItem", () => {
 
   it("does not throw an error if Luxury Key item is already crafted", () => {
     const mockedDate = new Date(2025, 1, 5);
-    jest.useFakeTimers();
-    jest.setSystemTime(mockedDate);
+    vi.useFakeTimers();
+    vi.setSystemTime(mockedDate);
 
     const state = buyChapterItem({
       state: {
@@ -378,8 +379,8 @@ describe("buyChapterItem", () => {
 
   it("throws an error if Sickle item is already crafted", () => {
     const mockedDate = new Date(2025, 1, 5);
-    jest.useFakeTimers();
-    jest.setSystemTime(mockedDate);
+    vi.useFakeTimers();
+    vi.setSystemTime(mockedDate);
     expect(() =>
       buyChapterItem({
         state: {
@@ -439,8 +440,8 @@ describe("buyChapterItem", () => {
 
     it("successfully buys Pet Egg for the first time in a chapter", () => {
       const mockedDate = new Date("2025-12-01");
-      jest.useFakeTimers();
-      jest.setSystemTime(mockedDate);
+      vi.useFakeTimers();
+      vi.setSystemTime(mockedDate);
 
       const state = buyChapterItem({
         state: pawPrintsStateWithEpicUnlocked,
@@ -459,8 +460,8 @@ describe("buyChapterItem", () => {
 
     it("throws an error if Pet Egg already bought within the same chapter", () => {
       const mockedDate = new Date("2025-12-01");
-      jest.useFakeTimers();
-      jest.setSystemTime(mockedDate);
+      vi.useFakeTimers();
+      vi.setSystemTime(mockedDate);
 
       // Pet Egg was bought earlier in the same chapter (Paw Prints)
       const stateWithPetEggBoughtThisChapter: GameState = {
@@ -491,8 +492,8 @@ describe("buyChapterItem", () => {
 
     it("allows buying Pet Egg even with high farmActivity count if not bought this chapter", () => {
       const mockedDate = new Date("2025-12-01");
-      jest.useFakeTimers();
-      jest.setSystemTime(mockedDate);
+      vi.useFakeTimers();
+      vi.setSystemTime(mockedDate);
 
       // Pet Egg was bought in a previous chapter (before Paw Prints started)
       const stateWithPetEggBoughtPreviousChapter: GameState = {
@@ -524,8 +525,8 @@ describe("buyChapterItem", () => {
 
     it("correctly updates megastore.boughtAt when Pet Egg is purchased", () => {
       const mockedDate = new Date("2025-12-01");
-      jest.useFakeTimers();
-      jest.setSystemTime(mockedDate);
+      vi.useFakeTimers();
+      vi.setSystemTime(mockedDate);
 
       const purchaseTime = new Date("2025-12-15T12:00:00Z").getTime();
 
@@ -544,8 +545,8 @@ describe("buyChapterItem", () => {
 
     it("deducts Pet Cookie cost when buying Pet Egg", () => {
       const mockedDate = new Date("2025-12-01");
-      jest.useFakeTimers();
-      jest.setSystemTime(mockedDate);
+      vi.useFakeTimers();
+      vi.setSystemTime(mockedDate);
 
       const state = buyChapterItem({
         state: pawPrintsStateWithEpicUnlocked,
@@ -563,8 +564,8 @@ describe("buyChapterItem", () => {
 
     it("throws an error if player doesn't have enough Pet Cookies", () => {
       const mockedDate = new Date("2025-12-01");
-      jest.useFakeTimers();
-      jest.setSystemTime(mockedDate);
+      vi.useFakeTimers();
+      vi.setSystemTime(mockedDate);
 
       const stateWithInsufficientCookies: GameState = {
         ...pawPrintsStateWithEpicUnlocked,
@@ -588,8 +589,8 @@ describe("buyChapterItem", () => {
 
     it("throws an error if epic tier is not unlocked", () => {
       const mockedDate = new Date("2025-12-01");
-      jest.useFakeTimers();
-      jest.setSystemTime(mockedDate);
+      vi.useFakeTimers();
+      vi.setSystemTime(mockedDate);
 
       const stateWithoutEpicUnlocked: GameState = {
         ...mockState,
@@ -620,8 +621,8 @@ describe("buyChapterItem", () => {
 
     it("throws an error if farmActivity shows Pet Egg purchase but boughtAt is missing (legacy data fallback)", () => {
       const mockedDate = new Date("2025-12-01");
-      jest.useFakeTimers();
-      jest.setSystemTime(mockedDate);
+      vi.useFakeTimers();
+      vi.setSystemTime(mockedDate);
 
       // Legacy data scenario: farmActivity has a purchase but megastore.boughtAt is missing
       const stateWithLegacyPurchase: GameState = {

@@ -1560,7 +1560,7 @@ export const HOLIDAY_2026_STORE: MinigameShop<Holiday2026ShopItemName> = {
   },
   // mega
   "Super Totem": {
-    cost: { sfl: 0, items: { "Holiday Token 2026": 2000 } },
+    cost: { sfl: 0, items: { "Holiday Token 2026": 2500 } },
     max: 1,
     type: "collectible",
     name: "Super Totem",

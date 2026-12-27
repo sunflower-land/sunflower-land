@@ -8,14 +8,15 @@ import { ButtonPanel } from "components/ui/Panel";
 type Props = {
   index: number;
   details: LocalCalendarDetails;
+  now: Date;
   onClick: () => void;
 };
 
-export const DateCard: React.FC<Props> = ({ details, onClick }) => {
+export const DateCard: React.FC<Props> = ({ details, now, onClick }) => {
   const { specialEvent } = details;
   const seasonIcon = SEASON_DETAILS[details.season].icon;
 
-  const isToday = new Date().toISOString().slice(0, 10) === details.dateString;
+  const isToday = now.toISOString().slice(0, 10) === details.dateString;
 
   return (
     <ButtonPanel

@@ -1,172 +1,103 @@
 import { Howl } from "howler";
 import { SOUNDS } from "assets/sound-effects/soundEffects";
 import { isSoundSilenced } from "lib/utils/soundGate";
-import { claimSoundSlot, registerSound } from "lib/utils/hooks/useSound";
+import { registerSound } from "lib/utils/hooks/useSound";
+import {
+  type CueSpec,
+  VARIATION,
+  claimCue,
+  noteControlSound,
+  playVaried,
+  pressLeadMs,
+} from "lib/utils/soundVariation";
 
 /**
- * World sound effects for the engine — the same Howl configs the DOM farm's
- * useSound hook builds, callable from Phaser code. Registered with the hook's
+ * World sound effects for the engine: the same cues the DOM farm's useSound
+ * hook plays, callable from Phaser code. Registered with the hook's
  * preloader (fetched on the first interaction, like the farm components'
- * clips), sharing its 15ms debounce and small pitch variance. Skipped while
- * muted or hidden (lib/utils/soundGate).
+ * clips). Skipped while muted or hidden (lib/utils/soundGate).
  */
 
-const PITCH_VARIANCE = 0.1;
+const { resources, animals, notifications, buildings, misc, loops } = SOUNDS;
+const { tonal, tap, work, voice, steady } = VARIATION;
 
-const HOWLS = {
-  harvest: new Howl({
-    src: [SOUNDS.resources.harvest],
-    preload: false,
-    volume: 0.05,
-  }),
-  plant: new Howl({
-    src: [SOUNDS.resources.plant],
-    preload: false,
-    volume: 0.05,
-  }),
-  chop: new Howl({
-    src: SOUNDS.resources.chop,
-    preload: false,
-    volume: 0.1,
-  }),
-  tree_fall: new Howl({
-    src: [SOUNDS.resources.tree_fall],
-    preload: false,
-    volume: 0.1,
-  }),
-  mining: new Howl({
-    src: SOUNDS.resources.mining,
-    preload: false,
-    volume: 0.1,
-  }),
-  mining_fall: new Howl({
-    src: SOUNDS.resources.mining_fall,
-    preload: false,
-    volume: 0.1,
-  }),
-  mushroom_1: new Howl({
-    src: [SOUNDS.resources.mushroom_1],
-    preload: false,
-    volume: 0.1,
-  }),
-  mushroom_2: new Howl({
-    src: [SOUNDS.resources.mushroom_2],
-    preload: false,
-    volume: 0.1,
-  }),
-  mushroom_3: new Howl({
-    src: [SOUNDS.resources.mushroom_3],
-    preload: false,
-    volume: 0.1,
-  }),
-  // Animal houses [useSound.ts animal configs]
-  feed_animal: new Howl({
-    src: [SOUNDS.animals.feed_animal],
-    preload: false,
-    volume: 0.05,
-  }),
-  cow_collect: new Howl({
-    src: [SOUNDS.animals.cow_collect],
-    preload: false,
-    volume: 0.05,
-  }),
-  sheep_collect: new Howl({
-    src: [SOUNDS.animals.sheep_collect],
-    preload: false,
-    volume: 0.05,
-  }),
-  chicken_collect: new Howl({
-    src: [SOUNDS.animals.chicken_collect],
-    preload: false,
-    volume: 0.05,
-  }),
-  // [useSound.ts] the Pig's own feed / claim / cure voices
-  pig_collect: new Howl({
-    src: [SOUNDS.animals.pig_collect],
-    preload: false,
-    volume: 0.05,
-  }),
-  pig_feed: new Howl({
-    src: [SOUNDS.animals.pig_feed],
-    preload: false,
-    volume: 0.05,
-  }),
-  pig_cure: new Howl({
-    src: [SOUNDS.animals.pig_cure],
-    preload: false,
-    volume: 0.05,
-  }),
-  produce_drop: new Howl({
-    src: [SOUNDS.animals.produce_drop],
-    preload: false,
-    volume: 0.1,
-  }),
-  cure_animal: new Howl({
-    src: [SOUNDS.animals.cure_animal],
-    preload: false,
-    volume: 0.05,
-  }),
-  level_up: new Howl({
-    src: [SOUNDS.notifications.level_up],
-    preload: false,
-    volume: 0.05,
-  }),
-  // Building clicks [useSound.ts configs: shop/bakery/barn]
-  shop: new Howl({
-    src: [SOUNDS.buildings.shop],
-    preload: false,
-    volume: 0.05,
-  }),
-  bakery: new Howl({
-    src: [SOUNDS.buildings.kitchen],
-    preload: false,
-    volume: 0.25,
-  }),
-  barn: new Howl({
-    src: [SOUNDS.buildings.barn],
-    preload: false,
-    volume: 0.05,
-  }),
-  // Collectible clicks [useSound.ts configs: fountain/burning]
-  fountain: new Howl({
-    src: [SOUNDS.misc.fountain],
-    preload: false,
-    volume: 0.1,
-  }),
-  burning: new Howl({
-    src: [SOUNDS.loops.fire],
-    preload: false,
-    volume: 0.25,
-  }),
+type WorldCue = CueSpec & {
+  src: string;
+  /** A tapped building is the gesture's sound: its panel opens silently. */
+  gesture?: "control";
 };
+
+// Levels mirror the same cues in useSound.ts
+const CUES = {
+  harvest: { src: resources.harvest, volume: 0.24, ...work },
+  plant: { src: resources.plant, volume: 0.25, ...work },
+  chop: { src: resources.chop, volume: 0.23, ...work },
+  tree_fall: { src: resources.tree_fall, volume: 0.45, ...work },
+  mining: { src: resources.mining, volume: 0.21, ...work },
+  mining_fall: { src: resources.mining_fall, volume: 0.16, ...work },
+  mushroom_1: { src: resources.mushroom_1, volume: 0.28, ...work },
+  mushroom_2: { src: resources.mushroom_2, volume: 0.15, ...work },
+  mushroom_3: { src: resources.mushroom_3, volume: 0.18, ...work },
+  // Animal houses
+  feed_animal: { src: animals.feed_animal, volume: 0.11, ...work },
+  cow_collect: { src: animals.cow_collect, volume: 0.18, ...voice },
+  sheep_collect: { src: animals.sheep_collect, volume: 0.16, ...voice },
+  chicken_collect: { src: animals.chicken_collect, volume: 0.14, ...voice },
+  pig_collect: { src: animals.pig_collect, volume: 0.14, ...voice },
+  pig_feed: { src: animals.pig_feed, volume: 0.18, ...voice },
+  pig_cure: { src: animals.pig_cure, volume: 0.14, ...voice },
+  produce_drop: { src: animals.produce_drop, volume: 0.28, ...work },
+  cure_animal: { src: animals.cure_animal, volume: 0.2, ...tap },
+  level_up: { src: notifications.level_up, volume: 0.14, ...tonal },
+  // Building taps: one short knock each
+  shop: { src: buildings.shop, volume: 0.12, ...tap, gesture: "control" },
+  bakery: { src: buildings.kitchen, volume: 0.12, ...tap, gesture: "control" },
+  barn: { src: buildings.barn, volume: 0.2, ...tap, gesture: "control" },
+  // Collectible taps
+  fountain: { src: misc.fountain, volume: 0.12, ...steady },
+  burning: { src: loops.fire, volume: 0.35, ...steady },
+} satisfies Record<string, WorldCue>;
+
+type WorldSound = keyof typeof CUES;
+
+const HOWLS = Object.fromEntries(
+  (Object.entries(CUES) as [WorldSound, WorldCue][]).map(
+    ([name, { src, volume }]) => [
+      name,
+      new Howl({ src: [src], preload: false, volume }),
+    ],
+  ),
+) as Record<WorldSound, Howl>;
 
 /**
  * [useSound] the DOM farm's components register their clips as they mount.
  * The Fountain and Wicker Man clips belong to those collectibles alone, so
  * they keep loading on first play; everything else is a farm staple.
  */
-const ON_DEMAND = new Set<keyof typeof HOWLS>(["fountain", "burning"]);
-(Object.keys(HOWLS) as (keyof typeof HOWLS)[])
+const ON_DEMAND = new Set<WorldSound>(["fountain", "burning"]);
+(Object.keys(HOWLS) as WorldSound[])
   .filter((name) => !ON_DEMAND.has(name))
   .forEach((name) => registerSound(HOWLS[name]));
 
 /** The DOM mushroom pick: one of the three squeaks at random. */
 export function playMushroomSound() {
   const pick = Math.floor(Math.random() * 3) + 1;
-  playSound(`mushroom_${pick}` as keyof typeof HOWLS);
+  playSound(`mushroom_${pick}` as WorldSound);
 }
 
 /** [useSound isPlaying] for the clicks that don't restart a running sound. */
-export function isSoundPlaying(name: keyof typeof HOWLS) {
+export function isSoundPlaying(name: WorldSound) {
   return HOWLS[name].playing();
 }
 
-export function playSound(name: keyof typeof HOWLS) {
+export function playSound(name: WorldSound) {
   if (isSoundSilenced()) return;
-  if (!claimSoundSlot()) return;
 
-  const howl = HOWLS[name];
-  if (howl.state() === "unloaded") howl.load();
-  howl.rate(1 - PITCH_VARIANCE / 2 + Math.random() * PITCH_VARIANCE);
-  howl.play();
+  const cue: WorldCue = CUES[name];
+  if (cue.gesture) noteControlSound();
+  // After a Button press this sound is the result, so it waits a beat
+  const delayMs = cue.gesture ? 0 : pressLeadMs();
+  if (!claimCue(name, cue.throttleMs, delayMs)) return;
+
+  playVaried(HOWLS[name], cue, { delayMs });
 }

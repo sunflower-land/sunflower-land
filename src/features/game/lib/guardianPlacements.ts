@@ -23,12 +23,16 @@ export type GuardianPlacements = Map<string, number | undefined>;
 // `GUARDIAN_BOOST` may not be initialised yet at module-evaluation time.
 const seasonGuardians = () => getKeys(GUARDIAN_BOOST);
 
-/** Season Guardians, plus the weather items while the Weather flag is on. */
+/**
+ * Season Guardians and the Golden Shrine, plus the weather items while the
+ * Weather flag is on.
+ */
 const trackedItems = (
   game: GameState,
   now: number,
-): (SeasonGuardianName | WeatherItemName)[] => [
+): (SeasonGuardianName | WeatherItemName | "Golden Shrine")[] => [
   ...seasonGuardians(),
+  "Golden Shrine",
   ...(hasTimeBasedFeatureAccess({
     featureName: "WEATHER",
     game,
@@ -112,7 +116,8 @@ export function syncGuardianPlacements(
             events,
           });
           if (covered) appendBoostHistory(game, name, covered, now);
-        } else {
+        } else if (name !== "Golden Shrine" || before.get(key) !== undefined) {
+          // An unstamped Golden Shrine never counted, so it archives nothing.
           appendBoostHistory(game, name, { from, to: now }, now);
         }
 
@@ -131,6 +136,9 @@ export function syncGuardianPlacements(
     // `usedUntil` to tell which event it covered, and guessing could credit
     // a used copy with a later one.
     if (isWeatherItemName(name)) return;
+
+    // An unstamped Golden Shrine never counted, so it archives nothing.
+    if (name === "Golden Shrine" && placedAt === undefined) return;
 
     appendBoostHistory(game, name, { from: placedAt ?? 0, to: now }, now);
   });

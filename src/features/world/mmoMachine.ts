@@ -19,11 +19,13 @@ import type { Pets } from "features/game/types/pets";
 import { INITIAL_BUMPKIN } from "features/game/lib/constants";
 import { SPAWNS } from "./lib/spawn";
 import { MAX_PLAYERS } from "./lib/availableRooms";
+import { listRooms } from "./lib/roomListing";
 import type { NPCName } from "lib/npcs";
 import type { Coordinates } from "features/game/expansion/components/MapPlacement";
 import { mfScreen, mfSetScene } from "lib/moonforgeAnalytics";
 import { createSyntheticCrowdRoom } from "./dev/fakeRoom";
 import { attachMovementChannel, movementJoinOptions } from "./lib/movementRoom";
+import { waitForFirstState } from "./lib/roomState";
 import {
   MAX_RECONNECT_ATTEMPTS,
   reconnectDelayMs,
@@ -352,7 +354,7 @@ export const mmoMachine = createMachine({
 
           const client = new Client(url);
 
-          const available = await client?.getAvailableRooms();
+          const available = await listRooms(client);
 
           // Iterate through the available rooms and update the server population
           const servers = context.availableServers.map((server) => {
@@ -457,6 +459,8 @@ export const mmoMachine = createMachine({
             islandType: context.islandType,
           });
 
+          await waitForFirstState(server);
+
           return { server, client, serverId };
         }),
         input: ({ context, event }): InvokeInput => ({ context, event }),
@@ -528,6 +532,8 @@ export const mmoMachine = createMachine({
           if (server && movement.protocol) {
             attachMovementChannel(server);
           }
+
+          if (server) await waitForFirstState(server);
 
           server?.onLeave((code) => {
             parent.send({
@@ -709,7 +715,7 @@ export type MachineInterpreter = ActorRefFrom<typeof mmoMachine>;
  */
 export async function fetchAvailableServers(): Promise<Server[]> {
   const client = new Client(CONFIG.ROOM_URL);
-  const available = await client.getAvailableRooms();
+  const available = await listRooms(client);
 
   // Iterate through the available rooms and update the server population
   return SERVERS.map((server) => {

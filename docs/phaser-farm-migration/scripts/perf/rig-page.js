@@ -99,8 +99,7 @@ module.exports = function rigInit(options) {
 
   const bytesPerPixel = (format, type) => {
     let channels = 4;
-    if (format === 0x1907)
-      channels = 3; // RGB
+    if (format === 0x1907) channels = 3; // RGB
     else if (format === 0x1906 || format === 0x1909 || format === 0x1903)
       channels = 1; // ALPHA / LUMINANCE / RED
     else if (format === 0x190a || format === 0x8227) channels = 2; // LA / RG

@@ -14,7 +14,6 @@ export function installWorldEventBanners(
   gameService: MachineInterpreter,
 ): () => void {
   const banners = new EventBannerController({
-    game,
     getState: () => gameService.getSnapshot(),
     // A place to walk about in, not the preloader.
     isShown: () =>

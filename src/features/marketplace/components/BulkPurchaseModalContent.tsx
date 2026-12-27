@@ -17,6 +17,7 @@ import {
   Locked,
   useIsLocked,
 } from "features/retreat/components/personhood/Locked";
+import { playActionSound } from "lib/utils/actionSounds";
 
 type BulkPurchaseModalContentProps = {
   authToken: string;
@@ -52,6 +53,12 @@ export const BulkPurchaseModalContent: React.FC<
         listingIds,
       },
       authToken,
+    });
+    const sub = gameService.subscribe((state) => {
+      if (state.matches("marketplaceBuyingBulkResources")) return;
+      sub.unsubscribe();
+      if (state.matches("marketplaceBuyingBulkResourcesSuccess"))
+        playActionSound("buy");
     });
 
     onClose();

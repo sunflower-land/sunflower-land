@@ -13,15 +13,17 @@ import {
 import type { BannerStyle } from "./bannerStyles";
 import { CAPTION_TONES, THEMES } from "./bannerTheme";
 import { bakeCard, bakePixels } from "./pixelSprites";
+import { setOverlayTappable } from "./bannerOverlay";
 
 /**
  * The "Spring has started", "Auction is live!" announcements: a few seconds
  * of animation over the game that plays itself out and leaves.
  *
- * It is its own scene on whichever game is running (the farm's or the
- * world's) rather than objects in theirs, so it holds still on screen while
- * the player moves underneath, and it takes no input: every tap goes to the
- * game. The exception is a banner that waits to be tapped away [waitForTap].
+ * It is the only scene of its own see-through game over the HUD
+ * [bannerOverlay.ts], rather than objects in the farm's or the world's, so it
+ * holds still on screen while the player moves underneath and the HUD never
+ * covers it. It takes no input: every tap goes to the game. The exception is
+ * a banner that waits to be tapped away [waitForTap].
  */
 
 export type Letter = Phaser.GameObjects.Image & { homeX: number };
@@ -430,6 +432,7 @@ export class EventBannerScene extends Phaser.Scene {
     this.tweens.add({ targets: prompt, alpha: 1, duration: 300 });
 
     this.input.enabled = true;
+    setOverlayTappable(this, true);
     // Bigger than any screen, so a resize or a turned phone stays covered.
     const cover = this.add.zone(0, 0, 10000, 10000).setOrigin(0, 0);
     cover.setInteractive();
@@ -437,6 +440,7 @@ export class EventBannerScene extends Phaser.Scene {
       cover.once("pointerup", () => {
         cover.destroy();
         this.input.enabled = false;
+        setOverlayTappable(this, false);
         this.options.onDismissed();
         this.tweens.add({ targets: prompt, alpha: 0, duration: 160 });
         then();

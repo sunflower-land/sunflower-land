@@ -11,6 +11,7 @@ import { createPortal } from "react-dom";
 import { Loading } from "features/auth/components";
 import { SUNNYSIDE } from "assets/sunnyside";
 import mapIcon from "assets/icons/map.webp";
+import { playActionSound } from "lib/utils/actionSounds";
 
 export const MarvelHunt: React.FC<{
   onClose: () => void;
@@ -29,6 +30,7 @@ export const MarvelHunt: React.FC<{
 
     await new Promise((resolve) => setTimeout(resolve, 2500));
     setShowClaim(true);
+    playActionSound("fish_catch");
     await new Promise((resolve) => setTimeout(resolve, 2500));
     setShowSearching(false);
 

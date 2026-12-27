@@ -1,3 +1,4 @@
+import { afterEach, describe, expect, it } from "vite-plus/test";
 import {
   configureInterpolation,
   interpolationTiming,

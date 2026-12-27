@@ -1,14 +1,233 @@
 {
   "columns": 64,
-  "image": "../../../../images/assets/world/floating-sky-map.png",
+  "image": "..\/..\/..\/..\/images\/assets\/world\/floating-sky-map.png",
   "imageheight": 1024,
   "imagewidth": 1024,
   "margin": 0,
   "name": "Sunnyside V3",
   "spacing": 0,
   "tilecount": 4096,
-  "tiledversion": "1.11.2",
+  "tiledversion": "1.11.0",
   "tileheight": 16,
+  "tiles": [
+    {
+      "animation": [
+        {
+          "duration": 300,
+          "tileid": 3421
+        },
+        {
+          "duration": 300,
+          "tileid": 3422
+        }
+      ],
+      "id": 0
+    },
+    {
+      "animation": [
+        {
+          "duration": 100,
+          "tileid": 91
+        },
+        {
+          "duration": 100,
+          "tileid": 92
+        },
+        {
+          "duration": 100,
+          "tileid": 93
+        },
+        {
+          "duration": 100,
+          "tileid": 94
+        }
+      ],
+      "id": 94
+    },
+    {
+      "animation": [
+        {
+          "duration": 600,
+          "tileid": 338
+        },
+        {
+          "duration": 600,
+          "tileid": 402
+        }
+      ],
+      "id": 402
+    },
+    {
+      "animation": [
+        {
+          "duration": 100,
+          "tileid": 410
+        },
+        {
+          "duration": 100,
+          "tileid": 411
+        },
+        {
+          "duration": 100,
+          "tileid": 412
+        },
+        {
+          "duration": 100,
+          "tileid": 413
+        }
+      ],
+      "id": 413
+    },
+    {
+      "animation": [
+        {
+          "duration": 100,
+          "tileid": 478
+        },
+        {
+          "duration": 100,
+          "tileid": 479
+        },
+        {
+          "duration": 100,
+          "tileid": 480
+        },
+        {
+          "duration": 100,
+          "tileid": 481
+        }
+      ],
+      "id": 481
+    },
+    {
+      "animation": [
+        {
+          "duration": 100,
+          "tileid": 542
+        },
+        {
+          "duration": 100,
+          "tileid": 543
+        },
+        {
+          "duration": 100,
+          "tileid": 544
+        },
+        {
+          "duration": 100,
+          "tileid": 545
+        }
+      ],
+      "id": 545
+    },
+    {
+      "animation": [
+        {
+          "duration": 600,
+          "tileid": 338
+        },
+        {
+          "duration": 600,
+          "tileid": 402
+        },
+        {
+          "duration": 600,
+          "tileid": 338
+        }
+      ],
+      "id": 734
+    },
+    {
+      "animation": [
+        {
+          "duration": 200,
+          "tileid": 1420
+        },
+        {
+          "duration": 200,
+          "tileid": 1419
+        },
+        {
+          "duration": 200,
+          "tileid": 1421
+        },
+        {
+          "duration": 200,
+          "tileid": 1422
+        },
+        {
+          "duration": 2000,
+          "tileid": 1422
+        }
+      ],
+      "id": 1422
+    },
+    {
+      "animation": [
+        {
+          "duration": 400,
+          "tileid": 3762
+        },
+        {
+          "duration": 400,
+          "tileid": 3763
+        }
+      ],
+      "id": 3763
+    },
+    {
+      "animation": [
+        {
+          "duration": 400,
+          "tileid": 3766
+        },
+        {
+          "duration": 400,
+          "tileid": 3765
+        }
+      ],
+      "id": 3766
+    },
+    {
+      "animation": [
+        {
+          "duration": 400,
+          "tileid": 3827
+        },
+        {
+          "duration": 400,
+          "tileid": 3826
+        }
+      ],
+      "id": 3827
+    },
+    {
+      "animation": [
+        {
+          "duration": 400,
+          "tileid": 3890
+        },
+        {
+          "duration": 400,
+          "tileid": 3891
+        }
+      ],
+      "id": 3891
+    },
+    {
+      "animation": [
+        {
+          "duration": 400,
+          "tileid": 3954
+        },
+        {
+          "duration": 400,
+          "tileid": 3955
+        }
+      ],
+      "id": 3955
+    }
+  ],
   "tilewidth": 16,
   "type": "tileset",
   "version": "1.10"

@@ -1,3 +1,4 @@
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import Decimal from "decimal.js-light";
 import { INITIAL_FARM } from "features/game/lib/constants";
 import type { CookableName } from "features/game/types/consumables";
@@ -7,7 +8,7 @@ import type { GameState } from "features/game/types/game";
 import { CHAPTERS } from "features/game/types/chapters";
 
 describe("feedPet", () => {
-  afterEach(() => jest.useRealTimers());
+  afterEach(() => vi.useRealTimers());
 
   const now = Date.now();
   it("throws an error if pet is not found", () => {
@@ -217,8 +218,8 @@ describe("feedPet", () => {
   });
 
   it("doesn't allow player to feed pet twice in a row", () => {
-    jest.useFakeTimers();
-    jest.setSystemTime(new Date("2025-10-16T00:02:00.000Z"));
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2025-10-16T00:02:00.000Z"));
 
     let state: GameState = {
       ...INITIAL_FARM,
@@ -280,7 +281,7 @@ describe("feedPet", () => {
       }),
     ).toThrow("Food has been fed today");
 
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 
   it("does not throw an error if different food has been fed today", () => {
@@ -1025,8 +1026,8 @@ describe("feedPet", () => {
   });
 
   it("gives energy boost for vip during paw prints season", () => {
-    jest.useFakeTimers();
-    jest.setSystemTime(CHAPTERS["Paw Prints"].startDate);
+    vi.useFakeTimers();
+    vi.setSystemTime(CHAPTERS["Paw Prints"].startDate);
     const now = Date.now();
 
     const state = feedPet({
@@ -1080,8 +1081,8 @@ describe("feedPet", () => {
   });
 
   it("gives +5 energy boost for Walrus Onesie", () => {
-    jest.useFakeTimers();
-    jest.setSystemTime(new Date("2025-10-16T00:00:00.000Z"));
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2025-10-16T00:00:00.000Z"));
     const now = Date.now();
 
     const state = feedPet({
