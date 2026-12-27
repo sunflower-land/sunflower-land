@@ -1,4 +1,4 @@
-import React, { useContext, useState } from "react";
+import React, { useContext, useRef, useState } from "react";
 
 import { Modal } from "components/ui/Modal";
 import { Button } from "components/ui/Button";
@@ -175,6 +175,7 @@ const ComposterModalContent: React.FC<{
   const { gameService } = useContext(Context);
   const [showRequirements, setShowRequirements] = useState(false);
   const [showBoosts, setShowBoosts] = useState(false);
+  const timeBoostsRef = useRef<HTMLDivElement>(null);
 
   const { t } = useAppTranslation();
 
@@ -512,6 +513,7 @@ const ComposterModalContent: React.FC<{
             <div className="flex justify-between">
               <Label type="default">{t("requirements")}</Label>
               <div
+                ref={timeBoostsRef}
                 className="flex flex-row items-end cursor-pointer"
                 onClick={
                   isCompostTimeBoosted
@@ -546,6 +548,7 @@ const ComposterModalContent: React.FC<{
                   show={showBoosts}
                   state={state}
                   onClick={() => setShowBoosts(!showBoosts)}
+                  anchorRef={timeBoostsRef}
                 />
               </div>
             </div>

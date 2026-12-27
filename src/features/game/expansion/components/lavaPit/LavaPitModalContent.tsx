@@ -1,4 +1,4 @@
-import React, { useContext, useState } from "react";
+import React, { useContext, useRef, useState } from "react";
 import { CloseButtonPanel } from "features/game/components/CloseablePanel";
 import { Label } from "components/ui/Label";
 import { getKeys } from "lib/object";
@@ -61,6 +61,7 @@ export const LavaPitModalContent: React.FC<Props> = ({ onClose, id }) => {
   const gameState = useSelector(gameService, _gameState);
   const [showIngredients, setShowIngredients] = useState(false);
   const [showBoosts, setShowBoosts] = useState(false);
+  const timeBoostsRef = useRef<HTMLDivElement>(null);
   const [tab, setTab] = useState<"lavaPit" | "guide">("lavaPit");
   const now = useNow({ live: true });
   const isLavaPitTimeBoosted = boostsUsed.length > 0;
@@ -182,6 +183,7 @@ export const LavaPitModalContent: React.FC<Props> = ({ onClose, id }) => {
               )}
               {!lavaPitInProgress && (
                 <div
+                  ref={timeBoostsRef}
                   className="flex flex-row items-end cursor-pointer"
                   onClick={
                     isLavaPitTimeBoosted
@@ -213,6 +215,7 @@ export const LavaPitModalContent: React.FC<Props> = ({ onClose, id }) => {
                     show={showBoosts}
                     state={gameState}
                     onClick={() => setShowBoosts(!showBoosts)}
+                    anchorRef={timeBoostsRef}
                   />
                 </div>
               )}

@@ -97,7 +97,7 @@ export const CaveBeetleOdds: React.FC<{
                 state={state}
                 onClick={() => setSelected(undefined)}
                 anchorRef={oddsAnchor}
-                portalAlign="center"
+                portalAlign="left"
               />
             </div>
           );
