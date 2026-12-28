@@ -5961,8 +5961,6 @@
   "fishing.dont.have.enough.bait": "你的 {{bait}} 不足",
   "fishing.guaranteedCatch.select": "指定你的渔获：",
   "fishingPuzzle.retryPrompt": "是否花费 {{coins}} 金币购买更多尝试次数？",
-  "bonus.2026-tiara-wave.name": "2026 头饰",
-  "bonus.2026-tiara-wave.message": "嘿 {{username}}，欢迎来到 2026 年！为了庆祝这一刻，我想送你这顶纪念头饰。愿你在新的一年里收获快乐与成功！",
   "claim.bonusItemName": "领取 {{bonusItemName}}",
   "description.squeakyChicken": "一只尖叫鸡",
   "instantCook.confirmationMessage": "你确定要立即完成该物品的制作吗？",
@@ -9287,5 +9285,7 @@
   "legendaryEgg.noneLeft.description": "你没有获得龙蛋，因为目前已经没有了。",
   "buying.legendary.egg": "购买传说级龙蛋",
   "buying.legendary.egg.success": "你获得了一个传说级龙蛋！",
-  "photoMode.bannerFailed": "横幅更换失败。请重试。"
+  "photoMode.bannerFailed": "横幅更换失败。请重试。",
+  "bonus.2027-tiara-wave.name": "2027年纪念皇冠",
+  "bonus.2027-tiara-wave.message": "嘿，{{username}}，欢迎来到2027年！送你这顶纪念皇冠，一起庆祝吧。愿新的一年带给你快乐与成功！"
 }

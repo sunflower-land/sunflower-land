@@ -6012,8 +6012,6 @@
   "fishing.dont.have.enough.bait": "У тебя недостаточно {{bait}}",
   "fishing.guaranteedCatch.select": "Выбери гарантированный улов:",
   "fishingPuzzle.retryPrompt": "Хочешь получить больше попыток за {{coins}} монет?",
-  "bonus.2026-tiara-wave.name": "Тиара 2026",
-  "bonus.2026-tiara-wave.message": "Привет, {{username}}! Добро пожаловать в 2026 год! В честь этого события я хочу подарить тебе памятную тиару. Пусть новый год принесёт тебе радость и успех!",
   "claim.bonusItemName": "Получить {{bonusItemName}}",
   "description.squeakyChicken": "Кричащая курица",
   "welcome.action.grow": "Выращивай",
@@ -9287,5 +9285,7 @@
   "legendaryEgg.noneLeft.description": "Вы не получили яйцо, потому что сейчас их не осталось.",
   "buying.legendary.egg": "Покупка легендарного яйца дракона",
   "buying.legendary.egg.success": "Вы получили легендарное яйцо дракона!",
-  "photoMode.bannerFailed": "Не удалось сменить баннер. Попробуйте ещё раз."
+  "photoMode.bannerFailed": "Не удалось сменить баннер. Попробуйте ещё раз.",
+  "bonus.2027-tiara-wave.name": "Тиара 2027",
+  "bonus.2027-tiara-wave.message": "Привет, {{username}}! Добро пожаловать в 2027 год! Хочу подарить тебе эту памятную тиару в честь праздника. Пусть новый год принесёт тебе радость и успех!"
 }

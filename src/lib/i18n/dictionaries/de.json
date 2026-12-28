@@ -5961,8 +5961,6 @@
   "fishing.dont.have.enough.bait": "Du hast nicht genug {{bait}}",
   "fishing.guaranteedCatch.select": "Wähle deinen garantierten Fang:",
   "fishingPuzzle.retryPrompt": "Möchtest du weitere Versuche für {{coins}} Münzen?",
-  "bonus.2026-tiara-wave.name": "2026-Tiara",
-  "bonus.2026-tiara-wave.message": "Hey {{username}}, willkommen in 2026! Zur Feier möchte ich dir diese Erinnerungs-Tiara schenken. Ich hoffe, das neue Jahr bringt dir Freude und Erfolg!",
   "claim.bonusItemName": "{{bonusItemName}} abholen",
   "description.squeakyChicken": "Ein quietschendes Huhn",
   "instantCook.confirmationMessage": "Willst du diesen Gegenstand wirklich jetzt fertigstellen?",
@@ -9287,5 +9285,7 @@
   "legendaryEgg.noneLeft.description": "Du hast kein Ei bekommen, weil gerade keine mehr übrig sind.",
   "buying.legendary.egg": "Legendäres Drachenei wird gekauft",
   "buying.legendary.egg.success": "Du hast ein legendäres Drachenei bekommen!",
-  "photoMode.bannerFailed": "Das Banner konnte nicht geändert werden. Versuche es erneut."
+  "photoMode.bannerFailed": "Das Banner konnte nicht geändert werden. Versuche es erneut.",
+  "bonus.2027-tiara-wave.name": "2027-Tiara",
+  "bonus.2027-tiara-wave.message": "Hey {{username}}, willkommen im Jahr 2027! Zur Feier möchte ich dir diese Gedenktiara schenken. Ich hoffe, das neue Jahr bringt dir Freude und Erfolg!"
 }

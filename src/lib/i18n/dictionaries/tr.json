@@ -5961,8 +5961,6 @@
   "fishing.dont.have.enough.bait": "Yeterli {{bait}} yok",
   "fishing.guaranteedCatch.select": "Garantili avını seç:",
   "fishingPuzzle.retryPrompt": "{{coins}} madeni paraya daha fazla deneme hakkı ister misin?",
-  "bonus.2026-tiara-wave.name": "2026 Tacı",
-  "bonus.2026-tiara-wave.message": "Selam {{username}}, 2026'ya hoş geldin! Kutlamak için sana bu hatıra tacını hediye etmek istiyorum. Umarım yeni yıl sana neşe ve başarı getirir!",
   "claim.bonusItemName": "{{bonusItemName}} al",
   "description.squeakyChicken": "Gıcırdayan bir tavuk",
   "instantCook.confirmationMessage": "Bu eşyayı şimdi bitirmek istediğine emin misin?",
@@ -9287,5 +9285,7 @@
   "legendaryEgg.noneLeft.description": "Şu anda hiç kalmadığı için yumurta alamadın.",
   "buying.legendary.egg": "Efsanevi Ejderha Yumurtası satın alınıyor",
   "buying.legendary.egg.success": "Efsanevi Ejderha Yumurtası aldın!",
-  "photoMode.bannerFailed": "Afiş değiştirilemedi. Tekrar dene."
+  "photoMode.bannerFailed": "Afiş değiştirilemedi. Tekrar dene.",
+  "bonus.2027-tiara-wave.name": "2027 Tacı",
+  "bonus.2027-tiara-wave.message": "Selam {{username}}, 2027'ye hoş geldin! Kutlamak için sana bu hatıra tacını hediye etmek istiyorum. Umarım yeni yıl sana neşe ve başarı getirir!"
 }

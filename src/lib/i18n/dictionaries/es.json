@@ -5961,8 +5961,6 @@
   "fishing.dont.have.enough.bait": "No tienes suficiente {{bait}}",
   "fishing.guaranteedCatch.select": "Elige tu pez garantizado:",
   "fishingPuzzle.retryPrompt": "¿Quieres más intentos por {{coins}} monedas?",
-  "bonus.2026-tiara-wave.name": "Tiara 2026",
-  "bonus.2026-tiara-wave.message": "¡Hola, {{username}}, bienvenido a 2026! Quiero regalarte esta tiara conmemorativa para celebrarlo. ¡Que el nuevo año te traiga alegría y éxito!",
   "claim.bonusItemName": "Reclamar {{bonusItemName}}",
   "description.squeakyChicken": "Una gallina chillona",
   "instantCook.confirmationMessage": "¿Seguro que quieres terminar este objeto ya?",
@@ -9287,5 +9285,7 @@
   "legendaryEgg.noneLeft.description": "No recibiste un huevo porque ahora mismo no queda ninguno.",
   "buying.legendary.egg": "Comprando un huevo de dragón legendario",
   "buying.legendary.egg.success": "¡Conseguiste un huevo de dragón legendario!",
-  "photoMode.bannerFailed": "No se pudo cambiar el banner. Reinténtalo."
+  "photoMode.bannerFailed": "No se pudo cambiar el banner. Reinténtalo.",
+  "bonus.2027-tiara-wave.name": "Tiara de 2027",
+  "bonus.2027-tiara-wave.message": "¡Hola, {{username}}! ¡Te damos la bienvenida a 2027! Quiero regalarte esta tiara conmemorativa para celebrarlo. ¡Espero que el nuevo año te traiga alegría y éxito!"
 }

@@ -5961,8 +5961,6 @@
   "fishing.dont.have.enough.bait": "{{bait}} kamu tidak cukup",
   "fishing.guaranteedCatch.select": "Pilih tangkapan terjaminmu:",
   "fishingPuzzle.retryPrompt": "Mau percobaan tambahan seharga {{coins}} koin?",
-  "bonus.2026-tiara-wave.name": "Tiara 2026",
-  "bonus.2026-tiara-wave.message": "Hai {{username}}, selamat datang di 2026! Aku ingin memberimu tiara kenangan ini untuk merayakannya. Semoga tahun baru membawa kebahagiaan dan kesuksesan untukmu!",
   "claim.bonusItemName": "Klaim {{bonusItemName}}",
   "description.squeakyChicken": "Ayam yang mencicit",
   "instantCook.confirmationMessage": "Yakin ingin menyelesaikan item ini sekarang?",
@@ -9287,5 +9285,7 @@
   "legendaryEgg.noneLeft.description": "Kamu tidak mendapatkan telur karena saat ini sudah habis.",
   "buying.legendary.egg": "Membeli Telur Naga Legendaris",
   "buying.legendary.egg.success": "Kamu mendapatkan Telur Naga Legendaris!",
-  "photoMode.bannerFailed": "Banner tidak dapat diubah. Coba lagi."
+  "photoMode.bannerFailed": "Banner tidak dapat diubah. Coba lagi.",
+  "bonus.2027-tiara-wave.name": "Tiara 2027",
+  "bonus.2027-tiara-wave.message": "Hai {{username}}, selamat datang di tahun 2027! Aku ingin menghadiahkan tiara kenang-kenangan ini untuk merayakannya. Semoga tahun baru ini membawa kebahagiaan dan kesuksesan untukmu!"
 }

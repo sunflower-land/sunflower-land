@@ -17,8 +17,6 @@
   "tools.insufficientFundsForStock": "Không đủ xu hoặc tài nguyên để chế tạo hết {{stockAmount}} hàng tồn",
   "limitsResetIn": "Giới hạn đặt lại sau {{time}}",
   "instantReady": "Xong ngay lập tức",
-  "bonus.2026-tiara-wave.name": "2026 Tiara",
-  "bonus.2026-tiara-wave.message": "Chào {{username}}, chào mừng đến năm 2026! Tôi muốn tặng bạn chiếc vương miện kỷ niệm này để ăn mừng. Chúc năm mới mang đến cho bạn niềm vui và thành công!",
   "claim.bonusItemName": "Nhận {{bonusItemName}}",
   "processedResources": "Tài nguyên đã chế biến",
   "pickledCrops": "Cây trồng muối chua",
@@ -9287,5 +9285,7 @@
   "legendaryEgg.noneLeft.description": "Bạn không nhận được trứng vì hiện tại đã hết.",
   "buying.legendary.egg": "Đang mua Trứng rồng huyền thoại",
   "buying.legendary.egg.success": "Bạn đã nhận được Trứng rồng huyền thoại!",
-  "photoMode.bannerFailed": "Không thể đổi biểu ngữ. Hãy thử lại."
+  "photoMode.bannerFailed": "Không thể đổi biểu ngữ. Hãy thử lại.",
+  "bonus.2027-tiara-wave.name": "Vương miện 2027",
+  "bonus.2027-tiara-wave.message": "Chào {{username}}, chào mừng đến với năm 2027! Tôi muốn tặng bạn chiếc vương miện kỷ niệm này để chung vui. Chúc bạn năm mới tràn ngập niềm vui và thành công!"
 }
