@@ -71,9 +71,10 @@ const CUES = {
   // round of a minigame), so it does not dip the music.
   claim_reward: {
     src: actions.claim_reward,
-    volume: 0.14,
+    volume: 0.18,
     ...tonal,
-    stems: [{ stem: "sparkle", delayMs: 120, gain: 0.7 }],
+    // The jingle rings on G#, and the sparkle is recorded in A
+    stems: [{ stem: "sparkle", delayMs: 120, gain: 0.7, cents: -100 }],
   },
   chest_open: {
     src: desert.reveal,
@@ -152,7 +153,7 @@ const CUES = {
   // A dab of the landscaping brush; a drag paints several in a row
   paint: { src: actions.paint, volume: 0.17, ...work },
   equip: { src: actions.equip, volume: 0.08, ...tap },
-  poof: { src: actions.poof, volume: 0.07, ...whoosh },
+  poof: { src: actions.poof, volume: 0.11, ...whoosh },
   door: { src: buildings.barn, volume: 0.12, ...tap },
   portal: { src: actions.portal, volume: 0.22, ...whoosh },
   boing: { src: actions.boing, volume: 0.15, ...tap },
