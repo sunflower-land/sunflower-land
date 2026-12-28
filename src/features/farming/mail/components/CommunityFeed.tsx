@@ -31,6 +31,7 @@ import type { MachineState } from "features/game/lib/gameMachine";
 
 import { SUNNYSIDE } from "assets/sunnyside";
 import letter from "assets/icons/letter.png";
+import { useSound } from "lib/utils/hooks/useSound";
 
 const _farmId = (state: MachineState) => state.context.farmId;
 const _removing = (state: MachineState) => state.matches("removingShowcase");
@@ -78,6 +79,7 @@ export const CommunityFeed: React.FC<Props> = ({
   boostClaim,
 }) => {
   const { gameService } = useContext(Context);
+  const button = useSound("button");
   const { authState } = useAuth();
   const { t } = useAppTranslation();
   const now = useNow();
@@ -169,7 +171,10 @@ export const CommunityFeed: React.FC<Props> = ({
           <div className="max-h-[450px] overflow-y-auto scrollable">
             <div
               className="flex items-center cursor-pointer mb-2 w-fit"
-              onClick={() => setSelected(undefined)}
+              onClick={() => {
+                button.play();
+                setSelected(undefined);
+              }}
             >
               <img src={SUNNYSIDE.icons.arrow_left} className="h-6 mr-2" />
               <p className="text-xs underline">{t("back")}</p>

@@ -18,6 +18,7 @@ import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { shortenCount } from "lib/utils/formatNumber";
 import raffleIcon from "assets/icons/raffle_icon.png";
 import { playActionSound } from "lib/utils/actionSounds";
+import { useSound } from "lib/utils/hooks/useSound";
 
 const raffleResultsFetcher = async ([, raffleId, token]: [
   string,
@@ -36,6 +37,7 @@ export const ChapterRaffleResult: React.FC<{
   onClose?: () => void;
 }> = ({ id, onClose }) => {
   const { t } = useAppTranslation();
+  const button = useSound("button");
   const { authState } = AuthProvider.useAuth();
   const { gameState, gameService } = useGame();
   const token = authState.context.user.rawToken as string | undefined;
@@ -91,6 +93,7 @@ export const ChapterRaffleResult: React.FC<{
                 src={SUNNYSIDE.icons.arrow_left}
                 className="h-6 cursor-pointer"
                 onClick={() => {
+                  button.play();
                   onClose();
 
                   if (isActiveEntry) {

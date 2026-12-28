@@ -19,6 +19,7 @@ import { useCountdown } from "lib/utils/hooks/useCountdown";
 import { TimerDisplay } from "./AuctionDetails";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { getAuctionItemType } from "./lib/getAuctionItemType";
+import { useSound } from "lib/utils/hooks/useSound";
 
 interface Props {
   auction: Auction;
@@ -33,6 +34,7 @@ export const DraftBid: React.FC<Props> = ({
   onBack,
 }) => {
   const { t } = useAppTranslation();
+  const button = useSound("button");
 
   const maxTickets = getMaxAuctionTickets(auction, gameState);
   const [tickets, setTickets] = useState(Math.min(5, maxTickets) || 1);
@@ -124,7 +126,10 @@ export const DraftBid: React.FC<Props> = ({
       <div className="p-2 relative">
         <div className="flex flex-wrap items-center gap-2 w-full border-b border-opacity-50 pb-2 mb-2">
           <img
-            onClick={onBack}
+            onClick={() => {
+              button.play();
+              onBack();
+            }}
             src={SUNNYSIDE.icons.arrow_left}
             className="h-6 cursor-pointer"
           />

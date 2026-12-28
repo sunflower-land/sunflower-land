@@ -12,6 +12,7 @@ import { COLLECTIBLE_BUFF_LABELS } from "features/game/types/collectibleItemBuff
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { InnerPanel, OuterPanel } from "components/ui/Panel";
 import { CHAPTER_FISH } from "features/game/types/fishing";
+import { useSound } from "lib/utils/hooks/useSound";
 /**
  * Base Layout for Collectible Item Details Page in Codex
  * It can be extended by passing in addition children components
@@ -36,6 +37,7 @@ export const Detail: React.FC<Props> = ({
   state,
 }) => {
   const { t } = useAppTranslation();
+  const button = useSound("button");
   const {
     image,
     description,
@@ -76,7 +78,10 @@ export const Detail: React.FC<Props> = ({
             <img
               src={SUNNYSIDE.icons.arrow_left}
               className="cursor-pointer flex-none"
-              onClick={onBack}
+              onClick={() => {
+                button.play();
+                onBack();
+              }}
               style={{
                 width: `${PIXEL_SCALE * 11}px`,
               }}

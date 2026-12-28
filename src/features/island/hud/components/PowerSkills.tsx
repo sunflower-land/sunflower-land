@@ -33,6 +33,7 @@ import { getRelativeTime, millisecondsToString } from "lib/utils/time";
 import { ConfirmButton } from "components/ui/ConfirmButton";
 import { useNow } from "lib/utils/hooks/useNow";
 import { playActionSound } from "lib/utils/actionSounds";
+import { useSound } from "lib/utils/hooks/useSound";
 
 interface PowerSkillsProps {
   onHide: () => void;
@@ -69,6 +70,7 @@ const PowerSkillsContent: React.FC<{
   readonly: boolean;
 }> = ({ onBack, readonly }) => {
   const { t } = useAppTranslation();
+  const button = useSound("button");
   const { gameService } = useContext(Context);
   const state = useSelector(gameService, _state);
   const { bumpkin, fruitPatches, inventory } = state;
@@ -194,7 +196,10 @@ const PowerSkillsContent: React.FC<{
                   width: `${PIXEL_SCALE * 11}px`,
                   marginRight: `${PIXEL_SCALE * 1}px`,
                 }}
-                onClick={onBack}
+                onClick={() => {
+                  button.play();
+                  onBack();
+                }}
               />
               <div className="sm:mt-2">
                 <SkillSquareIcon
@@ -359,7 +364,10 @@ const PowerSkillsContent: React.FC<{
                     width: `${PIXEL_SCALE * 11}px`,
                     marginRight: `${PIXEL_SCALE * 4}px`,
                   }}
-                  onClick={onBack}
+                  onClick={() => {
+                    button.play();
+                    onBack();
+                  }}
                 />
                 <Label type="default">{t("powerSkills.title")}</Label>
               </div>
@@ -415,7 +423,10 @@ const PowerSkillsContent: React.FC<{
                       width: `${PIXEL_SCALE * 11}px`,
                       marginRight: `${PIXEL_SCALE * 4}px`,
                     }}
-                    onClick={onBack}
+                    onClick={() => {
+                      button.play();
+                      onBack();
+                    }}
                   />
                 )}
                 <Label type="default">{t("powerSkills.fertiliser")}</Label>

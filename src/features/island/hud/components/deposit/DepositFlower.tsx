@@ -27,6 +27,7 @@ import {
   getDepositPreference,
   setDepositPreference,
 } from "./lib/depositPreference";
+import { useSound } from "lib/utils/hooks/useSound";
 
 const MAINNET_NETWORKS: NetworkOption[] = [
   BASE_MAINNET_NETWORK,
@@ -76,6 +77,7 @@ export const DepositFlower: React.FC<{ onClose: () => void }> = ({
   onClose,
 }) => {
   const { authService } = useContext(AuthProvider.Context);
+  const button = useSound("button");
   const { gameService } = useContext(Context);
   const { t } = useTranslation();
 
@@ -185,7 +187,10 @@ export const DepositFlower: React.FC<{ onClose: () => void }> = ({
         <img
           src={SUNNYSIDE.icons.arrow_left}
           className="w-6 cursor-pointer"
-          onClick={handleBack}
+          onClick={() => {
+            button.play();
+            handleBack();
+          }}
         />
         <Label type="default" icon={flowerIcon}>
           {t("deposit.flower")}

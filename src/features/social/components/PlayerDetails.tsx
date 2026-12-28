@@ -67,6 +67,7 @@ import { VIPAccess } from "features/game/components/VipAccess";
 import { useNow } from "lib/utils/hooks/useNow";
 import type { TranslationKeys } from "lib/i18n/dictionaries/types";
 import { useGifts } from "../hooks/useGifts";
+import { useSound } from "lib/utils/hooks/useSound";
 
 const ISLAND_ICONS: Record<IslandType, string> = {
   basic: basicIsland,
@@ -129,6 +130,7 @@ export const PlayerDetails: React.FC<Props> = ({
   onGoBack,
 }) => {
   const { gameService, setFromRoute } = useContext(Context);
+  const button = useSound("button");
   const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
@@ -404,7 +406,10 @@ export const PlayerDetails: React.FC<Props> = ({
                 {canGoBack && (
                   <div
                     className="flex items-center justify-center w-6 h-6 mr-2 cursor-pointer hover:bg-brown-200 active:bg-brown-300 rounded-sm transition-colors"
-                    onClick={onGoBack}
+                    onClick={() => {
+                      button.play();
+                      onGoBack?.();
+                    }}
                   >
                     <img
                       src={SUNNYSIDE.icons.arrow_left}

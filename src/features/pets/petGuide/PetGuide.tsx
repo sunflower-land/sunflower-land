@@ -18,6 +18,7 @@ import { PIXEL_SCALE } from "features/game/lib/constants";
 import { ITEM_DETAILS } from "features/game/types/images";
 import foodIcon from "assets/food/chicken_drumstick.png";
 import petNFTEgg from "assets/icons/pet_nft_egg.png";
+import { useSound } from "lib/utils/hooks/useSound";
 
 type PetGuideView =
   | "Pet Egg"
@@ -32,6 +33,7 @@ type PetGuideView =
 
 export const PetGuide: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
   const { t } = useAppTranslation();
+  const button = useSound("button");
   const [view, setView] = useState<PetGuideView>();
 
   const guideContent = {
@@ -82,7 +84,10 @@ export const PetGuide: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
     },
   };
 
-  const setToDefault = () => setView(undefined);
+  const setToDefault = () => {
+    button.play();
+    setView(undefined);
+  };
 
   if (view) {
     const ContentComponent = guideContent[view].content;
@@ -111,6 +116,7 @@ const PetGuideMenu: React.FC<{
   >;
 }> = ({ onClose, setView, guideContent }) => {
   const { t } = useAppTranslation();
+  const button = useSound("button");
   const items = getObjectEntries(guideContent);
 
   return (
@@ -123,7 +129,10 @@ const PetGuideMenu: React.FC<{
               width: `${PIXEL_SCALE * 11}px`,
               cursor: "pointer",
             }}
-            onClick={onClose}
+            onClick={() => {
+              button.play();
+              onClose();
+            }}
           />
         )}
         <Label type="default">{t("petGuide.title")}</Label>

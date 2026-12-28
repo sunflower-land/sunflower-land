@@ -48,6 +48,7 @@ import {
 } from "features/game/types/images";
 import { PIXEL_SCALE } from "features/game/lib/constants";
 import { playActionSound } from "lib/utils/actionSounds";
+import { useSound } from "lib/utils/hooks/useSound";
 
 interface Props {
   buildingName: UpgradableBuildingType;
@@ -68,6 +69,7 @@ export const UpgradeBuildingContent: React.FC<Omit<Props, "show">> = ({
   onBack,
 }) => {
   const { gameService } = useContext(Context);
+  const button = useSound("button");
 
   const state = useSelector(gameService, _state);
   const { t } = useAppTranslation();
@@ -268,7 +270,10 @@ export const UpgradeBuildingContent: React.FC<Omit<Props, "show">> = ({
                   <img
                     src={SUNNYSIDE.icons.arrow_left}
                     className="cursor-pointer flex-shrink-0"
-                    onClick={onBack}
+                    onClick={() => {
+                      button.play();
+                      onBack();
+                    }}
                     style={{ width: `${PIXEL_SCALE * 11}px` }}
                     alt="Back"
                   />

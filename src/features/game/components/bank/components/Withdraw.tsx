@@ -34,6 +34,7 @@ import { useVipAccess } from "lib/utils/hooks/useVipAccess";
 import { useNow } from "lib/utils/hooks/useNow";
 import { PRE_ACTION_TICK_MS } from "features/game/lib/timerDisplay";
 import { hasReputation, Reputation } from "features/game/lib/reputation";
+import { useSound } from "lib/utils/hooks/useSound";
 
 const getPageIcon = (page: Page) => {
   switch (page) {
@@ -198,6 +199,7 @@ const NavigationMenu: React.FC<{
   page: Page;
   setPage: (page: Page) => void;
 }> = ({ page, setPage }) => {
+  const button = useSound("button");
   return (
     <div className="flex items-center ml-2 pb-1">
       <img
@@ -209,7 +211,10 @@ const NavigationMenu: React.FC<{
           width: `${PIXEL_SCALE * 11}px`,
         }}
         alt="back"
-        onClick={() => setPage("main")}
+        onClick={() => {
+          button.play();
+          setPage("main");
+        }}
       />
       <Label type="default" icon={getPageIcon(page)}>
         {getPageText(page)}

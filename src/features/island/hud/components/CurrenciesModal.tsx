@@ -86,6 +86,7 @@ export const CurrenciesModal: React.FC<Props> = ({
   initialPage,
 }) => {
   const { authService } = useContext(AuthProvider.Context);
+  const button = useSound("button");
   const { gameService } = useContext(Context);
 
   const [page, setPage] = useState<TransactionPage>(initialPage ?? "menu");
@@ -297,7 +298,10 @@ export const CurrenciesModal: React.FC<Props> = ({
                       src={SUNNYSIDE.icons.arrow_left}
                       className="w-6 cursor-pointer mr-2"
                       alt={t("back")}
-                      onClick={() => setPage("menu")}
+                      onClick={() => {
+                        button.play();
+                        setPage("menu");
+                      }}
                     />
                     <Label type="default" icon={flowerIcon}>
                       {t("deposit.flower")}

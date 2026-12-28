@@ -21,6 +21,7 @@ import StarlightTuna from "assets/fish/starlight_tuna_trophy.png";
 import RadiantRay from "assets/fish/radiant_ray_trophy.png";
 import PhantomBarracuda from "assets/fish/phantom_barracuda_trophy.png";
 import GildedSwordfish from "assets/fish/gilded_swordfish_trophy.png";
+import { useSound } from "lib/utils/hooks/useSound";
 
 export const MilestonePanel: React.FC<{
   milestone: MilestoneDetail;
@@ -30,6 +31,7 @@ export const MilestonePanel: React.FC<{
   isClaimed?: boolean;
 }> = ({ milestone, farmActivity, onClaim, onBack, isClaimed }) => {
   const { t } = useAppTranslation();
+  const button = useSound("button");
 
   if (!milestone) return null;
 
@@ -60,7 +62,10 @@ export const MilestonePanel: React.FC<{
         <img
           src={SUNNYSIDE.icons.arrow_left}
           className="cursor-pointer flex-none"
-          onClick={onBack}
+          onClick={() => {
+            button.play();
+            onBack();
+          }}
           style={{
             width: `${PIXEL_SCALE * 11}px`,
           }}

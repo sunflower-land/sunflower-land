@@ -22,6 +22,7 @@ import { PIXEL_SCALE } from "features/game/lib/constants";
 import type { BumpkinParts } from "lib/utils/tokenUriBuilder";
 import { ITEM_DETAILS } from "features/game/types/images";
 import { NewsContent } from "./NewsContent";
+import { useSound } from "lib/utils/hooks/useSound";
 
 const DISCORD_CHANNEL_ICONS: Record<DiscordChannelName, string> = {
   news: newsIcon,
@@ -88,6 +89,7 @@ export const DiscordNews: React.FC = () => {
   const { authState } = useAuth();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const { t } = useAppTranslation();
+  const button = useSound("button");
   const now = useNow({ live: true });
 
   const { data, isLoading, error } = useSWR(
@@ -131,7 +133,10 @@ export const DiscordNews: React.FC = () => {
       <div className="max-h-[450px] overflow-y-auto scrollable">
         <div
           className="flex items-center cursor-pointer mb-2"
-          onClick={() => setSelectedId(null)}
+          onClick={() => {
+            button.play();
+            setSelectedId(null);
+          }}
         >
           <img src={SUNNYSIDE.icons.arrow_left} className="h-6 mr-2" />
           <p className="text-xs underline">{t("back")}</p>

@@ -49,6 +49,7 @@ import { secondsToString } from "lib/utils/time";
 import { VIPSavings } from "./VIPSavings";
 import { useVipAccess } from "lib/utils/hooks/useVipAccess";
 import { playActionSound } from "lib/utils/actionSounds";
+import { useSound } from "lib/utils/hooks/useSound";
 
 const _inventory = (state: MachineState) => state.context.state.inventory;
 const _vip = (state: MachineState) => state.context.state.vip;
@@ -140,6 +141,7 @@ const VIPLabel: React.FC<{
 
 export const VIPItems: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
   const { gameService } = useContext(Context);
+  const button = useSound("button");
 
   // Funnel step for analytics. Counted here so every way in (the VIP modal,
   // the currencies modal and the offer shown on load) reports it.
@@ -276,7 +278,10 @@ export const VIPItems: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
               <img
                 src={SUNNYSIDE.icons.arrow_left}
                 className="w-6 cursor-pointer"
-                onClick={onBack}
+                onClick={() => {
+                  button.play();
+                  onBack();
+                }}
               />
             )}
             <Label icon={vipIcon} type="default" className="ml-1">

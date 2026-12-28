@@ -50,6 +50,7 @@ import { pixelVibrantBorderStyle } from "features/game/lib/style";
 import { getChapterTaskPoints } from "features/game/types/tracks";
 import { BoostsDisplay } from "components/ui/layouts/BoostsDisplay";
 import { playActionSound } from "lib/utils/actionSounds";
+import { useSound } from "lib/utils/hooks/useSound";
 
 interface Props {
   state: GameState;
@@ -57,6 +58,7 @@ interface Props {
 
 export const ChoreBoard: React.FC<Props> = ({ state }) => {
   const { gameService } = useContext(Context);
+  const button = useSound("button");
   const { t } = useAppTranslation();
   const now = useNow();
 
@@ -181,7 +183,10 @@ export const ChoreBoard: React.FC<Props> = ({ state }) => {
                 },
               )}
               style={{ width: `${PIXEL_SCALE * 11}px` }}
-              onClick={() => setSelectedId(undefined)}
+              onClick={() => {
+                button.play();
+                setSelectedId(undefined);
+              }}
             />
             <div
               className="mb-1 mx-auto w-full col-start-1 row-start-1 overflow-hidden z-0 rounded-lg relative"

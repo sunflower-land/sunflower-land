@@ -34,6 +34,7 @@ import {
 } from "features/island/hud/components/inventory/utils/inventory";
 import { getKeys } from "lib/object";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
+import { useSound } from "lib/utils/hooks/useSound";
 
 type Recipe = { trap: WaterTrapName; chum?: CrustaceanChum };
 
@@ -71,6 +72,7 @@ interface Props {
  */
 export const WaterTrapRecipes: React.FC<Props> = ({ onSelect }) => {
   const { t } = useAppTranslation();
+  const button = useSound("button");
   const { gameService } = useContext(Context);
   const state = useSelector(gameService, _state);
 
@@ -170,7 +172,10 @@ export const WaterTrapRecipes: React.FC<Props> = ({ onSelect }) => {
             width: `${PIXEL_SCALE * 11}px`,
             marginRight: `${PIXEL_SCALE * 4}px`,
           }}
-          onClick={() => setCrustacean(undefined)}
+          onClick={() => {
+            button.play();
+            setCrustacean(undefined);
+          }}
         />
         <Label type="default" icon={ITEM_DETAILS[crustacean].image}>
           {getTranslatedItemName(crustacean)}

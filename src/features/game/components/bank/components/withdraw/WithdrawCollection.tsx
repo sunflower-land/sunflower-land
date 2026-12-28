@@ -13,6 +13,7 @@ import { WithdrawItemGrid } from "./WithdrawItemGrid";
 import { WithdrawItemDetail } from "./WithdrawItemDetail";
 import { WithdrawCart } from "./WithdrawCart";
 import type { WithdrawEntry } from "./types";
+import { useSound } from "lib/utils/hooks/useSound";
 
 type MobileScreen = "grid" | "detail" | "cart";
 
@@ -55,6 +56,7 @@ export const WithdrawCollection: React.FC<Props> = ({
   searchable = true,
 }) => {
   const { t } = useAppTranslation();
+  const button = useSound("button");
   const isMobile = useIsMobile();
 
   const [query, setQuery] = useState("");
@@ -133,7 +135,10 @@ export const WithdrawCollection: React.FC<Props> = ({
         className="cursor-pointer"
         style={{ width: `${PIXEL_SCALE * 11}px` }}
         alt={t("back")}
-        onClick={handleBack}
+        onClick={() => {
+          button.play();
+          handleBack();
+        }}
       />
       <Label type="default" icon={headerIcon}>
         {headerTitle}

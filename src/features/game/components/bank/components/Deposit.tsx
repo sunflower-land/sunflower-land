@@ -55,6 +55,7 @@ import { WithdrawItemGrid } from "./withdraw/WithdrawItemGrid";
 import { WithdrawItemDetail } from "./withdraw/WithdrawItemDetail";
 import { WithdrawCart } from "./withdraw/WithdrawCart";
 import type { WithdrawEntry } from "./withdraw/types";
+import { useSound } from "lib/utils/hooks/useSound";
 
 const BUD_ICON_CLASS = "scale-[1.8] origin-bottom absolute";
 
@@ -106,6 +107,7 @@ const _linkedWallet = (state: MachineState) => state.context.linkedWallet ?? "";
  */
 const DepositContent: React.FC<DepositContentProps> = ({ onClose, onBack }) => {
   const { t } = useAppTranslation();
+  const button = useSound("button");
   const isMobile = useIsMobile();
 
   const { gameService } = useContext(Context);
@@ -508,7 +510,10 @@ const DepositContent: React.FC<DepositContentProps> = ({ onClose, onBack }) => {
             className="cursor-pointer"
             style={{ width: `${PIXEL_SCALE * 11}px` }}
             alt={t("back")}
-            onClick={goToBrowse}
+            onClick={() => {
+              button.play();
+              goToBrowse();
+            }}
           />
           <Label type="default" icon={SUNNYSIDE.icons.confirm}>
             {t("deposit.reviewDeposit")}
@@ -601,7 +606,10 @@ const DepositContent: React.FC<DepositContentProps> = ({ onClose, onBack }) => {
             className="cursor-pointer"
             style={{ width: `${PIXEL_SCALE * 11}px` }}
             alt={t("back")}
-            onClick={() => setMobileScreen("grid")}
+            onClick={() => {
+              button.play();
+              setMobileScreen("grid");
+            }}
           />
           <Label type="default" icon={SUNNYSIDE.icons.search}>
             {t("withdraw.itemDetails")}
@@ -631,7 +639,10 @@ const DepositContent: React.FC<DepositContentProps> = ({ onClose, onBack }) => {
         className="cursor-pointer mr-2"
         style={{ width: `${PIXEL_SCALE * 11}px` }}
         alt={t("back")}
-        onClick={onBack}
+        onClick={() => {
+          button.play();
+          onBack();
+        }}
       />
       <Label type="default" icon={chest}>
         {t("deposit.menu.collectibles")}
