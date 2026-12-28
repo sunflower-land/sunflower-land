@@ -694,6 +694,7 @@ export const CraftTab: React.FC<Props> = ({
         selectedItemId={selectedItemId}
         selectedPreparingSlotIndex={preparingSlotIndex}
         onSlotSelect={handleQueueSlotSelect}
+        silentWhenEmpty={!isVIP && !isCrafting}
       />
 
       <ResourceInventory

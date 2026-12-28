@@ -17,6 +17,8 @@ interface CraftingQueueSlotProps {
     isEmpty: boolean,
     item?: CraftingQueueItem,
   ) => void;
+  /** Tapping an empty slot does nothing, so it makes no sound. */
+  silentWhenEmpty?: boolean;
 }
 
 export const CraftingQueueSlot: React.FC<CraftingQueueSlotProps> = ({
@@ -25,12 +27,14 @@ export const CraftingQueueSlot: React.FC<CraftingQueueSlotProps> = ({
   slotIndex = 0,
   isSelected = false,
   onSelect,
+  silentWhenEmpty,
 }) => {
   if (!item) {
     return (
       <Box
         onClick={onSelect ? () => onSelect(slotIndex, true) : undefined}
         isSelected={isSelected}
+        silent={silentWhenEmpty}
         className={onSelect ? "cursor-pointer" : undefined}
       />
     );

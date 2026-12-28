@@ -23,6 +23,8 @@ type Props = {
     isEmpty: boolean,
     item?: CraftingQueueItem,
   ) => void;
+  /** Tapping an empty slot does nothing, so it makes no sound. */
+  silentWhenEmpty?: boolean;
 };
 
 const _state = (state: MachineState) => state.context.state;
@@ -34,6 +36,7 @@ export const CraftingQueue: React.FC<Props> = ({
   selectedItemId,
   selectedPreparingSlotIndex,
   onSlotSelect,
+  silentWhenEmpty,
 }) => {
   const { gameService } = useContext(Context);
   const { openModal } = useContext(ModalContext);
@@ -77,6 +80,7 @@ export const CraftingQueue: React.FC<Props> = ({
                   slotIndex={index}
                   isSelected={isSelected}
                   onSelect={onSlotSelect}
+                  silentWhenEmpty={silentWhenEmpty}
                 />
               </div>
             );
