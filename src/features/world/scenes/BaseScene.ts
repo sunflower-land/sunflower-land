@@ -90,6 +90,7 @@ import {
 } from "features/social/lib/playerModalManager";
 import { rewardModalManager } from "features/social/lib/rewardModalManager";
 import { waveModalManager } from "features/social/lib/waveModalManager";
+import { NEW_YEAR_GIFT, NEW_YEAR_TIARA } from "../lib/newYearGift";
 import { BONUSES } from "features/game/types/bonuses";
 import { keepTrueScroll } from "features/farmEngine/core/trueScroll";
 import {
@@ -1589,53 +1590,7 @@ export abstract class BaseScene extends Phaser.Scene {
           }
 
           // Show tiara claim prompt to the sender when waving at a tiara-wearing player
-          const senderIsCurrentPlayer = currentFarmId === senderId;
-          const receiverHasTiara = receiver.clothing?.hat === "2027 Tiara";
-          const wardrobe = this.getLatestWardrobe();
-          const previousWardrobe = this.getLatestPreviousWardrobe();
-          const alreadyHasTiara =
-            !!wardrobe?.["2027 Tiara"] || !!previousWardrobe?.["2027 Tiara"];
-          const isEventActive =
-            BONUSES["2027-tiara-wave"].expiresAt &&
-            BONUSES["2027-tiara-wave"].expiresAt > Date.now();
-
-          if (
-            isEventActive &&
-            senderIsCurrentPlayer &&
-            receiverHasTiara &&
-            !alreadyHasTiara &&
-            !waveModalManager.isOpen
-          ) {
-            const openTiaraModal = () => {
-              // Double-check ownership and modal state at open time
-              const latestWardrobe = this.getLatestWardrobe();
-              const latestPreviousWardrobe = this.getLatestPreviousWardrobe();
-              const ownsTiara =
-                !!latestWardrobe?.["2027 Tiara"] ||
-                !!latestPreviousWardrobe?.["2027 Tiara"];
-
-              if (!ownsTiara && !waveModalManager.isOpen) {
-                waveModalManager.open({
-                  wavedAtClothing: receiver.clothing,
-                });
-              }
-            };
-
-            const sprite = sender.sprite;
-
-            if (sprite) {
-              // Prefer to wait until the current wave animation completes
-              sprite.once(
-                Phaser.Animations.Events.ANIMATION_COMPLETE,
-                openTiaraModal,
-              );
-              // Safety net in case the event does not fire (e.g. missing animation)
-              this.time.delayedCall(1200, openTiaraModal);
-            } else {
-              // Fallback timing if no sprite is available
-              this.time.delayedCall(1200, openTiaraModal);
-            }
-          }
+          if (currentFarmId === senderId) this.offerTiara(sender, receiver);
 
           break;
         }
@@ -1703,6 +1658,90 @@ export abstract class BaseScene extends Phaser.Scene {
     } else if (receiver.x < sender.x) {
       sender.faceLeft();
     }
+  }
+
+  /**
+   * Once the player's wave is over, offer them the New Year tiara if whoever
+   * they waved at is wearing one.
+   */
+  private offerTiara(sender: BumpkinContainer, receiver: BumpkinContainer) {
+    const { expiresAt } = BONUSES[NEW_YEAR_GIFT];
+    const isEventActive = !!expiresAt && expiresAt > Date.now();
+    if (!isEventActive || receiver.clothing?.hat !== NEW_YEAR_TIARA) return;
+
+    const canOffer = () =>
+      !this.getLatestWardrobe()?.[NEW_YEAR_TIARA] &&
+      !this.getLatestPreviousWardrobe()?.[NEW_YEAR_TIARA] &&
+      !waveModalManager.isOpen;
+    if (!canOffer()) return;
+
+    let offered = false;
+    const openTiaraModal = () => {
+      // Double-check ownership and modal state at open time
+      if (offered || !canOffer()) return;
+      offered = true;
+      waveModalManager.open({ wavedAtClothing: receiver.clothing });
+    };
+
+    // Prefer to wait until the current wave animation completes
+    sender.sprite?.once(
+      Phaser.Animations.Events.ANIMATION_COMPLETE,
+      openTiaraModal,
+    );
+    // Safety net in case the event does not fire (e.g. missing animation)
+    this.time.delayedCall(1200, openTiaraModal);
+  }
+
+  /**
+   * The wave button over an NPC who can be waved at like another player. They
+   * always wave back, and it stays between the two: other players don't see it
+   * and it earns no Social Points.
+   */
+  protected showNPCWaveMenu(npc: BumpkinContainer) {
+    if (npc.getByName("interactionMenu")) return;
+
+    this.activeInteractionMenu?.destroy();
+    const menu = this.add.container(0, 4);
+    menu.setName("interactionMenu");
+    this.activeInteractionMenu = menu;
+    this.activeInteractionTarget = npc;
+
+    const { container, buttonImage } = this.createRoundIconButton(
+      0,
+      0,
+      "hand_wave",
+    );
+    buttonImage.on("pointerup", () => {
+      menu.destroy();
+      this.waveAtNPC(npc);
+    });
+    menu.add(container);
+    menu.setAlpha(0).setScale(0.6);
+    npc.add(menu);
+    npc.bringToTop(menu);
+
+    this.tweens.add({
+      targets: menu,
+      y: -18,
+      alpha: 1,
+      scale: 1,
+      duration: 220,
+      ease: "Back.Out",
+    });
+  }
+
+  private waveAtNPC(npc: BumpkinContainer) {
+    const player = this.currentPlayer;
+    if (!player) return;
+
+    this.faceReceiverTowardSender(npc, player);
+    player.wave();
+    npc.wave();
+    player.speak(translate("microInteraction.great.to.see.you"));
+    npc.speak(translate("microInteraction.hey.there"));
+    playActionSound("cheer");
+
+    this.offerTiara(player, npc);
   }
 
   private interact(
@@ -4072,7 +4111,7 @@ export abstract class BaseScene extends Phaser.Scene {
   }
 
   checkDistanceToSprite(
-    sprite: Phaser.GameObjects.Sprite | Phaser.GameObjects.Image,
+    sprite: Phaser.Types.Math.Vector2Like,
     maxDistance: number,
   ) {
     const distance = Phaser.Math.Distance.BetweenPoints(

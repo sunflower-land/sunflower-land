@@ -33,6 +33,7 @@ import {
  * announced once on this device, and only while it is on.
  */
 export type Announcement = { id: string } & (
+  | { kind: "newYear" }
   | { kind: "chapter"; chapter: ChapterName }
   | { kind: "auction"; auction: Auction }
   | { kind: "loveIsland" }
@@ -53,6 +54,12 @@ export type WeatherImpact = {
 };
 
 export type AnnouncementKind = Announcement["kind"];
+
+/** New Year's Day 2027, by the game's day (UTC). */
+const NEW_YEARS_DAY = {
+  startAt: new Date("2027-01-01T00:00:00Z").getTime(),
+  endAt: new Date("2027-01-02T00:00:00Z").getTime(),
+};
 
 /** A chapter is news until its tasks begin: one week, unless it says. */
 const CHAPTER_NEWS_MS = 7 * 24 * 60 * 60 * 1000;
@@ -147,6 +154,10 @@ export function getLiveAnnouncements({
   if (game.island.type === "basic") return [];
 
   const live: Announcement[] = [];
+
+  if (isOn(NEW_YEARS_DAY)(now)) {
+    live.push({ kind: "newYear", id: `${NEW_YEARS_DAY.startAt}` });
+  }
 
   const chapter = getNewChapter(now);
   if (chapter) live.push({ kind: "chapter", id: chapter, chapter });

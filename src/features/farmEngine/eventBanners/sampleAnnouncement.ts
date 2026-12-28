@@ -67,6 +67,7 @@ export function sampleAnnouncement(
       };
     case "season":
       return { kind, id, season: game.season.season };
+    case "newYear":
     case "loveIsland":
     case "stream":
       return { kind, id };

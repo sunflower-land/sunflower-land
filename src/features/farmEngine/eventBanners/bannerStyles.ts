@@ -4,6 +4,7 @@ import type { EventBannerScene } from "./EventBannerScene";
 import { auctionStyle } from "./playAuction";
 import { chapterStyle } from "./playChapter";
 import { loveIslandStyle } from "./playLoveIsland";
+import { newYearStyle } from "./playNewYear";
 import { seasonStyle } from "./playSeason";
 import { streamStyle } from "./playStream";
 import { weatherStyle } from "./playWeather";
@@ -40,6 +41,8 @@ export type BannerStyle = {
 
 export function getBannerStyle(announcement: Announcement): BannerStyle {
   switch (announcement.kind) {
+    case "newYear":
+      return newYearStyle();
     case "chapter":
       return chapterStyle(announcement.chapter);
     case "auction":

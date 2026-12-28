@@ -61,6 +61,7 @@ import { IdleStrolls } from "../lib/idleStroll";
 import { PLAZA_STATUE_SPAWN_AREA } from "../lib/spawn";
 import { remoteInAnyArea } from "../lib/hiddenAreas";
 import { getStarterWeatherItem } from "features/game/lib/weatherStarterItem";
+import { isNewYearGiftOn } from "../lib/newYearGift";
 import { hasSceneSound } from "../lib/AudioController";
 
 const CHAPTER_BANNERS: Record<ChapterName, string | undefined> = {
@@ -245,6 +246,15 @@ export const PLAZA_BUMPKINS: NPCBumpkin[] = [
     direction: "left",
   },
 ];
+
+/** In the plaza while the New Year gift is on [newYearGift.ts]. */
+const NEW_YEAR_PETE: NPCBumpkin = {
+  x: 832,
+  y: 140,
+  npc: "new year pete",
+  direction: "left",
+  hideLabel: true,
+};
 
 const budImageDomain = CONFIG.NETWORK === "mainnet" ? "buds" : "testnet-buds";
 
@@ -434,6 +444,20 @@ export class PlazaScene extends BaseScene {
     this.npcs.bailey?.setAlertVisible(waiting);
   };
 
+  private clickNewYearPete() {
+    const pete = this.npcs[NEW_YEAR_PETE.npc];
+    if (!pete) return;
+
+    if (!this.checkDistanceToSprite(pete, NPC_TALK_DISTANCE)) {
+      pete.speak(translate("base.far.away"));
+      playActionSound("refuse");
+      return;
+    }
+
+    // After this click: the scene closes any menu that a click lands outside of
+    this.time.delayedCall(0, () => this.showNPCWaveMenu(pete));
+  }
+
   async create() {
     super.create();
 
@@ -582,6 +606,13 @@ export class PlazaScene extends BaseScene {
       ];
     }
 
+    if (isNewYearGiftOn(now)) {
+      bumpkins = [
+        ...bumpkins,
+        { ...NEW_YEAR_PETE, onClick: () => this.clickNewYearPete() },
+      ];
+    }
+
     this.initialiseNPCs(
       bumpkins.map((bumpkin) =>
         bumpkin.npc === "mayor"
@@ -602,7 +633,7 @@ export class PlazaScene extends BaseScene {
 
     const stopGuiding = mayorGuideManager.listen(
       getKeys(this.npcs)
-        .filter((npc) => npc !== "mayor")
+        .filter((npc) => npc !== "mayor" && npc !== NEW_YEAR_PETE.npc)
         .sort((a, b) => getPlazaNPCLabel(a).localeCompare(getPlazaNPCLabel(b))),
       (npc) => this.startMayorTour(npc),
     );

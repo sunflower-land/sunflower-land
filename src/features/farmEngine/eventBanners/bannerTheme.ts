@@ -15,6 +15,7 @@ export type ThemeName =
   | TemperateSeasonName
   | WeatherEventName
   | "chapter"
+  | "newYear"
   | "auction"
   | "loveIsland"
   | "stream";
@@ -61,6 +62,17 @@ export const THEMES: Record<ThemeName, BannerTheme> = {
       ["cc.", ".cc"],
       ["gg", "g."],
       ["oyo"],
+      ["p", "p", "p"],
+    ],
+  },
+  // Confetti and starbursts.
+  newYear: {
+    title: { light: 0xffffff, body: 0xfee761, edge: 0xb55088, outline: INK },
+    motes: [
+      [".y.", "ywy", ".y."],
+      ["ee", "ee"],
+      ["cc.", ".cc"],
+      ["gg", "g."],
       ["p", "p", "p"],
     ],
   },

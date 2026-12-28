@@ -30,6 +30,13 @@ import { PickServer } from "./ui/PickServer";
 import { PIXEL_SCALE } from "features/game/lib/constants";
 import { WorldIntroduction } from "./ui/WorldIntroduction";
 import { FindBailey } from "./ui/FindBailey";
+import { NewYearTiaraNotice } from "./ui/NewYearTiaraNotice";
+import {
+  acknowledgeNewYearNotice,
+  hasNewYearTiara,
+  hasReadNewYearNotice,
+  isNewYearGiftOn,
+} from "./lib/newYearGift";
 import { mayorGuideManager } from "./ui/npcs/mayorGuide";
 import { useStarterWeatherItem } from "features/game/expansion/components/temperateSeason/useStarterWeatherItem";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
@@ -110,6 +117,8 @@ const _isLoading = (state: MachineState) => state.matches("loading");
 // Free of the game's own popups; a save in the background doesn't count
 const _isPlaying = (state: MachineState) =>
   state.matches("playing") || state.matches("autosaving");
+const _hasNewYearTiara = (state: MachineState) =>
+  hasNewYearTiara(state.context.state);
 const _farmId = (state: MachineState) => state.context.farmId;
 const _rawToken = (state: AuthMachineState) => state.context.user.rawToken;
 
@@ -263,6 +272,21 @@ export const MMO: React.FC<MMOProps> = ({ isCommunity }) => {
     () => mayorGuideManager.npcs.includes("bailey"),
   );
 
+  // The New Year tiara, once per device and after the Mayor's own offer
+  const now = useNow();
+  const ownsNewYearTiara = useSelector(gameService, _hasNewYearTiara);
+  const [showTiaraNotice, setShowTiaraNotice] = useState(
+    () => !hasReadNewYearNotice(),
+  );
+  const isPlazaReady = useSyncExternalStore(
+    mayorGuideManager.subscribe,
+    () => mayorGuideManager.npcs.length > 0,
+  );
+  const closeTiaraNotice = () => {
+    acknowledgeNewYearNotice();
+    setShowTiaraNotice(false);
+  };
+
   if (isTraveling) {
     return <TravelScreen mmoService={mmoService} />;
   }
@@ -304,6 +328,22 @@ export const MMO: React.FC<MMOProps> = ({ isCommunity }) => {
         onHide={() => setShowFindBailey(false)}
       >
         <FindBailey onClose={() => setShowFindBailey(false)} />
+      </Modal>
+
+      <Modal
+        show={
+          showTiaraNotice &&
+          isNewYearGiftOn(now) &&
+          !ownsNewYearTiara &&
+          isPlaying &&
+          name === "plaza" &&
+          !isIntroducing &&
+          isPlazaReady &&
+          !(showFindBailey && !!starter)
+        }
+        onHide={closeTiaraNotice}
+      >
+        <NewYearTiaraNotice onClose={closeTiaraNotice} />
       </Modal>
 
       <Modal show={isIntroducing}>
