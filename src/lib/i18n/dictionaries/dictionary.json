@@ -9277,6 +9277,7 @@
   "photoMode.download": "Download",
   "photoMode.failed": "The photo couldn't be taken.",
   "photoMode.banner": "Show banner",
+  "photoMode.bannerFailed": "The banner couldn't be changed. Try again.",
   "photoMode.farmOf": "{{name}}'s Farm",
   "photoMode.myFarm": "My Farm",
   "photoMode.day": "Day {{day}}",

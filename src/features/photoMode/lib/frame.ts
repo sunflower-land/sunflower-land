@@ -13,19 +13,23 @@ import {
 import { newCanvas, toPng, type Capture, type Photo } from "./capture";
 
 /**
- * What is printed over a farm photo: the game's address along the bottom,
- * and, when the player turns the banner on, the farm's name on a wooden
- * ribbon across the top with how long it has been farmed under it.
+ * What is printed over a farm photo when the player turns the banner on:
+ * the farm's name on a wooden ribbon across the top with how long it has
+ * been farmed under it, and the game's address along the bottom. With the
+ * banner off the photo is left as it was taken.
  *
  * All of it is pixel art on its own grid, a whole number of the photo's art
  * pixels per pixel, so it stays readable on a big farm.
  */
 
 export type PhotoFrame = {
-  /** The line along the bottom. */
-  footer: string;
   /** Left out when the banner is off. */
-  banner?: { title: string; caption: string };
+  banner?: {
+    title: string;
+    caption: string;
+    /** The line along the bottom. */
+    footer: string;
+  };
 };
 
 const TITLE_TONES: LetteringTones = {
@@ -340,9 +344,9 @@ export async function framePhoto(
   capture: Capture,
   frame: PhotoFrame,
 ): Promise<Photo> {
-  const { banner, footer } = frame;
+  const { banner } = frame;
   await loadLetteringFonts(
-    [footer, banner?.title, banner?.caption].filter(Boolean).join(""),
+    [banner?.footer, banner?.title, banner?.caption].filter(Boolean).join(""),
   );
   const art = banner
     ? await Promise.all([
@@ -394,22 +398,21 @@ export async function framePhoto(
       drawRibbon(context, ribbonArt, banner.title, centreX, 0);
       drawLabel(context, borderArt, text, centreX, LABEL_TOP);
     });
+    print(
+      measureLettering(banner.footer, "caption") + 8,
+      FOOTER_HEIGHT,
+      framed.canvas.height - (FOOTER_HEIGHT + MARGIN - 2) * size,
+      (context, centreX) =>
+        drawLettering(
+          context,
+          banner.footer,
+          "caption",
+          FOOTER_TONES,
+          centreX,
+          FOOTER_BASELINE,
+        ),
+    );
   }
-
-  print(
-    measureLettering(footer, "caption") + 8,
-    FOOTER_HEIGHT,
-    framed.canvas.height - (FOOTER_HEIGHT + MARGIN - 2) * size,
-    (context, centreX) =>
-      drawLettering(
-        context,
-        footer,
-        "caption",
-        FOOTER_TONES,
-        centreX,
-        FOOTER_BASELINE,
-      ),
-  );
 
   return {
     url: URL.createObjectURL(await toPng(framed.canvas)),
