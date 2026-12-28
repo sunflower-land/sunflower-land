@@ -52,6 +52,7 @@ const EVERYDAY_NPCS: Record<string, PlazaPoint> = {
   raven: { x: 307, y: 72 },
   cornwell: { x: 480, y: 140 },
   tywin: { x: 90, y: 70 },
+  "new year pete": { x: 832, y: 140 },
 };
 
 const HOLIDAY_NPCS: Record<string, PlazaPoint> = {
