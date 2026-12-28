@@ -9287,5 +9287,9 @@
   "buying.legendary.egg.success": "Kamu mendapatkan Telur Naga Legendaris!",
   "photoMode.bannerFailed": "Banner tidak dapat diubah. Coba lagi.",
   "bonus.2027-tiara-wave.name": "Tiara 2027",
-  "bonus.2027-tiara-wave.message": "Hai {{username}}, selamat datang di tahun 2027! Aku ingin menghadiahkan tiara kenang-kenangan ini untuk merayakannya. Semoga tahun baru ini membawa kebahagiaan dan kesuksesan untukmu!"
+  "bonus.2027-tiara-wave.message": "Hai {{username}}, selamat datang di tahun 2027! Aku ingin menghadiahkan tiara kenang-kenangan ini untuk merayakannya. Semoga tahun baru ini membawa kebahagiaan dan kesuksesan untukmu!",
+  "newYear.banner.title": "Selamat Tahun Baru!",
+  "newYear.banner.caption": "Selamat datang di 2027, petani!",
+  "newYear.tiara.title": "Aksesori gratis",
+  "newYear.tiara.howTo": "Lambaikan tangan ke pemain yang memakai Tiara 2027 dan kamu akan mendapatkannya secara gratis!"
 }

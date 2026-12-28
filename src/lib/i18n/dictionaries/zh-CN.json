@@ -9287,5 +9287,9 @@
   "buying.legendary.egg.success": "你获得了一个传说级龙蛋！",
   "photoMode.bannerFailed": "横幅更换失败。请重试。",
   "bonus.2027-tiara-wave.name": "2027年纪念皇冠",
-  "bonus.2027-tiara-wave.message": "嘿，{{username}}，欢迎来到2027年！送你这顶纪念皇冠，一起庆祝吧。愿新的一年带给你快乐与成功！"
+  "bonus.2027-tiara-wave.message": "嘿，{{username}}，欢迎来到2027年！送你这顶纪念皇冠，一起庆祝吧。愿新的一年带给你快乐与成功！",
+  "newYear.banner.title": "新年快乐！",
+  "newYear.banner.caption": "农夫，欢迎来到2027年！",
+  "newYear.tiara.title": "免费装扮",
+  "newYear.tiara.howTo": "向佩戴2027年头冠的玩家挥手，即可免费获得一个！"
 }

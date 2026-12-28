@@ -9287,5 +9287,9 @@
   "buying.legendary.egg.success": "Bạn đã nhận được Trứng rồng huyền thoại!",
   "photoMode.bannerFailed": "Không thể đổi biểu ngữ. Hãy thử lại.",
   "bonus.2027-tiara-wave.name": "Vương miện 2027",
-  "bonus.2027-tiara-wave.message": "Chào {{username}}, chào mừng đến với năm 2027! Tôi muốn tặng bạn chiếc vương miện kỷ niệm này để chung vui. Chúc bạn năm mới tràn ngập niềm vui và thành công!"
+  "bonus.2027-tiara-wave.message": "Chào {{username}}, chào mừng đến với năm 2027! Tôi muốn tặng bạn chiếc vương miện kỷ niệm này để chung vui. Chúc bạn năm mới tràn ngập niềm vui và thành công!",
+  "newYear.banner.title": "Chúc mừng năm mới!",
+  "newYear.banner.caption": "Chào mừng đến năm 2027, nông dân!",
+  "newYear.tiara.title": "Trang phục miễn phí",
+  "newYear.tiara.howTo": "Vẫy tay với người chơi đang đội Vương miện 2027 để nhận miễn phí một chiếc!"
 }

@@ -9287,5 +9287,9 @@
   "buying.legendary.egg.success": "¡Conseguiste un huevo de dragón legendario!",
   "photoMode.bannerFailed": "No se pudo cambiar el banner. Reinténtalo.",
   "bonus.2027-tiara-wave.name": "Tiara de 2027",
-  "bonus.2027-tiara-wave.message": "¡Hola, {{username}}! ¡Te damos la bienvenida a 2027! Quiero regalarte esta tiara conmemorativa para celebrarlo. ¡Espero que el nuevo año te traiga alegría y éxito!"
+  "bonus.2027-tiara-wave.message": "¡Hola, {{username}}! ¡Te damos la bienvenida a 2027! Quiero regalarte esta tiara conmemorativa para celebrarlo. ¡Espero que el nuevo año te traiga alegría y éxito!",
+  "newYear.banner.title": "¡Feliz Año Nuevo!",
+  "newYear.banner.caption": "¡Te damos la bienvenida a 2027, granjero!",
+  "newYear.tiara.title": "Accesorio gratis",
+  "newYear.tiara.howTo": "¡Saluda a un jugador que lleve la Tiara 2027 y recibirás una gratis!"
 }

@@ -9287,5 +9287,9 @@
   "buying.legendary.egg.success": "Efsanevi Ejderha Yumurtası aldın!",
   "photoMode.bannerFailed": "Afiş değiştirilemedi. Tekrar dene.",
   "bonus.2027-tiara-wave.name": "2027 Tacı",
-  "bonus.2027-tiara-wave.message": "Selam {{username}}, 2027'ye hoş geldin! Kutlamak için sana bu hatıra tacını hediye etmek istiyorum. Umarım yeni yıl sana neşe ve başarı getirir!"
+  "bonus.2027-tiara-wave.message": "Selam {{username}}, 2027'ye hoş geldin! Kutlamak için sana bu hatıra tacını hediye etmek istiyorum. Umarım yeni yıl sana neşe ve başarı getirir!",
+  "newYear.banner.title": "Mutlu yıllar!",
+  "newYear.banner.caption": "2027'ye hoş geldin, çiftçi!",
+  "newYear.tiara.title": "Ücretsiz aksesuar",
+  "newYear.tiara.howTo": "2027 Tacı takan bir oyuncuya el salla, sen de ücretsiz bir tane kazan!"
 }

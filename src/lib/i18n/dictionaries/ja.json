@@ -9287,5 +9287,9 @@
   "buying.legendary.egg.success": "伝説のドラゴンの卵を手に入れました！",
   "photoMode.bannerFailed": "バナーを変更できませんでした。再試行してください。",
   "bonus.2027-tiara-wave.name": "2027年記念ティアラ",
-  "bonus.2027-tiara-wave.message": "やあ、{{username}}！2027年へようこそ！お祝いに、この記念ティアラをプレゼントするよ。新しい年が喜びと成功に満ちた一年になりますように！"
+  "bonus.2027-tiara-wave.message": "やあ、{{username}}！2027年へようこそ！お祝いに、この記念ティアラをプレゼントするよ。新しい年が喜びと成功に満ちた一年になりますように！",
+  "newYear.banner.title": "あけましておめでとう！",
+  "newYear.banner.caption": "農家さん、2027年へようこそ！",
+  "newYear.tiara.title": "無料のウェアラブル",
+  "newYear.tiara.howTo": "2027年のティアラをつけたプレイヤーに手を振ると、無料でもらえるよ！"
 }

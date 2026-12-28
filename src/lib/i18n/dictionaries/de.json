@@ -9287,5 +9287,9 @@
   "buying.legendary.egg.success": "Du hast ein legendäres Drachenei bekommen!",
   "photoMode.bannerFailed": "Das Banner konnte nicht geändert werden. Versuche es erneut.",
   "bonus.2027-tiara-wave.name": "2027-Tiara",
-  "bonus.2027-tiara-wave.message": "Hey {{username}}, willkommen im Jahr 2027! Zur Feier möchte ich dir diese Gedenktiara schenken. Ich hoffe, das neue Jahr bringt dir Freude und Erfolg!"
+  "bonus.2027-tiara-wave.message": "Hey {{username}}, willkommen im Jahr 2027! Zur Feier möchte ich dir diese Gedenktiara schenken. Ich hoffe, das neue Jahr bringt dir Freude und Erfolg!",
+  "newYear.banner.title": "Frohes neues Jahr!",
+  "newYear.banner.caption": "Willkommen im Jahr 2027!",
+  "newYear.tiara.title": "Gratis-Accessoire",
+  "newYear.tiara.howTo": "Winke einem Spieler mit der 2027-Tiara zu und du bekommst auch eine gratis!"
 }
