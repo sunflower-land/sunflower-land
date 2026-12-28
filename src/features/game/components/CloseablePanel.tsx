@@ -1,4 +1,4 @@
-import React, { type JSX } from "react";
+import React, { type JSX, useId } from "react";
 
 import { PIXEL_SCALE } from "features/game/lib/constants";
 import { Panel, type PanelProps } from "../../../components/ui/Panel";
@@ -30,6 +30,7 @@ interface Props<T extends string> {
   tabs?: PanelTabs<T>[];
   currentTab?: T;
   setCurrentTab?: React.Dispatch<React.SetStateAction<T>>;
+  accessibleTabsLabel?: string;
   title?: string | JSX.Element;
   secondaryAction?: JSX.Element;
   onClose?: () => void;
@@ -57,6 +58,7 @@ export const CloseButtonPanel = <T extends string>({
   tabs,
   currentTab,
   setCurrentTab,
+  accessibleTabsLabel,
   title,
   onClose,
   onBack,
@@ -70,9 +72,51 @@ export const CloseButtonPanel = <T extends string>({
   const button = useSound("button");
 
   const activeTab = currentTab ?? tabs?.[0]?.id;
+  const tabListId = useId();
+  const accessibleTabs = Boolean(accessibleTabsLabel && tabs?.length);
+  const getTabId = (id: T) => `${tabListId}-tab-${id}`;
+  const getPanelId = (id: T) => `${tabListId}-panel-${id}`;
 
   const handleTabClick = (index: T) => {
     setCurrentTab && setCurrentTab(index);
+  };
+
+  const handleTabKeyDown = (
+    event: React.KeyboardEvent<HTMLDivElement>,
+    index: number,
+  ) => {
+    if (!tabs?.length) return;
+
+    let nextIndex: number;
+    switch (event.key) {
+      case "ArrowLeft":
+        nextIndex = (index + tabs.length - 1) % tabs.length;
+        break;
+      case "ArrowRight":
+        nextIndex = (index + 1) % tabs.length;
+        break;
+      case "Home":
+        nextIndex = 0;
+        break;
+      case "End":
+        nextIndex = tabs.length - 1;
+        break;
+      case "Enter":
+      case " ":
+        nextIndex = index;
+        break;
+      default:
+        return;
+    }
+
+    event.preventDefault();
+    event.stopPropagation();
+    const nextTab = tabs[nextIndex];
+    if (nextTab.id !== activeTab) {
+      tabSound.play();
+      handleTabClick(nextTab.id);
+    }
+    document.getElementById(getTabId(nextTab.id))?.focus();
   };
 
   const showCloseButton = !!onClose;
@@ -97,53 +141,85 @@ export const CloseButtonPanel = <T extends string>({
             right: `${PIXEL_SCALE * 1}px`,
           }}
         >
-          <div className="flex overflow-x-auto scrollbar-hide mr-auto">
-            {tabs.map((tab, index) => (
-              <Tab
-                key={`tab-${index}`}
-                isFirstTab={index === 0}
-                className="relative mr-1"
-                isActive={activeTab === tab.id}
-                onClick={() => {
-                  tabSound.play();
-                  handleTabClick(tab.id);
-                }}
-              >
-                <SquareIcon icon={tab.icon} width={7} />
-                <span
-                  className={classNames(
-                    "text-xs sm:text-sm text-ellipsis ml-1 whitespace-nowrap",
-                    {
-                      pulse: activeTab !== tab.id && tab.unread,
-                    },
-                  )}
+          <div
+            className="flex overflow-x-auto scrollbar-hide mr-auto"
+            role={accessibleTabs ? "tablist" : undefined}
+            aria-label={accessibleTabs ? accessibleTabsLabel : undefined}
+          >
+            {tabs.map((tab, index) => {
+              const tabContent = (
+                <Tab
+                  isFirstTab={index === 0}
+                  className={classNames("relative mr-1", {
+                    "group-focus-visible:outline group-focus-visible:-outline-offset-2":
+                      accessibleTabs,
+                  })}
+                  isActive={activeTab === tab.id}
+                  onClick={() => {
+                    tabSound.play();
+                    handleTabClick(tab.id);
+                  }}
                 >
-                  {tab.name}
-                </span>
-                {tab.helper && activeTab !== tab.id && (
-                  <img
-                    className="absolute pointer-events-none z-30 animate-pulsate"
-                    src={SUNNYSIDE.icons.click_icon}
-                    style={{
-                      // Kept inside the tab: the tab strip scrolls
-                      // horizontally, so anything hanging outside is clipped.
-                      width: `${PIXEL_SCALE * 10}px`,
-                      right: `${PIXEL_SCALE * -1}px`,
-                      top: `${PIXEL_SCALE * 3}px`,
-                    }}
-                  />
-                )}
-                {tab.alert && (
-                  <img
-                    src={SUNNYSIDE.icons.expression_alerted}
-                    className="ml-2"
-                    style={{
-                      width: `${PIXEL_SCALE * 3}px`,
-                    }}
-                  />
-                )}
-              </Tab>
-            ))}
+                  <SquareIcon icon={tab.icon} width={7} />
+                  <span
+                    className={classNames(
+                      "text-xs sm:text-sm text-ellipsis ml-1 whitespace-nowrap",
+                      {
+                        pulse: activeTab !== tab.id && tab.unread,
+                      },
+                    )}
+                  >
+                    {tab.name}
+                  </span>
+                  {tab.helper && activeTab !== tab.id && (
+                    <img
+                      className="absolute pointer-events-none z-30 animate-pulsate"
+                      src={SUNNYSIDE.icons.click_icon}
+                      style={{
+                        // Kept inside the tab: the tab strip scrolls
+                        // horizontally, so anything hanging outside is clipped.
+                        width: `${PIXEL_SCALE * 10}px`,
+                        right: `${PIXEL_SCALE * -1}px`,
+                        top: `${PIXEL_SCALE * 3}px`,
+                      }}
+                    />
+                  )}
+                  {tab.alert && (
+                    <img
+                      src={SUNNYSIDE.icons.expression_alerted}
+                      className="ml-2"
+                      style={{
+                        width: `${PIXEL_SCALE * 3}px`,
+                      }}
+                    />
+                  )}
+                </Tab>
+              );
+
+              if (!accessibleTabs) {
+                return (
+                  <React.Fragment key={`tab-${index}`}>
+                    {tabContent}
+                  </React.Fragment>
+                );
+              }
+
+              return (
+                <div
+                  key={tab.id}
+                  id={getTabId(tab.id)}
+                  role="tab"
+                  aria-label={tab.name}
+                  aria-selected={activeTab === tab.id}
+                  aria-controls={getPanelId(tab.id)}
+                  tabIndex={activeTab === tab.id ? 0 : -1}
+                  onKeyDown={(event) => handleTabKeyDown(event, index)}
+                  className="group flex shrink-0"
+                >
+                  {tabContent}
+                </div>
+              );
+            })}
           </div>
 
           {secondaryAction && (
@@ -179,7 +255,32 @@ export const CloseButtonPanel = <T extends string>({
       )}
 
       {/* Content */}
-      <div>
+      {accessibleTabs &&
+        tabs
+          ?.filter((tab) => tab.id !== activeTab)
+          .map((tab) => (
+            <div
+              key={tab.id}
+              id={getPanelId(tab.id)}
+              role="tabpanel"
+              aria-labelledby={getTabId(tab.id)}
+              hidden
+            />
+          ))}
+      <div
+        id={
+          accessibleTabs && activeTab !== undefined
+            ? getPanelId(activeTab)
+            : undefined
+        }
+        role={accessibleTabs ? "tabpanel" : undefined}
+        aria-labelledby={
+          accessibleTabs && activeTab !== undefined
+            ? getTabId(activeTab)
+            : undefined
+        }
+        tabIndex={accessibleTabs ? 0 : undefined}
+      >
         {title && (
           <div className="flex text-center">
             {(showCloseButton || showBackButton) && !tabs && (

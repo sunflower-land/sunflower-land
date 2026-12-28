@@ -140,6 +140,7 @@ export const FishMarketModal: React.FC<Props> = ({
             icon: SUNNYSIDE.icons.expression_confused,
           },
         ]}
+        accessibleTabsLabel={getTranslatedItemName("Fish Market")}
         currentTab={tab}
         setCurrentTab={setTab}
         bumpkinParts={NPC_WEARABLES.neville}
