@@ -9286,5 +9286,6 @@
   "legendaryEgg.noneLeft": "Đã hết Trứng rồng huyền thoại",
   "legendaryEgg.noneLeft.description": "Bạn không nhận được trứng vì hiện tại đã hết.",
   "buying.legendary.egg": "Đang mua Trứng rồng huyền thoại",
-  "buying.legendary.egg.success": "Bạn đã nhận được Trứng rồng huyền thoại!"
+  "buying.legendary.egg.success": "Bạn đã nhận được Trứng rồng huyền thoại!",
+  "photoMode.bannerFailed": "Không thể đổi biểu ngữ. Hãy thử lại."
 }

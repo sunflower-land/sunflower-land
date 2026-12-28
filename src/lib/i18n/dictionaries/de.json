@@ -9286,5 +9286,6 @@
   "legendaryEgg.noneLeft": "Keine legendären Dracheneier mehr übrig",
   "legendaryEgg.noneLeft.description": "Du hast kein Ei bekommen, weil gerade keine mehr übrig sind.",
   "buying.legendary.egg": "Legendäres Drachenei wird gekauft",
-  "buying.legendary.egg.success": "Du hast ein legendäres Drachenei bekommen!"
+  "buying.legendary.egg.success": "Du hast ein legendäres Drachenei bekommen!",
+  "photoMode.bannerFailed": "Das Banner konnte nicht geändert werden. Versuche es erneut."
 }

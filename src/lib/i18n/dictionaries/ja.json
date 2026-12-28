@@ -9286,5 +9286,6 @@
   "legendaryEgg.noneLeft": "伝説のドラゴンの卵は売り切れです",
   "legendaryEgg.noneLeft.description": "現在、卵の在庫がないため入手できませんでした。",
   "buying.legendary.egg": "伝説のドラゴンの卵を購入中",
-  "buying.legendary.egg.success": "伝説のドラゴンの卵を手に入れました！"
+  "buying.legendary.egg.success": "伝説のドラゴンの卵を手に入れました！",
+  "photoMode.bannerFailed": "バナーを変更できませんでした。再試行してください。"
 }

@@ -9286,5 +9286,6 @@
   "legendaryEgg.noneLeft": "Efsanevi Ejderha Yumurtası kalmadı",
   "legendaryEgg.noneLeft.description": "Şu anda hiç kalmadığı için yumurta alamadın.",
   "buying.legendary.egg": "Efsanevi Ejderha Yumurtası satın alınıyor",
-  "buying.legendary.egg.success": "Efsanevi Ejderha Yumurtası aldın!"
+  "buying.legendary.egg.success": "Efsanevi Ejderha Yumurtası aldın!",
+  "photoMode.bannerFailed": "Afiş değiştirilemedi. Tekrar dene."
 }

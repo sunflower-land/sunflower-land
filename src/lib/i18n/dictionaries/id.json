@@ -9286,5 +9286,6 @@
   "legendaryEgg.noneLeft": "Telur Naga Legendaris sudah habis",
   "legendaryEgg.noneLeft.description": "Kamu tidak mendapatkan telur karena saat ini sudah habis.",
   "buying.legendary.egg": "Membeli Telur Naga Legendaris",
-  "buying.legendary.egg.success": "Kamu mendapatkan Telur Naga Legendaris!"
+  "buying.legendary.egg.success": "Kamu mendapatkan Telur Naga Legendaris!",
+  "photoMode.bannerFailed": "Banner tidak dapat diubah. Coba lagi."
 }

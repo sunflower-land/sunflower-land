@@ -9286,5 +9286,6 @@
   "legendaryEgg.noneLeft": "传说级龙蛋已售罄",
   "legendaryEgg.noneLeft.description": "你没有获得龙蛋，因为目前已经没有了。",
   "buying.legendary.egg": "购买传说级龙蛋",
-  "buying.legendary.egg.success": "你获得了一个传说级龙蛋！"
+  "buying.legendary.egg.success": "你获得了一个传说级龙蛋！",
+  "photoMode.bannerFailed": "横幅更换失败。请重试。"
 }
