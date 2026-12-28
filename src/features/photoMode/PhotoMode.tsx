@@ -28,11 +28,11 @@ import { framePhoto } from "./lib/frame";
  * Photo of the whole farm (prototype, front end only): a small camera button
  * in design mode. One tap photographs the whole island (or the whole room)
  * without the HUD or any in-world UI, then shows the photo to download,
- * framed with the game's address and, if the player likes, a banner naming
- * the farm.
+ * with, if the player likes, a banner naming the farm and the game's
+ * address.
  */
 
-/** Printed on every photo, so whoever is shown one knows what it is. */
+/** Printed with the banner, so whoever is shown the photo knows what it is. */
 const WEBSITE = "sunflower-land.com";
 /** The banner switch is remembered between photos. */
 const BANNER_KEY = "photoMode.banner";
@@ -184,8 +184,7 @@ export const PhotoMode: React.FC<Props> = ({ getTarget }) => {
     if (!capture) return;
     let stale = false;
     framePhoto(capture, {
-      footer: WEBSITE,
-      banner: banner ? { title, caption } : undefined,
+      banner: banner ? { title, caption, footer: WEBSITE } : undefined,
     })
       .then((framed) => {
         if (stale) URL.revokeObjectURL(framed.url);
