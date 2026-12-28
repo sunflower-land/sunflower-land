@@ -5,7 +5,7 @@ import { keepPainted } from "../core/bakedTextures";
  * Small art the banners draw for themselves, written as rows of characters:
  * one character per art pixel, "." for none. All EDG32.
  */
-const COLORS: Record<string, string> = {
+export const COLORS: Record<string, string> = {
   k: "#181425",
   w: "#ffffff",
   p: "#f6757a",
@@ -19,6 +19,7 @@ const COLORS: Record<string, string> = {
   r: "#be4a2f",
   c: "#2ce8f5",
   b: "#8fd3ff",
+  u: "#0099db",
   // Wood, light to dark.
   1: "#e8b796",
   2: "#b86f50",

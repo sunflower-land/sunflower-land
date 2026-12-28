@@ -1684,12 +1684,15 @@ export abstract class BaseScene extends Phaser.Scene {
     };
 
     // Prefer to wait until the current wave animation completes
-    sender.sprite?.once(
-      Phaser.Animations.Events.ANIMATION_COMPLETE,
-      openTiaraModal,
-    );
-    // Safety net in case the event does not fire (e.g. missing animation)
-    this.time.delayedCall(1200, openTiaraModal);
+    const { sprite } = sender;
+    const waveEnds = Phaser.Animations.Events.ANIMATION_COMPLETE;
+    sprite?.once(waveEnds, openTiaraModal);
+    // Safety net in case the event does not fire (e.g. missing animation).
+    // A later animation must not open it either.
+    this.time.delayedCall(1200, () => {
+      sprite?.off(waveEnds, openTiaraModal);
+      openTiaraModal();
+    });
   }
 
   /**
@@ -1735,6 +1738,7 @@ export abstract class BaseScene extends Phaser.Scene {
     if (!player) return;
 
     this.faceReceiverTowardSender(npc, player);
+    this.faceSenderTowardReceiver(player, npc);
     player.wave();
     npc.wave();
     player.speak(translate("microInteraction.great.to.see.you"));
