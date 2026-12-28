@@ -36,12 +36,7 @@ export const FishMarketGuide: React.FC<Props> = ({
   const { t } = useAppTranslation();
 
   return (
-    <div
-      className="flex flex-col gap-1 max-h-[min(500px,75vh)] overflow-y-auto scrollable pr-0.5"
-      tabIndex={0}
-      role="region"
-      aria-label={t("guide")}
-    >
+    <div className="flex flex-col gap-1 max-h-[min(500px,75vh)] overflow-y-auto scrollable pr-0.5">
       <InnerPanel className="flex flex-col gap-1">
         <Label
           type="default"
