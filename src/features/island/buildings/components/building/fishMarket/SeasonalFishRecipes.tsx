@@ -20,35 +20,31 @@ export const SeasonalFishRecipes: React.FC<{ item: ProcessedResource }> = ({
   const { t } = useAppTranslation();
 
   return (
-    <div className="p-1">
-      <h2 className="text-sm mb-1">{getTranslatedItemName(item)}</h2>
-      <div className="grid gap-1 sm:grid-cols-2">
-        {getKeys(SEASON_ICONS).map((season) => (
-          <InnerPanel key={season}>
-            <Label type="default" icon={SEASON_ICONS[season]}>
-              {t(`season.${season}`)}
-            </Label>
-            <ul className="flex flex-col gap-1 p-1">
-              {getObjectEntries(
-                getFishProcessingRequirements({ item, season }),
-              ).map(([ingredient, amount]) => (
-                <li
-                  key={ingredient}
-                  className="flex items-center gap-1 text-xs"
-                >
-                  <SquareIcon
-                    icon={ITEM_DETAILS[ingredient].image}
-                    width={8}
-                    className="shrink-0"
-                  />
-                  <span>{formatNumber(amount)}</span>
-                  <span>{getTranslatedItemName(ingredient)}</span>
-                </li>
-              ))}
-            </ul>
-          </InnerPanel>
-        ))}
-      </div>
-    </div>
+    <InnerPanel className="grid gap-1 min-[360px]:grid-cols-2">
+      {getKeys(SEASON_ICONS).map((season) => (
+        <div key={season} className="p-1">
+          <Label type="default" icon={SEASON_ICONS[season]}>
+            {t(`season.${season}`)}
+          </Label>
+          <ul className="flex flex-col gap-1 p-1">
+            {getObjectEntries(
+              getFishProcessingRequirements({ item, season }),
+            ).map(([ingredient, amount]) => (
+              <li key={ingredient} className="flex items-center gap-1 text-xs">
+                <SquareIcon
+                  icon={ITEM_DETAILS[ingredient].image}
+                  width={8}
+                  className="shrink-0"
+                />
+                <span>{formatNumber(amount)}</span>
+                <span className="min-w-0 break-words">
+                  {getTranslatedItemName(ingredient)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </InnerPanel>
   );
 };

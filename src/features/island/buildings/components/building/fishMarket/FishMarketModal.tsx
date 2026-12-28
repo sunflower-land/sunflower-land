@@ -3,7 +3,7 @@ import { useSelector } from "@xstate/react";
 
 import { Modal } from "components/ui/Modal";
 import { CloseButtonPanel } from "features/game/components/CloseablePanel";
-import { OuterPanel, Panel } from "components/ui/Panel";
+import { InnerPanel, OuterPanel, Panel } from "components/ui/Panel";
 import { SplitScreenView } from "components/ui/SplitScreenView";
 import { CraftingRequirements } from "components/ui/layouts/CraftingRequirements";
 import { Box } from "components/ui/Box";
@@ -128,21 +128,16 @@ export const FishMarketModal: React.FC<Props> = ({
   const timeBoostsUsed = fishProcessingTime.boostsUsed;
 
   const resourcePicker = (
-    <div>
-      <Label type="default" icon={process} className="ml-1">
-        {t("processedResources")}
-      </Label>
-      <div className="flex flex-wrap mt-1">
-        {PROCESSED_ITEMS.map((item) => (
-          <Box
-            key={item}
-            image={ITEM_DETAILS[item].image}
-            isSelected={item === selected}
-            onClick={() => setSelected(item)}
-            count={inventory[item]}
-          />
-        ))}
-      </div>
+    <div className="flex flex-wrap mt-1">
+      {PROCESSED_ITEMS.map((item) => (
+        <Box
+          key={item}
+          image={ITEM_DETAILS[item].image}
+          isSelected={item === selected}
+          onClick={() => setSelected(item)}
+          count={inventory[item]}
+        />
+      ))}
     </div>
   );
 
@@ -168,10 +163,15 @@ export const FishMarketModal: React.FC<Props> = ({
         container={OuterPanel}
       >
         {tab === "seasonalRecipes" && (
-          <>
-            {resourcePicker}
+          <div className="flex flex-col gap-1">
+            <InnerPanel>
+              <h2 className="ml-1 mt-1 text-sm">
+                {getTranslatedItemName(selected)}
+              </h2>
+              {resourcePicker}
+            </InnerPanel>
             <SeasonalFishRecipes item={selected} />
-          </>
+          </div>
         )}
         {tab === "fishMarket" && (
           <SplitScreenView
@@ -242,7 +242,12 @@ export const FishMarketModal: React.FC<Props> = ({
                     onClose={onClose}
                   />
                 )}
-                {resourcePicker}
+                <div>
+                  <Label type="default" icon={process} className="ml-1">
+                    {t("processedResources")}
+                  </Label>
+                  {resourcePicker}
+                </div>
               </div>
             }
           />
