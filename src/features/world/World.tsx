@@ -273,7 +273,7 @@ export const MMO: React.FC<MMOProps> = ({ isCommunity }) => {
   );
 
   // The New Year tiara, once per device and after the Mayor's own offer
-  const now = useNow();
+  const now = useNow({ live: true, intervalMs: 60 * 1000 });
   const ownsNewYearTiara = useSelector(gameService, _hasNewYearTiara);
   const [showTiaraNotice, setShowTiaraNotice] = useState(
     () => !hasReadNewYearNotice(),

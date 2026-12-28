@@ -205,11 +205,15 @@ export class EventBannerScene extends Phaser.Scene {
    * size the banner is. `width` and `height` are the screen's, in those px.
    */
   sky() {
-    const { width, height } = this.screen;
     const layer = this.add.container(0, 0).setScale(PIXEL_SCALE);
     this.children.moveBelow(layer, this.root);
+    return { layer, ...this.skySize() };
+  }
+
+  /** The [sky]'s size now: it changes when a phone is turned. */
+  skySize() {
+    const { width, height } = this.screen;
     return {
-      layer,
       width: Math.ceil(width / PIXEL_SCALE),
       height: Math.ceil(height / PIXEL_SCALE),
     };
