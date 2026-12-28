@@ -23,7 +23,7 @@ import {
 import { ITEM_DETAILS } from "features/game/types/images";
 import { ProgressBarContainer } from "../containers/ProgressBarContainer";
 import { npcModalManager } from "../ui/NPCModals";
-import { hasReadDesertNotice as hasReadDesertNotice } from "../ui/beach/DesertNoticeboard";
+import { hasReadDesertNotice } from "../ui/beach/DesertNoticeboard";
 import type { Coordinates } from "features/game/expansion/components/MapPlacement";
 import Decimal from "decimal.js-light";
 import { isTouchDevice } from "../lib/device";
@@ -31,7 +31,7 @@ import { hasReadDigbyIntro } from "../ui/beach/Digby";
 import { isWearableActive } from "features/game/lib/wearables";
 import { onGameEvent } from "features/game/lib/gameService";
 import type { EventObject } from "xstate";
-import { hasSceneSound, playSceneSound } from "../lib/AudioController";
+import { playSceneSound } from "../lib/AudioController";
 
 const convertToSnakeCase = (str: string) => {
   return str.replaceAll(" ", "_").toLowerCase();
@@ -389,10 +389,6 @@ export class BeachScene extends BaseScene {
         this.currentPlayer?.speak(translate("base.iam.far.away"));
         playActionSound("refuse");
       }
-    });
-
-    (["drill", "dig", "reveal"] as const).forEach((key) => {
-      if (hasSceneSound(this, key)) this.sound.add(key);
     });
 
     this.setUpDigSite();
