@@ -201,6 +201,12 @@ type ConnectedWalletEvent = {
   signature: string;
 };
 
+/** An email + password login succeeded (see `components/EmailLogin.tsx`). */
+type EmailAuthenticatedEvent = {
+  type: "EMAIL_AUTHENTICATED";
+  data: { token: string };
+};
+
 type ClaimFarmEvent = {
   type: "CLAIM";
   id: number;
@@ -212,6 +218,7 @@ export type BlockchainEvent =
   | CreateFarmEvent
   | LoadFarmEvent
   | ConnectedWalletEvent
+  | EmailAuthenticatedEvent
   | PWAInstallPromptShown
   | {
       type: "REFRESH";
@@ -413,6 +420,12 @@ export const authMachine = setup({
         CONNECTED: {
           target: "authorising",
         },
+        // The token is not verified yet: like a wallet's it goes through
+        // `verifying` before it can create or load a farm.
+        EMAIL_AUTHENTICATED: {
+          target: "verifying",
+          actions: "assignToken",
+        },
         BACK: {
           target: "welcome",
         },
@@ -424,6 +437,12 @@ export const authMachine = setup({
       on: {
         CONNECTED: {
           target: "authorising",
+        },
+        // The token is not verified yet: like a wallet's it goes through
+        // `verifying` before it can create or load a farm.
+        EMAIL_AUTHENTICATED: {
+          target: "verifying",
+          actions: "assignToken",
         },
         BACK: {
           target: "welcome",

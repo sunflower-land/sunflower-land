@@ -28,6 +28,8 @@ import { SUNNYSIDE } from "assets/sunnyside";
 import { PIXEL_SCALE } from "features/game/lib/constants";
 import { Context as AuthContext } from "features/auth/lib/Provider";
 import { GoogleButton } from "features/auth/components/buttons/GoogleButton";
+import { EmailButton } from "features/auth/components/buttons/EmailButton";
+import { EmailLogin } from "features/auth/components/EmailLogin";
 import { Loading } from "features/auth/components";
 import { CONFIG } from "lib/config";
 import { trackVisit } from "lib/analytics/visitor";
@@ -136,7 +138,9 @@ export const WalletWall: React.FC<{
   const { authService } = useContext(AuthContext);
   const { t } = useAppTranslation();
 
-  const [page, setPage] = useState<"home" | "other" | "ronin">("home");
+  const [page, setPage] = useState<"home" | "other" | "ronin" | "email">(
+    "home",
+  );
   const [showLoading, setShowLoading] = useState(false);
   const [hasClickedWallet, setHasClickedWallet] = useState(false);
   const [deprecatedLogin, setDeprecatedLogin] = useState<"wechat" | null>(null);
@@ -177,6 +181,11 @@ export const WalletWall: React.FC<{
   const isMobilePWA = isMobile && isPWA;
   const isLoginScreen = screen === "signin" || screen === "signup";
   const showWechat = !isMobile && screen !== "signup";
+  // New players are steered to Google or email: on the signup screen every
+  // wallet sits behind "Show More".
+  const hideWallets = screen === "signup";
+  /** The page the wallets are listed on. */
+  const walletsPage = hideWallets ? "other" : "home";
 
   const deprecatedLoginTitle = deprecatedLogin === "wechat" ? "WeChat" : "";
 
@@ -195,6 +204,11 @@ export const WalletWall: React.FC<{
     await onDisconnect();
     // Connect
     await asyncConnect({ connector });
+  };
+
+  const onEmail = () => {
+    trackVisit("method_chosen", "email");
+    setPage("email");
   };
 
   const onDisconnect = async () => {
@@ -222,7 +236,31 @@ export const WalletWall: React.FC<{
     );
   }
 
+  if (page === "email" && isLoginScreen) {
+    return (
+      <>
+        <BackHeader onClick={() => setPage("home")} />
+        <EmailLogin screen={screen} />
+      </>
+    );
+  }
+
   if (isMobilePWA) {
+    const pwaWallets = (
+      <>
+        <InjectedProviderButtons onConnect={onConnect} />
+        <MetaMaskButton onConnect={onConnect} />
+        <CoinbaseButton onConnect={onConnect} />
+        <FarcasterButton onConnect={onConnect} />
+        <RoninButtons
+          onConnect={(connector) => {
+            setRoninDeepLink(true);
+            onConnect(connector);
+          }}
+        />
+      </>
+    );
+
     return (
       <div
         className="overflow-y-auto scrollable pt-1"
@@ -269,18 +307,10 @@ export const WalletWall: React.FC<{
                       window.location.href = `${CONFIG.API_URL}/google/authorize`;
                     }}
                   />
+                  <EmailButton onClick={onEmail} />
                 </>
               )}
-              <InjectedProviderButtons onConnect={onConnect} />
-              <MetaMaskButton onConnect={onConnect} />
-              <CoinbaseButton onConnect={onConnect} />
-              <FarcasterButton onConnect={onConnect} />
-              <RoninButtons
-                onConnect={(connector) => {
-                  setRoninDeepLink(true);
-                  onConnect(connector);
-                }}
-              />
+              {!hideWallets && pwaWallets}
 
               <OtherWalletsButton
                 onClick={() => setPage("other")}
@@ -292,6 +322,7 @@ export const WalletWall: React.FC<{
           {page === "other" && (
             <>
               {isLoginScreen && <BackHeader onClick={() => setPage("home")} />}
+              {hideWallets && pwaWallets}
               <WalletConnectButton
                 onConnect={(connector) => {
                   setRoninDeepLink(false);
@@ -309,6 +340,15 @@ export const WalletWall: React.FC<{
       </div>
     );
   }
+
+  const wallets = (
+    <>
+      <InjectedProviderButtons onConnect={onConnect} />
+      <MetaMaskButton onConnect={onConnect} />
+      <CoinbaseButton onConnect={onConnect} />
+      <RoninButton onClick={() => setPage("ronin")} />
+    </>
+  );
 
   return (
     <div
@@ -357,13 +397,11 @@ export const WalletWall: React.FC<{
                     window.location.href = `${CONFIG.API_URL}/google/authorize`;
                   }}
                 />
+                <EmailButton onClick={onEmail} />
               </>
             )}
 
-            <InjectedProviderButtons onConnect={onConnect} />
-            <MetaMaskButton onConnect={onConnect} />
-            <CoinbaseButton onConnect={onConnect} />
-            <RoninButton onClick={() => setPage("ronin")} />
+            {!hideWallets && wallets}
             <OtherWalletsButton
               onClick={() => setPage("other")}
               title={t("walletWall.showMore")}
@@ -374,6 +412,7 @@ export const WalletWall: React.FC<{
         {page === "other" && (
           <>
             {isLoginScreen && <BackHeader onClick={() => setPage("home")} />}
+            {hideWallets && wallets}
             <WalletConnectButton
               onConnect={(connector) => {
                 setRoninDeepLink(false);
@@ -397,7 +436,9 @@ export const WalletWall: React.FC<{
 
         {page === "ronin" && (
           <>
-            {isLoginScreen && <BackHeader onClick={() => setPage("home")} />}
+            {isLoginScreen && (
+              <BackHeader onClick={() => setPage(walletsPage)} />
+            )}
             <RoninButtons
               onConnect={(connector) => {
                 setRoninDeepLink(true);
@@ -405,7 +446,7 @@ export const WalletWall: React.FC<{
               }}
             />
             <OtherWalletsButton
-              onClick={() => setPage("home")}
+              onClick={() => setPage(walletsPage)}
               title={t("walletWall.showLess")}
             />
           </>

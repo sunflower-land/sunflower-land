@@ -4,6 +4,7 @@ import { useSelector } from "@xstate/react";
 import { Label, type LabelType } from "components/ui/Label";
 import { ButtonPanel } from "components/ui/Panel";
 import walletIcon from "assets/icons/wallet.png";
+import letterIcon from "assets/icons/letter.png";
 import { SUNNYSIDE } from "assets/sunnyside";
 
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
@@ -187,6 +188,10 @@ export const LinkedAccounts: React.FC<ContentComponentProps> = ({
         ? "linked"
         : "notLinked";
 
+  // A farm has one sign-in identity. When it is an email + password account
+  // the row shows that instead of Google, and there is nothing to manage.
+  const isEmailLogin = socialDetails?.provider === "email";
+
   const googleStatus: RowStatus = linkingSocial
     ? "linking"
     : linkingSocialFailed
@@ -322,13 +327,15 @@ export const LinkedAccounts: React.FC<ContentComponentProps> = ({
       />
 
       <ProviderRow
-        icon={SUNNYSIDE.icons.googleIcon}
-        title={t("linkedAccounts.google")}
+        icon={isEmailLogin ? letterIcon : SUNNYSIDE.icons.googleIcon}
+        title={t(
+          isEmailLogin ? "linkedAccounts.email" : "linkedAccounts.google",
+        )}
         role={{ type: "default", key: "linkedAccounts.role.signIn" }}
         rationale={t("linkedAccounts.rationale.google")}
         status={googleStatus}
         subtext={googleSubtext}
-        clickableWhenLinked
+        clickableWhenLinked={!isEmailLogin}
         onClick={() =>
           onSubMenuClick(
             socialDetails?.email
