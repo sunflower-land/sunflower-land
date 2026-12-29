@@ -3,7 +3,7 @@ import { INITIAL_BUMPKIN, TEST_FARM } from "features/game/lib/constants";
 import type { GameState, Inventory } from "features/game/types/game";
 import { ADVANCED_RESOURCES } from "features/game/types/resources";
 import Decimal from "decimal.js-light";
-import { upgradeTree } from "./upgradeTree";
+import { upgradeTree, type UpgradeTreeAction } from "./upgradeTree";
 
 const ancient = ADVANCED_RESOURCES["Ancient Tree"];
 
@@ -91,6 +91,48 @@ describe("upgradeTree", () => {
 
     expect(Object.keys(state.trees)).toEqual(["a"]);
     expect(state.trees.a).toMatchObject({ x: 0, y: 3 });
+  });
+
+  it("throws if the resource is not a tree", () => {
+    const game = gameAt(205_405);
+
+    expect(() =>
+      upgradeTree({
+        state: {
+          ...game,
+          coins: 100_000,
+          inventory: { "Stone Rock": new Decimal(4), Obsidian: new Decimal(5) },
+          stones: Object.fromEntries(
+            [0, 1, 2, 3].map((i) => [
+              `${i}`,
+              { createdAt: 0, x: i * 2 + 1, y: 5, stone: { minedAt: 0 } },
+            ]),
+          ),
+        },
+        action: {
+          type: "tree.upgraded",
+          upgradeTo: "Fused Stone Rock" as UpgradeTreeAction["upgradeTo"],
+          id: "a",
+        },
+      }),
+    ).toThrow("Cannot upgrade tree");
+  });
+
+  it("throws if the ID is already used by another tree", () => {
+    const game = gameAt(205_405);
+
+    expect(() =>
+      upgradeTree({
+        state: {
+          ...game,
+          trees: {
+            ...game.trees,
+            a: { ...game.trees["0"], x: 9, name: "Sacred Tree", tier: 3 },
+          },
+        },
+        action: { type: "tree.upgraded", upgradeTo: "Ancient Tree", id: "a" },
+      }),
+    ).toThrow("Tree ID exists");
   });
 
   it("throws if the Bumpkin is below level 30", () => {

@@ -58,8 +58,14 @@ export function upgradeRock({
 
     const advancedResource = ADVANCED_RESOURCES[action.upgradeTo];
 
-    if (!advancedResource) {
+    const rockStateKeyAccessor = STATE_ACCESSOR_KEYS[action.upgradeTo];
+
+    if (!rockStateKeyAccessor) {
       throw new Error("Cannot upgrade node");
+    }
+
+    if (game[rockStateKeyAccessor][action.id]) {
+      throw new Error("ID exists");
     }
 
     if (
@@ -115,7 +121,6 @@ export function upgradeRock({
 
     const upgradeableRocks = getUpgradeableNodes(game, action.upgradeTo);
 
-    const rockStateKeyAccessor = STATE_ACCESSOR_KEYS[action.upgradeTo];
     for (let i = 0; i < upgradeableRocks.length && rocksToRemove > 0; i++) {
       const [rockId, rock] = upgradeableRocks[i];
       const tier = "tier" in rock ? rock.tier : 1;

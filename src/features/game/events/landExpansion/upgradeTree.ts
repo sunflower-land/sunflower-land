@@ -30,6 +30,11 @@ export type UpgradeTreeAction = {
   id: string;
 };
 
+const UPGRADED_TREES: UpgradeTreeAction["upgradeTo"][] = [
+  "Ancient Tree",
+  "Sacred Tree",
+];
+
 type Options = {
   state: Readonly<GameState>;
   action: UpgradeTreeAction;
@@ -50,8 +55,12 @@ export function upgradeTree({
 
     const advancedResource = ADVANCED_RESOURCES[action.upgradeTo];
 
-    if (!advancedResource) {
+    if (!UPGRADED_TREES.includes(action.upgradeTo)) {
       throw new Error("Cannot upgrade tree");
+    }
+
+    if (game.trees[action.id]) {
+      throw new Error("Tree ID exists");
     }
 
     if (

@@ -447,6 +447,56 @@ describe("upgradeRock", () => {
     });
   });
 
+  describe("Validation", () => {
+    it("should throw error if the resource is not a rock", () => {
+      expect(() =>
+        upgradeRock({
+          state: {
+            ...GAME_STATE,
+            inventory: { Tree: new Decimal(4), Obsidian: new Decimal(3) },
+            trees: Object.fromEntries(
+              [0, 1, 2, 3].map((i) => [
+                `${i}`,
+                { createdAt: 0, x: i * 2 + 1, y: 9, wood: { choppedAt: 0 } },
+              ]),
+            ),
+          },
+          action: {
+            type: "rock.upgraded",
+            upgradeTo: "Ancient Tree" as UpgradeRockAction["upgradeTo"],
+            id: "ancient-1",
+          },
+        }),
+      ).toThrow("Cannot upgrade node");
+    });
+
+    it("should throw error if the ID is already used by another rock", () => {
+      expect(() =>
+        upgradeRock({
+          state: {
+            ...GAME_STATE,
+            stones: {
+              ...GAME_STATE.stones,
+              "reinforced-1": {
+                createdAt: 0,
+                stone: { minedAt: 0 },
+                x: 9,
+                y: 9,
+                tier: 3,
+                name: "Reinforced Stone Rock",
+              },
+            },
+          },
+          action: {
+            type: "rock.upgraded",
+            upgradeTo: "Fused Stone Rock",
+            id: "reinforced-1",
+          },
+        }),
+      ).toThrow("ID exists");
+    });
+  });
+
   describe("Level requirement", () => {
     const action: UpgradeRockAction = {
       type: "rock.upgraded",
