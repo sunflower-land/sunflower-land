@@ -210,7 +210,7 @@ export const Buildings: React.FC<Props> = ({ onClose }) => {
             }
 
             const hasLevel = isBuildingUpgradable(name)
-              ? state[makeUpgradableBuildingKey(name)].level
+              ? state[makeUpgradableBuildingKey(name)]?.level
               : undefined;
 
             const image =

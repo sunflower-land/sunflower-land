@@ -11,6 +11,17 @@ import { PIXEL_SCALE } from "features/game/lib/constants";
 import { translate } from "lib/i18n/translate";
 import { MOCK_DRAGONLING_ART, type MockDragonling } from "./lib/mockTerrarium";
 
+export type TerrariumOptions = {
+  /** Hatched Dragonlings, in cell order. Any past the open cells are left out. */
+  dragonlings: MockDragonling[];
+  used: number;
+  capacity: number;
+  canUpgrade: boolean;
+  onUpgrade: () => void;
+  onClosing: () => void;
+  onClosed: () => void;
+};
+
 type Area = { x: number; y: number; width: number; height: number };
 
 /** Everything from here to DRAGONLING is in art px on cabinet.png. */
@@ -39,6 +50,8 @@ const DRAGONLING = { width: 14, height: 11 };
 /** Art px, at PIXEL_SCALE CSS px each: the cabinet is twice the usual size. */
 const CABINET_SCALE = 2;
 const CLOSE_SIZE = 11;
+/** upgrade_disc.webp, at the size the other buildings show it. */
+const UPGRADE = { width: 18, height: 21 };
 const LABEL_GAP = 3;
 
 /** Space kept clear around it all, in CSS px. */
@@ -68,14 +81,7 @@ export class TerrariumScene extends Phaser.Scene {
 
   constructor(
     key: string,
-    private readonly options: {
-      /** Hatched Dragonlings, in cell order. */
-      dragonlings: MockDragonling[];
-      used: number;
-      capacity: number;
-      onClosing: () => void;
-      onClosed: () => void;
-    },
+    private options: TerrariumOptions,
   ) {
     super({ key });
   }
@@ -105,10 +111,10 @@ export class TerrariumScene extends Phaser.Scene {
       duration: POP_IN_MS,
     });
 
-    this.scale.on(Phaser.Scale.Events.RESIZE, this.onResize, this);
+    this.scale.on(Phaser.Scale.Events.RESIZE, this.redraw, this);
     // Removing a running scene destroys it without a SHUTDOWN.
     this.events.once(Phaser.Scenes.Events.DESTROY, () =>
-      this.scale.off(Phaser.Scale.Events.RESIZE, this.onResize, this),
+      this.scale.off(Phaser.Scale.Events.RESIZE, this.redraw, this),
     );
 
     this.begin().catch((error) => {
@@ -122,6 +128,7 @@ export class TerrariumScene extends Phaser.Scene {
     LabelBadge.queueAssets(this);
     [
       SUNNYSIDE.icons.close,
+      SUNNYSIDE.icons.upgrade_disc,
       cabinetArt,
       incubatorSlotArt,
       ...this.options.dragonlings.map(dragonlingArt),
@@ -169,7 +176,13 @@ export class TerrariumScene extends Phaser.Scene {
     });
   }
 
-  private onResize() {
+  /** Change what it shows while it is up. */
+  show(change: Pick<TerrariumOptions, "used" | "capacity" | "canUpgrade">) {
+    this.options = { ...this.options, ...change };
+    this.redraw();
+  }
+
+  private redraw() {
     if (!this.popup || this.closing) return;
     this.tweens.killTweensOf(this.popup);
     this.popup.destroy();
@@ -226,7 +239,19 @@ export class TerrariumScene extends Phaser.Scene {
     const close = closeBelow
       ? { x: (width - CLOSE_SIZE) / 2, y: bottom + LABEL_GAP }
       : { x: width - CLOSE_SIZE, y: top };
-    const height = closeBelow ? close.y + CLOSE_SIZE : bottom;
+    const upgrade = this.upgradeButton();
+    if (closeBelow && upgrade) {
+      // Side by side, with the shorter X level with the disc's middle.
+      const left = (width - UPGRADE.width - LABEL_GAP * 2 - CLOSE_SIZE) / 2;
+      upgrade.setPosition(left, bottom + LABEL_GAP);
+      close.x = left + UPGRADE.width + LABEL_GAP * 2;
+      close.y += (UPGRADE.height - CLOSE_SIZE) / 2;
+    } else {
+      upgrade?.setPosition(0, top);
+    }
+    const height = closeBelow
+      ? bottom + LABEL_GAP + (upgrade ? UPGRADE.height : CLOSE_SIZE)
+      : bottom;
 
     // Taps on the popup itself must not reach the shade, which closes it.
     const ground = this.add
@@ -239,6 +264,7 @@ export class TerrariumScene extends Phaser.Scene {
       ...labels.badges,
       this.cabinet().setScale(cabinetScale).setPosition(0, top),
       this.closeButton().setPosition(close.x, close.y),
+      ...(upgrade ? [upgrade] : []),
     ];
     parts.forEach((part) => {
       part.x -= width / 2;
@@ -299,6 +325,22 @@ export class TerrariumScene extends Phaser.Scene {
     button.setScale(CLOSE_SIZE / button.width);
     button.on("pointerdown", () =>
       button.once("pointerup", () => this.close()),
+    );
+    return button;
+  }
+
+  private upgradeButton() {
+    const art = SUNNYSIDE.icons.upgrade_disc;
+    // The loader settles on a failed image too.
+    if (!this.options.canUpgrade || !this.textures.exists(art))
+      return undefined;
+    const button = this.add
+      .image(0, 0, art)
+      .setOrigin(0, 0)
+      .setInteractive({ cursor: "pointer" });
+    button.setScale(UPGRADE.width / button.width);
+    button.on("pointerdown", () =>
+      button.once("pointerup", () => this.options.onUpgrade()),
     );
     return button;
   }

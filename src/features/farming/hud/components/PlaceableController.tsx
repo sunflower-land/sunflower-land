@@ -392,7 +392,7 @@ export const PlaceableController: React.FC<Props> = ({ location }) => {
     isBuildingUpgradable(placeable?.name as BuildingName)
       ? state.context.state[
           makeUpgradableBuildingKey(placeable?.name as UpgradableBuildingType)
-        ].level
+        ]?.level
       : undefined,
   );
 

@@ -33,6 +33,10 @@ import {
 } from "features/island/lib/alternateArt";
 import { getSupportedPlots } from "features/game/events/landExpansion/plant";
 import {
+  getTerrariumCapacity,
+  getTerrariumIncubatorSlots,
+} from "features/game/types/terrariumLevels";
+import {
   getAscensionLevel,
   meetsLevelRequirement,
 } from "features/game/lib/level";
@@ -157,6 +161,10 @@ export const UpgradeBuildingContent: React.FC<Omit<Props, "show">> = ({
       return ITEM_DETAILS["Aging Shed"].image;
     }
 
+    if (buildingName === "Terrarium") {
+      return ITEM_DETAILS.Terrarium.image;
+    }
+
     const biome: LandBiomeName = getCurrentBiome(state.island);
 
     if (buildingName === "Pigpen") {
@@ -205,6 +213,12 @@ export const UpgradeBuildingContent: React.FC<Omit<Props, "show">> = ({
     if (buildingName === "Aging Shed") {
       return t("upgrade.agingShedCapacity");
     }
+    if (buildingName === "Terrarium") {
+      return t("upgrade.terrariumCapacity", {
+        capacity: getTerrariumCapacity(nextLevel),
+        incubatorSlots: getTerrariumIncubatorSlots(nextLevel),
+      });
+    }
     return t("upgrade.capacityIncrease", { amount: capacityIncrease });
   };
 
@@ -218,6 +232,8 @@ export const UpgradeBuildingContent: React.FC<Omit<Props, "show">> = ({
       return t("upgrade.intro.water.well", { building: buildingLabel });
     if (buildingName === "Pet House")
       return t("upgrade.intro.pet.house", { building: buildingLabel });
+    if (buildingName === "Terrarium")
+      return t("upgrade.intro.terrarium", { building: buildingLabel });
     if (buildingName === "Barn")
       return t("upgrade.intro", {
         building: buildingLabel,

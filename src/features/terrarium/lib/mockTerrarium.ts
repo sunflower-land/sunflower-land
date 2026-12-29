@@ -22,8 +22,6 @@ export type MockDragonling = {
   level: number;
 };
 
-export const MOCK_CAPACITY = 4;
-
 const HOUR = 60 * 60 * 1000;
 const MOCK_START = new Date("2026-12-01T00:00:00Z").getTime();
 
@@ -47,7 +45,7 @@ const mockHatched = (
   level: 1,
 });
 
-/** One fewer than the capacity, so the panel also shows an empty open cell. */
+/** Only as many as fit are shown [TerrariumOverlay.tsx]. */
 export const MOCK_DRAGONLINGS: MockDragonling[] = [
   mockHatched("mock-3", "Cinder", "ember", 72),
   mockHatched("mock-1", "Fern", "moss", 24),

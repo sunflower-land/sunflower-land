@@ -116,7 +116,7 @@ export const InventoryItemDetails: React.FC<Props> = ({
     const item = ITEM_DETAILS[details.item];
     const hasLevel = isBuildingUpgradable(details.item as BuildingName)
       ? game[makeUpgradableBuildingKey(details.item as UpgradableBuildingType)]
-          .level
+          ?.level
       : undefined;
     const icon =
       ITEM_ICONS(game.season.season, getCurrentBiome(game.island), hasLevel)[

@@ -18,6 +18,15 @@ describe("speedUpUpgrade", () => {
     ).toThrow("Building is not upgrading");
   });
 
+  it("throws if the farm has no terrarium field", () => {
+    expect(() =>
+      speedUpUpgrade({
+        action: { type: "upgrade.spedUp", name: "Terrarium" },
+        state: { ...GAME_STATE, terrarium: undefined },
+      }),
+    ).toThrow("Building is not upgrading");
+  });
+
   it("throws if the building has already finished upgrading", () => {
     expect(() =>
       speedUpUpgrade({
