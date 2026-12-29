@@ -3,6 +3,7 @@ import Decimal from "decimal.js-light";
 import { produce } from "immer";
 import {
   ADVANCED_RESOURCES,
+  FORGE_REQUIRED_LEVEL,
   type TreeName,
   RESOURCE_MULTIPLIER,
 } from "features/game/types/resources";
@@ -17,6 +18,10 @@ import {
   canUpgrade,
   getUpgradeableNodes,
 } from "features/game/lib/resourceNodes";
+import {
+  getAscensionLevel,
+  meetsLevelRequirement,
+} from "features/game/lib/level";
 import { freshTreeTimer } from "features/game/lib/freshNodes";
 
 export type UpgradeTreeAction = {
@@ -24,6 +29,11 @@ export type UpgradeTreeAction = {
   upgradeTo: Exclude<TreeName, "Tree">;
   id: string;
 };
+
+const UPGRADED_TREES: UpgradeTreeAction["upgradeTo"][] = [
+  "Ancient Tree",
+  "Sacred Tree",
+];
 
 type Options = {
   state: Readonly<GameState>;
@@ -45,8 +55,24 @@ export function upgradeTree({
 
     const advancedResource = ADVANCED_RESOURCES[action.upgradeTo];
 
-    if (!advancedResource) {
+    if (!UPGRADED_TREES.includes(action.upgradeTo)) {
       throw new Error("Cannot upgrade tree");
+    }
+
+    if (game.trees[action.id]) {
+      throw new Error("Tree ID exists");
+    }
+
+    if (
+      !meetsLevelRequirement(
+        getAscensionLevel({
+          experience: bumpkin.experience,
+          ascensionLevel: game.island.ascensionLevel ?? 0,
+        }),
+        FORGE_REQUIRED_LEVEL,
+      )
+    ) {
+      throw new Error("You do not have the required level");
     }
 
     if ((game.coins ?? 0) < advancedResource.price) {
@@ -95,7 +121,7 @@ export function upgradeTree({
       const tier = "tier" in tree ? tree.tier : 1;
 
       if (tier === advancedResource.preRequires.tier) {
-        if (!placement && tree.x && tree.y) {
+        if (!placement && tree.x !== undefined && tree.y !== undefined) {
           placement = { x: tree.x, y: tree.y };
         }
 
