@@ -86,8 +86,11 @@ export function makeRibbon(scene: EventBannerScene, title: string, y = 0) {
       roll(0);
       rollTo(0, open, 460, "Back.out");
       // Browsers hold sound back until the first tap: a banner that beats it
-      // stays silent rather than being heard late.
-      if (navigator.userActivation?.hasBeenActive) playActionSound("banner");
+      // stays silent rather than being heard late. Older browsers can't say
+      // whether there has been one, so they always play it.
+      if (navigator.userActivation?.hasBeenActive !== false) {
+        playActionSound("banner");
+      }
     },
 
     /** The title pops up from its middle out, starting after `delay`. */
