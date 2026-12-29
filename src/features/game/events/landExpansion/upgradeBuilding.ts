@@ -281,6 +281,14 @@ export function upgradeBuilding({
       now: createdAt,
     });
 
+    const isBuilt = buildings[buildingType].some(
+      ({ readyAt }) => (readyAt ?? 0) <= createdAt,
+    );
+
+    if (!isBuilt) {
+      throw new Error("Building is still under construction");
+    }
+
     const buildingKey = makeUpgradableBuildingKey(buildingType);
 
     const building = copy[buildingKey];

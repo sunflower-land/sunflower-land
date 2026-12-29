@@ -608,6 +608,41 @@ describe("Terrarium upgrades", () => {
     );
   });
 
+  describe("while it is being built", () => {
+    const now = Date.now();
+
+    const upgradeWithReadyAt = (readyAt?: number) => {
+      const farm = terrariumFarm(1);
+      const [terrarium] = farm.buildings.Terrarium ?? [];
+
+      return upgradeBuilding({
+        state: {
+          ...farm,
+          buildings: {
+            ...farm.buildings,
+            Terrarium: [{ ...terrarium, readyAt: readyAt as number }],
+          },
+        },
+        action: { type: "building.upgraded", buildingType: "Terrarium" },
+        createdAt: now,
+      });
+    };
+
+    it("throws until it is finished", () => {
+      expect(() => upgradeWithReadyAt(now + 1)).toThrow(
+        "Building is still under construction",
+      );
+    });
+
+    it("upgrades from the moment it is finished", () => {
+      expect(upgradeWithReadyAt(now).terrarium?.level).toBe(2);
+    });
+
+    it("counts a building without a ready time as finished", () => {
+      expect(upgradeWithReadyAt(undefined).terrarium?.level).toBe(2);
+    });
+  });
+
   it("throws when the farm has no terrarium field", () => {
     expect(() =>
       upgrade({ ...terrariumFarm(1), terrarium: undefined }),
