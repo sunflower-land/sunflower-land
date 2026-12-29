@@ -1,7 +1,8 @@
-import React from "react";
+import React, { useEffect, useEffectEvent } from "react";
 import { Transition } from "@headlessui/react";
 import { InnerPanel } from "components/ui/Panel";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
+import { useSound } from "lib/utils/hooks/useSound";
 import type { InventoryItemName } from "features/game/types/game";
 import {
   ITEM_DETAILS,
@@ -24,8 +25,16 @@ export const IngredientsPopover: React.FC<Props> = ({
   title,
 }) => {
   const { t } = useAppTranslation();
+  const hasIngredients = ingredients.length > 0;
 
-  if (ingredients.length === 0) return null;
+  // Its triggers are plain labels with no press sound of their own
+  const button = useSound("button");
+  const onShow = useEffectEvent(() => button.play());
+  useEffect(() => {
+    if (show && hasIngredients) onShow();
+  }, [show, hasIngredients]);
+
+  if (!hasIngredients) return null;
 
   return (
     <Transition
