@@ -832,7 +832,7 @@ const ConstructingModalHost: React.FC<{
 
   const isUpgradable =
     isBuildingUpgradable(name) &&
-    state[makeUpgradableBuildingKey(name)].level > 1;
+    (state[makeUpgradableBuildingKey(name)]?.level ?? 1) > 1;
 
   const onSpeedUp = (
     cost: number,
