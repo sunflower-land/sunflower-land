@@ -1022,6 +1022,13 @@ export const SUNNYSIDE = {
     purpleCauliflower: `${CONFIG.PROTECTED_IMAGE_URL}/potion_house/purple_cauliflower.png`,
     whiteCarrot: `${CONFIG.PROTECTED_IMAGE_URL}/potion_house/white_carrot.png`,
     wartyGoblinPumpkin: `${CONFIG.PROTECTED_IMAGE_URL}/potion_house/warty_goblin_pumpkin.png`,
+    // White Dice (Love Island shop)
+    whiteDice1: `${CONFIG.PROTECTED_IMAGE_URL}/sfts/dice/white_dice_1.webp`,
+    whiteDice2: `${CONFIG.PROTECTED_IMAGE_URL}/sfts/dice/white_dice_2.webp`,
+    whiteDice3: `${CONFIG.PROTECTED_IMAGE_URL}/sfts/dice/white_dice_3.webp`,
+    whiteDice4: `${CONFIG.PROTECTED_IMAGE_URL}/sfts/dice/white_dice_4.webp`,
+    whiteDice5: `${CONFIG.PROTECTED_IMAGE_URL}/sfts/dice/white_dice_5.webp`,
+    whiteDice6: `${CONFIG.PROTECTED_IMAGE_URL}/sfts/dice/white_dice_6.webp`,
   },
   //Resources
   resource: {

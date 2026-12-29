@@ -1745,6 +1745,14 @@ export const KNOWN_IDS: Record<InventoryItemName, number> = {
   // 3310 was used by an item that no longer exists. Never reuse it.
   "Expedition Relic": 3311,
   "Golden Shrine": 3318,
+
+  // White Dice (Love Island shop)
+  "White Dice 1": 3312,
+  "White Dice 2": 3313,
+  "White Dice 3": 3314,
+  "White Dice 4": 3315,
+  "White Dice 5": 3316,
+  "White Dice 6": 3317,
 };
 
 // The reverse of above

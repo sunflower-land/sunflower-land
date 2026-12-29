@@ -52,6 +52,12 @@ export type FloatingShopCollectibleName = Extract<
   | "Gold Food Box"
   | "Gold Love Box"
   | "Pet Egg"
+  | "White Dice 1"
+  | "White Dice 2"
+  | "White Dice 3"
+  | "White Dice 4"
+  | "White Dice 5"
+  | "White Dice 6"
 >;
 
 export type FloatingShopWearableName = Extract<
@@ -239,6 +245,36 @@ export const FLOATING_ISLAND_SHOP_ITEMS: Record<
     type: "wearable",
     cost: { items: { "Love Charm": 5000 } },
     name: "Golden Wings",
+  },
+  "White Dice 1": {
+    type: "collectible",
+    cost: { items: { "Love Charm": 1000 } },
+    name: "White Dice 1",
+  },
+  "White Dice 2": {
+    type: "collectible",
+    cost: { items: { "Love Charm": 600 } },
+    name: "White Dice 2",
+  },
+  "White Dice 3": {
+    type: "collectible",
+    cost: { items: { "Love Charm": 700 } },
+    name: "White Dice 3",
+  },
+  "White Dice 4": {
+    type: "collectible",
+    cost: { items: { "Love Charm": 800 } },
+    name: "White Dice 4",
+  },
+  "White Dice 5": {
+    type: "collectible",
+    cost: { items: { "Love Charm": 900 } },
+    name: "White Dice 5",
+  },
+  "White Dice 6": {
+    type: "collectible",
+    cost: { items: { "Love Charm": 1000 } },
+    name: "White Dice 6",
   },
   "Pet Egg": {
     name: "Pet Egg",
