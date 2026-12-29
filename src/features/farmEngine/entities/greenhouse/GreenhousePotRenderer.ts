@@ -1,5 +1,4 @@
 import type Phaser from "phaser";
-import { readyShake } from "../../core/juice";
 import { SUNNYSIDE } from "assets/sunnyside";
 import type { MachineState } from "features/game/lib/gameMachine";
 import type { GameState } from "features/game/types/game";
@@ -73,8 +72,6 @@ type PotObjects = {
   bar?: ProgressBarSprite;
   fertiliser?: Phaser.GameObjects.Image;
   fertiliserName?: string;
-  /** The "nothing planted" ! over an empty pot [GreenhousePot.tsx]. */
-  alert?: Phaser.GameObjects.Image;
   /** Height of the pot's DOM box last published as its anchor. */
   anchorHeight?: number;
 };
@@ -107,7 +104,6 @@ export class GreenhousePotRenderer extends EntityRenderer<Slice> {
     queueImage(this.scene, SUNNYSIDE.ui.emptyBar);
     queueImage(this.scene, powerup);
     queueImage(this.scene, SUNNY.icons.stopwatch);
-    queueImage(this.scene, SUNNYSIDE.icons.expression_alerted);
     for (const pot of Object.values(slice.pots)) {
       const name = pot?.plant?.name;
       if (!name) continue;
@@ -173,11 +169,8 @@ export class GreenhousePotRenderer extends EntityRenderer<Slice> {
       objects.art.setX(x + (POT_WIDTH - objects.art.width) / 2);
       this.syncBox(id, objects, x, bottom);
       this.clearExtras(objects);
-      this.syncEmptyAlert(objects, x, bottom, depth);
       return;
     }
-    objects.alert?.destroy();
-    objects.alert = undefined;
 
     const windows = [
       ...getGreenhouseBoostWindows(game, plant.name),
@@ -375,43 +368,6 @@ export class GreenhousePotRenderer extends EntityRenderer<Slice> {
     objects.fertiliser.setDepth(depth + 2);
   }
 
-  /**
-   * [GreenhousePot.tsx] nothing planted: the same ! the Greenhouse shows on
-   * the farm — 4px wide, centred, top -10 of the 28px-wide pot box.
-   */
-  private syncEmptyAlert(
-    objects: PotObjects,
-    x: number,
-    bottom: number,
-    depth: number,
-  ) {
-    const texture = SUNNYSIDE.icons.expression_alerted;
-    // The DOM box is as tall as the empty pot drawn 28 wide.
-    const potHeight = (POT_WIDTH * objects.art.height) / objects.art.width;
-    const alertX = x + POT_WIDTH / 2 - 2;
-    const alertY = bottom - potHeight - 10;
-    if (!objects.alert) {
-      if (!this.scene.textures.exists(texture)) return;
-      objects.alert = this.scene.add
-        .image(alertX, alertY, texture)
-        .setOrigin(0, 0);
-      objects.alert.setScale(4 / objects.alert.width);
-      // [GreenhousePot.tsx] the `ready` shake with animations on.
-      readyShake(
-        this.scene,
-        objects.alert,
-        4000,
-        () => this.bridge.ui.get().showAnimations,
-      );
-    }
-    // Only moved when its spot changes, so a running shake isn't reset.
-    if (objects.alert.getData("restAt") !== `${alertX},${alertY}`) {
-      objects.alert.setPosition(alertX, alertY);
-      objects.alert.setData("restAt", `${alertX},${alertY}`);
-    }
-    objects.alert.setDepth(depth + 2);
-  }
-
   /** Bars tick once a second like every other timed renderer. */
   update(_time: number, delta: number) {
     if (!this.secondElapsed(delta)) return;
@@ -429,7 +385,6 @@ export class GreenhousePotRenderer extends EntityRenderer<Slice> {
       objects.art.destroy();
       objects.zone.destroy();
       objects.fertiliser?.destroy();
-      objects.alert?.destroy();
       this.clearExtras(objects);
       this.bridge.anchors.removeAnchor(`greenhouse-pot-${id}`);
     });
