@@ -1,4 +1,4 @@
-import React, { useContext, useState } from "react";
+import React, { useContext, useEffect, useRef, useState } from "react";
 
 import { Button } from "components/ui/Button";
 import { Label } from "components/ui/Label";
@@ -19,7 +19,7 @@ import {
 const ERROR_KEYS: Record<EmailAuthError, TranslationKeys> = {
   EMAIL_INVALID: "emailLogin.error.invalid",
   PASSWORD_TOO_SHORT: "emailLogin.passwordHint",
-  PASSWORD_TOO_LONG: "emailLogin.error.weak",
+  PASSWORD_TOO_LONG: "emailLogin.error.tooLong",
   PASSWORD_TOO_COMMON: "emailLogin.error.weak",
   EMAIL_IN_USE: "emailLogin.error.inUse",
   EMAIL_LOGIN_FAILED: "emailLogin.error.failed",
@@ -46,11 +46,17 @@ export const EmailLogin: React.FC<{ screen: "signup" | "signin" }> = ({
 
   const isSignup = screen === "signup";
 
+  // The request in flight. Back stays on screen while it runs, so leaving
+  // the form cancels it: an answer that arrives later must not log in.
+  const request = useRef<AbortController | undefined>(undefined);
+  useEffect(() => () => request.current?.abort(), []);
+
   /** Why the form can't be sent yet, if the player has got far enough to tell. */
   const problem = (): TranslationKeys | undefined => {
     if (!isEmailAddress(email)) return "emailLogin.error.invalid";
     if (!isSignup) return undefined;
-    if ([...password].length < MIN_PASSWORD_LENGTH) {
+    // Counted the way the server counts it.
+    if ([...password.normalize("NFKC")].length < MIN_PASSWORD_LENGTH) {
       return "emailLogin.passwordHint";
     }
     if (password !== confirmation) return "emailLogin.error.mismatch";
@@ -73,7 +79,17 @@ export const EmailLogin: React.FC<{ screen: "signup" | "signin" }> = ({
     setError(undefined);
     setIsSubmitting(true);
 
-    const result = await emailAuth({ screen, email, password });
+    const controller = new AbortController();
+    request.current = controller;
+
+    const result = await emailAuth({
+      screen,
+      email,
+      password,
+      signal: controller.signal,
+    });
+
+    if (controller.signal.aborted) return;
 
     if (result.error) {
       setIsSubmitting(false);

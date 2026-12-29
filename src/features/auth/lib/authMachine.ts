@@ -424,7 +424,10 @@ export const authMachine = setup({
         // `verifying` before it can create or load a farm.
         EMAIL_AUTHENTICATED: {
           target: "verifying",
-          actions: "assignToken",
+          // A token exists, which completes the sign in branch just as
+          // `authorising.onDone` does for a wallet. On the signup branch this
+          // reports nothing: that one completes in `creating`.
+          actions: ["assignToken", trackWalletAuthCompleted],
         },
         BACK: {
           target: "welcome",
@@ -442,7 +445,10 @@ export const authMachine = setup({
         // `verifying` before it can create or load a farm.
         EMAIL_AUTHENTICATED: {
           target: "verifying",
-          actions: "assignToken",
+          // A token exists, which completes the sign in branch just as
+          // `authorising.onDone` does for a wallet. On the signup branch this
+          // reports nothing: that one completes in `creating`.
+          actions: ["assignToken", trackWalletAuthCompleted],
         },
         BACK: {
           target: "welcome",

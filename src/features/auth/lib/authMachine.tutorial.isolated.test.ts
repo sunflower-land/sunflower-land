@@ -128,4 +128,39 @@ describe("authMachine tutorial instrumentation", () => {
 
     service.stop();
   });
+
+  // An email login skips `authorising`: the form already holds the token.
+  describe("email login", () => {
+    const EMAIL_AUTHENTICATED = {
+      type: "EMAIL_AUTHENTICATED",
+      data: { token: "token" },
+    } as const;
+
+    it("reports the auth step for the sign in branch", () => {
+      const service = startAtWelcome(async () => ({ token: "token" }));
+
+      service.send({ type: "SIGN_IN" });
+      service.send(EMAIL_AUTHENTICATED);
+
+      expect(service.getSnapshot().value).toBe("verifying");
+      expect(trackTutorialStep).toHaveBeenCalledTimes(1);
+      expect(trackTutorialStep).toHaveBeenCalledWith("auth", {
+        method: "wallet",
+      });
+
+      service.stop();
+    });
+
+    it("reports nothing for the signup branch until the account exists", () => {
+      const service = startAtWelcome(async () => ({ token: "token" }));
+
+      service.send({ type: "SIGNUP" });
+      service.send(EMAIL_AUTHENTICATED);
+
+      expect(service.getSnapshot().value).toBe("verifying");
+      expect(trackTutorialStep).not.toHaveBeenCalled();
+
+      service.stop();
+    });
+  });
 });

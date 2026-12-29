@@ -3989,6 +3989,7 @@
   "emailLogin.error.invalid": "Enter a valid email address.",
   "emailLogin.error.mismatch": "The passwords don't match.",
   "emailLogin.error.weak": "That password is too easy to guess. Try a longer one.",
+  "emailLogin.error.tooLong": "That password is too long. Use 128 characters or fewer.",
   "emailLogin.error.inUse": "This email already has an account. Go back and choose Login.",
   "emailLogin.error.failed": "Wrong email or password.",
   "emailLogin.error.tooMany": "Too many attempts. Wait 15 minutes and try again.",

@@ -36,10 +36,13 @@ export async function emailAuth({
   screen,
   email,
   password,
+  signal,
 }: {
   screen: "signup" | "signin";
   email: string;
   password: string;
+  /** Aborted when the player leaves the form before the answer arrives. */
+  signal?: AbortSignal;
 }): Promise<EmailAuthResult> {
   const path = screen === "signup" ? "/email/signup" : "/email/login";
 
@@ -54,6 +57,7 @@ export async function emailAuth({
           "X-Transaction-ID": randomID(),
         },
         body: JSON.stringify({ email: email.trim(), password }),
+        signal,
       },
       // Never replayed: a 429 here means "too many attempts", and a login
       // that is sent twice counts twice.
