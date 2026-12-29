@@ -18,6 +18,11 @@ type Props = {
   autoFocus?: boolean;
   /** Called when Enter is pressed in the field. */
   onEnter?: () => void;
+  /** Defaults to "text". "password" hides what is typed. */
+  type?: "text" | "email" | "password";
+  /** Tells the browser and password managers what the field holds. */
+  autoComplete?: string;
+  name?: string;
 };
 
 export const TextInput: React.FC<Props> = ({
@@ -30,6 +35,9 @@ export const TextInput: React.FC<Props> = ({
   maxLength,
   autoFocus,
   onEnter,
+  type = "text",
+  autoComplete,
+  name,
 }) => {
   const { t } = useAppTranslation();
 
@@ -58,7 +66,9 @@ export const TextInput: React.FC<Props> = ({
           borderWidth: `10px 10px 10px 10px`,
           borderImageSlice: isFocused ? "4 fill" : "4 4 4 4 fill",
         }}
-        type="text"
+        type={type}
+        name={name}
+        autoComplete={autoComplete}
         placeholder={placeholder ?? t("searchHere")}
         value={value}
         maxLength={maxLength}

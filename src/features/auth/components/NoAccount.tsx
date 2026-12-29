@@ -44,7 +44,12 @@ export const NoAccount: React.FC = () => {
   const [showReferralId, setShowReferralId] = useState(false);
   const [referralId, setReferralId] = useState(getReferrerId() ?? undefined);
   const [showEmptyReferralModal, setShowEmptyReferralModal] = useState(false);
-  const [showBumpkinModal, setShowBumpkinModal] = useState(false);
+  // An email + password account is brand new and has no wallet that could
+  // already own a farm, so there is nothing to ask: go straight to creating
+  // the Bumpkin.
+  const [showBumpkinModal, setShowBumpkinModal] = useState(
+    authState.context.user.token?.provider === "email",
+  );
   const [validationState, setValidationState] = useState<ValidationState>();
   const [showClaimAccount, setShowClaimAccount] = useState(false);
   const address = authState.context.user.token?.address ?? "";

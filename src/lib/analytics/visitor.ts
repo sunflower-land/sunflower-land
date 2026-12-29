@@ -21,7 +21,7 @@ export type VisitStep =
   | "method_chosen"
   | "authenticated";
 
-export type LoginMethod = "google" | "wallet";
+export type LoginMethod = "email" | "google" | "wallet";
 
 /** 400 days, the longest a browser keeps a cookie. */
 const MAX_AGE_SECONDS = 400 * 24 * 60 * 60;
