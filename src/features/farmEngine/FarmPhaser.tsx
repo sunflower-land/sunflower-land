@@ -73,7 +73,6 @@ import { HardwareAccelerationTip } from "./overlay/HardwareAccelerationTip";
 import { GraphicsLostPrompt } from "./overlay/GraphicsLostPrompt";
 import { PhotoMode } from "features/photoMode/PhotoMode";
 import { HudContainer } from "components/ui/HudContainer";
-import { hasFeatureAccess } from "lib/flags";
 import { farmCaptureTarget } from "features/photoMode/lib/targets";
 
 /**
@@ -218,8 +217,6 @@ const takeHeld = (game: Phaser.Game): HeldScene | undefined => {
 
 const _isMachinePaused = (state: MachineState) => !!state.context.paused;
 const _isLandscaping = (state: MachineState) => state.matches("landscaping");
-const _hasPhotoMode = (state: MachineState) =>
-  hasFeatureAccess(state.context.state, "PHOTO_MODE");
 
 /** What can stop the farm taking input; see `deafGates`. */
 type InputGate = "modal" | "route" | "anyModal";
@@ -237,7 +234,6 @@ const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
   } = useContext(Context);
   const { openModal } = useContext(ModalContext);
   const isLandscaping = useSelector(gameService, _isLandscaping);
-  const hasPhotoMode = useSelector(gameService, _hasPhotoMode);
   const isMachinePaused = useSelector(gameService, _isMachinePaused);
   const { isVisiting } = useVisiting();
   // [Interior.tsx / LevelOne.tsx] an unavailable floor is only its empty
@@ -571,7 +567,7 @@ const FarmPhaserSurface: React.FC<{ surface: FarmSurface }> = ({ surface }) => {
           route's body portal below covers it. */}
       {hud}
       {/* Design mode's camera: a photo of the whole farm (or room). */}
-      {hasPhotoMode && isLandscaping && !hasNestedRoute && (
+      {isLandscaping && !hasNestedRoute && (
         <HudContainer>
           <PhotoMode getTarget={getCaptureTarget} />
         </HudContainer>

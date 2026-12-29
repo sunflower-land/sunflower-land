@@ -33,25 +33,51 @@ const DISPLAY_FACE: Record<string, string> = {
 
 export type LetteringWeight = "display" | "caption";
 
-type Face = { font: string; family: string };
+export type Face = { font: string; family: string };
 
+const faceOf = (family: string): Face => ({
+  family,
+  font: `${FACE_GRID[family] ?? DEFAULT_GRID}px "${family}", sans-serif`,
+});
+
+/** The player's own Settings font. */
 function faceFor(weight: LetteringWeight): Face {
   // `"Basic", sans-serif` -> Basic
   const chosen = uiFontFamily().split(",")[0].replace(/"/g, "").trim();
-  const family =
-    weight === "display" ? (DISPLAY_FACE[chosen] ?? chosen) : chosen;
-  const grid = FACE_GRID[family] ?? DEFAULT_GRID;
-  return { family, font: `${grid}px "${family}", sans-serif` };
+  return faceOf(
+    weight === "display" ? (DISPLAY_FACE[chosen] ?? chosen) : chosen,
+  );
 }
 
-/** Canvas text can't lazily pull a webfont: have it in memory first. */
-export async function loadLetteringFonts(text: string) {
+const ASCII = /^[\x20-\x7e]*$/;
+const LATIN = /^[\x20-\x7e\p{Script=Latin}]*$/u;
+const LATIN_OR_CYRILLIC = /^[\x20-\x7e\p{Script=Latin}\p{Script=Cyrillic}]*$/u;
+
+/**
+ * The same pixel face for everyone, whatever font or language they play in:
+ * the game's default, or for a line with letters it lacks, the pixel face
+ * that has them all. One face per line, so its letters always match.
+ */
+export function standardFace(text: string, weight: LetteringWeight): Face {
+  if (weight === "display") {
+    if (ASCII.test(text)) return faceOf("Secondary");
+    return faceOf(LATIN_OR_CYRILLIC.test(text) ? "Born2bSporty" : "Ark");
+  }
+  if (ASCII.test(text)) return faceOf("Basic");
+  if (LATIN.test(text)) return faceOf("BasicVi");
+  return faceOf(LATIN_OR_CYRILLIC.test(text) ? "Basis33" : "Ark");
+}
+
+/**
+ * Canvas text can't lazily pull a webfont: have it in memory first. The
+ * player's own faces, unless given others.
+ */
+export async function loadLetteringFonts(
+  text: string,
+  faces: Face[] = [faceFor("display"), faceFor("caption")],
+) {
   try {
-    await Promise.all(
-      (["display", "caption"] as const).map((weight) =>
-        document.fonts.load(faceFor(weight).font, text),
-      ),
-    );
+    await Promise.all(faces.map(({ font }) => document.fonts.load(font, text)));
   } catch {
     // The canvas falls back to sans-serif.
   }
@@ -175,10 +201,10 @@ function bakeGlyph(
 }
 
 /** How wide `text` letters, in art px. */
-export function measureLettering(text: string, weight: LetteringWeight) {
+export function measureLettering(text: string, face: Face) {
   const measure = document.createElement("canvas").getContext("2d");
   if (!measure) return 0;
-  measure.font = faceFor(weight).font;
+  measure.font = face.font;
   return Math.round(measure.measureText(text).width);
 }
 
@@ -190,12 +216,11 @@ export function measureLettering(text: string, weight: LetteringWeight) {
 export function drawLettering(
   context: CanvasRenderingContext2D,
   text: string,
-  weight: LetteringWeight,
+  { font }: Face,
   tones: LetteringTones,
   centreX: number,
   baselineY: number,
 ) {
-  const { font } = faceFor(weight);
   const measure = document.createElement("canvas").getContext("2d");
   if (!measure) return;
   measure.font = font;
