@@ -121,6 +121,9 @@ const CUES = {
   },
   // Something finished building while the player watched
   ready: { src: actions.ready, volume: 0.18, ...tonal },
+  // The ribbon of an event banner unrolling: it plays over whatever the
+  // player is doing, so it sits low
+  banner: { src: actions.banner, volume: 0.13, ...whoosh },
   speed_up: { src: actions.speed_up, volume: 0.32, ...whoosh },
   deliver: { src: actions.deliver, volume: 0.17, ...tap },
   // Making things
