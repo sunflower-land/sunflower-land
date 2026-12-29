@@ -3,6 +3,8 @@ import {
   drawLettering,
   loadLetteringFonts,
   measureLettering,
+  standardFace,
+  type Face,
   type LetteringTones,
 } from "features/farmEngine/eventBanners/pixelLettering";
 import {
@@ -117,7 +119,12 @@ const loadImage = (source: string) =>
 
 /** The plank's middle, between its two ends [ribbon.ts]. */
 const plankFor = (title: string) =>
-  Math.max(44, Math.round(measureLettering(title, "display") / 2) * 2 - 12);
+  Math.max(
+    44,
+    Math.round(measureLettering(title, standardFace(title, "display")) / 2) *
+      2 -
+      12,
+  );
 
 function drawRibbon(
   context: CanvasRenderingContext2D,
@@ -151,7 +158,7 @@ function drawRibbon(
   drawLettering(
     context,
     title,
-    "display",
+    standardFace(title, "display"),
     TITLE_TONES,
     centreX,
     top + PLANK_CENTRE + TITLE_DROP,
@@ -166,10 +173,10 @@ const SCRATCH = { pad: 4, height: 28, baseline: 18 };
  * font's own measurements include the space after the last letter and room
  * for accents, so text centred by them sits off-centre in a small box.
  */
-function inked(text: string, tones: LetteringTones) {
-  const width = measureLettering(text, "caption") + SCRATCH.pad * 2;
+function inked(text: string, face: Face, tones: LetteringTones) {
+  const width = measureLettering(text, face) + SCRATCH.pad * 2;
   const { canvas, context } = newCanvas(width, SCRATCH.height);
-  drawLettering(context, text, "caption", tones, width / 2, SCRATCH.baseline);
+  drawLettering(context, text, face, tones, width / 2, SCRATCH.baseline);
   const { data } = context.getImageData(0, 0, width, SCRATCH.height);
   const ink = [
     (tones.body >> 16) & 0xff,
@@ -223,8 +230,8 @@ type LabelText = {
 };
 
 /**
- * The caption in the small face, or in the player's own font (taller, on a
- * taller label) when it has letters the small face lacks.
+ * The caption in the small face, or in a full pixel font (taller, on a taller
+ * label) when it has letters the small face lacks.
  */
 function letterLabel(caption: string, small: HTMLImageElement): LabelText {
   const codes = Array.from(caption.toUpperCase(), (letter) =>
@@ -235,9 +242,10 @@ function letterLabel(caption: string, small: HTMLImageElement): LabelText {
       code !== undefined && code >= SMALL_FACE.first && code <= SMALL_FACE.last,
   );
   if (!fits) {
-    const text = inked(caption, LABEL_TONES);
+    const face = standardFace(caption, "caption");
+    const text = inked(caption, face, LABEL_TONES);
     // Centred by a digit's height, so a descender doesn't lift the line.
-    const digit = inked("0", LABEL_TONES);
+    const digit = inked("0", face, LABEL_TONES);
     return {
       canvas: text.canvas,
       left: text.left,
@@ -345,9 +353,14 @@ export async function framePhoto(
   frame: PhotoFrame,
 ): Promise<Photo> {
   const { banner } = frame;
-  await loadLetteringFonts(
-    [banner?.footer, banner?.title, banner?.caption].filter(Boolean).join(""),
-  );
+  if (banner) {
+    const { title, caption, footer } = banner;
+    await loadLetteringFonts(title + caption + footer, [
+      standardFace(title, "display"),
+      standardFace(caption, "caption"),
+      standardFace(footer, "caption"),
+    ]);
+  }
   const art = banner
     ? await Promise.all([
         loadImage(RIBBON_ART),
@@ -399,14 +412,15 @@ export async function framePhoto(
       drawLabel(context, borderArt, text, centreX, LABEL_TOP);
     });
     print(
-      measureLettering(banner.footer, "caption") + 8,
+      measureLettering(banner.footer, standardFace(banner.footer, "caption")) +
+        8,
       FOOTER_HEIGHT,
       framed.canvas.height - (FOOTER_HEIGHT + MARGIN - 2) * size,
       (context, centreX) =>
         drawLettering(
           context,
           banner.footer,
-          "caption",
+          standardFace(banner.footer, "caption"),
           FOOTER_TONES,
           centreX,
           FOOTER_BASELINE,
