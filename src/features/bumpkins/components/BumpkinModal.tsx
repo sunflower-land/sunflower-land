@@ -379,9 +379,12 @@ export const BumpkinModal: React.FC<Props> = ({
               <InnerPanel>
                 <LevelUp
                   level={level}
+                  previousLevel={acknowledgedLevel}
+                  island={gameState.island.type}
                   ascension={isAscended ? ascensionLevel : undefined}
                   onClose={() => {
-                    if (currentBumpkinLevel === 2 && !isAscended) {
+                    // Not `=== 2`: one meal can take them straight past it.
+                    if (acknowledgedLevel < 2 && !isAscended) {
                       onClose();
                       openModal("SECOND_LEVEL");
                       setTimeout(() => acknowledgeLevelUp(), 500);
