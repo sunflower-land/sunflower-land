@@ -3,7 +3,7 @@ import { translate } from "lib/i18n/translate";
 import type { BannerStyle } from "./bannerStyles";
 import { INK } from "./bannerTheme";
 import type { EventBannerScene } from "./EventBannerScene";
-import { bakeCanvas, bakePixels } from "./pixelSprites";
+import { bakeCanvas, bakePixels, COLORS } from "./pixelSprites";
 import { makeRibbon, RIBBON_ART } from "./ribbon";
 
 /**
@@ -146,17 +146,17 @@ function cropTiara(scene: EventBannerScene, art: string) {
   );
 }
 
-/** One kind of burst: its colours from the core out, and how it falls. */
-type Shell = { colors: [string, string, string]; droop: number };
+/** One kind of burst: its [COLORS] from the head back, and how it falls. */
+type Shell = { colors: string; droop: number };
 
 const SHELLS: Shell[] = [
-  { colors: ["#ffffff", "#fee761", "#f77622"], droop: 0.1 },
-  { colors: ["#ffffff", "#f6757a", "#e43b44"], droop: 0.12 },
-  { colors: ["#ffffff", "#2ce8f5", "#0099db"], droop: 0.1 },
-  { colors: ["#fee761", "#63c74d", "#3e8948"], droop: 0.12 },
-  { colors: ["#ffffff", "#f6757a", "#b55088"], droop: 0.1 },
+  { colors: "wyt", droop: 0.1 },
+  { colors: "wpe", droop: 0.12 },
+  { colors: "wcu", droop: 0.1 },
+  { colors: "ygd", droop: 0.12 },
+  { colors: "wpm", droop: 0.1 },
   // A willow: gold that hangs and weeps.
-  { colors: ["#ffffff", "#feae34", "#be4a2f"], droop: 0.42 },
+  { colors: "wor", droop: 0.42 },
 ];
 
 const BURST_FRAMES = 22;
@@ -210,7 +210,8 @@ function bakeBurst(
                   droop * at * at * radius,
               );
               const heat = lag + (now > 0.45 ? 2 : 0);
-              context.fillStyle = colors[heat < 1 ? 0 : heat < 4 ? 1 : 2];
+              context.fillStyle =
+                COLORS[colors[heat < 1 ? 0 : heat < 4 ? 1 : 2]];
               const pixel = lag === 0 && now < 0.7 ? 2 : 1;
               context.fillRect(x, y, pixel, pixel);
             }
@@ -224,8 +225,7 @@ function bakeBurst(
 /** Returns how to send a rocket up `across` (0 to 1) the screen. */
 function makeFireworks(scene: EventBannerScene) {
   const { tweens } = scene;
-  const { layer, width, height } = scene.sky();
-  const isNarrow = width < NARROW_SKY;
+  const { layer } = scene.sky();
 
   const head = bakePixels(scene, "event-rocket", ["ww", "yy"]);
   const ember = bakePixels(scene, "event-ember", ["o"]);
@@ -253,6 +253,8 @@ function makeFireworks(scene: EventBannerScene) {
 
   let fired = 0;
   return (across: number) => {
+    const { width, height } = scene.skySize();
+    const isNarrow = width < NARROW_SKY;
     const shell = fired++ % SHELLS.length;
     const x = Math.round(width * across);
     const burstY = Math.round(height * between(0.12, isNarrow ? 0.62 : 0.5));
