@@ -78,6 +78,8 @@ const _showBeeAnimation = (state: BeehiveMachineState) =>
 const _state = (state: MachineState) => state.context.state;
 
 export const Beehive: React.FC<Props> = ({ id }) => {
+  "use no memo";
+
   const { t } = useAppTranslation();
   const { showTimers, gameService } = useContext(Context);
   const isInitialMount = useRef(true);
@@ -175,27 +177,16 @@ export const Beehive: React.FC<Props> = ({ id }) => {
 
     beehiveService.send({ type: "UPDATE_HIVE", updatedHive: hive });
 
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [hive, beehiveService]);
 
-  useEffect(() => {
-    if (isProducing === undefined) return;
+  if (isProducing !== undefined && !!showProducingBee !== isProducing) {
+    setShowProducingBee(isProducing);
+  }
 
-    if (!showProducingBee && isProducing) {
-      setShowProducingBee(true);
-      return;
-    }
-
-    if (showProducingBee && !isProducing) {
-      setShowProducingBee(false);
-    }
-  }, [isProducing, showProducingBee]);
-
-  useEffect(() => {
-    if (honeyProduced === 1 && showHoneyLevelPopover) {
-      setShowHoneyLevelPopover(false);
-    }
-  }, [honeyProduced, showHoneyLevelPopover]);
+  if (honeyProduced === 1 && showHoneyLevelPopover) {
+    setShowHoneyLevelPopover(false);
+  }
 
   const honeyAmount = new Decimal(honeyProduced / DEFAULT_HONEY_PRODUCTION_TIME)
     .todp(4, Decimal.ROUND_DOWN)

@@ -17,11 +17,14 @@ export const useImagePreload = (src?: string | null): ImagePreloadResult => {
     src: undefined,
   });
 
+  const [prevSrc, setPrevSrc] = useState(src);
+  if (prevSrc !== src) {
+    setPrevSrc(src);
+    setResult({ isLoaded: false, hasError: false, src: undefined });
+  }
+
   useEffect(() => {
-    if (!src) {
-      setResult({ isLoaded: false, hasError: false, src: undefined });
-      return;
-    }
+    if (!src) return;
 
     let cancelled = false;
     let objectUrl: string | undefined;
@@ -47,7 +50,6 @@ export const useImagePreload = (src?: string | null): ImagePreloadResult => {
       }
       cleanupImageListeners();
     };
-    setResult({ isLoaded: false, hasError: false, src: undefined });
 
     const loadWithFetch = async () => {
       try {

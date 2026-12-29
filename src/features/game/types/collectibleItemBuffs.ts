@@ -2047,6 +2047,13 @@ export const COLLECTIBLE_BUFF_LABELS: Partial<
       boostTypeIcon: SUNNYSIDE.icons.lightning,
     },
   ],
+  "Golden Shrine": () => [
+    {
+      shortDescription: translate("description.goldenShrine.buff"),
+      labelType: "vibrant",
+      boostTypeIcon: SUNNYSIDE.icons.lightning,
+    },
+  ],
   "Mole Shrine": () => [
     {
       shortDescription: translate("description.moleShrine.buff.speed"),

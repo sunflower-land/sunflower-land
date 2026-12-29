@@ -1,3 +1,13 @@
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vite-plus/test";
 import Decimal from "decimal.js-light";
 import { CONFIG } from "lib/config";
 import { WORKBENCH_TOOLS } from "features/game/types/tools";
@@ -664,10 +674,10 @@ describe("craftTool", () => {
       // before then.
       const BEFORE_GO_LIVE = Date.UTC(2026, 11, 6, 12);
       beforeEach(() => {
-        jest.useFakeTimers({ now: BEFORE_GO_LIVE });
+        vi.useFakeTimers({ now: BEFORE_GO_LIVE });
       });
       afterEach(() => {
-        jest.useRealTimers();
+        vi.useRealTimers();
       });
 
       const originalNetwork = CONFIG.NETWORK;

@@ -1,3 +1,4 @@
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   consentRequired,
   getConsent,
@@ -19,7 +20,7 @@ describe("consent", () => {
   });
 
   it("stores the decision and notifies listeners", () => {
-    const listener = jest.fn();
+    const listener = vi.fn();
     window.addEventListener("sl:consent", listener);
     setConsent(true, "banner", 123);
     expect(getConsent()).toEqual({ ads: true, at: 123, via: "banner" });

@@ -54,6 +54,7 @@ export const ITEM_TRADE_TYPES: {
     "Stag Shrine": "instant",
     "Legendary Shrine": "instant",
     "Obsidian Shrine": "instant",
+    "Golden Shrine": "instant",
     "Pet Egg": "instant",
     Barkley: "instant",
     Meowchi: "instant",
@@ -767,6 +768,7 @@ export const ITEM_TRADE_TYPES: {
     Barn: "instant",
     Pigpen: "instant",
     Cave: "instant",
+    Terrarium: "instant",
     "Crafting Box": "instant",
     "Pet House": "instant",
     "Chef Apron": "onchain",
@@ -1660,7 +1662,6 @@ export const ITEM_TRADE_TYPES: {
 
     "Common Dragon Egg": "instant",
     "Rare Dragon Egg": "instant",
-    "Legendary Dragon Egg": "instant",
     "Expedition Relic": "instant",
   },
   wearables: {
@@ -1946,6 +1947,7 @@ export const ITEM_TRADE_TYPES: {
     "Santa Suit": "instant",
     "Butterfly Wings": "instant",
     "Cozy Hoodie": "onchain",
+    "2027 Tiara": "instant",
     "2026 Tiara": "instant",
     "New Years Tiara": "instant",
     "Northern Lights Background": "onchain",

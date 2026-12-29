@@ -14,6 +14,7 @@ import {
 } from "features/game/types/buddies";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { useNow } from "lib/utils/hooks/useNow";
+import { playActionSound } from "lib/utils/actionSounds";
 import { useBuddies } from "../hooks/useBuddies";
 
 const _canHaveBuddies = (now: number) => (state: MachineState) =>
@@ -80,9 +81,13 @@ export const AddBuddyButton: React.FC<{ farmId: number }> = ({ farmId }) => {
       <Button
         className="flex w-fit h-9 items-center mr-0.5"
         disabled={!!reason || pending || request?.direction === "sent"}
-        onClick={() =>
-          post(isReceived ? "buddy.accepted" : "buddy.requested", farmId)
-        }
+        onClick={async () => {
+          const ok = await post(
+            isReceived ? "buddy.accepted" : "buddy.requested",
+            farmId,
+          );
+          playActionSound(ok ? "confirm" : "refuse");
+        }}
       >
         <span className="text-xs px-1">{label}</span>
       </Button>

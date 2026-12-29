@@ -76,12 +76,14 @@ export const AuctionDetails: React.FC<Props> = ({
   const start = useCountdown(releaseDate);
   const end = useCountdown(releaseEndDate);
 
-  const isMintStarted = Date.now() > releaseDate;
+  // Live, so the button changes when the auction opens and closes
+  const now = useNow({ live: true, autoEndAt: releaseEndDate });
 
-  const isMintComplete = Date.now() > releaseEndDate;
+  const isMintStarted = now > releaseDate;
+
+  const isMintComplete = now > releaseEndDate;
 
   const { t } = useAppTranslation();
-  const now = useNow();
 
   const hasIngredients =
     getKeys(auction.ingredients).every((name) =>

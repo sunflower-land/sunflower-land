@@ -3958,6 +3958,16 @@ export const OPEN_SEA_COLLECTIBLES: Record<InventoryItemName, Metadata> = {
       { trait_type: "Tradable", value: "No" },
     ],
   },
+  Terrarium: {
+    name: "Terrarium",
+    description: "A glass cabinet for your farm.",
+    decimals: 0,
+    external_url: "https://docs.sunflower-land.com/getting-started/about",
+    attributes: [
+      { trait_type: "Purpose", value: "Building" },
+      { trait_type: "Tradable", value: "No" },
+    ],
+  },
   "Undead Rooster": {
     name: "Undead Rooster",
     description: "An unfortunate casualty of the war. +0.1 egg yield.",
@@ -13979,6 +13989,17 @@ export const OPEN_SEA_COLLECTIBLES: Record<InventoryItemName, Metadata> = {
     external_url: "https://docs.sunflower-land.com/getting-started/about",
     name: "Trading Shrine",
   },
+  "Golden Shrine": {
+    description:
+      "A permanent golden shrine that grants the power of the Obsidian Shrine and every animal shrine except the Legendary and Trading Shrines.",
+    decimals: 0,
+    attributes: [
+      { trait_type: "Boost", value: "Other" },
+      { trait_type: "Tradable", value: "Yes" },
+    ],
+    external_url: "https://docs.sunflower-land.com/getting-started/about",
+    name: "Golden Shrine",
+  },
   "Ancient Tree": {
     decimals: 0,
     description: "",
@@ -16029,16 +16050,6 @@ export const OPEN_SEA_COLLECTIBLES: Record<InventoryItemName, Metadata> = {
     ],
     external_url: "https://docs.sunflower-land.com/getting-started/about",
     name: "Rare Dragon Egg",
-  },
-  "Legendary Dragon Egg": {
-    description: "A legendary dragon egg.",
-    decimals: 18,
-    attributes: [
-      { trait_type: "Purpose", value: "Resource" },
-      { trait_type: "Tradable", value: "No" },
-    ],
-    external_url: "https://docs.sunflower-land.com/getting-started/about",
-    name: "Legendary Dragon Egg",
   },
   "Expedition Relic": {
     description: "A relic brought back from an expedition.",
@@ -19135,6 +19146,16 @@ export const OPEN_SEA_WEARABLES: Record<BumpkinItem, Metadata> = {
     ],
     external_url: "https://docs.sunflower-land.com/getting-started/about",
     name: "2026 Tiara",
+  },
+  "2027 Tiara": {
+    description: "A sparkling tiara to ring in 2027 with shine and style.",
+    decimals: 0,
+    attributes: [
+      { trait_type: "Part", value: "Hat" },
+      { trait_type: "Tradable", value: "Yes" },
+    ],
+    external_url: "https://docs.sunflower-land.com/getting-started/about",
+    name: "2027 Tiara",
   },
   "Northern Lights Background": {
     description:

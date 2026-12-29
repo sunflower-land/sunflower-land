@@ -32,6 +32,8 @@ export const GiveawayPhaser: React.FC<{
   /** Per-game input channel (shape depends on the game — see each scene). */
   controls?: unknown;
 }> = ({ minigame = DEFAULT_MINIGAME, mmoService, controls }) => {
+  "use no memo";
+
   const { gameService } = useContext(GameContext);
   const { authService } = useContext(Auth.Context);
   const { bridge } = useContext(GiveawayContext);
@@ -131,7 +133,7 @@ export const GiveawayPhaser: React.FC<{
     };
     // Intentionally mount once — `bridge` is a stable object whose getters read
     // the latest data, so the game never needs re-creating on data changes.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (

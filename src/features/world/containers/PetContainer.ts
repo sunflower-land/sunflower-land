@@ -1,6 +1,7 @@
 import type { PetNFTType } from "features/game/types/pets";
 import { SpeechBubble } from "./SpeechBubble";
 import { petImageDomain } from "features/island/pets/lib/petShared";
+import { playActionSound } from "lib/utils/actionSounds";
 
 const LOVE_AURA_KEY = "love_aura";
 const LOVE_AURA_ANIM_KEY = "love_aura_pat";
@@ -17,6 +18,8 @@ export class PetContainer extends Phaser.GameObjects.Container {
   private petId: number;
   private petType: PetNFTType;
   public speech: SpeechBubble | undefined;
+  /** Kept for a sprite that is still loading. */
+  private facingRight = false;
   private patAura?: Phaser.GameObjects.Sprite;
   private patAuraTweens: Phaser.Tweens.Tween[] = [];
   private patAuraFadeOutTimer?: Phaser.Time.TimerEvent;
@@ -83,6 +86,8 @@ export class PetContainer extends Phaser.GameObjects.Container {
     this.add(this.sprite);
 
     this.sprite?.setScale(0.75);
+    // The art faces left
+    this.sprite?.setFlipX(this.facingRight);
     this.sprite?.setVisible(true);
     this.sprite?.setActive(true);
 
@@ -114,6 +119,7 @@ export class PetContainer extends Phaser.GameObjects.Container {
 
     this.sprite?.setInteractive({ cursor: "pointer" }).on("pointerdown", () => {
       this.playPatEffect();
+      playActionSound("pet");
       this.speak(this.getRandomSpeech());
     });
   }
@@ -224,10 +230,12 @@ export class PetContainer extends Phaser.GameObjects.Container {
   }
 
   public faceRight() {
+    this.facingRight = true;
     this.sprite?.setFlipX(true);
   }
 
   public faceLeft() {
+    this.facingRight = false;
     this.sprite?.setFlipX(false);
   }
 

@@ -7,6 +7,7 @@ import type {
   AnimalBuildingKey,
   GameState,
 } from "features/game/types/game";
+import { playActionSound } from "lib/utils/actionSounds";
 
 /**
  * Bulk sell mode for the quick-sell panel: bounty id -> animal id. Picking an
@@ -61,11 +62,13 @@ export const useBountySaleSelection = (buildingKey: AnimalBuildingKey) => {
   const sell = (pairs: [string, string][]) => {
     const game = gameService.getSnapshot().context.state;
 
-    pairs
-      .filter(([dealId, animalId]) => canSell(game, dealId, animalId))
-      .forEach(([dealId, animalId]) => {
-        gameService.send({ type: "animal.sold", requestId: dealId, animalId });
-      });
+    const sellable = pairs.filter(([dealId, animalId]) =>
+      canSell(game, dealId, animalId),
+    );
+    sellable.forEach(([dealId, animalId]) => {
+      gameService.send({ type: "animal.sold", requestId: dealId, animalId });
+    });
+    if (sellable.length > 0) playActionSound("sell");
 
     setPending((prev) =>
       Object.fromEntries(

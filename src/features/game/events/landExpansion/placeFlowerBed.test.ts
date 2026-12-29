@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import Decimal from "decimal.js-light";
 import { placeFlowerBed } from "./placeFlowerBed";
 import { TEST_FARM } from "features/game/lib/constants";

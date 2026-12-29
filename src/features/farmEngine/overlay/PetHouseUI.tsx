@@ -14,6 +14,7 @@ import { UpgradeBuildingModal } from "features/game/expansion/components/Upgrade
 import { PetHouseModal } from "features/island/buildings/components/building/petHouse/PetHouseModal";
 import { useVisiting } from "lib/utils/visitUtils";
 import { useNow } from "lib/utils/hooks/useNow";
+import { playActionSound } from "lib/utils/actionSounds";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import type { GameBridge } from "../bridge/GameBridge";
 import { interiorRoomRect } from "../layers/InteriorBackdropLayer";
@@ -81,6 +82,7 @@ export const PetHouseUI: React.FC<{ bridge: GameBridge }> = ({ bridge }) => {
     nappingPetIds.forEach((petId) => {
       bridge.dispatch({ type: "pet.pet", petId });
     });
+    if (nappingPetIds.length > 0) playActionSound("pet");
   };
 
   const level = Math.min(petHouse?.level ?? 1, 3);

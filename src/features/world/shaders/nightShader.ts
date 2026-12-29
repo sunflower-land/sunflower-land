@@ -118,8 +118,9 @@ void main() {
 }
 `;
 
-export class NightShaderPipeline extends Phaser.Renderer.WebGL.Pipelines
-  .PostFXPipeline {
+export class NightShaderPipeline
+  extends Phaser.Renderer.WebGL.Pipelines.PostFXPipeline
+{
   lightSources: { x: number; y: number }[] = [];
   /** The player's zoom [BaseScene]: the light shrinks with the world. */
   lightScale = 1;

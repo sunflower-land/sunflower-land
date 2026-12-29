@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import { SceneRoster } from "./sceneRoster";
 
 type Listener = () => void;

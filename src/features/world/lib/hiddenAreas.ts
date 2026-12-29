@@ -28,14 +28,12 @@ export function remoteFootprint(x: number, y: number): Area {
 /** Whether the box overlaps any area. Touching edges don't count (as Arcade). */
 export function inAnyArea(box: Area, areas: readonly Area[]) {
   for (const area of areas) {
-    if (
-      !(
-        box.right <= area.left ||
-        box.bottom <= area.top ||
-        box.left >= area.right ||
-        box.top >= area.bottom
-      )
-    ) {
+    if (!(
+      box.right <= area.left ||
+      box.bottom <= area.top ||
+      box.left >= area.right ||
+      box.top >= area.bottom
+    )) {
       return true;
     }
   }
@@ -52,14 +50,12 @@ export function remoteInAnyArea(x: number, y: number, areas: readonly Area[]) {
   const right = x + HALF_WIDTH;
   const bottom = top + BODY_HEIGHT;
   for (const area of areas) {
-    if (
-      !(
-        right <= area.left ||
-        bottom <= area.top ||
-        left >= area.right ||
-        top >= area.bottom
-      )
-    ) {
+    if (!(
+      right <= area.left ||
+      bottom <= area.top ||
+      left >= area.right ||
+      top >= area.bottom
+    )) {
       return true;
     }
   }

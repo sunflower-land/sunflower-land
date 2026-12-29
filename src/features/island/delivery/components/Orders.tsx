@@ -70,6 +70,7 @@ import {
 import { getCountAndType } from "features/island/hud/components/inventory/utils/inventory";
 import { useNow } from "lib/utils/hooks/useNow";
 import { useCountdown } from "lib/utils/hooks/useCountdown";
+import { playActionSound } from "lib/utils/actionSounds";
 import { OrderCard } from "./OrderCard";
 import { LockedOrderCard } from "./LockedOrderCard";
 import { pixelVibrantBorderStyle } from "features/game/lib/style";
@@ -189,6 +190,7 @@ export const DeliveryOrders: React.FC<Props> = ({
     setShowSkipDialog(false);
     onSelect(undefined);
     gameService.send({ type: "order.skipped", id: previewOrder?.id });
+    playActionSound("confirm");
     gameService.send({ type: "SAVE" });
   };
 

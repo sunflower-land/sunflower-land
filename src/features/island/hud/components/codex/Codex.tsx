@@ -98,7 +98,7 @@ export const Codex: React.FC<Props> = ({ show, onHide }) => {
         const data = await fetchLeaderboardData(farmId);
         setData(data);
       } catch (e) {
-        // eslint-disable-next-line no-console
+        // oxlint-disable-next-line no-console
         console.error("Error loading leaderboards", e);
 
         if (!data) setData(null);

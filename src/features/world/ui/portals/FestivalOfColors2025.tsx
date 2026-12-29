@@ -1,3 +1,4 @@
+import { useNow } from "lib/utils/hooks/useNow";
 import React, { useContext, useEffect, useState } from "react";
 import * as AuthProvider from "features/auth/lib/Provider";
 import { Button } from "components/ui/Button";
@@ -50,6 +51,7 @@ export const FestivalOfColors2025: React.FC<Props> = ({ onClose }) => {
   );
 
   const { t } = useAppTranslation();
+  const now = useNow();
 
   useEffect(() => {
     acknowledgeIntro();
@@ -67,7 +69,7 @@ export const FestivalOfColors2025: React.FC<Props> = ({ onClose }) => {
     );
   }
 
-  const dateKey = new Date().toISOString().slice(0, 10);
+  const dateKey = new Date(now).toISOString().slice(0, 10);
   const history = minigame?.history ?? {};
 
   const dailyAttempt = history[dateKey] ?? { attempts: 0, highscore: 0 };

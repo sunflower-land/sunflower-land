@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import Decimal from "decimal.js-light";
 import { TEST_FARM } from "../lib/constants";
 import {
@@ -153,6 +154,8 @@ describe("getExpectedResources", () => {
       },
       state: {
         ...TEST_FARM,
+        // Level 30, the minimum to forge
+        bumpkin: { ...TEST_FARM.bumpkin, experience: 205_405 },
         coins: 50000,
         inventory: {
           ...TEST_FARM.inventory,

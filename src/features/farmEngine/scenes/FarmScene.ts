@@ -39,7 +39,7 @@ const _expansionCount = (state: MachineState) =>
   state.context.state.inventory["Basic Land"]?.toNumber() ?? 3;
 
 function reportFailure(what: string, error: unknown) {
-  // eslint-disable-next-line no-console
+  // oxlint-disable-next-line no-console
   console.error(`[farmEngine] ${what}`, error);
 }
 

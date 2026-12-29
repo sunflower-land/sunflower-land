@@ -10,11 +10,18 @@ const fs = require("fs");
 const path = require("path");
 // Repo root, so the scripts work from any checkout or worktree.
 const ROOT = path.join(__dirname, "../../..");
-const data = JSON.parse(fs.readFileSync(__dirname + "/collectibles-static.json", "utf8"));
-const inlineData = JSON.parse(fs.readFileSync(__dirname + "/collectibles-inline.json", "utf8"));
-for (const [k, v] of Object.entries(inlineData.inline)) if (!data[k]) data[k] = v;
+const data = JSON.parse(
+  fs.readFileSync(__dirname + "/collectibles-static.json", "utf8"),
+);
+const inlineData = JSON.parse(
+  fs.readFileSync(__dirname + "/collectibles-inline.json", "utf8"),
+);
+for (const [k, v] of Object.entries(inlineData.inline))
+  if (!data[k]) data[k] = v;
 const templates = inlineData.templates;
-const { mismatch } = JSON.parse(fs.readFileSync(__dirname + "/collectibles-mismatch.json", "utf8"));
+const { mismatch } = JSON.parse(
+  fs.readFileSync(__dirname + "/collectibles-mismatch.json", "utf8"),
+);
 const mismatchSet = new Map(mismatch.map(([name, placed]) => [name, placed]));
 
 const importLines = [];
@@ -38,7 +45,8 @@ for (const name of sortedNames) {
   const wrapper = cfg.wrapper;
 
   // art: omit when ITEM_DETAILS-identical; SUNNYSIDE refs inline; mismatches import.
-  if (mismatchSet.has(name)) parts.push(`art: ${varFor(mismatchSet.get(name))}`);
+  if (mismatchSet.has(name))
+    parts.push(`art: ${varFor(mismatchSet.get(name))}`);
   else if (cfg.art.startsWith("SUNNYSIDE")) parts.push(`art: ${cfg.art}`);
   // width: prefer img width, fallback wrapper width
   const width = img.width ?? wrapper?.width;
@@ -48,12 +56,22 @@ for (const name of sortedNames) {
     if (pos[k] !== undefined && pos[k] !== 0) parts.push(`${k}: ${pos[k]}`);
   }
   // centered img inside a wider wrapper
-  if (cfg.centered && wrapper && img.width !== undefined && img.width !== wrapper.width) {
+  if (
+    cfg.centered &&
+    wrapper &&
+    img.width !== undefined &&
+    img.width !== wrapper.width
+  ) {
     parts.push(`centeredIn: ${wrapper.width}`);
   }
   // `left-1/2 -translate-x-1/2` with no wrapper: centred in the placement
   // box itself, whose width only the engine knows.
-  if (cfg.centered && !wrapper && img.left === undefined && img.right === undefined) {
+  if (
+    cfg.centered &&
+    !wrapper &&
+    img.left === undefined &&
+    img.right === undefined
+  ) {
     parts.push("centered: true");
   }
   if (cfg.shadow) {
@@ -123,9 +141,14 @@ export const TEMPLATE_COLLECTIBLES: CollectibleName[] = [
 ${templates.map((t) => `  "${t}",`).join("\n")}
 ];
 `;
-fs.mkdirSync(path.join(ROOT, "src/features/farmEngine/entities/collectibles"), { recursive: true });
+fs.mkdirSync(path.join(ROOT, "src/features/farmEngine/entities/collectibles"), {
+  recursive: true,
+});
 fs.writeFileSync(
-  path.join(ROOT, "src/features/farmEngine/entities/collectibles/staticCollectibles.ts"),
+  path.join(
+    ROOT,
+    "src/features/farmEngine/entities/collectibles/staticCollectibles.ts",
+  ),
   out,
 );
 console.log("entries:", entries.length, "imports:", importLines.length);

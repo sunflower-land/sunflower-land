@@ -1,3 +1,12 @@
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+  type Mock,
+} from "vite-plus/test";
 import { fetchWithRetry, isRetryableStatus } from "./fetchWithRetry";
 
 const makeResponse = (
@@ -22,26 +31,26 @@ const drainMicrotasks = async () => {
 const flush = async (ms: number) => {
   // Let the promise chain progress, then advance timers.
   await drainMicrotasks();
-  jest.advanceTimersByTime(ms);
+  vi.advanceTimersByTime(ms);
   await drainMicrotasks();
 };
 
 describe("fetchWithRetry", () => {
   const originalFetch = globalThis.fetch;
-  let fetchMock: jest.Mock;
+  let fetchMock: Mock;
 
   beforeEach(() => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     // Pin jitter to its upper bound so delays equal the exponential value.
-    jest.spyOn(Math, "random").mockReturnValue(1);
-    fetchMock = jest.fn();
+    vi.spyOn(Math, "random").mockReturnValue(1);
+    fetchMock = vi.fn();
     globalThis.fetch = fetchMock as unknown as typeof fetch;
   });
 
   afterEach(() => {
     globalThis.fetch = originalFetch;
-    jest.useRealTimers();
-    jest.restoreAllMocks();
+    vi.useRealTimers();
+    vi.restoreAllMocks();
   });
 
   it("returns a successful response without retrying", async () => {
@@ -149,7 +158,7 @@ describe("fetchWithRetry", () => {
   });
 
   it("never backs off less than half the exponential window", async () => {
-    (Math.random as jest.Mock).mockReturnValue(0);
+    (Math.random as Mock).mockReturnValue(0);
     fetchMock
       .mockResolvedValueOnce(makeResponse(503))
       .mockResolvedValueOnce(makeResponse(200));
@@ -196,7 +205,7 @@ describe("fetchWithRetry", () => {
     fetchMock.mockRejectedValue(new TypeError("Failed to fetch"));
 
     const promise = fetchWithRetry("https://api.test/x");
-    // Attach the rejection handler up-front so jest doesn't flag it
+    // Attach the rejection handler up-front so Vitest doesn't flag it
     const outcome = promise.then(
       () => "resolved",
       (e: Error) => e.message,

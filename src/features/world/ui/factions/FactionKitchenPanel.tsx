@@ -34,6 +34,7 @@ import { formatNumber } from "lib/utils/formatNumber";
 import { BoostInfoPanel } from "./BoostInfoPanel";
 import { useCountdown } from "lib/utils/hooks/useCountdown";
 import { useNow } from "lib/utils/hooks/useNow";
+import { playActionSound } from "lib/utils/actionSounds";
 
 interface Props {
   bumpkinParts: Equipped;
@@ -88,6 +89,7 @@ export const FactionKitchenPanel: React.FC<Props> = ({ bumpkinParts }) => {
       resourceIndex: selectedRequestIdx,
       amount,
     });
+    playActionSound("deliver");
     setShowConfirm(false);
   };
 

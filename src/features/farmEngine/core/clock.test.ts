@@ -1,3 +1,11 @@
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vite-plus/test";
 import { FarmClock, readNodeTimer } from "./clock";
 
 describe("readNodeTimer", () => {
@@ -48,12 +56,12 @@ describe("readNodeTimer", () => {
 
 describe("FarmClock", () => {
   beforeEach(() => {
-    jest.useFakeTimers();
-    jest.setSystemTime(0);
+    vi.useFakeTimers();
+    vi.setSystemTime(0);
   });
 
   afterEach(() => {
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 
   const makeSpec = () => ({
@@ -65,10 +73,10 @@ describe("FarmClock", () => {
 
   it("fires when progress crosses a registered stage fraction", () => {
     const clock = new FarmClock();
-    const onStage = jest.fn();
+    const onStage = vi.fn();
     clock.register("crop-1", makeSpec(), onStage);
 
-    jest.setSystemTime(30_000);
+    vi.setSystemTime(30_000);
     clock.tick(1000);
 
     expect(onStage).toHaveBeenCalledTimes(1);
@@ -77,12 +85,12 @@ describe("FarmClock", () => {
 
   it("fires each stage once, including completion, then goes quiet", () => {
     const clock = new FarmClock();
-    const onStage = jest.fn();
+    const onStage = vi.fn();
     clock.register("crop-1", makeSpec(), onStage);
 
-    jest.setSystemTime(30_000);
+    vi.setSystemTime(30_000);
     clock.tick(1000);
-    jest.setSystemTime(120_000);
+    vi.setSystemTime(120_000);
     clock.tick(1000);
     clock.tick(1000);
     clock.tick(1000);
@@ -94,10 +102,10 @@ describe("FarmClock", () => {
 
   it("only fires on whole-second accumulation", () => {
     const clock = new FarmClock();
-    const onStage = jest.fn();
+    const onStage = vi.fn();
     clock.register("crop-1", makeSpec(), onStage);
 
-    jest.setSystemTime(30_000);
+    vi.setSystemTime(30_000);
     clock.tick(400);
     clock.tick(400);
     expect(onStage).not.toHaveBeenCalled();
@@ -108,11 +116,11 @@ describe("FarmClock", () => {
 
   it("stops firing after the entry is unregistered", () => {
     const clock = new FarmClock();
-    const onStage = jest.fn();
+    const onStage = vi.fn();
     const unregister = clock.register("crop-1", makeSpec(), onStage);
 
     unregister();
-    jest.setSystemTime(120_000);
+    vi.setSystemTime(120_000);
     clock.tick(1000);
 
     expect(onStage).not.toHaveBeenCalled();

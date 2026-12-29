@@ -117,7 +117,7 @@ export class EventBannerController {
   private fail(what: string, error: unknown) {
     if (this.failed.has(what)) return;
     this.failed.add(what);
-    // eslint-disable-next-line no-console
+    // oxlint-disable-next-line no-console
     console.error(`[eventBanners] ${what} failed`, error);
   }
 

@@ -1,3 +1,4 @@
+import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import Decimal from "decimal.js-light";
 import { TEST_FARM } from "../../lib/constants";
 import type { GameState, PlacedItem } from "../../types/game";

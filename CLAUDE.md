@@ -1,13 +1,16 @@
 # Sunflower Land (frontend)
 
-React + TypeScript + Phaser game client, built with Vite. Game logic lives in `src/features/game/` (events/reducers in `events/`, item and rule data in `types/`, helpers in `lib/`). The server is the sibling repo `sunflower-land-api`, which re-runs the same reducers to validate every player action.
+React + TypeScript + Phaser game client, built with [Vite+](https://viteplus.dev) (`vp`: Vite, Vitest, Oxlint and Oxfmt, all configured in `vite.config.ts`). Game logic lives in `src/features/game/` (events/reducers in `events/`, item and rule data in `types/`, helpers in `lib/`). The server (the BE) is a separate codebase, which re-runs the same reducers to validate every player action.
 
 ## Commands
 
-- Type-check: `yarn tsc` (`npx tsc --noEmit`)
-- Lint: `yarn lint` (eslint + prettier). CI runs `tsc`, `test` and `lint`.
-- Tests: `VITE_NETWORK=amoy npx jest src/features/...`, **always from the repo root** (see Testing). CI sets `VITE_NETWORK=amoy` the same way. In PowerShell: `$env:VITE_NETWORK="amoy"; npx jest src/features/...`
-- Dev server: `npx vite --port 3000 --host`. Don't use `yarn dev`, which begins with the Windows-only `set NODE_ENV=development &&`.
+- Format, lint and type-check: `yarn vp check` (`--fix` to fix, `--quiet` to hide warnings). CI runs this and the tests. `yarn check` is a Yarn built-in, not this.
+- One at a time: `yarn vp fmt`, `yarn lint`, `yarn tsc`
+- Lint comments say `oxlint-disable`, on the one line that needs it and with the reason. They never change the build. To make React Compiler skip a component, start it with `"use no memo"`.
+- Don't turn a lint rule down for a list of files in `vite.config.ts`: fix the code, or disable the rule on that line.
+- Tests: `VITE_NETWORK=amoy yarn test src/features/...`, **always from the repo root** (see Testing). CI sets `VITE_NETWORK=amoy` the same way. In PowerShell: `$env:VITE_NETWORK="amoy"; yarn test src/features/...`
+- Dev server: `yarn dev`
+- Vite+ needs Node 24.11 or newer (`.nvmrc`).
 
 ## Pull requests
 
@@ -19,11 +22,11 @@ Every PR description follows [`docs/PULL_REQUEST_TEMPLATE.md`](docs/PULL_REQUEST
 
 ## FE/BE parity
 
-Game logic, types and shop data are duplicated in `sunflower-land-api`. A change to one side that the other doesn't mirror makes the server reject the client's actions, or the reverse.
+Game logic, types and shop data are duplicated in the BE. A change to one side that the other doesn't mirror makes the server reject the client's actions, or the reverse.
 
 - FE `src/features/game/{events,types,lib}/X.ts` mirrors BE `src/domain/game/{events,types,lib}/X.ts`. FE events mostly sit in `events/landExpansion/`; BE events are flat.
 - Treat a change to a mirrored file as one two-repo edit. Find both copies before editing, edit both, and run both repos' tests before calling it done. Skip the BE only for UI-only work (styling, animations, components).
-- `sunflower-land-api` is private. Contributors without access run the FE tests and say in the PR which BE change is needed; the team makes and tests the BE side.
+- The BE isn't public. Contributors without access run the FE tests and say in the PR which BE change is needed; the team makes and tests the BE side.
 - Tests mirror too. If one side pins a value in a test, the other side should assert the same value.
 - **A new `GameState` field** must be added to FE `src/features/game/lib/transforms.ts` (`makeGame`) and to the BE mappers (`makeDBGame` / `makeGameState`). Without that it is silently dropped on load or save. A new event also needs a Joi schema in the BE `autosave.ts`.
 
@@ -113,17 +116,18 @@ These are deliberate, or parked on purpose. They describe the code **as it is on
 ## Testing
 
 - **TDD for game logic**: write the test, run it and see it fail, then fix it and see it pass. This covers events/reducers, FE+BE mirrored rules, planners and economy maths. Mirror the test in the BE.
-- **No React component tests and no hook tests.** There are no `.test.tsx` files, by design. Small display-only predicates (which tab opens, whether a hint shows) get no test either. Rule of thumb: test it if a bug would corrupt state or desync FE/BE. Verify UI work with `tsc`, eslint, a build and the browser.
-- **Jest runs on amoy.** CI sets `VITE_NETWORK=amoy`, and locally `.env` does the same (loaded by `test/env.ts`), so beta and testnet flags are **on**. If your `.env` is missing or points at another network, pass `VITE_NETWORK=amoy` on the command line. Flag-off paths need a nested `describe` that sets `CONFIG.NETWORK = "mainnet"`.
-- **Run jest from the repo root.** Run from a subdirectory, `.env` isn't loaded and flag-gated suites fail with legacy values.
+- **No React component tests and no hook tests.** There are no `.test.tsx` files, by design. Small display-only predicates (which tab opens, whether a hint shows) get no test either. Rule of thumb: test it if a bug would corrupt state or desync FE/BE. Verify UI work with `yarn vp check`, a build and the browser.
+- **Test files share loaded modules** (`isolate: false`), which keeps the full run fast. Never modify a shared fixture or data table such as `INITIAL_FARM`: copy it first. `test/setup.ts` resets timers, spies, stubs, storage and `CONFIG` after each file. A file that uses `vi.mock`, or needs a module in its just-loaded state, must be named `*.isolated.test.ts`.
+- **Tests run on amoy.** CI sets `VITE_NETWORK=amoy`, and locally `.env` does the same (Vitest loads it), so beta and testnet flags are **on**. If your `.env` is missing or points at another network, pass `VITE_NETWORK=amoy` on the command line. Flag-off paths need a nested `describe` that sets `CONFIG.NETWORK = "mainnet"`.
+- **Run tests from the repo root**, where `vite.config.ts` and `.env` are.
+- **Import test helpers explicitly**: `import { describe, expect, it, vi } from "vite-plus/test"`. There are no globals. To load a module after setting something up, use `await import(...)`, not `require`.
 - **Time-gated tests are tripwires.** When a date-gated constant changes, update the hardcoded expected numbers and keep `Date.now()` in the fixture. Don't pin `createdAt`, and don't derive expectations from the production helper, which is circular. Name the expected values and show the arithmetic in a comment.
 - Mutation-test new assertions: break the code under test, confirm the test goes red, then revert.
 
 ## Dev environment gotchas
 
-- **Git worktrees** (e.g. `.claude/worktrees/<name>`) have no `.env` or `node_modules`. Symlink both from the main checkout (`ln -s <main>/node_modules node_modules`, same for `.env`). Without `.env`, jest and the dev server quietly run with flags off.
-- **ESLint ignores any path containing `/.`**, so inside `.claude/worktrees/` it lints nothing and still exits 0. Pass `--no-ignore`. If the worktree has its own full `node_modules`, ESLint also loads the parent config; use `npx eslint --no-eslintrc -c .eslintrc.js --no-ignore <files>`.
-- Even then, worktree eslint misses `prettier/prettier`. Run `npx prettier --check <changed files>` before pushing.
+- **Git worktrees** (e.g. `.claude/worktrees/<name>`) have no `.env` or `node_modules`. Symlink both from the main checkout (`ln -s <main>/node_modules node_modules`, same for `.env`). Without `.env`, the tests and the dev server quietly run with flags off.
+- Vite+ needs no extra flags inside a worktree in `.claude/worktrees/`. From the main checkout, those worktrees are ignored.
 - **Art mode** (offline farm): run the dev server with `VITE_API_URL=` (empty). To seed state, put a base64url JSON patch in the real query string before the hash: `http://localhost:3000/?patch=<b64>#/`. Change `location.hash` after the farm loads. A `?patch=` inside the hash is dropped on the first navigation.
 - Never hand-edit `yarn.lock`. Change it only with `yarn add` / `yarn upgrade`.
 
@@ -167,10 +171,10 @@ FE and BE release separately but usually together. A paired release shares one s
 
 ## Art and assets
 
-- **Images repo** (`sunflower-land/images`): sprites the game loads via `CONFIG.PROTECTED_IMAGE_URL`.
+- **Game art** is kept and released separately from this code: sprites the game loads via `CONFIG.PROTECTED_IMAGE_URL`.
   - Pushing to `main` deploys testnet (~5 min). Publishing a GitHub Release (`v1.N.M-kebab-name`, title `v1.N.M Name`, no `--target`) deploys mainnet.
-  - Commit art on a branch, never on `main`. Merge the images PR **before** the FE PR that uses the art.
-- **Biome land art** is generated by `images/_scripts/land-levels/construct.mjs`. Base tiles for basic/desert/volcano live in `_scripts/land-levels/out/<biome>/`. The ascension biomes' base tiles live only in the `biome-toolkit` repo's `src/samples/<biome>/`.
+  - Commit art on a branch, never on `main`. Merge the art PR **before** the FE PR that uses the art.
+- **Biome land art** is generated by `_scripts/land-levels/construct.mjs`, kept with the game art. Base tiles for basic/desert/volcano live in `_scripts/land-levels/out/<biome>/`. The ascension biomes' base tiles live only in the biome tool's `src/samples/<biome>/`.
   - To regenerate: copy the samples into `out/<biome>`, run `node construct.mjs init <biome>`, then `node construct.mjs generate <biome> 42`. Copy `out/generated/<biome>/.` to `assets/land/levels/<biome>/` and delete the temp folders.
   - Ascension biomes have 42 levels × 4 seasons.
 - **Art-mode patches** for testing a screen (see Dev environment gotchas for booting art mode):
@@ -187,9 +191,9 @@ FE and BE release separately but usually together. A paired release shares one s
   3. `git fetch origin main && git merge origin/main`
   4. `git push git@github.com:<owner>/sunflower-land.git HEAD:refs/heads/<headRefName>`
 
-  This needs `maintainerCanModify`. Run prettier after resolving conflicts by hand.
+  This needs `maintainerCanModify`. Run `yarn vp fmt` after resolving conflicts by hand.
 
-- **Player docs** (`sunflower-land/docs`): a private repo that publishes the public docs.sunflower-land.com through GitBook.
+- **Player docs**: kept separately and published to docs.sunflower-land.com through GitBook.
   - Never name API source files or paths in it.
   - Navigation lives in `SUMMARY.md`. When a page moves, add a redirect to `.gitbook.yaml`.
   - Live URLs come from the nav headings, not from file paths, so check `/sitemap-pages.xml` for the real ones.

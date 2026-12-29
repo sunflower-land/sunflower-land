@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 
 import { donationMachine } from "features/community/merchant/lib/donationMachine";
 import { useMachine } from "@xstate/react";
@@ -11,6 +11,7 @@ import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { NumberInput } from "components/ui/NumberInput";
 import { formatNumber } from "lib/utils/formatNumber";
 import Decimal from "decimal.js-light";
+import { playActionSound } from "lib/utils/actionSounds";
 
 interface Props {
   contributors: string[];
@@ -28,6 +29,11 @@ export const Donations: React.FC<Props> = ({
   const { t } = useAppTranslation();
 
   const [state, send] = useMachine(donationMachine);
+
+  const isDonated = state.matches("donated");
+  useEffect(() => {
+    if (isDonated) playActionSound("gift");
+  }, [isDonated]);
 
   const [donation, setDonation] = useState(new Decimal(5));
 

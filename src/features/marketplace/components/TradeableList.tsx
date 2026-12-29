@@ -50,6 +50,7 @@ import {
   Locked,
   useIsLocked,
 } from "features/retreat/components/personhood/Locked";
+import { playActionSound } from "lib/utils/actionSounds";
 
 const _gameMachineState = (state: MachineState) => state;
 
@@ -180,6 +181,12 @@ export const TradeableListItem: React.FC<TradeableListItemProps> = ({
         ...(display.type === "economies" && economy ? { economy } : {}),
       },
       authToken,
+    });
+    const sub = gameService.subscribe((state) => {
+      if (state.matches("marketplaceListing")) return;
+      sub.unsubscribe();
+      if (state.matches("marketplaceListingSuccess"))
+        playActionSound("confirm");
     });
 
     onClose();

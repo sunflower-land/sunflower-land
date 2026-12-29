@@ -6,7 +6,6 @@ import {
   PAINT_PRICES,
   type PaintName,
 } from "features/game/types/paint";
-import { hasFeatureAccess } from "lib/flags";
 import { getKeys } from "lib/object";
 
 export type BuyPaintAction = {
@@ -22,10 +21,6 @@ type Options = {
 export function buyPaint({ state, action }: Options): GameState {
   return produce(state, (game) => {
     const { name } = action;
-
-    if (!hasFeatureAccess(game, "PAINT")) {
-      throw new Error("Painting is not available");
-    }
 
     if (!isPaint(name)) {
       throw new Error("Not paint");

@@ -639,6 +639,7 @@ export const KNOWN_IDS: Record<InventoryItemName, number> = {
   "Aging Shed": 1026,
   Pigpen: 1027,
   Cave: 1028,
+  Terrarium: 1029,
 
   // Temporary Bumpkin items
   "Chef Apron": 1101,
@@ -1741,8 +1742,9 @@ export const KNOWN_IDS: Record<InventoryItemName, number> = {
   // Placeholder names
   "Common Dragon Egg": 3308,
   "Rare Dragon Egg": 3309,
-  "Legendary Dragon Egg": 3310,
+  // 3310 was used by an item that no longer exists. Never reuse it.
   "Expedition Relic": 3311,
+  "Golden Shrine": 3318,
 
   // White Dice (Love Island shop)
   "White Dice 1": 3312,

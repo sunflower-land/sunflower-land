@@ -4,7 +4,6 @@ import type { CollectibleName } from "features/game/types/craftables";
 import type { GameState } from "features/game/types/game";
 import type { PlaceableLocation } from "features/game/types/collectibles";
 import type { PaintName } from "features/game/types/paint";
-import { hasFeatureAccess } from "lib/flags";
 
 export interface RemoveCollectiblePaintAction {
   type: "collectible.paintRemoved";
@@ -22,10 +21,6 @@ type Options = {
 export function removeCollectiblePaint({ state, action }: Options): GameState {
   return produce(state, (game) => {
     const { name, id, location } = action;
-
-    if (!hasFeatureAccess(game, "PAINT")) {
-      throw new Error("Painting is not available");
-    }
 
     const placed =
       location === "home"

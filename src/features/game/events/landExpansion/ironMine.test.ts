@@ -1,3 +1,4 @@
+import { describe, expect, it, vi } from "vite-plus/test";
 import Decimal from "decimal.js-light";
 import { placeIron } from "./placeIron";
 import { TEST_BUMPKIN } from "features/game/lib/bumpkinData";
@@ -230,7 +231,7 @@ describe("mineIron", () => {
   });
 
   it("mines iron after waiting", () => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
 
     // Find two consecutive counters that don't trigger critical hits
     function findTwoNonCriticalCounters() {
@@ -277,7 +278,7 @@ describe("mineIron", () => {
     let game = mineIron(payload);
 
     // 13 hours
-    jest.advanceTimersByTime(13 * 60 * 60 * 1000);
+    vi.advanceTimersByTime(13 * 60 * 60 * 1000);
     game = mineIron({
       ...payload,
       createdAt: Date.now(),
@@ -287,7 +288,7 @@ describe("mineIron", () => {
     expect(game.inventory["Stone Pickaxe"]).toEqual(new Decimal(0));
     expect(game.inventory.Iron?.toNumber()).toBe(2);
 
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 
   it("adds 25% iron when Rocky the Mole (T2) is placed and ready", () => {

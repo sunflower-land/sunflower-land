@@ -3,9 +3,9 @@ import type { EventBannerScene } from "./EventBannerScene";
 import { bakeCanvas } from "./pixelSprites";
 
 /** [ui/banner.png] the tails with each end of the plank, and one middle px. */
-const RIBBON = { width: 116, height: 25, cap: 24 };
+export const RIBBON = { width: 116, height: 25, cap: 24 };
 /** The plank is centred higher than the art: the tails hang below it. */
-const PLANK_CENTRE = 10;
+export const PLANK_CENTRE = 10;
 
 export const RIBBON_ART = ribbonArt;
 

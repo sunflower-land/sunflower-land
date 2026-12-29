@@ -33,6 +33,7 @@ import type { FlipFarmHandAction } from "features/game/events/landExpansion/flip
 import type { FlipBumpkinAction } from "features/game/events/landExpansion/flipBumpkin";
 import type { FlipNFTAction } from "features/game/events/landExpansion/flipNFT";
 import type { NFTName } from "features/game/events/landExpansion/placeNFT";
+import { playActionSound } from "lib/utils/actionSounds";
 
 // Placement-event building lives in a leaf module so it can be unit-tested;
 // re-exported here because this is where the rest of the app imports it from.
@@ -221,6 +222,9 @@ const sendRemoval = sendParent<
   };
 });
 
+const playPlaceSound = ({ context }: { context: Context }) =>
+  playActionSound(needsDraftPlacement(context) ? "buy" : "place_item");
+
 /** After a drop with more to place: the next piece starts where told. */
 const keepPlacing = assign<
   Context,
@@ -375,6 +379,7 @@ export const landscapingMachine = setup({
                   location: event.location,
                 })),
                 assign({ moving: () => undefined }),
+                () => playActionSound("pickup_item"),
               ],
             },
             FLIP: {
@@ -408,12 +413,17 @@ export const landscapingMachine = setup({
                     | FlipFarmHandAction
                     | FlipBumpkinAction;
                 }),
+                () => playActionSound("place_item"),
               ],
             },
             REMOVE: {
               target: "idle",
               reenter: true,
-              actions: [sendRemoval, assign({ moving: () => undefined })],
+              actions: [
+                sendRemoval,
+                assign({ moving: () => undefined }),
+                () => playActionSound("pickup_item"),
+              ],
             },
           },
         },
@@ -444,7 +454,7 @@ export const landscapingMachine = setup({
             },
             // A paint brush's erase stroke [paintPlacement]: the brush stays.
             REMOVE: {
-              actions: [sendRemoval],
+              actions: [sendRemoval, () => playActionSound("pickup_item")],
             },
             PLACE: [
               {
@@ -456,6 +466,7 @@ export const landscapingMachine = setup({
                   sendParent(({ context, event: e }) =>
                     draftPlacementEvent(context, e.location),
                   ),
+                  () => playActionSound("place_item"),
                   keepPlacing,
                 ],
               },
@@ -479,6 +490,7 @@ export const landscapingMachine = setup({
                       );
                     }
                   }),
+                  playPlaceSound,
                   keepPlacing,
                 ],
               },
@@ -500,6 +512,7 @@ export const landscapingMachine = setup({
                       );
                     }
                   }),
+                  playPlaceSound,
                   assign({
                     placeable: () => undefined,
                     // The last drop of a quick-place session.

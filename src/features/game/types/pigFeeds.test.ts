@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import Decimal from "decimal.js-light";
 import { CRUSTACEANS } from "./crustaceans";
 import { FISH, getFishNamesByTier } from "./fishing";

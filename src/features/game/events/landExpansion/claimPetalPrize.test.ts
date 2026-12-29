@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import Decimal from "decimal.js-light";
 import { claimPetalPrize } from "./claimPetalPrize";
 import { INITIAL_FARM } from "features/game/lib/constants";

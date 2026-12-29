@@ -40,6 +40,7 @@ import { InfoPopover } from "features/island/common/InfoPopover";
 import { PIXEL_SCALE } from "features/game/lib/constants";
 import { useNow } from "lib/utils/hooks/useNow";
 import { getValues } from "lib/object";
+import { playActionSound } from "lib/utils/actionSounds";
 import type { AnimalDealState, GameBridge } from "../bridge/GameBridge";
 import { useWorldAnchor } from "../bridge/useWorldAnchor";
 import {
@@ -223,6 +224,8 @@ const ApplyMudHost: React.FC<{ bridge: GameBridge; requested: boolean }> = ({
   bridge,
   requested,
 }) => {
+  "use no memo";
+
   const { request, confirm } = useApplyMud();
 
   useEffect(() => {
@@ -230,7 +233,7 @@ const ApplyMudHost: React.FC<{ bridge: GameBridge; requested: boolean }> = ({
     bridge.animalHouseModal.set(null);
     request();
     // Only a new request from the disc should run it, not a re-render.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [bridge, requested]);
 
   return confirm;
@@ -362,6 +365,7 @@ export const AnimalHouseUI: React.FC<{
           !animal.reward?.items?.[0]?.name
         ) {
           sale.select(clickedDeal.id, animalId);
+          playActionSound("confirm");
           return publishSale(bridge, { ...rest, deal: undefined });
         }
 

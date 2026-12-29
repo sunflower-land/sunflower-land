@@ -431,7 +431,7 @@ const attachFlowers = ({ game, createdAt }: AttachFlowers) => {
   // carries on with the same flower and hive, as if it hadn't been cut.
   let carryOn: { flowerId: string; hiveId: string } | undefined;
 
-  // eslint-disable-next-line no-constant-condition
+  // oxlint-disable-next-line no-constant-condition
   while (true) {
     flowerDetails = Object.fromEntries(
       Object.entries(flowerDetails).filter(

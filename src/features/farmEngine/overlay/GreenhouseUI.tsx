@@ -19,6 +19,7 @@ import {
 } from "features/game/types/images";
 import { TimerPopover } from "features/island/common/TimerPopover";
 import { useNow } from "lib/utils/hooks/useNow";
+import { playActionSound } from "lib/utils/actionSounds";
 import {
   flashPotOilWarning,
   type GameBridge,
@@ -147,12 +148,14 @@ const SeedPicker: React.FC<{
       });
       if (usage > game.greenhouse.oil) {
         flashPotOilWarning(bridge, anchorId, usage);
+        playActionSound("refuse");
       } else {
         bridge.dispatch({
           type: "greenhouse.planted",
           id: Number(potId),
           seed: seed as GreenHouseCropSeedName,
         });
+        playActionSound("plant");
       }
       bridge.quickSelect.set(null);
     },

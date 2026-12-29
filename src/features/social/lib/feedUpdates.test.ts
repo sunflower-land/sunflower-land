@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import type { Interaction, Milestone } from "../types/types";
 import {
   interactionBelongsInFeed,

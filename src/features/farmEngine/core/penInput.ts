@@ -18,6 +18,8 @@
  */
 export function installPenInput(canvas: HTMLCanvasElement) {
   let activePen: number | undefined;
+  let lastPressType: string | undefined;
+  const penTouchIds = new Set<number>();
 
   const resend = (type: string, event: PointerEvent, buttons: number) => {
     canvas.dispatchEvent(
@@ -41,6 +43,7 @@ export function installPenInput(canvas: HTMLCanvasElement) {
   };
 
   const onPointerDown = (event: PointerEvent) => {
+    lastPressType = event.pointerType;
     if (event.pointerType !== "pen" || activePen !== undefined) return;
     activePen = event.pointerId;
     event.preventDefault();
@@ -71,11 +74,20 @@ export function installPenInput(canvas: HTMLCanvasElement) {
     if (event.target !== canvas) return;
     const touches = Array.from(event.changedTouches);
     if (touches.length === 0) return;
-    // touchType is Chrome/Safari only, and missing from the TS DOM types.
+    // Chrome has no touchType. A press fires pointerdown before touchstart, so
+    // a touch starting right after a pen's pointerdown is that pen's.
+    if (event.type === "touchstart" && lastPressType === "pen") {
+      touches.forEach((touch) => penTouchIds.add(touch.identifier));
+    }
+    // touchType is Safari only, and missing from the TS DOM types.
     const isStylus = (touch: Touch) =>
+      penTouchIds.has(touch.identifier) ||
       (touch as Touch & { touchType?: string }).touchType === "stylus";
     if (touches.every(isStylus)) {
       event.stopImmediatePropagation();
+    }
+    if (event.type === "touchend" || event.type === "touchcancel") {
+      touches.forEach((touch) => penTouchIds.delete(touch.identifier));
     }
   };
   for (const type of ["touchstart", "touchmove", "touchend", "touchcancel"]) {

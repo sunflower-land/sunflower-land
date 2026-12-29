@@ -1,3 +1,4 @@
+import { playActionSound } from "lib/utils/actionSounds";
 import Phaser, { type Physics } from "phaser";
 import VirtualJoystick from "phaser3-rex-plugins/plugins/virtualjoystick.js";
 
@@ -33,10 +34,7 @@ import type { BumpkinParts } from "lib/utils/tokenUriBuilder";
 import type { EventObject } from "xstate";
 import { isTouchDevice } from "../lib/device";
 import { SPAWNS, type SpawnFromId } from "../lib/spawn";
-import {
-  type AudioController,
-  WalkAudioController,
-} from "../lib/AudioController";
+import { WalkAudioController, hasSceneSound } from "../lib/AudioController";
 import { createErrorLogger } from "lib/errorLogger";
 import type { Coordinates } from "features/game/expansion/components/MapPlacement";
 import type { Footsteps } from "assets/sound-effects/soundEffects";
@@ -92,6 +90,7 @@ import {
 } from "features/social/lib/playerModalManager";
 import { rewardModalManager } from "features/social/lib/rewardModalManager";
 import { waveModalManager } from "features/social/lib/waveModalManager";
+import { NEW_YEAR_GIFT, NEW_YEAR_TIARA } from "../lib/newYearGift";
 import { BONUSES } from "features/game/types/bonuses";
 import { keepTrueScroll } from "features/farmEngine/core/trueScroll";
 import {
@@ -118,6 +117,7 @@ import {
 } from "../lib/remoteWalker";
 import { type Area, inAnyArea, remoteInAnyArea } from "../lib/hiddenAreas";
 import type { IdleStrolls } from "../lib/idleStroll";
+import { newPetFollow, type PetFollow, stepPetFollow } from "../lib/petFollow";
 import { worldFramePacer } from "../lib/worldFramePacer";
 import { type DetailCandidate, assignCrowdDetail } from "../lib/crowdDetail";
 import { pickOutfits } from "../lib/outfitLedger";
@@ -192,8 +192,9 @@ const SAMPLE: Sample = { x: 0, y: 0, moving: false };
 /** An away player's stroll [idleStroll.ts], kept apart from SAMPLE. */
 const STROLL_SAMPLE: Sample = { x: 0, y: 0, moving: false };
 
-/** How far behind a strolling owner their pet trots, in world px. */
-const STROLL_PET_OFFSET_X = 13;
+/** Where a pet is this frame [petFollow.ts], kept apart from SAMPLE. */
+const PET_SAMPLE: Sample = { x: 0, y: 0, moving: false };
+
 /** Space between a name and the AFK tag under it, in CSS px. */
 const AFK_TAG_GAP_PX = 1;
 /** Space between the sleep icon and "AFK", in CSS px. */
@@ -391,7 +392,7 @@ export abstract class BaseScene extends Phaser.Scene {
   /** The room last told the local player's badge, and what it was told. */
   private badgeSentTo: Room<PlazaRoomState> | undefined;
   private badgeSent: string | undefined;
-  private petDrawStates = new Map<string, DrawState>();
+  private petDrawStates = new Map<string, DrawState & { follow: PetFollow }>();
   /**
    * Away players strolling on this client [idleStroll.ts]. Set by scenes
    * that have them (the Plaza).
@@ -422,7 +423,6 @@ export abstract class BaseScene extends Phaser.Scene {
   triggerColliders?: Phaser.GameObjects.Group;
   hiddenColliders?: Phaser.GameObjects.Group;
 
-  soundEffects: AudioController[] = [];
   walkAudioController?: WalkAudioController;
 
   cursorKeys:
@@ -940,6 +940,7 @@ export abstract class BaseScene extends Phaser.Scene {
 
           if (distance > 50) {
             this.currentPlayer?.speak(translate("base.far.away"));
+            playActionSound("refuse");
             return;
           }
 
@@ -976,6 +977,7 @@ export abstract class BaseScene extends Phaser.Scene {
 
         if (closestDistance > 50) {
           this.currentPlayer?.speak(translate("base.far.away"));
+          playActionSound("refuse");
           return;
         }
 
@@ -1538,6 +1540,7 @@ export abstract class BaseScene extends Phaser.Scene {
       switch (interaction) {
         case "wave_ack": {
           sender.speak(translate("microInteraction.great.to.see.you"));
+          playActionSound("cheer");
           receiver.speak(translate("microInteraction.hey.there"));
 
           // Determine the other participant for wave tracking
@@ -1587,58 +1590,13 @@ export abstract class BaseScene extends Phaser.Scene {
           }
 
           // Show tiara claim prompt to the sender when waving at a tiara-wearing player
-          const senderIsCurrentPlayer = currentFarmId === senderId;
-          const receiverHasTiara = receiver.clothing?.hat === "2026 Tiara";
-          const wardrobe = this.getLatestWardrobe();
-          const previousWardrobe = this.getLatestPreviousWardrobe();
-          const alreadyHasTiara =
-            !!wardrobe?.["2026 Tiara"] || !!previousWardrobe?.["2026 Tiara"];
-          const isEventActive =
-            BONUSES["2026-tiara-wave"].expiresAt &&
-            BONUSES["2026-tiara-wave"].expiresAt > Date.now();
-
-          if (
-            isEventActive &&
-            senderIsCurrentPlayer &&
-            receiverHasTiara &&
-            !alreadyHasTiara &&
-            !waveModalManager.isOpen
-          ) {
-            const openTiaraModal = () => {
-              // Double-check ownership and modal state at open time
-              const latestWardrobe = this.getLatestWardrobe();
-              const latestPreviousWardrobe = this.getLatestPreviousWardrobe();
-              const ownsTiara =
-                !!latestWardrobe?.["2026 Tiara"] ||
-                !!latestPreviousWardrobe?.["2026 Tiara"];
-
-              if (!ownsTiara && !waveModalManager.isOpen) {
-                waveModalManager.open({
-                  wavedAtClothing: receiver.clothing,
-                });
-              }
-            };
-
-            const sprite = sender.sprite;
-
-            if (sprite) {
-              // Prefer to wait until the current wave animation completes
-              sprite.once(
-                Phaser.Animations.Events.ANIMATION_COMPLETE,
-                openTiaraModal,
-              );
-              // Safety net in case the event does not fire (e.g. missing animation)
-              this.time.delayedCall(1200, openTiaraModal);
-            } else {
-              // Fallback timing if no sprite is available
-              this.time.delayedCall(1200, openTiaraModal);
-            }
-          }
+          if (currentFarmId === senderId) this.offerTiara(sender, receiver);
 
           break;
         }
         case "cheer_ack":
           sender.speak(translate("microInteraction.here.s.a.cheer.for.you"));
+          playActionSound("cheer");
           setTimeout(() => {
             receiver.speak(translate("microInteraction.thanks"));
           }, 1000);
@@ -1700,6 +1658,94 @@ export abstract class BaseScene extends Phaser.Scene {
     } else if (receiver.x < sender.x) {
       sender.faceLeft();
     }
+  }
+
+  /**
+   * Once the player's wave is over, offer them the New Year tiara if whoever
+   * they waved at is wearing one.
+   */
+  private offerTiara(sender: BumpkinContainer, receiver: BumpkinContainer) {
+    const { expiresAt } = BONUSES[NEW_YEAR_GIFT];
+    const isEventActive = !!expiresAt && expiresAt > Date.now();
+    if (!isEventActive || receiver.clothing?.hat !== NEW_YEAR_TIARA) return;
+
+    const canOffer = () =>
+      !this.getLatestWardrobe()?.[NEW_YEAR_TIARA] &&
+      !this.getLatestPreviousWardrobe()?.[NEW_YEAR_TIARA] &&
+      !waveModalManager.isOpen;
+    if (!canOffer()) return;
+
+    let offered = false;
+    const openTiaraModal = () => {
+      // Double-check ownership and modal state at open time
+      if (offered || !canOffer()) return;
+      offered = true;
+      waveModalManager.open({ wavedAtClothing: receiver.clothing });
+    };
+
+    // Prefer to wait until the current wave animation completes
+    const { sprite } = sender;
+    const waveEnds = Phaser.Animations.Events.ANIMATION_COMPLETE;
+    sprite?.once(waveEnds, openTiaraModal);
+    // Safety net in case the event does not fire (e.g. missing animation).
+    // A later animation must not open it either.
+    this.time.delayedCall(1200, () => {
+      sprite?.off(waveEnds, openTiaraModal);
+      openTiaraModal();
+    });
+  }
+
+  /**
+   * The wave button over an NPC who can be waved at like another player. They
+   * always wave back, and it stays between the two: other players don't see it
+   * and it earns no Social Points.
+   */
+  protected showNPCWaveMenu(npc: BumpkinContainer) {
+    if (npc.getByName("interactionMenu")) return;
+
+    this.activeInteractionMenu?.destroy();
+    const menu = this.add.container(0, 4);
+    menu.setName("interactionMenu");
+    this.activeInteractionMenu = menu;
+    this.activeInteractionTarget = npc;
+
+    const { container, buttonImage } = this.createRoundIconButton(
+      0,
+      0,
+      "hand_wave",
+    );
+    buttonImage.on("pointerup", () => {
+      menu.destroy();
+      this.waveAtNPC(npc);
+    });
+    menu.add(container);
+    menu.setAlpha(0).setScale(0.6);
+    npc.add(menu);
+    npc.bringToTop(menu);
+
+    this.tweens.add({
+      targets: menu,
+      y: -18,
+      alpha: 1,
+      scale: 1,
+      duration: 220,
+      ease: "Back.Out",
+    });
+  }
+
+  private waveAtNPC(npc: BumpkinContainer) {
+    const player = this.currentPlayer;
+    if (!player) return;
+
+    this.faceReceiverTowardSender(npc, player);
+    this.faceSenderTowardReceiver(player, npc);
+    player.wave();
+    npc.wave();
+    player.speak(translate("microInteraction.great.to.see.you"));
+    npc.speak(translate("microInteraction.hey.there"));
+    playActionSound("cheer");
+
+    this.offerTiara(player, npc);
   }
 
   private interact(
@@ -1815,6 +1861,7 @@ export abstract class BaseScene extends Phaser.Scene {
 
               if (distance > 50) {
                 this.currentPlayer?.speak(translate("base.iam.far.away"));
+                playActionSound("refuse");
                 return;
               }
 
@@ -1868,11 +1915,19 @@ export abstract class BaseScene extends Phaser.Scene {
       "Club House Roof",
       "Building Layer 4",
       "Building Decorations 2",
+      // Love Island - sparkle that sits over Decorations Layer 2
+      "Animations/Animations 3",
     ];
     this.map.layers.forEach((layerData, idx) => {
       if (layerData.name === "Crows") return;
 
-      const layer = this.map.createLayer(layerData.name, [tileset], 0, 0);
+      // Placed at the layer's Tiled offset (0, 0 unless one is set)
+      const layer = this.map.createLayer(
+        layerData.name,
+        [tileset],
+        layerData.x,
+        layerData.y,
+      );
       if (TOP_LAYERS.includes(layerData.name)) {
         layer?.setDepth(1000000);
       }
@@ -1880,11 +1935,76 @@ export abstract class BaseScene extends Phaser.Scene {
       this.layers[layerData.name] = layer as Phaser.Tilemaps.TilemapLayer;
     });
 
+    this.initialiseAnimatedTiles(tileset);
+
     this.physics.world.setBounds(
       0,
       0,
       this.map.width * SQUARE_WIDTH,
       this.map.height * SQUARE_WIDTH,
+    );
+  }
+
+  /**
+   * Plays tile animations made in Tiled's tile animation editor. Phaser
+   * parses them into `tileset.tileData` but never runs them, so every placed
+   * tile that has one gets its index swapped through the frames here.
+   */
+  private initialiseAnimatedTiles(tileset: Phaser.Tilemaps.Tileset) {
+    const tileData = tileset.tileData as Record<
+      string,
+      { animation?: { tileid: number; duration: number }[] } | undefined
+    >;
+
+    const animations = Object.entries(tileData ?? {}).flatMap(([id, data]) => {
+      const frames = (data?.animation ?? [])
+        .filter((frame) => frame.duration > 0)
+        .map((frame) => ({
+          index: tileset.firstgid + frame.tileid,
+          duration: frame.duration,
+        }));
+      if (!frames.length) return [];
+
+      return [
+        {
+          index: tileset.firstgid + Number(id),
+          frames,
+          total: frames.reduce((sum, frame) => sum + frame.duration, 0),
+          tiles: [] as Phaser.Tilemaps.Tile[],
+          current: -1,
+        },
+      ];
+    });
+    if (!animations.length) return;
+
+    const byIndex = new Map(
+      animations.map((animation) => [animation.index, animation]),
+    );
+    Object.values(this.layers).forEach((layer) =>
+      layer?.forEachTile((tile) => byIndex.get(tile.index)?.tiles.push(tile)),
+    );
+
+    const placed = animations.filter((animation) => animation.tiles.length);
+    if (!placed.length) return;
+
+    const onUpdate = (time: number) => {
+      placed.forEach((animation) => {
+        let elapsed = time % animation.total;
+        const frame =
+          animation.frames.find((candidate) => {
+            elapsed -= candidate.duration;
+            return elapsed < 0;
+          }) ?? animation.frames[0];
+
+        if (frame.index === animation.current) return;
+        animation.current = frame.index;
+        animation.tiles.forEach((tile) => (tile.index = frame.index));
+      });
+    };
+
+    this.events.on(Phaser.Scenes.Events.UPDATE, onUpdate);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () =>
+      this.events.off(Phaser.Scenes.Events.UPDATE, onUpdate),
     );
   }
 
@@ -2159,8 +2279,11 @@ export abstract class BaseScene extends Phaser.Scene {
   }
 
   public initialiseSounds() {
+    const { walk_key } = this.options.audio.fx;
+    // A footstep sound that didn't load leaves the scene silent, not broken.
+    if (!hasSceneSound(this, walk_key)) return;
     this.walkAudioController = new WalkAudioController(
-      this.sound.add(this.options.audio.fx.walk_key),
+      this.sound.add(walk_key),
     );
   }
 
@@ -2370,6 +2493,7 @@ export abstract class BaseScene extends Phaser.Scene {
 
       if (distance > 50) {
         entity.speak(translate("base.far.away"));
+        playActionSound("refuse");
         return;
       }
 
@@ -2456,6 +2580,7 @@ export abstract class BaseScene extends Phaser.Scene {
           const warpTo = (obj2 as any).data?.list?.warp;
           if (warpTo && !this.isCameraFading) {
             this.changeScene(warpTo);
+            playActionSound("portal");
           }
 
           const interactable = (obj2 as any).data?.list?.open;
@@ -2931,24 +3056,8 @@ export abstract class BaseScene extends Phaser.Scene {
     this.sendPositionToServer();
     this.updateInteractionTargetProximity();
 
-    if (this.soundEffects) {
-      this.soundEffects.forEach((audio) =>
-        audio.setVolumeAndPan(
-          this.currentPlayer?.x ?? 0,
-          this.currentPlayer?.y ?? 0,
-        ),
-      );
-    } else {
-      // eslint-disable-next-line no-console
-      console.error("audioController is undefined");
-    }
-
-    if (this.walkAudioController) {
-      this.walkAudioController.handleWalkSound(isMoving && !isInteracting);
-    } else {
-      // eslint-disable-next-line no-console
-      console.error("walkAudioController is undefined");
-    }
+    // Unset when the footstep sound didn't load.
+    this.walkAudioController?.handleWalkSound(isMoving && !isInteracting);
 
     if (!isInteracting) {
       if (isMoving) {
@@ -3128,7 +3237,11 @@ export abstract class BaseScene extends Phaser.Scene {
       this.removePet(key);
       const start = snapshots[snapshots.length - 1] ?? item;
       this.addPet(key, item.id, item.type, start.x, start.y);
-      this.petDrawStates.set(key, newDrawState(start.x, start.y));
+      const drawState = newDrawState(start.x, start.y);
+      this.petDrawStates.set(key, {
+        ...drawState,
+        follow: newPetFollow(drawState.walker),
+      });
     });
 
     const now = performance.now();
@@ -3146,22 +3259,19 @@ export abstract class BaseScene extends Phaser.Scene {
         return;
       }
 
-      // A strolling owner's pet trots after where they are drawn
-      const owner = this.idleStrolls?.drawnAt(sessionId);
-      const sample = owner
-        ? stepWalker(
-            state.walker,
-            {
-              x:
-                owner.x +
-                (owner.facing === "left"
-                  ? STROLL_PET_OFFSET_X
-                  : -STROLL_PET_OFFSET_X),
-              y: owner.y,
-            },
+      // A pet follows its owner as they are drawn here, so it always walks
+      // towards them. Until they are drawn, it is where the room says.
+      const ownerEntity =
+        sessionId === server.sessionId
+          ? this.currentPlayer
+          : this.playerEntities[sessionId];
+      const sample = ownerEntity?.active
+        ? stepPetFollow(
+            state.follow,
+            ownerEntity,
             dtMs,
             WALKING_SPEED,
-            STROLL_SAMPLE,
+            PET_SAMPLE,
           )
         : this.sampleEntry(entry.snapshots, petContainer, state, dtMs);
       this.placeFromSample(petContainer, state, sample, dtMs);
@@ -3176,23 +3286,18 @@ export abstract class BaseScene extends Phaser.Scene {
       if (petContainer.visible !== inView) petContainer.setVisible(inView);
       if (!inView) return;
 
+      if (sample.facing === "right") petContainer.faceRight();
+      else if (sample.facing === "left") petContainer.faceLeft();
+
       if (sample.moving) {
         this.moversInView++;
-        if (sample.facing === "right") petContainer.faceRight();
-        else if (sample.facing === "left") petContainer.faceLeft();
         petContainer.walk();
       } else {
         petContainer.idle();
       }
 
       // Render the pet behind its owner
-      const ownerEntity = this.playerEntities[sessionId];
-      const ownerPlayer = server.state.players.get(sessionId);
-      const ownerDepth = ownerEntity
-        ? Math.floor(ownerEntity.y)
-        : ownerPlayer
-          ? Math.floor(ownerPlayer.y ?? petContainer.y)
-          : Math.floor(petContainer.y);
+      const ownerDepth = Math.floor(ownerEntity?.y ?? petContainer.y);
       const depth = Math.max(0, ownerDepth - 2);
       if (petContainer.depth !== depth) petContainer.setDepth(depth);
     });
@@ -4010,7 +4115,7 @@ export abstract class BaseScene extends Phaser.Scene {
   }
 
   checkDistanceToSprite(
-    sprite: Phaser.GameObjects.Sprite | Phaser.GameObjects.Image,
+    sprite: Phaser.Types.Math.Vector2Like,
     maxDistance: number,
   ) {
     const distance = Phaser.Math.Distance.BetweenPoints(
@@ -4042,6 +4147,7 @@ export abstract class BaseScene extends Phaser.Scene {
 
         if (distance > 50) {
           container.speak(translate("base.far.away"));
+          playActionSound("refuse");
           return;
         }
         npcModalManager.open(bumpkin.npc);

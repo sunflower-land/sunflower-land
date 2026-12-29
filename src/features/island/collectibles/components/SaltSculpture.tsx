@@ -19,6 +19,7 @@ import { getKeys, getObjectEntries } from "lib/object";
 import type { MachineState } from "features/game/lib/gameMachine";
 import { SALT_SCULPTURE_VARIANTS } from "features/island/lib/alternateArt";
 import type { TranslationKeys } from "lib/i18n/dictionaries/types";
+import { playActionSound } from "lib/utils/actionSounds";
 
 const _sculptureLevel = (state: MachineState) =>
   state.context.state.sculptures?.["Salt Sculpture"]?.level ?? 1;
@@ -52,6 +53,7 @@ export const SaltSculptureModal: React.FC<{
 
   const handleUpgrade = () => {
     gameService.send({ type: "saltSculpture.upgraded" });
+    playActionSound("upgrade");
     onClose();
   };
 

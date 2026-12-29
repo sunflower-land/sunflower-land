@@ -1,3 +1,4 @@
+import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import Decimal from "decimal.js-light";
 import { TEST_FARM } from "features/game/lib/constants";
 import type { GameState } from "features/game/types/game";
@@ -201,27 +202,9 @@ describe("collectible.painted", () => {
       CONFIG.NETWORK = network;
     });
 
-    it("throws while the feature is off", () => {
-      expect(() =>
-        paintCollectible({
-          state: GAME_STATE,
-          action: {
-            type: "collectible.painted",
-            name: "Basic Bear",
-            id: "1",
-            location: "farm",
-            paint: "Red Paint",
-          },
-        }),
-      ).toThrow("Painting is not available");
-    });
-
-    it("lets a Beta Pass holder paint", () => {
+    it("lets a player without a Beta Pass paint", () => {
       const state = paintCollectible({
-        state: {
-          ...GAME_STATE,
-          inventory: { ...GAME_STATE.inventory, "Beta Pass": new Decimal(1) },
-        },
+        state: GAME_STATE,
         action: {
           type: "collectible.painted",
           name: "Basic Bear",

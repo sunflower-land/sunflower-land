@@ -348,6 +348,8 @@ const TwitterBanner: React.FC<{
   onClose: () => void;
   onVerify?: () => void;
 }> = ({ type, postName, onClose, onVerify }) => {
+  "use no memo";
+
   const { authService } = useContext(AuthProvider.Context);
   const authState = useSelector(authService, _authMachineState);
   const { gameState } = useGame();
@@ -361,7 +363,7 @@ const TwitterBanner: React.FC<{
   // In last 7 days
   const hasCompleted =
     (twitter?.tweets?.[postName]?.completedAt ?? 0) >
-    Date.now() - 7 * 24 * 60 * 60 * 1000;
+    now - 7 * 24 * 60 * 60 * 1000;
 
   useEffect(() => {
     const load = async () => {
@@ -373,7 +375,7 @@ const TwitterBanner: React.FC<{
     };
 
     load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   if (!image) {

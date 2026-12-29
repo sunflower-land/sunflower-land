@@ -12,6 +12,56 @@ export type Tile = { x: number; y: number };
 
 export const tileKey = (tile: Tile) => `${tile.x},${tile.y}`;
 
+/**
+ * The tile just below a building (top-left tile `at`), under the column
+ * nearest world x `worldX`: where a figure standing in the row in front of
+ * the home building steps off from.
+ */
+export function tileInFrontOf(
+  at: Tile,
+  dimensions: { width: number; height: number },
+  worldX: number,
+): Tile {
+  const column = Math.round(worldX / 16);
+  return {
+    x: Math.min(Math.max(column, at.x), at.x + dimensions.width - 1),
+    y: at.y - dimensions.height,
+  };
+}
+
+/**
+ * The tile a figure at a rest spot off the grid (`rest`, a world point)
+ * first steps onto: `home` when it's free, or else the free walkable tile
+ * beside it nearest the rest spot. Undefined when all of them are blocked or `taken`.
+ */
+export function setOutTile({
+  home,
+  rest,
+  walkable,
+  taken,
+}: {
+  home: Tile;
+  rest: { x: number; y: number };
+  walkable: ReadonlySet<string>;
+  taken: ReadonlySet<string>;
+}): Tile | undefined {
+  const distance = (tile: Tile) =>
+    (tile.x * 16 - rest.x) ** 2 + (-tile.y * 16 - rest.y) ** 2;
+  const around: Tile[] = [];
+  // Not the row below `home`: a step there would cross the tiles in front.
+  for (let dy = 0; dy <= 1; dy++) {
+    for (let dx = -1; dx <= 1; dx++) {
+      around.push({ x: home.x + dx, y: home.y + dy });
+    }
+  }
+  const free = (tile: Tile) =>
+    walkable.has(tileKey(tile)) && !taken.has(tileKey(tile));
+  // Straight down from the slot where it can: a side tile can be nearer a
+  // slot at the house's edge, but it would slide out past the house.
+  if (free(home)) return home;
+  return around.filter(free).sort((a, b) => distance(a) - distance(b))[0];
+}
+
 export type WalkGrid = {
   walkable: ReadonlySet<string>;
   /** Dirt Path tiles: walkable, and cheaper to route along. */
@@ -47,8 +97,16 @@ export function landTiles(expansionCount: number): Tile[] {
  * be placed, except that Dirt Paths and other farm hands don't block, and
  * the player's Bumpkin always does.
  */
-export function buildWalkGrid(state: GameState): WalkGrid {
-  const builder = walkGridBuilder(state);
+export type WalkGridOptions = {
+  /** The main Bumpkin wanders too, so its placed tile is open like a farm hand's. */
+  bumpkinWanders?: boolean;
+};
+
+export function buildWalkGrid(
+  state: GameState,
+  options: WalkGridOptions = {},
+): WalkGrid {
+  const builder = walkGridBuilder(state, options);
   let result = builder.next();
   while (!result.done) result = builder.next();
   return result.value;
@@ -60,12 +118,16 @@ export function buildWalkGrid(state: GameState): WalkGrid {
  */
 export function* walkGridBuilder(
   state: GameState,
+  { bumpkinWanders = false }: WalkGridOptions = {},
 ): Generator<void, WalkGrid, void> {
   const { "Dirt Path": dirtPaths = [], ...collectibles } = state.collectibles;
   const cleared: GameState = {
     ...state,
     collectibles,
     farmHands: { ...state.farmHands, bumpkins: {} },
+    ...(bumpkinWanders
+      ? { bumpkin: { ...state.bumpkin, coordinates: undefined } }
+      : {}),
   };
 
   const expansions = state.inventory["Basic Land"]?.toNumber() ?? 3;
@@ -82,7 +144,7 @@ export function* walkGridBuilder(
   }
 
   const { coordinates, location } = state.bumpkin;
-  if (coordinates && (location ?? "farm") === "farm") {
+  if (!bumpkinWanders && coordinates && (location ?? "farm") === "farm") {
     walkable.delete(tileKey(coordinates));
   }
 

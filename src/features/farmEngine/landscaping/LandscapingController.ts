@@ -1,4 +1,5 @@
 import { burst, settle } from "../core/juice";
+import { playActionSound } from "lib/utils/actionSounds";
 import { SUNNYSIDE } from "assets/sunnyside";
 import { getAOEExtent } from "features/game/expansion/placeable/lib/collisionDetection";
 import Phaser from "phaser";
@@ -66,6 +67,7 @@ import {
   type WorldRect,
 } from "../core/coordinates";
 import { DEPTHS } from "../core/depths";
+import { markPhotoUi } from "features/photoMode/lib/photoUi";
 import { applyHoverGlow } from "../core/hoverGlow";
 import { DPR } from "../core/rendering";
 import { PAN_DEAD_ZONE_CSS_PX } from "../core/camera";
@@ -100,7 +102,10 @@ import { isCanvasEvent } from "../core/touchCompat";
 import { HoldToMove, type HoldTarget } from "./HoldToMove";
 import {
   farmHandDrawnTile,
+  HOME_BUMPKIN_WANDER_ID,
   holdFarmHandStill,
+  releaseFarmHand,
+  wanderIdOf,
 } from "../entities/characters/wander/drawnTiles";
 
 /**
@@ -390,6 +395,8 @@ export class LandscapingController {
       }
     | undefined;
 
+  /** The wandering figure hold-to-move is holding still, if any. */
+  private heldWanderId: string | undefined;
   private selection:
     | {
         placement: Placement;
@@ -520,29 +527,43 @@ export class LandscapingController {
     // Crop plots are moved in landscaping: a hold on a plot is the plot
     // sweep's (drag to harvest or plant in bulk).
     if (!placement || placement.name === "Crop Plot") return undefined;
-    const box = gridRectToWorld(placement.coordinates, placement.dims);
     return {
-      bounds: {
-        ...box,
-        x: box.x + (placement.coordinates.oX ?? 0),
-        y: box.y - (placement.coordinates.oY ?? 0),
-      },
+      // gridRectToWorld already shifts it by its saved pixel offset.
+      bounds: gridRectToWorld(placement.coordinates, placement.dims),
       lift: (held) => {
-        // A wandering farm hand may have walked on during the hold: stop it
-        // and lift it from where it stands now.
-        const tile =
-          placement.name === "FarmHand"
-            ? holdFarmHandStill(this.scene, placement.id)
-            : undefined;
+        const wanderId = wanderIdOf(placement);
+        if (wanderId === undefined) {
+          this.liftSolo(placement, held);
+          return;
+        }
+        // A wandering Bumpkin or farm hand may have walked on during the
+        // hold, or gone home: lift its saved placement from where it stands
+        // now, not from where the press caught it.
+        const saved = this.placements().find(
+          (item) => item.name === placement.name && item.id === placement.id,
+        );
+        if (!saved) return;
+        // Away from home it's drawn with no pixel offset, so it's lifted
+        // and dropped with none.
+        const tile = holdFarmHandStill(this.scene, wanderId);
         this.liftSolo(
           tile
             ? {
-                ...placement,
-                coordinates: { ...placement.coordinates, ...tile },
+                ...saved,
+                coordinates: {
+                  ...saved.coordinates,
+                  oX: undefined,
+                  oY: undefined,
+                  ...tile,
+                },
               }
-            : placement,
+            : saved,
           held,
         );
+        // It stands still while it's selected [clearSelection lets go].
+        if (!tile) return;
+        if (this.selection?.solo) this.heldWanderId = wanderId;
+        else releaseFarmHand(this.scene, wanderId);
       },
     };
   }
@@ -743,7 +764,9 @@ export class LandscapingController {
   private showChrome() {
     // [Land.tsx] the grid is the board's background image, under every
     // entity.
-    this.grid = this.scene.add.graphics().setDepth(DEPTHS.ENTITY_BASE - 2999);
+    this.grid = markPhotoUi(
+      this.scene.add.graphics().setDepth(DEPTHS.ENTITY_BASE - 2999),
+    );
     this.drawGrid(this.last.removalMode);
     // [LandscapingGrid.tsx transition-opacity] the grid fades in.
     this.grid.setAlpha(0);
@@ -810,17 +833,19 @@ export class LandscapingController {
       if (!placement) continue;
       const box = gridRectToWorld(placement.coordinates, placement.dims);
       this.conflictOverlays.push(
-        this.scene.add
-          .rectangle(
-            box.x,
-            box.y,
-            box.width,
-            box.height,
-            SELECT_BAD,
-            SELECT_BAD_ALPHA,
-          )
-          .setOrigin(0, 0)
-          .setDepth(selectionTintDepth(box.y)),
+        markPhotoUi(
+          this.scene.add
+            .rectangle(
+              box.x,
+              box.y,
+              box.width,
+              box.height,
+              SELECT_BAD,
+              SELECT_BAD_ALPHA,
+            )
+            .setOrigin(0, 0)
+            .setDepth(selectionTintDepth(box.y)),
+        ),
       );
     }
   }
@@ -1015,6 +1040,7 @@ export class LandscapingController {
     const rect = this.scene.add
       .rectangle(0, 0, 16, 16, AOE_FILL, AOE_FILL_ALPHA)
       .setOrigin(0, 0);
+    markPhotoUi(rect);
     // [animate-pulse] opacity 1 -> .5 -> 1 over 2s, cubic-bezier(.4,0,.6,1).
     const pulse = this.scene.tweens.add({
       targets: rect,
@@ -1403,6 +1429,7 @@ export class LandscapingController {
       )
       .setOrigin(0, 0)
       .setDepth(GHOST_TINT_DEPTH);
+    markPhotoUi(tint);
 
     this.ghost = {
       tint,
@@ -2005,6 +2032,7 @@ export class LandscapingController {
         id: hit.id,
         location: this.location,
       });
+      playActionSound("pickup_item");
       return;
     }
     const paint: PaintName = `${colour} Paint`;
@@ -2016,6 +2044,7 @@ export class LandscapingController {
       location: this.location,
       paint,
     });
+    playActionSound("paint");
   }
 
   /** The grid cell under a world point (y is flipped: a box top is -y*16). */
@@ -2326,10 +2355,12 @@ export class LandscapingController {
     let best: { placement: Placement; depth: number } | undefined;
     for (const saved of this.placements()) {
       // Exactly where it's drawn, part-way between tiles mid-step: the hit
-      // box follows the figure, the placement takes the nearest tile.
+      // box follows the figure, the placement takes the nearest tile, with
+      // no pixel offset (it's drawn without one away from home).
+      const wanderId = drawn ? wanderIdOf(saved) : undefined;
       const drawnAt =
-        drawn && saved.name === "FarmHand"
-          ? farmHandDrawnTile(this.scene, saved.id)
+        wanderId !== undefined
+          ? farmHandDrawnTile(this.scene, wanderId)
           : undefined;
       const placement: Placement = drawnAt
         ? {
@@ -2338,6 +2369,8 @@ export class LandscapingController {
               ...saved.coordinates,
               x: Math.round(drawnAt.x),
               y: Math.round(drawnAt.y),
+              oX: undefined,
+              oY: undefined,
             },
           }
         : saved;
@@ -2350,9 +2383,10 @@ export class LandscapingController {
       const npc = placement.name === "Bumpkin" || placement.name === "FarmHand";
       const above = npc ? PLACED_NPC_FIGURE.above : 0;
       const below = npc ? PLACED_NPC_FIGURE.below : 0;
-      // MapPlacement shifts an item by its saved pixel offset.
-      const x = box.x + (placement.coordinates.oX ?? 0);
-      const y = box.y - (placement.coordinates.oY ?? 0);
+      // MapPlacement shifts an item by its saved pixel offset; a drawn
+      // position already has it.
+      const x = box.x + (drawnAt ? 0 : (placement.coordinates.oX ?? 0));
+      const y = box.y - (drawnAt ? 0 : (placement.coordinates.oY ?? 0));
       if (
         worldX < x ||
         worldX >= x + box.width ||
@@ -2362,9 +2396,29 @@ export class LandscapingController {
         continue;
       }
       // [P2-103] frontmost wins, as the DOM's stacking decides: the paint
-      // order, so a chair on a rug beats the rug.
-      const depth = this.paintDepth(placement);
+      // order, so a chair on a rug beats the rug. A wandering figure is
+      // painted by where it's drawn, part-way between tiles too.
+      const depth = drawnAt
+        ? DEPTHS.ENTITY_BASE + box.y
+        : this.paintDepth(placement);
       if (!best || depth >= best.depth) best = { placement, depth };
+    }
+    // The Bumpkin from the row in front of the house has no placement to
+    // lift, so a press on it while it's out walking lifts nothing, not
+    // the path it stands on.
+    const homeBumpkin = drawn
+      ? farmHandDrawnTile(this.scene, HOME_BUMPKIN_WANDER_ID)
+      : undefined;
+    if (homeBumpkin) {
+      const box = gridRectToWorld(homeBumpkin, { width: 1, height: 1 });
+      const covers =
+        worldX >= box.x &&
+        worldX < box.x + box.width &&
+        worldY >= box.y - PLACED_NPC_FIGURE.above &&
+        worldY < box.y + box.height + PLACED_NPC_FIGURE.below;
+      if (covers && (!best || DEPTHS.ENTITY_BASE + box.y >= best.depth)) {
+        return undefined;
+      }
     }
     return best?.placement;
   }
@@ -2398,8 +2452,9 @@ export class LandscapingController {
       placeable: select,
       action: select.name === "Bumpkin" ? "bumpkin.placed" : "farmHand.placed",
       requirements: { coins: 0, ingredients: {} },
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      // oxlint-disable-next-line @typescript-eslint/no-explicit-any
     } as any);
+    playActionSound("pickup_item");
   }
 
   private releaseTap(pointer: Phaser.Input.Pointer) {
@@ -2518,6 +2573,7 @@ export class LandscapingController {
     }
 
     this.bridge.landscaping.send({ type: "MOVE", name: hit.name, id: hit.id });
+    playActionSound("pickup_item");
     this.select(hit);
     // The DOM starts the drag in the same mousedown that selects — arm it so
     // the first gesture moves the item instead of only selecting it. Not on
@@ -2587,6 +2643,7 @@ export class LandscapingController {
       name: placement.name as CollectibleName,
       location: this.location,
     });
+    playActionSound("pickup_item");
   }
 
   /**
@@ -2627,6 +2684,7 @@ export class LandscapingController {
       )
       .setOrigin(0, 0)
       .setDepth(selectionTintDepth(box.y));
+    markPhotoUi(tint);
     this.selection = {
       placement,
       tint,
@@ -2928,9 +2986,13 @@ export class LandscapingController {
     if (colliding) {
       this.setTarget(placement.coordinates.x, placement.coordinates.y);
       if (pixelDelta.x === 0 && pixelDelta.y === 0) this.hidePreview();
+      if (thud) playActionSound("refuse");
       return false;
     }
-    if (thud) this.thud(target, placement.dims);
+    if (thud) {
+      this.thud(target, placement.dims);
+      playActionSound("place_item");
+    }
     this.dispatchMove(target, pixelDelta);
     this.hidePreview();
     return true;
@@ -2962,7 +3024,7 @@ export class LandscapingController {
         : { x: target.x, y: target.y, oX, oY },
       ...(placement.name === "Bumpkin" ? {} : { id: placement.id }),
       ...(isResource ? {} : { location: this.location }),
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      // oxlint-disable-next-line @typescript-eslint/no-explicit-any
     } as any);
 
     // Track the new saved position locally so further moves chain.
@@ -3157,6 +3219,14 @@ export class LandscapingController {
       this.scene.input.setDefaultCursor("default");
     }
     if (selection.solo) this.scene.farmCamera.pressClaimed = false;
+    if (this.heldWanderId !== undefined) {
+      releaseFarmHand(
+        this.scene,
+        this.heldWanderId,
+        selection.placement.coordinates,
+      );
+      this.heldWanderId = undefined;
+    }
     selection.tint.destroy();
     selection.snapshot?.destroy();
     this.selection = undefined;
@@ -3213,6 +3283,7 @@ export class LandscapingController {
       )
       .setOrigin(0, 0)
       .setDepth(PLACING_DIM_DEPTH);
+    markPhotoUi(this.placingDim);
   }
 
   private originKey() {

@@ -20,6 +20,7 @@ import {
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { isExoticCrop } from "features/game/types/crops";
 import type { MachineState } from "features/game/lib/gameMachine";
+import { playActionSound } from "lib/utils/actionSounds";
 
 const _gameMachineState = (state: MachineState) => state;
 
@@ -56,6 +57,7 @@ export const PotionHouseItems: React.FC = () => {
     } else {
       gameService.send({ type: "decoration.bought", name: selected.name });
     }
+    playActionSound("buy");
 
     shortcutItem(selected.name);
   };

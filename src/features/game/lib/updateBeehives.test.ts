@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import { FLOWER_SEEDS } from "../types/flowers";
 import type {
   Beehive,

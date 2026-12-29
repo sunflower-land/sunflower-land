@@ -18,6 +18,7 @@ import {
   nextHomeExpansionTier,
 } from "features/game/expansion/placeable/lib/interiorLayouts";
 import { Label } from "components/ui/Label";
+import { playActionSound } from "lib/utils/actionSounds";
 import { HOME_EXPANSION_UPGRADE_REQUIREMENTS } from "../lib/upgradeRequirements";
 import { getKeys } from "lib/object";
 import upgradeImage from "assets/icons/upgrade_disc.png";
@@ -99,12 +100,14 @@ export const UpgradeButton: React.FC = () => {
     const wasFirstUpgrade = !expansion;
     try {
       gameService.send({ type: "interior.upgrade" });
+      playActionSound("upgrade");
       setOpen(false);
       // On the very first upgrade, drop the player into the new floor.
       if (wasFirstUpgrade) {
         navigate("/level_one");
       }
     } catch (e) {
+      playActionSound("refuse");
       setError(e instanceof Error ? e.message : "Upgrade failed");
     }
   };

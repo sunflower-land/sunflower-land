@@ -24,6 +24,7 @@ import { SUNNYSIDE } from "assets/sunnyside";
 import { NPC_WEARABLES } from "lib/npcs";
 import { secondsToString } from "lib/utils/time";
 import { useNow } from "lib/utils/hooks/useNow";
+import { playActionSound } from "lib/utils/actionSounds";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 
 import { Modal } from "components/ui/Modal";
@@ -198,6 +199,7 @@ export const CaveMerchantModal: React.FC<{ onClose: () => void }> = ({
       visit: visit.index,
       slot,
     });
+    playActionSound("buy");
   };
 
   const owned = (item: CaveMerchantOffer["cost"]["item"]) =>

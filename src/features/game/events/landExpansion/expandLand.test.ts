@@ -1,3 +1,4 @@
+import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { INITIAL_BUMPKIN, TEST_FARM } from "features/game/lib/constants";
 import { expandLand, expansionRequirements } from "./expandLand";
 import { ascensionBaseline } from "features/game/lib/level";
@@ -461,7 +462,7 @@ describe("expansionRequirements", () => {
 
 describe("Ascension Age VIP expansion time boost", () => {
   // The boost window's testnet bypass would mask the pre-cutover behaviour
-  // (local .env runs jest on amoy), so exercise mainnet semantics here.
+  // (local .env runs the tests on amoy), so exercise mainnet semantics here.
   let previousNetwork: (typeof CONFIG)["NETWORK"];
 
   beforeEach(() => {

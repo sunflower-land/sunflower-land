@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import {
   COOKING_OIL_CAPACITY,
   COOKING_OIL_CLOCK_RATE,

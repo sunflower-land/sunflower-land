@@ -12,6 +12,8 @@ import {
 import React, { useEffect } from "react";
 import { Button } from "components/ui/Button";
 import type { Equipped } from "features/game/types/bumpkin";
+import type { IslandType } from "features/game/types/game";
+import { hasRequiredIslandExpansion } from "features/game/lib/hasRequiredIslandExpansion";
 import { onboardingAnalytics } from "lib/onboardingAnalytics";
 import { mfTrack } from "lib/moonforgeAnalytics";
 import { SUNNYSIDE } from "assets/sunnyside";
@@ -24,8 +26,11 @@ import { translate } from "lib/i18n/translate";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { SEEDS } from "features/game/types/seeds";
 import { getBuildingBumpkinLevelRequired } from "features/game/expansion/lib/buildingRequirements";
+import { useTimeBasedFeatureAccess } from "lib/utils/hooks/useTimeBasedFeatureAccess";
 
-const BONUS_UNLOCKS: Record<number, { text: string; icon: string }[]> = {
+type Unlock = { text: string; icon: string; requiredIsland?: IslandType };
+
+const BONUS_UNLOCKS: Record<number, Unlock[]> = {
   3: [
     {
       text: "Travel",
@@ -46,10 +51,7 @@ const BONUS_UNLOCKS: Record<number, { text: string; icon: string }[]> = {
   ],
 };
 
-function generateUnlockLabels(): Record<
-  number,
-  { text: string; icon: string }[]
-> {
+function generateUnlockLabels(): Record<number, Unlock[]> {
   const levels = getKeys(LEVEL_EXPERIENCE);
   const seeds = SEEDS;
 
@@ -75,7 +77,11 @@ function generateUnlockLabels(): Record<
           const req = getBuildingBumpkinLevelRequired(name);
           return req.ascension === 0 && req.level === level;
         })
-        .map((name) => ({ text: name, icon: ITEM_DETAILS[name].image }));
+        .map((name) => ({
+          text: name,
+          icon: ITEM_DETAILS[name].image,
+          requiredIsland: BUILDINGS[name].requiredIsland,
+        }));
 
       const bonus = BONUS_UNLOCKS[level] ?? [];
 
@@ -84,7 +90,7 @@ function generateUnlockLabels(): Record<
         [level]: [...bonus, ...crops, ...buildings],
       };
     },
-    {} as Record<number, { text: string; icon: string }[]>,
+    {} as Record<number, Unlock[]>,
   );
 
   return unlocks;
@@ -155,6 +161,9 @@ const LEVEL_UP_MESSAGES: Record<number, string> = {
 
 interface Props {
   level: number;
+  /** The last level the player was shown: one meal can skip several. */
+  previousLevel: number;
+  island: IslandType;
   onClose: () => void;
   wearables: Equipped;
   // When set, this is a within-ascension level-up (level is 1..50 of this ascension).
@@ -162,15 +171,20 @@ interface Props {
 }
 export const LevelUp: React.FC<Props> = ({
   level,
+  previousLevel,
+  island,
   onClose,
   wearables,
   ascension,
 }) => {
+  "use no memo";
+
   const { t } = useAppTranslation();
+  const hasTerrarium = useTimeBasedFeatureAccess("DRAGONLINGS");
 
   useEffect(() => {
     mfTrack("bumpkin_leveled_up", { new_level: level });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const shareMessage = ascension
@@ -187,7 +201,18 @@ export const LevelUp: React.FC<Props> = ({
   };
 
   // Crop/building unlocks are keyed by legacy levels; ascension within-levels grant none.
-  const unlocks = ascension ? [] : (LEVEL_UP_UNLOCKS[level] ?? []);
+  const unlocks = ascension
+    ? []
+    : getKeys(LEVEL_UP_UNLOCKS)
+        .filter((id) => Number(id) > previousLevel && Number(id) <= level)
+        .flatMap((id) => LEVEL_UP_UNLOCKS[id])
+        .filter(
+          // Only what the player can build: no Terrarium before its launch, and
+          // no buildings from an island they have not reached.
+          ({ text, requiredIsland }) =>
+            (text !== "Terrarium" || hasTerrarium) &&
+            hasRequiredIslandExpansion(island, requiredIsland),
+        );
 
   return (
     <div className="flex flex-col items-center">

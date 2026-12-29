@@ -222,7 +222,7 @@ const NPC_MESSAGES: Record<DeliveryNpcName, string[]> = {
     "Seaweed is like a gourmet treat for Parrotfish",
   ],
   jester: [translate("npcMessages.betty.msg1")],
-  peggy: [translate("npcMessages.betty.msg1")],
+  peggy: [translate("npcDialogues.peggy.intro1")],
   victoria: [translate("npcMessages.betty.msg1")],
   "old salty": [
     translate("npcMessages.oldSalty.msg1"),
@@ -300,9 +300,9 @@ export const NPC_DELIVERY_LEVELS: Record<DeliveryNpcName, LevelRequirement> = {
 
   // Tickets
   "pumpkin' pete": { ascension: 0, level: 5 },
-  bert: { ascension: 0, level: 8 },
-  finley: { ascension: 0, level: 12 },
-  raven: { ascension: 0, level: 14 },
+  bert: { ascension: 0, level: 7 },
+  finley: { ascension: 0, level: 9 },
+  raven: { ascension: 0, level: 12 },
   miranda: { ascension: 0, level: 15 },
   finn: { ascension: 0, level: 16 },
   pharaoh: { ascension: 0, level: 17 },

@@ -1,3 +1,4 @@
+import { playActionSound } from "lib/utils/actionSounds";
 import mapJson from "assets/map/run.json";
 import type { SceneId } from "features/world/mmoMachine";
 import { BaseScene } from "features/world/scenes/BaseScene";
@@ -201,6 +202,7 @@ export class RaceScene extends BaseScene {
     // Forward one square on a hit, back one square on a miss.
     this.hop(correct ? HOP_DISTANCE : -WRONG_PENALTY);
     if (correct) this.pickTarget();
+    playActionSound(correct ? "boing" : "refuse");
 
     // Tell the HUD so it can animate the button (and cross a wrong one).
     this.controls?.onFeedback(color, correct);
@@ -310,10 +312,6 @@ export class RaceScene extends BaseScene {
         giveawayId: this.bridge?.giveawayId,
       });
     }
-
-    this.soundEffects?.forEach((audio) =>
-      audio.setVolumeAndPan(player.x, player.y),
-    );
 
     player.setDepth(Math.floor(player.y));
   }

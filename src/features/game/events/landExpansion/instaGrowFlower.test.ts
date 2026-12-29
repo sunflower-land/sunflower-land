@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import { instaGrowFlower } from "./instaGrowFlower";
 import type { GameState } from "../../types/game";
 import { FLOWER_SEEDS, FLOWERS, type FlowerName } from "../../types/flowers";

@@ -52,6 +52,7 @@ import { applyPaint } from "../../core/paint";
 import { floatBob, pulsate, readyShake, type Pulse } from "../../core/juice";
 import { makeClickable } from "../../core/clickable";
 import { isSoundPlaying, playSound } from "../../core/sounds";
+import { playActionSound } from "lib/utils/actionSounds";
 import type { SftPopoverRequest } from "../../bridge/GameBridge";
 import { fitWidth, grayscaleTexture, nativeScale } from "../../core/pixelArt";
 import {
@@ -460,6 +461,7 @@ const HOVER_GLOW = new Set<string>([
   "Tomato Bombard",
   "Wicker Man",
   "Obsidian Shrine",
+  "Golden Shrine",
   "Community Bin",
 ]);
 
@@ -1947,8 +1949,9 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
       type: "project.helped",
       project: name,
       totalHelpedToday: machine.context.totalHelpedToday ?? 0,
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      // oxlint-disable-next-line @typescript-eslint/no-explicit-any
     } as any);
+    playActionSound("confirm");
     if (
       isHelpComplete({
         game: this.bridge.select((state) => state.context.state),
@@ -2089,8 +2092,9 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
       this.bridge.dispatch({
         type: "REVEAL",
         event: { type: "maneki.shook", id, createdAt: new Date() },
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        // oxlint-disable-next-line @typescript-eslint/no-explicit-any
       } as any);
+      playActionSound("chest_open");
       this.bridge.farmModal.open("manekiNekoReveal");
       return;
     }
@@ -2112,8 +2116,9 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
           name,
           createdAt: new Date(),
         },
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        // oxlint-disable-next-line @typescript-eslint/no-explicit-any
       } as any);
+      playActionSound("chest_open");
       this.bridge.farmModal.open("magicBeanReveal", { id });
       return;
     }
@@ -2196,6 +2201,7 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
           location,
           id,
         });
+        playActionSound("pickup_item");
       }
       return;
     }
@@ -2254,6 +2260,13 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
           cheersProgress: `${cheers}/${required}`,
         });
       }
+      return;
+    }
+
+    // The Golden Shrine opens the Obsidian Shrine's bulk actions for its
+    // owner; a visitor gets the usual popover.
+    if (name === "Golden Shrine" && !visiting) {
+      this.bridge.farmModal.open("goldenShrine");
       return;
     }
 
@@ -2551,8 +2564,9 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
     this.bridge.dispatch({
       type: "REVEAL",
       event: { type: "festiveTree.shook", id, createdAt: new Date() },
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      // oxlint-disable-next-line @typescript-eslint/no-explicit-any
     } as any);
+    playActionSound("chest_open");
     this.bridge.farmModal.open("festiveTreeReveal");
   }
 

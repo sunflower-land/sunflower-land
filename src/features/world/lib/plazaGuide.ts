@@ -470,6 +470,41 @@ const spotsNear = (
     .map(({ tile }) => tile);
 };
 
+/** Spots to choose between when walking up to an NPC, so people spread out. */
+const NPC_SPOT_CHOICES = 5;
+
+/**
+ * A walk from `from` to one of the best spots in front of an NPC, clear of
+ * the NPC itself. `isFree` rules out spots (someone stands there, they are
+ * out of bounds). Undefined when there is nowhere to stand or no way there.
+ */
+export function getPlazaRouteToNPC({
+  grid,
+  from,
+  npc,
+  isFree = () => true,
+  random = Math.random,
+}: {
+  grid: PlazaGrid;
+  from: PlazaPoint;
+  npc: PlazaPoint;
+  isFree?: (spot: PlazaPoint) => boolean;
+  random?: () => number;
+}): PlazaPoint[] | undefined {
+  const search = searchFromPoint(grid, from);
+  if (!search) return undefined;
+
+  const spots = spotsNear(grid, search, npc)
+    .filter((tile) => {
+      const spot = fromPlazaTile(tile);
+      return distance(spot, npc) >= NPC_SPACING && isFree(spot);
+    })
+    .slice(0, NPC_SPOT_CHOICES);
+  if (spots.length === 0) return undefined;
+
+  return walkTo(grid, from, search, spots[Math.floor(random() * spots.length)]);
+}
+
 /** The first `length` of a walk. */
 const trimPath = (path: PlazaPoint[], length: number): PlazaPoint[] => {
   const trimmed = [path[0]];

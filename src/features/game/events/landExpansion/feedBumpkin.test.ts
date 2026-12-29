@@ -1,3 +1,4 @@
+import { describe, expect, it, vi } from "vite-plus/test";
 import Decimal from "decimal.js-light";
 import { INITIAL_BUMPKIN, TEST_FARM } from "features/game/lib/constants";
 import type { GameState } from "features/game/types/game";
@@ -485,8 +486,8 @@ describe("feedBumpkin", () => {
   });
 
   it("provides a 10% more experience if the players faction pet is on a streak of 2", () => {
-    jest.useFakeTimers();
-    jest.setSystemTime(new Date("2024-07-15"));
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2024-07-15"));
 
     const result = feedBumpkin({
       state: {
@@ -535,12 +536,12 @@ describe("feedBumpkin", () => {
       new Decimal(CONSUMABLES["Boiled Eggs"].experience).mul(1.1).toNumber(),
     );
 
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 
   it("provides a 20% boost if the players faction pet is on a streak of 4", () => {
-    jest.useFakeTimers();
-    jest.setSystemTime(new Date("2024-07-15"));
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2024-07-15"));
 
     const result = feedBumpkin({
       state: {
@@ -589,12 +590,12 @@ describe("feedBumpkin", () => {
       new Decimal(CONSUMABLES["Boiled Eggs"].experience).mul(1.2).toNumber(),
     );
 
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 
   it("returns a boost of 50% if the players faction pet is on a streak of 10", () => {
-    jest.useFakeTimers();
-    jest.setSystemTime(new Date("2024-07-15"));
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2024-07-15"));
 
     const result = feedBumpkin({
       state: {
@@ -643,7 +644,7 @@ describe("feedBumpkin", () => {
       new Decimal(CONSUMABLES["Boiled Eggs"].experience).mul(1.5).toNumber(),
     );
 
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 
   it("does not provide a boost if the faction pet is on a streak of 2 but the boost is on cooldown", () => {

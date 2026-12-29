@@ -11,6 +11,7 @@ import type { TranslationKeys } from "lib/i18n/dictionaries/types";
 import { canSendGifts } from "features/game/types/playerGifts";
 import { useNow } from "lib/utils/hooks/useNow";
 import { useOnMachineTransition } from "lib/utils/hooks/useOnMachineTransition";
+import { playActionSound } from "lib/utils/actionSounds";
 import { randomID } from "lib/utils/random";
 import { type GiftsData, getGifts, searchGifts } from "../actions/giftData";
 
@@ -108,11 +109,13 @@ export function useGifts() {
         token,
         farmId,
       });
+      playActionSound("gift");
 
       await mutate(updated as GiftsData, { revalidate: false });
 
       return true;
     } catch (e) {
+      playActionSound("refuse");
       setError(ERROR_MESSAGES[(e as Error).message] ?? "gifts.error");
       await mutate();
 

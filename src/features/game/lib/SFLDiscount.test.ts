@@ -1,17 +1,18 @@
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import Decimal from "decimal.js-light";
 import { SFLDiscount } from "./SFLDiscount";
 import { TEST_FARM } from "./constants";
 
 describe("SFLDiscount", () => {
   afterEach(() => {
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 
   it("should return 1 when inventory does not have Dawn Breaker Banner", () => {
     // Date during Dawn Breaker Season
     const mockedDate = new Date(2023, 5, 5);
-    jest.useFakeTimers();
-    jest.setSystemTime(mockedDate);
+    vi.useFakeTimers();
+    vi.setSystemTime(mockedDate);
 
     const state = {
       ...TEST_FARM,
@@ -25,8 +26,8 @@ describe("SFLDiscount", () => {
   it("should return 1 when inventory does not have Witches' Eve Banner", () => {
     // Date during Witches' Eve Season
     const mockedDate = new Date(2023, 8, 5);
-    jest.useFakeTimers();
-    jest.setSystemTime(mockedDate);
+    vi.useFakeTimers();
+    vi.setSystemTime(mockedDate);
 
     const state = {
       ...TEST_FARM,
@@ -40,8 +41,8 @@ describe("SFLDiscount", () => {
   it("should not apply discount using a banner from another season", () => {
     // Date during Dawn Breaker Season
     const mockedDate = new Date(2023, 5, 5);
-    jest.useFakeTimers();
-    jest.setSystemTime(mockedDate);
+    vi.useFakeTimers();
+    vi.setSystemTime(mockedDate);
 
     const state = {
       ...TEST_FARM,

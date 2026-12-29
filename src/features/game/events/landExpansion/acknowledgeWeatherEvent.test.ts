@@ -1,3 +1,4 @@
+import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { TEST_FARM } from "../../lib/constants";
 import type { GameState } from "../../types/game";
 import type { ScheduledWeatherEvent } from "../../types/weather";

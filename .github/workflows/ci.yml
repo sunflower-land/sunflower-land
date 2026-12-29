@@ -3,52 +3,38 @@ on:
   pull_request:
     branches:
       - main
-# Typecheck, tests and lint are independent, so they run as parallel jobs
+# The static checks and the tests are independent, so they run as parallel jobs
 # instead of one after another.
 jobs:
-  typecheck:
+  # Formatting, lint and type-check
+  check:
     runs-on: ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@v4
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
+      # Installs Vite+, Node.js (from .nvmrc) and the dependencies
+      - name: Set up Vite+
+        uses: voidzero-dev/setup-vp@v1.23.1
         with:
-          node-version: "24"
+          node-version-file: ".nvmrc"
+          cache: true
 
-      - name: Install modules
-        run: yarn
-      - name: Typescript check
-        run: yarn tsc
+      - name: Run checks
+        run: vp check --quiet
 
   test:
     runs-on: ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@v4
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
+      # Installs Vite+, Node.js (from .nvmrc) and the dependencies
+      - name: Set up Vite+
+        uses: voidzero-dev/setup-vp@v1.23.1
         with:
-          node-version: "24"
+          node-version-file: ".nvmrc"
+          cache: true
 
-      - name: Install modules
-        run: yarn
       - name: Run tests
-        run: yarn test
+        run: vp test
         env:
           VITE_NETWORK: amoy
-
-  lint:
-    runs-on: ubuntu-24.04-arm
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: "24"
-
-      - name: Install modules
-        run: yarn
-      - name: Run lint
-        run: yarn lint

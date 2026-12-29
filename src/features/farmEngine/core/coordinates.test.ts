@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import {
   GRID_WIDTH_PX,
   PIXEL_SCALE,

@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import { getPreActionDisplay, projectSeconds } from "./timerDisplay";
 import type { BoostWindow } from "./boostWindows";
 

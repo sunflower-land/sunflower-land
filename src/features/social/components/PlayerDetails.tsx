@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-non-null-assertion */
+/* oxlint-disable @typescript-eslint/no-non-null-assertion */
 import React, { useContext, useState } from "react";
 import { Label } from "components/ui/Label";
 import { ButtonPanel, InnerPanel, Panel } from "components/ui/Panel";
@@ -50,6 +50,7 @@ import { ITEM_DETAILS } from "features/game/types/images";
 import { ModalOverlay } from "components/ui/ModalOverlay";
 import Decimal from "decimal.js-light";
 import { useOnMachineTransition } from "lib/utils/hooks/useOnMachineTransition";
+import { playActionSound } from "lib/utils/actionSounds";
 import { getKeys } from "lib/object";
 import { ProgressBar } from "components/ui/ProgressBar";
 import { Popover, PopoverButton, PopoverPanel } from "@headlessui/react";
@@ -217,11 +218,22 @@ export const PlayerDetails: React.FC<Props> = ({
         visitedFarmId: visitedFarmId,
       },
     });
+    const sub = gameService.subscribe((s) => {
+      if (s.matches("cheeringFarm") || s.matches("cheeringFarmVisiting"))
+        return;
+      sub.unsubscribe();
+      if (
+        s.matches("cheeringFarmSuccess") ||
+        s.matches("cheeringFarmVisitingSuccess")
+      )
+        playActionSound("cheer");
+    });
     setShowCheerModal(false);
   };
 
   const sendGift = async () => {
     if (!gifts.canSend) {
+      playActionSound("refuse");
       setGiftVipRequired(true);
       return;
     }

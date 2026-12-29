@@ -6,6 +6,7 @@ import type { BumpkinParts } from "lib/utils/tokenUriBuilder";
 import { getAnimationUrl, type ANIMATION } from "features/world/lib/animations";
 import { queueImage, queueSpritesheet, runLoader } from "../../core/assets";
 import { makeClickable } from "../../core/clickable";
+import { shiftRest } from "../../core/juice";
 
 /**
  * A composited idle bumpkin, rendered from the animation service's
@@ -58,7 +59,7 @@ const NPC_Y_OFFSET = 8;
  * hand draws its body at top -0.31 of the 16px box instead of +0.31, and its
  * auras at -2 / -4.8 instead of +2 / +4.8: 0.62 x 16 source px higher.
  */
-const MANUALLY_PLACED_LIFT = 0.62 * NPC_BOX;
+export const MANUALLY_PLACED_LIFT = 0.62 * NPC_BOX;
 
 type NPCSpriteOptions = {
   parts: BumpkinParts;
@@ -292,6 +293,8 @@ export class NPCSprite {
       child.x += dx;
       child.y += dy;
     });
+    // The body is the art a press sinks [press]: keep its rest spot in step.
+    if (this.sprite) shiftRest(this.sprite, dy);
   }
 
   /** Warm an animation's sheet without playing it. */

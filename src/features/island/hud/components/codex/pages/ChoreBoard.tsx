@@ -49,6 +49,7 @@ import { useNow } from "lib/utils/hooks/useNow";
 import { pixelVibrantBorderStyle } from "features/game/lib/style";
 import { getChapterTaskPoints } from "features/game/types/tracks";
 import { BoostsDisplay } from "components/ui/layouts/BoostsDisplay";
+import { playActionSound } from "lib/utils/actionSounds";
 
 interface Props {
   state: GameState;
@@ -81,7 +82,7 @@ export const ChoreBoard: React.FC<Props> = ({ state }) => {
   const messages = CHORE_DIALOGUES[previewNpc];
 
   // Pick random message based on day of week
-  const dayOfWeek = new Date().getDate();
+  const dayOfWeek = new Date(now).getDate();
   const dialogue = messages?.[dayOfWeek % messages.length];
 
   const nextUnlock = getKeys(NPC_CHORE_UNLOCKS)
@@ -100,6 +101,7 @@ export const ChoreBoard: React.FC<Props> = ({ state }) => {
       type: "chore.fulfilled",
       npcName,
     });
+    playActionSound("deliver");
   };
 
   const unlockedChores = getKeys(chores).filter((npc) =>
@@ -114,7 +116,7 @@ export const ChoreBoard: React.FC<Props> = ({ state }) => {
   const { items: rewards } = generateChoreRewards({
     game: state,
     chore: previewChore as NpcChore,
-    now: new Date(),
+    now: new Date(now),
   });
   const tickets = rewards[chapterTicket] ?? 0;
 
@@ -449,7 +451,7 @@ export const ChoreRewardLabel: React.FC<{
     const { items, boostsUsed } = generateChoreRewards({
       game: state,
       chore,
-      now: new Date(),
+      now: new Date(now),
     });
     const isBoosted = boostsUsed.length > 0;
     const canOpenBoosts = interactive && isBoosted;

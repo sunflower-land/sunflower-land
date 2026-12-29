@@ -1,3 +1,12 @@
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+  type Mock,
+} from "vite-plus/test";
 import type { BumpkinParts } from "lib/utils/tokenUriBuilder";
 import { signUp } from "./signup";
 
@@ -5,7 +14,7 @@ describe("signUp", () => {
   const originalFetch = globalThis.fetch;
 
   beforeEach(() => {
-    globalThis.fetch = jest.fn();
+    globalThis.fetch = vi.fn();
   });
 
   afterEach(() => {
@@ -13,7 +22,7 @@ describe("signUp", () => {
   });
 
   it("includes equipped in request body when equipment is provided", async () => {
-    (globalThis.fetch as jest.Mock).mockResolvedValue({
+    (globalThis.fetch as Mock).mockResolvedValue({
       status: 200,
       json: async () => ({ token: "jwt", farm: { id: 1 } }),
     });
@@ -42,14 +51,12 @@ describe("signUp", () => {
         body: expect.stringContaining('"equipped"'),
       }),
     );
-    const body = JSON.parse(
-      (globalThis.fetch as jest.Mock).mock.calls[0][1].body,
-    );
+    const body = JSON.parse((globalThis.fetch as Mock).mock.calls[0][1].body);
     expect(body.equipped).toEqual(equipment);
   });
 
   it("sends first/last touch attribution and consent alongside the legacy utm", async () => {
-    (globalThis.fetch as jest.Mock).mockResolvedValue({
+    (globalThis.fetch as Mock).mockResolvedValue({
       status: 200,
       json: async () => ({ token: "jwt", farm: { id: 1 } }),
     });
@@ -66,9 +73,7 @@ describe("signUp", () => {
       },
     });
 
-    const body = JSON.parse(
-      (globalThis.fetch as jest.Mock).mock.calls[0][1].body,
-    );
+    const body = JSON.parse((globalThis.fetch as Mock).mock.calls[0][1].body);
     expect(body.utm).toMatchObject({
       source: "meta",
       campaign: "SL | seasonal",
@@ -83,7 +88,7 @@ describe("signUp", () => {
   });
 
   it("omits equipped from request body when equipment is not provided", async () => {
-    (globalThis.fetch as jest.Mock).mockResolvedValue({
+    (globalThis.fetch as Mock).mockResolvedValue({
       status: 200,
       json: async () => ({ token: "jwt", farm: { id: 1 } }),
     });
@@ -94,9 +99,7 @@ describe("signUp", () => {
       referrerId: null,
     });
 
-    const body = JSON.parse(
-      (globalThis.fetch as jest.Mock).mock.calls[0][1].body,
-    );
+    const body = JSON.parse((globalThis.fetch as Mock).mock.calls[0][1].body);
     expect(body.equipped).toBeUndefined();
   });
 });

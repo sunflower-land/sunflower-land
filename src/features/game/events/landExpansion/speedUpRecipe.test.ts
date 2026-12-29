@@ -11,6 +11,14 @@
 // 16: Less than 36 hrs
 // 20: Less than 48 hrs
 
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vite-plus/test";
 import { INITIAL_FARM } from "features/game/lib/constants";
 import { speedUpRecipe } from "./speedUpRecipe";
 import Decimal from "decimal.js-light";
@@ -25,12 +33,12 @@ import { cook } from "./cook";
 
 describe("instantCook", () => {
   beforeEach(() => {
-    jest.useFakeTimers();
-    jest.setSystemTime(new Date("2025-07-01T00:00:00Z"));
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2025-07-01T00:00:00Z"));
   });
 
   afterEach(() => {
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 
   const farmId = 1;

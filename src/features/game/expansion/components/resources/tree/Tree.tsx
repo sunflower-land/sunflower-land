@@ -95,7 +95,7 @@ export const Tree: React.FC<Props> = ({ id }) => {
 
   // When to hide the resource that pops out
   const [collecting, setCollecting] = useState(false);
-  const harvested = useRef<number>(0);
+  const [harvested, setHarvested] = useState(0);
 
   const divRef = useRef<HTMLDivElement>(null);
 
@@ -281,7 +281,7 @@ export const Tree: React.FC<Props> = ({ id }) => {
 
     if (showAnimations) {
       setCollecting(true);
-      harvested.current = setPrecision(woodDropAmount, 2).toNumber();
+      setHarvested(setPrecision(woodDropAmount, 2).toNumber());
     }
 
     treeFallAudio();
@@ -289,7 +289,7 @@ export const Tree: React.FC<Props> = ({ id }) => {
     if (showAnimations) {
       await new Promise((res) => setTimeout(res, 3000));
       setCollecting(false);
-      harvested.current = 0;
+      setHarvested(0);
     }
 
     if (treesChopped === 1) {
@@ -335,7 +335,7 @@ export const Tree: React.FC<Props> = ({ id }) => {
 
       {/* Depleting resource animation */}
       {collecting && (
-        <DepletingTree resourceAmount={harvested.current} season={season} />
+        <DepletingTree resourceAmount={harvested} season={season} />
       )}
 
       {/* Depleted resource */}

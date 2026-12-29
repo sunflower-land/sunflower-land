@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import { isTradeResource, TRADE_LIMITS, TRADE_MINIMUMS } from "./tradeLimits";
 
 describe("Cave Dwellers resources", () => {

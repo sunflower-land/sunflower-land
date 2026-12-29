@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import { CAVE_RECIPES, caveTileKey, type CaveRecipeName } from "./caveRecipes";
 import type { CaveBatch, CaveDugTile } from "./game";
 import {

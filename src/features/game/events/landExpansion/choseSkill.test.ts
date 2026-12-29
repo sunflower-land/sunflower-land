@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import { TEST_FARM, INITIAL_BUMPKIN } from "features/game/lib/constants";
 import {
   LEVEL_EXPERIENCE,
@@ -245,7 +246,7 @@ describe("choseSkill", () => {
         createdAt: dateNow,
       });
 
-    // jest runs on amoy, so the testnet-only Pig skills are available.
+    // the tests run on amoy, so the testnet-only Pig skills are available.
     it.each(["Swill Savvy", "Truffle Yield", "Bristle Payout"] as const)(
       "claims %s on testnet",
       (skill) => {

@@ -23,6 +23,7 @@ import { KNOWN_ITEMS } from "features/game/types";
 import { fallbackDisplayNameForMinigameCurrencyKey } from "features/marketplace/lib/minigameMarketplaceCopy";
 import { PendingTransactionClaimNotice } from "features/marketplace/components/PendingTransactionClaimNotice";
 import type { MachineState } from "features/game/lib/gameMachine";
+import { playActionSound } from "lib/utils/actionSounds";
 
 const _gameMachineState = (state: MachineState) => state;
 
@@ -52,6 +53,7 @@ export const MarketplaceSalesPopup: React.FC = () => {
 
   const claimAll = () => {
     gameService.send({ type: "purchase.claimed", tradeIds: soldListingIds });
+    playActionSound("coins_gain");
 
     if (soldListingIds.some((id) => trades.listings?.[id].signature)) {
       gameService.send({ type: "RESET" });
@@ -72,7 +74,7 @@ export const MarketplaceSalesPopup: React.FC = () => {
         </div>
         <div className="max-h-[450px] overflow-y-auto scrollable">
           {soldListingIds.map((listingId) => {
-            // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+            // oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
             const listing = trades.listings![listingId];
             const itemName = getKeys(listing.items)[0];
             const itemId = tradeToId({ details: listing });

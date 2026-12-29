@@ -16,6 +16,7 @@ import { Button } from "components/ui/Button";
 import { Context } from "features/game/GameProvider";
 import { hasRequiredIslandExpansion } from "features/game/lib/hasRequiredIslandExpansion";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
+import { playActionSound } from "lib/utils/actionSounds";
 
 export const Biomes: React.FC<{
   state: GameState;
@@ -30,6 +31,7 @@ export const Biomes: React.FC<{
       type: "biome.applied",
       biome: selectedBiome,
     });
+    playActionSound("confirm");
   };
   const currentBiome = getCurrentBiome(state.island);
   const isBiomeAvailable = hasRequiredIslandExpansion(

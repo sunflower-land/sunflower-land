@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import { getWaterTrapCoordinates } from "./crustaceans";
 import type { IslandType } from "./game";
 import { getWharfCoordinates } from "../expansion/lib/constants";

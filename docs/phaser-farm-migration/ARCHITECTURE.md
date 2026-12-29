@@ -215,6 +215,8 @@ This means **zero rewrite of the popover/panel components** (`TimerPopover.tsx`,
 
 Modals are simpler: they're screen-centred. A Phaser click either dispatches a machine event, opens a global modal (`bridge.openModal(type)` → the existing `ModalProvider`), or opens an **in-world modal** (`bridge.farmModal.open(name)` → `overlay/FarmModals.tsx`, which hosts one React modal per `FarmModalName` — the snorkler dialogue, Pete's tabs, the restock shipment, the island-upgrade flow, expansion requirements...). Adding a new in-world interaction = sprite + click in a renderer, a name in `FarmModalName`, a case in `FarmModals`. The `SHOW_MODAL` state-map modals keep working unchanged.
 
+The Terrarium is the exception: it has no modal. Its cabinet pops up over the farm, drawn in Phaser (`features/terrarium/TerrariumScene.ts`), because its contents are meant to be dragged and animated. It opens through `farmModal.open` like the rest, but `FarmModals` mounts a host that plays the scene on the canvas over the HUD (`eventBanners/bannerOverlay.ts`) and counts it as an open modal.
+
 ## Landscaping mode
 
 The `landscapingMachine` is untouched; only its two DOM-bound views are replaced:

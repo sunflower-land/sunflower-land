@@ -1,3 +1,4 @@
+import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import Decimal from "decimal.js-light";
 import { CROPS } from "features/game/types/crops";
 import { INITIAL_FARM } from "../../lib/constants";
@@ -1919,13 +1920,13 @@ describe("getAffectedWeather", () => {
 
   it("freezes the same plots regardless of the engine's sort algorithm", () => {
     const nativeSort = Array.prototype.sort;
-    // eslint-disable-next-line no-extend-native
+    // oxlint-disable-next-line no-extend-native
     Array.prototype.sort = insertionSort as typeof nativeSort;
 
     try {
       expect(frozen()).toEqual(["a", "b", "c"]);
     } finally {
-      // eslint-disable-next-line no-extend-native
+      // oxlint-disable-next-line no-extend-native
       Array.prototype.sort = nativeSort;
     }
   });

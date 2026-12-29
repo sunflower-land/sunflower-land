@@ -1,3 +1,11 @@
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vite-plus/test";
 import { COLLECTIBLE_BUFF_LABELS } from "./collectibleItemBuffs";
 import { INITIAL_FARM } from "../lib/constants";
 import type { GameState } from "./game";
@@ -49,10 +57,10 @@ describe("weather item buff labels", () => {
     })?.map(({ shortDescription }) => shortDescription);
 
   beforeEach(() => {
-    jest.useFakeTimers({ now: Date.UTC(2026, 11, 15) });
+    vi.useFakeTimers({ now: Date.UTC(2026, 11, 15) });
   });
   afterEach(() => {
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 
   // Delete with the multi-day values.

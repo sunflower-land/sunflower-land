@@ -8,6 +8,7 @@ import { useContext } from "react";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { Transaction } from "features/island/hud/Transaction";
 import { getAuctionItemImage } from "features/retreat/components/auctioneer/lib/getAuctionItemDisplay";
+import { playActionSound } from "lib/utils/actionSounds";
 
 export const ClaimAuction: React.FC = () => {
   const { gameService } = useContext(GameContext);
@@ -38,6 +39,12 @@ export const ClaimAuction: React.FC = () => {
               effect: {
                 type: "auction.claimed",
               },
+            });
+            const sub = gameService.subscribe((state) => {
+              if (state.matches("claimingAuction")) return;
+              sub.unsubscribe();
+              if (state.matches("claimingAuctionSuccess"))
+                playActionSound("claim_reward");
             });
           }}
           bid={gameService.getSnapshot().context.state.auctioneer.bid!}

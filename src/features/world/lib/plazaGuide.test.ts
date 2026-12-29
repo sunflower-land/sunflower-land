@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import fs from "fs";
 import path from "path";
 import {
@@ -14,8 +15,7 @@ import {
   type PlazaRect,
 } from "./plazaGuide";
 
-// The map is aliased away by jest's `assets/` moduleNameMapper, so read it off
-// disk instead.
+// Read the real map off disk.
 const plazaMap: {
   width: number;
   height: number;
@@ -52,6 +52,7 @@ const EVERYDAY_NPCS: Record<string, PlazaPoint> = {
   raven: { x: 307, y: 72 },
   cornwell: { x: 480, y: 140 },
   tywin: { x: 90, y: 70 },
+  "new year pete": { x: 832, y: 140 },
 };
 
 const HOLIDAY_NPCS: Record<string, PlazaPoint> = {

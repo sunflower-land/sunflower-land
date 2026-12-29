@@ -30,12 +30,13 @@ import { COLLECTIBLE_BUFF_LABELS } from "features/game/types/collectibleItemBuff
 import type { MachineInterpreter } from "features/game/expansion/placeable/landscapingMachine";
 import type { MachineState } from "features/game/lib/gameMachine";
 import { getObjectEntries } from "lib/object";
+import { useTimeBasedFeatureAccess } from "lib/utils/hooks/useTimeBasedFeatureAccess";
 
 interface Props {
   onClose: () => void;
 }
 
-const getValidBuildings = (): BuildingName[] => {
+const getValidBuildings = (hasTerrarium: boolean): BuildingName[] => {
   const UNSORTED_BUILDINGS: BuildingName[] = [
     "Kitchen",
     "Water Well",
@@ -57,9 +58,12 @@ const getValidBuildings = (): BuildingName[] => {
     "Aging Shed",
     "Pigpen",
     "Cave",
+    "Terrarium",
   ];
 
-  const VALID_BUILDINGS = [...UNSORTED_BUILDINGS].sort(
+  const VALID_BUILDINGS = UNSORTED_BUILDINGS.filter(
+    (name) => name !== "Terrarium" || hasTerrarium,
+  ).sort(
     (a, b) =>
       levelRequirementToTotal(BUILDINGS[a].unlocksAtLevel) -
       levelRequirementToTotal(BUILDINGS[b].unlocksAtLevel),
@@ -89,6 +93,7 @@ export const Buildings: React.FC<Props> = ({ onClose }) => {
   const island = useSelector(gameService, _island);
   const collectibles = useSelector(gameService, _collectibles);
   const season = useSelector(gameService, _season);
+  const hasTerrarium = useTimeBasedFeatureAccess("DRAGONLINGS");
   const { t } = useAppTranslation();
   const buildingBlueprint = BUILDINGS[selectedName];
   const bumpkinLevel = getAscensionLevel({
@@ -187,7 +192,7 @@ export const Buildings: React.FC<Props> = ({ onClose }) => {
       }
       content={
         <>
-          {[...getValidBuildings()].map((name: BuildingName) => {
+          {getValidBuildings(hasTerrarium).map((name: BuildingName) => {
             const blueprint = BUILDINGS[name];
             const inventoryCount = inventory[name] || new Decimal(0);
             const isLocked = !meetsLevelRequirement(

@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
+/* oxlint-disable @typescript-eslint/no-explicit-any */
 import type { Decimal } from "decimal.js-light";
 
 import type {
@@ -780,6 +780,7 @@ export type InventoryItemName =
   | PetName
   | PetResourceName
   | PetShopItemName
+  | "Golden Shrine"
   | CrustaceanName
   | ChapterRaffleTicket
   | PickledCropName

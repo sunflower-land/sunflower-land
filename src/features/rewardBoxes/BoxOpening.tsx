@@ -5,6 +5,7 @@ import { Label, type LabelType } from "components/ui/Label";
 import { Context } from "features/game/GameProvider";
 import type { InventoryItemName } from "features/game/types/game";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
+import { playActionSound } from "lib/utils/actionSounds";
 
 import vipIcon from "assets/icons/vip.webp";
 
@@ -73,6 +74,8 @@ export const BoxOpening: React.FC<Props> = ({
           onRevealed={() => {
             setIsRevealed(true);
             onRevealed?.();
+            // With animations off the reveal lands with the open sound.
+            if (showAnimations) playActionSound("claim_reward");
           }}
         />
         {/* Fixed height so the prize doesn't move when its name appears */}

@@ -8,6 +8,7 @@ import { Context } from "features/game/GameProvider";
 import type { MachineState } from "features/game/lib/gameMachine";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { useVisiting } from "lib/utils/visitUtils";
+import { playActionSound } from "lib/utils/actionSounds";
 
 import cheerIcon from "assets/icons/cheer.webp";
 
@@ -60,7 +61,7 @@ export const QuickCheerButton: React.FC<Props> = ({
 
   if (farmId === loggedInFarmId) return null;
 
-  const cheer = () =>
+  const cheer = () => {
     gameService.send({
       type: "farm.cheered",
       effect: {
@@ -69,6 +70,8 @@ export const QuickCheerButton: React.FC<Props> = ({
         visitedFarmId,
       },
     });
+    playActionSound("cheer");
+  };
 
   return (
     <Button

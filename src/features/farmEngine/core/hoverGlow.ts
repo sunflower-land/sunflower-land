@@ -56,8 +56,9 @@ void main() {
 }
 `;
 
-export class HoverGlowPipeline extends Phaser.Renderer.WebGL.Pipelines
-  .PostFXPipeline {
+export class HoverGlowPipeline
+  extends Phaser.Renderer.WebGL.Pipelines.PostFXPipeline
+{
   constructor(game: Phaser.Game) {
     super({ game, fragShader: FRAG });
   }

@@ -205,11 +205,15 @@ export class EventBannerScene extends Phaser.Scene {
    * size the banner is. `width` and `height` are the screen's, in those px.
    */
   sky() {
-    const { width, height } = this.screen;
     const layer = this.add.container(0, 0).setScale(PIXEL_SCALE);
     this.children.moveBelow(layer, this.root);
+    return { layer, ...this.skySize() };
+  }
+
+  /** The [sky]'s size now: it changes when a phone is turned. */
+  skySize() {
+    const { width, height } = this.screen;
     return {
-      layer,
       width: Math.ceil(width / PIXEL_SCALE),
       height: Math.ceil(height / PIXEL_SCALE),
     };
@@ -432,7 +436,7 @@ export class EventBannerScene extends Phaser.Scene {
     this.tweens.add({ targets: prompt, alpha: 1, duration: 300 });
 
     this.input.enabled = true;
-    setOverlayTappable(this.game, true);
+    setOverlayTappable(this, true);
     // Bigger than any screen, so a resize or a turned phone stays covered.
     const cover = this.add.zone(0, 0, 10000, 10000).setOrigin(0, 0);
     cover.setInteractive();
@@ -440,7 +444,7 @@ export class EventBannerScene extends Phaser.Scene {
       cover.once("pointerup", () => {
         cover.destroy();
         this.input.enabled = false;
-        setOverlayTappable(this.game, false);
+        setOverlayTappable(this, false);
         this.options.onDismissed();
         this.tweens.add({ targets: prompt, alpha: 0, duration: 160 });
         then();

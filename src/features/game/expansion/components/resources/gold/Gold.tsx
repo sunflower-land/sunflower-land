@@ -60,7 +60,7 @@ export const Gold: React.FC<Props> = ({ id }) => {
   // When to hide the resource that pops out
   const [collecting, setCollecting] = useState(false);
 
-  const harvested = useRef<number>(0);
+  const [harvested, setHarvested] = useState(0);
 
   const divRef = useRef<HTMLDivElement>(null);
 
@@ -179,7 +179,7 @@ export const Gold: React.FC<Props> = ({ id }) => {
 
     if (showAnimations) {
       setCollecting(true);
-      harvested.current = goldMined.toNumber();
+      setHarvested(goldMined.toNumber());
     }
 
     miningFallAudio();
@@ -187,7 +187,7 @@ export const Gold: React.FC<Props> = ({ id }) => {
     if (showAnimations) {
       await new Promise((res) => setTimeout(res, 3000));
       setCollecting(false);
-      harvested.current = 0;
+      setHarvested(0);
     }
   };
 
@@ -222,7 +222,7 @@ export const Gold: React.FC<Props> = ({ id }) => {
       )}
 
       {/* Depleting resource animation */}
-      {collecting && <DepletingGold resourceAmount={harvested.current} />}
+      {collecting && <DepletingGold resourceAmount={harvested} />}
 
       {/* Depleted resource */}
       {(mined || isRecentlyMined) && (

@@ -4,7 +4,6 @@ import type { CollectibleName } from "features/game/types/craftables";
 import type { GameState } from "features/game/types/game";
 import type { PlaceableLocation } from "features/game/types/collectibles";
 import { isPaint, PAINTS, type PaintName } from "features/game/types/paint";
-import { hasFeatureAccess } from "lib/flags";
 import { isPetCollectible } from "./placeCollectible";
 
 export interface PaintCollectibleAction {
@@ -23,10 +22,6 @@ type Options = {
 export function paintCollectible({ state, action }: Options): GameState {
   return produce(state, (game) => {
     const { name, id, location, paint } = action;
-
-    if (!hasFeatureAccess(game, "PAINT")) {
-      throw new Error("Painting is not available");
-    }
 
     if (!isPaint(paint)) {
       throw new Error("Not paint");

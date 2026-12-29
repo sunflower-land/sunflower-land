@@ -1,6 +1,7 @@
 import React, { type ChangeEvent, useEffect, useRef, useState } from "react";
 import { pixelChatInputBorderStyle } from "features/game/lib/style";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
+import { playActionSound } from "lib/utils/actionSounds";
 import { Button } from "components/ui/Button";
 
 const MAX_CHARACTERS = 96;
@@ -55,6 +56,7 @@ export const ChatInput: React.FC<Props> = ({ disabled, onEnter }) => {
   const handleMessage = () => {
     if (text.trim() !== "" && checkValidText()) {
       onEnter(text);
+      playActionSound("chat");
       setText("");
       setDebounceButtonTime(2000);
     }

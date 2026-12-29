@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import { getOutputText, parseTranslations } from "./response";
 
 const ANSWER = '{"translations":[{"key":"hello","text":"Hallo"}]}';

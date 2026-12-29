@@ -1,3 +1,13 @@
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vite-plus/test";
 import Decimal from "decimal.js-light";
 import { INITIAL_BUMPKIN, TEST_FARM } from "features/game/lib/constants";
 import type { GameState } from "features/game/types/game";
@@ -277,10 +287,10 @@ describe("garbageSold", () => {
       // before then.
       const BEFORE_GO_LIVE = Date.UTC(2026, 11, 6, 12);
       beforeEach(() => {
-        jest.useFakeTimers({ now: BEFORE_GO_LIVE });
+        vi.useFakeTimers({ now: BEFORE_GO_LIVE });
       });
       afterEach(() => {
-        jest.useRealTimers();
+        vi.useRealTimers();
       });
 
       const network = CONFIG.NETWORK;

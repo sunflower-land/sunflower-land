@@ -54,7 +54,7 @@ export const TransactionCountdown: React.FC = () => {
     // Only show transaction modal if we have a transaction and we've initialized
     // We intentionally open the modal when a new transaction arrives.
     if (transaction) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
+      // oxlint-disable-next-line react-hooks/set-state-in-effect
       setShowTransaction(true);
     }
   }, [transaction]);
@@ -311,6 +311,7 @@ export const TransactionProgress: React.FC<Props> = ({
 
   const expired = useCountdown(expiresAt);
   const timedOut = useCountdown(timedOutAt);
+  const now = useNow({ live: true });
 
   if (!transaction) return null;
 
@@ -321,7 +322,7 @@ export const TransactionProgress: React.FC<Props> = ({
       const handler = ONCHAIN_TRANSACTIONS[transaction.event];
       await handler(transaction.data as any);
     } catch (e) {
-      // eslint-disable-next-line no-console
+      // oxlint-disable-next-line no-console
       console.error(e);
       setError((e as any)?.shortMessage ?? "Something went wrong");
     } finally {
@@ -374,10 +375,9 @@ export const TransactionProgress: React.FC<Props> = ({
   }
 
   const isTimedOut =
-    Date.now() >
-    (transaction?.createdAt ?? 0) + DEADLINE_MS + DEADLINE_BUFFER_MS;
+    now > (transaction?.createdAt ?? 0) + DEADLINE_MS + DEADLINE_BUFFER_MS;
 
-  const isExpired = Date.now() > (transaction?.createdAt ?? 0) + DEADLINE_MS;
+  const isExpired = now > (transaction?.createdAt ?? 0) + DEADLINE_MS;
 
   if (isFlowerWithdraw && (isTimedOut || isExpired)) {
     return (

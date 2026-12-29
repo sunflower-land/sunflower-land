@@ -28,6 +28,7 @@
  * These strips live in src/assets/animations/ until they migrate to the
  * Images repo.
  */
+const { execFileSync } = require("child_process");
 const fs = require("fs");
 const path = require("path");
 const sharp = require("sharp");
@@ -474,20 +475,10 @@ export const animatedArtFor = (url: string | undefined): AnimatedArt | undefined
   url ? ANIMATED_ART[url] : undefined;
 `;
 
-  // The manifest is linted like any other source file, and one entry per line
-  // blows past the print width — format it here so a regenerate never leaves
-  // the tree failing `yarn lint`.
-  let formatted = body;
-  try {
-    const prettier = require("prettier");
-    const config = (await prettier.resolveConfig(MANIFEST)) ?? {};
-    formatted = await prettier.format(body, { ...config, filepath: MANIFEST });
-  } catch (error) {
-    console.log(
-      `\nWARNING: could not prettier-format the manifest: ${error.message}`,
-    );
-  }
-  fs.writeFileSync(MANIFEST, formatted);
+  // One entry per line blows past the print width. Format it here so a
+  // regenerate never leaves the tree failing `vp check`.
+  fs.writeFileSync(MANIFEST, body);
+  execFileSync("yarn", ["vp", "fmt", MANIFEST], { cwd: REPO });
   console.log(
     `\n${localEntries.length} local + ${remoteEntries.length} remote + ${tokenEntries.length} token -> ${OUT_DIR}`,
   );

@@ -4,6 +4,7 @@ import { Context } from "features/game/GameProvider";
 import type { MachineState } from "features/game/lib/gameMachine";
 import { ERRORS } from "lib/errors";
 import type { TranslationKeys } from "lib/i18n/dictionaries/types";
+import { playActionSound } from "lib/utils/actionSounds";
 
 export type BoostResult = {
   tweetId: string;
@@ -51,6 +52,7 @@ export function useBoostClaim(): BoostClaim {
       setClaiming(undefined);
 
       if (tweetId) {
+        playActionSound(succeeded ? "claim_reward" : "refuse");
         setResult(
           succeeded
             ? { tweetId, ok: true, message: "community.official.success" }

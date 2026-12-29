@@ -1,14 +1,15 @@
 /**
- * Placeholder names until the final set is agreed. Eggs are listed commonest
- * first. None of these can be traded or withdrawn.
+ * The Eggs held as inventory items. Placeholder names until the final set is
+ * agreed. None of these can be traded or withdrawn.
  */
-export const DRAGON_EGGS = [
-  "Common Dragon Egg",
-  "Rare Dragon Egg",
-  "Legendary Dragon Egg",
-] as const;
+export const DRAGON_EGGS = ["Common Dragon Egg", "Rare Dragon Egg"] as const;
 
 export type DragonEggName = (typeof DRAGON_EGGS)[number];
+
+/** Every Egg tier, commonest first. A Legendary Egg is not an item. */
+export const EGG_TIERS = [...DRAGON_EGGS, "Legendary Dragon Egg"] as const;
+
+export type EggTier = (typeof EGG_TIERS)[number];
 
 export const EXPEDITION_RESOURCES = ["Expedition Relic"] as const;
 

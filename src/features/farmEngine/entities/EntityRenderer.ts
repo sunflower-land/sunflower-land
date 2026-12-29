@@ -149,7 +149,7 @@ export abstract class EntityRenderer<Slice> {
     } catch (error) {
       // A selector that throws on this farm's data takes out only its own
       // renderer — not scene creation, which would leave the veil up forever.
-      // eslint-disable-next-line no-console
+      // oxlint-disable-next-line no-console
       console.error(
         `[farmEngine] ${this.constructor.name} selector failed`,
         error,
@@ -193,7 +193,7 @@ export abstract class EntityRenderer<Slice> {
       try {
         void this.runSync(this.bridge.select((state) => this.selector(state)));
       } catch (error) {
-        // eslint-disable-next-line no-console
+        // oxlint-disable-next-line no-console
         console.error(
           `[farmEngine] ${this.constructor.name} selector failed`,
           error,
@@ -212,7 +212,7 @@ export abstract class EntityRenderer<Slice> {
     try {
       next = this.bridge.select((state) => this.selector(state));
     } catch (error) {
-      // eslint-disable-next-line no-console
+      // oxlint-disable-next-line no-console
       console.error(
         `[farmEngine] ${this.constructor.name} selector failed`,
         error,
@@ -257,7 +257,7 @@ export abstract class EntityRenderer<Slice> {
     try {
       await this.sync(slice);
     } catch (error) {
-      // eslint-disable-next-line no-console
+      // oxlint-disable-next-line no-console
       console.error(`[farmEngine] ${this.constructor.name} sync failed`, error);
     }
   }

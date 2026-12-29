@@ -25,6 +25,7 @@ import { useCommunityBin } from "features/social/hooks/useCommunityBin";
 import { getObjectEntries } from "lib/object";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { useNow } from "lib/utils/hooks/useNow";
+import { playActionSound } from "lib/utils/actionSounds";
 const _farmId = (state: MachineState) => state.context.farmId;
 const _username = (state: MachineState) =>
   state.context.state.username ?? `#${state.context.farmId}`;
@@ -151,6 +152,7 @@ const DropModal: React.FC<{
           type: "communityBin.dropped",
           effect: { type: "communityBin.dropped", farmId: ownerId },
         });
+        playActionSound("gift");
       }}
     />
   );

@@ -250,8 +250,8 @@
   --amplify-components-autocomplete-menu-option-transition-duration: var(
     --amplify-time-short
   );
-  --amplify-components-autocomplete-menu-option-transition-property: background-color,
-    color;
+  --amplify-components-autocomplete-menu-option-transition-property:
+    background-color, color;
   --amplify-components-autocomplete-menu-option-transition-timing-function: ease;
   --amplify-components-autocomplete-menu-option-active-background-color: var(
     --amplify-colors-primary-80
@@ -3202,12 +3202,13 @@
   --amplify-colors-black: hsl(0, 0%, 0%);
   --amplify-colors-white: hsl(0, 0%, 100%);
   --amplify-colors-transparent: transparent;
-  --amplify-fonts-default-variable: "InterVariable", "Inter var", "Inter",
-    -apple-system, BlinkMacSystemFont, "Helvetica Neue", "Segoe UI", Oxygen,
-    Ubuntu, Cantarell, "Open Sans", sans-serif;
-  --amplify-fonts-default-static: "Inter", -apple-system, BlinkMacSystemFont,
+  --amplify-fonts-default-variable:
+    "InterVariable", "Inter var", "Inter", -apple-system, BlinkMacSystemFont,
     "Helvetica Neue", "Segoe UI", Oxygen, Ubuntu, Cantarell, "Open Sans",
     sans-serif;
+  --amplify-fonts-default-static:
+    "Inter", -apple-system, BlinkMacSystemFont, "Helvetica Neue", "Segoe UI",
+    Oxygen, Ubuntu, Cantarell, "Open Sans", sans-serif;
   --amplify-font-sizes-xxxs: 0.375rem;
   --amplify-font-sizes-xxs: 0.5rem;
   --amplify-font-sizes-xs: 0.75rem;

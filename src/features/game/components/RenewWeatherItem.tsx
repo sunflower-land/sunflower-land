@@ -20,6 +20,7 @@ import {
   WeatherItemRequirements,
 } from "../expansion/components/temperateSeason/WeatherItemRecipe";
 import { CloseButtonPanel } from "./CloseablePanel";
+import { playActionSound } from "lib/utils/actionSounds";
 
 type Props = {
   show: boolean;
@@ -61,6 +62,7 @@ const RenewWeatherItemContent: React.FC<
       id,
       ingredient: pick.ingredient,
     });
+    playActionSound("confirm");
     onRenewed();
   };
 

@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import { decodeGif } from "./gifDecoder";
 
 const toBuffer = (bytes: number[]) => new Uint8Array(bytes).buffer;

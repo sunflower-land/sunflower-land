@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import fs from "fs";
 import path from "path";
 import { LEVEL_EXPERIENCE } from "features/game/lib/level";
@@ -12,8 +13,7 @@ type CollisionObject = {
   height: number;
 };
 
-// The map is aliased away by jest's `assets/` moduleNameMapper, so read it off
-// disk instead.
+// Read the real map off disk.
 const plazaCollisions: CollisionObject[] = (() => {
   const map = JSON.parse(
     fs.readFileSync(

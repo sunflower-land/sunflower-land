@@ -1,4 +1,12 @@
 import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vite-plus/test";
+import {
   buildErrorReport,
   createErrorLogger,
   isExternalDomMutationError,
@@ -103,7 +111,7 @@ describe("isNetworkError", () => {
 });
 
 describe("createErrorLogger", () => {
-  const fetchMock = jest.fn().mockResolvedValue({ ok: true });
+  const fetchMock = vi.fn().mockResolvedValue({ ok: true });
   const originalFetch = global.fetch;
 
   beforeEach(() => {

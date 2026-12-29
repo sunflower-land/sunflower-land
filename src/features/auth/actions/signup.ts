@@ -24,6 +24,8 @@ type Request = {
   utm?: UTM;
   /** First / last touch and consent; see lib/analytics/attribution.ts */
   attribution?: AttributionPayload;
+  /** Joins the anonymous visit to the new farm; see lib/analytics/visitor.ts */
+  visitorId?: string;
   equipment?: BumpkinParts;
 };
 
@@ -33,6 +35,7 @@ export async function signUp({
   referrerId,
   utm = {},
   attribution,
+  visitorId,
   equipment,
 }: Request) {
   const { fbp, fbc } = getMetaBrowserIdentifiers();
@@ -52,6 +55,7 @@ export async function signUp({
         fbc: fbc,
       },
       attribution,
+      visitorId,
       equipped: equipment ?? undefined,
     }),
   });

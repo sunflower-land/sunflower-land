@@ -1,4 +1,4 @@
-/* eslint-disable react-hooks/exhaustive-deps */
+/* oxlint-disable react-hooks/exhaustive-deps */
 import React, { useContext, useEffect, useState } from "react";
 import { Label } from "components/ui/Label";
 import { SUNNYSIDE } from "assets/sunnyside";
@@ -116,26 +116,6 @@ export const DepositFlower: React.FC<{ onClose: () => void }> = ({
     }
   };
 
-  useEffect(() => {
-    fetchBalance(selectedNetwork);
-    refreshDeposits();
-  }, [selectedNetwork]);
-
-  const checkDepositsStale = () => {
-    const depositsChainId =
-      gameService.getSnapshot().context.data["depositingFlower"]?.chainId;
-
-    const depositsAreStale = depositsChainId !== selectedNetwork.chainId;
-    if (depositsAreStale) refreshDeposits();
-  };
-
-  useEffect(() => {
-    if (success || failed) {
-      gameService.send({ type: "CONTINUE" });
-      checkDepositsStale();
-    }
-  }, [success, failed]);
-
   const fetchBalance = async (selectedNetwork: NetworkOption) => {
     setBalanceState("loading");
     try {
@@ -164,6 +144,30 @@ export const DepositFlower: React.FC<{ onClose: () => void }> = ({
       authToken,
     });
   };
+
+  useEffect(() => {
+    // Loads for the selected network
+    // oxlint-disable-next-line react-hooks/set-state-in-effect
+    fetchBalance(selectedNetwork);
+    refreshDeposits();
+  }, [selectedNetwork]);
+
+  const checkDepositsStale = () => {
+    const depositsChainId =
+      gameService.getSnapshot().context.data["depositingFlower"]?.chainId;
+
+    const depositsAreStale = depositsChainId !== selectedNetwork.chainId;
+    if (depositsAreStale) refreshDeposits();
+  };
+
+  useEffect(() => {
+    if (success || failed) {
+      gameService.send({ type: "CONTINUE" });
+      // Follows the game machine's result
+      // oxlint-disable-next-line react-hooks/set-state-in-effect
+      checkDepositsStale();
+    }
+  }, [success, failed]);
 
   const handleBack = () => {
     if (depositType !== undefined) {

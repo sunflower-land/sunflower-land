@@ -36,6 +36,7 @@ import { RequirementLabel } from "components/ui/RequirementsLabel";
 import { calculateInstaGrowCost } from "features/game/events/landExpansion/instaGrowFlower";
 import { Panel } from "components/ui/Panel";
 import { secondsToString } from "lib/utils/time";
+import { playActionSound } from "lib/utils/actionSounds";
 import type { PlantedFlower } from "features/game/types/game";
 import type { MachineState } from "features/game/lib/gameMachine";
 import {
@@ -471,6 +472,7 @@ export const FlowerInstaGrowPanel: React.FC<{
       type: "flower.instaGrown",
       id,
     });
+    playActionSound("speed_up");
     closeInstaGrowModal();
   };
 

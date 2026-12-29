@@ -1,6 +1,7 @@
 import type Phaser from "phaser";
 import plusIcon from "assets/icons/plus.png";
 import { SUNNYSIDE } from "assets/sunnyside";
+import { markPhotoUi } from "features/photoMode/lib/photoUi";
 import type { MachineState } from "features/game/lib/gameMachine";
 import type { GameState } from "features/game/types/game";
 import {
@@ -23,6 +24,7 @@ import { gridToWorld, WORLD_TILE } from "../../core/coordinates";
 import { DEPTHS } from "../../core/depths";
 import { EntityRenderer } from "../EntityRenderer";
 import type { Unsubscribe } from "../../bridge/subscriptions";
+import { playActionSound } from "lib/utils/actionSounds";
 
 /**
  * [Land.tsx] salt placeholders, then salt nodes, render after the sorted
@@ -223,10 +225,13 @@ export class SaltRenderer extends EntityRenderer<Slice> {
       const world = gridToWorld(getSaltNodeCoordinates(slice.basicLand, id));
       let objects = this.placeholders.get(id);
       if (!objects) {
-        const art = this.scene.add
-          .image(0, 0, getSaltNodeSprite(0))
-          .setOrigin(0, 0);
-        const plus = this.scene.add.image(0, 0, plusIcon).setOrigin(0, 0);
+        // A slot to upgrade into, not part of the farm: photos leave it out.
+        const art = markPhotoUi(
+          this.scene.add.image(0, 0, getSaltNodeSprite(0)).setOrigin(0, 0),
+        );
+        const plus = markPhotoUi(
+          this.scene.add.image(0, 0, plusIcon).setOrigin(0, 0),
+        );
         const zone = this.scene.add
           .zone(0, 0, WORLD_TILE, WORLD_TILE)
           .setOrigin(0, 0);
@@ -289,6 +294,7 @@ export class SaltRenderer extends EntityRenderer<Slice> {
       })
     ) {
       this.bridge.dispatch({ type: "salt.harvested", id });
+      playActionSound("dig");
       if (!rakeFree) this.bridge.selectItem("Salt Rake");
     }
   }

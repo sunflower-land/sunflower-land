@@ -1,3 +1,4 @@
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { CONFIG } from "lib/config";
 import { setConsent } from "./consent";
 import {
@@ -32,7 +33,7 @@ describe("Meta pixel consent gating", () => {
   it("tracks standard events with the shared event id only with consent", () => {
     setConsent(true, "banner");
     initMetaPixel();
-    const fbq = jest.fn();
+    const fbq = vi.fn();
     window.fbq = fbq;
     trackMetaEvent(
       "CompleteRegistration",

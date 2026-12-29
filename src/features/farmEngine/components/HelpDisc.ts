@@ -1,4 +1,5 @@
 import type Phaser from "phaser";
+import { markPhotoUi } from "features/photoMode/lib/photoUi";
 import { SUNNYSIDE } from "assets/sunnyside";
 import { queueImage } from "../core/assets";
 import { makeClickable } from "../core/clickable";
@@ -29,14 +30,14 @@ export function addHelpDisc(
     .setOrigin(0, 0)
     .setDepth(depth);
   disc.x += nativeScale(disc, 20);
-  const images = [disc];
+  const images = [markPhotoUi(disc)];
   if (scene.textures.exists(SUNNYSIDE.icons.drag)) {
     const drag = scene.add
       .image(at.x + 20 - 3 - 14, at.y + 2, SUNNYSIDE.icons.drag)
       .setOrigin(0, 0)
       .setDepth(depth + 0.1);
     drag.x += nativeScale(drag, 14);
-    images.push(drag);
+    images.push(markPhotoUi(drag));
   }
   for (const image of images) {
     makeClickable(scene, image, onClick, {

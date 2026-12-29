@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import { v4 as uuidv4 } from "uuid";
 import { SUNNYSIDE } from "assets/sunnyside";
+import { markPhotoUi } from "features/photoMode/lib/photoUi";
 import powerup from "assets/icons/level_up.png";
 import tornadoIcon from "assets/icons/tornado.webp";
 import tsunamiIcon from "assets/icons/tsunami.webp";
@@ -85,6 +86,7 @@ import { playYieldFloat } from "../../components/YieldFloat";
 import { pulsate } from "../../core/juice";
 import { ProgressBarSprite } from "../../components/ProgressBarSprite";
 import { EntityRenderer } from "../EntityRenderer";
+import { playActionSound } from "lib/utils/actionSounds";
 import { callAtWallTime } from "../../core/wallClock";
 import {
   sameBoostSources,
@@ -804,7 +806,7 @@ export class CropRenderer extends EntityRenderer<Slice> {
         { x: world.x, y: world.y + WORLD_TILE - 9 - h },
       ];
       image.setPosition(positions[corner].x, positions[corner].y);
-      objects.cornerIcons.push(image);
+      objects.cornerIcons.push(markPhotoUi(image));
     });
   }
 
@@ -993,6 +995,7 @@ export class CropRenderer extends EntityRenderer<Slice> {
         plotID: id,
         fertiliser: seed,
       });
+      playActionSound("fertilise");
       return;
     }
 
@@ -1292,7 +1295,7 @@ export class CropRenderer extends EntityRenderer<Slice> {
       } else this.plantSeed(id, sweep.seed);
     } catch (error) {
       // A reducer that rejects the action throws out of bridge.dispatch.
-      // eslint-disable-next-line no-console
+      // oxlint-disable-next-line no-console
       console.error("[farmEngine] sweep action failed", error);
       this.endSweep();
     }

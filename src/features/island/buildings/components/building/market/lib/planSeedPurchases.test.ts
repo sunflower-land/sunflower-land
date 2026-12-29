@@ -1,3 +1,13 @@
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vite-plus/test";
 import Decimal from "decimal.js-light";
 
 import {
@@ -237,10 +247,10 @@ describe("planSeedPurchases", () => {
     // before then.
     const BEFORE_GO_LIVE = Date.UTC(2026, 11, 6, 12);
     beforeEach(() => {
-      jest.useFakeTimers({ now: BEFORE_GO_LIVE });
+      vi.useFakeTimers({ now: BEFORE_GO_LIVE });
     });
     afterEach(() => {
-      jest.useRealTimers();
+      vi.useRealTimers();
     });
 
     const network = CONFIG.NETWORK;
@@ -285,10 +295,10 @@ describe("planSeedPurchases", () => {
     beforeEach(() => {
       previousNetwork = CONFIG.NETWORK;
       CONFIG.NETWORK = "mainnet";
-      jest.useFakeTimers();
+      vi.useFakeTimers();
     });
     afterEach(() => {
-      jest.useRealTimers();
+      vi.useRealTimers();
       CONFIG.NETWORK = previousNetwork;
     });
 
@@ -306,7 +316,7 @@ describe("planSeedPurchases", () => {
     };
 
     it("skips the seed for regular players outside of the event window", () => {
-      jest.setSystemTime(CHAPTER_CROP_WEEK.startDate.getTime() - 1);
+      vi.setSystemTime(CHAPTER_CROP_WEEK.startDate.getTime() - 1);
 
       const plan = planSeedPurchases(
         stocked,
@@ -318,7 +328,7 @@ describe("planSeedPurchases", () => {
     });
 
     it("includes the seed for admin testers before the event window", () => {
-      jest.setSystemTime(CHAPTER_CROP_WEEK.startDate.getTime() - 1);
+      vi.setSystemTime(CHAPTER_CROP_WEEK.startDate.getTime() - 1);
 
       const plan = planSeedPurchases(
         admin,
@@ -331,7 +341,7 @@ describe("planSeedPurchases", () => {
     });
 
     it("includes the seed for everyone during the event window", () => {
-      jest.setSystemTime(CHAPTER_CROP_WEEK.startDate.getTime());
+      vi.setSystemTime(CHAPTER_CROP_WEEK.startDate.getTime());
 
       const plan = planSeedPurchases(
         stocked,
@@ -344,7 +354,7 @@ describe("planSeedPurchases", () => {
     });
 
     it("skips the seed for everyone, admins included, after the event ends", () => {
-      jest.setSystemTime(CHAPTER_CROP_WEEK.endDate.getTime());
+      vi.setSystemTime(CHAPTER_CROP_WEEK.endDate.getTime());
 
       expect(
         planSeedPurchases(admin, [CHAPTER_CROP_WEEK_SEED], Date.now())

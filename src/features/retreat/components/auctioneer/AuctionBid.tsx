@@ -17,6 +17,7 @@ import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { SUNNYSIDE } from "assets/sunnyside";
 import { getAuctionItemImage } from "./lib/getAuctionItemDisplay";
 import { useNow } from "lib/utils/hooks/useNow";
+import { playActionSound } from "lib/utils/actionSounds";
 
 const AUCTION_BUFFER_SECONDS = 30;
 
@@ -39,6 +40,25 @@ export const AuctionBid: React.FC<Props> = ({
   const canReveal = now >= readyAt;
 
   const { t } = useAppTranslation();
+
+  const cancelBid = () => {
+    auctionService.send({ type: "CANCEL" });
+    const sub = auctionService.subscribe((state) => {
+      if (state.matches("cancelling")) return;
+      sub.unsubscribe();
+      if (state.matches("playing")) playActionSound("coins_gain");
+    });
+  };
+
+  const revealResults = () => {
+    auctionService.send({ type: "CHECK_RESULTS" });
+    const sub = auctionService.subscribe((state) => {
+      if (state.matches("checkingResults")) return;
+      sub.unsubscribe();
+      if (state.matches("winner")) playActionSound("claim_reward");
+      if (state.matches("loser")) playActionSound("refuse");
+    });
+  };
 
   return (
     <div className="flex justify-center flex-col w-full items-center">
@@ -85,9 +105,7 @@ export const AuctionBid: React.FC<Props> = ({
           )}
           <Button
             onClick={() =>
-              cancelConfirm
-                ? auctionService.send({ type: "CANCEL" })
-                : setCancelConfirm(true)
+              cancelConfirm ? cancelBid() : setCancelConfirm(true)
             }
           >
             {t("auction.cancelBid")}
@@ -96,11 +114,7 @@ export const AuctionBid: React.FC<Props> = ({
       )}
 
       {canReveal && (
-        <Button
-          className="mt-2"
-          disabled={!canReveal}
-          onClick={() => auctionService.send({ type: "CHECK_RESULTS" })}
-        >
+        <Button className="mt-2" disabled={!canReveal} onClick={revealResults}>
           {t("auction.reveal")}
         </Button>
       )}

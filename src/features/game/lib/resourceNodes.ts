@@ -1,5 +1,4 @@
 import Decimal from "decimal.js-light";
-import { canChop } from "../events/landExpansion/chop";
 import {
   GOLD_RECOVERY_TIME,
   IRON_RECOVERY_TIME,
@@ -9,58 +8,17 @@ import {
 } from "features/game/lib/constants";
 import { computeReadyAt, getMineBoostWindows } from "./boostWindows";
 import type { ResourceItem } from "../expansion/placeable/lib/collisionDetection";
-import type { Rock, Tree, GameState } from "../types/game";
+import type { Rock, GameState } from "../types/game";
 import {
   type UpgradedResourceName,
   ADVANCED_RESOURCES,
   RESOURCE_STATE_ACCESSORS,
   type RockName,
-  RESOURCES,
   type UpgradeableResource,
   type TreeName,
   BASIC_RESOURCES,
   type BasicResourceName,
 } from "../types/resources";
-
-export const canGatherResource = (
-  resource: ResourceItem,
-  game: GameState,
-  rockType?: RockName,
-) => {
-  if ("name" in resource && resource?.name && !(resource.name in RESOURCES)) {
-    throw new Error(`Invalid resource name: ${resource.name}`);
-  }
-
-  if ("stone" in resource) {
-    // Prefer an explicit rockType when the node has no name — it covers the rocks
-    // the Stone/Iron/Gold substring inference can't (Crimstone, Sunstone) as well
-    // as tier-2/3 names. Fall back to inference only when neither is set.
-    let rockName = (resource.name ?? rockType) as RockName;
-    if (!rockName) {
-      if (resource.name?.includes("Stone") || rockType?.includes("Stone")) {
-        rockName = "Stone Rock";
-      } else if (
-        resource.name?.includes("Iron") ||
-        rockType?.includes("Iron")
-      ) {
-        rockName = "Iron Rock";
-      } else if (
-        resource.name?.includes("Gold") ||
-        rockType?.includes("Gold")
-      ) {
-        rockName = "Gold Rock";
-      } else {
-        throw new Error(`Invalid rock name: ${resource.name}`);
-      }
-    }
-
-    return canMine(resource as Rock, rockName, game);
-  }
-
-  if ("wood" in resource) return canChop(resource as Tree, game);
-
-  throw new Error("Invalid resource");
-};
 
 export const canUpgrade = (
   game: GameState,
@@ -83,11 +41,7 @@ export const getUpgradeableNodes = (
   ).filter(([, node]) => {
     const tier = "tier" in node ? node.tier : 1;
     const isPlaced = node.x !== undefined && node.y !== undefined;
-    return (
-      isPlaced &&
-      canGatherResource(node, game, upgradeTo as RockName) &&
-      tier === advancedResource.preRequires.tier
-    );
+    return isPlaced && tier === advancedResource.preRequires.tier;
   });
   return upgradeableNodes.sort();
 };

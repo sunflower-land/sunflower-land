@@ -81,6 +81,8 @@ export const ERRORS = {
 
   MISSING_PROVIDER: "MISSING_PROVIDER",
 
+  NO_LEGENDARY_EGGS_LEFT: "NO_LEGENDARY_EGGS_LEFT",
+
   // Player has disabled Google as a login method on this farm
   GOOGLE_LOGIN_DISABLED: "GOOGLE_LOGIN_DISABLED",
 
@@ -92,6 +94,10 @@ export const ERRORS = {
   TWITTER_NOT_CONNECTED: "TWITTER_NOT_CONNECTED",
   TWITTER_ALREADY_SHOWCASED: "TWITTER_ALREADY_SHOWCASED",
   TWITTER_INVALID_URL: "TWITTER_INVALID_URL",
+
+  // The submitted post is by a handle other than the one stored for the farm,
+  // e.g. the player renamed their X account. Signing in to X again updates it.
+  TWITTER_POST_RELINK_REQUIRED: "TWITTER_POST_RELINK_REQUIRED",
 
   // "Boost for Rewards" (reposting our X posts). Shown inline in the
   // mailbox Community tab.

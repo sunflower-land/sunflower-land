@@ -33,25 +33,51 @@ const DISPLAY_FACE: Record<string, string> = {
 
 export type LetteringWeight = "display" | "caption";
 
-type Face = { font: string; family: string };
+export type Face = { font: string; family: string };
 
+const faceOf = (family: string): Face => ({
+  family,
+  font: `${FACE_GRID[family] ?? DEFAULT_GRID}px "${family}", sans-serif`,
+});
+
+/** The player's own Settings font. */
 function faceFor(weight: LetteringWeight): Face {
   // `"Basic", sans-serif` -> Basic
   const chosen = uiFontFamily().split(",")[0].replace(/"/g, "").trim();
-  const family =
-    weight === "display" ? (DISPLAY_FACE[chosen] ?? chosen) : chosen;
-  const grid = FACE_GRID[family] ?? DEFAULT_GRID;
-  return { family, font: `${grid}px "${family}", sans-serif` };
+  return faceOf(
+    weight === "display" ? (DISPLAY_FACE[chosen] ?? chosen) : chosen,
+  );
 }
 
-/** Canvas text can't lazily pull a webfont: have it in memory first. */
-export async function loadLetteringFonts(text: string) {
+const ASCII = /^[\x20-\x7e]*$/;
+const LATIN = /^[\x20-\x7e\p{Script=Latin}]*$/u;
+const LATIN_OR_CYRILLIC = /^[\x20-\x7e\p{Script=Latin}\p{Script=Cyrillic}]*$/u;
+
+/**
+ * The same pixel face for everyone, whatever font or language they play in:
+ * the game's default, or for a line with letters it lacks, the pixel face
+ * that has them all. One face per line, so its letters always match.
+ */
+export function standardFace(text: string, weight: LetteringWeight): Face {
+  if (weight === "display") {
+    if (ASCII.test(text)) return faceOf("Secondary");
+    return faceOf(LATIN_OR_CYRILLIC.test(text) ? "Born2bSporty" : "Ark");
+  }
+  if (ASCII.test(text)) return faceOf("Basic");
+  if (LATIN.test(text)) return faceOf("BasicVi");
+  return faceOf(LATIN_OR_CYRILLIC.test(text) ? "Basis33" : "Ark");
+}
+
+/**
+ * Canvas text can't lazily pull a webfont: have it in memory first. The
+ * player's own faces, unless given others.
+ */
+export async function loadLetteringFonts(
+  text: string,
+  faces: Face[] = [faceFor("display"), faceFor("caption")],
+) {
   try {
-    await Promise.all(
-      (["display", "caption"] as const).map((weight) =>
-        document.fonts.load(faceFor(weight).font, text),
-      ),
-    );
+    await Promise.all(faces.map(({ font }) => document.fonts.load(font, text)));
   } catch {
     // The canvas falls back to sans-serif.
   }
@@ -90,9 +116,11 @@ const rgb = (color: number) => [
   color & 0xff,
 ];
 
-function bakeGlyph(
-  scene: Phaser.Scene,
-  key: string,
+/**
+ * One glyph on its own canvas: the ink starts PAD + 1 px in, on a baseline
+ * PAD + ASCENT px down. `draw` paints it again.
+ */
+function paintGlyph(
   grapheme: string,
   font: string,
   advance: number,
@@ -105,13 +133,13 @@ function bakeGlyph(
   canvas.width = width;
   canvas.height = height;
   const context = canvas.getContext("2d");
-  if (!context) return false;
+  if (!context) return undefined;
 
   const large = document.createElement("canvas");
   large.width = width * OVERSAMPLE;
   large.height = height * OVERSAMPLE;
   const ink = large.getContext("2d", { willReadFrequently: true });
-  if (!ink) return false;
+  if (!ink) return undefined;
   ink.scale(OVERSAMPLE, OVERSAMPLE);
   ink.font = font;
   ink.textBaseline = "alphabetic";
@@ -153,10 +181,64 @@ function bakeGlyph(
   }
   const draw = () => context.putImageData(out, 0, 0);
   draw();
-  const texture = scene.textures.addCanvas(key, canvas);
+  return { canvas, context, draw };
+}
+
+function bakeGlyph(
+  scene: Phaser.Scene,
+  key: string,
+  grapheme: string,
+  font: string,
+  advance: number,
+  tones: LetteringTones,
+) {
+  const glyph = paintGlyph(grapheme, font, advance, tones);
+  if (!glyph) return false;
+  const texture = scene.textures.addCanvas(key, glyph.canvas);
   texture?.setFilter(1 /* NEAREST */);
-  keepPainted(texture, context, draw);
+  keepPainted(texture, glyph.context, glyph.draw);
   return true;
+}
+
+/** How wide `text` letters, in art px. */
+export function measureLettering(text: string, face: Face) {
+  const measure = document.createElement("canvas").getContext("2d");
+  if (!measure) return 0;
+  measure.font = face.font;
+  return Math.round(measure.measureText(text).width);
+}
+
+/**
+ * The same lettering drawn straight onto a 2D canvas (a photo, not a scene):
+ * `text` centred on `centreX`, on the baseline `baselineY`. Call after
+ * loadLetteringFonts.
+ */
+export function drawLettering(
+  context: CanvasRenderingContext2D,
+  text: string,
+  { font }: Face,
+  tones: LetteringTones,
+  centreX: number,
+  baselineY: number,
+) {
+  const measure = document.createElement("canvas").getContext("2d");
+  if (!measure) return;
+  measure.font = font;
+  const start = Math.round(centreX - measure.measureText(text).width / 2);
+  let prefix = "";
+  splitGraphemes(text).forEach((grapheme) => {
+    const left = Math.round(measure.measureText(prefix).width);
+    prefix += grapheme;
+    if (!grapheme.trim()) return;
+    const advance = Math.ceil(measure.measureText(grapheme).width);
+    const glyph = paintGlyph(grapheme, font, advance, tones);
+    if (!glyph) return;
+    context.drawImage(
+      glyph.canvas,
+      start + left - (PAD + 1),
+      Math.round(baselineY) - (PAD + ASCENT),
+    );
+  });
 }
 
 /**

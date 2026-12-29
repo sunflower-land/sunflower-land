@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import type { Beehive, CropPlot, FlowerBed } from "features/game/types/game";
 import {
   HARVEST_BEEHIVE_ERRORS,

@@ -24,6 +24,7 @@ import { useNow } from "lib/utils/hooks/useNow";
 import { secondsToString } from "lib/utils/time";
 import React, { useState, useContext, useEffect } from "react";
 import { getWearableImage } from "features/game/lib/getWearableImage";
+import { playActionSound } from "lib/utils/actionSounds";
 
 function isNotReady(
   name: BumpkinItem,
@@ -80,6 +81,7 @@ export const WardrobeWearables: React.FC = () => {
 
   const buy = () => {
     gameService.send({ type: "wearable.bought", name: selected });
+    playActionSound("buy");
 
     if (wearable.ingredients["Gem"]) {
       gameAnalytics.trackSink({

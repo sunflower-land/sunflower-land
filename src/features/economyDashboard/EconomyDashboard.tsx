@@ -1,3 +1,4 @@
+import { useNow } from "lib/utils/hooks/useNow";
 import React, {
   type ChangeEvent,
   useCallback,
@@ -56,7 +57,8 @@ export const EconomyDashboard: React.FC = () => {
     startDate: string;
     endDate: string;
   } | null>(null);
-  const maxSelectableDate = formatDateInput(new Date());
+  const now = useNow();
+  const maxSelectableDate = formatDateInput(new Date(now));
 
   const handleClose = useCallback(() => {
     navigate(-1);

@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import { OutfitLedger, pickOutfits } from "./outfitLedger";
 
 const ledger = (

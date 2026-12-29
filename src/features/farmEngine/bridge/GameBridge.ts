@@ -81,6 +81,7 @@ export type FarmModalName =
   | "craftingBox"
   | "fishMarket"
   | "agingShed"
+  | "terrarium"
   | "cropMachine"
   | "buildingConstructing"
   | "buildingDestroyed"
@@ -101,6 +102,7 @@ export type FarmModalName =
   | "weatherPlot"
   | "renewPetShrine"
   | "obsidianShrine"
+  | "goldenShrine"
   | "removeWarning"
   | "fishingChallenge"
   | "bedFarmhand"
@@ -610,7 +612,7 @@ export function createGameBridge({
         try {
           listener(event);
         } catch (error) {
-          // eslint-disable-next-line no-console
+          // oxlint-disable-next-line no-console
           console.error("[farmEngine] game event listener threw", error);
         }
       }),

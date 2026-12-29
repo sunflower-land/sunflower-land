@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import { STREAMS_CONFIG, getNextStreamTime } from "./Streams";
 
 const wednesday = {

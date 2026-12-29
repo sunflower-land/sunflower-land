@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import type { Cave, CaveMerchantOffer } from "./game";
 import {
   getAvailableCaveMerchantOffers,

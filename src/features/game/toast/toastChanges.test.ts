@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import Decimal from "decimal.js-light";
 import { getKeys } from "lib/object";
 import { INITIAL_FARM } from "../lib/constants";

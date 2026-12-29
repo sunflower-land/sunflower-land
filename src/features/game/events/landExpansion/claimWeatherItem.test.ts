@@ -1,3 +1,4 @@
+import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import Decimal from "decimal.js-light";
 import { INITIAL_FARM } from "features/game/lib/constants";
 import type { GameState, PlacedItem } from "features/game/types/game";
@@ -25,7 +26,7 @@ const UPGRADED_AT = Date.UTC(2026, 11, 11, 1);
 const event = (start: number, end: number) => ({ startAt: start, endAt: end });
 const FLOOD = event(Date.UTC(2026, 11, 14), Date.UTC(2026, 11, 17));
 const BEES = event(Date.UTC(2026, 11, 17), Date.UTC(2026, 11, 21));
-// Jest runs on testnet, where every farm is a beta tester, with the new
+// The tests run on testnet, where every farm is a beta tester, with the new
 // weather from 21 December (BETA_ONE_DAY_WEATHER_FROM).
 const PLAGUE = event(Date.UTC(2026, 11, 21), Date.UTC(2026, 11, 23));
 const TORNADO = event(Date.UTC(2027, 0, 2), Date.UTC(2027, 0, 4));

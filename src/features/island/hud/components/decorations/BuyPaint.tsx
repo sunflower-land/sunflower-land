@@ -7,6 +7,7 @@ import { ITEM_DETAILS } from "features/game/types/images";
 import { getKeys } from "lib/object";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import React, { useContext, useState } from "react";
+import { playActionSound } from "lib/utils/actionSounds";
 import { Context } from "features/game/GameProvider";
 import type { MachineState } from "features/game/lib/gameMachine";
 import {
@@ -37,6 +38,7 @@ export const BuyPaint: React.FC<Props> = ({ onBought }) => {
 
   const buy = () => {
     gameService.send({ type: "paint.bought", name: selected });
+    playActionSound("buy");
     onBought();
   };
 

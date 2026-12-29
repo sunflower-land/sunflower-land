@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import type { Beehive, FlowerBed } from "features/game/types/game";
 import { REMOVE_BEEHIVE_ERRORS, removeBeehive } from "./removeBeehive";
 import { TEST_FARM } from "features/game/lib/constants";

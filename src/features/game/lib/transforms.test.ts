@@ -1,5 +1,7 @@
+import { describe, expect, it } from "vite-plus/test";
 import { TEST_FARM } from "./constants";
 import { makeGame } from "./transforms";
+import type { Terrarium } from "../types/terrarium";
 
 describe("makeGame", () => {
   // makeGame is an explicit field list, so a field it doesn't name is dropped
@@ -27,21 +29,46 @@ describe("makeGame", () => {
   });
 
   it("keeps terrarium from the API", () => {
-    const terrarium = {
+    const terrarium: Terrarium = {
       level: 3,
       dragonlings: {
-        "7": { name: "Ember", traits: [{ id: "trait-a", rank: 2 }] },
+        c: {
+          id: "c",
+          farmId: 1,
+          eggTier: "Legendary Dragon Egg",
+          status: "egg",
+          awardedAt: 500,
+        },
+        a: {
+          id: "a",
+          farmId: 1,
+          eggTier: "Common Dragon Egg",
+          status: "incubating",
+          startedAt: 1000,
+          readyAt: 2000,
+        },
+        b: {
+          id: "b",
+          farmId: 1,
+          eggTier: "Common Dragon Egg",
+          status: "hatched",
+          startedAt: 1000,
+          readyAt: 2000,
+          hatchedAt: 3000,
+          name: "Ember",
+          traits: [{ id: "trait-a", rank: 2 }],
+          visual: { sprite: "sprite-a", colourway: "colourway-a" },
+          experience: 40,
+          level: 3,
+        },
       },
     };
+    // As the API sends it, so the expected value is a separate copy.
+    const response = JSON.parse(JSON.stringify(terrarium));
 
-    const game = makeGame({ ...TEST_FARM, terrarium });
+    const game = makeGame({ ...TEST_FARM, terrarium: response });
 
-    expect(game.terrarium).toEqual({
-      level: 3,
-      dragonlings: {
-        "7": { name: "Ember", traits: [{ id: "trait-a", rank: 2 }] },
-      },
-    });
+    expect(game.terrarium).toEqual(terrarium);
   });
 
   it("leaves a farm with no terrarium without one", () => {

@@ -1,3 +1,11 @@
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vite-plus/test";
 import { MoonForgeAnalytics } from "lib/moonforge";
 import {
   TUTORIAL_STEPS,
@@ -8,11 +16,11 @@ import {
 
 describe("moonforgeTutorial", () => {
   afterEach(() => {
-    jest.restoreAllMocks();
+    vi.restoreAllMocks();
   });
 
   it("emits tutorial_step_completed with the step name", () => {
-    const trackEventSpy = jest.spyOn(MoonForgeAnalytics, "trackEvent");
+    const trackEventSpy = vi.spyOn(MoonForgeAnalytics, "trackEvent");
 
     trackTutorialStep("login");
 
@@ -26,7 +34,7 @@ describe("moonforgeTutorial", () => {
   // showed a ~100% drop at step 2 by construction. One step plus a
   // discriminator is the shape that can actually be funnelled.
   it("emits a single auth step carrying the branch as a property", () => {
-    const trackEventSpy = jest.spyOn(MoonForgeAnalytics, "trackEvent");
+    const trackEventSpy = vi.spyOn(MoonForgeAnalytics, "trackEvent");
 
     trackTutorialStep("auth", { method: "wallet" });
 
@@ -53,7 +61,7 @@ describe("moonforgeTutorial", () => {
   // widened to `string` and the guarantee is gone - @ts-expect-error then
   // fails the build as "unused", which is the intended alarm.
   it("rejects an unknown step at typecheck time", () => {
-    const trackEventSpy = jest.spyOn(MoonForgeAnalytics, "trackEvent");
+    const trackEventSpy = vi.spyOn(MoonForgeAnalytics, "trackEvent");
 
     // @ts-expect-error "connect_wallet" is no longer a step in the vocabulary
     trackTutorialStep("connect_wallet");
@@ -83,7 +91,7 @@ describe("login step marker", () => {
   });
 
   it("emits once across an initial load followed by REFRESH", () => {
-    const trackEventSpy = jest.spyOn(MoonForgeAnalytics, "trackEvent");
+    const trackEventSpy = vi.spyOn(MoonForgeAnalytics, "trackEvent");
 
     // Mirrors the guard in gameMachine's initialiseAnalytics, which runs on
     // every session load including REFRESH.
@@ -118,7 +126,7 @@ describe("login step marker", () => {
   // safer failure: an over-counted step is visible in analysis, a missing one
   // looks like real drop-off.
   it("reports not-completed when storage is unavailable", () => {
-    const spy = jest
+    const spy = vi
       .spyOn(Storage.prototype, "getItem")
       .mockImplementation(() => {
         throw new Error("storage disabled");
@@ -131,7 +139,7 @@ describe("login step marker", () => {
   });
 
   it("never throws when the marker cannot be written", () => {
-    const spy = jest
+    const spy = vi
       .spyOn(Storage.prototype, "setItem")
       .mockImplementation(() => {
         throw new Error("quota exceeded");

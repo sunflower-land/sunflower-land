@@ -34,7 +34,7 @@ function getFirstTsFileName(stackTrace: string) {
     }
   } catch (e) {
     // Handle any unexpected errors
-    // eslint-disable-next-line no-console
+    // oxlint-disable-next-line no-console
     console.error("Error processing stack trace:", e);
   }
 

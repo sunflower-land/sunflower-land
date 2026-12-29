@@ -1,3 +1,4 @@
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import type { Room } from "colyseus.js";
 import type { PlazaRoomState } from "../types/Room";
 import { waitForFirstState } from "./roomState";
@@ -20,7 +21,7 @@ const joinedRoom = () => {
   const state: { players?: unknown } = {};
   const fake = {
     state,
-    leave: jest.fn(),
+    leave: vi.fn(),
     onStateChange: signal(),
     onLeave: signal(),
   };
@@ -28,7 +29,7 @@ const joinedRoom = () => {
 };
 
 describe("waitForFirstState", () => {
-  afterEach(() => jest.useRealTimers());
+  afterEach(() => vi.useRealTimers());
 
   it("waits until the first state arrives", async () => {
     const { room, state, onStateChange, onLeave } = joinedRoom();
@@ -59,10 +60,10 @@ describe("waitForFirstState", () => {
   });
 
   it("leaves and rejects when no state comes", async () => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     const { room, leave } = joinedRoom();
     const waiting = waitForFirstState(room, 1000);
-    jest.advanceTimersByTime(1000);
+    vi.advanceTimersByTime(1000);
     await expect(waiting).rejects.toThrow("no state");
     expect(leave).toHaveBeenCalledTimes(1);
   });

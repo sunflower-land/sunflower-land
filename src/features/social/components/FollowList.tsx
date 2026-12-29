@@ -30,7 +30,8 @@ type Props = {
   networkType: "followers" | "following";
   playerLoading?: boolean;
   showLabel?: boolean;
-  scrollContainerRef: React.RefObject<HTMLDivElement | null>;
+  /** The element the list scrolls in, null until it is on the page. */
+  scrollContainer: HTMLDivElement | null;
   navigateToPlayer: (playerId: number) => void;
 };
 
@@ -42,7 +43,7 @@ export const FollowList: React.FC<Props> = ({
   playerLoading,
   showLabel = true,
   networkType,
-  scrollContainerRef,
+  scrollContainer,
   searchResults = [],
   navigateToPlayer,
 }) => {
@@ -57,7 +58,7 @@ export const FollowList: React.FC<Props> = ({
   const [isScrollable, setIsScrollable] = useState(false);
   // Intersection observer to load more details when the loader is in view
   const { ref: intersectionRef, inView } = useInView({
-    root: scrollContainerRef.current,
+    root: scrollContainer,
     rootMargin: "0px",
     threshold: 0.1,
   });
@@ -73,7 +74,7 @@ export const FollowList: React.FC<Props> = ({
   } = useFollowNetwork(token, loggedInFarmId, networkFarmId, networkType);
 
   useEffect(() => {
-    const el = scrollContainerRef.current;
+    const el = scrollContainer;
     if (!el) return;
 
     const checkScrollable = () => {
@@ -86,8 +87,8 @@ export const FollowList: React.FC<Props> = ({
     observer.observe(el);
 
     return () => observer.disconnect();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [network]);
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [network, scrollContainer]);
 
   useEffect(() => {
     if (inView && hasMore && !isLoadingMore && isScrollable) {

@@ -13,6 +13,7 @@ import { GHOST_ANCHOR } from "../landscaping/LandscapingController";
 
 import { SUNNYSIDE } from "assets/sunnyside";
 import { ITEM_DETAILS } from "features/game/types/images";
+import { playActionSound } from "lib/utils/actionSounds";
 import { getPetImage } from "features/island/pets/lib/petShared";
 import type { GameBridge } from "../bridge/GameBridge";
 import { useWorldAnchor } from "../bridge/useWorldAnchor";
@@ -108,6 +109,7 @@ const OverlapMenuPanel: React.FC<{
                 name: choice.name as never,
                 id: choice.id,
               });
+              playActionSound("pickup_item");
             }}
           >
             <img src={choiceImage(choice)} className="h-4 w-4" />

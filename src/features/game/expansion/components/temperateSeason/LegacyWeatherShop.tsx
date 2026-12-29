@@ -14,6 +14,7 @@ import {
 import { ITEM_DETAILS } from "features/game/types/images";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { getKeys } from "lib/object";
+import { playActionSound } from "lib/utils/actionSounds";
 
 const _state = (state: MachineState) => state.context.state;
 
@@ -29,6 +30,7 @@ export const LegacyWeatherShop: React.FC = () => {
 
   const craft = () => {
     gameService.send({ type: "tool.crafted", tool: selected });
+    playActionSound("buy");
   };
 
   const weatherShop = getWeatherShop(island.type);

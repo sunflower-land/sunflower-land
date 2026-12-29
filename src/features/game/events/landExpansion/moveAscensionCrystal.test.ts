@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vite-plus/test";
 import { TEST_FARM } from "features/game/lib/constants";
 import {
   MOVE_ASCENSION_CRYSTAL_ERRORS,

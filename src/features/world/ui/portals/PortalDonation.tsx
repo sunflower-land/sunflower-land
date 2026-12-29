@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect } from "react";
 
 import { donationMachine } from "features/community/merchant/lib/donationMachine";
 import { useMachine } from "@xstate/react";
@@ -13,6 +13,7 @@ import { Label } from "components/ui/Label";
 import type { MinigameName } from "features/game/types/minigames";
 import { formatNumber, setPrecision } from "lib/utils/formatNumber";
 import Decimal from "decimal.js-light";
+import { playActionSound } from "lib/utils/actionSounds";
 
 export type IPortalDonation = {
   matic: number;
@@ -32,6 +33,12 @@ export const PortalDonation: React.FC<Props> = ({
   const { t } = useAppTranslation();
 
   const [state, send] = useMachine(donationMachine);
+
+  const isDonated = state.matches("donated");
+
+  useEffect(() => {
+    if (isDonated) playActionSound("confirm");
+  }, [isDonated]);
 
   const donate = () => {
     send({ type: "DONATE", donation: donation.matic, to: donation.address });

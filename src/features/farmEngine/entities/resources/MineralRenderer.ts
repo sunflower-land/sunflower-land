@@ -44,6 +44,7 @@ import type { GameBridge } from "../../bridge/GameBridge";
 import type { ResourceHoverKind } from "../../bridge/GameBridge";
 import { queueImage } from "../../core/assets";
 import { playSound } from "../../core/sounds";
+import { playActionSound } from "lib/utils/actionSounds";
 import { playYieldFloat } from "../../components/YieldFloat";
 import type { FarmScene } from "../../scenes/FarmScene";
 import {
@@ -264,11 +265,10 @@ export class MineralRenderer extends ResourceNodeRenderer<MineralNode> {
     const now = Date.now();
     // Depleted (or held after a re-stamp), or no pickaxe: show the timer /
     // "Craft pickaxe" popover.
-    if (
-      this.config.isDepleted(node, game, now) ||
-      this.isRecentlyRestamped(id) ||
-      !this.config.hasTool(game, node)
-    ) {
+    const resting =
+      this.config.isDepleted(node, game, now) || this.isRecentlyRestamped(id);
+    if (resting || !this.config.hasTool(game, node)) {
+      if (!resting) playActionSound("refuse");
       this.showIdleClickPopover(id);
       return;
     }

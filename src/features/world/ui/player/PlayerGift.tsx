@@ -1,3 +1,4 @@
+import { useNow } from "lib/utils/hooks/useNow";
 import React from "react";
 import { useSelector } from "@xstate/react";
 import { SUNNYSIDE } from "assets/sunnyside";
@@ -12,6 +13,7 @@ import { Context } from "features/game/GameProvider";
 import giftIcon from "assets/icons/gift.png";
 import { InnerPanel } from "components/ui/Panel";
 import type { MachineState } from "features/game/lib/gameMachine";
+import { playActionSound } from "lib/utils/actionSounds";
 
 const _gameMachineState = (state: MachineState) => state;
 
@@ -30,6 +32,7 @@ export const PlayerGift: React.FC = () => {
 
   const open = async () => {
     setIsPicking(true);
+    playActionSound("chest_open");
 
     await new Promise((resolve) => setTimeout(resolve, 5000));
 
@@ -47,10 +50,11 @@ export const PlayerGift: React.FC = () => {
   const openedAt = pumpkinPlaza.giftGiver?.openedAt ?? 0;
 
   // Have they opened one today already?
+  const now = useNow();
   const hasOpened =
     !!openedAt &&
     new Date(openedAt).toISOString().substring(0, 10) ===
-      new Date().toISOString().substring(0, 10);
+      new Date(now).toISOString().substring(0, 10);
 
   if (isPicking || (gameState.matches("revealing") && isRevealing)) {
     return (

@@ -1,3 +1,4 @@
+import { describe, expect, it, vi } from "vite-plus/test";
 import {
   ArraySchema,
   defineTypes,
@@ -9,20 +10,6 @@ import {
 import type { Room } from "colyseus.js";
 import { SceneRoster, type RosterCollection } from "./sceneRoster";
 import { itemChanges, stateCallbacks } from "./stateCallbacks";
-
-// colyseus.js itself does not load under jest (its packer ships as ES
-// modules for the browser). This is its `getStateCallbacks`, line for line.
-jest.mock("colyseus.js", () => ({
-  getStateCallbacks: (room: { serializer?: { decoder: unknown } }) => {
-    try {
-      return jest
-        .requireActual("@colyseus/schema")
-        .getDecoderStateCallbacks(room.serializer!.decoder);
-    } catch {
-      return undefined;
-    }
-  },
-}));
 
 /**
  * The roster and the scenes' listeners against state received the way a
@@ -267,7 +254,7 @@ describe("stateCallbacks with a received room state", () => {
 
 describe("stateCallbacks with a room that has no decoder", () => {
   it("hands the room's own objects back, listeners and all", () => {
-    const players = { onAdd: jest.fn(), onRemove: jest.fn() };
+    const players = { onAdd: vi.fn(), onRemove: vi.fn() };
     const room = { state: { players } } as unknown as Room<{
       players: typeof players;
     }>;
@@ -280,9 +267,9 @@ describe("stateCallbacks with a room that has no decoder", () => {
   it("listens to an item's own onChange, and polls one without it", () => {
     const room = { state: {} } as unknown as Room<object>;
     const changes = itemChanges(stateCallbacks(room));
-    const detach = jest.fn();
-    const item = { onChange: jest.fn(() => detach) };
-    const listener = jest.fn();
+    const detach = vi.fn();
+    const item = { onChange: vi.fn(() => detach) };
+    const listener = vi.fn();
 
     expect(changes(item, listener)).toBe(detach);
     expect(item.onChange).toHaveBeenCalledWith(listener);
