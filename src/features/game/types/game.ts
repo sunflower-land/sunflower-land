@@ -2213,7 +2213,8 @@ export type AnimalBuildingKey = "henHouse" | "barn" | "pigpen";
 export type UpgradableBuildingKey =
   | AnimalBuildingKey
   | "waterWell"
-  | "petHouse";
+  | "petHouse"
+  | "terrarium";
 
 export type AnimalResource =
   | "Egg"

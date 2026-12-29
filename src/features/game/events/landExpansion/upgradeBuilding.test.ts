@@ -8,6 +8,7 @@ import {
   upgradeBuilding,
 } from "./upgradeBuilding";
 import { LEVEL_EXPERIENCE } from "features/game/lib/level";
+import type { GameState } from "features/game/types/game";
 
 describe("upgradeBuilding", () => {
   it("throws an error if the building is not found", () => {
@@ -529,6 +530,123 @@ describe("Pigpen upgrades", () => {
         },
       },
     });
+  });
+});
+
+describe("Terrarium upgrades", () => {
+  const terrariumFarm = (level: number): GameState => ({
+    ...TEST_FARM,
+    coins: 1000,
+    inventory: {
+      ...TEST_FARM.inventory,
+      Wood: new Decimal(1000),
+      Stone: new Decimal(1000),
+    },
+    buildings: {
+      ...TEST_FARM.buildings,
+      Terrarium: [
+        { id: "1", coordinates: { x: 0, y: 0 }, readyAt: 0, createdAt: 0 },
+      ],
+    },
+    terrarium: { level, dragonlings: {} },
+  });
+
+  const upgrade = (state: GameState) =>
+    upgradeBuilding({
+      state,
+      action: { type: "building.upgraded", buildingType: "Terrarium" },
+    });
+
+  it.each([
+    // [from, Wood left of 1000, Stone left of 1000]
+    [1, 950, 990], // -50 Wood, -10 Stone
+    [2, 900, 975], // -100 Wood, -25 Stone
+    [3, 800, 950], // -200 Wood, -50 Stone
+    [4, 600, 900], // -400 Wood, -100 Stone
+  ])(
+    "charges the cost once and raises level %i by one",
+    (level, woodLeft, stoneLeft) => {
+      const state = upgrade(terrariumFarm(level));
+
+      expect(state.inventory.Wood).toEqual(new Decimal(woodLeft));
+      expect(state.inventory.Stone).toEqual(new Decimal(stoneLeft));
+      expect(state.coins).toBe(1000);
+      // Nothing but the level changes: the upgrade applies straight away.
+      expect(state.terrarium).toEqual({ level: level + 1, dragonlings: {} });
+    },
+  );
+
+  it("throws at the top level", () => {
+    expect(() => upgrade(terrariumFarm(5))).toThrow("Building is at max level");
+  });
+
+  it("throws without enough Wood", () => {
+    const farm = terrariumFarm(1);
+
+    expect(() =>
+      upgrade({
+        ...farm,
+        inventory: { ...farm.inventory, Wood: new Decimal(49) },
+      }),
+    ).toThrow("Insufficient Wood for upgrade");
+  });
+
+  it("throws without enough Stone", () => {
+    const farm = terrariumFarm(1);
+
+    expect(() =>
+      upgrade({
+        ...farm,
+        inventory: { ...farm.inventory, Stone: new Decimal(9) },
+      }),
+    ).toThrow("Insufficient Stone for upgrade");
+  });
+
+  it("throws when no Terrarium is built", () => {
+    expect(() => upgrade({ ...terrariumFarm(1), buildings: {} })).toThrow(
+      "Building not found",
+    );
+  });
+
+  describe("while it is being built", () => {
+    const now = Date.now();
+
+    const upgradeWithReadyAt = (readyAt?: number) => {
+      const farm = terrariumFarm(1);
+      const [terrarium] = farm.buildings.Terrarium ?? [];
+
+      return upgradeBuilding({
+        state: {
+          ...farm,
+          buildings: {
+            ...farm.buildings,
+            Terrarium: [{ ...terrarium, readyAt: readyAt as number }],
+          },
+        },
+        action: { type: "building.upgraded", buildingType: "Terrarium" },
+        createdAt: now,
+      });
+    };
+
+    it("throws until it is finished", () => {
+      expect(() => upgradeWithReadyAt(now + 1)).toThrow(
+        "Building is still under construction",
+      );
+    });
+
+    it("upgrades from the moment it is finished", () => {
+      expect(upgradeWithReadyAt(now).terrarium?.level).toBe(2);
+    });
+
+    it("counts a building without a ready time as finished", () => {
+      expect(upgradeWithReadyAt(undefined).terrarium?.level).toBe(2);
+    });
+  });
+
+  it("throws when the farm has no terrarium field", () => {
+    expect(() =>
+      upgrade({ ...terrariumFarm(1), terrarium: undefined }),
+    ).toThrow("Terrarium is not available");
   });
 });
 

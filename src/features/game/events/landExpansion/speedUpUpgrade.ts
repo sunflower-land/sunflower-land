@@ -34,11 +34,13 @@ export function speedUpUpgrade({
     const buildingKey = makeUpgradableBuildingKey(action.name);
     assertBuildingNotDisabled({ game, name: action.name, now: createdAt });
 
-    const { upgradeReadyAt } = game[buildingKey];
+    const building = game[buildingKey];
 
-    if (!upgradeReadyAt) {
+    if (!building?.upgradeReadyAt) {
       throw new Error("Building is not upgrading");
     }
+
+    const { upgradeReadyAt } = building;
 
     if (upgradeReadyAt < createdAt) {
       throw new Error("Building is already upgraded");
@@ -63,7 +65,7 @@ export function speedUpUpgrade({
       game = makeGemHistory({ game, amount: gems, createdAt });
     }
 
-    game[buildingKey].upgradeReadyAt = createdAt;
+    building.upgradeReadyAt = createdAt;
 
     return game;
   });

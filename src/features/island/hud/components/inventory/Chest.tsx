@@ -687,7 +687,7 @@ const ItemGroup: React.FC<ItemGroupProps> = ({
         {items.map((item) => {
           const hasLevel = isBuildingUpgradable(item as BuildingName)
             ? state[makeUpgradableBuildingKey(item as UpgradableBuildingType)]
-                .level
+                ?.level
             : undefined;
 
           const image =
