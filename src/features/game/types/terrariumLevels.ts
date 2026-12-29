@@ -7,7 +7,6 @@ type TerrariumLevel = {
   incubatorSlots: number;
 };
 
-// TODO: placeholders until balancing, but for the top capacity of 6.
 export const TERRARIUM_LEVELS: Record<number, TerrariumLevel> = {
   1: { capacity: 2, incubatorSlots: 1 },
   2: { capacity: 3, incubatorSlots: 1 },
