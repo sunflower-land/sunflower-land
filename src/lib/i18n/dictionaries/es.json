@@ -9297,5 +9297,20 @@
   "description.whiteDice3": "Un dado blanco que siempre saca tres.",
   "description.whiteDice4": "Un dado blanco que siempre saca cuatro.",
   "description.whiteDice5": "Un dado blanco que siempre saca cinco.",
-  "description.whiteDice6": "Un dado blanco que siempre saca seis."
+  "description.whiteDice6": "Un dado blanco que siempre saca seis.",
+  "linkedAccounts.email": "Correo electrónico",
+  "emailLogin.button": "Continuar con correo electrónico",
+  "emailLogin.title.signup": "Crear cuenta",
+  "emailLogin.title.signin": "Iniciar sesión",
+  "emailLogin.email": "Correo electrónico",
+  "emailLogin.password": "Contraseña",
+  "emailLogin.confirmPassword": "Confirmar contraseña",
+  "emailLogin.passwordHint": "Al menos 8 caracteres.",
+  "emailLogin.error.invalid": "Introduce un correo electrónico válido.",
+  "emailLogin.error.mismatch": "Las contraseñas no coinciden.",
+  "emailLogin.error.weak": "Esa contraseña es muy fácil de adivinar. Prueba con una más larga.",
+  "emailLogin.error.tooLong": "Esa contraseña es demasiado larga. Usa 128 caracteres o menos.",
+  "emailLogin.error.inUse": "Este correo electrónico ya tiene una cuenta. Vuelve y elige Iniciar sesión.",
+  "emailLogin.error.failed": "Correo electrónico o contraseña incorrectos.",
+  "emailLogin.error.tooMany": "Demasiados intentos. Inténtalo de nuevo más tarde."
 }

@@ -9297,5 +9297,20 @@
   "description.whiteDice3": "Dadu putih yang selalu menunjukkan angka tiga.",
   "description.whiteDice4": "Dadu putih yang selalu menunjukkan angka empat.",
   "description.whiteDice5": "Dadu putih yang selalu menunjukkan angka lima.",
-  "description.whiteDice6": "Dadu putih yang selalu menunjukkan angka enam."
+  "description.whiteDice6": "Dadu putih yang selalu menunjukkan angka enam.",
+  "linkedAccounts.email": "Email",
+  "emailLogin.button": "Lanjutkan dengan email",
+  "emailLogin.title.signup": "Buat akun",
+  "emailLogin.title.signin": "Masuk",
+  "emailLogin.email": "Email",
+  "emailLogin.password": "Kata sandi",
+  "emailLogin.confirmPassword": "Konfirmasi kata sandi",
+  "emailLogin.passwordHint": "Minimal 8 karakter.",
+  "emailLogin.error.invalid": "Masukkan alamat email yang valid.",
+  "emailLogin.error.mismatch": "Kata sandi tidak cocok.",
+  "emailLogin.error.weak": "Kata sandi terlalu mudah ditebak. Coba yang lebih panjang.",
+  "emailLogin.error.tooLong": "Kata sandi terlalu panjang. Gunakan maksimal 128 karakter.",
+  "emailLogin.error.inUse": "Email ini sudah memiliki akun. Kembali dan pilih Masuk.",
+  "emailLogin.error.failed": "Email atau kata sandi salah.",
+  "emailLogin.error.tooMany": "Terlalu banyak percobaan. Coba lagi nanti."
 }

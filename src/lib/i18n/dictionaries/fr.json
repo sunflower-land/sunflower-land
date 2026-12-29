@@ -9297,5 +9297,20 @@
   "description.whiteDice3": "Un dé blanc qui tombe toujours sur trois.",
   "description.whiteDice4": "Un dé blanc qui tombe toujours sur quatre.",
   "description.whiteDice5": "Un dé blanc qui tombe toujours sur cinq.",
-  "description.whiteDice6": "Un dé blanc qui tombe toujours sur six."
+  "description.whiteDice6": "Un dé blanc qui tombe toujours sur six.",
+  "linkedAccounts.email": "E-mail",
+  "emailLogin.button": "Continuer avec l'e-mail",
+  "emailLogin.title.signup": "Créer un compte",
+  "emailLogin.title.signin": "Connexion",
+  "emailLogin.email": "E-mail",
+  "emailLogin.password": "Mot de passe",
+  "emailLogin.confirmPassword": "Confirmer le mot de passe",
+  "emailLogin.passwordHint": "Au moins 8 caractères.",
+  "emailLogin.error.invalid": "Saisis une adresse e-mail valide.",
+  "emailLogin.error.mismatch": "Les mots de passe ne correspondent pas.",
+  "emailLogin.error.weak": "Ce mot de passe est trop facile à deviner. Essaie-en un plus long.",
+  "emailLogin.error.tooLong": "Ce mot de passe est trop long. Utilise 128 caractères maximum.",
+  "emailLogin.error.inUse": "Un compte utilise déjà cet e-mail. Reviens en arrière et choisis Connexion.",
+  "emailLogin.error.failed": "E-mail ou mot de passe incorrect.",
+  "emailLogin.error.tooMany": "Trop de tentatives. Réessaie plus tard."
 }

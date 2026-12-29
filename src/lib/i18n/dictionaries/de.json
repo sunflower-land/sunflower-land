@@ -9297,5 +9297,20 @@
   "description.whiteDice3": "Ein weißer Würfel, der immer eine Drei würfelt.",
   "description.whiteDice4": "Ein weißer Würfel, der immer eine Vier würfelt.",
   "description.whiteDice5": "Ein weißer Würfel, der immer eine Fünf würfelt.",
-  "description.whiteDice6": "Ein weißer Würfel, der immer eine Sechs würfelt."
+  "description.whiteDice6": "Ein weißer Würfel, der immer eine Sechs würfelt.",
+  "linkedAccounts.email": "E-Mail",
+  "emailLogin.button": "Mit E-Mail fortfahren",
+  "emailLogin.title.signup": "Konto erstellen",
+  "emailLogin.title.signin": "Anmelden",
+  "emailLogin.email": "E-Mail",
+  "emailLogin.password": "Passwort",
+  "emailLogin.confirmPassword": "Passwort bestätigen",
+  "emailLogin.passwordHint": "Mindestens 8 Zeichen.",
+  "emailLogin.error.invalid": "Gib eine gültige E-Mail-Adresse ein.",
+  "emailLogin.error.mismatch": "Die Passwörter stimmen nicht überein.",
+  "emailLogin.error.weak": "Dieses Passwort ist zu leicht zu erraten. Versuche es mit einem längeren.",
+  "emailLogin.error.tooLong": "Dieses Passwort ist zu lang. Verwende höchstens 128 Zeichen.",
+  "emailLogin.error.inUse": "Für diese E-Mail-Adresse gibt es bereits ein Konto. Geh zurück und wähle „Anmelden“.",
+  "emailLogin.error.failed": "E-Mail-Adresse oder Passwort falsch.",
+  "emailLogin.error.tooMany": "Zu viele Versuche. Bitte versuche es später erneut."
 }

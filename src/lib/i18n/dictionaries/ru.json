@@ -9297,5 +9297,20 @@
   "description.whiteDice3": "Белый кубик, на котором всегда выпадает тройка.",
   "description.whiteDice4": "Белый кубик, на котором всегда выпадает четвёрка.",
   "description.whiteDice5": "Белый кубик, на котором всегда выпадает пятёрка.",
-  "description.whiteDice6": "Белый кубик, на котором всегда выпадает шестёрка."
+  "description.whiteDice6": "Белый кубик, на котором всегда выпадает шестёрка.",
+  "linkedAccounts.email": "Эл. почта",
+  "emailLogin.button": "Продолжить с эл. почтой",
+  "emailLogin.title.signup": "Создать аккаунт",
+  "emailLogin.title.signin": "Авторизация",
+  "emailLogin.email": "Эл. почта",
+  "emailLogin.password": "Пароль",
+  "emailLogin.confirmPassword": "Подтвердите пароль",
+  "emailLogin.passwordHint": "Не менее 8 символов.",
+  "emailLogin.error.invalid": "Введите действительный адрес эл. почты.",
+  "emailLogin.error.mismatch": "Пароли не совпадают.",
+  "emailLogin.error.weak": "Этот пароль слишком легко угадать. Попробуйте более длинный.",
+  "emailLogin.error.tooLong": "Пароль слишком длинный. Используйте не более 128 символов.",
+  "emailLogin.error.inUse": "Для этой эл. почты уже есть аккаунт. Вернитесь и выберите «Авторизация».",
+  "emailLogin.error.failed": "Неверная эл. почта или пароль.",
+  "emailLogin.error.tooMany": "Слишком много попыток. Повторите позже."
 }

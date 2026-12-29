@@ -9297,5 +9297,20 @@
   "description.whiteDice3": "必ず3が出る白いサイコロ。",
   "description.whiteDice4": "必ず4が出る白いサイコロ。",
   "description.whiteDice5": "必ず5が出る白いサイコロ。",
-  "description.whiteDice6": "必ず6が出る白いサイコロ。"
+  "description.whiteDice6": "必ず6が出る白いサイコロ。",
+  "linkedAccounts.email": "メール",
+  "emailLogin.button": "メールで続ける",
+  "emailLogin.title.signup": "アカウント作成",
+  "emailLogin.title.signin": "ログイン",
+  "emailLogin.email": "メールアドレス",
+  "emailLogin.password": "パスワード",
+  "emailLogin.confirmPassword": "パスワードを確認",
+  "emailLogin.passwordHint": "8文字以上で入力してください。",
+  "emailLogin.error.invalid": "有効なメールアドレスを入力してください。",
+  "emailLogin.error.mismatch": "パスワードが一致しません。",
+  "emailLogin.error.weak": "パスワードが簡単すぎます。もっと長くしてください。",
+  "emailLogin.error.tooLong": "パスワードが長すぎます。128文字以内にしてください。",
+  "emailLogin.error.inUse": "このメールアドレスは登録済みです。戻って「ログイン」を選んでください。",
+  "emailLogin.error.failed": "メールアドレスかパスワードが間違っています。",
+  "emailLogin.error.tooMany": "試行回数が多すぎます。しばらくしてからもう一度お試しください。"
 }

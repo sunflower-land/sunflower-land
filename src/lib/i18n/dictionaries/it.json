@@ -9297,5 +9297,20 @@
   "description.whiteDice3": "Un dado bianco che dà sempre tre.",
   "description.whiteDice4": "Un dado bianco che dà sempre quattro.",
   "description.whiteDice5": "Un dado bianco che dà sempre cinque.",
-  "description.whiteDice6": "Un dado bianco che dà sempre sei."
+  "description.whiteDice6": "Un dado bianco che dà sempre sei.",
+  "linkedAccounts.email": "Email",
+  "emailLogin.button": "Continua con l'email",
+  "emailLogin.title.signup": "Crea account",
+  "emailLogin.title.signin": "Accedi",
+  "emailLogin.email": "Email",
+  "emailLogin.password": "Password",
+  "emailLogin.confirmPassword": "Conferma password",
+  "emailLogin.passwordHint": "Almeno 8 caratteri.",
+  "emailLogin.error.invalid": "Inserisci un indirizzo email valido.",
+  "emailLogin.error.mismatch": "Le password non corrispondono.",
+  "emailLogin.error.weak": "Questa password è troppo facile da indovinare. Provane una più lunga.",
+  "emailLogin.error.tooLong": "Questa password è troppo lunga. Usa al massimo 128 caratteri.",
+  "emailLogin.error.inUse": "Questa email ha già un account. Torna indietro e scegli Accedi.",
+  "emailLogin.error.failed": "Email o password errata.",
+  "emailLogin.error.tooMany": "Troppi tentativi. Riprova più tardi."
 }

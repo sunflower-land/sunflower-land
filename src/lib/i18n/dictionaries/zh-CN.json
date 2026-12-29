@@ -9297,5 +9297,20 @@
   "description.whiteDice3": "一颗总是掷出三点的白色骰子。",
   "description.whiteDice4": "一颗总是掷出四点的白色骰子。",
   "description.whiteDice5": "一颗总是掷出五点的白色骰子。",
-  "description.whiteDice6": "一颗总是掷出六点的白色骰子。"
+  "description.whiteDice6": "一颗总是掷出六点的白色骰子。",
+  "linkedAccounts.email": "邮箱",
+  "emailLogin.button": "使用邮箱继续",
+  "emailLogin.title.signup": "创建账户",
+  "emailLogin.title.signin": "登录",
+  "emailLogin.email": "邮箱",
+  "emailLogin.password": "密码",
+  "emailLogin.confirmPassword": "确认密码",
+  "emailLogin.passwordHint": "至少 8 个字符。",
+  "emailLogin.error.invalid": "请输入有效的邮箱地址。",
+  "emailLogin.error.mismatch": "两次输入的密码不一致。",
+  "emailLogin.error.weak": "这个密码太容易被猜到，请使用更长的密码。",
+  "emailLogin.error.tooLong": "密码太长，请勿超过 128 个字符。",
+  "emailLogin.error.inUse": "此邮箱已有账户。请返回并选择“登录”。",
+  "emailLogin.error.failed": "邮箱或密码错误。",
+  "emailLogin.error.tooMany": "尝试次数太多，请稍后再试。"
 }

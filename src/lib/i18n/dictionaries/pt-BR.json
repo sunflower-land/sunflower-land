@@ -9297,5 +9297,20 @@
   "description.whiteDice3": "Um dado branco que sempre cai no três.",
   "description.whiteDice4": "Um dado branco que sempre cai no quatro.",
   "description.whiteDice5": "Um dado branco que sempre cai no cinco.",
-  "description.whiteDice6": "Um dado branco que sempre cai no seis."
+  "description.whiteDice6": "Um dado branco que sempre cai no seis.",
+  "linkedAccounts.email": "E-mail",
+  "emailLogin.button": "Continuar com e-mail",
+  "emailLogin.title.signup": "Criar conta",
+  "emailLogin.title.signin": "Entrar",
+  "emailLogin.email": "E-mail",
+  "emailLogin.password": "Senha",
+  "emailLogin.confirmPassword": "Confirmar senha",
+  "emailLogin.passwordHint": "Pelo menos 8 caracteres.",
+  "emailLogin.error.invalid": "Digite um endereço de e-mail válido.",
+  "emailLogin.error.mismatch": "As senhas não coincidem.",
+  "emailLogin.error.weak": "Essa senha é fácil demais de adivinhar. Tente uma mais longa.",
+  "emailLogin.error.tooLong": "Essa senha é longa demais. Use no máximo 128 caracteres.",
+  "emailLogin.error.inUse": "Este e-mail já tem uma conta. Volte e escolha Entrar.",
+  "emailLogin.error.failed": "E-mail ou senha incorretos.",
+  "emailLogin.error.tooMany": "Tentativas demais. Tente novamente mais tarde."
 }

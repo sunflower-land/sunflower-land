@@ -9297,5 +9297,20 @@
   "description.whiteDice3": "Her zaman üç gelen beyaz bir zar.",
   "description.whiteDice4": "Her zaman dört gelen beyaz bir zar.",
   "description.whiteDice5": "Her zaman beş gelen beyaz bir zar.",
-  "description.whiteDice6": "Her zaman altı gelen beyaz bir zar."
+  "description.whiteDice6": "Her zaman altı gelen beyaz bir zar.",
+  "linkedAccounts.email": "E-posta",
+  "emailLogin.button": "E-posta ile devam et",
+  "emailLogin.title.signup": "Hesap oluştur",
+  "emailLogin.title.signin": "Giriş yap",
+  "emailLogin.email": "E-posta",
+  "emailLogin.password": "Şifre",
+  "emailLogin.confirmPassword": "Şifreyi doğrula",
+  "emailLogin.passwordHint": "En az 8 karakter.",
+  "emailLogin.error.invalid": "Geçerli bir e-posta adresi gir.",
+  "emailLogin.error.mismatch": "Şifreler eşleşmiyor.",
+  "emailLogin.error.weak": "Bu şifrenin tahmini çok kolay. Daha uzun bir şifre dene.",
+  "emailLogin.error.tooLong": "Bu şifre çok uzun. En fazla 128 karakter kullan.",
+  "emailLogin.error.inUse": "Bu e-postayla zaten bir hesap oluşturulmuş. Geri dönüp Giriş yap'ı seç.",
+  "emailLogin.error.failed": "E-posta veya şifre yanlış.",
+  "emailLogin.error.tooMany": "Çok fazla deneme. Lütfen daha sonra tekrar dene."
 }

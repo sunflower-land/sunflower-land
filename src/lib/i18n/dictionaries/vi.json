@@ -9297,5 +9297,20 @@
   "description.whiteDice3": "Xúc xắc trắng luôn đổ ra mặt ba.",
   "description.whiteDice4": "Xúc xắc trắng luôn đổ ra mặt bốn.",
   "description.whiteDice5": "Xúc xắc trắng luôn đổ ra mặt năm.",
-  "description.whiteDice6": "Xúc xắc trắng luôn đổ ra mặt sáu."
+  "description.whiteDice6": "Xúc xắc trắng luôn đổ ra mặt sáu.",
+  "linkedAccounts.email": "Email",
+  "emailLogin.button": "Tiếp tục bằng email",
+  "emailLogin.title.signup": "Tạo tài khoản",
+  "emailLogin.title.signin": "Đăng nhập",
+  "emailLogin.email": "Email",
+  "emailLogin.password": "Mật khẩu",
+  "emailLogin.confirmPassword": "Xác nhận mật khẩu",
+  "emailLogin.passwordHint": "Ít nhất 8 ký tự.",
+  "emailLogin.error.invalid": "Nhập địa chỉ email hợp lệ.",
+  "emailLogin.error.mismatch": "Mật khẩu không khớp.",
+  "emailLogin.error.weak": "Mật khẩu này quá dễ đoán. Hãy thử mật khẩu dài hơn.",
+  "emailLogin.error.tooLong": "Mật khẩu này quá dài. Hãy dùng tối đa 128 ký tự.",
+  "emailLogin.error.inUse": "Email này đã có tài khoản. Quay lại và chọn Đăng nhập.",
+  "emailLogin.error.failed": "Email hoặc mật khẩu không đúng.",
+  "emailLogin.error.tooMany": "Thử quá nhiều lần. Vui lòng thử lại sau."
 }
