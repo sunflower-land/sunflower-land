@@ -30,6 +30,7 @@ import { Context as AuthContext } from "features/auth/lib/Provider";
 import { GoogleButton } from "features/auth/components/buttons/GoogleButton";
 import { Loading } from "features/auth/components";
 import { CONFIG } from "lib/config";
+import { trackVisit } from "lib/analytics/visitor";
 import { WechatButton } from "features/auth/components/buttons/WechatButton";
 import { SignMessage } from "./SignMessage";
 import { FarcasterButton } from "./buttons/FarcasterButton";
@@ -189,6 +190,7 @@ export const WalletWall: React.FC<{
 
   const onConnect = async (connector: Connector | CreateConnectorFn) => {
     setHasClickedWallet(true);
+    if (isLoginScreen) trackVisit("method_chosen", "wallet");
     // Disconnect first
     await onDisconnect();
     // Connect
@@ -262,6 +264,7 @@ export const WalletWall: React.FC<{
                   />
                   <GoogleButton
                     onClick={() => {
+                      trackVisit("method_chosen", "google");
                       setShowLoading(true);
                       window.location.href = `${CONFIG.API_URL}/google/authorize`;
                     }}
@@ -349,6 +352,7 @@ export const WalletWall: React.FC<{
                 />
                 <GoogleButton
                   onClick={() => {
+                    trackVisit("method_chosen", "google");
                     setShowLoading(true);
                     window.location.href = `${CONFIG.API_URL}/google/authorize`;
                   }}

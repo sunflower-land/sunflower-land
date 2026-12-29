@@ -27,6 +27,12 @@ import {
   getFirstTouch,
 } from "lib/analytics/attribution";
 import { hasAdConsent } from "lib/analytics/consent";
+import {
+  getVisitorId,
+  markSignedIn,
+  markSignedUp,
+  trackVisit,
+} from "lib/analytics/visitor";
 import { analyticsEvents } from "lib/analyticsEvents";
 import { META_EVENT_IDS, trackMetaEvent } from "lib/analytics/meta";
 import { claimFarm } from "../actions/claimFarm";
@@ -402,6 +408,7 @@ export const authMachine = setup({
 
     signIn: {
       id: "signIn",
+      entry: () => trackVisit("login_opened"),
       on: {
         CONNECTED: {
           target: "authorising",
@@ -413,6 +420,7 @@ export const authMachine = setup({
     },
     signUp: {
       id: "signUp",
+      entry: () => trackVisit("login_opened"),
       on: {
         CONNECTED: {
           target: "authorising",
@@ -459,6 +467,7 @@ export const authMachine = setup({
         },
         {
           target: "connected",
+          actions: () => markSignedIn(),
         },
       ],
     },
@@ -502,6 +511,7 @@ export const authMachine = setup({
       },
     },
     noAccount: {
+      entry: () => trackVisit("authenticated"),
       on: {
         CREATE_FARM: {
           target: "creating",
@@ -536,6 +546,7 @@ export const authMachine = setup({
             referrerId: getReferrerIdFromLS(),
             utm: getUTMs(),
             attribution: getAttributionPayload(hasAdConsent()),
+            visitorId: getVisitorId(),
             equipment: createEvent.equipment,
           });
 
@@ -556,7 +567,12 @@ export const authMachine = setup({
             target: "connected",
             // The account now genuinely exists - this is where the account
             // path's auth milestone completes.
-            actions: ["assignToken", "saveToken", trackAccountAuthCompleted],
+            actions: [
+              "assignToken",
+              "saveToken",
+              trackAccountAuthCompleted,
+              () => markSignedUp(),
+            ],
           },
         ],
         onError: [
@@ -593,7 +609,7 @@ export const authMachine = setup({
         onDone: [
           {
             target: "connected",
-            actions: ["assignToken", "saveToken"],
+            actions: ["assignToken", "saveToken", () => markSignedIn()],
           },
         ],
         onError: {

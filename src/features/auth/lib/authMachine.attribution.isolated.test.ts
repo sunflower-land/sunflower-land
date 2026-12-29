@@ -92,6 +92,8 @@ describe("authMachine attribution at signup", () => {
         context: { user: {} },
       }),
     }).start();
+    const visitorId = "3f1c2b7e-5d4a-4c1e-9b7a-2f6d8e0a1b2c";
+    document.cookie = `sl_visitor=${visitorId}; Path=/`;
     // oxlint-disable-next-line @typescript-eslint/no-explicit-any
     svc.send({ type: "CREATE_FARM", equipment: {} } as any);
     await flush();
@@ -105,6 +107,9 @@ describe("authMachine attribution at signup", () => {
       sl_aid: "ad1",
     });
     expect(args.attribution?.consent).toBe(true);
+    // Joins the anonymous visit to the new farm, which ends the tracking.
+    expect(args.visitorId).toBe(visitorId);
+    expect(document.cookie).toContain("sl_player=1");
     expect(trackMetaEvent).toHaveBeenCalledWith(
       "CompleteRegistration",
       "signup-77",
