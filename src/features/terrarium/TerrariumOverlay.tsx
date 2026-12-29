@@ -15,7 +15,14 @@ import type { MachineState } from "features/game/lib/gameMachine";
 import { getTerrariumCapacity } from "features/game/types/terrariumLevels";
 import { useSound } from "lib/utils/hooks/useSound";
 import { useVisiting } from "lib/utils/visitUtils";
-import { MOCK_DRAGONLINGS } from "./lib/mockTerrarium";
+import { useAppTranslation } from "lib/i18n/useAppTranslations";
+import {
+  applyMockDrop,
+  createMockTerrarium,
+  getMockProgress,
+  getMockResult,
+} from "./lib/mockTerrarium";
+import { TerrariumDropModal, type TerrariumDrop } from "./TerrariumDropModal";
 import { TerrariumScene } from "./TerrariumScene";
 
 const _level = (state: MachineState) => state.context.state.terrarium?.level;
@@ -28,13 +35,14 @@ interface Props {
 
 /**
  * Shows the Terrarium's Phaser popup for as long as this is mounted, and the
- * upgrade modal over it. To the rest of the app the popup is an open modal
+ * modals over it. To the rest of the app the popup is an open modal
  * like any other, so the farm behind it stops listening and slows down.
  */
 export const TerrariumOverlay: React.FC<Props> = ({ onClose }) => {
   const { gameService } = useContext(Context);
   const savedLevel = useSelector(gameService, _level);
   const { isVisiting } = useVisiting();
+  const { t } = useAppTranslation();
   const [showUpgrade, setShowUpgrade] = useState(false);
   const sceneRef = useRef<TerrariumScene | undefined>(undefined);
 
@@ -44,7 +52,15 @@ export const TerrariumOverlay: React.FC<Props> = ({ onClose }) => {
 
   const level = savedLevel ?? 1;
   const capacity = getTerrariumCapacity(level);
-  const used = Math.min(MOCK_DRAGONLINGS.length, capacity);
+  // Mock data: what is changed here lasts until the popup closes.
+  const [terrarium, setTerrarium] = useState(() =>
+    createMockTerrarium(capacity),
+  );
+  const { dragonlings, eggs } = terrarium;
+  const used = dragonlings.length;
+  // Kept while its modal fades out.
+  const [drop, setDrop] = useState<TerrariumDrop>();
+  const [showDrop, setShowDrop] = useState(false);
   // Without a saved level there is nothing to upgrade.
   const canUpgrade =
     savedLevel !== undefined && savedLevel < MAX_LEVEL && !isVisiting;
@@ -55,20 +71,24 @@ export const TerrariumOverlay: React.FC<Props> = ({ onClose }) => {
   const createScene = useEffectEvent(
     () =>
       new TerrariumScene(nextSceneKey("terrarium"), {
-        dragonlings: MOCK_DRAGONLINGS.filter(
-          ({ status }) => status === "hatched",
-        ).sort((a, b) => (a.hatchedAt ?? 0) - (b.hatchedAt ?? 0)),
+        dragonlings,
+        eggs,
         used,
         capacity,
         canUpgrade,
+        canDrag: !isVisiting,
         onUpgrade: () => setShowUpgrade(true),
+        onDrop: (dragged, receiver) => {
+          setDrop({ dragged, receiver });
+          setShowDrop(true);
+        },
         onClosing: () => onClosing(),
         onClosed: () => onClosed(),
       }),
   );
   const onEscape = useEffectEvent(() => {
-    // The upgrade modal over it takes the key first.
-    if (!showUpgrade) sceneRef.current?.close();
+    // A modal over it takes the key first.
+    if (!showUpgrade && !showDrop) sceneRef.current?.close();
   });
 
   useEffect(() => {
@@ -89,16 +109,43 @@ export const TerrariumOverlay: React.FC<Props> = ({ onClose }) => {
   }, []);
 
   useEffect(() => {
-    sceneRef.current?.show({ used, capacity, canUpgrade });
-  }, [used, capacity, canUpgrade]);
+    sceneRef.current?.show({ dragonlings, eggs, used, capacity, canUpgrade });
+  }, [dragonlings, eggs, used, capacity, canUpgrade]);
+
+  const confirmDrop = (
+    { dragged, receiver }: TerrariumDrop,
+    amount: number,
+  ) => {
+    // Pressed again while its modal fades out.
+    if (!showDrop) return;
+    setTerrarium(applyMockDrop(terrarium, dragged, receiver, amount));
+    setShowDrop(false);
+    const { name } = receiver;
+    sceneRef.current?.say(
+      t("terrarium.result", {
+        name,
+        ...getMockProgress(getMockResult(dragged, receiver, amount)),
+      }),
+      "success",
+    );
+  };
 
   return (
-    <UpgradeBuildingModal
-      buildingName="Terrarium"
-      currentLevel={level}
-      nextLevel={Math.min(level + 1, MAX_LEVEL)}
-      show={showUpgrade}
-      onClose={() => setShowUpgrade(false)}
-    />
+    <>
+      <UpgradeBuildingModal
+        buildingName="Terrarium"
+        currentLevel={level}
+        nextLevel={Math.min(level + 1, MAX_LEVEL)}
+        show={showUpgrade}
+        onClose={() => setShowUpgrade(false)}
+      />
+      <TerrariumDropModal
+        drop={drop}
+        terrarium={terrarium}
+        show={showDrop}
+        onConfirm={confirmDrop}
+        onClose={() => setShowDrop(false)}
+      />
+    </>
   );
 };

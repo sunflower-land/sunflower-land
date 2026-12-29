@@ -2,22 +2,45 @@ import Phaser from "phaser";
 import { SUNNYSIDE } from "assets/sunnyside";
 import cabinetArt from "assets/terrarium/cabinet.png";
 import incubatorSlotArt from "assets/terrarium/incubator_slot.png";
-import { LabelBadge } from "features/farmEngine/components/LabelBadge";
+import {
+  LabelBadge,
+  type LabelBadgeType,
+} from "features/farmEngine/components/LabelBadge";
+import { addNineSlice } from "features/farmEngine/components/nineSlice";
+import { pixelText } from "features/farmEngine/components/pixelText";
 import { queueImage, runLoader } from "features/farmEngine/core/assets";
-import { grayscaleTexture } from "features/farmEngine/core/pixelArt";
+import {
+  grayscaleTexture,
+  outlinedTexture,
+} from "features/farmEngine/core/pixelArt";
 import { DPR } from "features/farmEngine/core/rendering";
+import { uiFontFamily, uiFontPx } from "features/farmEngine/core/uiFont";
 import { setOverlayTappable } from "features/farmEngine/eventBanners/bannerOverlay";
 import { PIXEL_SCALE } from "features/game/lib/constants";
+import type { HatchedDragonling } from "features/game/types/dragonlings";
+import { EGG_TIER_DETAILS } from "features/game/types/eggTierDetails";
+import { EGG_TIERS, type EggTier } from "features/game/types/expeditionItems";
 import { translate } from "lib/i18n/translate";
-import { MOCK_DRAGONLING_ART, type MockDragonling } from "./lib/mockTerrarium";
+import {
+  type Dragged,
+  type DropRefusal,
+  getDropRefusal,
+} from "./lib/dropRefusal";
+import { EGG_TIER_LABELS } from "./lib/eggTierLabels";
+import { getDragonlingArt } from "./lib/mockTerrarium";
 
 export type TerrariumOptions = {
-  /** Hatched Dragonlings, in cell order. Any past the open cells are left out. */
-  dragonlings: MockDragonling[];
+  /** In the order they fill the places. Any past the open ones are left out. */
+  dragonlings: HatchedDragonling[];
+  eggs: Record<EggTier, number>;
   used: number;
   capacity: number;
   canUpgrade: boolean;
+  /** Off for a visitor, who can only look. */
+  canDrag: boolean;
   onUpgrade: () => void;
+  /** Dropped on a Dragonling that can take it [dropRefusal.ts]. */
+  onDrop: (dragged: Dragged, receiver: HatchedDragonling) => void;
   onClosing: () => void;
   onClosed: () => void;
 };
@@ -32,8 +55,11 @@ const INCUBATOR_SLOTS: Area[] = [
   { x: 32, y: 19, width: 16, height: 2 },
 ];
 
-/** `floor` is the row a Dragonling's feet stand on, from the cell's top. */
-type Cell = Area & { floor: number };
+/**
+ * Somewhere a Dragonling can be. `floor` is the row its feet stand on, from
+ * the place's top.
+ */
+type Place = Area & { floor: number };
 
 const CELL_ROWS = [
   { y: 32, height: 14, floor: 13 },
@@ -41,7 +67,7 @@ const CELL_ROWS = [
 ];
 
 /** Left to right, then top to bottom. */
-const CELLS: Cell[] = CELL_ROWS.flatMap((row) =>
+const CELLS: Place[] = CELL_ROWS.flatMap((row) =>
   [5, 22, 39].map((x) => ({ x, width: 17, ...row })),
 );
 
@@ -53,6 +79,31 @@ const CLOSE_SIZE = 11;
 /** upgrade_disc.webp, at the size the other buildings show it. */
 const UPGRADE = { width: 18, height: 21 };
 const LABEL_GAP = 3;
+
+/** An Egg tier's slot, in the look of the React `Box` [Box.tsx]. */
+const EGG_BOX = { size: 18, icon: 14, border: 2, color: 0xb96f50 };
+/** How far the count hangs over the box's corner. */
+const EGG_COUNT_OVERHANG = 5;
+const EGG_LABEL_HEIGHT = 7;
+const EGG_ROW_HEIGHT = EGG_COUNT_OVERHANG + EGG_BOX.size + 1 + EGG_LABEL_HEIGHT;
+
+/** [Box.tsx] The corners that frame what is selected. */
+const SELECT_CORNERS = [
+  { art: SUNNYSIDE.ui.selectBoxTL, x: 0, y: 0 },
+  { art: SUNNYSIDE.ui.selectBoxTR, x: 1, y: 0 },
+  { art: SUNNYSIDE.ui.selectBoxBL, x: 0, y: 1 },
+  { art: SUNNYSIDE.ui.selectBoxBR, x: 1, y: 1 },
+];
+const SELECT_CORNER_SIZE = 8;
+
+/** How far a press can wander, in CSS px, and still be a tap. */
+const TAP_SLOP = 8;
+/** Clear space between a finger's tip and what it is dragging, in CSS px. */
+const FINGER_GAP = 24;
+/** What can't take the drop, and the place something was picked up from. */
+const DIMMED_ALPHA = 0.35;
+const RETURN_MS = 150;
+const MESSAGE_MS = 3000;
 
 /** Space kept clear around it all, in CSS px. */
 const SCREEN_MARGIN = 8;
@@ -66,6 +117,28 @@ const POP_OUT_MS = 100;
 /** The size it pops up from and back down to, of its full size. */
 const POP_FROM = 0.7;
 
+/** A Dragonling, or a tier of Eggs, where it is shown in the popup. */
+type Item = {
+  dragged: Dragged;
+  /** What can be pressed, and dropped on, in art px from the popup's centre. */
+  area: Area;
+  sprite: Phaser.GameObjects.Image;
+  art: string;
+  scale: number;
+};
+
+/** From a finger or button going down until it is let go. */
+type Press = {
+  pointer: Phaser.Input.Pointer;
+  target: Phaser.GameObjects.GameObject;
+  /** Where it began, in the canvas's px. */
+  x: number;
+  y: number;
+  onTap: () => void;
+  /** What it picks up once it moves. */
+  dragged: Dragged | undefined;
+};
+
 /**
  * The Terrarium up close: the cabinet itself, popped up over the darkened farm
  * with no panel around it. Drawn in Phaser on the canvas over the HUD
@@ -78,6 +151,24 @@ export class TerrariumScene extends Phaser.Scene {
   /** All but the shade, in art px around its centre. Rebuilt on a resize. */
   private popup: Phaser.GameObjects.Container | undefined;
   private closing = false;
+
+  private items: Item[] = [];
+  /** The space labels, or a message in their place. */
+  private status: Phaser.GameObjects.Container | undefined;
+  private message: { text: string; type: LabelBadgeType } | undefined;
+  private messageTimer: Phaser.Time.TimerEvent | undefined;
+  private selectBox: Phaser.GameObjects.Container | undefined;
+  /** The id of the Dragonling last tapped. */
+  private selected: string | undefined;
+
+  private press: Press | undefined;
+  /**
+   * What is off its place: following the pointer while there is a press, and
+   * on its way back when there is none.
+   */
+  private held:
+    | { dragged: Dragged; ghost: Phaser.GameObjects.Image }
+    | undefined;
 
   constructor(
     key: string,
@@ -104,12 +195,29 @@ export class TerrariumScene extends Phaser.Scene {
       .setAlpha(0)
       .setInteractive();
     this.shade = shade;
-    shade.on("pointerdown", () => shade.once("pointerup", () => this.close()));
+    this.pressable(shade, () => this.close());
     this.tweens.add({
       targets: shade,
       alpha: SHADE_ALPHA,
       duration: POP_IN_MS,
     });
+
+    this.input.on(
+      Phaser.Input.Events.POINTER_MOVE,
+      (pointer: Phaser.Input.Pointer) => this.onMove(pointer),
+    );
+    this.input.on(
+      Phaser.Input.Events.POINTER_UP,
+      (pointer: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) =>
+        this.onRelease(pointer, over),
+    );
+    // Let go outside the window.
+    this.input.on(
+      Phaser.Input.Events.POINTER_UP_OUTSIDE,
+      (pointer: Phaser.Input.Pointer) => {
+        if (this.press?.pointer === pointer) this.cancelPress();
+      },
+    );
 
     this.scale.on(Phaser.Scale.Events.RESIZE, this.redraw, this);
     // Removing a running scene destroys it without a SHUTDOWN.
@@ -131,7 +239,10 @@ export class TerrariumScene extends Phaser.Scene {
       SUNNYSIDE.icons.upgrade_disc,
       cabinetArt,
       incubatorSlotArt,
-      ...this.options.dragonlings.map(dragonlingArt),
+      SUNNYSIDE.ui.darkBorder,
+      ...SELECT_CORNERS.map(({ art }) => art),
+      ...EGG_TIERS.map((tier) => EGG_TIER_DETAILS[tier].image),
+      ...this.options.dragonlings.map(getDragonlingArt),
     ].forEach((url) => queueImage(this, url));
     await runLoader(this);
     if (this.closing || !this.sys.isActive()) return;
@@ -152,6 +263,9 @@ export class TerrariumScene extends Phaser.Scene {
   close() {
     if (this.closing) return;
     this.closing = true;
+    this.press = undefined;
+    this.held?.ghost.destroy();
+    this.held = undefined;
     this.options.onClosing();
     if (!this.shade) {
       // Not started yet, so there is nothing to fade out.
@@ -177,9 +291,30 @@ export class TerrariumScene extends Phaser.Scene {
   }
 
   /** Change what it shows while it is up. */
-  show(change: Pick<TerrariumOptions, "used" | "capacity" | "canUpgrade">) {
+  show(
+    change: Pick<
+      TerrariumOptions,
+      "dragonlings" | "eggs" | "used" | "capacity" | "canUpgrade"
+    >,
+  ) {
     this.options = { ...this.options, ...change };
     this.redraw();
+  }
+
+  /** Put a short line where the space labels are, for a moment. */
+  say(text: string, type: LabelBadgeType) {
+    this.message = { text, type };
+    this.messageTimer?.remove();
+    this.messageTimer = this.time.delayedCall(MESSAGE_MS, () =>
+      this.clearMessage(),
+    );
+    this.drawStatus();
+  }
+
+  private clearMessage() {
+    if (!this.message) return;
+    this.message = undefined;
+    this.drawStatus();
   }
 
   private redraw() {
@@ -187,9 +322,21 @@ export class TerrariumScene extends Phaser.Scene {
     this.tweens.killTweensOf(this.popup);
     this.popup.destroy();
     this.build();
+
+    // A drag carries on over a redraw, unless what is dragged has gone.
+    const isStillHere = this.held && this.findItem(this.held.dragged);
+    if (this.press && isStillHere) {
+      this.drag(this.press);
+      return;
+    }
+    if (this.held) this.press = undefined;
+    this.putDown();
   }
 
   private build() {
+    this.items = [];
+    this.status = undefined;
+    this.selectBox = undefined;
     // The loader settles on a failed image too.
     this.popup = this.textures.exists(cabinetArt)
       ? this.buildCabinet()
@@ -227,12 +374,13 @@ export class TerrariumScene extends Phaser.Scene {
     );
     const cabinetScale = width / CABINET.width;
 
-    const labels = this.labels(width);
-    const top = labels.height + LABEL_GAP;
-    const bottom = top + CABINET.height * cabinetScale;
+    this.status = this.add.container(width / 2, 0);
+    const top = this.drawStatus() + LABEL_GAP;
+    const eggsTop = top + CABINET.height * cabinetScale + LABEL_GAP;
+    const bottom = eggsTop + EGG_ROW_HEIGHT;
 
     // In the empty corner beside the cabinet's dome. On a phone that corner is
-    // over the HUD's buttons, so there it goes under the cabinet instead.
+    // over the HUD's buttons, so there it goes under the Eggs instead.
     const closeBelow =
       (screen.width - width * PIXEL_SCALE) / 2 < HUD_COLUMN &&
       screen.width < screen.height;
@@ -259,10 +407,14 @@ export class TerrariumScene extends Phaser.Scene {
       .setOrigin(0, 0)
       .setInteractive();
 
+    this.selectBox = this.add.container(0, 0);
     const parts = [
       ground,
-      ...labels.badges,
+      this.status,
       this.cabinet().setScale(cabinetScale).setPosition(0, top),
+      ...this.dragonlings(top, cabinetScale),
+      ...this.eggRow(eggsTop, width),
+      this.selectBox,
       this.closeButton().setPosition(close.x, close.y),
       ...(upgrade ? [upgrade] : []),
     ];
@@ -270,6 +422,11 @@ export class TerrariumScene extends Phaser.Scene {
       part.x -= width / 2;
       part.y -= height / 2;
     });
+    this.items.forEach(({ area }) => {
+      area.x -= width / 2;
+      area.y -= height / 2;
+    });
+    this.selectBox.setPosition(0, 0);
 
     // A short screen (a phone on its side) shrinks it all to fit.
     const scale = Math.min(
@@ -285,8 +442,16 @@ export class TerrariumScene extends Phaser.Scene {
       .setScale(scale);
   }
 
-  /** The space labels, side by side or stacked where they don't fit. */
-  private labels(width: number) {
+  /**
+   * The space labels, side by side or stacked where they don't fit, or a
+   * message in their place. Returns the labels' height, which never changes
+   * with the message.
+   */
+  private drawStatus(): number {
+    const { status, message } = this;
+    if (!status || this.closing) return 0;
+    status.removeAll(true);
+
     const { used, capacity } = this.options;
     const badges = [
       translate("terrarium.spaceUsed", { used, capacity }),
@@ -298,23 +463,36 @@ export class TerrariumScene extends Phaser.Scene {
         (sum, badge) => sum + badge.width,
         LABEL_GAP * (row.length - 1),
       );
+    const roomFor = (this.scale.width / DPR - SCREEN_MARGIN * 2) / PIXEL_SCALE;
     const rows =
-      widthOf(badges) <= width ? [badges] : badges.map((badge) => [badge]);
+      widthOf(badges) <= Math.min(roomFor, CABINET.width * CABINET_SCALE)
+        ? [badges]
+        : badges.map((badge) => [badge]);
 
     let y = 0;
     rows.forEach((row) => {
-      let x = Math.round((width - widthOf(row)) / 2);
+      let x = -Math.round(widthOf(row) / 2);
       row.forEach((badge) => {
         badge.setPosition(x, y);
         x += badge.width + LABEL_GAP;
       });
       y += row[0].height + LABEL_GAP;
     });
+    const height = y - LABEL_GAP;
 
-    return {
-      badges: badges.map(({ container }) => container),
-      height: y - LABEL_GAP,
-    };
+    status.add(badges.map(({ container }) => container));
+    if (message) {
+      badges.forEach(({ container }) => container.setVisible(false));
+      const badge = new LabelBadge(this, { x: 0, y: 0, depth: 0, ...message });
+      const fit = Math.min(1, roomFor / badge.width);
+      badge.container.setScale(fit);
+      badge.setPosition(
+        (-badge.width * fit) / 2,
+        (height - badge.height * fit) / 2,
+      );
+      status.add(badge.container);
+    }
+    return height;
   }
 
   private closeButton() {
@@ -323,9 +501,7 @@ export class TerrariumScene extends Phaser.Scene {
       .setOrigin(0, 0)
       .setInteractive({ cursor: "pointer" });
     button.setScale(CLOSE_SIZE / button.width);
-    button.on("pointerdown", () =>
-      button.once("pointerup", () => this.close()),
-    );
+    this.pressable(button, () => this.close());
     return button;
   }
 
@@ -339,15 +515,13 @@ export class TerrariumScene extends Phaser.Scene {
       .setOrigin(0, 0)
       .setInteractive({ cursor: "pointer" });
     button.setScale(UPGRADE.width / button.width);
-    button.on("pointerdown", () =>
-      button.once("pointerup", () => this.options.onUpgrade()),
-    );
+    this.pressable(button, () => this.options.onUpgrade());
     return button;
   }
 
-  /** The cabinet and what is in it, in art px on cabinet.png. */
+  /** The empty cabinet, in art px on cabinet.png. */
   private cabinet() {
-    const { dragonlings, capacity } = this.options;
+    const { capacity } = this.options;
     const image = (art: string, x: number, y: number) =>
       this.add.image(x, y, art).setOrigin(0, 0);
     const lockedArt = grayscaleTexture(this, cabinetArt) ?? cabinetArt;
@@ -360,18 +534,343 @@ export class TerrariumScene extends Phaser.Scene {
         image(lockedArt, 0, 0).setCrop(x, y, width, height),
         this.add.rectangle(x, y, width, height, 0x000000, 0.25).setOrigin(0, 0),
       ]),
-      ...CELLS.slice(0, capacity).flatMap(({ x, y, width, floor }, index) => {
-        const dragonling = dragonlings[index];
-        if (!dragonling) return [];
-        return image(
-          dragonlingArt(dragonling),
-          x + Math.ceil((width - DRAGONLING.width) / 2),
-          y + floor - DRAGONLING.height,
-        );
-      }),
     ]);
+  }
+
+  /** What is in the cabinet, which has its top at `top`. */
+  private dragonlings(top: number, cabinetScale: number) {
+    const { dragonlings, capacity } = this.options;
+    return CELLS.slice(0, capacity).flatMap((place, index) => {
+      const dragonling = dragonlings[index];
+      if (!dragonling) return [];
+      const left = place.x + Math.ceil((place.width - DRAGONLING.width) / 2);
+      const feet = place.y + place.floor;
+      return this.addItem({
+        dragged: { type: "dragonling", dragonling },
+        area: {
+          x: place.x * cabinetScale,
+          y: top + place.y * cabinetScale,
+          width: place.width * cabinetScale,
+          height: place.height * cabinetScale,
+        },
+        art: getDragonlingArt(dragonling),
+        x: (left + DRAGONLING.width / 2) * cabinetScale,
+        y: top + (feet - DRAGONLING.height / 2) * cabinetScale,
+        scale: cabinetScale,
+        onTap: () => {
+          this.selected =
+            this.selected === dragonling.id ? undefined : dragonling.id;
+          this.drawLooks();
+        },
+      });
+    });
+  }
+
+  /** The player's Eggs, one slot for each tier. */
+  private eggRow(top: number, width: number) {
+    const slotWidth = width / EGG_TIERS.length;
+    return EGG_TIERS.flatMap((tier, index) => {
+      const count = this.options.eggs[tier];
+      const centre = slotWidth * (index + 0.5);
+      const { size, icon, border, color } = EGG_BOX;
+      const box = { x: centre - size / 2, y: top + EGG_COUNT_OVERHANG };
+
+      const back = this.add
+        .rectangle(box.x + 1, box.y + 1, size - 2, size - 2, color)
+        .setOrigin(0, 0);
+      const frame = this.textures.exists(SUNNYSIDE.ui.darkBorder)
+        ? [
+            addNineSlice(this, SUNNYSIDE.ui.darkBorder, size, size, {
+              left: border,
+              right: border,
+              top: border,
+              bottom: border,
+            }).setPosition(box.x, box.y),
+          ]
+        : [];
+
+      const art = EGG_TIER_DETAILS[tier].image;
+      const native = this.textures.getFrame(art);
+      const largest = Math.max(native?.width ?? 1, native?.height ?? 1);
+      const item = this.addItem({
+        dragged: { type: "egg", tier },
+        area: {
+          x: slotWidth * index,
+          y: top,
+          width: slotWidth,
+          height: EGG_ROW_HEIGHT,
+        },
+        art,
+        x: centre,
+        y: box.y + size / 2,
+        scale: Math.min(1, icon / largest),
+        isEmpty: count <= 0,
+      });
+
+      const label = pixelText(
+        this,
+        centre,
+        box.y + size + 1,
+        translate(EGG_TIER_LABELS[tier]),
+        { fontSize: uiFontPx("xxs"), fontFamily: uiFontFamily() },
+      ).setOrigin(0.5, 0);
+      const fit = Math.min(1, (slotWidth - 1) / label.displayWidth);
+      label.setScale(label.scale * fit);
+
+      const badge = new LabelBadge(this, {
+        x: 0,
+        y: top,
+        text: `${count}`,
+        depth: 0,
+      });
+      badge.setPosition(box.x + size + EGG_COUNT_OVERHANG - badge.width, top);
+
+      return [back, ...frame, ...item, label, badge.container];
+    });
+  }
+
+  /** Something that can be tapped and picked up. Returns its parts. */
+  private addItem({
+    dragged,
+    area,
+    art,
+    x,
+    y,
+    scale,
+    isEmpty = false,
+    onTap = () => undefined,
+  }: Omit<Item, "sprite"> & {
+    x: number;
+    y: number;
+    isEmpty?: boolean;
+    onTap?: () => void;
+  }) {
+    const sprite = this.add
+      .image(x, y, art)
+      .setScale(scale)
+      .setAlpha(isEmpty ? DIMMED_ALPHA : 1);
+    if (isEmpty) return [sprite];
+
+    const zone = this.add
+      .zone(area.x, area.y, area.width, area.height)
+      .setOrigin(0, 0)
+      .setInteractive({ cursor: "pointer" });
+    this.pressable(zone, onTap, this.options.canDrag ? dragged : undefined);
+    this.items.push({ dragged, area, sprite, art, scale });
+    return [sprite, zone];
+  }
+
+  /**
+   * Run `onTap` when `target` is pressed and let go without moving off, or
+   * pick `dragged` up once the press moves.
+   */
+  private pressable(
+    target: Phaser.GameObjects.GameObject,
+    onTap: () => void,
+    dragged?: Dragged,
+  ) {
+    target.on("pointerdown", (pointer: Phaser.Input.Pointer) => {
+      if (this.closing || pointer.button !== 0) return;
+      // One press at a time: a second finger does nothing.
+      const { press } = this;
+      if (press && press.pointer !== pointer && press.pointer.isDown) return;
+      this.putDown();
+      this.press = {
+        pointer,
+        target,
+        x: pointer.x,
+        y: pointer.y,
+        onTap,
+        dragged,
+      };
+    });
+  }
+
+  private onMove(pointer: Phaser.Input.Pointer) {
+    const { press } = this;
+    if (press?.pointer !== pointer) return;
+    // Let go where the page could not hear it.
+    if (!pointer.leftButtonDown()) {
+      this.cancelPress();
+      return;
+    }
+    if (!this.held) {
+      const moved = Math.hypot(pointer.x - press.x, pointer.y - press.y) / DPR;
+      const item = press.dragged && this.findItem(press.dragged);
+      if (!item || moved <= TAP_SLOP) return;
+      const ghost = this.add.image(0, 0, item.art).setDepth(1);
+      this.held = { dragged: item.dragged, ghost };
+      this.clearMessage();
+    }
+    this.drag(press);
+  }
+
+  private onRelease(
+    pointer: Phaser.Input.Pointer,
+    over: Phaser.GameObjects.GameObject[],
+  ) {
+    const { press, held } = this;
+    // Another button let go of, with the first still down.
+    if (press?.pointer !== pointer || pointer.primaryDown) return;
+    if (pointer.wasCanceled) {
+      this.cancelPress();
+      return;
+    }
+    if (!held) {
+      this.press = undefined;
+      if (over.includes(press.target)) press.onTap();
+      return;
+    }
+
+    this.drag(press);
+    const receiver = this.receiverUnder(press, held.dragged);
+    const refusal =
+      receiver && getDropRefusal({ dragged: held.dragged, receiver });
+    if (!receiver || refusal) {
+      if (receiver && refusal) {
+        this.say(refusalText(refusal, held.dragged, receiver), "danger");
+      }
+      this.cancelPress();
+      return;
+    }
+    this.press = undefined;
+    this.putDown();
+    this.options.onDrop(held.dragged, receiver);
+  }
+
+  /** Forget the press, and send what it was dragging back to its place. */
+  private cancelPress() {
+    this.press = undefined;
+    const { held, popup } = this;
+    const item = held && this.findItem(held.dragged);
+    if (!item || !popup) {
+      this.putDown();
+      return;
+    }
+    this.drawLooks();
+    this.tweens.add({
+      targets: held.ghost,
+      x: popup.x + item.sprite.x * popup.scale,
+      y: popup.y + item.sprite.y * popup.scale,
+      duration: RETURN_MS,
+      onComplete: () => this.putDown(),
+    });
+  }
+
+  /** Nothing is off its place any more. */
+  private putDown() {
+    if (this.held) {
+      this.tweens.killTweensOf(this.held.ghost);
+      this.held.ghost.destroy();
+      this.held = undefined;
+    }
+    this.drawLooks();
+  }
+
+  /** Bring what is held to the pointer. */
+  private drag({ pointer }: Press) {
+    const item = this.held && this.findItem(this.held.dragged);
+    if (!this.held || !item || !this.popup) return;
+    const { ghost } = this.held;
+    ghost.setScale(item.scale * this.popup.scale);
+    const lift = pointer.wasTouch ? ghost.displayHeight / 2 + FINGER_GAP : 0;
+    ghost.setPosition(pointer.x / DPR, pointer.y / DPR - lift);
+    this.drawLooks();
+  }
+
+  private findItem(dragged: Dragged) {
+    return this.items.find((item) => isSame(item.dragged, dragged));
+  }
+
+  /** The Dragonling that what is held would land on. */
+  private receiverUnder({ pointer }: Press, dragged: Dragged) {
+    const { popup, held } = this;
+    if (!popup || !held) return undefined;
+    const contains = ({ area }: Item, x: number, y: number) =>
+      new Phaser.Geom.Rectangle(
+        area.x,
+        area.y,
+        area.width,
+        area.height,
+      ).contains((x - popup.x) / popup.scale, (y - popup.y) / popup.scale);
+
+    // Held above a finger, it is over the next place as soon as it is picked
+    // up. Until the finger leaves, it is still over its own.
+    const own = this.findItem(dragged);
+    const item =
+      own && contains(own, pointer.x / DPR, pointer.y / DPR)
+        ? own
+        : this.items.find((other) =>
+            contains(other, held.ghost.x, held.ghost.y),
+          );
+    return item?.dragged.type === "dragonling"
+      ? item.dragged.dragonling
+      : undefined;
+  }
+
+  /** Show what is selected or, during a drag, where it can be dropped. */
+  private drawLooks() {
+    const { press, held } = this;
+    const isDragging = press !== undefined && held !== undefined;
+    const over = isDragging && this.receiverUnder(press, held.dragged);
+    let framed: Item | undefined;
+
+    this.items.forEach((item) => {
+      const { dragged, sprite, art, scale } = item;
+      if (dragged.type === "egg") return;
+      const { dragonling } = dragged;
+      const takesIt =
+        isDragging &&
+        !getDropRefusal({ dragged: held.dragged, receiver: dragonling });
+      const isAway = held !== undefined && isSame(dragged, held.dragged);
+
+      const lit = takesIt ? outlinedTexture(this, art, 1) : undefined;
+      sprite
+        .setTexture(lit?.key ?? art)
+        .setScale(scale * (lit?.scale ?? 1))
+        .setAlpha(isAway || (isDragging && !takesIt) ? DIMMED_ALPHA : 1);
+
+      const isFramed = isDragging
+        ? takesIt && over && over.id === dragonling.id
+        : this.selected === dragonling.id;
+      if (isFramed) framed = item;
+    });
+    this.drawSelectBox(framed?.area);
+  }
+
+  private drawSelectBox(area: Area | undefined) {
+    this.selectBox?.removeAll(true);
+    if (!area) return;
+    SELECT_CORNERS.filter(({ art }) => this.textures.exists(art)).forEach(
+      ({ art, x, y }) => {
+        const corner = this.add
+          .image(area.x + area.width * x, area.y + area.height * y, art)
+          .setOrigin(x, y);
+        corner.setScale(SELECT_CORNER_SIZE / corner.width);
+        this.selectBox?.add(corner);
+      },
+    );
   }
 }
 
-const dragonlingArt = ({ visual }: MockDragonling) =>
-  MOCK_DRAGONLING_ART[visual.sprite][visual.colourway];
+const isSame = (a: Dragged, b: Dragged) =>
+  a.type === "egg"
+    ? b.type === "egg" && a.tier === b.tier
+    : b.type === "dragonling" && a.dragonling.id === b.dragonling.id;
+
+const refusalText = (
+  refusal: DropRefusal,
+  dragged: Dragged,
+  receiver: HatchedDragonling,
+) => {
+  const { name } = receiver;
+  if (refusal === "higherTier" && dragged.type === "dragonling") {
+    return translate("terrarium.refused.higherTier", {
+      donor: dragged.dragonling.name,
+      name,
+    });
+  }
+  return refusal === "self"
+    ? translate("terrarium.refused.self")
+    : translate("terrarium.refused.full", { name });
+};
