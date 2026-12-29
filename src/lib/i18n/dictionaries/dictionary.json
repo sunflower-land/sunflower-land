@@ -3992,7 +3992,7 @@
   "emailLogin.error.tooLong": "That password is too long. Use 128 characters or fewer.",
   "emailLogin.error.inUse": "This email already has an account. Go back and choose Login.",
   "emailLogin.error.failed": "Wrong email or password.",
-  "emailLogin.error.tooMany": "Too many attempts. Wait 15 minutes and try again.",
+  "emailLogin.error.tooMany": "Too many attempts. Please try again later.",
   "welcome.needHelp": "Need help?",
   "welcome.takeover.ownership": "It looks like you are new to Sunflower Land and have claimed ownership of another player's account.",
   "welcome.offline": "Hey there Bumpkin, it looks like you aren't online. Please check your network connection.",

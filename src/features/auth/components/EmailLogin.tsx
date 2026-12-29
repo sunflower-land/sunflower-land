@@ -32,9 +32,14 @@ const ERROR_KEYS: Record<EmailAuthError, TranslationKeys> = {
  * on the login screen. A real <form>, so browsers and password managers
  * offer to save and fill the password.
  */
-export const EmailLogin: React.FC<{ screen: "signup" | "signin" }> = ({
-  screen,
-}) => {
+export const EmailLogin: React.FC<{
+  screen: "signup" | "signin";
+  /**
+   * The way back out of the form. Drawn here, not by the parent, so it is
+   * gone while a request is in flight: the account may already exist by then.
+   */
+  header?: React.ReactNode;
+}> = ({ screen, header }) => {
   const { t } = useAppTranslation();
   const { authService } = useContext(Context);
 
@@ -106,69 +111,76 @@ export const EmailLogin: React.FC<{ screen: "signup" | "signin" }> = ({
   if (isSubmitting) return <Loading />;
 
   return (
-    <form
-      className="flex flex-col"
-      onSubmit={(e) => {
-        e.preventDefault();
-        submit();
-      }}
-    >
-      <div className="px-2 mb-2">
-        <Label type="default" icon={letterIcon}>
-          {t(isSignup ? "emailLogin.title.signup" : "emailLogin.title.signin")}
-        </Label>
-      </div>
-      <div className="flex flex-col gap-1 px-1">
-        <TextInput
-          type="email"
-          name="email"
-          autoComplete={isSignup ? "email" : "username"}
-          placeholder={t("emailLogin.email")}
-          value={email}
-          maxLength={254}
-          autoFocus
-          onValueChange={(value) => {
-            setEmail(value);
-            setError(undefined);
-          }}
-          onEnter={submit}
-        />
-        <TextInput
-          type="password"
-          name="password"
-          autoComplete={isSignup ? "new-password" : "current-password"}
-          placeholder={t("emailLogin.password")}
-          value={password}
-          maxLength={MAX_PASSWORD_LENGTH}
-          onValueChange={(value) => {
-            setPassword(value);
-            setError(undefined);
-          }}
-          onEnter={submit}
-        />
-        {isSignup && (
+    <>
+      {header}
+      <form
+        className="flex flex-col"
+        onSubmit={(e) => {
+          e.preventDefault();
+          submit();
+        }}
+      >
+        <div className="px-2 mb-2">
+          <Label type="default" icon={letterIcon}>
+            {t(
+              isSignup ? "emailLogin.title.signup" : "emailLogin.title.signin",
+            )}
+          </Label>
+        </div>
+        <div className="flex flex-col gap-1 px-1">
           <TextInput
-            type="password"
-            name="confirm-password"
-            autoComplete="new-password"
-            placeholder={t("emailLogin.confirmPassword")}
-            value={confirmation}
-            maxLength={MAX_PASSWORD_LENGTH}
+            type="email"
+            name="email"
+            autoComplete={isSignup ? "email" : "username"}
+            placeholder={t("emailLogin.email")}
+            value={email}
+            maxLength={254}
+            autoFocus
             onValueChange={(value) => {
-              setConfirmation(value);
+              setEmail(value);
               setError(undefined);
             }}
             onEnter={submit}
           />
-        )}
-      </div>
-      <div className="px-2 my-2 flex flex-col gap-1">
-        {error && <Label type="danger">{t(error)}</Label>}
-        {isSignup && <p className="text-xs">{t("emailLogin.passwordHint")}</p>}
-      </div>
-      <Button type="submit" disabled={!isComplete}>
-        {t(isSignup ? "emailLogin.title.signup" : "emailLogin.title.signin")}
-      </Button>
-    </form>
+          <TextInput
+            type="password"
+            name="password"
+            autoComplete={isSignup ? "new-password" : "current-password"}
+            placeholder={t("emailLogin.password")}
+            value={password}
+            maxLength={MAX_PASSWORD_LENGTH}
+            onValueChange={(value) => {
+              setPassword(value);
+              setError(undefined);
+            }}
+            onEnter={submit}
+          />
+          {isSignup && (
+            <TextInput
+              type="password"
+              name="confirm-password"
+              autoComplete="new-password"
+              placeholder={t("emailLogin.confirmPassword")}
+              value={confirmation}
+              maxLength={MAX_PASSWORD_LENGTH}
+              onValueChange={(value) => {
+                setConfirmation(value);
+                setError(undefined);
+              }}
+              onEnter={submit}
+            />
+          )}
+        </div>
+        <div className="px-2 my-2 flex flex-col gap-1">
+          {error && <Label type="danger">{t(error)}</Label>}
+          {isSignup && (
+            <p className="text-xs">{t("emailLogin.passwordHint")}</p>
+          )}
+        </div>
+        <Button type="submit" disabled={!isComplete}>
+          {t(isSignup ? "emailLogin.title.signup" : "emailLogin.title.signin")}
+        </Button>
+      </form>
+    </>
   );
 };

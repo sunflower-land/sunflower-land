@@ -238,10 +238,10 @@ export const WalletWall: React.FC<{
 
   if (page === "email" && isLoginScreen) {
     return (
-      <>
-        <BackHeader onClick={() => setPage("home")} />
-        <EmailLogin screen={screen} />
-      </>
+      <EmailLogin
+        screen={screen}
+        header={<BackHeader onClick={() => setPage("home")} />}
+      />
     );
   }
 
