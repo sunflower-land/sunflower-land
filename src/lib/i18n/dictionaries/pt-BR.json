@@ -9291,5 +9291,11 @@
   "newYear.banner.title": "Feliz Ano-Novo!",
   "newYear.banner.caption": "Boas-vindas a 2027, fazendeiro!",
   "newYear.tiara.title": "Acessório grátis",
-  "newYear.tiara.howTo": "Acene para alguém usando a Tiara 2027 e ganhe uma grátis!"
+  "newYear.tiara.howTo": "Acene para alguém usando a Tiara 2027 e ganhe uma grátis!",
+  "description.whiteDice1": "Um dado branco que sempre cai no um.",
+  "description.whiteDice2": "Um dado branco que sempre cai no dois.",
+  "description.whiteDice3": "Um dado branco que sempre cai no três.",
+  "description.whiteDice4": "Um dado branco que sempre cai no quatro.",
+  "description.whiteDice5": "Um dado branco que sempre cai no cinco.",
+  "description.whiteDice6": "Um dado branco que sempre cai no seis."
 }

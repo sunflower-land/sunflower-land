@@ -9291,5 +9291,11 @@
   "newYear.banner.title": "Bonne année !",
   "newYear.banner.caption": "Bienvenue en 2027, fermier !",
   "newYear.tiara.title": "Accessoire gratuit",
-  "newYear.tiara.howTo": "Fais signe à un joueur portant la tiare 2027 et tu en recevras une gratuitement !"
+  "newYear.tiara.howTo": "Fais signe à un joueur portant la tiare 2027 et tu en recevras une gratuitement !",
+  "description.whiteDice1": "Un dé blanc qui tombe toujours sur un.",
+  "description.whiteDice2": "Un dé blanc qui tombe toujours sur deux.",
+  "description.whiteDice3": "Un dé blanc qui tombe toujours sur trois.",
+  "description.whiteDice4": "Un dé blanc qui tombe toujours sur quatre.",
+  "description.whiteDice5": "Un dé blanc qui tombe toujours sur cinq.",
+  "description.whiteDice6": "Un dé blanc qui tombe toujours sur six."
 }

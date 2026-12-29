@@ -9291,5 +9291,11 @@
   "newYear.banner.title": "Buon anno!",
   "newYear.banner.caption": "Benvenuto nel 2027, agricoltore!",
   "newYear.tiara.title": "Accessorio gratis",
-  "newYear.tiara.howTo": "Saluta un giocatore che indossa la Tiara 2027 e ne riceverai una gratis!"
+  "newYear.tiara.howTo": "Saluta un giocatore che indossa la Tiara 2027 e ne riceverai una gratis!",
+  "description.whiteDice1": "Un dado bianco che dà sempre uno.",
+  "description.whiteDice2": "Un dado bianco che dà sempre due.",
+  "description.whiteDice3": "Un dado bianco che dà sempre tre.",
+  "description.whiteDice4": "Un dado bianco che dà sempre quattro.",
+  "description.whiteDice5": "Un dado bianco che dà sempre cinque.",
+  "description.whiteDice6": "Un dado bianco che dà sempre sei."
 }

@@ -9291,5 +9291,11 @@
   "newYear.banner.title": "新年快乐！",
   "newYear.banner.caption": "农夫，欢迎来到2027年！",
   "newYear.tiara.title": "免费装扮",
-  "newYear.tiara.howTo": "向佩戴2027年头冠的玩家挥手，即可免费获得一个！"
+  "newYear.tiara.howTo": "向佩戴2027年头冠的玩家挥手，即可免费获得一个！",
+  "description.whiteDice1": "一颗总是掷出一点的白色骰子。",
+  "description.whiteDice2": "一颗总是掷出两点的白色骰子。",
+  "description.whiteDice3": "一颗总是掷出三点的白色骰子。",
+  "description.whiteDice4": "一颗总是掷出四点的白色骰子。",
+  "description.whiteDice5": "一颗总是掷出五点的白色骰子。",
+  "description.whiteDice6": "一颗总是掷出六点的白色骰子。"
 }

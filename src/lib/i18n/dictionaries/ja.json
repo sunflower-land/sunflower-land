@@ -9291,5 +9291,11 @@
   "newYear.banner.title": "あけましておめでとう！",
   "newYear.banner.caption": "農家さん、2027年へようこそ！",
   "newYear.tiara.title": "無料のウェアラブル",
-  "newYear.tiara.howTo": "2027年のティアラをつけたプレイヤーに手を振ると、無料でもらえるよ！"
+  "newYear.tiara.howTo": "2027年のティアラをつけたプレイヤーに手を振ると、無料でもらえるよ！",
+  "description.whiteDice1": "必ず1が出る白いサイコロ。",
+  "description.whiteDice2": "必ず2が出る白いサイコロ。",
+  "description.whiteDice3": "必ず3が出る白いサイコロ。",
+  "description.whiteDice4": "必ず4が出る白いサイコロ。",
+  "description.whiteDice5": "必ず5が出る白いサイコロ。",
+  "description.whiteDice6": "必ず6が出る白いサイコロ。"
 }

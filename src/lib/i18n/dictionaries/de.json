@@ -9291,5 +9291,11 @@
   "newYear.banner.title": "Frohes neues Jahr!",
   "newYear.banner.caption": "Willkommen im Jahr 2027!",
   "newYear.tiara.title": "Gratis-Accessoire",
-  "newYear.tiara.howTo": "Winke einem Spieler mit der 2027-Tiara zu und du bekommst auch eine gratis!"
+  "newYear.tiara.howTo": "Winke einem Spieler mit der 2027-Tiara zu und du bekommst auch eine gratis!",
+  "description.whiteDice1": "Ein weißer Würfel, der immer eine Eins würfelt.",
+  "description.whiteDice2": "Ein weißer Würfel, der immer eine Zwei würfelt.",
+  "description.whiteDice3": "Ein weißer Würfel, der immer eine Drei würfelt.",
+  "description.whiteDice4": "Ein weißer Würfel, der immer eine Vier würfelt.",
+  "description.whiteDice5": "Ein weißer Würfel, der immer eine Fünf würfelt.",
+  "description.whiteDice6": "Ein weißer Würfel, der immer eine Sechs würfelt."
 }

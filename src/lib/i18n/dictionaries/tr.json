@@ -9291,5 +9291,11 @@
   "newYear.banner.title": "Mutlu yıllar!",
   "newYear.banner.caption": "2027'ye hoş geldin, çiftçi!",
   "newYear.tiara.title": "Ücretsiz aksesuar",
-  "newYear.tiara.howTo": "2027 Tacı takan bir oyuncuya el salla, sen de ücretsiz bir tane kazan!"
+  "newYear.tiara.howTo": "2027 Tacı takan bir oyuncuya el salla, sen de ücretsiz bir tane kazan!",
+  "description.whiteDice1": "Her zaman bir gelen beyaz bir zar.",
+  "description.whiteDice2": "Her zaman iki gelen beyaz bir zar.",
+  "description.whiteDice3": "Her zaman üç gelen beyaz bir zar.",
+  "description.whiteDice4": "Her zaman dört gelen beyaz bir zar.",
+  "description.whiteDice5": "Her zaman beş gelen beyaz bir zar.",
+  "description.whiteDice6": "Her zaman altı gelen beyaz bir zar."
 }

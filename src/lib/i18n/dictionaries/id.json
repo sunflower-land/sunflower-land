@@ -9291,5 +9291,11 @@
   "newYear.banner.title": "Selamat Tahun Baru!",
   "newYear.banner.caption": "Selamat datang di 2027, petani!",
   "newYear.tiara.title": "Aksesori gratis",
-  "newYear.tiara.howTo": "Lambaikan tangan ke pemain yang memakai Tiara 2027 dan kamu akan mendapatkannya secara gratis!"
+  "newYear.tiara.howTo": "Lambaikan tangan ke pemain yang memakai Tiara 2027 dan kamu akan mendapatkannya secara gratis!",
+  "description.whiteDice1": "Dadu putih yang selalu menunjukkan angka satu.",
+  "description.whiteDice2": "Dadu putih yang selalu menunjukkan angka dua.",
+  "description.whiteDice3": "Dadu putih yang selalu menunjukkan angka tiga.",
+  "description.whiteDice4": "Dadu putih yang selalu menunjukkan angka empat.",
+  "description.whiteDice5": "Dadu putih yang selalu menunjukkan angka lima.",
+  "description.whiteDice6": "Dadu putih yang selalu menunjukkan angka enam."
 }
