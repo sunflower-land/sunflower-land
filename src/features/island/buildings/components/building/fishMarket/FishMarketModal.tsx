@@ -170,7 +170,7 @@ export const FishMarketModal: React.FC<Props> = ({
               </h2>
               {resourcePicker}
             </InnerPanel>
-            <SeasonalFishRecipes item={selected} />
+            <SeasonalFishRecipes item={selected} inventory={inventory} />
           </div>
         )}
         {tab === "fishMarket" && (

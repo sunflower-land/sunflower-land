@@ -1,9 +1,12 @@
 import React from "react";
+import Decimal from "decimal.js-light";
 
 import { Label } from "components/ui/Label";
 import { InnerPanel } from "components/ui/Panel";
+import { RequirementLabel } from "components/ui/RequirementsLabel";
 import { SquareIcon } from "components/ui/SquareIcon";
 import { getFishProcessingRequirements } from "features/game/types/fishProcessing";
+import type { Inventory } from "features/game/types/game";
 import {
   getTranslatedItemName,
   ITEM_DETAILS,
@@ -11,12 +14,14 @@ import {
 import type { ProcessedResource } from "features/game/types/processedFood";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { getKeys, getObjectEntries } from "lib/object";
-import { formatNumber } from "lib/utils/formatNumber";
 import { SEASON_ICONS } from "../market/SeasonalSeeds";
 
-export const SeasonalFishRecipes: React.FC<{ item: ProcessedResource }> = ({
-  item,
-}) => {
+const ZERO = new Decimal(0);
+
+export const SeasonalFishRecipes: React.FC<{
+  item: ProcessedResource;
+  inventory: Inventory;
+}> = ({ item, inventory }) => {
   const { t } = useAppTranslation();
 
   return (
@@ -26,20 +31,27 @@ export const SeasonalFishRecipes: React.FC<{ item: ProcessedResource }> = ({
           <Label type="default" icon={SEASON_ICONS[season]}>
             {t(`season.${season}`)}
           </Label>
-          <ul className="flex flex-col gap-1 p-1">
+          <ul className="flex flex-col gap-1 py-1">
             {getObjectEntries(
               getFishProcessingRequirements({ item, season }),
             ).map(([ingredient, amount]) => (
               <li key={ingredient} className="flex items-center gap-1 text-xs">
                 <SquareIcon
                   icon={ITEM_DETAILS[ingredient].image}
-                  width={8}
+                  width={7}
                   className="shrink-0"
                 />
-                <span>{formatNumber(amount)}</span>
-                <span className="min-w-0 break-words">
+                <span className="min-w-0 flex-1 break-words">
                   {getTranslatedItemName(ingredient)}
                 </span>
+                <RequirementLabel
+                  type="item"
+                  item={ingredient}
+                  balance={inventory[ingredient] ?? ZERO}
+                  requirement={amount ?? ZERO}
+                  className="shrink-0"
+                  hideIcon
+                />
               </li>
             ))}
           </ul>
