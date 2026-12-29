@@ -1,15 +1,20 @@
 import { Button } from "components/ui/Button";
-import React, { useContext } from "react";
+import React, { useContext, useEffect } from "react";
 import { Context } from "../lib/Provider";
 
 import walletIcon from "assets/icons/wallet.png";
 import tradeIcon from "assets/icons/trade.png";
 import { SUNNYSIDE } from "assets/sunnyside";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
+import { trackVisit } from "lib/analytics/visitor";
 
 export const Welcome: React.FC = () => {
   const { authService } = useContext(Context);
   const { t } = useAppTranslation();
+
+  // Here, not in the auth machine: that also runs on public pages, such as
+  // the flower dashboard, which never show the game.
+  useEffect(() => trackVisit("game_opened"), []);
 
   return (
     <div className="p-2">

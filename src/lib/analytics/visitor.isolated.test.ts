@@ -89,4 +89,25 @@ describe("visitor", () => {
     (await load()).markSignedIn();
     expect(beacon).not.toHaveBeenCalled();
   });
+
+  it("sends nothing when the browser refuses the cookie", async () => {
+    const visitor = await load();
+    const write = vi
+      .spyOn(document, "cookie", "set")
+      .mockImplementation(() => undefined);
+    visitor.trackVisit("game_opened");
+    visitor.trackVisit("login_opened");
+    write.mockRestore();
+    expect(beacon).not.toHaveBeenCalled();
+  });
+
+  it("stops tracking an existing player even if the send fails", async () => {
+    const visitor = await load();
+    visitor.trackVisit("game_opened");
+    beacon.mockImplementationOnce(() => {
+      throw new Error("blocked");
+    });
+    visitor.markSignedIn();
+    expect(document.cookie).toContain("sl_player=1");
+  });
 });

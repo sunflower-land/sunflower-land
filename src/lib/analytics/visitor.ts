@@ -119,6 +119,8 @@ export function trackVisit(step: VisitStep, method?: LoginMethod): void {
     if (!visitorId) {
       visitorId = newVisitorId();
       writeCookie(VISITOR_COOKIE, visitorId);
+      // The browser refused the cookie: each step would be a new visitor.
+      if (getVisitorId() !== visitorId) return;
     }
     send(visitorId, step, method);
   } catch {
@@ -143,8 +145,9 @@ export function markSignedIn(): void {
   try {
     if (isPlayer()) return;
     const visitorId = getVisitorId();
-    if (visitorId) send(visitorId, "signed_in");
+    // First, so a failed send doesn't leave an existing player tracked.
     markSignedUp();
+    if (visitorId) send(visitorId, "signed_in");
   } catch {
     // Cookies or beacons are blocked.
   }

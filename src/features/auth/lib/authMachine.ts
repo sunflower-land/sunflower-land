@@ -386,7 +386,6 @@ export const authMachine = setup({
       },
     },
     welcome: {
-      entry: () => trackVisit("game_opened"),
       on: {
         SIGN_IN: {
           target: "signIn",
