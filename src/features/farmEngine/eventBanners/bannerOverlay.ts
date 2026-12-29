@@ -67,6 +67,8 @@ function getOverlay() {
   watchCanvasSize(game);
   game.events.once(Phaser.Core.Events.READY, () => {
     pixelateCanvas(game.canvas);
+    // A drag on it must never scroll or zoom the page [engineHost.ts].
+    game.canvas.style.touchAction = "none";
     // After READY, the game starts and installs its handlers.
     queueMicrotask(() => {
       window.onblur = onblur;
