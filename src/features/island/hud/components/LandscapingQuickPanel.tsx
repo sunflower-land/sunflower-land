@@ -563,7 +563,7 @@ export const LandscapingQuickPanel: React.FC<Props> = ({
   // ── Image resolver ─────────────────────────────────────────────────────
   const getItemImage = (name: CollectibleName) => {
     const level = isBuildingUpgradable(name as BuildingName)
-      ? state[makeUpgradableBuildingKey(name as UpgradableBuildingType)].level
+      ? state[makeUpgradableBuildingKey(name as UpgradableBuildingType)]?.level
       : undefined;
     return (
       ITEM_ICONS(state.season.season, biome, level)[name] ??

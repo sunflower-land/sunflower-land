@@ -26,7 +26,7 @@ export type UpgradeBuildingAction = {
 };
 export type UpgradableBuildingType = Extract<
   BuildingName,
-  AnimalBuildingType | "Water Well" | "Pet House" | "Aging Shed"
+  AnimalBuildingType | "Water Well" | "Pet House" | "Aging Shed" | "Terrarium"
 >;
 
 type Options = {
@@ -220,6 +220,29 @@ export const BUILDING_UPGRADES: Record<
       items: {},
     },
   },
+  // TODO: every cost here is a placeholder.
+  Terrarium: {
+    1: {
+      coins: 0,
+      items: {},
+    },
+    2: {
+      coins: 0,
+      items: { Wood: new Decimal(50), Stone: new Decimal(10) },
+    },
+    3: {
+      coins: 0,
+      items: { Wood: new Decimal(100), Stone: new Decimal(25) },
+    },
+    4: {
+      coins: 0,
+      items: { Wood: new Decimal(200), Stone: new Decimal(50) },
+    },
+    5: {
+      coins: 0,
+      items: { Wood: new Decimal(400), Stone: new Decimal(100) },
+    },
+  },
 };
 
 export const makeUpgradableBuildingKey = (
@@ -261,6 +284,11 @@ export function upgradeBuilding({
     const buildingKey = makeUpgradableBuildingKey(buildingType);
 
     const building = copy[buildingKey];
+
+    // Not every farm has a Terrarium field.
+    if (!building) {
+      throw new Error(`${buildingType} is not available`);
+    }
 
     const upgrades = BUILDING_UPGRADES[buildingType];
 
@@ -314,12 +342,12 @@ export function upgradeBuilding({
     );
 
     // Upgrade building level
-    copy[buildingKey].level = nextLevel;
+    building.level = nextLevel;
 
     // Set readyAt
     if (upgradeCost.upgradeTime) {
-      copy[buildingKey].upgradeReadyAt = createdAt + upgradeCost.upgradeTime;
-      copy[buildingKey].upgradedAt = createdAt;
+      building.upgradeReadyAt = createdAt + upgradeCost.upgradeTime;
+      building.upgradedAt = createdAt;
     }
 
     return copy;
