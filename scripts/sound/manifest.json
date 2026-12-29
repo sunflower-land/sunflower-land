@@ -1003,18 +1003,18 @@
           }
         },
         "fertilise": {
-          "prompt": "small sprinkle of soft granules onto soil.",
+          "prompt": "a pinch of damp compost pressed into a small pot of soft clay with a thumb: a single low, warm, squishy pat with a short crumbly tail, landing right at the start, muffled and close; one pat, nothing after it, ends clean.",
           "durationS": 0.7,
           "loop": false,
           "trimDb": -22,
           "shipped": {
             "take": 3,
             "generator": "elevenlabs:eleven_text_to_sound_v3",
-            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: small sprinkle of soft granules onto soil.",
-            "at": "2026-12-17T05:34:27Z",
-            "durationS": 0.645,
-            "lufs": -25.52,
-            "sharpnessAcum": 2.86,
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: a pinch of damp compost pressed into a small pot of soft clay with a thumb: a single low, warm, squishy pat with a short crumbly tail, landing right at the start, muffled and close; one pat, nothing after it, ends clean.",
+            "at": "2026-12-29T00:12:06Z",
+            "durationS": 0.533,
+            "lufs": -24.73,
+            "sharpnessAcum": 1.44,
             "flags": []
           }
         },
