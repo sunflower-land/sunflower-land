@@ -5,7 +5,6 @@ import emberDragonling from "assets/terrarium/dragonling_ember.png";
 import type {
   DragonlingTrait,
   HatchedDragonling,
-  IncubatingDragonling,
 } from "features/game/types/dragonlings";
 import {
   type DragonlingTraitId,
@@ -14,17 +13,13 @@ import {
 import { EGG_INCUBATION_TIMES } from "features/game/types/eggIncubation";
 import type { EggTier } from "features/game/types/expeditionItems";
 import type { Dragged } from "./dropRefusal";
+import type { TerrariumContents } from "./terrariumContents";
 
 /**
  * Local mock data for the Terrarium popup. Every value and sum here is a
  * stand-in until the real data source exists; none of the numbers are balance.
  */
-export type MockTerrarium = {
-  dragonlings: HatchedDragonling[];
-  /** In the dome, oldest first. */
-  incubating: IncubatingDragonling[];
-  eggs: Record<EggTier, number>;
-};
+export type MockTerrarium = TerrariumContents;
 
 const MOCK_LEVEL_XP = 100;
 const MOCK_EGG_XP: Record<EggTier, number> = {

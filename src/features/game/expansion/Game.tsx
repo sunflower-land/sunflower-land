@@ -200,6 +200,10 @@ const SHOW_MODAL: Record<StateValues, boolean> = {
   boostingTwitter: false,
   boostingTwitterSuccess: false,
   boostingTwitterFailed: false,
+  // Starting an Egg is handled inline in the Terrarium popup, which leaves
+  // the failed state at once for the refusals it shows itself.
+  incubatingDragonling: false,
+  incubatingDragonlingSuccess: false,
 
   // Every new state should be added below here
   gems: true,
