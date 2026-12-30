@@ -111,7 +111,8 @@ export const NPCModals: React.FC<Props> = ({ id }) => {
     npcModalManager.close();
   };
 
-  const isSeparateModal = npc === "Chun Long" || npc === "hammerin harry";
+  const isSeparateModal =
+    npc === "Chun Long" || npc === "hammerin harry" || npc === "digby";
 
   return (
     <>
@@ -163,7 +164,6 @@ export const NPCModals: React.FC<Props> = ({ id }) => {
         {npc === "hopper" && <Hopper onClose={closeModal} />}
         {npc === "bailey" && <WeatherShop onClose={closeModal} />}
         {npc === "gilda" && <DeliveryPanel npc={npc} onClose={closeModal} />}
-        {npc === "digby" && <Digby onClose={closeModal} />}
         {npc === "pharaoh" && <DeliveryPanel npc={npc} onClose={closeModal} />}
         {npc === "petro" && (
           <SpeakingModal
@@ -375,6 +375,8 @@ export const NPCModals: React.FC<Props> = ({ id }) => {
           />
         )}
       </Modal>
+
+      {npc === "digby" && <Digby onClose={closeModal} />}
 
       {npc === "hammerin harry" && (
         <AuctionHouseModal

@@ -3,7 +3,6 @@ import { SUNNYSIDE } from "assets/sunnyside";
 import { Label } from "components/ui/Label";
 import { useSelector } from "@xstate/react";
 import { Context } from "features/game/GameProvider";
-import { Modal } from "components/ui/Modal";
 import { Digby } from "features/world/ui/beach/Digby";
 import { useTranslation } from "react-i18next";
 import { getRemainingDigs } from "features/game/types/desert";
@@ -65,9 +64,7 @@ export const DesertDiggingDisplay = () => {
           </Label>
         )}
       </div>
-      <Modal show={show} onHide={() => setShow(false)}>
-        <Digby onClose={() => setShow(false)} />
-      </Modal>
+      {show && <Digby onClose={() => setShow(false)} />}
     </>
   );
 };
