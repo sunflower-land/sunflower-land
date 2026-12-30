@@ -57,6 +57,21 @@ export function getTerrariumContents({
   };
 }
 
+/**
+ * What someone who can only look is shown: all that is in the cabinet, and
+ * none of the Eggs that have not started.
+ */
+export const withoutUnstartedEggs = (
+  contents: TerrariumContents,
+): TerrariumContents => ({
+  ...contents,
+  eggs: {
+    "Common Dragon Egg": 0,
+    "Rare Dragon Egg": 0,
+    "Legendary Dragon Egg": 0,
+  },
+});
+
 export type IncubateEffect =
   | { type: "dragonling.incubated"; egg: DragonEggName }
   | { type: "dragonling.incubated"; dragonlingId: string };

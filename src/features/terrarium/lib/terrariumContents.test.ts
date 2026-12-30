@@ -6,7 +6,11 @@ import type {
   IncubatingDragonling,
   LegendaryEgg,
 } from "features/game/types/dragonlings";
-import { getIncubateEffect, getTerrariumContents } from "./terrariumContents";
+import {
+  getIncubateEffect,
+  getTerrariumContents,
+  withoutUnstartedEggs,
+} from "./terrariumContents";
 
 const FARM_ID = 7;
 
@@ -177,5 +181,31 @@ describe("getIncubateEffect", () => {
         byId(incubating("started", 1, "Legendary Dragon Egg")),
       ),
     ).toBe(undefined);
+  });
+});
+
+describe("withoutUnstartedEggs", () => {
+  it("keeps what is in the cabinet and drops every unstarted Egg", () => {
+    const contents = getTerrariumContents({
+      dragonlings: byId(
+        legendaryEgg("egg", 1),
+        incubating("started", 2),
+        hatched("out", 3),
+      ),
+      eggs: {
+        "Common Dragon Egg": new Decimal(4),
+        "Rare Dragon Egg": new Decimal(2),
+      },
+    });
+
+    expect(withoutUnstartedEggs(contents)).toEqual({
+      dragonlings: [hatched("out", 3)],
+      incubating: [incubating("started", 2)],
+      eggs: {
+        "Common Dragon Egg": 0,
+        "Rare Dragon Egg": 0,
+        "Legendary Dragon Egg": 0,
+      },
+    });
   });
 });

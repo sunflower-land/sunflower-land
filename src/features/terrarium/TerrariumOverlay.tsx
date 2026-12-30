@@ -43,6 +43,7 @@ import {
 import {
   getIncubateEffect,
   getTerrariumContents,
+  withoutUnstartedEggs,
 } from "./lib/terrariumContents";
 import { TerrariumDropModal, type TerrariumDrop } from "./TerrariumDropModal";
 import { TerrariumIncubateModal } from "./TerrariumIncubateModal";
@@ -87,7 +88,10 @@ export const TerrariumOverlay: React.FC<Props> = ({ onClose }) => {
   const rareEggs = useSelector(gameService, _rareEggs);
   const isPlaying = useSelector(gameService, _isPlaying);
   const isStarting = useSelector(gameService, _isStarting);
-  const { isVisiting } = useVisiting();
+  // The one switch for "can only look". On a visit the game's state is the
+  // visited farm's, so its Terrarium is shown, and nothing here may change it:
+  // every control, modal and call below checks this.
+  const { isVisiting: isReadOnly } = useVisiting();
   const { t } = useAppTranslation();
   const [showUpgrade, setShowUpgrade] = useState(false);
   const sceneRef = useRef<TerrariumScene | undefined>(undefined);
@@ -116,7 +120,12 @@ export const TerrariumOverlay: React.FC<Props> = ({ onClose }) => {
       }),
     [savedDragonlings, commonEggs, rareEggs],
   );
-  const terrarium = mock ?? saved;
+  const owned = mock ?? saved;
+  // The Eggs not yet started are the owner's to use, not a visitor's to see.
+  const terrarium = useMemo(
+    () => (isReadOnly ? withoutUnstartedEggs(owned) : owned),
+    [isReadOnly, owned],
+  );
   const { dragonlings, incubating, eggs } = terrarium;
   const used = dragonlings.length + incubating.length;
   // Kept while its modal fades out.
@@ -131,7 +140,7 @@ export const TerrariumOverlay: React.FC<Props> = ({ onClose }) => {
   }>();
   // Without a saved level there is nothing to upgrade.
   const canUpgrade =
-    savedLevel !== undefined && savedLevel < MAX_LEVEL && !isVisiting;
+    savedLevel !== undefined && savedLevel < MAX_LEVEL && !isReadOnly;
 
   const onOpen = useEffectEvent(() => openSound.play());
   const onClosing = useEffectEvent(() => closeSound.play());
@@ -146,15 +155,18 @@ export const TerrariumOverlay: React.FC<Props> = ({ onClose }) => {
         capacity,
         incubatorSlots,
         canUpgrade,
-        canChange: !isVisiting,
-        onUpgrade: () => setShowUpgrade(true),
+        isReadOnly,
+        onUpgrade: () => {
+          if (!isReadOnly) setShowUpgrade(true);
+        },
         onDrop: (dragged, receiver) => {
           // Only the mock data can be fed or merged so far.
-          if (!mock) return;
+          if (!mock || isReadOnly) return;
           setDrop({ dragged, receiver });
           setShowDrop(true);
         },
         onIncubate: (tier) => {
+          if (isReadOnly) return;
           setStartFailure(undefined);
           setDroppedEgg(tier);
           setShowIncubate(true);
@@ -210,7 +222,7 @@ export const TerrariumOverlay: React.FC<Props> = ({ onClose }) => {
     amount: number,
   ) => {
     // Pressed again while its modal fades out.
-    if (!showDrop || !mock) return;
+    if (!showDrop || !mock || isReadOnly) return;
     changeMock(applyMockDrop(mock, dragged, receiver, amount));
     setShowDrop(false);
     const { name } = receiver;
@@ -226,7 +238,7 @@ export const TerrariumOverlay: React.FC<Props> = ({ onClose }) => {
   /** False if it was not sent. */
   const startIncubation = (tier: EggTier): boolean => {
     // Pressed again while its modal fades out.
-    if (!showIncubate) return false;
+    if (!showIncubate || isReadOnly) return false;
     if (mock) {
       changeMock(startMockIncubation(mock, farmId, tier));
       setShowIncubate(false);
@@ -265,6 +277,9 @@ export const TerrariumOverlay: React.FC<Props> = ({ onClose }) => {
     });
     return true;
   };
+
+  // Each of these windows can send something.
+  if (isReadOnly) return null;
 
   return (
     <>

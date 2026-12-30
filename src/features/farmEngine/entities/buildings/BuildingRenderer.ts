@@ -570,7 +570,8 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
           zone,
           () => this.onBuildingClick(name, item.id, index),
           {
-            // [Land.tsx:596] only the home set stays clickable on a visit.
+            // [Land.tsx:596] only the home set stays clickable on a visit,
+            // and the Terrarium, which a visitor can look into.
             visitClickable: [
               "Town Center",
               "Tent",
@@ -578,6 +579,7 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
               "Manor",
               "Mansion",
               "Pet House",
+              "Terrarium",
             ].includes(name),
             // [Tent.tsx] a built Tent is nonInteractible: no highlight.
             glow: () => {

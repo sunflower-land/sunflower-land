@@ -53,8 +53,12 @@ export type TerrariumOptions = {
   /** Places in the dome that the level has opened. */
   incubatorSlots: number;
   canUpgrade: boolean;
-  /** Off for a visitor, who can only look: no drags and no starting Eggs. */
-  canChange: boolean;
+  /**
+   * On for a visitor, who can only look: no drags, no row of unstarted Eggs,
+   * no starting an Egg and no upgrade. Anything new that changes the farm
+   * checks this first.
+   */
+  isReadOnly: boolean;
   onUpgrade: () => void;
   /** Dropped on a Dragonling that can take it [dropRefusal.ts]. */
   onDrop: (dragged: Dragged, receiver: HatchedDragonling) => void;
@@ -445,11 +449,13 @@ export class TerrariumScene extends Phaser.Scene {
 
     this.status = this.add.container(width / 2, 0);
     const top = this.drawStatus() + LABEL_GAP;
+    const { isReadOnly } = this.options;
     const eggsTop = top + CABINET.height * cabinetScale + LABEL_GAP;
-    const bottom = eggsTop + EGG_ROW_HEIGHT;
+    // The Eggs are there to be started or fed, so only where that can be done.
+    const bottom = isReadOnly ? eggsTop - LABEL_GAP : eggsTop + EGG_ROW_HEIGHT;
 
     // In the empty corner beside the cabinet's dome. On a phone that corner is
-    // over the HUD's buttons, so there it goes under the Eggs instead.
+    // over the HUD's buttons, so there it goes under it all instead.
     const closeBelow =
       (screen.width - width * PIXEL_SCALE) / 2 < HUD_COLUMN &&
       screen.width < screen.height;
@@ -483,7 +489,7 @@ export class TerrariumScene extends Phaser.Scene {
       this.cabinet().setScale(cabinetScale).setPosition(0, top),
       ...this.dome(top, cabinetScale),
       ...this.dragonlings(top, cabinetScale),
-      ...this.eggRow(eggsTop, width),
+      ...(isReadOnly ? [] : this.eggRow(eggsTop, width)),
       this.selectBox,
       this.closeButton().setPosition(close.x, close.y),
       ...(upgrade ? [upgrade] : []),
@@ -578,7 +584,8 @@ export class TerrariumScene extends Phaser.Scene {
   private upgradeButton() {
     const art = SUNNYSIDE.icons.upgrade_disc;
     // The loader settles on a failed image too.
-    if (!this.options.canUpgrade || !this.textures.exists(art))
+    const { canUpgrade, isReadOnly } = this.options;
+    if (!canUpgrade || isReadOnly || !this.textures.exists(art))
       return undefined;
     const button = this.add
       .image(0, 0, art)
@@ -608,7 +615,7 @@ export class TerrariumScene extends Phaser.Scene {
 
   /** The two halves of the dome of the cabinet, which has its top at `top`. */
   private dome(top: number, cabinetScale: number) {
-    const { incubating, incubatorSlots, canChange } = this.options;
+    const { incubating, incubatorSlots, isReadOnly } = this.options;
 
     return DOME_PLACES.flatMap(({ slot, ...place }, index): PopupPart[] => {
       const isLocked = index >= incubatorSlots;
@@ -642,7 +649,7 @@ export class TerrariumScene extends Phaser.Scene {
       const parts = isLocked
         ? this.lockedDome(slotSprite, place, top, cabinetScale)
         : [slotSprite];
-      if (!canChange) return parts;
+      if (isReadOnly) return parts;
 
       const zone = this.add
         .zone(area.x, area.y, area.width, area.height)
@@ -850,7 +857,7 @@ export class TerrariumScene extends Phaser.Scene {
       .zone(area.x, area.y, area.width, area.height)
       .setOrigin(0, 0)
       .setInteractive({ cursor: "pointer" });
-    this.pressable(zone, onTap, this.options.canChange ? dragged : undefined);
+    this.pressable(zone, onTap, this.options.isReadOnly ? undefined : dragged);
     this.items.push({ dragged, area, sprite, art, scale });
     return [sprite, zone];
   }
