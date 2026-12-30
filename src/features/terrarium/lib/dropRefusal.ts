@@ -1,8 +1,6 @@
+import { MAX_DRAGONLING_TRAITS } from "features/game/types/dragonlingTraits";
 import type { HatchedDragonling } from "features/game/types/dragonlings";
 import { EGG_TIERS, type EggTier } from "features/game/types/expeditionItems";
-
-/** A Dragonling with this many cannot take a drop. */
-export const MAX_TRAITS = 6;
 
 /** What is being dragged in the Terrarium. */
 export type Dragged =
@@ -22,7 +20,7 @@ export function getDropRefusal({
   if (dragged.type === "dragonling" && dragged.dragonling.id === receiver.id) {
     return "self";
   }
-  if (receiver.traits.length >= MAX_TRAITS) return "fullTraits";
+  if (receiver.traits.length >= MAX_DRAGONLING_TRAITS) return "fullTraits";
   if (
     dragged.type === "dragonling" &&
     EGG_TIERS.indexOf(dragged.dragonling.eggTier) >

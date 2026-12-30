@@ -1,3 +1,7 @@
+import type {
+  DragonlingTraitId,
+  DragonlingTraitRank,
+} from "./dragonlingTraits";
 import type { EggTier } from "./expeditionItems";
 
 type DragonlingOwner = {
@@ -20,7 +24,10 @@ type DragonlingBase = DragonlingOwner & {
   readyAt: number;
 };
 
-export type DragonlingTrait = { id: string; rank: number };
+export type DragonlingTrait = {
+  id: DragonlingTraitId;
+  rank: DragonlingTraitRank;
+};
 
 export type DragonlingVisual = { sprite: string; colourway: string };
 

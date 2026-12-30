@@ -2,10 +2,17 @@ import mossDragonling from "assets/terrarium/dragonling_moss.png";
 import tideDragonling from "assets/terrarium/dragonling_tide.png";
 import frostDragonling from "assets/terrarium/dragonling_frost.png";
 import emberDragonling from "assets/terrarium/dragonling_ember.png";
-import type { HatchedDragonling } from "features/game/types/dragonlings";
+import type {
+  DragonlingTrait,
+  HatchedDragonling,
+} from "features/game/types/dragonlings";
+import {
+  type DragonlingTraitId,
+  MAX_DRAGONLING_TRAITS,
+} from "features/game/types/dragonlingTraits";
 import { EGG_INCUBATION_TIMES } from "features/game/types/eggIncubation";
 import type { EggTier } from "features/game/types/expeditionItems";
-import { type Dragged, MAX_TRAITS } from "./dropRefusal";
+import type { Dragged } from "./dropRefusal";
 import type { TerrariumContents } from "./terrariumContents";
 
 /**
@@ -22,17 +29,23 @@ const MOCK_EGG_XP: Record<EggTier, number> = {
 };
 /** For each level of the donor. Always less than a full level. */
 const MOCK_MERGE_XP = 15;
-const MOCK_MAX_XP = (MAX_TRAITS - 1) * MOCK_LEVEL_XP;
+const MOCK_MAX_XP = (MAX_DRAGONLING_TRAITS - 1) * MOCK_LEVEL_XP;
 
 const HOUR = 60 * 60 * 1000;
 const MOCK_START = new Date("2026-12-01T00:00:00Z").getTime();
 
+const MOCK_TRAITS: DragonlingTraitId[] = [
+  "sandscale",
+  "fanged",
+  "leafy",
+  "horned",
+  "spiny",
+  "speckled",
+];
+
 /** One trait for each level. */
-const mockTraits = (level: number) =>
-  Array.from({ length: level }, (_, index) => ({
-    id: `mock-trait-${index + 1}`,
-    rank: 1,
-  }));
+const mockTraits = (level: number): DragonlingTrait[] =>
+  MOCK_TRAITS.slice(0, level).map((id) => ({ id, rank: 1 }));
 
 const mockHatched = (
   index: number,
@@ -135,7 +148,9 @@ export const startMockIncubation = (
 /** Progress through the current level. The top level reads as full. */
 export const getMockProgress = ({ experience, level }: HatchedDragonling) => ({
   level,
-  xp: experience - (Math.min(level, MAX_TRAITS - 1) - 1) * MOCK_LEVEL_XP,
+  xp:
+    experience -
+    (Math.min(level, MAX_DRAGONLING_TRAITS - 1) - 1) * MOCK_LEVEL_XP,
   needed: MOCK_LEVEL_XP,
 });
 

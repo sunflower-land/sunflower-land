@@ -1,7 +1,17 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { HatchedDragonling } from "features/game/types/dragonlings";
+import type { DragonlingTraitId } from "features/game/types/dragonlingTraits";
 import type { EggTier } from "features/game/types/expeditionItems";
 import { getDropRefusal } from "./dropRefusal";
+
+const TRAITS: DragonlingTraitId[] = [
+  "sandscale",
+  "fanged",
+  "leafy",
+  "horned",
+  "spiny",
+  "speckled",
+];
 
 const dragonling = (
   id: string,
@@ -16,10 +26,7 @@ const dragonling = (
   readyAt: 0,
   hatchedAt: 0,
   name: id,
-  traits: Array.from({ length: traitCount }, (_, index) => ({
-    id: `trait-${index}`,
-    rank: 1,
-  })),
+  traits: TRAITS.slice(0, traitCount).map((id) => ({ id, rank: 1 })),
   visual: { sprite: "whole", colourway: "moss" },
   experience: 0,
   level: traitCount,
