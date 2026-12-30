@@ -62,10 +62,12 @@ const FLASH_MS = 400;
  * fits: any other size would draw some art pixels wider than others. A photo
  * too big for even one screen pixel per art pixel is shrunk to fit.
  */
-const PhotoPreview: React.FC<{ photo: Photo; alt: string }> = ({
-  photo,
-  alt,
-}) => {
+export const PhotoPreview: React.FC<{
+  photo: Photo;
+  alt: string;
+  /** The most of the window's height the photo may take. */
+  maxHeight?: number;
+}> = ({ photo, alt, maxHeight: heightShare = 0.6 }) => {
   const [box, setBox] = useState<HTMLDivElement | null>(null);
   const [view, setView] = useState({ maxWidth: 0, maxHeight: 0, dpr: 1 });
 
@@ -74,7 +76,7 @@ const PhotoPreview: React.FC<{ photo: Photo; alt: string }> = ({
     const measure = () =>
       setView({
         maxWidth: box.clientWidth,
-        maxHeight: window.innerHeight * 0.6,
+        maxHeight: window.innerHeight * heightShare,
         dpr: window.devicePixelRatio || 1,
       });
     measure();
@@ -86,7 +88,7 @@ const PhotoPreview: React.FC<{ photo: Photo; alt: string }> = ({
       observer.disconnect();
       window.removeEventListener("resize", measure);
     };
-  }, [box]);
+  }, [box, heightShare]);
 
   const { maxWidth, maxHeight, dpr } = view;
   const perArtPixel = Math.floor(

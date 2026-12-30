@@ -40,7 +40,7 @@ const TITLE_TONES: LetteringTones = {
   edge: 0xf77622,
   outline: 0x181425,
 };
-const FOOTER_TONES: LetteringTones = {
+export const FOOTER_TONES: LetteringTones = {
   light: 0xffffff,
   body: 0xffffff,
   edge: 0x181425,
@@ -108,7 +108,7 @@ function drawPixels(
   );
 }
 
-const loadImage = (source: string) =>
+export const loadImage = (source: string) =>
   new Promise<HTMLImageElement>((resolve, reject) => {
     const image = new Image();
     image.crossOrigin = "anonymous";
@@ -126,7 +126,7 @@ const plankFor = (title: string) =>
       12,
   );
 
-function drawRibbon(
+export function drawRibbon(
   context: CanvasRenderingContext2D,
   art: HTMLImageElement,
   title: string,

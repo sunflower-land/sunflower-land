@@ -9,7 +9,8 @@ import {
   XIcon,
 } from "react-share";
 
-import React, { useEffect } from "react";
+import React, { useContext, useEffect, useState } from "react";
+import { useSelector } from "@xstate/react";
 import { Button } from "components/ui/Button";
 import type { Equipped } from "features/game/types/bumpkin";
 import type { IslandType } from "features/game/types/game";
@@ -27,6 +28,22 @@ import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { SEEDS } from "features/game/types/seeds";
 import { getBuildingBumpkinLevelRequired } from "features/game/expansion/lib/buildingRequirements";
 import { useTimeBasedFeatureAccess } from "lib/utils/hooks/useTimeBasedFeatureAccess";
+import { Context } from "features/game/GameProvider";
+import type { MachineState } from "features/game/lib/gameMachine";
+import { getAnimationUrl } from "features/world/lib/animations";
+import { PhotoPreview } from "features/photoMode/PhotoMode";
+import type { Photo } from "features/photoMode/lib/capture";
+import { drawLevelUpCard } from "../lib/levelUpCard";
+
+/** Printed on the card, so whoever is shown it knows what it is. */
+const WEBSITE = "sunflower-land.com";
+/** The most crops and collectibles offered to the card. */
+const CARD_COLLECTIBLES = 8;
+const CARD_CROPS = 6;
+
+const _username = (state: MachineState) => state.context.state.username;
+const _crops = (state: MachineState) => state.context.state.crops;
+const _collectibles = (state: MachineState) => state.context.state.collectibles;
 
 type Unlock = { text: string; icon: string; requiredIsland?: IslandType };
 
@@ -187,6 +204,12 @@ export const LevelUp: React.FC<Props> = ({
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const { gameService } = useContext(Context);
+  const username = useSelector(gameService, _username);
+  const plots = useSelector(gameService, _crops);
+  const placed = useSelector(gameService, _collectibles);
+  const [card, setCard] = useState<Photo>();
+
   const shareMessage = ascension
     ? `Just reached level ${level} of Ascension ${ascension} in Sunflower Land! So proud of my progress in this game. 🌻🚀 \n\n https://www.sunflower-land.com \n\n #SunflowerLand #LevelUp`
     : `Just reached level ${level} in Sunflower Land! So proud of my progress in this game. 🌻🚀 \n\n https://www.sunflower-land.com \n\n #SunflowerLand #LevelUp`;
@@ -214,8 +237,77 @@ export const LevelUp: React.FC<Props> = ({
             hasRequiredIslandExpansion(island, requiredIsland),
         );
 
+  const cardTitle = t("level.number", { level });
+  const cardSeed = level + (ascension ?? 0) * 101;
+  const bumpkinSheet = getAnimationUrl(wearables, ["idle-small"]);
+  // What the level unlocked, then what the farm is growing, then sunflowers.
+  const cardCrops = [
+    ...new Set([
+      ...unlocks.map(({ icon }) => icon),
+      ...Object.values(plots).flatMap(({ crop }) =>
+        crop ? [ITEM_DETAILS[crop.name].image] : [],
+      ),
+      ITEM_DETAILS.Sunflower.image,
+    ]),
+  ]
+    .slice(0, CARD_CROPS)
+    .join("|");
+  // A different handful of the farm's collectibles each level.
+  const owned = getKeys(placed)
+    .filter((name) => (placed[name]?.length ?? 0) > 0)
+    .sort();
+  const cardCollectibles = owned
+    .map((_, index) => owned[(index + cardSeed) % owned.length])
+    .slice(0, CARD_COLLECTIBLES)
+    .map((name) => ITEM_DETAILS[name].image)
+    .join("|");
+
+  // The card is drawn once per level; without it the screen is as it was.
+  useEffect(() => {
+    let stale = false;
+    drawLevelUpCard({
+      title: cardTitle,
+      name: username,
+      footer: WEBSITE,
+      seed: cardSeed,
+      bumpkinSheet,
+      crops: cardCrops.split("|").filter(Boolean),
+      collectibles: cardCollectibles.split("|").filter(Boolean),
+    })
+      .then((drawn) => {
+        if (stale) URL.revokeObjectURL(drawn.url);
+        else setCard(drawn);
+      })
+      .catch(() => undefined);
+    return () => {
+      stale = true;
+    };
+  }, [
+    cardTitle,
+    username,
+    cardSeed,
+    bumpkinSheet,
+    cardCrops,
+    cardCollectibles,
+  ]);
+
+  // The card's object URL lives as long as the card is shown.
+  useEffect(() => {
+    if (!card) return;
+    return () => URL.revokeObjectURL(card.url);
+  }, [card]);
+
+  const download = () => {
+    if (!card) return;
+    const link = document.createElement("a");
+    link.href = card.url;
+    link.download = `sunflower-land-level-${level}.png`;
+    link.click();
+  };
+
   return (
     <div className="flex flex-col items-center">
+      {card && <PhotoPreview photo={card} alt={cardTitle} maxHeight={0.4} />}
       <p className="text-sm my-1 text-center">
         {ascension
           ? t("levelUp.ascension", { ascension, level })
@@ -277,9 +369,14 @@ export const LevelUp: React.FC<Props> = ({
           </div>
         </>
       )}
-      <Button className="mt-2" onClick={onClose}>
-        {t("ok")}
-      </Button>
+      <div className="flex w-full gap-1 mt-2">
+        {card && (
+          <Button variant="secondary" onClick={download}>
+            {t("levelUp.download")}
+          </Button>
+        )}
+        <Button onClick={onClose}>{t("ok")}</Button>
+      </div>
     </div>
   );
 };
