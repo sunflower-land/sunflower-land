@@ -84,26 +84,31 @@ export const StackedOptionGrid: React.FC<{
  * @param titleIcon The label's icon.
  * @param selected Shows the title as an `info` label (something is picked) instead of `default`.
  * @param details Under the title: buff labels, a description, notes.
- * @param options The tiles to pick from.
+ * @param options The tiles to pick from, or use optionGroups for labelled sections.
  * @param belowOptions In the first panel, under the options.
  * @param panels More panels, in order (a second pick, requirements, outputs). Falsy entries are skipped.
  * @param errors Danger messages above the action. Falsy entries are skipped.
  * @param action The button(s).
  * @param footer After the action, e.g. a confirmation modal.
  */
-interface Props {
+type Props = {
   notice?: ReactNode;
   title: string;
   titleIcon?: string;
   selected?: boolean;
   details?: ReactNode;
-  options: StackedOption[];
   belowOptions?: ReactNode;
   panels?: (StackedPanel | false | null | undefined)[];
   errors?: (StackedError | false | null | undefined)[];
   action?: ReactNode;
   footer?: ReactNode;
-}
+} & (
+  | { options: StackedOption[]; optionGroups?: never }
+  | {
+      options?: never;
+      optionGroups: { title: string; options: StackedOption[] }[];
+    }
+);
 
 /**
  * Pick one option, see what it needs, then act, as stacked panels: the
@@ -144,6 +149,7 @@ export const StackedPanelView: React.FC<Props> = ({
   selected = false,
   details,
   options,
+  optionGroups,
   belowOptions,
   panels = [],
   errors = [],
@@ -164,7 +170,18 @@ export const StackedPanelView: React.FC<Props> = ({
           </Label>
           {details}
         </div>
-        <StackedOptionGrid options={options} />
+        {optionGroups ? (
+          <div className="max-h-64 overflow-auto scrollable sm:max-h-96">
+            {optionGroups.map((group) => (
+              <div key={group.title} className="mb-1">
+                <h3 className="text-xs ml-1 mb-1">{group.title}</h3>
+                <StackedOptionGrid options={group.options} scroll={false} />
+              </div>
+            ))}
+          </div>
+        ) : (
+          <StackedOptionGrid options={options} />
+        )}
         {belowOptions}
       </InnerPanel>
 
