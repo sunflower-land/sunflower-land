@@ -81,6 +81,9 @@ const BulkShrineContent: React.FC<{
   // Fixed when the confirm step opens, so a shrine that expires while the player
   // decides stays in. The event renews it instead, for the same price.
   const [confirming, setConfirming] = useState<PlacedShrine[]>();
+  // The modal stays clickable while it fades out, so a double tap must not pay
+  // twice.
+  const [submitted, setSubmitted] = useState(false);
 
   const shrines = groups[tab];
   const selected =
@@ -104,6 +107,9 @@ const BulkShrineContent: React.FC<{
   };
 
   const handleConfirm = () => {
+    if (submitted) return;
+    setSubmitted(true);
+
     gameService.send({
       type: "shrines.bulkRenewed",
       shrines: selected.map(({ name, id, location }) => ({
