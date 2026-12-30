@@ -36,6 +36,8 @@ type EffectName =
   | "gems.bought"
   | "vip.bought"
   | "legendaryEgg.bought"
+  | "dragonEgg.bought"
+  | "dragonling.incubated"
   | "username.assigned"
   | "username.changed"
   | "streamReward.claimed"
@@ -162,6 +164,8 @@ export type StateMachineStateName =
   | "buyingGems"
   | "buyingVIP"
   | "buyingLegendaryEgg"
+  | "buyingDragonEgg"
+  | "incubatingDragonling"
   | "assigningUsername"
   | "changingUsername"
   | "claimingStreamReward"
@@ -242,6 +246,8 @@ export const STATE_MACHINE_EFFECTS: Record<
   "gems.bought": "buyingGems",
   "vip.bought": "buyingVIP",
   "legendaryEgg.bought": "buyingLegendaryEgg",
+  "dragonEgg.bought": "buyingDragonEgg",
+  "dragonling.incubated": "incubatingDragonling",
   "username.assigned": "assigningUsername",
   "username.changed": "changingUsername",
   "streamReward.claimed": "claimingStreamReward",
