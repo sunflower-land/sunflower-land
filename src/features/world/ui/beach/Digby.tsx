@@ -620,9 +620,13 @@ export const Digby: React.FC<{ onClose: () => void }> = ({ onClose }) => {
     const snapshot = gameService.getSnapshot();
     if (!snapshot.matches("playing")) return;
 
-    const streak = getStreaks({ game: snapshot.context.state, now });
+    const rewardDay = getStreaks({ game: snapshot.context.state, now }) + 1;
     setOpeningChest(
-      streak >= 10 ? "Luxury Key" : streak >= 4 ? "Rare Key" : "Treasure Key",
+      rewardDay >= 11
+        ? "Luxury Key"
+        : rewardDay >= 4
+          ? "Rare Key"
+          : "Treasure Key",
     );
     playActionSound("chest_open");
     gameService.send({
