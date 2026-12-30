@@ -1,4 +1,4 @@
-import type Phaser from "phaser";
+import Phaser from "phaser";
 import { SUNNYSIDE } from "assets/sunnyside";
 import powerup from "assets/icons/level_up.png";
 import sparkleSheet from "assets/animals/mutant_sparkle.png";
@@ -53,6 +53,8 @@ import {
 } from "../../core/animated";
 import { nativeScale } from "../../core/pixelArt";
 import { makeClickable } from "../../core/clickable";
+import { PAN_DEAD_ZONE_CSS_PX } from "../../core/camera";
+import { DPR } from "../../core/rendering";
 import { gridToWorld, WORLD_TILE } from "../../core/coordinates";
 import { DEPTHS } from "../../core/depths";
 import { EntityRenderer } from "../EntityRenderer";
@@ -276,9 +278,25 @@ type AnimalObjects = {
 const isPendingSale = (sale: AnimalDealState, id: string) =>
   Object.values(sale?.pending ?? {}).includes(id);
 
+// Match the hold and path sampling of the crop sweep.
+const PET_HOLD_MS = 400;
+const PET_SAMPLE_PX = 4;
+
+type PetPress = {
+  id: string;
+  pointer: Phaser.Input.Pointer;
+  startedAt: number;
+  sweep?: {
+    last: Phaser.Math.Vector2;
+    visited: Set<string>;
+    icon?: Phaser.GameObjects.Image;
+  };
+};
+
 export class AnimalHouseRenderer extends EntityRenderer<Slice> {
   private animals = new Map<string, AnimalObjects>();
   private interaction?: AnimalInteraction;
+  private petPress?: PetPress;
   /** id -> reaction shown until timestamp [animalMachine happy/sad 2s]. */
   private reactions = new Map<
     string,
@@ -428,6 +446,7 @@ export class AnimalHouseRenderer extends EntityRenderer<Slice> {
     );
     Object.values(BUFF_ICON).forEach((icon) => queueImage(this.scene, icon));
     queueImage(this.scene, SUNNYSIDE.icons.lock);
+    queueImage(this.scene, SUNNYSIDE.icons.heart);
     queueImage(this.scene, ITEM_DETAILS.Mud.image);
     queueImage(this.scene, SUNNYSIDE.ui.emptyBar);
     RequestBubbleSprite.queueAssets(this.scene);
@@ -597,6 +616,10 @@ export class AnimalHouseRenderer extends EntityRenderer<Slice> {
       const zone = this.scene.add.zone(0, 0, CELL, CELL).setOrigin(0, 0);
       makeClickable(this.scene, zone, () => this.onAnimalClick(id), {
         glow: () => this.animals.get(id)?.art,
+      });
+      zone.on("pointerdown", (pointer: Phaser.Input.Pointer) => {
+        if (pointer.button !== 0 || this.petPress) return;
+        this.petPress = { id, pointer, startedAt: performance.now() };
       });
       objects = { container, zone };
       this.animals.set(id, objects);
@@ -1090,8 +1113,126 @@ export class AnimalHouseRenderer extends EntityRenderer<Slice> {
     // `disabled`].
   }
 
+  private canPetWithPointer() {
+    return (
+      this.scene.input.enabled &&
+      !this.scene.landscapingActive &&
+      !this.scene.visitingActive &&
+      !this.bridge.animalDeal.get()
+    );
+  }
+
+  private petAnimal(id: string) {
+    if (!this.animals.get(id)?.zone.input?.enabled || this.isHeld(id))
+      return false;
+    try {
+      return this.interaction?.tryPet(id) ?? false;
+    } catch (error) {
+      this.endPetPress();
+      // oxlint-disable-next-line no-console -- Keep Phaser input running if a game action fails.
+      console.error("[farmEngine] petting gesture failed", error);
+      return false;
+    }
+  }
+
+  private updatePetPress() {
+    const press = this.petPress;
+    if (!press) return;
+    const { pointer } = press;
+    if (!pointer.isDown || !this.canPetWithPointer()) {
+      this.endPetPress();
+      return;
+    }
+    if (press.sweep) return;
+
+    if (
+      this.scene.farmCamera.isPanning ||
+      pointer.getDistance() > PAN_DEAD_ZONE_CSS_PX * DPR
+    ) {
+      this.endPetPress();
+      return;
+    }
+    if (performance.now() - press.startedAt < PET_HOLD_MS) return;
+    if (!this.petAnimal(press.id)) {
+      this.endPetPress();
+      return;
+    }
+    this.scene.farmCamera.pressClaimed = true;
+    this.bridge.hover.set(null);
+    const point = this.scene.cameras.main.getWorldPoint(pointer.x, pointer.y);
+    const texture = SUNNYSIDE.icons.heart;
+    const icon = this.scene.textures.exists(texture)
+      ? this.scene.add
+          .image(point.x, point.y, texture)
+          .setOrigin(0.5, 1)
+          .setDepth(DEPTHS.ALWAYS_ON_TOP + 1)
+      : undefined;
+    icon?.setPosition(
+      Math.round(point.x),
+      Math.round(point.y - (pointer.wasTouch ? 18 : 8)),
+    );
+    press.sweep = { last: point, visited: new Set([press.id]), icon };
+  }
+
+  private readonly onPetMove = (pointer: Phaser.Input.Pointer) => {
+    this.updatePetPress();
+    const press = this.petPress;
+    const sweep = press?.sweep;
+    if (!sweep || press.pointer !== pointer) return;
+
+    const point = this.scene.cameras.main.getWorldPoint(pointer.x, pointer.y);
+    const dx = point.x - sweep.last.x;
+    const dy = point.y - sweep.last.y;
+    const steps = Math.max(1, Math.ceil(Math.hypot(dx, dy) / PET_SAMPLE_PX));
+    for (let step = 1; step <= steps && this.petPress === press; step += 1) {
+      const x = sweep.last.x + (dx * step) / steps;
+      const y = sweep.last.y + (dy * step) / steps;
+      for (const [id, { zone }] of this.animals) {
+        if (
+          x >= zone.x &&
+          x < zone.x + zone.width &&
+          y >= zone.y &&
+          y < zone.y + zone.height
+        ) {
+          if (!sweep.visited.has(id)) {
+            sweep.visited.add(id);
+            this.petAnimal(id);
+          }
+          break;
+        }
+      }
+    }
+    sweep.last = point;
+    sweep.icon?.setPosition(
+      Math.round(point.x),
+      Math.round(point.y - (pointer.wasTouch ? 18 : 8)),
+    );
+  };
+
+  private readonly onPetDown = (pointer: Phaser.Input.Pointer) => {
+    if (this.petPress && this.petPress.pointer !== pointer) this.endPetPress();
+  };
+
+  private readonly onPetUp = (pointer: Phaser.Input.Pointer) => {
+    if (this.petPress?.pointer === pointer) this.endPetPress();
+  };
+
+  private readonly endPetPress = () => {
+    const sweep = this.petPress?.sweep;
+    this.petPress = undefined;
+    if (!sweep) return;
+    sweep.icon?.destroy();
+    this.scene.farmCamera.pressClaimed = false;
+  };
+
   private ensureInteraction() {
     if (this.interaction) return;
+    const { input } = this.scene;
+    input.on(Phaser.Input.Events.POINTER_DOWN, this.onPetDown);
+    input.on(Phaser.Input.Events.POINTER_MOVE, this.onPetMove);
+    input.on(Phaser.Input.Events.POINTER_UP, this.onPetUp);
+    input.on(Phaser.Input.Events.POINTER_UP_OUTSIDE, this.onPetUp);
+    input.on(Phaser.Input.Events.GAME_OUT, this.endPetPress);
     this.interaction = new AnimalInteraction(this.bridge, this.buildingKey, {
       showReaction: (id, reaction) => {
         this.setReaction(id, reaction);
@@ -1308,6 +1449,7 @@ export class AnimalHouseRenderer extends EntityRenderer<Slice> {
 
   /** States are time-gated (awakeAt, love window), so re-check each second. */
   update(_time: number, delta: number) {
+    this.updatePetPress();
     if (!this.secondElapsed(delta)) return;
     // Drop expired reactions so the derived state takes back over.
     const now = Date.now();
@@ -1340,6 +1482,13 @@ export class AnimalHouseRenderer extends EntityRenderer<Slice> {
   }
 
   protected onDestroy() {
+    this.endPetPress();
+    const { input } = this.scene;
+    input?.off(Phaser.Input.Events.POINTER_DOWN, this.onPetDown);
+    input?.off(Phaser.Input.Events.POINTER_MOVE, this.onPetMove);
+    input?.off(Phaser.Input.Events.POINTER_UP, this.onPetUp);
+    input?.off(Phaser.Input.Events.POINTER_UP_OUTSIDE, this.onPetUp);
+    input?.off(Phaser.Input.Events.GAME_OUT, this.endPetPress);
     this.animals.forEach((objects) => this.destroyAnimal(objects));
     this.animals.clear();
     this.unsubscribeDeal?.();
