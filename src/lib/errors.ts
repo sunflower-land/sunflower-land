@@ -85,6 +85,8 @@ export const ERRORS = {
 
   // Player has disabled Google as a login method on this farm
   GOOGLE_LOGIN_DISABLED: "GOOGLE_LOGIN_DISABLED",
+  // A new Google login whose email already has an email + password account
+  GOOGLE_EMAIL_HAS_PASSWORD: "GOOGLE_EMAIL_HAS_PASSWORD",
 
   // A browser extension or the browser's own page translation moved the DOM
   // nodes React tracks, blowing up its commit phase. Not a game bug.

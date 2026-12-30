@@ -22,6 +22,7 @@ const ERROR_KEYS: Record<EmailAuthError, TranslationKeys> = {
   PASSWORD_TOO_LONG: "emailLogin.error.tooLong",
   PASSWORD_TOO_COMMON: "emailLogin.error.weak",
   EMAIL_IN_USE: "emailLogin.error.inUse",
+  EMAIL_USES_GOOGLE: "emailLogin.error.usesGoogle",
   EMAIL_LOGIN_FAILED: "emailLogin.error.failed",
   EMAIL_TOO_MANY_ATTEMPTS: "emailLogin.error.tooMany",
   UNKNOWN: "error.wentWrong",
