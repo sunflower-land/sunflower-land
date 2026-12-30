@@ -1217,6 +1217,12 @@ export class AnimalHouseRenderer extends EntityRenderer<Slice> {
     if (this.petPress?.pointer === pointer) this.endPetPress();
   };
 
+  private readonly onPetGameOut = () => {
+    // Touch can leave the canvas over an overlay while still pressed.
+    // Keep an active sweep and its camera claim through re-entry.
+    if (!this.petPress?.sweep) this.endPetPress();
+  };
+
   private readonly endPetPress = () => {
     const sweep = this.petPress?.sweep;
     this.petPress = undefined;
@@ -1232,7 +1238,7 @@ export class AnimalHouseRenderer extends EntityRenderer<Slice> {
     input.on(Phaser.Input.Events.POINTER_MOVE, this.onPetMove);
     input.on(Phaser.Input.Events.POINTER_UP, this.onPetUp);
     input.on(Phaser.Input.Events.POINTER_UP_OUTSIDE, this.onPetUp);
-    input.on(Phaser.Input.Events.GAME_OUT, this.endPetPress);
+    input.on(Phaser.Input.Events.GAME_OUT, this.onPetGameOut);
     this.interaction = new AnimalInteraction(this.bridge, this.buildingKey, {
       showReaction: (id, reaction) => {
         this.setReaction(id, reaction);
@@ -1488,7 +1494,7 @@ export class AnimalHouseRenderer extends EntityRenderer<Slice> {
     input?.off(Phaser.Input.Events.POINTER_MOVE, this.onPetMove);
     input?.off(Phaser.Input.Events.POINTER_UP, this.onPetUp);
     input?.off(Phaser.Input.Events.POINTER_UP_OUTSIDE, this.onPetUp);
-    input?.off(Phaser.Input.Events.GAME_OUT, this.endPetPress);
+    input?.off(Phaser.Input.Events.GAME_OUT, this.onPetGameOut);
     this.animals.forEach((objects) => this.destroyAnimal(objects));
     this.animals.clear();
     this.unsubscribeDeal?.();
