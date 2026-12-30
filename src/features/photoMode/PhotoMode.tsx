@@ -105,15 +105,17 @@ export const PhotoPreview: React.FC<{
           src={photo.url}
           alt={alt}
           className={classNames({
-            "max-w-full max-h-[60vh] object-contain": perArtPixel < 1,
+            "max-w-full object-contain": perArtPixel < 1,
           })}
           style={{
             imageRendering: "pixelated",
-            ...(perArtPixel >= 1 && {
-              width: (photo.artWidth * perArtPixel) / dpr,
-              height: (photo.artHeight * perArtPixel) / dpr,
-              maxWidth: "none",
-            }),
+            ...(perArtPixel >= 1
+              ? {
+                  width: (photo.artWidth * perArtPixel) / dpr,
+                  height: (photo.artHeight * perArtPixel) / dpr,
+                  maxWidth: "none",
+                }
+              : { maxHeight: `${heightShare * 100}vh` }),
           }}
         />
       )}

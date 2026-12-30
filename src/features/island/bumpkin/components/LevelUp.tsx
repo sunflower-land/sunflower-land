@@ -301,7 +301,9 @@ export const LevelUp: React.FC<Props> = ({
     if (!card) return;
     const link = document.createElement("a");
     link.href = card.url;
-    link.download = `sunflower-land-level-${level}.png`;
+    link.download = ascension
+      ? `sunflower-land-ascension-${ascension}-level-${level}.png`
+      : `sunflower-land-level-${level}.png`;
     link.click();
   };
 
