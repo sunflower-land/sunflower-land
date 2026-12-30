@@ -13,6 +13,7 @@ import { MarketplaceIntroduction } from "./components/MarketplaceIntroduction";
 import { formatNumber } from "lib/utils/formatNumber";
 import { PlayerModal } from "features/social/PlayerModal";
 import * as Auth from "features/auth/lib/Provider";
+import { useSound } from "lib/utils/hooks/useSound";
 import { getMarketplaceNavigationState } from "./lib/navigation";
 import { getMarketplaceReturnRoute } from "./lib/marketplaceReturnRoute";
 
@@ -35,7 +36,10 @@ export const Marketplace: React.FC = () => {
     getMarketplaceNavigationState(location.state),
   );
 
+  // A page, not a Modal, so it plays the panel close sound itself
+  const closeSound = useSound("close");
   const handleClose = useCallback(() => {
+    closeSound.play();
     const returnTo = getMarketplaceReturnRoute({
       pathname: location.pathname,
       navigation: marketplaceNavigation.current,
@@ -48,7 +52,7 @@ export const Marketplace: React.FC = () => {
         ? { marketplaceRestore: marketplaceNavigation.current.restore }
         : undefined,
     });
-  }, [location.pathname, fromRoute, navigate]);
+  }, [closeSound, location.pathname, fromRoute, navigate]);
 
   // exit marketplace if Escape key is pressed
   useEffect(() => {

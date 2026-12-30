@@ -26,6 +26,7 @@ import {
   marketplaceEconomiesPageSwrKey,
 } from "features/marketplace/actions/loadEconomiesMarketplaceData";
 
+import { useSound } from "lib/utils/hooks/useSound";
 import { TopTradeablesWidget } from "./components/TopTradeablesWidget";
 import { MinigameList } from "./components/MinigameList";
 import type { AuthMachineState } from "features/auth/lib/authMachine";
@@ -102,9 +103,12 @@ export const EconomyHub: React.FC = () => {
 
   const safeAreaPaddingTop = useSafeAreaPaddingTop(50);
 
+  // A page, not a Modal, so it plays the panel close sound itself
+  const closeSound = useSound("close");
   const handleClose = useCallback(() => {
+    closeSound.play();
     navigate(-1);
-  }, [navigate]);
+  }, [closeSound, navigate]);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
