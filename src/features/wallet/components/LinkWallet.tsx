@@ -22,6 +22,9 @@ const _linkingWalletSuccess = (state: MachineState) =>
 const _linkingWalletFailed = (state: MachineState) =>
   state.matches("linkingWalletFailed");
 const _errorCode = (state: MachineState) => state.context.errorCode;
+// An email + password farm has no Google account to confirm with.
+const _isEmailLogin = (state: MachineState) =>
+  state.context.socialDetails?.provider === "email";
 
 type WalletSig = { address: string; signature: string };
 
@@ -51,6 +54,9 @@ const LinkHeader: React.FC = () => {
  *   3. Effect dispatches `wallet.linked` once both creds are present.
  *   4. View tracks `linkingWallet` / `linkingWalletSuccess` /
  *      `linkingWalletFailed` and routes errors through `ErrorMessage`.
+ *
+ * A farm that signs in with email + password skips step 1: it goes straight
+ * to the wallet and links on its session.
  */
 export const LinkWallet: React.FC<Partial<ContentComponentProps>> = ({
   onSubMenuClick,
@@ -64,6 +70,7 @@ export const LinkWallet: React.FC<Partial<ContentComponentProps>> = ({
   const isLinkingSuccess = useSelector(gameService, _linkingWalletSuccess);
   const isLinkingFailed = useSelector(gameService, _linkingWalletFailed);
   const errorCode = useSelector(gameService, _errorCode);
+  const isEmailLogin = useSelector(gameService, _isEmailLogin);
 
   const [walletSig, setWalletSig] = useState<WalletSig | null>(null);
 
@@ -72,7 +79,8 @@ export const LinkWallet: React.FC<Partial<ContentComponentProps>> = ({
   // here — that would cascade renders), so this fires at most once per
   // id_token + wallet-sig pair.
   useEffect(() => {
-    if (!google.idToken || !walletSig) return;
+    if (!walletSig) return;
+    if (!isEmailLogin && !google.idToken) return;
 
     const authToken = authService.getSnapshot().context.user.rawToken;
     if (!authToken) return;
@@ -83,11 +91,11 @@ export const LinkWallet: React.FC<Partial<ContentComponentProps>> = ({
         type: "wallet.linked",
         linkedWallet: walletSig.address,
         signature: walletSig.signature,
-        googleIdToken: google.idToken,
+        googleIdToken: google.idToken ?? undefined,
       },
       authToken,
     });
-  }, [google.idToken, walletSig, authService, gameService]);
+  }, [google.idToken, walletSig, isEmailLogin, authService, gameService]);
 
   // While the BE request is in flight or has resolved, the inline
   // state owns the panel — both creds are captured at this point so
@@ -125,7 +133,7 @@ export const LinkWallet: React.FC<Partial<ContentComponentProps>> = ({
   }
 
   // Step 1: capture the Google id_token (existing-identity re-auth).
-  if (!google.idToken) {
+  if (!isEmailLogin && !google.idToken) {
     return (
       <div className="flex flex-col gap-2">
         <LinkHeader />
