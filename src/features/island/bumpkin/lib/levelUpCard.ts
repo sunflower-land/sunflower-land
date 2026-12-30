@@ -30,6 +30,8 @@ export type LevelUpCard = {
   name?: string;
   /** Along the bottom. */
   footer: string;
+  /** Icons stood either side of the name, for a rank earned (an ascension). */
+  rank?: { icon: string; count: number };
   /** Picks the colours and where things fall. */
   seed: number;
   /** The Bumpkin's small idle sheet [animations.ts]: 20x19 frames. */
@@ -50,6 +52,11 @@ const RIBBON_TOP = 4;
 const NAME_BASELINE = 41;
 const FOOTER_BASELINE = HEIGHT - 4;
 const TEXT_MARGIN = 6;
+/** Rank icons: the most each side of the name, and the gap between them. */
+const MOST_RANK_ICONS = 3;
+const RANK_GAP = 2;
+/** The top of a capital on the name's line. */
+const NAME_TOP = NAME_BASELINE - 10;
 
 const BUMPKIN = { width: 20, height: 19, scale: 4 };
 /** Where the Bumpkin's feet stand. */
@@ -204,12 +211,14 @@ export async function drawLevelUpCard(card: LevelUpCard): Promise<Photo> {
   ]);
 
   // Without the Bumpkin or the ribbon there is no card.
-  const [bumpkin, ribbonArt, crops, collectibles] = await Promise.all([
-    loadImage(card.bumpkinSheet),
-    loadImage(RIBBON_ART),
-    loadAll(card.crops),
-    loadAll(card.collectibles),
-  ]);
+  const [bumpkin, ribbonArt, [rankIcon], crops, collectibles] =
+    await Promise.all([
+      loadImage(card.bumpkinSheet),
+      loadImage(RIBBON_ART),
+      loadAll(card.rank ? [card.rank.icon] : []),
+      loadAll(card.crops),
+      loadAll(card.collectibles),
+    ]);
 
   const { canvas, context } = newCanvas(WIDTH, HEIGHT);
   const random = seeded(card.seed);
@@ -261,6 +270,23 @@ export async function drawLevelUpCard(card: LevelUpCard): Promise<Photo> {
       centreX,
       NAME_BASELINE,
     );
+  }
+  if (card.rank && rankIcon) {
+    const count = Math.min(MOST_RANK_ICONS, card.rank.count);
+    const step = rankIcon.naturalWidth + RANK_GAP;
+    const nameWidth =
+      name && nameFace ? measureLettering(name, nameFace) + RANK_GAP * 2 : 0;
+    // Without a name the two groups meet in the middle.
+    const half = Math.round(nameWidth / 2) + (name ? RANK_GAP : 0);
+    const top = NAME_TOP + Math.round((10 - rankIcon.naturalHeight) / 2);
+    for (let index = 0; index < count; index++) {
+      context.drawImage(
+        rankIcon,
+        centreX - half - (index + 1) * step + RANK_GAP,
+        top,
+      );
+      context.drawImage(rankIcon, centreX + half + index * step, top);
+    }
   }
   drawLettering(
     context,

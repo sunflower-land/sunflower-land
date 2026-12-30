@@ -269,6 +269,9 @@ export const LevelUp: React.FC<Props> = ({
       title: cardTitle,
       name: username,
       footer: WEBSITE,
+      rank: ascension
+        ? { icon: ITEM_DETAILS["Ascension Shard"].image, count: ascension }
+        : undefined,
       seed: cardSeed,
       bumpkinSheet,
       crops: cardCrops.split("|").filter(Boolean),
@@ -285,6 +288,7 @@ export const LevelUp: React.FC<Props> = ({
   }, [
     cardTitle,
     username,
+    ascension,
     cardSeed,
     bumpkinSheet,
     cardCrops,
