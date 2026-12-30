@@ -67,6 +67,7 @@ import { VIPAccess } from "features/game/components/VipAccess";
 import { useNow } from "lib/utils/hooks/useNow";
 import type { TranslationKeys } from "lib/i18n/dictionaries/types";
 import { useGifts } from "../hooks/useGifts";
+import { useSound } from "lib/utils/hooks/useSound";
 
 const ISLAND_ICONS: Record<IslandType, string> = {
   basic: basicIsland,
@@ -132,6 +133,7 @@ export const PlayerDetails: React.FC<Props> = ({
   const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
+  const copypaste = useSound("copypaste");
   const { isVisiting, visitedFarmId } = useVisiting();
   const isVIP = useVipAccess({ game: gameService.getSnapshot().context.state });
 
@@ -493,6 +495,7 @@ export const PlayerDetails: React.FC<Props> = ({
                     className="cursor-pointer scale-[1.5]"
                     onPointerDown={() => {
                       navigator.clipboard.writeText(`${player?.id}`);
+                      copypaste.play();
                     }}
                   >
                     <CopySvg height={10} />

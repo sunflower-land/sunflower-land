@@ -25,6 +25,7 @@ import { BUILDINGS } from "features/game/types/buildings";
 import { ITEM_DETAILS } from "features/game/types/images";
 import { translate } from "lib/i18n/translate";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
+import { useSound } from "lib/utils/hooks/useSound";
 import { SEEDS } from "features/game/types/seeds";
 import { getBuildingBumpkinLevelRequired } from "features/game/expansion/lib/buildingRequirements";
 import { useTimeBasedFeatureAccess } from "lib/utils/hooks/useTimeBasedFeatureAccess";
@@ -204,6 +205,7 @@ export const LevelUp: React.FC<Props> = ({
   "use no memo";
 
   const { t } = useAppTranslation();
+  const button = useSound("button");
   const hasTerrarium = useTimeBasedFeatureAccess("DRAGONLINGS");
 
   useEffect(() => {
@@ -222,6 +224,7 @@ export const LevelUp: React.FC<Props> = ({
     : `Just reached level ${level} in Sunflower Land! So proud of my progress in this game. 🌻🚀 \n\n https://www.sunflower-land.com \n\n #SunflowerLand #LevelUp`;
 
   const clicked = (method: "Reddit" | "Twitter" | "Telegram" | "Facebook") => {
+    button.play();
     // https://developers.google.com/analytics/devguides/collection/ga4/reference/events?sjid=18434190870996612736-AP&client_type=gtag#share
     onboardingAnalytics.logEvent("share", {
       method,

@@ -22,6 +22,7 @@ import { CopySvg } from "components/ui/CopyField";
 import clipboard from "clipboard";
 import { postEffect } from "features/game/actions/effect";
 import { randomID } from "lib/utils/random";
+import { useSound } from "lib/utils/hooks/useSound";
 
 const TOOL_TIP_MESSAGE = translate("copy.link");
 
@@ -149,10 +150,12 @@ export const MagicLinkFlow = ({
   const [showLabel, setShowLabel] = useState(false);
   const [tooltipMessage, setTooltipMessage] = useState(TOOL_TIP_MESSAGE);
   const { t } = useAppTranslation();
+  const copypaste = useSound("copypaste");
 
   const copyToClipboard = async () => {
     try {
       await navigator.clipboard.writeText(magicLink as string);
+      copypaste.play();
 
       setShowLabel(true);
       setTooltipMessage(translate("copied"));
@@ -160,6 +163,7 @@ export const MagicLinkFlow = ({
       try {
         // Try fallback copy to clipboard - uses deprecated API
         clipboard.copy(magicLink as string);
+        copypaste.play();
       } catch (e: unknown) {
         setShowLabel(true);
         setTooltipMessage(typeof e === "string" ? e : translate("copy.failed"));

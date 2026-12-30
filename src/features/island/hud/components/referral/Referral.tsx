@@ -191,12 +191,14 @@ export const ReferralInfo: React.FC = () => {
   const referralCode = username ?? `${farmId}`;
   const referralLink = `${gameLink}/?ref=${referralCode}`;
   const copypaste = useSound("copypaste");
+  const button = useSound("button");
 
   const shareMessage = t("referral.share.message");
 
   const onShareClick = (
     method: "Reddit" | "Twitter" | "Telegram" | "Facebook" | "Whatsapp",
   ) => {
+    button.play();
     // https://developers.google.com/analytics/devguides/collection/ga4/reference/events?sjid=18434190870996612736-AP&client_type=gtag#share
     onboardingAnalytics.logEvent("share", {
       method,

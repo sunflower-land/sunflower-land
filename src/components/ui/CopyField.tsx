@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Label } from "./Label";
 import { translate } from "lib/i18n/translate";
 import { useIsDarkMode } from "lib/utils/hooks/useIsDarkMode";
+import { useSound } from "lib/utils/hooks/useSound";
 
 export const CopySvg = ({ height = 16 }: { height?: number }) => (
   <svg
@@ -33,10 +34,12 @@ export const CopyField: React.FC<Props> = ({ text = "", copyFieldMessage }) => {
   const [tooltipMessage, setTooltipMessage] = useState(copyFieldMessage);
   const [showLabel, setShowLabel] = useState(false);
   const { isDarkMode } = useIsDarkMode();
+  const copypaste = useSound("copypaste");
 
   const copyToClipboard = async (): Promise<void> => {
     try {
       await navigator.clipboard.writeText(text);
+      copypaste.play();
       setTooltipMessage(translate("copied"));
     } catch (e: unknown) {
       setTooltipMessage(typeof e === "string" ? e : translate("copy.failed"));
