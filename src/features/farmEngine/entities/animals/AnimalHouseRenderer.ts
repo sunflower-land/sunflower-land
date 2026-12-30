@@ -1139,7 +1139,11 @@ export class AnimalHouseRenderer extends EntityRenderer<Slice> {
     const press = this.petPress;
     if (!press) return;
     const { pointer } = press;
-    if (!pointer.isDown || !this.canPetWithPointer()) {
+    if (
+      !pointer.isDown ||
+      (!pointer.wasTouch && !pointer.leftButtonDown()) ||
+      !this.canPetWithPointer()
+    ) {
       this.endPetPress();
       return;
     }
@@ -1217,6 +1221,20 @@ export class AnimalHouseRenderer extends EntityRenderer<Slice> {
     if (this.petPress?.pointer === pointer) this.endPetPress();
   };
 
+  private readonly onPetMouseUp = (event: MouseEvent) => {
+    // HUD elements can swallow mouseup. Releases on the canvas go through
+    // Phaser so the gesture still owns the press during the click checks.
+    const pointer = this.petPress?.pointer;
+    if (
+      pointer &&
+      !pointer.wasTouch &&
+      event.button === 0 &&
+      event.target !== this.scene.game.canvas
+    ) {
+      this.endPetPress();
+    }
+  };
+
   private readonly onPetGameOut = () => {
     // Touch can leave the canvas over an overlay while still pressed.
     // Keep an active sweep and its camera claim through re-entry.
@@ -1239,6 +1257,7 @@ export class AnimalHouseRenderer extends EntityRenderer<Slice> {
     input.on(Phaser.Input.Events.POINTER_UP, this.onPetUp);
     input.on(Phaser.Input.Events.POINTER_UP_OUTSIDE, this.onPetUp);
     input.on(Phaser.Input.Events.GAME_OUT, this.onPetGameOut);
+    window.addEventListener("mouseup", this.onPetMouseUp, true);
     this.interaction = new AnimalInteraction(this.bridge, this.buildingKey, {
       showReaction: (id, reaction) => {
         this.setReaction(id, reaction);
@@ -1489,6 +1508,7 @@ export class AnimalHouseRenderer extends EntityRenderer<Slice> {
 
   protected onDestroy() {
     this.endPetPress();
+    window.removeEventListener("mouseup", this.onPetMouseUp, true);
     const { input } = this.scene;
     input?.off(Phaser.Input.Events.POINTER_DOWN, this.onPetDown);
     input?.off(Phaser.Input.Events.POINTER_MOVE, this.onPetMove);
