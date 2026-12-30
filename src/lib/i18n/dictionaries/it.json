@@ -9312,5 +9312,8 @@
   "emailLogin.error.tooLong": "Questa password è troppo lunga. Usa al massimo 128 caratteri.",
   "emailLogin.error.inUse": "Questa email ha già un account. Torna indietro e scegli Accedi.",
   "emailLogin.error.failed": "Email o password errata.",
-  "emailLogin.error.tooMany": "Troppi tentativi. Riprova più tardi."
+  "emailLogin.error.tooMany": "Troppi tentativi. Riprova più tardi.",
+  "errorAndAccess.googleEmailHasPassword.title": "Email e password già registrate",
+  "errorAndAccess.googleEmailHasPassword.body": "Questa email è già associata a un account con email e password. Scegli Accedi, poi Continua con l'email.",
+  "emailLogin.error.usesGoogle": "Questa email è già associata a un accesso Google. Torna indietro e scegli Google."
 }

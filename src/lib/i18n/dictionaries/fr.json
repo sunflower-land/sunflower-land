@@ -9312,5 +9312,8 @@
   "emailLogin.error.tooLong": "Ce mot de passe est trop long. Utilise 128 caractères maximum.",
   "emailLogin.error.inUse": "Un compte utilise déjà cet e-mail. Reviens en arrière et choisis Connexion.",
   "emailLogin.error.failed": "E-mail ou mot de passe incorrect.",
-  "emailLogin.error.tooMany": "Trop de tentatives. Réessaie plus tard."
+  "emailLogin.error.tooMany": "Trop de tentatives. Réessaie plus tard.",
+  "errorAndAccess.googleEmailHasPassword.title": "Un compte existe déjà avec cet e-mail et un mot de passe",
+  "errorAndAccess.googleEmailHasPassword.body": "Un compte avec cet e-mail et un mot de passe existe déjà. Choisis Connexion, puis Continuer avec l'e-mail.",
+  "emailLogin.error.usesGoogle": "Cet e-mail est déjà associé à une connexion Google. Reviens en arrière et choisis Google."
 }

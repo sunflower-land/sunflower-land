@@ -9312,5 +9312,8 @@
   "emailLogin.error.tooLong": "Пароль слишком длинный. Используйте не более 128 символов.",
   "emailLogin.error.inUse": "Для этой эл. почты уже есть аккаунт. Вернитесь и выберите «Авторизация».",
   "emailLogin.error.failed": "Неверная эл. почта или пароль.",
-  "emailLogin.error.tooMany": "Слишком много попыток. Повторите позже."
+  "emailLogin.error.tooMany": "Слишком много попыток. Повторите позже.",
+  "errorAndAccess.googleEmailHasPassword.title": "Эл. почта и пароль уже существуют",
+  "errorAndAccess.googleEmailHasPassword.body": "Для этой эл. почты уже есть аккаунт с паролем. Выберите «Авторизация», затем «Продолжить с эл. почтой».",
+  "emailLogin.error.usesGoogle": "Для этой эл. почты уже настроен вход через Google. Вернитесь назад и выберите Google."
 }

@@ -9312,5 +9312,8 @@
   "emailLogin.error.tooLong": "Mật khẩu này quá dài. Hãy dùng tối đa 128 ký tự.",
   "emailLogin.error.inUse": "Email này đã có tài khoản. Quay lại và chọn Đăng nhập.",
   "emailLogin.error.failed": "Email hoặc mật khẩu không đúng.",
-  "emailLogin.error.tooMany": "Thử quá nhiều lần. Vui lòng thử lại sau."
+  "emailLogin.error.tooMany": "Thử quá nhiều lần. Vui lòng thử lại sau.",
+  "errorAndAccess.googleEmailHasPassword.title": "Email và mật khẩu đã tồn tại",
+  "errorAndAccess.googleEmailHasPassword.body": "Email này đã có tài khoản đăng nhập bằng email và mật khẩu. Chọn Đăng nhập, rồi chọn Tiếp tục bằng email.",
+  "emailLogin.error.usesGoogle": "Email này đã đăng nhập bằng Google. Hãy quay lại và chọn Google."
 }

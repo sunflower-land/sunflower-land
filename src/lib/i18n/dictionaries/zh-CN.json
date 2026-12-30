@@ -9312,5 +9312,8 @@
   "emailLogin.error.tooLong": "密码太长，请勿超过 128 个字符。",
   "emailLogin.error.inUse": "此邮箱已有账户。请返回并选择“登录”。",
   "emailLogin.error.failed": "邮箱或密码错误。",
-  "emailLogin.error.tooMany": "尝试次数太多，请稍后再试。"
+  "emailLogin.error.tooMany": "尝试次数太多，请稍后再试。",
+  "errorAndAccess.googleEmailHasPassword.title": "邮箱和密码账号已存在",
+  "errorAndAccess.googleEmailHasPassword.body": "此邮箱已注册邮箱和密码账号。请选择“登录”，然后选择“使用邮箱继续”。",
+  "emailLogin.error.usesGoogle": "此邮箱已使用 Google 登录。请返回并选择 Google。"
 }

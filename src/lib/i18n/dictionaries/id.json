@@ -9312,5 +9312,8 @@
   "emailLogin.error.tooLong": "Kata sandi terlalu panjang. Gunakan maksimal 128 karakter.",
   "emailLogin.error.inUse": "Email ini sudah memiliki akun. Kembali dan pilih Masuk.",
   "emailLogin.error.failed": "Email atau kata sandi salah.",
-  "emailLogin.error.tooMany": "Terlalu banyak percobaan. Coba lagi nanti."
+  "emailLogin.error.tooMany": "Terlalu banyak percobaan. Coba lagi nanti.",
+  "errorAndAccess.googleEmailHasPassword.title": "Email dan kata sandi sudah terdaftar",
+  "errorAndAccess.googleEmailHasPassword.body": "Email ini sudah memiliki akun dengan email dan kata sandi. Pilih Masuk, lalu Lanjutkan dengan email.",
+  "emailLogin.error.usesGoogle": "Email ini sudah terhubung ke login Google. Kembali dan pilih Google."
 }
