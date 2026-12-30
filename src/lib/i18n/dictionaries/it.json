@@ -9315,5 +9315,6 @@
   "emailLogin.error.tooMany": "Troppi tentativi. Riprova più tardi.",
   "errorAndAccess.googleEmailHasPassword.title": "Email e password già registrate",
   "errorAndAccess.googleEmailHasPassword.body": "Questa email è già associata a un account con email e password. Scegli Accedi, poi Continua con l'email.",
-  "emailLogin.error.usesGoogle": "Questa email è già associata a un accesso Google. Torna indietro e scegli Google."
+  "emailLogin.error.usesGoogle": "Questa email è già associata a un accesso Google. Torna indietro e scegli Google.",
+  "levelUp.download": "Scarica"
 }

@@ -9315,5 +9315,6 @@
   "emailLogin.error.tooMany": "Thử quá nhiều lần. Vui lòng thử lại sau.",
   "errorAndAccess.googleEmailHasPassword.title": "Email và mật khẩu đã tồn tại",
   "errorAndAccess.googleEmailHasPassword.body": "Email này đã có tài khoản đăng nhập bằng email và mật khẩu. Chọn Đăng nhập, rồi chọn Tiếp tục bằng email.",
-  "emailLogin.error.usesGoogle": "Email này đã đăng nhập bằng Google. Hãy quay lại và chọn Google."
+  "emailLogin.error.usesGoogle": "Email này đã đăng nhập bằng Google. Hãy quay lại và chọn Google.",
+  "levelUp.download": "Tải xuống"
 }

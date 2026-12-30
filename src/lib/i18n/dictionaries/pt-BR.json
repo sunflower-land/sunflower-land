@@ -9315,5 +9315,6 @@
   "emailLogin.error.tooMany": "Tentativas demais. Tente novamente mais tarde.",
   "errorAndAccess.googleEmailHasPassword.title": "E-mail e senha já cadastrados",
   "errorAndAccess.googleEmailHasPassword.body": "Este e-mail já está cadastrado com e-mail e senha. Selecione Entrar e depois Continuar com e-mail.",
-  "emailLogin.error.usesGoogle": "Este e-mail já está vinculado ao Google. Volte e selecione Google."
+  "emailLogin.error.usesGoogle": "Este e-mail já está vinculado ao Google. Volte e selecione Google.",
+  "levelUp.download": "Baixar"
 }

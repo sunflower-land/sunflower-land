@@ -9315,5 +9315,6 @@
   "emailLogin.error.tooMany": "Слишком много попыток. Повторите позже.",
   "errorAndAccess.googleEmailHasPassword.title": "Эл. почта и пароль уже существуют",
   "errorAndAccess.googleEmailHasPassword.body": "Для этой эл. почты уже есть аккаунт с паролем. Выберите «Авторизация», затем «Продолжить с эл. почтой».",
-  "emailLogin.error.usesGoogle": "Для этой эл. почты уже настроен вход через Google. Вернитесь назад и выберите Google."
+  "emailLogin.error.usesGoogle": "Для этой эл. почты уже настроен вход через Google. Вернитесь назад и выберите Google.",
+  "levelUp.download": "Скачать"
 }

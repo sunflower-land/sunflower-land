@@ -9315,5 +9315,6 @@
   "emailLogin.error.tooMany": "Zu viele Versuche. Bitte versuche es später erneut.",
   "errorAndAccess.googleEmailHasPassword.title": "E-Mail-Adresse und Passwort bereits vorhanden",
   "errorAndAccess.googleEmailHasPassword.body": "Für diese E-Mail-Adresse gibt es bereits ein Konto mit E-Mail und Passwort. Wähle „Anmelden“ und dann „Mit E-Mail fortfahren“.",
-  "emailLogin.error.usesGoogle": "Für diese E-Mail-Adresse gibt es bereits eine Google-Anmeldung. Gehe zurück und wähle Google."
+  "emailLogin.error.usesGoogle": "Für diese E-Mail-Adresse gibt es bereits eine Google-Anmeldung. Gehe zurück und wähle Google.",
+  "levelUp.download": "Herunterladen"
 }

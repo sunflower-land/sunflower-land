@@ -9315,5 +9315,6 @@
   "emailLogin.error.tooMany": "試行回数が多すぎます。しばらくしてからもう一度お試しください。",
   "errorAndAccess.googleEmailHasPassword.title": "メールアドレスとパスワードは登録済みです",
   "errorAndAccess.googleEmailHasPassword.body": "このメールアドレスは、メールアドレスとパスワードで登録済みです。「ログイン」から「メールで続ける」を選んでください。",
-  "emailLogin.error.usesGoogle": "このメールアドレスはGoogleログインで登録済みです。戻って「Google」を選んでください。"
+  "emailLogin.error.usesGoogle": "このメールアドレスはGoogleログインで登録済みです。戻って「Google」を選んでください。",
+  "levelUp.download": "ダウンロード"
 }

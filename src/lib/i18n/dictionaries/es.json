@@ -9315,5 +9315,6 @@
   "emailLogin.error.tooMany": "Demasiados intentos. Inténtalo de nuevo más tarde.",
   "errorAndAccess.googleEmailHasPassword.title": "Ya existe una cuenta con correo y contraseña",
   "errorAndAccess.googleEmailHasPassword.body": "Este correo ya tiene una cuenta con correo y contraseña. Elige Iniciar sesión y luego Continuar con correo electrónico.",
-  "emailLogin.error.usesGoogle": "Este correo ya tiene un inicio de sesión con Google. Vuelve y elige Google."
+  "emailLogin.error.usesGoogle": "Este correo ya tiene un inicio de sesión con Google. Vuelve y elige Google.",
+  "levelUp.download": "Descargar"
 }

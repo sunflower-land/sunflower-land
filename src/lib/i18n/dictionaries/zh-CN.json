@@ -9315,5 +9315,6 @@
   "emailLogin.error.tooMany": "尝试次数太多，请稍后再试。",
   "errorAndAccess.googleEmailHasPassword.title": "邮箱和密码账号已存在",
   "errorAndAccess.googleEmailHasPassword.body": "此邮箱已注册邮箱和密码账号。请选择“登录”，然后选择“使用邮箱继续”。",
-  "emailLogin.error.usesGoogle": "此邮箱已使用 Google 登录。请返回并选择 Google。"
+  "emailLogin.error.usesGoogle": "此邮箱已使用 Google 登录。请返回并选择 Google。",
+  "levelUp.download": "下载"
 }

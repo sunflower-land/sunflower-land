@@ -9315,5 +9315,6 @@
   "emailLogin.error.tooMany": "Terlalu banyak percobaan. Coba lagi nanti.",
   "errorAndAccess.googleEmailHasPassword.title": "Email dan kata sandi sudah terdaftar",
   "errorAndAccess.googleEmailHasPassword.body": "Email ini sudah memiliki akun dengan email dan kata sandi. Pilih Masuk, lalu Lanjutkan dengan email.",
-  "emailLogin.error.usesGoogle": "Email ini sudah terhubung ke login Google. Kembali dan pilih Google."
+  "emailLogin.error.usesGoogle": "Email ini sudah terhubung ke login Google. Kembali dan pilih Google.",
+  "levelUp.download": "Unduh"
 }

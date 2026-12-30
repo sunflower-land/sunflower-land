@@ -9315,5 +9315,6 @@
   "emailLogin.error.tooMany": "Çok fazla deneme. Lütfen daha sonra tekrar dene.",
   "errorAndAccess.googleEmailHasPassword.title": "E-posta ve şifre zaten mevcut",
   "errorAndAccess.googleEmailHasPassword.body": "Bu e-postayla daha önce e-posta ve şifre kullanılarak bir hesap oluşturulmuş. Giriş yap'ı, ardından E-posta ile devam et'i seç.",
-  "emailLogin.error.usesGoogle": "Bu e-postayla daha önce Google üzerinden giriş yapılmış. Geri dön ve Google'ı seç."
+  "emailLogin.error.usesGoogle": "Bu e-postayla daha önce Google üzerinden giriş yapılmış. Geri dön ve Google'ı seç.",
+  "levelUp.download": "İndir"
 }
