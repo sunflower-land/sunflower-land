@@ -12,20 +12,30 @@ import {
 } from "features/game/events/landExpansion/upgradeBuilding";
 import { Context } from "features/game/GameProvider";
 import type { MachineState } from "features/game/lib/gameMachine";
-import { getTerrariumCapacity } from "features/game/types/terrariumLevels";
+import type { EggTier } from "features/game/types/expeditionItems";
+import {
+  getTerrariumCapacity,
+  getTerrariumIncubatorSlots,
+} from "features/game/types/terrariumLevels";
 import { useSound } from "lib/utils/hooks/useSound";
 import { useVisiting } from "lib/utils/visitUtils";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import {
   applyMockDrop,
-  createMockTerrarium,
   getMockProgress,
   getMockResult,
+  getMockTerrarium,
+  type MockTerrarium,
+  saveMockTerrarium,
+  startMockIncubation,
 } from "./lib/mockTerrarium";
 import { TerrariumDropModal, type TerrariumDrop } from "./TerrariumDropModal";
+import { TerrariumIncubateModal } from "./TerrariumIncubateModal";
 import { TerrariumScene } from "./TerrariumScene";
 
 const _level = (state: MachineState) => state.context.state.terrarium?.level;
+
+const _farmId = (state: MachineState) => state.context.farmId;
 
 const MAX_LEVEL = getMaxBuildingUpgradeLevel(BUILDING_UPGRADES.Terrarium);
 
@@ -41,6 +51,7 @@ interface Props {
 export const TerrariumOverlay: React.FC<Props> = ({ onClose }) => {
   const { gameService } = useContext(Context);
   const savedLevel = useSelector(gameService, _level);
+  const farmId = useSelector(gameService, _farmId);
   const { isVisiting } = useVisiting();
   const { t } = useAppTranslation();
   const [showUpgrade, setShowUpgrade] = useState(false);
@@ -52,15 +63,23 @@ export const TerrariumOverlay: React.FC<Props> = ({ onClose }) => {
 
   const level = savedLevel ?? 1;
   const capacity = getTerrariumCapacity(level);
-  // Mock data: what is changed here lasts until the popup closes.
+  const incubatorSlots = getTerrariumIncubatorSlots(level);
+  // Mock data: what is changed here lasts until the page reloads.
   const [terrarium, setTerrarium] = useState(() =>
-    createMockTerrarium(capacity),
+    getMockTerrarium(farmId, level),
   );
-  const { dragonlings, eggs } = terrarium;
-  const used = dragonlings.length;
+  const changeTerrarium = (changed: MockTerrarium) => {
+    saveMockTerrarium(farmId, changed);
+    setTerrarium(changed);
+  };
+  const { dragonlings, incubating, eggs } = terrarium;
+  const used = dragonlings.length + incubating.length;
   // Kept while its modal fades out.
   const [drop, setDrop] = useState<TerrariumDrop>();
   const [showDrop, setShowDrop] = useState(false);
+  /** The Egg dropped in the dome, if that is how it was opened. */
+  const [droppedEgg, setDroppedEgg] = useState<EggTier>();
+  const [showIncubate, setShowIncubate] = useState(false);
   // Without a saved level there is nothing to upgrade.
   const canUpgrade =
     savedLevel !== undefined && savedLevel < MAX_LEVEL && !isVisiting;
@@ -72,15 +91,21 @@ export const TerrariumOverlay: React.FC<Props> = ({ onClose }) => {
     () =>
       new TerrariumScene(nextSceneKey("terrarium"), {
         dragonlings,
+        incubating,
         eggs,
         used,
         capacity,
+        incubatorSlots,
         canUpgrade,
-        canDrag: !isVisiting,
+        canChange: !isVisiting,
         onUpgrade: () => setShowUpgrade(true),
         onDrop: (dragged, receiver) => {
           setDrop({ dragged, receiver });
           setShowDrop(true);
+        },
+        onIncubate: (tier) => {
+          setDroppedEgg(tier);
+          setShowIncubate(true);
         },
         onClosing: () => onClosing(),
         onClosed: () => onClosed(),
@@ -88,7 +113,7 @@ export const TerrariumOverlay: React.FC<Props> = ({ onClose }) => {
   );
   const onEscape = useEffectEvent(() => {
     // A modal over it takes the key first.
-    if (!showUpgrade && !showDrop) sceneRef.current?.close();
+    if (!showUpgrade && !showDrop && !showIncubate) sceneRef.current?.close();
   });
 
   useEffect(() => {
@@ -109,8 +134,24 @@ export const TerrariumOverlay: React.FC<Props> = ({ onClose }) => {
   }, []);
 
   useEffect(() => {
-    sceneRef.current?.show({ dragonlings, eggs, used, capacity, canUpgrade });
-  }, [dragonlings, eggs, used, capacity, canUpgrade]);
+    sceneRef.current?.show({
+      dragonlings,
+      incubating,
+      eggs,
+      used,
+      capacity,
+      incubatorSlots,
+      canUpgrade,
+    });
+  }, [
+    dragonlings,
+    incubating,
+    eggs,
+    used,
+    capacity,
+    incubatorSlots,
+    canUpgrade,
+  ]);
 
   const confirmDrop = (
     { dragged, receiver }: TerrariumDrop,
@@ -118,7 +159,7 @@ export const TerrariumOverlay: React.FC<Props> = ({ onClose }) => {
   ) => {
     // Pressed again while its modal fades out.
     if (!showDrop) return;
-    setTerrarium(applyMockDrop(terrarium, dragged, receiver, amount));
+    changeTerrarium(applyMockDrop(terrarium, dragged, receiver, amount));
     setShowDrop(false);
     const { name } = receiver;
     sceneRef.current?.say(
@@ -128,6 +169,13 @@ export const TerrariumOverlay: React.FC<Props> = ({ onClose }) => {
       }),
       "success",
     );
+  };
+
+  const startIncubation = (tier: EggTier) => {
+    // Pressed again while its modal fades out.
+    if (!showIncubate) return;
+    changeTerrarium(startMockIncubation(terrarium, farmId, tier));
+    setShowIncubate(false);
   };
 
   return (
@@ -145,6 +193,19 @@ export const TerrariumOverlay: React.FC<Props> = ({ onClose }) => {
         show={showDrop}
         onConfirm={confirmDrop}
         onClose={() => setShowDrop(false)}
+      />
+      <TerrariumIncubateModal
+        droppedEgg={droppedEgg}
+        eggs={eggs}
+        room={{
+          used,
+          capacity,
+          incubating: incubating.length,
+          incubatorSlots,
+        }}
+        show={showIncubate}
+        onStart={startIncubation}
+        onClose={() => setShowIncubate(false)}
       />
     </>
   );
