@@ -152,3 +152,11 @@ export const CHEST_SCENES: Record<Keys, OpeningScene> = {
   "Rare Key": createScene(CHESTS["Rare Key"]),
   "Luxury Key": createScene(CHESTS["Luxury Key"]),
 };
+
+// The beach sprite has five lid rows and four rows of painted shadow.
+export const PIRATE_CHEST_SCENE = createScene({
+  glow: CHEST_GLOWS.gold,
+  sparks: CHESTS["Luxury Key"].sparks,
+  lid: 5,
+  body: 16,
+});
