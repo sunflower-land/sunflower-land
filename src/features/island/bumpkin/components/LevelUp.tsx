@@ -45,7 +45,13 @@ const _username = (state: MachineState) => state.context.state.username;
 const _crops = (state: MachineState) => state.context.state.crops;
 const _collectibles = (state: MachineState) => state.context.state.collectibles;
 
-type Unlock = { text: string; icon: string; requiredIsland?: IslandType };
+type Unlock = {
+  text: string;
+  icon: string;
+  requiredIsland?: IslandType;
+  /** Something grown: only these go on the level-up card. */
+  isCrop?: boolean;
+};
 
 const BONUS_UNLOCKS: Record<number, Unlock[]> = {
   3: [
@@ -86,6 +92,7 @@ function generateUnlockLabels(): Record<number, Unlock[]> {
           return {
             text: name,
             icon: ITEM_DETAILS[name].image,
+            isCrop: true,
           };
         });
 
@@ -240,10 +247,10 @@ export const LevelUp: React.FC<Props> = ({
   const cardTitle = t("level.number", { level });
   const cardSeed = level + (ascension ?? 0) * 101;
   const bumpkinSheet = getAnimationUrl(wearables, ["idle-small"]);
-  // What the level unlocked, then what the farm is growing, then sunflowers.
+  // Crops the level unlocked, then what the farm is growing, then sunflowers.
   const cardCrops = [
     ...new Set([
-      ...unlocks.map(({ icon }) => icon),
+      ...unlocks.flatMap(({ icon, isCrop }) => (isCrop ? [icon] : [])),
       ...Object.values(plots).flatMap(({ crop }) =>
         crop ? [ITEM_DETAILS[crop.name].image] : [],
       ),
@@ -254,7 +261,7 @@ export const LevelUp: React.FC<Props> = ({
     .join("|");
   // A different handful of the farm's collectibles each level.
   const owned = getKeys(placed)
-    .filter((name) => (placed[name]?.length ?? 0) > 0)
+    .filter((name) => placed[name]?.some((item) => !!item.coordinates))
     .sort();
   const cardCollectibles = owned
     .map((_, index) => owned[(index + cardSeed) % owned.length])
