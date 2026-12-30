@@ -89,7 +89,7 @@ const RenewPetShrineContent: React.FC<{
   onBulkRenew,
 }) => {
   const { t } = useAppTranslation();
-  const now = useNow();
+  const now = useNow({ live: true });
   const [showIngredients, setShowIngredients] = useState(false);
   const [showConfirmation, setShowConfirmation] = useState(false);
 

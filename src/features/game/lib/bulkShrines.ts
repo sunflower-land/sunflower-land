@@ -26,7 +26,13 @@ export const SHRINE_NAMES: ShrineName[] = [
   "Obsidian Shrine",
 ];
 
+/** Ids are only unique among shrines of the same type, so the name is needed. */
+export const getShrineKey = ({ name, id }: { name: string; id: string }) =>
+  `${name}#${id}`;
+
 export type PlacedShrine = {
+  /** See `getShrineKey`. */
+  key: string;
   name: ShrineName;
   id: string;
   location: PlaceableLocation;
@@ -47,6 +53,7 @@ export const getPlacedShrines = (game: GameState): PlacedShrine[] => {
       (collectibles?.[name] ?? [])
         .filter((placed: PlacedItem) => !!placed.coordinates)
         .map((collectible: PlacedItem) => ({
+          key: getShrineKey({ name, id: collectible.id }),
           name,
           id: collectible.id,
           location,
@@ -108,7 +115,7 @@ export const canAffordShrines = (
 };
 
 /**
- * The shrine ids to start ticked: the one the player tapped, then every expired
+ * The keys of the shrines to start ticked: the one the player tapped, then every expired
  * shrine, for as long as the player can pay for them. Other active shrines are
  * left for the player to choose. So are shrines that a placed Golden Shrine
  * already stands in for, as topping those up changes nothing.
@@ -121,7 +128,7 @@ export const getDefaultShrineSelection = ({
 }: {
   game: GameState;
   shrines: PlacedShrine[];
-  /** The id of the shrine the player tapped. */
+  /** The key of the shrine the player tapped. */
   opened?: string;
   now: number;
 }): string[] => {
@@ -130,8 +137,10 @@ export const getDefaultShrineSelection = ({
   );
 
   const candidates = [
-    ...shrines.filter(({ id }) => id === opened),
-    ...shrines.filter(({ id, expiresAt }) => id !== opened && expiresAt <= now),
+    ...shrines.filter(({ key }) => key === opened),
+    ...shrines.filter(
+      ({ key, expiresAt }) => key !== opened && expiresAt <= now,
+    ),
   ].filter(
     (shrine) =>
       !isShrineMaxed(shrine, now) &&
@@ -148,5 +157,5 @@ export const getDefaultShrineSelection = ({
         ? next
         : picked;
     }, [])
-    .map(({ id }) => id);
+    .map(({ key }) => key);
 };

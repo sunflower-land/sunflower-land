@@ -124,7 +124,7 @@ const TemporaryCollectibleContent: React.FC<{
   onBulkRenew,
 }) => {
   const { t } = useAppTranslation();
-  const now = useNow();
+  const now = useNow({ live: true });
   const [showConfirmation, setShowConfirmation] = useState(false);
   const [showIngredients, setShowIngredients] = useState(false);
   // What the player is spending. Only a totem offers a choice - it accepts either

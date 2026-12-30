@@ -45,6 +45,7 @@ import {
 import { WeatherPlotModal, type WeatherPlotEvent } from "./WeatherPlotModal";
 import { RenewPetShrine } from "features/game/components/RenewPetShrine";
 import { BulkShrineModal } from "features/game/components/BulkShrineModal";
+import { getShrineKey } from "features/game/lib/bulkShrines";
 import { BumpkinPainting } from "features/home/components/BumpkinPainting";
 import { WardrobeWearables } from "features/home/components/WardrobeWearables";
 import { SleepingAnimalModal } from "features/barn/components/SleepingAnimalModal";
@@ -1151,14 +1152,14 @@ const FarmModalsBody: React.FC<{
     createdAt: number;
     location?: PlaceableLocation;
   }>(open, "obsidianShrine", (data) => data.id, MODAL_EXIT_MS);
-  const bulkShrines = useKeptRequests<{ id: string }>(
+  const bulkShrines = useKeptRequests<{ shrineKey: string }>(
     open,
     "bulkShrines",
-    (data) => data.id,
+    (data) => data.shrineKey,
     MODAL_EXIT_MS,
   );
-  const openBulkShrines = (id: string) =>
-    bridge.farmModal.open("bulkShrines", { id });
+  const openBulkShrines = (shrine: { name: string; id: string }) =>
+    bridge.farmModal.open("bulkShrines", { shrineKey: getShrineKey(shrine) });
   const goldenShrines = useKeptRequests(
     open,
     "goldenShrine",
@@ -1516,7 +1517,7 @@ const FarmModalsBody: React.FC<{
           id={data.id}
           location={data.location}
           onClose={close}
-          onBulkRenew={() => openBulkShrines(data.id)}
+          onBulkRenew={() => openBulkShrines(data)}
         />
       ))}
 
@@ -1526,7 +1527,7 @@ const FarmModalsBody: React.FC<{
           key={key}
           show={show}
           onClose={close}
-          openedId={data.id}
+          openedKey={data.shrineKey}
         />
       ))}
 
@@ -1537,7 +1538,7 @@ const FarmModalsBody: React.FC<{
           show={show}
           data={data}
           onClose={close}
-          onBulkRenew={() => openBulkShrines(data.id)}
+          onBulkRenew={() => openBulkShrines(data)}
         />
       ))}
 
@@ -1568,7 +1569,9 @@ const FarmModalsBody: React.FC<{
           show={show}
           data={data}
           onClose={close}
-          onBulkRenew={() => openBulkShrines(data.id)}
+          onBulkRenew={() =>
+            openBulkShrines({ name: "Obsidian Shrine", id: data.id })
+          }
         />
       ))}
 

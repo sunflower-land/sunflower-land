@@ -44,18 +44,18 @@ type ShrineTab = "renew" | "extend";
 export const BulkShrineModal: React.FC<{
   show: boolean;
   onClose: () => void;
-  /** The id of the shrine the player came from. */
-  openedId?: string;
-}> = ({ show, onClose, openedId }) => (
+  /** The key of the shrine the player came from, see `getShrineKey`. */
+  openedKey?: string;
+}> = ({ show, onClose, openedKey }) => (
   <Modal show={show} onHide={onClose}>
-    <BulkShrineContent onClose={onClose} openedId={openedId} />
+    <BulkShrineContent onClose={onClose} openedKey={openedKey} />
   </Modal>
 );
 
 const BulkShrineContent: React.FC<{
   onClose: () => void;
-  openedId?: string;
-}> = ({ onClose, openedId }) => {
+  openedKey?: string;
+}> = ({ onClose, openedKey }) => {
   const { t } = useAppTranslation();
   const { gameService } = useContext(Context);
   const game = useSelector(gameService, _gameState);
@@ -70,31 +70,36 @@ const BulkShrineContent: React.FC<{
   };
 
   const [tab, setTab] = useState<ShrineTab>(() =>
-    groups.extend.some(({ id }) => id === openedId) ? "extend" : "renew",
+    groups.extend.some(({ key }) => key === openedKey) ? "extend" : "renew",
   );
   // Each tab is paid for on its own, so each starts with what it can afford.
-  const [selectedIds, setSelectedIds] = useState(() =>
+  const [selectedKeys, setSelectedKeys] = useState(() =>
     [groups.renew, groups.extend].flatMap((shrines) =>
-      getDefaultShrineSelection({ game, shrines, opened: openedId, now }),
+      getDefaultShrineSelection({ game, shrines, opened: openedKey, now }),
     ),
   );
-  const [showConfirmation, setShowConfirmation] = useState(false);
+  // Fixed when the confirm step opens, so a shrine that expires while the player
+  // decides stays in. The event renews it instead, for the same price.
+  const [confirming, setConfirming] = useState<PlacedShrine[]>();
 
   const shrines = groups[tab];
-  const selected = shrines.filter(({ id }) => selectedIds.includes(id));
+  const selected =
+    confirming ?? shrines.filter(({ key }) => selectedKeys.includes(key));
   const names = selected.map(({ name }) => name);
   const canConfirm = selected.length > 0 && canAffordShrines(game, names);
 
-  const toggle = ({ id }: PlacedShrine) =>
-    setSelectedIds((ids) =>
-      ids.includes(id) ? ids.filter((other) => other !== id) : [...ids, id],
+  const toggle = ({ key }: PlacedShrine) =>
+    setSelectedKeys((keys) =>
+      keys.includes(key)
+        ? keys.filter((other) => other !== key)
+        : [...keys, key],
     );
 
   const toggleAll = (group: PlacedShrine[], checked: boolean) => {
-    const groupIds = group.map(({ id }) => id);
-    setSelectedIds((ids) => [
-      ...ids.filter((id) => !groupIds.includes(id)),
-      ...(checked ? groupIds : []),
+    const groupKeys = group.map(({ key }) => key);
+    setSelectedKeys((keys) => [
+      ...keys.filter((key) => !groupKeys.includes(key)),
+      ...(checked ? groupKeys : []),
     ]);
   };
 
@@ -111,7 +116,7 @@ const BulkShrineContent: React.FC<{
     onClose();
   };
 
-  if (showConfirmation) {
+  if (confirming) {
     return (
       <CloseButtonPanel onClose={onClose} container={OuterPanel}>
         <InnerPanel className="flex flex-col gap-2 mb-1">
@@ -124,9 +129,9 @@ const BulkShrineContent: React.FC<{
               : t("bulkShrines.confirm.extend", { amount: selected.length })}
           </p>
           <div className="flex flex-wrap gap-1">
-            {selected.map(({ name, id }) => (
+            {selected.map(({ name, key }) => (
               <SquareIcon
-                key={`${name}#${id}`}
+                key={key}
                 icon={ITEM_DETAILS[name].image}
                 width={14}
               />
@@ -136,7 +141,7 @@ const BulkShrineContent: React.FC<{
           <TotalCost game={game} names={names} />
         </InnerPanel>
         <div className="flex justify-between gap-1">
-          <Button onClick={() => setShowConfirmation(false)}>
+          <Button onClick={() => setConfirming(undefined)}>
             {t("cancel")}
           </Button>
           <Button onClick={handleConfirm} disabled={!canConfirm}>
@@ -171,7 +176,7 @@ const BulkShrineContent: React.FC<{
           <ShrineList
             tab={tab}
             shrines={shrines}
-            selectedIds={selectedIds}
+            selectedKeys={selectedKeys}
             now={now}
             onToggle={toggle}
             onToggleAll={toggleAll}
@@ -195,7 +200,7 @@ const BulkShrineContent: React.FC<{
           </InnerPanel>
           <Button
             disabled={!canConfirm}
-            onClick={() => setShowConfirmation(true)}
+            onClick={() => setConfirming(selected)}
           >
             {tab === "renew"
               ? t("bulkShrines.renew", { amount: selected.length })
@@ -210,14 +215,14 @@ const BulkShrineContent: React.FC<{
 const ShrineList: React.FC<{
   tab: ShrineTab;
   shrines: PlacedShrine[];
-  selectedIds: string[];
+  selectedKeys: string[];
   now: number;
   onToggle: (shrine: PlacedShrine) => void;
   onToggleAll: (shrines: PlacedShrine[], checked: boolean) => void;
-}> = ({ tab, shrines, selectedIds, now, onToggle, onToggleAll }) => {
+}> = ({ tab, shrines, selectedKeys, now, onToggle, onToggleAll }) => {
   const { t } = useAppTranslation();
   const selectable = shrines.filter((shrine) => !isShrineMaxed(shrine, now));
-  const allSelected = selectable.every(({ id }) => selectedIds.includes(id));
+  const allSelected = selectable.every(({ key }) => selectedKeys.includes(key));
 
   return (
     <InnerPanel className="mb-1">
@@ -232,20 +237,20 @@ const ShrineList: React.FC<{
             : t("bulkShrines.active", { amount: shrines.length })}
         </Label>
         {selectable.length > 1 && (
-          <span
-            className="text-xxs underline cursor-pointer p-1"
+          <Button
+            className="!w-auto whitespace-nowrap"
             onClick={() => onToggleAll(selectable, !allSelected)}
           >
             {allSelected ? t("clear") : t("bulkShrines.selectAll")}
-          </span>
+          </Button>
         )}
       </div>
       <div className="px-1 max-h-[45vh] overflow-y-auto scrollable">
         {shrines.map((shrine) => (
           <ShrineRow
-            key={`${shrine.name}#${shrine.id}`}
+            key={shrine.key}
             shrine={shrine}
-            checked={selectedIds.includes(shrine.id)}
+            checked={selectedKeys.includes(shrine.key)}
             now={now}
             onToggle={() => onToggle(shrine)}
           />

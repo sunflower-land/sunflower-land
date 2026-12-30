@@ -91,15 +91,34 @@ describe("bulkShrines", () => {
   });
 
   it("starts with the expired shrines ticked, not the active ones", () => {
-    expect(select(farm, "boar").sort()).toEqual(["boar", "fox", "hound"]);
+    expect(select(farm, "Boar Shrine#boar").sort()).toEqual([
+      "Boar Shrine#boar",
+      "Fox Shrine#fox",
+      "Hound Shrine#hound",
+    ]);
   });
 
   it("also ticks the active shrine that was tapped", () => {
-    expect(select(farm, "collie")).toContain("collie");
+    expect(select(farm, "Collie Shrine#collie")).toContain(
+      "Collie Shrine#collie",
+    );
+  });
+
+  it("tells apart shrines of different types that share an id", () => {
+    const game: GameState = {
+      ...farm,
+      collectibles: {
+        "Boar Shrine": [placed("1", now - 8 * DAY)], // expired
+        "Collie Shrine": [placed("1", now - 5 * DAY)], // active
+      },
+      interior: INITIAL_FARM.interior,
+    };
+
+    expect(select(game, "Boar Shrine#1")).toEqual(["Boar Shrine#1"]);
   });
 
   it("does not tick a tapped shrine that is at the 30 day limit", () => {
-    expect(select(farm, "moth")).not.toContain("moth");
+    expect(select(farm, "Moth Shrine#moth")).not.toContain("Moth Shrine#moth");
   });
 
   it("only ticks what the player can afford, tapped shrine first", () => {
@@ -109,8 +128,12 @@ describe("bulkShrines", () => {
       inventory: { ...farm.inventory, Acorn: new Decimal(50) },
     };
 
-    expect(select(game, "hound")).toEqual(["hound"]);
-    expect(select(game, "boar").sort()).toEqual(["boar", "fox"]); // 15 + 15
+    expect(select(game, "Hound Shrine#hound")).toEqual(["Hound Shrine#hound"]);
+    // 15 + 15
+    expect(select(game, "Boar Shrine#boar").sort()).toEqual([
+      "Boar Shrine#boar",
+      "Fox Shrine#fox",
+    ]);
   });
 
   it("does not tick shrines a placed Golden Shrine already covers", () => {
@@ -129,6 +152,6 @@ describe("bulkShrines", () => {
     };
 
     // The Golden Shrine does not stand in for the Legendary Shrine
-    expect(select(game)).toEqual(["legendary"]);
+    expect(select(game)).toEqual(["Legendary Shrine#legendary"]);
   });
 });
