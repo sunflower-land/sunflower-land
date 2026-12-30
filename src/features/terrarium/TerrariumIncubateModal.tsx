@@ -16,6 +16,7 @@ import {
 } from "features/game/types/eggIncubation";
 import { EGG_TIER_DETAILS } from "features/game/types/eggTierDetails";
 import { EGG_TIERS, type EggTier } from "features/game/types/expeditionItems";
+import type { TranslationKeys } from "lib/i18n/dictionaries/types";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { getKeys } from "lib/object";
 import { EGG_TIER_LABELS } from "./lib/eggTierLabels";
@@ -30,7 +31,14 @@ interface Props {
   eggs: Record<EggTier, number>;
   room: TerrariumRoom;
   show: boolean;
-  onStart: (tier: EggTier) => void;
+  /** False while the game cannot take it. */
+  canStart: boolean;
+  /** Sent, and not answered yet. */
+  isStarting: boolean;
+  /** Why the server did not start the last one. */
+  failure: { label: TranslationKeys } | undefined;
+  /** False if it was not sent. */
+  onStart: (tier: EggTier) => boolean;
   onClose: () => void;
 }
 
@@ -52,6 +60,9 @@ export const TerrariumIncubateModal: React.FC<Props> = ({
 
 const IncubateContent: React.FC<Omit<Props, "show" | "onClose">> = ({
   droppedEgg,
+  canStart,
+  isStarting,
+  failure,
   onStart,
   ...props
 }) => {
@@ -65,9 +76,19 @@ const IncubateContent: React.FC<Omit<Props, "show" | "onClose">> = ({
   // Starting uses these up, so from then on the window keeps showing them as
   // they were until it has faded out.
   const [atStart, setAtStart] = useState<typeof live>();
+  const [tier, setTier] = useState(droppedEgg);
+  // Nothing was used up after all. The reason stays for the Egg that was
+  // tried, not for another one picked after it.
+  const [seenFailure, setSeenFailure] = useState(failure);
+  const [sentTier, setSentTier] = useState<EggTier>();
+  const [failedTier, setFailedTier] = useState<EggTier>();
+  if (failure !== seenFailure) {
+    setSeenFailure(failure);
+    setFailedTier(sentTier);
+    if (failure) setAtStart(undefined);
+  }
   const { eggs, room, inventory, coins } = atStart ?? live;
   const { t } = useAppTranslation();
-  const [tier, setTier] = useState(droppedEgg);
 
   const cost = tier && EGG_INCUBATION_COSTS[tier];
   const owned = (item: keyof typeof inventory) =>
@@ -77,6 +98,11 @@ const IncubateContent: React.FC<Omit<Props, "show" | "onClose">> = ({
     coins >= cost.coins &&
     getKeys(cost.items).every((item) => owned(item).gte(cost.items[item] ?? 0));
   const refusal = getStartRefusal(room);
+  const shown = [
+    refusal && t(`terrarium.incubate.${refusal}`),
+    !!cost && !canPay && t("terrarium.incubate.missing"),
+  ];
+  const failed = failure && tier === failedTier && t(failure.label);
 
   return (
     <StackedPanelView
@@ -132,20 +158,18 @@ const IncubateContent: React.FC<Omit<Props, "show" | "onClose">> = ({
             ),
           },
       ]}
-      errors={[
-        refusal && t(`terrarium.incubate.${refusal}`),
-        !!cost && !canPay && t("terrarium.incubate.missing"),
-      ]}
+      errors={[...shown, !shown.includes(failed) && failed]}
       action={
         <Button
-          disabled={!tier || !canPay || !!refusal}
+          disabled={!tier || !canPay || !!refusal || !canStart || isStarting}
           onClick={() => {
             if (!tier) return;
+            if (!onStart(tier)) return;
             setAtStart(live);
-            onStart(tier);
+            setSentTier(tier);
           }}
         >
-          {t("start")}
+          {isStarting ? t("loading") : t("start")}
         </Button>
       }
     />
