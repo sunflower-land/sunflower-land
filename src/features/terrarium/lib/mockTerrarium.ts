@@ -2,7 +2,11 @@ import mossDragonling from "assets/terrarium/dragonling_moss.png";
 import tideDragonling from "assets/terrarium/dragonling_tide.png";
 import frostDragonling from "assets/terrarium/dragonling_frost.png";
 import emberDragonling from "assets/terrarium/dragonling_ember.png";
-import type { HatchedDragonling } from "features/game/types/dragonlings";
+import type {
+  HatchedDragonling,
+  IncubatingDragonling,
+} from "features/game/types/dragonlings";
+import { EGG_INCUBATION_TIMES } from "features/game/types/eggIncubation";
 import type { EggTier } from "features/game/types/expeditionItems";
 import { type Dragged, MAX_TRAITS } from "./dropRefusal";
 
@@ -12,6 +16,8 @@ import { type Dragged, MAX_TRAITS } from "./dropRefusal";
  */
 export type MockTerrarium = {
   dragonlings: HatchedDragonling[];
+  /** In the dome, oldest first. */
+  incubating: IncubatingDragonling[];
   eggs: Record<EggTier, number>;
 };
 
@@ -60,28 +66,78 @@ const mockHatched = (
   };
 };
 
-/**
- * Only as many as the Terrarium's level has room for are shown, so the order
- * puts what is hardest to come across first: from three spaces up, every way
- * a drop can go is there to try.
- */
+/** What is hardest to come across comes first, as only the first few show. */
 const MOCK_DRAGONLINGS = [
   mockHatched(1, "Cinder", "Legendary Dragon Egg", "ember", 130),
   mockHatched(2, "Glacier", "Legendary Dragon Egg", "frost", MOCK_MAX_XP),
   mockHatched(3, "Fern", "Common Dragon Egg", "moss", 40),
   mockHatched(4, "Ripple", "Rare Dragon Egg", "tide", 220),
-  mockHatched(5, "Clover", "Common Dragon Egg", "moss", 390),
-  mockHatched(6, "Brook", "Rare Dragon Egg", "tide", 470),
 ];
 
-export const createMockTerrarium = (capacity: number): MockTerrarium => ({
-  dragonlings: MOCK_DRAGONLINGS.slice(0, capacity),
-  eggs: {
-    "Common Dragon Egg": 12,
-    "Rare Dragon Egg": 5,
-    "Legendary Dragon Egg": 2,
-  },
-});
+/**
+ * How many there are at each level of the Terrarium. The room left over makes
+ * every way of starting an Egg reachable: levels 3 and 5 take two at once,
+ * level 4 is full after one, and at level 5 the dome fills up first.
+ */
+const MOCK_DRAGONLING_COUNT: Record<number, number> = {
+  1: 1,
+  2: 2,
+  3: 2,
+  4: 4,
+  5: 3,
+};
+
+/** By farm, until the page reloads, so that Eggs go on incubating. */
+const terrariums = new Map<number, MockTerrarium>();
+
+export const getMockTerrarium = (
+  farmId: number,
+  level: number,
+): MockTerrarium => {
+  const saved = terrariums.get(farmId);
+  if (saved) return saved;
+
+  const terrarium: MockTerrarium = {
+    dragonlings: MOCK_DRAGONLINGS.slice(0, MOCK_DRAGONLING_COUNT[level]),
+    incubating: [],
+    eggs: {
+      "Common Dragon Egg": 12,
+      "Rare Dragon Egg": 5,
+      "Legendary Dragon Egg": 2,
+    },
+  };
+  // From the first look, so that an upgrade never makes a Dragonling vanish.
+  saveMockTerrarium(farmId, terrarium);
+  return terrarium;
+};
+
+export const saveMockTerrarium = (farmId: number, terrarium: MockTerrarium) => {
+  terrariums.set(farmId, terrarium);
+};
+
+/** Moves an Egg into the dome. Its cost is not taken. */
+export const startMockIncubation = (
+  terrarium: MockTerrarium,
+  farmId: number,
+  eggTier: EggTier,
+): MockTerrarium => {
+  const startedAt = Date.now();
+  return {
+    ...terrarium,
+    eggs: { ...terrarium.eggs, [eggTier]: terrarium.eggs[eggTier] - 1 },
+    incubating: [
+      ...terrarium.incubating,
+      {
+        id: `mock-egg-${startedAt}`,
+        farmId,
+        eggTier,
+        status: "incubating",
+        startedAt,
+        readyAt: startedAt + EGG_INCUBATION_TIMES[eggTier],
+      },
+    ],
+  };
+};
 
 /** Progress through the current level. The top level reads as full. */
 export const getMockProgress = ({ experience, level }: HatchedDragonling) => ({
@@ -117,12 +173,13 @@ export const getMockResult = (
 };
 
 export const applyMockDrop = (
-  { dragonlings, eggs }: MockTerrarium,
+  terrarium: MockTerrarium,
   dragged: Dragged,
   receiver: HatchedDragonling,
   amount: number,
 ): MockTerrarium => ({
-  dragonlings: dragonlings
+  ...terrarium,
+  dragonlings: terrarium.dragonlings
     .filter(({ id }) => dragged.type === "egg" || id !== dragged.dragonling.id)
     .map((dragonling) =>
       dragonling.id === receiver.id
@@ -131,8 +188,11 @@ export const applyMockDrop = (
     ),
   eggs:
     dragged.type === "egg"
-      ? { ...eggs, [dragged.tier]: eggs[dragged.tier] - amount }
-      : eggs,
+      ? {
+          ...terrarium.eggs,
+          [dragged.tier]: terrarium.eggs[dragged.tier] - amount,
+        }
+      : terrarium.eggs,
 });
 
 /** Placeholder art: sprite id, then colourway id. */

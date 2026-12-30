@@ -17,30 +17,49 @@ import { DPR } from "features/farmEngine/core/rendering";
 import { uiFontFamily, uiFontPx } from "features/farmEngine/core/uiFont";
 import { setOverlayTappable } from "features/farmEngine/eventBanners/bannerOverlay";
 import { PIXEL_SCALE } from "features/game/lib/constants";
-import type { HatchedDragonling } from "features/game/types/dragonlings";
+import type {
+  HatchedDragonling,
+  IncubatingDragonling,
+} from "features/game/types/dragonlings";
 import { EGG_TIER_DETAILS } from "features/game/types/eggTierDetails";
 import { EGG_TIERS, type EggTier } from "features/game/types/expeditionItems";
+import {
+  getTerrariumIncubatorSlots,
+  TERRARIUM_LEVELS,
+} from "features/game/types/terrariumLevels";
 import { translate } from "lib/i18n/translate";
+import { secondsToString } from "lib/utils/time";
 import {
   type Dragged,
   type DropRefusal,
   getDropRefusal,
 } from "./lib/dropRefusal";
 import { EGG_TIER_LABELS } from "./lib/eggTierLabels";
+import {
+  getPlaceRefusal,
+  type PlaceRefusal,
+  type TerrariumRoom,
+} from "./lib/incubationRefusal";
 import { getDragonlingArt } from "./lib/mockTerrarium";
 
 export type TerrariumOptions = {
   /** In the order they fill the places. Any past the open ones are left out. */
   dragonlings: HatchedDragonling[];
+  /** In the dome, from the left. Any past the open places are left out. */
+  incubating: IncubatingDragonling[];
   eggs: Record<EggTier, number>;
   used: number;
   capacity: number;
+  /** Places in the dome that the level has opened. */
+  incubatorSlots: number;
   canUpgrade: boolean;
-  /** Off for a visitor, who can only look. */
-  canDrag: boolean;
+  /** Off for a visitor, who can only look: no drags and no starting Eggs. */
+  canChange: boolean;
   onUpgrade: () => void;
   /** Dropped on a Dragonling that can take it [dropRefusal.ts]. */
   onDrop: (dragged: Dragged, receiver: HatchedDragonling) => void;
+  /** An open, empty place in the dome was tapped, or had an Egg put in it. */
+  onIncubate: (tier?: EggTier) => void;
   onClosing: () => void;
   onClosed: () => void;
 };
@@ -50,10 +69,17 @@ type Area = { x: number; y: number; width: number; height: number };
 /** Everything from here to DRAGONLING is in art px on cabinet.png. */
 const CABINET = { width: 61, height: 67 };
 
-const INCUBATOR_SLOTS: Area[] = [
-  { x: 13, y: 19, width: 16, height: 2 },
-  { x: 32, y: 19, width: 16, height: 2 },
+const INCUBATOR_SLOT = { width: 16, height: 2 };
+
+/** The two halves of the dome, each with its slot in it. */
+const DOME_PLACES: (Area & { slot: { x: number; y: number } })[] = [
+  { x: 7, y: 4, width: 23, height: 26, slot: { x: 13, y: 19 } },
+  { x: 31, y: 4, width: 23, height: 26, slot: { x: 32, y: 19 } },
 ];
+/** The rows of the dome that are greyed out where it is locked. */
+const DOME_FLOOR = { y: 13, height: 11 };
+/** An Egg in the dome: the most it can take up, and how far below it its label is. */
+const DOME_EGG = { size: 13, labelGap: 3 };
 
 /**
  * Somewhere a Dragonling can be. `floor` is the row its feet stand on, from
@@ -127,6 +153,35 @@ type Item = {
   scale: number;
 };
 
+type PopupPart = Phaser.GameObjects.GameObject &
+  Phaser.GameObjects.Components.Transform;
+
+/** Half of the dome, where it is shown in the popup. */
+type DomePlace = {
+  /** Counted from the left. */
+  index: number;
+  /** As an item's. */
+  area: Area;
+  /** The Egg in it, or its slot. */
+  sprite: Phaser.GameObjects.Image;
+  art: string;
+  scale: number;
+};
+
+/** An Egg's time left, or that it is ready. Drawn again when that changes. */
+type Timer = {
+  readyAt: number;
+  /** The most its label can take up beside another one. */
+  maxWidth: number;
+  label: Phaser.GameObjects.Container;
+  text: string | undefined;
+};
+
+/** Where something can be dropped. */
+type Target =
+  | { type: "dragonling"; dragonling: HatchedDragonling }
+  | { type: "place"; index: number };
+
 /** From a finger or button going down until it is let go. */
 type Press = {
   pointer: Phaser.Input.Pointer;
@@ -153,6 +208,8 @@ export class TerrariumScene extends Phaser.Scene {
   private closing = false;
 
   private items: Item[] = [];
+  private domePlaces: DomePlace[] = [];
+  private timers: Timer[] = [];
   /** The space labels, or a message in their place. */
   private status: Phaser.GameObjects.Container | undefined;
   private message: { text: string; type: LabelBadgeType } | undefined;
@@ -232,6 +289,10 @@ export class TerrariumScene extends Phaser.Scene {
     });
   }
 
+  update() {
+    if (!this.closing) this.drawTimers();
+  }
+
   private async begin() {
     LabelBadge.queueAssets(this);
     [
@@ -294,7 +355,13 @@ export class TerrariumScene extends Phaser.Scene {
   show(
     change: Pick<
       TerrariumOptions,
-      "dragonlings" | "eggs" | "used" | "capacity" | "canUpgrade"
+      | "dragonlings"
+      | "incubating"
+      | "eggs"
+      | "used"
+      | "capacity"
+      | "incubatorSlots"
+      | "canUpgrade"
     >,
   ) {
     this.options = { ...this.options, ...change };
@@ -335,6 +402,8 @@ export class TerrariumScene extends Phaser.Scene {
 
   private build() {
     this.items = [];
+    this.domePlaces = [];
+    this.timers = [];
     this.status = undefined;
     this.selectBox = undefined;
     // The loader settles on a failed image too.
@@ -412,6 +481,7 @@ export class TerrariumScene extends Phaser.Scene {
       ground,
       this.status,
       this.cabinet().setScale(cabinetScale).setPosition(0, top),
+      ...this.dome(top, cabinetScale),
       ...this.dragonlings(top, cabinetScale),
       ...this.eggRow(eggsTop, width),
       this.selectBox,
@@ -422,7 +492,7 @@ export class TerrariumScene extends Phaser.Scene {
       part.x -= width / 2;
       part.y -= height / 2;
     });
-    this.items.forEach(({ area }) => {
+    [...this.items, ...this.domePlaces].forEach(({ area }) => {
       area.x -= width / 2;
       area.y -= height / 2;
     });
@@ -528,13 +598,138 @@ export class TerrariumScene extends Phaser.Scene {
 
     return this.add.container(0, 0, [
       image(cabinetArt, 0, 0),
-      ...INCUBATOR_SLOTS.map(({ x, y }) => image(incubatorSlotArt, x, y)),
       ...CELLS.slice(capacity).flatMap(({ x, y, width, height }) => [
         // The cabinet again, grey and cut down to this cell.
         image(lockedArt, 0, 0).setCrop(x, y, width, height),
         this.add.rectangle(x, y, width, height, 0x000000, 0.25).setOrigin(0, 0),
       ]),
     ]);
+  }
+
+  /** The two halves of the dome of the cabinet, which has its top at `top`. */
+  private dome(top: number, cabinetScale: number) {
+    const { incubating, incubatorSlots, canChange } = this.options;
+
+    return DOME_PLACES.flatMap(({ slot, ...place }, index): PopupPart[] => {
+      const isLocked = index >= incubatorSlots;
+      const egg = isLocked ? undefined : incubating[index];
+      const x = (slot.x + INCUBATOR_SLOT.width / 2) * cabinetScale;
+      const y = top + (slot.y + INCUBATOR_SLOT.height / 2) * cabinetScale;
+      const area = {
+        x: place.x * cabinetScale,
+        y: top + place.y * cabinetScale,
+        width: place.width * cabinetScale,
+        height: place.height * cabinetScale,
+      };
+
+      const slotArt =
+        (isLocked && grayscaleTexture(this, incubatorSlotArt)) ||
+        incubatorSlotArt;
+      const slotSprite = this.add.image(x, y, slotArt).setScale(cabinetScale);
+      if (egg) {
+        const { image, parts } = this.incubatingEgg(egg, x, y, cabinetScale);
+        this.domePlaces.push({ index, area, ...image });
+        return [slotSprite, ...parts];
+      }
+
+      this.domePlaces.push({
+        index,
+        area,
+        sprite: slotSprite,
+        art: slotArt,
+        scale: cabinetScale,
+      });
+      const parts = isLocked
+        ? this.lockedDome(slotSprite, place, top, cabinetScale)
+        : [slotSprite];
+      if (!canChange) return parts;
+
+      const zone = this.add
+        .zone(area.x, area.y, area.width, area.height)
+        .setOrigin(0, 0)
+        .setInteractive({ cursor: "pointer" });
+      this.pressable(zone, () => {
+        if (isLocked) this.say(placeRefusalText("locked", index), "danger");
+        else this.options.onIncubate();
+      });
+      return [...parts, zone];
+    });
+  }
+
+  /** The half of the dome at `x` greyed out, as a locked cell is [cabinet]. */
+  private lockedDome(
+    slot: PopupPart,
+    { x, width }: Pick<Area, "x" | "width">,
+    top: number,
+    cabinetScale: number,
+  ): PopupPart[] {
+    const { y, height } = DOME_FLOOR;
+    return [
+      this.add
+        .image(0, top, grayscaleTexture(this, cabinetArt) ?? cabinetArt)
+        .setOrigin(0, 0)
+        .setCrop(x, y, width, height)
+        .setScale(cabinetScale),
+      slot,
+      this.add
+        .rectangle(
+          x * cabinetScale,
+          top + y * cabinetScale,
+          width * cabinetScale,
+          height * cabinetScale,
+          0x000000,
+          0.25,
+        )
+        .setOrigin(0, 0),
+    ];
+  }
+
+  /** An Egg standing at `x`, `y` with its time left under it. */
+  private incubatingEgg(
+    { eggTier, readyAt }: IncubatingDragonling,
+    x: number,
+    y: number,
+    cabinetScale: number,
+  ) {
+    const art = EGG_TIER_DETAILS[eggTier].image;
+    const native = this.textures.getFrame(art);
+    const largest = Math.max(native?.width ?? 1, native?.height ?? 1);
+    const scale = Math.min(1, DOME_EGG.size / largest) * cabinetScale;
+    const sprite = this.add.image(x, y, art).setOrigin(0.5, 1).setScale(scale);
+    const label = this.add.container(x, y + DOME_EGG.labelGap * cabinetScale);
+    const [left, right] = DOME_PLACES;
+    const maxWidth = (right.slot.x - left.slot.x) * cabinetScale - 1;
+    this.timers.push({ readyAt, maxWidth, label, text: undefined });
+    return { image: { sprite, art, scale }, parts: [sprite, label] };
+  }
+
+  /** Bring the time left on each Egg up to date. */
+  private drawTimers() {
+    const now = Date.now();
+    this.timers.forEach((timer) => {
+      const isReady = now >= timer.readyAt;
+      const text = isReady
+        ? translate("ready")
+        : secondsToString(Math.ceil((timer.readyAt - now) / 1000), {
+            length: "medium",
+            isShortFormat: true,
+          });
+      if (text === timer.text) return;
+      timer.text = text;
+      timer.label.removeAll(true);
+      const { container, width, height } = new LabelBadge(this, {
+        x: 0,
+        y: 0,
+        text,
+        type: isReady ? "success" : "default",
+        depth: 0,
+      });
+      const fit = Math.min(1, timer.maxWidth / width);
+      container
+        .setScale(fit)
+        .setPosition((-width * fit) / 2, (height * (1 - fit)) / 2);
+      timer.label.add(container);
+    });
   }
 
   /** What is in the cabinet, which has its top at `top`. */
@@ -655,7 +850,7 @@ export class TerrariumScene extends Phaser.Scene {
       .zone(area.x, area.y, area.width, area.height)
       .setOrigin(0, 0)
       .setInteractive({ cursor: "pointer" });
-    this.pressable(zone, onTap, this.options.canDrag ? dragged : undefined);
+    this.pressable(zone, onTap, this.options.canChange ? dragged : undefined);
     this.items.push({ dragged, area, sprite, art, scale });
     return [sprite, zone];
   }
@@ -723,19 +918,21 @@ export class TerrariumScene extends Phaser.Scene {
     }
 
     this.drag(press);
-    const receiver = this.receiverUnder(press, held.dragged);
-    const refusal =
-      receiver && getDropRefusal({ dragged: held.dragged, receiver });
-    if (!receiver || refusal) {
-      if (receiver && refusal) {
-        this.say(refusalText(refusal, held.dragged, receiver), "danger");
-      }
+    const { dragged } = held;
+    const target = this.targetUnder(press, dragged);
+    const refusal = target && this.refusalText(dragged, target);
+    if (!target || refusal) {
+      if (refusal) this.say(refusal, "danger");
       this.cancelPress();
       return;
     }
     this.press = undefined;
     this.putDown();
-    this.options.onDrop(held.dragged, receiver);
+    if (target.type === "dragonling") {
+      this.options.onDrop(dragged, target.dragonling);
+    } else if (dragged.type === "egg") {
+      this.options.onIncubate(dragged.tier);
+    }
   }
 
   /** Forget the press, and send what it was dragging back to its place. */
@@ -782,60 +979,96 @@ export class TerrariumScene extends Phaser.Scene {
     return this.items.find((item) => isSame(item.dragged, dragged));
   }
 
-  /** The Dragonling that what is held would land on. */
-  private receiverUnder({ pointer }: Press, dragged: Dragged) {
+  /** Where what is held would land. */
+  private targetUnder(
+    { pointer }: Press,
+    dragged: Dragged,
+  ): Target | undefined {
     const { popup, held } = this;
     if (!popup || !held) return undefined;
-    const contains = ({ area }: Item, x: number, y: number) =>
+    const contains = ({ area }: { area: Area }, x: number, y: number) =>
       new Phaser.Geom.Rectangle(
         area.x,
         area.y,
         area.width,
         area.height,
       ).contains((x - popup.x) / popup.scale, (y - popup.y) / popup.scale);
+    const isUnderHeld = (place: { area: Area }) =>
+      contains(place, held.ghost.x, held.ghost.y);
 
     // Held above a finger, it is over the next place as soon as it is picked
     // up. Until the finger leaves, it is still over its own.
     const own = this.findItem(dragged);
-    const item =
-      own && contains(own, pointer.x / DPR, pointer.y / DPR)
-        ? own
-        : this.items.find((other) =>
-            contains(other, held.ghost.x, held.ghost.y),
-          );
-    return item?.dragged.type === "dragonling"
-      ? item.dragged.dragonling
-      : undefined;
+    const isOnOwn = own && contains(own, pointer.x / DPR, pointer.y / DPR);
+    const item = isOnOwn ? own : this.items.find(isUnderHeld);
+    if (item) {
+      return item.dragged.type === "dragonling" ? item.dragged : undefined;
+    }
+    const place = this.domePlaces.find(isUnderHeld);
+    return place && { type: "place", index: place.index };
+  }
+
+  /** Why what is dragged can't be dropped there, or undefined if it can. */
+  private refusalText(dragged: Dragged, target: Target): string | undefined {
+    if (target.type === "dragonling") {
+      const receiver = target.dragonling;
+      const refusal = getDropRefusal({ dragged, receiver });
+      return refusal && dropRefusalText(refusal, dragged, receiver);
+    }
+    if (dragged.type !== "egg") return translate("terrarium.incubate.onlyEggs");
+    const refusal = getPlaceRefusal(target.index, this.room());
+    return refusal && placeRefusalText(refusal, target.index);
+  }
+
+  private room(): TerrariumRoom {
+    const { used, capacity, incubating, incubatorSlots } = this.options;
+    return { used, capacity, incubating: incubating.length, incubatorSlots };
   }
 
   /** Show what is selected or, during a drag, where it can be dropped. */
   private drawLooks() {
     const { press, held } = this;
     const isDragging = press !== undefined && held !== undefined;
-    const over = isDragging && this.receiverUnder(press, held.dragged);
-    let framed: Item | undefined;
+    const over = isDragging ? this.targetUnder(press, held.dragged) : undefined;
+    let framed: Area | undefined;
 
-    this.items.forEach((item) => {
-      const { dragged, sprite, art, scale } = item;
-      if (dragged.type === "egg") return;
-      const { dragonling } = dragged;
-      const takesIt =
-        isDragging &&
-        !getDropRefusal({ dragged: held.dragged, receiver: dragonling });
-      const isAway = held !== undefined && isSame(dragged, held.dragged);
-
+    const draw = (
+      { sprite, art, scale }: Pick<Item, "sprite" | "art" | "scale">,
+      { takesIt, isDimmed }: { takesIt: boolean; isDimmed: boolean },
+    ) => {
       const lit = takesIt ? outlinedTexture(this, art, 1) : undefined;
       sprite
         .setTexture(lit?.key ?? art)
         .setScale(scale * (lit?.scale ?? 1))
-        .setAlpha(isAway || (isDragging && !takesIt) ? DIMMED_ALPHA : 1);
+        .setAlpha(isDimmed ? DIMMED_ALPHA : 1);
+    };
+
+    this.items.forEach((item) => {
+      const { dragged } = item;
+      if (dragged.type === "egg") return;
+      const { dragonling } = dragged;
+      const takesIt = isDragging && !this.refusalText(held.dragged, dragged);
+      const isAway = held !== undefined && isSame(dragged, held.dragged);
+      draw(item, { takesIt, isDimmed: isAway || (isDragging && !takesIt) });
 
       const isFramed = isDragging
-        ? takesIt && over && over.id === dragonling.id
+        ? takesIt &&
+          over?.type === "dragonling" &&
+          over.dragonling.id === dragonling.id
         : this.selected === dragonling.id;
-      if (isFramed) framed = item;
+      if (isFramed) framed = item.area;
     });
-    this.drawSelectBox(framed?.area);
+
+    this.domePlaces.forEach((place) => {
+      const { index } = place;
+      const takesIt =
+        isDragging && !this.refusalText(held.dragged, { type: "place", index });
+      draw(place, { takesIt, isDimmed: isDragging && !takesIt });
+      if (takesIt && over?.type === "place" && over.index === index) {
+        framed = place.area;
+      }
+    });
+    this.drawSelectBox(framed);
   }
 
   private drawSelectBox(area: Area | undefined) {
@@ -858,7 +1091,7 @@ const isSame = (a: Dragged, b: Dragged) =>
     ? b.type === "egg" && a.tier === b.tier
     : b.type === "dragonling" && a.dragonling.id === b.dragonling.id;
 
-const refusalText = (
+const dropRefusalText = (
   refusal: DropRefusal,
   dragged: Dragged,
   receiver: HatchedDragonling,
@@ -873,4 +1106,14 @@ const refusalText = (
   return refusal === "self"
     ? translate("terrarium.refused.self")
     : translate("terrarium.refused.full", { name });
+};
+
+const placeRefusalText = (refusal: PlaceRefusal, index: number) => {
+  if (refusal !== "locked") {
+    return translate(`terrarium.incubate.${refusal}`);
+  }
+  const level = Object.keys(TERRARIUM_LEVELS).find(
+    (key) => getTerrariumIncubatorSlots(Number(key)) > index,
+  );
+  return translate("terrarium.incubate.locked", { level: level ?? "" });
 };
