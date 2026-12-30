@@ -152,7 +152,7 @@ export const ItemDetail: React.FC<ItemOverlayProps> = ({
     item.inventoryLimit !== undefined &&
     getStoreItemOwnedCount(state, item) >= item.inventoryLimit;
 
-  const description = getItemDescription(item);
+  const description = getItemDescription(item, state);
   const { sfl = 0, coins: coinsCost = 0 } = item?.cost || {};
   const itemReq = item?.cost?.items;
   const displayedImageWidth = isWearable ? PIXEL_SCALE * 50 : imageWidth;

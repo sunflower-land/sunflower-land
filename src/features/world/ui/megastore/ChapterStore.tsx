@@ -26,6 +26,7 @@ import { FACTION_SHOP_KEYS } from "features/game/types/factionShop";
 import { OPEN_SEA_WEARABLES } from "metadata/metadata";
 import type { GameState } from "features/game/types/game";
 import { useNow } from "lib/utils/hooks/useNow";
+import { getItemDescription as getGameItemDescription } from "features/game/lib/getItemDescription";
 
 // type guard for WearablesItem | CollectiblesItem
 export const isWearablesItem = (
@@ -62,14 +63,17 @@ export const getItemBuffLabel = (
 
   return COLLECTIBLE_BUFF_LABELS[item.collectible]?.(state);
 };
-export const getItemDescription = (item: ChapterStoreItem | null): string => {
+export const getItemDescription = (
+  item: ChapterStoreItem | null,
+  game: GameState,
+): string => {
   if (!item) return "";
 
   if (isWearablesItem(item)) {
     return OPEN_SEA_WEARABLES[item.wearable].description;
   }
 
-  return ITEM_DETAILS[item.collectible].description;
+  return getGameItemDescription({ item: item.collectible, game });
 };
 
 export const ChapterStore: React.FC<{
