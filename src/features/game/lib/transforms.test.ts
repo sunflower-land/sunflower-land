@@ -56,7 +56,7 @@ describe("makeGame", () => {
           readyAt: 2000,
           hatchedAt: 3000,
           name: "Ember",
-          traits: [{ id: "trait-a", rank: 2 }],
+          traits: [{ id: "feathered", rank: 2 }],
           visual: { sprite: "sprite-a", colourway: "colourway-a" },
           experience: 40,
           level: 3,
