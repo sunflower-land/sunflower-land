@@ -127,6 +127,9 @@ const TemporaryCollectibleContent: React.FC<{
   const now = useNow({ live: true });
   const [showConfirmation, setShowConfirmation] = useState(false);
   const [showIngredients, setShowIngredients] = useState(false);
+  // The modal stays clickable while it fades out, so a double tap must not pay
+  // twice. Kept here as this unmounts on close, unlike the modal itself.
+  const [submitted, setSubmitted] = useState(false);
   // What the player is spending. Only a totem offers a choice - it accepts either
   // totem, since the two grant the same buff.
   const [payWith, setPayWith] = useState<TemporaryCollectibleName>(name);
@@ -168,6 +171,13 @@ const TemporaryCollectibleContent: React.FC<{
   // tick on separate intervals - so refuse an extension the reducer would reject.
   const canPayNow =
     canExtend && canAfford && secondsToExpire > 0 && !capReached;
+
+  const handleConfirm = () => {
+    if (submitted) return;
+    setSubmitted(true);
+
+    handleExtend(payWith);
+  };
 
   const buffLabels = COLLECTIBLE_BUFF_LABELS[name]?.(gameState);
   const addedTime = secondsToString(extraSeconds, {
@@ -302,7 +312,7 @@ const TemporaryCollectibleContent: React.FC<{
             <Button onClick={() => setShowConfirmation(false)}>
               {t("cancel")}
             </Button>
-            <Button onClick={() => handleExtend(payWith)} disabled={!canPayNow}>
+            <Button onClick={handleConfirm} disabled={!canPayNow}>
               {t("extend")}
             </Button>
           </div>
