@@ -44,6 +44,8 @@ import {
 } from "./useCloseWhenRenewed";
 import { WeatherPlotModal, type WeatherPlotEvent } from "./WeatherPlotModal";
 import { RenewPetShrine } from "features/game/components/RenewPetShrine";
+import { BulkShrineModal } from "features/game/components/BulkShrineModal";
+import { getShrineKey } from "features/game/lib/bulkShrines";
 import { BumpkinPainting } from "features/home/components/BumpkinPainting";
 import { WardrobeWearables } from "features/home/components/WardrobeWearables";
 import { SleepingAnimalModal } from "features/barn/components/SleepingAnimalModal";
@@ -185,7 +187,8 @@ const TemporaryCollectibleHost: React.FC<{
     location: PlaceableLocation;
   };
   onClose: () => void;
-}> = ({ show, data, onClose }) => {
+  onBulkRenew: () => void;
+}> = ({ show, data, onClose, onBulkRenew }) => {
   const game = useStateWhileShown(show);
   const { isVisiting } = useVisiting();
   useCloseWhenExpired({ name: data.name, id: data.id, onClose, active: show });
@@ -206,6 +209,7 @@ const TemporaryCollectibleHost: React.FC<{
         collectible: placed,
       })}
       canExtend={!isVisiting}
+      onBulkRenew={onBulkRenew}
     />
   );
 };
@@ -215,7 +219,8 @@ const ObsidianShrineHost: React.FC<{
   show: boolean;
   data: { id: string; createdAt: number; location?: PlaceableLocation };
   onClose: () => void;
-}> = ({ show, data, onClose }) => {
+  onBulkRenew: () => void;
+}> = ({ show, data, onClose, onBulkRenew }) => {
   useCloseWhenExpired({
     name: "Obsidian Shrine",
     id: data.id,
@@ -229,6 +234,7 @@ const ObsidianShrineHost: React.FC<{
       createdAt={data.createdAt}
       id={data.id}
       location={data.location ?? "farm"}
+      onBulkRenew={onBulkRenew}
     />
   );
 };
@@ -327,7 +333,8 @@ const RenewPetShrineHost: React.FC<{
   id: string;
   location?: PlaceableLocation;
   onClose: () => void;
-}> = ({ show, name, id, location = "farm", onClose }) => {
+  onBulkRenew: () => void;
+}> = ({ show, name, id, location = "farm", onClose, onBulkRenew }) => {
   useCloseWhenRenewed({ name, id, kind: "expired", onClose, active: show });
   return (
     <RenewPetShrine
@@ -336,6 +343,7 @@ const RenewPetShrineHost: React.FC<{
       name={name}
       id={id}
       location={location}
+      onBulkRenew={onBulkRenew}
     />
   );
 };
@@ -1144,6 +1152,14 @@ const FarmModalsBody: React.FC<{
     createdAt: number;
     location?: PlaceableLocation;
   }>(open, "obsidianShrine", (data) => data.id, MODAL_EXIT_MS);
+  const bulkShrines = useKeptRequests<{ shrineKey: string }>(
+    open,
+    "bulkShrines",
+    (data) => data.shrineKey,
+    MODAL_EXIT_MS,
+  );
+  const openBulkShrines = (shrine: { name: string; id: string }) =>
+    bridge.farmModal.open("bulkShrines", { shrineKey: getShrineKey(shrine) });
   const goldenShrines = useKeptRequests(
     open,
     "goldenShrine",
@@ -1501,6 +1517,17 @@ const FarmModalsBody: React.FC<{
           id={data.id}
           location={data.location}
           onClose={close}
+          onBulkRenew={() => openBulkShrines(data)}
+        />
+      ))}
+
+      {/* Several shrines at once: renew the expired, extend the active */}
+      {bulkShrines.map(({ key, data, show }) => (
+        <BulkShrineModal
+          key={key}
+          show={show}
+          onClose={close}
+          openedKey={data.shrineKey}
         />
       ))}
 
@@ -1511,6 +1538,7 @@ const FarmModalsBody: React.FC<{
           show={show}
           data={data}
           onClose={close}
+          onBulkRenew={() => openBulkShrines(data)}
         />
       ))}
 
@@ -1536,7 +1564,15 @@ const FarmModalsBody: React.FC<{
 
       {/* [ObsidianShrine.tsx] active bulk plant/harvest/fertilise */}
       {obsidianShrines.map(({ key, data, show }) => (
-        <ObsidianShrineHost key={key} show={show} data={data} onClose={close} />
+        <ObsidianShrineHost
+          key={key}
+          show={show}
+          data={data}
+          onClose={close}
+          onBulkRenew={() =>
+            openBulkShrines({ name: "Obsidian Shrine", id: data.id })
+          }
+        />
       ))}
 
       {/* The Golden Shrine's permanent bulk plant/harvest/fertilise */}

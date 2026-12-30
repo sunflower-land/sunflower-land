@@ -854,6 +854,10 @@ import {
   type RenewCollectibleAction,
 } from "./landExpansion/renewCollectible";
 import {
+  bulkRenewShrines,
+  type BulkRenewShrinesAction,
+} from "./landExpansion/bulkRenewShrines";
+import {
   extendCollectible,
   type ExtendCollectibleAction,
 } from "./landExpansion/extendCollectible";
@@ -1106,6 +1110,7 @@ export type PlayingEvent =
   | BumpkinWaveAction
   | BulkFertilisePlotAction
   | RenewPetShrineAction
+  | BulkRenewShrinesAction
   | RenewCollectibleAction
   | ExtendCollectibleAction
   | RenewWeatherCollectibleAction
@@ -1435,6 +1440,7 @@ export const PLAYING_EVENTS: Handlers<PlayingEvent> = {
   "pet.pet": petPet,
   "trades.cleared": clearTrades,
   "petShrine.renewed": renewPetShrine,
+  "shrines.bulkRenewed": bulkRenewShrines,
   "waterTrap.placed": placeWaterTrap,
   "waterTrap.collected": collectWaterTrap,
   "farmHand.placed": placeFarmHand,

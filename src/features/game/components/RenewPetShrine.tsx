@@ -1,6 +1,7 @@
 import { SUNNYSIDE } from "assets/sunnyside";
 import { IngredientsPopover } from "components/ui/IngredientsPopover";
 import { Modal } from "components/ui/Modal";
+import { InnerPanel, OuterPanel } from "components/ui/Panel";
 import { RequirementLabel } from "components/ui/RequirementsLabel";
 import Decimal from "decimal.js-light";
 import React, { useContext, useState } from "react";
@@ -18,6 +19,8 @@ import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { COLLECTIBLE_BUFF_LABELS } from "../types/collectibleItemBuffs";
 import { EXPIRY_COOLDOWNS } from "../lib/collectibleBuilt";
 import { secondsToString } from "lib/utils/time";
+import { useNow } from "lib/utils/hooks/useNow";
+import { hasShrinesToBulkRenew } from "../lib/bulkShrines";
 import { CloseButtonPanel } from "./CloseablePanel";
 import { playActionSound } from "lib/utils/actionSounds";
 
@@ -27,6 +30,8 @@ type Props = {
   name: PetShrineName | "Obsidian Shrine";
   id: string;
   location: PlaceableLocation;
+  /** Opens the bulk modal, offered when other shrines can be topped up too. */
+  onBulkRenew?: () => void;
 };
 
 const _inventory = (state: MachineState) => state.context.state.inventory;
@@ -39,6 +44,7 @@ export const RenewPetShrine: React.FC<Props> = ({
   name,
   id,
   location,
+  onBulkRenew,
 }) => {
   const { gameService } = useContext(Context);
 
@@ -53,13 +59,14 @@ export const RenewPetShrine: React.FC<Props> = ({
 
   return (
     <Modal show={show} onHide={onHide}>
-      <CloseButtonPanel onClose={onHide}>
+      <CloseButtonPanel onClose={onHide} container={OuterPanel}>
         <RenewPetShrineContent
           handleRenew={handleRenew}
           name={name}
           inventory={inventory}
           coinBalance={coinBalance}
           gameState={gameState}
+          onBulkRenew={onBulkRenew}
         />
       </CloseButtonPanel>
     </Modal>
@@ -72,8 +79,17 @@ const RenewPetShrineContent: React.FC<{
   inventory: Inventory;
   coinBalance: number;
   gameState: GameState;
-}> = ({ handleRenew, name, inventory, coinBalance, gameState }) => {
+  onBulkRenew?: () => void;
+}> = ({
+  handleRenew,
+  name,
+  inventory,
+  coinBalance,
+  gameState,
+  onBulkRenew,
+}) => {
   const { t } = useAppTranslation();
+  const now = useNow({ live: true });
   const [showIngredients, setShowIngredients] = useState(false);
   const [showConfirmation, setShowConfirmation] = useState(false);
 
@@ -104,7 +120,7 @@ const RenewPetShrineContent: React.FC<{
 
   return (
     <>
-      <div className="flex flex-col gap-2 p-1">
+      <InnerPanel className="flex flex-col gap-2 mb-1">
         {showConfirmation && (
           <>
             <Label type="warning">{t("confirm.renew")}</Label>
@@ -175,7 +191,7 @@ const RenewPetShrineContent: React.FC<{
             );
           })}
         </div>
-      </div>
+      </InnerPanel>
       {showConfirmation && (
         <div className="flex justify-between gap-1">
           <Button onClick={() => setShowConfirmation(false)}>
@@ -186,6 +202,9 @@ const RenewPetShrineContent: React.FC<{
       )}
       {!showConfirmation && (
         <div className="flex justify-between gap-1">
+          {onBulkRenew && hasShrinesToBulkRenew(gameState, now) && (
+            <Button onClick={onBulkRenew}>{t("bulkShrines.button")}</Button>
+          )}
           <Button
             onClick={() => setShowConfirmation(true)}
             disabled={!isRenewable}
