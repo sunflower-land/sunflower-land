@@ -9316,5 +9316,19 @@
   "errorAndAccess.googleEmailHasPassword.title": "Ya existe una cuenta con correo y contraseña",
   "errorAndAccess.googleEmailHasPassword.body": "Este correo ya tiene una cuenta con correo y contraseña. Elige Iniciar sesión y luego Continuar con correo electrónico.",
   "emailLogin.error.usesGoogle": "Este correo ya tiene un inicio de sesión con Google. Vuelve y elige Google.",
-  "levelUp.download": "Descargar"
+  "levelUp.download": "Descargar",
+  "bulkShrines.button": "Renovar/prolongar en lote",
+  "bulkShrines.expired": "Caducados ({{amount}})",
+  "bulkShrines.active": "Activos ({{amount}})",
+  "bulkShrines.selectAll": "Seleccionar todo",
+  "bulkShrines.selected": "{{amount}} seleccionados",
+  "bulkShrines.empty.renew": "Marca los santuarios que quieras renovar.",
+  "bulkShrines.empty.extend": "Marca los santuarios que quieras prolongar.",
+  "bulkShrines.noExpired": "Ninguno de tus santuarios ha caducado.",
+  "bulkShrines.noActive": "Ninguno de tus santuarios está activo. Renuévalos primero.",
+  "bulkShrines.addedTime": "+{{time}}",
+  "bulkShrines.renew": "Renovar {{amount}}",
+  "bulkShrines.extend": "Prolongar {{amount}}",
+  "bulkShrines.confirm.renew": "Santuarios caducados que renovar: {{amount}}",
+  "bulkShrines.confirm.extend": "Santuarios activos que prolongar: {{amount}}"
 }

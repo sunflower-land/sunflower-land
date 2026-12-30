@@ -9316,5 +9316,19 @@
   "errorAndAccess.googleEmailHasPassword.title": "邮箱和密码账号已存在",
   "errorAndAccess.googleEmailHasPassword.body": "此邮箱已注册邮箱和密码账号。请选择“登录”，然后选择“使用邮箱继续”。",
   "emailLogin.error.usesGoogle": "此邮箱已使用 Google 登录。请返回并选择 Google。",
-  "levelUp.download": "下载"
+  "levelUp.download": "下载",
+  "bulkShrines.button": "批量续期/延长",
+  "bulkShrines.expired": "已过期（{{amount}}）",
+  "bulkShrines.active": "生效中（{{amount}}）",
+  "bulkShrines.selectAll": "全选",
+  "bulkShrines.selected": "已选 {{amount}} 个",
+  "bulkShrines.empty.renew": "勾选要续期的神龛。",
+  "bulkShrines.empty.extend": "勾选要延长的神龛。",
+  "bulkShrines.noExpired": "没有已过期的神龛。",
+  "bulkShrines.noActive": "没有生效中的神龛，请先续期。",
+  "bulkShrines.addedTime": "+{{time}}",
+  "bulkShrines.renew": "续期 {{amount}} 个",
+  "bulkShrines.extend": "延长 {{amount}} 个",
+  "bulkShrines.confirm.renew": "待续期的过期神龛：{{amount}}",
+  "bulkShrines.confirm.extend": "待延长的生效神龛：{{amount}}"
 }

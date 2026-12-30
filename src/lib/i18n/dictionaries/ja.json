@@ -9316,5 +9316,19 @@
   "errorAndAccess.googleEmailHasPassword.title": "メールアドレスとパスワードは登録済みです",
   "errorAndAccess.googleEmailHasPassword.body": "このメールアドレスは、メールアドレスとパスワードで登録済みです。「ログイン」から「メールで続ける」を選んでください。",
   "emailLogin.error.usesGoogle": "このメールアドレスはGoogleログインで登録済みです。戻って「Google」を選んでください。",
-  "levelUp.download": "ダウンロード"
+  "levelUp.download": "ダウンロード",
+  "bulkShrines.button": "一括更新・延長",
+  "bulkShrines.expired": "期限切れ（{{amount}}）",
+  "bulkShrines.active": "有効（{{amount}}）",
+  "bulkShrines.selectAll": "すべて選択",
+  "bulkShrines.selected": "{{amount}}個選択中",
+  "bulkShrines.empty.renew": "更新する祠にチェックを入れてください。",
+  "bulkShrines.empty.extend": "延長する祠にチェックを入れてください。",
+  "bulkShrines.noExpired": "期限切れの祠はありません。",
+  "bulkShrines.noActive": "有効な祠がありません。先に更新してください。",
+  "bulkShrines.addedTime": "+{{time}}",
+  "bulkShrines.renew": "{{amount}}個を更新",
+  "bulkShrines.extend": "{{amount}}個を延長",
+  "bulkShrines.confirm.renew": "更新する期限切れの祠：{{amount}}個",
+  "bulkShrines.confirm.extend": "延長する有効な祠：{{amount}}個"
 }

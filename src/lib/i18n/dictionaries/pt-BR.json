@@ -9316,5 +9316,19 @@
   "errorAndAccess.googleEmailHasPassword.title": "E-mail e senha já cadastrados",
   "errorAndAccess.googleEmailHasPassword.body": "Este e-mail já está cadastrado com e-mail e senha. Selecione Entrar e depois Continuar com e-mail.",
   "emailLogin.error.usesGoogle": "Este e-mail já está vinculado ao Google. Volte e selecione Google.",
-  "levelUp.download": "Baixar"
+  "levelUp.download": "Baixar",
+  "bulkShrines.button": "Renovar/estender em massa",
+  "bulkShrines.expired": "Expirados ({{amount}})",
+  "bulkShrines.active": "Ativos ({{amount}})",
+  "bulkShrines.selectAll": "Selecionar todos",
+  "bulkShrines.selected": "{{amount}} selecionados",
+  "bulkShrines.empty.renew": "Marque os santuários que quer renovar.",
+  "bulkShrines.empty.extend": "Marque os santuários que quer estender.",
+  "bulkShrines.noExpired": "Nenhum dos seus santuários expirou.",
+  "bulkShrines.noActive": "Nenhum dos seus santuários está ativo. Renove-os primeiro.",
+  "bulkShrines.addedTime": "+{{time}}",
+  "bulkShrines.renew": "Renovar {{amount}}",
+  "bulkShrines.extend": "Estender {{amount}}",
+  "bulkShrines.confirm.renew": "Santuários expirados a renovar: {{amount}}",
+  "bulkShrines.confirm.extend": "Santuários ativos a estender: {{amount}}"
 }

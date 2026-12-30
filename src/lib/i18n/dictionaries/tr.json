@@ -9316,5 +9316,19 @@
   "errorAndAccess.googleEmailHasPassword.title": "E-posta ve şifre zaten mevcut",
   "errorAndAccess.googleEmailHasPassword.body": "Bu e-postayla daha önce e-posta ve şifre kullanılarak bir hesap oluşturulmuş. Giriş yap'ı, ardından E-posta ile devam et'i seç.",
   "emailLogin.error.usesGoogle": "Bu e-postayla daha önce Google üzerinden giriş yapılmış. Geri dön ve Google'ı seç.",
-  "levelUp.download": "İndir"
+  "levelUp.download": "İndir",
+  "bulkShrines.button": "Toplu yenile/uzat",
+  "bulkShrines.expired": "Süresi dolan ({{amount}})",
+  "bulkShrines.active": "Aktif ({{amount}})",
+  "bulkShrines.selectAll": "Tümünü seç",
+  "bulkShrines.selected": "{{amount}} seçildi",
+  "bulkShrines.empty.renew": "Yenilemek istediğin tapınakları işaretle.",
+  "bulkShrines.empty.extend": "Süresini uzatmak istediğin tapınakları işaretle.",
+  "bulkShrines.noExpired": "Süresi dolan tapınağın yok.",
+  "bulkShrines.noActive": "Aktif tapınağın yok. Önce onları yenile.",
+  "bulkShrines.addedTime": "+{{time}}",
+  "bulkShrines.renew": "{{amount}} tanesini yenile",
+  "bulkShrines.extend": "{{amount}} tanesini uzat",
+  "bulkShrines.confirm.renew": "Yenilenecek süresi dolmuş tapınak: {{amount}}",
+  "bulkShrines.confirm.extend": "Süresi uzatılacak aktif tapınak: {{amount}}"
 }

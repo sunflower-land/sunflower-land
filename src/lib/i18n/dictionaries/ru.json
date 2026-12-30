@@ -9316,5 +9316,19 @@
   "errorAndAccess.googleEmailHasPassword.title": "Эл. почта и пароль уже существуют",
   "errorAndAccess.googleEmailHasPassword.body": "Для этой эл. почты уже есть аккаунт с паролем. Выберите «Авторизация», затем «Продолжить с эл. почтой».",
   "emailLogin.error.usesGoogle": "Для этой эл. почты уже настроен вход через Google. Вернитесь назад и выберите Google.",
-  "levelUp.download": "Скачать"
+  "levelUp.download": "Скачать",
+  "bulkShrines.button": "Продлить святилища",
+  "bulkShrines.expired": "Истёкшие ({{amount}})",
+  "bulkShrines.active": "Активные ({{amount}})",
+  "bulkShrines.selectAll": "Выбрать все",
+  "bulkShrines.selected": "Выбрано: {{amount}}",
+  "bulkShrines.empty.renew": "Отметьте святилища, которые хотите продлить.",
+  "bulkShrines.empty.extend": "Отметьте святилища, срок которых хотите продлить.",
+  "bulkShrines.noExpired": "У вас нет истёкших святилищ.",
+  "bulkShrines.noActive": "У вас нет активных святилищ. Сначала продлите их.",
+  "bulkShrines.addedTime": "+{{time}}",
+  "bulkShrines.renew": "Продлить: {{amount}}",
+  "bulkShrines.extend": "Продлить: {{amount}}",
+  "bulkShrines.confirm.renew": "Истёкших святилищ для продления: {{amount}}",
+  "bulkShrines.confirm.extend": "Активных святилищ для продления: {{amount}}"
 }

@@ -9316,5 +9316,19 @@
   "errorAndAccess.googleEmailHasPassword.title": "E-Mail-Adresse und Passwort bereits vorhanden",
   "errorAndAccess.googleEmailHasPassword.body": "Für diese E-Mail-Adresse gibt es bereits ein Konto mit E-Mail und Passwort. Wähle „Anmelden“ und dann „Mit E-Mail fortfahren“.",
   "emailLogin.error.usesGoogle": "Für diese E-Mail-Adresse gibt es bereits eine Google-Anmeldung. Gehe zurück und wähle Google.",
-  "levelUp.download": "Herunterladen"
+  "levelUp.download": "Herunterladen",
+  "bulkShrines.button": "Mehrfach erneuern/verlängern",
+  "bulkShrines.expired": "Abgelaufen ({{amount}})",
+  "bulkShrines.active": "Aktiv ({{amount}})",
+  "bulkShrines.selectAll": "Alle auswählen",
+  "bulkShrines.selected": "{{amount}} ausgewählt",
+  "bulkShrines.empty.renew": "Wähle die Schreine aus, die du erneuern möchtest.",
+  "bulkShrines.empty.extend": "Wähle die Schreine aus, die du verlängern möchtest.",
+  "bulkShrines.noExpired": "Keiner deiner Schreine ist abgelaufen.",
+  "bulkShrines.noActive": "Keiner deiner Schreine ist aktiv. Erneuere sie zuerst.",
+  "bulkShrines.addedTime": "+{{time}}",
+  "bulkShrines.renew": "{{amount}} erneuern",
+  "bulkShrines.extend": "{{amount}} verlängern",
+  "bulkShrines.confirm.renew": "Abgelaufene Schreine zum Erneuern: {{amount}}",
+  "bulkShrines.confirm.extend": "Aktive Schreine zum Verlängern: {{amount}}"
 }

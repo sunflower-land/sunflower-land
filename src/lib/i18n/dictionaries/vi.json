@@ -9316,5 +9316,19 @@
   "errorAndAccess.googleEmailHasPassword.title": "Email và mật khẩu đã tồn tại",
   "errorAndAccess.googleEmailHasPassword.body": "Email này đã có tài khoản đăng nhập bằng email và mật khẩu. Chọn Đăng nhập, rồi chọn Tiếp tục bằng email.",
   "emailLogin.error.usesGoogle": "Email này đã đăng nhập bằng Google. Hãy quay lại và chọn Google.",
-  "levelUp.download": "Tải xuống"
+  "levelUp.download": "Tải xuống",
+  "bulkShrines.button": "Gia hạn/kéo dài hàng loạt",
+  "bulkShrines.expired": "Đã hết hạn ({{amount}})",
+  "bulkShrines.active": "Đang hoạt động ({{amount}})",
+  "bulkShrines.selectAll": "Chọn tất cả",
+  "bulkShrines.selected": "Đã chọn {{amount}}",
+  "bulkShrines.empty.renew": "Chọn các điện thờ bạn muốn gia hạn.",
+  "bulkShrines.empty.extend": "Chọn các điện thờ bạn muốn kéo dài.",
+  "bulkShrines.noExpired": "Không có điện thờ nào đã hết hạn.",
+  "bulkShrines.noActive": "Không có điện thờ nào đang hoạt động. Hãy gia hạn trước.",
+  "bulkShrines.addedTime": "+{{time}}",
+  "bulkShrines.renew": "Gia hạn {{amount}}",
+  "bulkShrines.extend": "Kéo dài {{amount}}",
+  "bulkShrines.confirm.renew": "Điện thờ hết hạn cần gia hạn: {{amount}}",
+  "bulkShrines.confirm.extend": "Điện thờ đang hoạt động cần kéo dài: {{amount}}"
 }

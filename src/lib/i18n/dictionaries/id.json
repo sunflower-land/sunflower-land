@@ -9316,5 +9316,19 @@
   "errorAndAccess.googleEmailHasPassword.title": "Email dan kata sandi sudah terdaftar",
   "errorAndAccess.googleEmailHasPassword.body": "Email ini sudah memiliki akun dengan email dan kata sandi. Pilih Masuk, lalu Lanjutkan dengan email.",
   "emailLogin.error.usesGoogle": "Email ini sudah terhubung ke login Google. Kembali dan pilih Google.",
-  "levelUp.download": "Unduh"
+  "levelUp.download": "Unduh",
+  "bulkShrines.button": "Perpanjang massal",
+  "bulkShrines.expired": "Kedaluwarsa ({{amount}})",
+  "bulkShrines.active": "Aktif ({{amount}})",
+  "bulkShrines.selectAll": "Pilih semua",
+  "bulkShrines.selected": "{{amount}} dipilih",
+  "bulkShrines.empty.renew": "Centang kuil yang ingin diperpanjang.",
+  "bulkShrines.empty.extend": "Centang kuil yang ingin ditambah durasinya.",
+  "bulkShrines.noExpired": "Tidak ada kuilmu yang kedaluwarsa.",
+  "bulkShrines.noActive": "Tidak ada kuilmu yang aktif. Perpanjang dulu.",
+  "bulkShrines.addedTime": "+{{time}}",
+  "bulkShrines.renew": "Perpanjang {{amount}}",
+  "bulkShrines.extend": "Tambah durasi {{amount}}",
+  "bulkShrines.confirm.renew": "Kuil kedaluwarsa yang diperpanjang: {{amount}}",
+  "bulkShrines.confirm.extend": "Kuil aktif yang ditambah durasinya: {{amount}}"
 }

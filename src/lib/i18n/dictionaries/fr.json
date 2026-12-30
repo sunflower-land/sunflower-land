@@ -9316,5 +9316,19 @@
   "errorAndAccess.googleEmailHasPassword.title": "Un compte existe déjà avec cet e-mail et un mot de passe",
   "errorAndAccess.googleEmailHasPassword.body": "Un compte avec cet e-mail et un mot de passe existe déjà. Choisis Connexion, puis Continuer avec l'e-mail.",
   "emailLogin.error.usesGoogle": "Cet e-mail est déjà associé à une connexion Google. Reviens en arrière et choisis Google.",
-  "levelUp.download": "Télécharger"
+  "levelUp.download": "Télécharger",
+  "bulkShrines.button": "Renouveler/prolonger en lot",
+  "bulkShrines.expired": "Expirés ({{amount}})",
+  "bulkShrines.active": "Actifs ({{amount}})",
+  "bulkShrines.selectAll": "Tout sélectionner",
+  "bulkShrines.selected": "{{amount}} sélectionnés",
+  "bulkShrines.empty.renew": "Cochez les sanctuaires à renouveler.",
+  "bulkShrines.empty.extend": "Cochez les sanctuaires à prolonger.",
+  "bulkShrines.noExpired": "Aucun de vos sanctuaires n'a expiré.",
+  "bulkShrines.noActive": "Aucun de vos sanctuaires n'est actif. Renouvelez-les d'abord.",
+  "bulkShrines.addedTime": "+{{time}}",
+  "bulkShrines.renew": "Renouveler ({{amount}})",
+  "bulkShrines.extend": "Prolonger ({{amount}})",
+  "bulkShrines.confirm.renew": "Sanctuaires expirés à renouveler : {{amount}}",
+  "bulkShrines.confirm.extend": "Sanctuaires actifs à prolonger : {{amount}}"
 }
