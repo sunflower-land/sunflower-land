@@ -1,15 +1,19 @@
 import { SUNNYSIDE } from "assets/sunnyside";
 import { IngredientsPopover } from "components/ui/IngredientsPopover";
 import { Modal } from "components/ui/Modal";
+import { InnerPanel, OuterPanel } from "components/ui/Panel";
 import { RequirementLabel } from "components/ui/RequirementsLabel";
 import Decimal from "decimal.js-light";
 import React, { useContext, useState } from "react";
+import classNames from "classnames";
 import { getKeys } from "lib/object";
 import { Label } from "components/ui/Label";
 import { Button } from "components/ui/Button";
 import { useSelector } from "@xstate/react";
 import { secondsToString } from "lib/utils/time";
 import { useCountdown } from "lib/utils/hooks/useCountdown";
+import { useNow } from "lib/utils/hooks/useNow";
+import { hasShrinesToBulkRenew } from "../lib/bulkShrines";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { getChestItemCount } from "features/island/hud/components/inventory/utils/inventory";
 import { ITEM_DETAILS, getTranslatedItemName } from "../types/images";
@@ -27,6 +31,7 @@ import {
   getExtensionCost,
   getExtensionPayments,
   getExtensionResult,
+  isShrine,
 } from "../lib/collectibleExtension";
 import { Box } from "components/ui/Box";
 import { CloseButtonPanel } from "./CloseablePanel";
@@ -46,6 +51,8 @@ type Props = {
    * read-only detail panel — the boost and its time remaining, with nothing to buy.
    */
   canExtend: boolean;
+  /** Opens the bulk modal, offered when other shrines can be topped up too. */
+  onBulkRenew?: () => void;
 };
 
 const _gameState = (state: MachineState) => state.context.state;
@@ -64,6 +71,7 @@ export const TemporaryCollectibleModal: React.FC<Props> = ({
   location,
   expiresAt,
   canExtend,
+  onBulkRenew,
 }) => {
   const { gameService } = useContext(Context);
   const gameState = useSelector(gameService, _gameState);
@@ -83,7 +91,7 @@ export const TemporaryCollectibleModal: React.FC<Props> = ({
 
   return (
     <Modal show={show} onHide={onHide}>
-      <CloseButtonPanel onClose={onHide}>
+      <CloseButtonPanel onClose={onHide} container={OuterPanel}>
         <TemporaryCollectibleContent
           handleExtend={handleExtend}
           name={name}
@@ -91,6 +99,7 @@ export const TemporaryCollectibleModal: React.FC<Props> = ({
           canExtend={canExtend}
           coinBalance={coinBalance}
           gameState={gameState}
+          onBulkRenew={onBulkRenew}
         />
       </CloseButtonPanel>
     </Modal>
@@ -104,8 +113,18 @@ const TemporaryCollectibleContent: React.FC<{
   canExtend: boolean;
   coinBalance: number;
   gameState: GameState;
-}> = ({ handleExtend, name, expiresAt, canExtend, coinBalance, gameState }) => {
+  onBulkRenew?: () => void;
+}> = ({
+  handleExtend,
+  name,
+  expiresAt,
+  canExtend,
+  coinBalance,
+  gameState,
+  onBulkRenew,
+}) => {
   const { t } = useAppTranslation();
+  const now = useNow();
   const [showConfirmation, setShowConfirmation] = useState(false);
   const [showIngredients, setShowIngredients] = useState(false);
   // What the player is spending. Only a totem offers a choice - it accepts either
@@ -158,7 +177,9 @@ const TemporaryCollectibleContent: React.FC<{
 
   return (
     <>
-      <div className="flex flex-col gap-2 p-1">
+      <InnerPanel
+        className={classNames("flex flex-col gap-2", { "mb-1": canExtend })}
+      >
         {showConfirmation ? (
           <>
             <Label type="warning">{t("confirm.extend")}</Label>
@@ -273,7 +294,7 @@ const TemporaryCollectibleContent: React.FC<{
             ))}
           </div>
         )}
-      </div>
+      </InnerPanel>
 
       {canExtend &&
         (showConfirmation ? (
@@ -286,12 +307,19 @@ const TemporaryCollectibleContent: React.FC<{
             </Button>
           </div>
         ) : (
-          <Button
-            onClick={() => setShowConfirmation(true)}
-            disabled={!canPayNow}
-          >
-            {t("extend")}
-          </Button>
+          <div className="flex justify-between gap-1">
+            {onBulkRenew &&
+              isShrine(name) &&
+              hasShrinesToBulkRenew(gameState, now) && (
+                <Button onClick={onBulkRenew}>{t("bulkShrines.button")}</Button>
+              )}
+            <Button
+              onClick={() => setShowConfirmation(true)}
+              disabled={!canPayNow}
+            >
+              {t("extend")}
+            </Button>
+          </div>
         ))}
     </>
   );

@@ -542,7 +542,16 @@ export const ObsidianShrineModal: React.FC<{
   location?: PlaceableLocation;
   /** Opened from a Golden Shrine, which never expires. */
   golden?: boolean;
-}> = ({ show, onClose, createdAt, id, location, golden = false }) => {
+  onBulkRenew?: () => void;
+}> = ({
+  show,
+  onClose,
+  createdAt,
+  id,
+  location,
+  golden = false,
+  onBulkRenew,
+}) => {
   const { t } = useAppTranslation();
   const { gameService } = useContext(Context);
   const { isVisiting } = useVisiting();
@@ -721,6 +730,13 @@ export const ObsidianShrineModal: React.FC<{
           location={location}
           expiresAt={expiresAt}
           canExtend={canExtend}
+          onBulkRenew={
+            onBulkRenew &&
+            (() => {
+              setShowExtendModal(false);
+              onBulkRenew();
+            })
+          }
         />
       )}
     </>
