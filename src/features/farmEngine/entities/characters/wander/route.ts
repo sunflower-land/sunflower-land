@@ -1,5 +1,5 @@
 import { hasNewTask, JOB_KINDS } from "./jobs";
-import { tileKey, type Tile, type WalkGrid } from "./walkGrid";
+import { tileFromKey, tileKey, type Tile, type WalkGrid } from "./walkGrid";
 
 /** Cost of stepping onto a Dirt Path tile. */
 export const PATH_STEP_COST = 1;
@@ -17,6 +17,11 @@ export const PATH_GOAL_CHANCE = 0.75;
 export const MIN_WALK = 3;
 /** Chance a new destination is a job spot (beside a crop, NPC...), when one is free. */
 export const JOB_GOAL_CHANCE = 1 / 3;
+/**
+ * A walk ends at least this many tiles from every other farm hand, when
+ * such a tile is free: out of greeting range, so they don't bunch up.
+ */
+export const PERSONAL_SPACE = 3;
 /**
  * A farm hand that can reach fewer tiles than this stays put: pacing a
  * two-tile pocket back and forth looks stuck.
@@ -104,11 +109,6 @@ export function reachableFrom(
   return explore(grid, from, maxCost).done;
 }
 
-const fromKey = (key: string): Tile => {
-  const [x, y] = key.split(",").map(Number);
-  return { x, y };
-};
-
 const within = (tile: Tile, centre: Tile, range: number) =>
   Math.max(Math.abs(tile.x - centre.x), Math.abs(tile.y - centre.y)) <= range;
 
@@ -116,6 +116,8 @@ const within = (tile: Tile, centre: Tile, range: number) =>
  * Where a farm hand heads next: sometimes a job spot within reach of home,
  * usually a path tile within reach, otherwise any walkable tile near home.
  * Never its own tile or one another farm hand holds or is heading to.
+ * Keeps PERSONAL_SPACE from the `others`, or at least a tile between, and
+ * gives up a job or a path for the grass rather than stand beside one.
  * Prefers tiles at least MIN_WALK away, so a walk goes somewhere; settles
  * for nearer ones when nothing far is free.
  */
@@ -124,6 +126,7 @@ export function chooseDestination({
   home,
   current,
   taken,
+  others = [],
   random,
   lastJob,
   lastTask,
@@ -132,6 +135,8 @@ export function chooseDestination({
   home: Tile;
   current: Tile;
   taken: ReadonlySet<string>;
+  /** Where each other farm hand stands, or is walking to. */
+  others?: readonly Tile[];
   random: () => number;
   /** The job spot it last walked to, so it doesn't go straight back. */
   lastJob?: string;
@@ -151,8 +156,16 @@ export function chooseDestination({
           !taken.has(key) &&
           reachable.has(key),
       )
-      .map(fromKey)
+      .map(tileFromKey)
       .filter((tile) => within(tile, home, range));
+
+  const clearOf = (tile: Tile, range: number) =>
+    !others.some((other) => within(tile, other, range));
+  /** The tiles with room around them; none when all are beside someone. */
+  const spaced = (tiles: Tile[]) => {
+    const roomy = tiles.filter((tile) => clearOf(tile, PERSONAL_SPACE - 1));
+    return roomy.length ? roomy : tiles.filter((tile) => clearOf(tile, 1));
+  };
 
   const preferFar = (tiles: Tile[]) => {
     const far = tiles.filter((tile) => !within(tile, current, MIN_WALK - 1));
@@ -172,13 +185,18 @@ export function chooseDestination({
     );
     if (kinds.length) {
       const kind = kinds[Math.floor(random() * kinds.length)];
-      list = preferFar(free.filter((tile) => hasKind(tile, kind)));
+      list = preferFar(spaced(free.filter((tile) => hasKind(tile, kind))));
     }
   }
   if (!list.length && random() < PATH_GOAL_CHANCE) {
-    list = preferFar(eligible(grid.paths, PATH_REACH));
+    list = preferFar(spaced(eligible(grid.paths, PATH_REACH)));
   }
-  if (!list.length) list = preferFar(eligible(grid.walkable, ROAM_RADIUS));
+  if (!list.length) {
+    const grass = eligible(grid.walkable, ROAM_RADIUS);
+    const roomy = spaced(grass);
+    // Nowhere with room: beside someone it is.
+    list = preferFar(roomy.length ? roomy : grass);
+  }
   if (!list.length) return undefined;
   return list[Math.floor(random() * list.length)];
 }

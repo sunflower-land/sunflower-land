@@ -12,6 +12,11 @@ export type Tile = { x: number; y: number };
 
 export const tileKey = (tile: Tile) => `${tile.x},${tile.y}`;
 
+export const tileFromKey = (key: string): Tile => {
+  const [x, y] = key.split(",").map(Number);
+  return { x, y };
+};
+
 /**
  * The tile just below a building (top-left tile `at`), under the column
  * nearest world x `worldX`: where a figure standing in the row in front of

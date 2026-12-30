@@ -10,12 +10,20 @@ import { registerFarmHandTiles, type HeldAt } from "./drawnTiles";
 import { NPC_GREETED_EVENT, type NpcGreeting } from "./events";
 import { chooseActivity, type NpcSpot } from "./jobs";
 import { chooseDestination, findRoute, stepIsFree } from "./route";
-import { setOutTile, tileKey, type Tile, type WalkGrid } from "./walkGrid";
+import {
+  setOutTile,
+  tileFromKey,
+  tileKey,
+  type Tile,
+  type WalkGrid,
+} from "./walkGrid";
 
 /**
  * Placed farm hands wander the farm while you play: they stroll (preferring
  * dirt paths), take breathers, do short tasks, wave at each other in passing
- * and sometimes stop for a chat. Purely visual — the saved coordinates never
+ * and sometimes stop for a chat. Otherwise they keep some room between them:
+ * they walk round one another, and move on when they end up side by side.
+ * Purely visual — the saved coordinates never
  * change, and `stop` puts everyone back on their placed tile.
  */
 
@@ -32,6 +40,8 @@ const GREET_REST_MS = 30000;
 /** The service's wave: 14 frames at 10fps, plus a beat. */
 /** How many times a walk waits for a blocked tile before giving up. */
 const MAX_BLOCKED_WAITS = 3;
+/** How many times a walk goes round a farm hand standing on its route. */
+const MAX_DETOURS = 3;
 const WAVE_MS = 1700;
 /** Chance, per tile walked (not the first), of stopping for a breather. */
 const BREATHER_CHANCE = 1 / 8;
@@ -427,6 +437,13 @@ export class FarmHandWander {
   /** Decide what this farm hand does next. */
   private next(hand: Hand) {
     if (!this.isLive(hand) || hand.busy || hand.held) return;
+    // Ended up right beside someone: move on rather than bunch up there.
+    if (
+      this.othersAt(hand).some((other) => isBeside(hand.tile, other)) &&
+      this.tryWalk(hand)
+    ) {
+      return;
+    }
     const roll = Math.random();
     if (roll < 0.12 && this.tryChat(hand)) return;
     if (roll < 0.5) {
@@ -505,6 +522,15 @@ export class FarmHandWander {
     return taken;
   }
 
+  /** Where each other farm hand stands, or is walking to. */
+  private othersAt(except: Hand): Tile[] {
+    return [...this.hands.values()]
+      .filter((other) => other !== except)
+      .map((other) =>
+        other.destination ? tileFromKey(other.destination) : other.tile,
+      );
+  }
+
   /**
    * The steps to `to`. From a rest spot off its tile, the walk sets out
    * onto a free tile beside it first, the tile in front where it can.
@@ -513,12 +539,27 @@ export class FarmHandWander {
     hand: Hand,
     to: Tile,
     start = this.startTile(hand),
+    grid = this.gridAround(hand),
   ): Tile[] | undefined {
     if (!start) return undefined;
-    if (!this.fromRest(hand)) return findRoute(this.grid, start, to);
+    if (!this.fromRest(hand)) return findRoute(grid, start, to);
     if (tileKey(start) === tileKey(to)) return [start];
-    const route = findRoute(this.grid, start, to);
+    const route = findRoute(grid, start, to);
     return route && [start, ...route];
+  }
+
+  /**
+   * The grid without the tiles other farm hands are standing on, so a walk
+   * goes round them: a route through one ends in a queue behind it.
+   */
+  private gridAround(hand: Hand): WalkGrid {
+    const walkable = new Set(this.grid.walkable);
+    this.hands.forEach((other) => {
+      if (other !== hand && other.mode !== "walking") {
+        walkable.delete(tileKey(other.tile));
+      }
+    });
+    return { ...this.grid, walkable };
   }
 
   /** At a rest spot off its tile: a walk sets out onto a tile beside it. */
@@ -549,16 +590,18 @@ export class FarmHandWander {
     // lead somewhere its home tile doesn't.
     const start = this.startTile(hand);
     if (!start) return false;
+    const grid = this.gridAround(hand);
     const destination = chooseDestination({
-      grid: this.grid,
+      grid,
       home: hand.home,
       current: start,
       taken: this.takenTiles(hand),
+      others: this.othersAt(hand),
       random: Math.random,
       lastJob: hand.lastJob,
       lastTask: hand.lastTask,
     });
-    const route = destination && this.routeTo(hand, destination, start);
+    const route = destination && this.routeTo(hand, destination, start, grid);
     if (!destination || !route?.length) return false;
     // Get to work if it came for a job; otherwise rest a while.
     const forJob = this.grid.jobs.has(tileKey(destination));
@@ -598,6 +641,7 @@ export class FarmHandWander {
     };
 
     let blocked = 0;
+    let detours = 0;
     const step = (index: number) => {
       if (!this.isLive(hand)) return;
       if (index >= route.length) {
@@ -626,6 +670,24 @@ export class FarmHandWander {
         return;
       }
       const others = [...this.hands.values()].filter((other) => other !== hand);
+      // Someone has stopped on the route since it set off: go round them.
+      if (
+        detours < MAX_DETOURS &&
+        this.grid.walkable.size &&
+        !stepIsFree(to, others) &&
+        !this.fromRest(hand)
+      ) {
+        const grid = this.gridAround(hand);
+        const detour = grid.walkable.has(tileKey(to))
+          ? undefined
+          : findRoute(grid, hand.tile, route[route.length - 1]);
+        if (detour?.length) {
+          detours++;
+          route = [...route.slice(0, index), ...detour];
+          step(index);
+          return;
+        }
+      }
       // An empty grid is one being rebuilt after something moved: wait for
       // it, as for a farm hand in the way.
       if (!this.grid.walkable.size || !stepIsFree(to, others)) {
@@ -802,7 +864,7 @@ export class FarmHandWander {
           (tile) =>
             this.grid.walkable.has(tileKey(tile)) && !taken.has(tileKey(tile)),
         )
-        // The near side first: a route to the far side runs through the
+        // The near side first: the far side means walking round the
         // partner, who's standing there.
         .sort(
           (a, b) => Math.abs(a.x - hand.tile.x) - Math.abs(b.x - hand.tile.x),
@@ -910,3 +972,7 @@ export class FarmHandWander {
 }
 
 const npcKey = (npc: NpcSpot) => `${npc.building}#${npc.id}`;
+
+/** On a touching tile, corners included. */
+const isBeside = (a: Tile, b: Tile) =>
+  Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y)) === 1;
