@@ -2224,9 +2224,20 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
       return;
     }
 
+    const isInProgress = (item.readyAt ?? 0) > now;
+    // A visitor only looks into a finished Terrarium: the Constructing panel
+    // is the owner's.
+    if (
+      name === "Terrarium" &&
+      isInProgress &&
+      machine.context.visitorId !== undefined
+    ) {
+      return;
+    }
+
     // [Building.tsx InProgressBuilding] every building under construction
     // opens the Constructing panel, Toolshed/Warehouse/Tent included.
-    if ((item.readyAt ?? 0) > now) {
+    if (isInProgress) {
       this.bridge.farmModal.open("buildingConstructing", { name, id });
       return;
     }
