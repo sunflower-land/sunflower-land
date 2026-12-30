@@ -134,6 +134,14 @@ const CUES = {
   // The farm
   plant: { src: resources.plant, volume: 0.25, ...work },
   harvest: { src: resources.harvest, volume: 0.24, ...work },
+  // The rare harvest the game marks with a firework: the usual pluck, with a
+  // soft sparkle just after it. A sweep can hit a few, so the music stays up.
+  harvest_bumper: {
+    src: resources.harvest,
+    volume: 0.24,
+    ...work,
+    stems: [{ stem: "sparkle", delayMs: 120, gain: 0.5 }],
+  },
   water: { src: actions.water, volume: 0.1, ...work },
   fertilise: { src: actions.fertilise, volume: 0.24, ...work },
   honey: { src: actions.honey, volume: 0.22, ...tap },
