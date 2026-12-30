@@ -24,6 +24,7 @@ import { DuplicateWithdraw } from "./components/DuplicateWithdraw";
 import { SocialIdentityHasFarm } from "./components/SocialIdentityHasFarm";
 import { LinkedWalletHasFarm } from "./components/LinkedWalletHasFarm";
 import { GoogleLoginDisabled } from "./components/GoogleLoginDisabled";
+import { GoogleEmailHasPassword } from "./components/GoogleEmailHasPassword";
 import { TwitterShowcaseError } from "./components/TwitterShowcaseError";
 import { MarketplaceWithdrawCooldown } from "./components/MarketplaceWithdrawCooldown";
 import { SocialLinkError } from "./components/SocialLinkError";
@@ -76,6 +77,10 @@ export const ErrorMessage: React.FC<Props> = ({ errorCode }) => {
 
   if (errorCode === ERRORS.GOOGLE_LOGIN_DISABLED) {
     return <GoogleLoginDisabled />;
+  }
+
+  if (errorCode === ERRORS.GOOGLE_EMAIL_HAS_PASSWORD) {
+    return <GoogleEmailHasPassword />;
   }
 
   if (
