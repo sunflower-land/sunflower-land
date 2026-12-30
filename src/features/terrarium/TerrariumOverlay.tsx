@@ -1,8 +1,17 @@
-import { useContext, useEffect, useEffectEvent, useRef, useState } from "react";
+import {
+  useContext,
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import type React from "react";
 import { useSelector } from "@xstate/react";
 
 import { useCountOpenModal } from "components/ui/openModals";
+import { ART_MODE } from "features/auth/lib/authMachine";
+import * as Auth from "features/auth/lib/Provider";
 import { nextSceneKey } from "features/farmEngine/core/engineHost";
 import { playOnOverlay } from "features/farmEngine/eventBanners/bannerOverlay";
 import { UpgradeBuildingModal } from "features/game/expansion/components/UpgradeBuildingModal";
@@ -19,7 +28,9 @@ import {
 } from "features/game/types/terrariumLevels";
 import { useSound } from "lib/utils/hooks/useSound";
 import { useVisiting } from "lib/utils/visitUtils";
+import type { TranslationKeys } from "lib/i18n/dictionaries/types";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
+import { getIncubateAnswer } from "./lib/incubateErrors";
 import {
   applyMockDrop,
   getMockProgress,
@@ -29,6 +40,10 @@ import {
   saveMockTerrarium,
   startMockIncubation,
 } from "./lib/mockTerrarium";
+import {
+  getIncubateEffect,
+  getTerrariumContents,
+} from "./lib/terrariumContents";
 import { TerrariumDropModal, type TerrariumDrop } from "./TerrariumDropModal";
 import { TerrariumIncubateModal } from "./TerrariumIncubateModal";
 import { TerrariumScene } from "./TerrariumScene";
@@ -36,6 +51,20 @@ import { TerrariumScene } from "./TerrariumScene";
 const _level = (state: MachineState) => state.context.state.terrarium?.level;
 
 const _farmId = (state: MachineState) => state.context.farmId;
+
+const _dragonlings = (state: MachineState) =>
+  state.context.state.terrarium?.dragonlings;
+
+const _commonEggs = (state: MachineState) =>
+  state.context.state.inventory["Common Dragon Egg"];
+
+const _rareEggs = (state: MachineState) =>
+  state.context.state.inventory["Rare Dragon Egg"];
+
+const _isPlaying = (state: MachineState) => state.matches("playing");
+
+const _isStarting = (state: MachineState) =>
+  state.matches("incubatingDragonling");
 
 const MAX_LEVEL = getMaxBuildingUpgradeLevel(BUILDING_UPGRADES.Terrarium);
 
@@ -50,8 +79,14 @@ interface Props {
  */
 export const TerrariumOverlay: React.FC<Props> = ({ onClose }) => {
   const { gameService } = useContext(Context);
+  const { authService } = useContext(Auth.Context);
   const savedLevel = useSelector(gameService, _level);
   const farmId = useSelector(gameService, _farmId);
+  const savedDragonlings = useSelector(gameService, _dragonlings);
+  const commonEggs = useSelector(gameService, _commonEggs);
+  const rareEggs = useSelector(gameService, _rareEggs);
+  const isPlaying = useSelector(gameService, _isPlaying);
+  const isStarting = useSelector(gameService, _isStarting);
   const { isVisiting } = useVisiting();
   const { t } = useAppTranslation();
   const [showUpgrade, setShowUpgrade] = useState(false);
@@ -64,14 +99,24 @@ export const TerrariumOverlay: React.FC<Props> = ({ onClose }) => {
   const level = savedLevel ?? 1;
   const capacity = getTerrariumCapacity(level);
   const incubatorSlots = getTerrariumIncubatorSlots(level);
-  // Mock data: what is changed here lasts until the page reloads.
-  const [terrarium, setTerrarium] = useState(() =>
-    getMockTerrarium(farmId, level),
+  // Offline there is no saved farm to show, so the popup runs on mock data.
+  // What is changed there lasts until the page reloads.
+  const [mock, setMock] = useState(() =>
+    ART_MODE ? getMockTerrarium(farmId, level) : undefined,
   );
-  const changeTerrarium = (changed: MockTerrarium) => {
+  const changeMock = (changed: MockTerrarium) => {
     saveMockTerrarium(farmId, changed);
-    setTerrarium(changed);
+    setMock(changed);
   };
+  const saved = useMemo(
+    () =>
+      getTerrariumContents({
+        dragonlings: savedDragonlings,
+        eggs: { "Common Dragon Egg": commonEggs, "Rare Dragon Egg": rareEggs },
+      }),
+    [savedDragonlings, commonEggs, rareEggs],
+  );
+  const terrarium = mock ?? saved;
   const { dragonlings, incubating, eggs } = terrarium;
   const used = dragonlings.length + incubating.length;
   // Kept while its modal fades out.
@@ -80,6 +125,10 @@ export const TerrariumOverlay: React.FC<Props> = ({ onClose }) => {
   /** The Egg dropped in the dome, if that is how it was opened. */
   const [droppedEgg, setDroppedEgg] = useState<EggTier>();
   const [showIncubate, setShowIncubate] = useState(false);
+  /** Why the last Egg was not started. A new one for each refusal. */
+  const [startFailure, setStartFailure] = useState<{
+    label: TranslationKeys;
+  }>();
   // Without a saved level there is nothing to upgrade.
   const canUpgrade =
     savedLevel !== undefined && savedLevel < MAX_LEVEL && !isVisiting;
@@ -100,10 +149,13 @@ export const TerrariumOverlay: React.FC<Props> = ({ onClose }) => {
         canChange: !isVisiting,
         onUpgrade: () => setShowUpgrade(true),
         onDrop: (dragged, receiver) => {
+          // Only the mock data can be fed or merged so far.
+          if (!mock) return;
           setDrop({ dragged, receiver });
           setShowDrop(true);
         },
         onIncubate: (tier) => {
+          setStartFailure(undefined);
           setDroppedEgg(tier);
           setShowIncubate(true);
         },
@@ -158,8 +210,8 @@ export const TerrariumOverlay: React.FC<Props> = ({ onClose }) => {
     amount: number,
   ) => {
     // Pressed again while its modal fades out.
-    if (!showDrop) return;
-    changeTerrarium(applyMockDrop(terrarium, dragged, receiver, amount));
+    if (!showDrop || !mock) return;
+    changeMock(applyMockDrop(mock, dragged, receiver, amount));
     setShowDrop(false);
     const { name } = receiver;
     sceneRef.current?.say(
@@ -171,11 +223,47 @@ export const TerrariumOverlay: React.FC<Props> = ({ onClose }) => {
     );
   };
 
-  const startIncubation = (tier: EggTier) => {
+  /** False if it was not sent. */
+  const startIncubation = (tier: EggTier): boolean => {
     // Pressed again while its modal fades out.
-    if (!showIncubate) return;
-    changeTerrarium(startMockIncubation(terrarium, farmId, tier));
-    setShowIncubate(false);
+    if (!showIncubate) return false;
+    if (mock) {
+      changeMock(startMockIncubation(mock, farmId, tier));
+      setShowIncubate(false);
+      return true;
+    }
+
+    const effect = getIncubateEffect(tier, savedDragonlings);
+    if (!effect) return false;
+    const event = {
+      type: effect.type,
+      effect,
+      authToken: authService.getSnapshot().context.user.rawToken as string,
+    };
+    // The game would drop it, e.g. while it is saving.
+    if (!gameService.getSnapshot().can(event)) return false;
+
+    setStartFailure(undefined);
+    gameService.send(event);
+    // Until the one answer is in, also if the popup has gone by then: a
+    // success or a refusal lets nothing else carry the game on.
+    const answers = gameService.subscribe((state) => {
+      const answer = getIncubateAnswer(state);
+      if (!answer) return;
+
+      answers.unsubscribe();
+      if (answer.type === "refused") setStartFailure({ label: answer.label });
+      // A failure of another kind is shown by the game itself.
+      else setShowIncubate(false);
+
+      if (
+        answer.type === "refused" ||
+        (answer.type === "started" && answer.acknowledge)
+      ) {
+        gameService.send({ type: "CONTINUE" });
+      }
+    });
+    return true;
   };
 
   return (
@@ -204,8 +292,13 @@ export const TerrariumOverlay: React.FC<Props> = ({ onClose }) => {
           incubatorSlots,
         }}
         show={showIncubate}
+        canStart={!!mock || isPlaying}
+        isStarting={isStarting}
+        failure={startFailure}
         onStart={startIncubation}
-        onClose={() => setShowIncubate(false)}
+        onClose={() => {
+          if (!isStarting) setShowIncubate(false);
+        }}
       />
     </>
   );
