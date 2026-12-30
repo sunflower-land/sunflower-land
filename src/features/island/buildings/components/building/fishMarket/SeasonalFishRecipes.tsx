@@ -6,7 +6,7 @@ import { InnerPanel } from "components/ui/Panel";
 import { RequirementLabel } from "components/ui/RequirementsLabel";
 import { SquareIcon } from "components/ui/SquareIcon";
 import { getFishProcessingRequirements } from "features/game/types/fishProcessing";
-import type { Inventory } from "features/game/types/game";
+import type { Inventory, TemperateSeasonName } from "features/game/types/game";
 import {
   getTranslatedItemName,
   ITEM_DETAILS,
@@ -17,20 +17,32 @@ import { getKeys, getObjectEntries } from "lib/object";
 import { SEASON_ICONS } from "../market/SeasonalSeeds";
 
 const ZERO = new Decimal(0);
+const SEASONS = getKeys(SEASON_ICONS);
 
 export const SeasonalFishRecipes: React.FC<{
   item: ProcessedResource;
   inventory: Inventory;
-}> = ({ item, inventory }) => {
+  currentSeason: TemperateSeasonName;
+}> = ({ item, inventory, currentSeason }) => {
   const { t } = useAppTranslation();
+  const currentSeasonIndex = SEASONS.indexOf(currentSeason);
+  const orderedSeasons = [
+    ...SEASONS.slice(currentSeasonIndex),
+    ...SEASONS.slice(0, currentSeasonIndex),
+  ];
 
   return (
     <InnerPanel className="grid gap-1 min-[360px]:grid-cols-2">
-      {getKeys(SEASON_ICONS).map((season) => (
+      {orderedSeasons.map((season) => (
         <div key={season} className="p-1">
-          <Label type="default" icon={SEASON_ICONS[season]}>
-            {t(`season.${season}`)}
-          </Label>
+          <div className="flex flex-wrap items-center gap-1">
+            <Label type="default" icon={SEASON_ICONS[season]}>
+              {t(`season.${season}`)}
+            </Label>
+            {season === currentSeason && (
+              <Label type="success">{t("lavaPit.guide.current")}</Label>
+            )}
+          </div>
           <ul className="flex flex-col gap-1 py-1">
             {getObjectEntries(
               getFishProcessingRequirements({ item, season }),
