@@ -457,7 +457,6 @@ export class AnimalInteraction {
       await wait(500);
       playSound(COLLECT_SOUND[animal.type]);
       await wait(900);
-      playSound("level_up");
       this.bridge.dispatch({
         type: "produce.claimed",
         animal: animal.type,

@@ -555,7 +555,6 @@ export class AnimalHouseRenderer extends EntityRenderer<Slice> {
         // The same sounds as a manual claim, on the window clock.
         playSound("produce_drop");
         this.windowTimer(500, () => playSound(COLLECT_SOUND[animal.type]));
-        this.windowTimer(DROPS_SHOWN_MS, () => playSound("level_up"));
         // Already claimed: the level just paid.
         this.playDropsVisual(
           id,

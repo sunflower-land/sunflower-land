@@ -18,8 +18,8 @@ import {
  * clips). Skipped while muted or hidden (lib/utils/soundGate).
  */
 
-const { resources, animals, notifications, buildings, misc, loops } = SOUNDS;
-const { tonal, tap, work, voice, steady } = VARIATION;
+const { resources, animals, buildings, misc, loops } = SOUNDS;
+const { tap, work, voice, steady } = VARIATION;
 
 type WorldCue = CueSpec & {
   src: string;
@@ -48,7 +48,6 @@ const CUES = {
   pig_cure: { src: animals.pig_cure, volume: 0.14, ...voice },
   produce_drop: { src: animals.produce_drop, volume: 0.28, ...work },
   cure_animal: { src: animals.cure_animal, volume: 0.2, ...tap },
-  level_up: { src: notifications.level_up, volume: 0.14, ...tonal },
   // Building taps: one short knock each
   shop: { src: buildings.shop, volume: 0.12, ...tap, gesture: "control" },
   bakery: { src: buildings.kitchen, volume: 0.12, ...tap, gesture: "control" },
