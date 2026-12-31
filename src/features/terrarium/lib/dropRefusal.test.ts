@@ -27,7 +27,7 @@ const dragonling = (
   hatchedAt: 0,
   name: id,
   traits: TRAITS.slice(0, traitCount).map((id) => ({ id, rank: 1 })),
-  visual: { sprite: "whole", colourway: "moss" },
+  visual: { colours: { head: "63c74d", wings: "8b9bb4", horns: "e8b796" } },
   experience: 0,
   level: traitCount,
 });
