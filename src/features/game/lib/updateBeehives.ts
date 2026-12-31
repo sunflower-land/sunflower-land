@@ -18,7 +18,7 @@ import { SKILL_RANKS, getSkillLevel } from "../types/bumpkinSkills";
 import Decimal from "decimal.js-light";
 import { getWeatherEvents } from "./weatherItemCover";
 import {
-  getBeeMigrationHoney,
+  BEE_MIGRATION_HONEY,
   getLureHoneyBonus,
   getWeatherHoneyBonus,
   getWeatherHoneyBoundaries,
@@ -97,8 +97,6 @@ export const getHoneyRateAt = (
   const factor = getWeatherHoneyFactor({ game, at });
   if (weather.amount === 0 && factor === 1) return base;
 
-  const honey = getBeeMigrationHoney(at, game);
-
   return {
     rate: new Decimal(base.rate).add(weather.amount).mul(factor).toNumber(),
     boostsUsed: [
@@ -111,16 +109,14 @@ export const getHoneyRateAt = (
               value: `+${getLureHoneyBonus({
                 tier: getLureTier(game),
                 blessed: weather.boostsUsed.length > 1,
-                startAt: at,
-                game,
               })}`,
             }
           : {
               // The Guardian's share of the event's own part (+1 vs +0.5);
               // its share of the Lure is already in the Lure's value.
               name,
-              value: `+${new Decimal(honey.eventBlessed)
-                .sub(honey.event)
+              value: `+${new Decimal(BEE_MIGRATION_HONEY.eventBlessed)
+                .sub(BEE_MIGRATION_HONEY.event)
                 .toNumber()}`,
             },
       ),

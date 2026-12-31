@@ -27,7 +27,7 @@ const farm = (fields: Partial<GameState> = {}): GameState => ({
     "Primula Enigma": new Decimal(1),
   },
   collectibles: { "Wildflower Lure": [lure()] },
-  weather: { forecast: [], overlays: [], lureFlower: "Red Pansy" },
+  weather: { forecast: [], lureFlower: "Red Pansy" },
   ...fields,
 });
 
@@ -62,7 +62,7 @@ describe("upgradeWildflowerLure", () => {
 
   it("upgrades a Lure with no flower stored, which counts as tier 1", () => {
     const state = upgrade(
-      farm({ weather: { forecast: [], overlays: [] } }),
+      farm({ weather: { forecast: [] } }),
       "White Daffodil",
     );
 
@@ -90,7 +90,7 @@ describe("upgradeWildflowerLure", () => {
     expect(() =>
       upgrade(
         farm({
-          weather: { forecast: [], overlays: [], lureFlower: "Primula Enigma" },
+          weather: { forecast: [], lureFlower: "Primula Enigma" },
         }),
         "White Daffodil",
       ),

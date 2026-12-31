@@ -66,11 +66,11 @@ import {
 
 const HOUR = 60 * 60 * 1000;
 
-// The autumn week of 2026-11-30 has a four-day Tornado from Thursday.
+// The autumn week of 2026-12-28 ends with a two-day Tornado.
 const TORNADO: ScheduledWeatherEvent = {
   name: "tornado",
-  startAt: Date.UTC(2026, 11, 3),
-  endAt: Date.UTC(2026, 11, 7),
+  startAt: Date.UTC(2027, 0, 2),
+  endAt: Date.UTC(2027, 0, 4),
 };
 const MID = TORNADO.startAt + 24 * HOUR;
 const KITCHEN = { name: "Kitchen" as const, id: "kitchen" };
@@ -78,8 +78,8 @@ const KITCHEN = { name: "Kitchen" as const, id: "kitchen" };
 // The next Tornado on the schedule.
 const NEXT_TORNADO: ScheduledWeatherEvent = {
   name: "tornado",
-  startAt: Date.UTC(2026, 11, 28),
-  endAt: Date.UTC(2026, 11, 31),
+  startAt: Date.UTC(2027, 1, 25),
+  endAt: Date.UTC(2027, 1, 27),
 };
 
 // Away from where the Balk and the Guardian are placed.
@@ -130,7 +130,6 @@ const farm = (fields: Partial<GameState> = {}): GameState => ({
   // The client reads the forecast and the pick the server sends.
   weather: {
     forecast: [TORNADO, NEXT_TORNADO],
-    overlays: [],
     tornado: { startAt: TORNADO.startAt, buildings: [KITCHEN] },
   },
   ...fields,
@@ -247,7 +246,6 @@ describe("weatherTornado", () => {
     const game = farm({
       weather: {
         forecast: [TORNADO, NEXT_TORNADO],
-        overlays: [],
         tornado: { startAt: NEXT_TORNADO.startAt, buildings: [KITCHEN] },
       },
     });
@@ -275,7 +273,7 @@ describe("weatherTornado", () => {
   });
 
   it("disables nothing without a stored pick", () => {
-    const game = farm({ weather: { forecast: [TORNADO], overlays: [] } });
+    const game = farm({ weather: { forecast: [TORNADO] } });
 
     expect(getTornadoDisabledBuildings({ game, now: MID })).toEqual([]);
   });
@@ -363,7 +361,6 @@ describe("actions on a disabled building", () => {
       cave: { builtAt: 1, tier: 1, machines: { "1": {} } },
       weather: {
         forecast: [TORNADO],
-        overlays: [],
         tornado: {
           startAt: TORNADO.startAt,
           buildings: TORNADO_BUILDINGS.map((name) => ({ name, id: name })),
@@ -986,7 +983,6 @@ describe("actions on a disabled building", () => {
         },
         weather: {
           forecast: [TORNADO],
-          overlays: [],
           tornado: {
             startAt: TORNADO.startAt,
             buildings: [{ name: "Compost Bin", id }],
@@ -1016,7 +1012,6 @@ describe("actions on a disabled building", () => {
     const game = disabled({
       weather: {
         forecast: [TORNADO],
-        overlays: [],
         tornado: {
           startAt: TORNADO.startAt,
           buildings: [{ name: "Kitchen", id: "Kitchen" }],
@@ -1065,7 +1060,6 @@ describe("power skills during the Tornado", () => {
       },
       weather: {
         forecast: [TORNADO],
-        overlays: [],
         tornado: {
           startAt: TORNADO.startAt,
           buildings: disabled.map((name) => ({ name, id: name })),
@@ -1107,10 +1101,7 @@ describe("power skills during the Tornado", () => {
       "Your sleeping animals are in buildings the Tornado disabled",
     );
     expect(() =>
-      use(
-        { ...game, weather: { forecast: [TORNADO], overlays: [] } },
-        "Barnyard Rouse",
-      ),
+      use({ ...game, weather: { forecast: [TORNADO] } }, "Barnyard Rouse"),
     ).not.toThrow();
   });
 
@@ -1126,10 +1117,8 @@ describe("power skills during the Tornado", () => {
       "Your Greenhouse is disabled by the Tornado",
     );
     expect(
-      use(
-        { ...game, weather: { forecast: [TORNADO], overlays: [] } },
-        "Greenhouse Guru",
-      ).greenhouse.pots["1"].plant?.baseDurationMs,
+      use({ ...game, weather: { forecast: [TORNADO] } }, "Greenhouse Guru")
+        .greenhouse.pots["1"].plant?.baseDurationMs,
     ).toBe(0);
   });
 
@@ -1156,7 +1145,7 @@ describe("power skills during the Tornado", () => {
     );
     expect(
       use(
-        { ...game, weather: { forecast: [TORNADO], overlays: [] } },
+        { ...game, weather: { forecast: [TORNADO] } },
         "Instant Gratification",
       ).buildings["Fire Pit"]?.[0].crafting?.[0].readyAt,
     ).toBe(MID);

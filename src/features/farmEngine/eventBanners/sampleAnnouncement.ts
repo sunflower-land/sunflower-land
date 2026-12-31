@@ -35,7 +35,7 @@ export function sampleAnnouncement(
     const impact = getWeatherImpact(
       {
         ...game,
-        weather: { overlays: [], ...game.weather, forecast: [event] },
+        weather: { ...game.weather, forecast: [event] },
       },
       event,
       now,

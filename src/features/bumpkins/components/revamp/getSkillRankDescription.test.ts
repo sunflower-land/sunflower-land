@@ -70,7 +70,7 @@ describe("getSkillRankDescription — Healthy Livestock", () => {
 });
 
 describe("getSkillRankDescription — Frenzied Fish", () => {
-  it("shows its own ranks by default", () => {
+  it("shows each rank's fish and chance", () => {
     expect(
       [1, 2, 3].map((rank) =>
         getSkillRankDescription("Frenzied Fish", rank, t),
@@ -79,18 +79,6 @@ describe("getSkillRankDescription — Frenzied Fish", () => {
       { buff: "During fish frenzy, +1 fish and 50% chance of +1 fish" },
       { buff: "During fish frenzy, +2 fish and 50% chance of +1 fish" },
       { buff: "During fish frenzy, +3 fish" },
-    ]);
-  });
-
-  it("shows the ranks of the weather before the one-day events", () => {
-    expect(
-      [1, 2, 3].map((rank) =>
-        getSkillRankDescription("Frenzied Fish", rank, t, { weather: true }),
-      ),
-    ).toEqual([
-      { buff: "During fish frenzy, 60% chance of +1 fish" },
-      { buff: "During fish frenzy, +1 fish" },
-      { buff: "During fish frenzy, +1 fish and 20% chance of +1 fish" },
     ]);
   });
 });

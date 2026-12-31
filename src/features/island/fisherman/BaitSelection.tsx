@@ -42,10 +42,7 @@ import {
   getRodCost,
 } from "features/game/events/landExpansion/castRod";
 import { getFishFrenzy } from "./fishFrenzy";
-import {
-  getWeatherOverlays,
-  isWeatherOverlayActive,
-} from "features/game/lib/weatherOverlays";
+import { isSpecialWeatherActive } from "features/game/lib/specialWeather";
 import { SEASON_ICONS } from "../buildings/components/building/market/SeasonalSeeds";
 import { useVipAccess } from "lib/utils/hooks/useVipAccess";
 import { Checkbox } from "components/ui/Checkbox";
@@ -133,9 +130,9 @@ export const BaitSelection: React.FC<Props> = ({ onCast, state }) => {
   const isVip = useVipAccess({ game: state });
   const currentSeason = state.season.season;
   const now = useNow({ live: true });
-  const isFullMoon = isWeatherOverlayActive({
+  const isFullMoon = isSpecialWeatherActive({
+    game: state,
     name: "fullMoon",
-    overlays: getWeatherOverlays(state),
     now,
   });
   const isFishFrenzy = getFishFrenzy({ game: state, now }).isActive;

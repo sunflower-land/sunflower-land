@@ -93,7 +93,6 @@ export const withLureFlower = (
         ...game,
         weather: {
           forecast: [],
-          overlays: [],
           ...game.weather,
           lureFlower: ingredient as FlowerName,
         },

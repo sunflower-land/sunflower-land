@@ -223,8 +223,7 @@ describe("planSeedPurchases", () => {
       // Weather skips the tutorial island.
       island: { type: "spring" },
       weather: {
-        forecast: [],
-        overlays: [
+        forecast: [
           {
             name: "fullMoon",
             startAt: Date.now() - 60_000,

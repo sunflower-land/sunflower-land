@@ -18,11 +18,11 @@ import { getGreatFreezeLock, isPlotFrozen } from "./weatherGreatFreeze";
 
 const HOUR = 60 * 60 * 1000;
 
-// The winter week of 2026-12-07 closes with a three-day Great Freeze.
+// The winter week of 2027-01-04 closes with a two-day Great Freeze.
 const FREEZE: ScheduledWeatherEvent = {
   name: "greatFreeze",
-  startAt: Date.UTC(2026, 11, 11),
-  endAt: Date.UTC(2026, 11, 14),
+  startAt: Date.UTC(2027, 0, 9),
+  endAt: Date.UTC(2027, 0, 11),
 };
 const MID = FREEZE.startAt + 24 * HOUR;
 
@@ -77,7 +77,6 @@ const farm = (fields: Partial<GameState> = {}): GameState => ({
   // The client reads the forecast and the pick the server sends.
   weather: {
     forecast: [FREEZE],
-    overlays: [],
     greatFreeze: { startAt: FREEZE.startAt, plotIds: LOCKED },
   },
   ...fields,
@@ -175,7 +174,6 @@ describe("Great Freeze", () => {
     const game = farm({
       weather: {
         forecast: [FREEZE],
-        overlays: [],
         greatFreeze: {
           startAt: FREEZE.startAt - 28 * 24 * HOUR,
           plotIds: LOCKED,
@@ -194,7 +192,7 @@ describe("Great Freeze", () => {
   });
 
   it("locks nothing without a stored pick", () => {
-    const game = farm({ weather: { forecast: [FREEZE], overlays: [] } });
+    const game = farm({ weather: { forecast: [FREEZE] } });
 
     expect(frozen(game, MID)).toEqual([]);
   });

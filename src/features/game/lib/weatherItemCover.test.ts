@@ -1,6 +1,5 @@
-import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 import Decimal from "decimal.js-light";
-import { CONFIG } from "lib/config";
 import { INITIAL_FARM } from "./constants";
 import type { GameState, PlacedItem } from "../types/game";
 import type { ScheduledWeatherEvent } from "../types/weather";
@@ -381,18 +380,18 @@ describe("weather item cover", () => {
   });
 
   describe("getWeatherEvents", () => {
-    // The spring week of 2026-12-14 opens with a three-day Flood.
+    // The spring week of 2027-02-08 ends with a two-day Flood.
     const SCHEDULED_FLOOD: ScheduledWeatherEvent = {
       name: "flood",
-      startAt: Date.UTC(2026, 11, 14),
-      endAt: Date.UTC(2026, 11, 17),
+      startAt: Date.UTC(2027, 1, 13),
+      endAt: Date.UTC(2027, 1, 15),
     };
     const now = SCHEDULED_FLOOD.startAt + 24 * HOUR;
     // The client reads the forecast the server sends.
     const onIsland = (type: "basic" | "spring") =>
       farm({
         island: { type },
-        weather: { forecast: [SCHEDULED_FLOOD], overlays: [] },
+        weather: { forecast: [SCHEDULED_FLOOD] },
       });
 
     it("gives a farm on the tutorial island no weather", () => {
@@ -478,9 +477,9 @@ describe("weather item cover", () => {
       now: MID_HARVEST,
     };
 
-    it("gives +0.4 while the windfall runs", () => {
+    it("gives +1 while the windfall runs", () => {
       expect(getWindfallBonus({ ...args, game: farm() })).toEqual({
-        amount: 0.4,
+        amount: 1,
       });
     });
 
@@ -491,7 +490,7 @@ describe("weather item cover", () => {
         getWindfallBonus({ ...args, game, now: HARVEST.startAt - 1 }),
       ).toEqual({ amount: 0 });
       expect(getWindfallBonus({ ...args, game, now: HARVEST.startAt })).toEqual(
-        { amount: 0.4 },
+        { amount: 1 },
       );
       expect(getWindfallBonus({ ...args, game, now: HARVEST.endAt })).toEqual({
         amount: 0,
@@ -508,7 +507,7 @@ describe("weather item cover", () => {
       ).toEqual({ amount: 0 });
     });
 
-    it("gives +0.4 for Fish Frenzy while it runs", () => {
+    it("gives +1 for Fish Frenzy while it runs", () => {
       expect(
         getWindfallBonus({
           ...args,
@@ -516,10 +515,10 @@ describe("weather item cover", () => {
           game: farm(),
           now: FRENZY.startAt + HOUR,
         }),
-      ).toEqual({ amount: 0.4 });
+      ).toEqual({ amount: 1 });
     });
 
-    it("gives +0.8 when the season's Guardian was out at the start", () => {
+    it("gives +2 when the season's Guardian was out at the start", () => {
       const game = farm({
         collectibles: {
           "Summer Guardian": [copy({ placedAt: HARVEST.startAt - HOUR })],
@@ -527,12 +526,12 @@ describe("weather item cover", () => {
       });
 
       expect(getWindfallBonus({ ...args, game })).toEqual({
-        amount: 0.8,
+        amount: 2,
         guardian: "Summer Guardian",
       });
     });
 
-    it("keeps +0.8 when that Guardian is lifted during the event", () => {
+    it("keeps +2 when that Guardian is lifted during the event", () => {
       const game = farm({
         collectibles: { "Summer Guardian": [lifted()] },
         boostHistory: {
@@ -543,83 +542,29 @@ describe("weather item cover", () => {
       });
 
       expect(getWindfallBonus({ ...args, game })).toEqual({
-        amount: 0.8,
+        amount: 2,
         guardian: "Summer Guardian",
       });
     });
 
-    it("gives +0.4 when the Guardian was placed after the start", () => {
+    it("gives +1 when the Guardian was placed after the start", () => {
       const game = farm({
         collectibles: {
           "Summer Guardian": [copy({ placedAt: HARVEST.startAt + HOUR })],
         },
       });
 
-      expect(getWindfallBonus({ ...args, game })).toEqual({ amount: 0.4 });
+      expect(getWindfallBonus({ ...args, game })).toEqual({ amount: 1 });
     });
 
-    it("gives +0.4 when the Guardian is another season's", () => {
+    it("gives +1 when the Guardian is another season's", () => {
       const game = farm({
         collectibles: {
           "Spring Guardian": [copy({ placedAt: HARVEST.startAt - HOUR })],
         },
       });
 
-      expect(getWindfallBonus({ ...args, game })).toEqual({ amount: 0.4 });
-    });
-  });
-
-  describe("for beta testers from 21 December", () => {
-    const network = CONFIG.NETWORK;
-    beforeEach(() => {
-      CONFIG.NETWORK = "mainnet";
-    });
-    afterEach(() => {
-      CONFIG.NETWORK = network;
-    });
-
-    // The spring island's forecast the server sends each of them for the
-    // week of 21 December.
-    const ONE_DAY_HARVEST: ScheduledWeatherEvent = {
-      name: "bountifulHarvest",
-      startAt: Date.UTC(2026, 11, 25),
-      endAt: Date.UTC(2026, 11, 26),
-    };
-    const FOUR_DAY_HARVEST: ScheduledWeatherEvent = {
-      name: "bountifulHarvest",
-      startAt: Date.UTC(2026, 11, 21),
-      endAt: Date.UTC(2026, 11, 25),
-    };
-    const windfall = (game: GameState, now: number) =>
-      getWindfallBonus({
-        game,
-        name: "bountifulHarvest",
-        events: getWeatherEvents(game),
-        now,
-      });
-
-    it("runs the one-day Bountiful Harvest of Friday 25 December at +1", () => {
-      const betaTester = farm({
-        island: { type: "spring" },
-        inventory: { "Beta Pass": new Decimal(1) },
-        weather: { forecast: [ONE_DAY_HARVEST], overlays: [] },
-      });
-
-      expect(windfall(betaTester, Date.UTC(2026, 11, 25, 12))).toEqual({
-        amount: 1,
-      });
-    });
-
-    it("keeps everyone else on that week's four-day Bountiful Harvest at +0.4", () => {
-      const player = farm({
-        island: { type: "spring" },
-        inventory: {},
-        weather: { forecast: [FOUR_DAY_HARVEST], overlays: [] },
-      });
-
-      expect(windfall(player, Date.UTC(2026, 11, 22, 12))).toEqual({
-        amount: 0.4,
-      });
+      expect(getWindfallBonus({ ...args, game })).toEqual({ amount: 1 });
     });
   });
 });

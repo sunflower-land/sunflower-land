@@ -30,11 +30,11 @@ import { getWeatherHoneyBoundaries } from "./weatherHoney";
 
 const HOUR = 60 * 60 * 1000;
 
-// The spring week of 2026-12-14 opens with a three-day Flood.
+// The spring week of 2027-05-31 has a three-day Flood from Thursday.
 const FLOOD: ScheduledWeatherEvent = {
   name: "flood",
-  startAt: Date.UTC(2026, 11, 14),
-  endAt: Date.UTC(2026, 11, 17),
+  startAt: Date.UTC(2027, 5, 3),
+  endAt: Date.UTC(2027, 5, 6),
 };
 const MID = FLOOD.startAt + 24 * HOUR;
 const WHOLE = { from: FLOOD.startAt, to: FLOOD.endAt, speed: 0.5 };
@@ -72,7 +72,7 @@ const farm = (fields: Partial<GameState> = {}): GameState => ({
   flowers: { ...TEST_FARM.flowers, flowerBeds: {} },
   boostHistory: undefined,
   // The client reads the forecast the server sends.
-  weather: { forecast: [FLOOD], overlays: [] },
+  weather: { forecast: [FLOOD] },
   ...fields,
 });
 
@@ -503,36 +503,35 @@ describe("weather a week or more before the action", () => {
   });
 
   it("does the same for a Sun Shower", () => {
-    // The winter week of 2026-12-07 opens with a four-day Sun Shower.
+    // Tuesday of the winter week of 2027-03-29.
     const SUN = {
-      startAt: Date.UTC(2026, 11, 7),
-      endAt: Date.UTC(2026, 11, 11),
+      startAt: Date.UTC(2027, 2, 30),
+      endAt: Date.UTC(2027, 2, 31),
     };
     const inSun = (now: number) =>
       getWeatherSunShowerWindows(
         farm({
-          weather: { forecast: [{ name: "sunshower", ...SUN }], overlays: [] },
+          weather: { forecast: [{ name: "sunshower", ...SUN }] },
         }),
         now,
       ).filter((window) => window.from < SUN.endAt && SUN.startAt < window.to);
 
     expect(inSun(SUN.endAt + 8 * DAY)).toEqual([]);
-    expect(inSun(SUN.startAt + 8 * DAY)).toEqual([
-      { from: SUN.startAt + DAY, to: SUN.endAt, speed: 1.3 },
+    expect(inSun(SUN.startAt + 7.5 * DAY)).toEqual([
+      { from: SUN.startAt + DAY / 2, to: SUN.endAt, speed: 2 },
     ]);
   });
 
   it("still keeps an old calendar Sun Shower out where a weather one ran", () => {
-    // The winter week of 2026-12-07 opens with a four-day Sun Shower. A
-    // calendar Sun Shower record (2×) from before the flag overlaps its first
-    // day.
+    // Tuesday of the winter week of 2027-03-29. An old calendar Sun Shower
+    // record (2×) overlaps it.
     const SUN = {
-      startAt: Date.UTC(2026, 11, 7),
-      endAt: Date.UTC(2026, 11, 11),
+      startAt: Date.UTC(2027, 2, 30),
+      endAt: Date.UTC(2027, 2, 31),
     };
     const game: GameState = {
       ...farm({
-        weather: { forecast: [{ name: "sunshower", ...SUN }], overlays: [] },
+        weather: { forecast: [{ name: "sunshower", ...SUN }] },
         boostHistory: {
           Sunshower: [
             { from: SUN.startAt - 10 * HOUR, to: SUN.startAt + 24 * HOUR },

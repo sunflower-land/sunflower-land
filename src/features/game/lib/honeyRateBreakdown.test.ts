@@ -7,25 +7,24 @@ import { getHoneyRateBreakdown } from "./honeyRateBreakdown";
 
 const HOUR = 60 * 60 * 1000;
 
-// A three-day Flood opening the spring week of 2026-11-16.
+// A three-day Flood opening the spring week of 2027-01-11.
 const FLOOD: ScheduledWeatherEvent = {
   name: "flood",
-  startAt: Date.UTC(2026, 10, 16),
-  endAt: Date.UTC(2026, 10, 19),
+  startAt: Date.UTC(2027, 0, 11),
+  endAt: Date.UTC(2027, 0, 14),
 };
 const MID_FLOOD = FLOOD.startAt + 24 * HOUR;
 
-// A three-day Bee Migration opening the summer week of 2026-11-23, before
-// the one-day events.
+// Saturday of the summer week of 2027-01-18.
 const BEES: ScheduledWeatherEvent = {
   name: "beeMigration",
-  startAt: Date.UTC(2026, 10, 23),
-  endAt: Date.UTC(2026, 10, 26),
+  startAt: Date.UTC(2027, 0, 23),
+  endAt: Date.UTC(2027, 0, 24),
 };
-const MID_BEES = BEES.startAt + 24 * HOUR;
+const MID_BEES = BEES.startAt + 12 * HOUR;
 
 // Between the two events: no weather on the honey.
-const CLEAR = Date.UTC(2026, 10, 20);
+const CLEAR = Date.UTC(2027, 0, 15);
 
 const placed = (fields: Partial<PlacedItem> = {}): PlacedItem => ({
   id: "1",
@@ -55,7 +54,7 @@ const farm = (
   buildings: {},
   beehives: {},
   boostHistory: undefined,
-  weather: { forecast: [FLOOD, BEES], overlays: [] },
+  weather: { forecast: [FLOOD, BEES] },
   ...fields,
 });
 
@@ -94,31 +93,30 @@ describe("getHoneyRateBreakdown", () => {
     });
   });
 
-  it("lists Bee Migration's own +0.2 as a weather row", () => {
+  it("lists Bee Migration's own +0.5 as a weather row", () => {
     expect(
-      getHoneyRateBreakdown({ game: farm(), now: MID_BEES, speed: 1.2 }),
+      getHoneyRateBreakdown({ game: farm(), now: MID_BEES, speed: 1.5 }),
     ).toEqual({
-      rows: [{ weatherEvent: "beeMigration", value: "+0.2" }],
+      rows: [{ weatherEvent: "beeMigration", value: "+0.5" }],
       boosted: true,
     });
   });
 
   it("lists the Guardian's and the Lure's shares after Bee Migration", () => {
-    // 1 + 1 (Queen Bee) + 0.2 (event) + 0.1 (Guardian) + 1.875 (Lure, with
-    // the Guardian) = 4.175, shown rounded down to 2 places as "4.17", so the
-    // Lure's row reads +1.87 to add up to it.
+    // 1 + 1 (Queen Bee) + 0.5 (event) + 0.5 (Guardian) + 2.5 (Lure, with the
+    // Guardian) = 5.5.
     expect(
       getHoneyRateBreakdown({
         game: farm({ ...QUEEN_BEE, ...LURE, ...SUMMER_GUARDIAN }),
         now: MID_BEES,
-        speed: 4.175,
+        speed: 5.5,
       }),
     ).toEqual({
       rows: [
         { name: "Queen Bee", value: "+1" },
-        { weatherEvent: "beeMigration", value: "+0.2" },
-        { name: "Summer Guardian", value: "+0.1" },
-        { name: "Wildflower Lure", value: "+1.87" },
+        { weatherEvent: "beeMigration", value: "+0.5" },
+        { name: "Summer Guardian", value: "+0.5" },
+        { name: "Wildflower Lure", value: "+2.5" },
       ],
       boosted: true,
     });
@@ -126,56 +124,30 @@ describe("getHoneyRateBreakdown", () => {
 
   it("lists the Lure at +1.25 without the Guardian", () => {
     expect(
-      getHoneyRateBreakdown({ game: farm(LURE), now: MID_BEES, speed: 2.45 })
+      getHoneyRateBreakdown({ game: farm(LURE), now: MID_BEES, speed: 2.75 })
         .rows,
     ).toEqual([
-      { weatherEvent: "beeMigration", value: "+0.2" },
+      { weatherEvent: "beeMigration", value: "+0.5" },
       { name: "Wildflower Lure", value: "+1.25" },
     ]);
   });
 
   it("lists the Lure at its flower's bonus", () => {
-    // 1 + 0.2 (event) + 1.5 (Lure made with a Primula Enigma) = 2.7.
+    // 1 + 0.5 (event) + 1.5 (Lure made with a Primula Enigma) = 3.
     expect(
       getHoneyRateBreakdown({
         game: farm(LURE, {
           weather: {
             forecast: [FLOOD, BEES],
-            overlays: [],
             lureFlower: "Primula Enigma",
           },
         }),
         now: MID_BEES,
-        speed: 2.7,
-      }).rows,
-    ).toEqual([
-      { weatherEvent: "beeMigration", value: "+0.2" },
-      { name: "Wildflower Lure", value: "+1.5" },
-    ]);
-  });
-
-  it("lists a one-day Bee Migration's shares", () => {
-    // The spring week of 2027-04-05: 1 + 0.5 (event) + 0.5 (Guardian) + 2.5
-    // (Lure, with the Guardian) = 4.5.
-    const DAY_BEES: ScheduledWeatherEvent = {
-      name: "beeMigration",
-      startAt: Date.UTC(2027, 3, 7),
-      endAt: Date.UTC(2027, 3, 8),
-    };
-
-    expect(
-      getHoneyRateBreakdown({
-        game: farm(
-          { ...LURE, ...SPRING_GUARDIAN },
-          { weather: { forecast: [DAY_BEES], overlays: [] } },
-        ),
-        now: DAY_BEES.startAt + HOUR,
-        speed: 4.5,
+        speed: 3,
       }).rows,
     ).toEqual([
       { weatherEvent: "beeMigration", value: "+0.5" },
-      { name: "Spring Guardian", value: "+0.5" },
-      { name: "Wildflower Lure", value: "+2.5" },
+      { name: "Wildflower Lure", value: "+1.5" },
     ]);
   });
 

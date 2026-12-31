@@ -159,18 +159,18 @@ describe("Guardian placement tracking", () => {
 });
 
 describe("Weather item placement tracking", () => {
-  // A flood in the schedule (spring week of 2026-11-16).
+  // A flood in the schedule (spring week of 2027-02-08).
   const FLOOD = {
     name: "flood",
-    startAt: Date.UTC(2026, 10, 19),
-    endAt: Date.UTC(2026, 10, 23),
+    startAt: Date.UTC(2027, 1, 13),
+    endAt: Date.UTC(2027, 1, 15),
   };
   const MID_FLOOD = FLOOD.startAt + 24 * HOUR;
 
   // The client reads the forecast the server sent.
   const weatherFarm: GameState = {
     ...baseFarm,
-    weather: { forecast: [FLOOD as ScheduledWeatherEvent], overlays: [] },
+    weather: { forecast: [FLOOD as ScheduledWeatherEvent] },
   };
 
   const placeSandbag = (state: GameState, createdAt: number) =>

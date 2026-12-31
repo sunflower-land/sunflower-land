@@ -66,7 +66,7 @@ const farm = (fields: Partial<GameState> = {}): GameState => ({
   flowers: { ...TEST_FARM.flowers, flowerBeds: {} },
   boostHistory: undefined,
   // The client reads the forecast the server sends.
-  weather: { forecast: [EARLIER_BEES, BEES], overlays: [] },
+  weather: { forecast: [EARLIER_BEES, BEES] },
   ...fields,
 });
 
@@ -151,7 +151,7 @@ describe("getWeatherHoneyBonus", () => {
 
       return {
         ...game,
-        weather: { forecast: [], overlays: [], ...game.weather, lureFlower },
+        weather: { forecast: [], ...game.weather, lureFlower },
       };
     };
 
@@ -217,34 +217,6 @@ describe("getWeatherHoneyBonus", () => {
 
     expect(bonus(lifted, MID - HOUR).amount).toBe(1);
     expect(bonus(lifted, MID + HOUR).amount).toBe(0.5);
-  });
-});
-
-// Delete with the multi-day values.
-describe("Bee Migration before the one-day events", () => {
-  // The last one, in a spring week: 2026-12-17 to 2026-12-21.
-  const LONG_BEES: ScheduledWeatherEvent = {
-    name: "beeMigration",
-    startAt: Date.UTC(2026, 11, 17),
-    endAt: Date.UTC(2026, 11, 21),
-  };
-  const placedAt = LONG_BEES.startAt - HOUR;
-  const guardian = { "Spring Guardian": [placed({ id: "g", placedAt })] };
-  const during = (collectibles: GameState["collectibles"]) =>
-    bonus(
-      farm({
-        collectibles,
-        weather: { forecast: [LONG_BEES], overlays: [] },
-      }),
-      LONG_BEES.startAt + 24 * HOUR,
-    ).amount;
-
-  it("keeps 0.2, 0.3 with the Guardian, 1.45 with the Lure and 2.175 with both", () => {
-    expect(during({})).toBe(0.2);
-    expect(during(guardian)).toBe(0.3);
-    // 0.2 + 1.25, and 0.3 + 1.25 × 1.5.
-    expect(during(LURE({ placedAt }))).toBe(1.45);
-    expect(during({ ...LURE({ placedAt }), ...guardian })).toBe(2.175);
   });
 });
 
@@ -479,7 +451,6 @@ describe("honey during Bee Migration", () => {
       collectibles: LURE({ placedAt: 0, usedUntil: EARLIER_BEES.endAt }),
       weather: {
         forecast: [],
-        overlays: [],
         ...base.weather,
         lureFlower: "Red Pansy",
       },
@@ -529,7 +500,6 @@ describe("honey during Bee Migration", () => {
       inventory: { ...base.inventory, "Primula Enigma": new Decimal(1) },
       weather: {
         forecast: [],
-        overlays: [],
         ...base.weather,
         lureFlower: "Red Pansy",
       },

@@ -7,10 +7,7 @@ import fins3 from "assets/decorations/fins2.webp";
 import { PIXEL_SCALE } from "features/game/lib/constants";
 import type { MachineState } from "features/game/lib/gameMachine";
 import type { TemperateSeasonName } from "features/game/types/game";
-import {
-  getWeatherOverlays,
-  isWeatherOverlayActive,
-} from "features/game/lib/weatherOverlays";
+import { isSpecialWeatherActive } from "features/game/lib/specialWeather";
 import { PRE_ACTION_TICK_MS } from "features/game/lib/timerDisplay";
 import { getIslandAnchorX } from "features/game/expansion/lib/island";
 import { queueSpritesheet, runLoader } from "../core/assets";
@@ -97,9 +94,9 @@ export class WaterDecorLayer extends EntityRenderer<Slice> {
       season: game.season.season,
       expansionCount: game.inventory["Basic Land"]?.toNumber() ?? 3,
       // [Water.tsx] Full Moon is a time-windowed weather overlay.
-      fullMoon: isWeatherOverlayActive({
+      fullMoon: isSpecialWeatherActive({
+        game,
         name: "fullMoon",
-        overlays: getWeatherOverlays(game),
         now: Date.now(),
       }),
     };

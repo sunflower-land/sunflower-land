@@ -22,11 +22,10 @@ import { BED_FARMHAND_COUNT } from "./beds";
 import { isCollectibleBuilt, EXPIRY_COOLDOWNS } from "../lib/collectibleBuilt";
 import { SKILL_RANKS, getSkillLevel } from "./bumpkinSkills";
 import { FRUITFUL_BLEND_YIELD } from "./fertilisers";
-import { getOneDayWeatherFrom, type WeatherEventName } from "./weather";
 import { getWeatherEvents } from "../lib/weatherItemCover";
 import { HEAVY_RAINS_CROP_YIELD } from "../lib/weatherHeavyRains";
-import { getSunShowerSpeeds } from "../lib/boostWindows";
-import { getBeeMigrationHoney, getLureHoneyBonus } from "../lib/weatherHoney";
+import { SUN_SHOWER_SPEED } from "../lib/boostWindows";
+import { BEE_MIGRATION_HONEY, getLureHoneyBonus } from "../lib/weatherHoney";
 import { getLureTier } from "./weatherItems";
 import floodIcon from "assets/icons/flood.webp";
 import tornadoIcon from "assets/icons/tornado.webp";
@@ -186,19 +185,6 @@ const getTotemBuffLabels = (): BuffLabel[] => {
     },
   ];
 };
-
-/**
- * The start of the event a weather item is for: the one running or the next in
- * the forecast, or a one-day event when the forecast has none left. Decides
- * which values the item's labels show.
- */
-const getNextWeatherEventStart = (
-  game: GameState,
-  name: WeatherEventName,
-): number =>
-  getWeatherEvents(game).find(
-    (event) => event.name === name && event.endAt > Date.now(),
-  )?.startAt ?? getOneDayWeatherFrom(game);
 
 export const COLLECTIBLE_BUFF_LABELS: Partial<
   Record<InventoryItemName, (game: GameState) => BuffLabel[]>
@@ -2715,11 +2701,8 @@ export const COLLECTIBLE_BUFF_LABELS: Partial<
       },
     ];
   },
-  "Shade Cloth": (game) => {
-    const speeds = getSunShowerSpeeds(
-      getNextWeatherEventStart(game, "sunshower"),
-      game,
-    );
+  "Shade Cloth": () => {
+    const speeds = SUN_SHOWER_SPEED;
 
     return [
       {
@@ -2748,15 +2731,9 @@ export const COLLECTIBLE_BUFF_LABELS: Partial<
   "Wildflower Lure": (game) => {
     // This farm's Lure, by the flower it was made with.
     const tier = getLureTier(game);
-    const startAt = getNextWeatherEventStart(game, "beeMigration");
-    const honey = getBeeMigrationHoney(startAt, game);
-    const lure = getLureHoneyBonus({ tier, blessed: false, startAt, game });
-    const lureBlessed = getLureHoneyBonus({
-      tier,
-      blessed: true,
-      startAt,
-      game,
-    });
+    const honey = BEE_MIGRATION_HONEY;
+    const lure = getLureHoneyBonus({ tier, blessed: false });
+    const lureBlessed = getLureHoneyBonus({ tier, blessed: true });
 
     return [
       {

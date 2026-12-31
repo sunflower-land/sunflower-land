@@ -2,25 +2,23 @@ import { describe, expect, it } from "vite-plus/test";
 import Decimal from "decimal.js-light";
 import { INITIAL_FARM } from "features/game/lib/constants";
 import type { GameState } from "features/game/types/game";
-import type { ScheduledWeatherOverlay } from "features/game/types/weather";
+import type { ScheduledWeatherEvent } from "features/game/types/weather";
 import { deliverOrder, generateDeliveryTickets } from "./deliver";
 import { seedBought } from "./seedBought";
 
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
 
-// The overlays the server sends for these days. Both fall during the Insect
-// Plague of 2026-11-23 → 2026-11-27, which no longer keeps them off the
-// calendar.
-const FULL_MOON: ScheduledWeatherOverlay = {
+// Days from the forecast the server sends.
+const FULL_MOON: ScheduledWeatherEvent = {
   name: "fullMoon",
-  startAt: Date.UTC(2026, 10, 23),
-  endAt: Date.UTC(2026, 10, 24),
+  startAt: Date.UTC(2027, 0, 22),
+  endAt: Date.UTC(2027, 0, 23),
 };
-const DOUBLE_DELIVERY: ScheduledWeatherOverlay = {
+const DOUBLE_DELIVERY: ScheduledWeatherEvent = {
   name: "doubleDelivery",
-  startAt: Date.UTC(2026, 10, 25),
-  endAt: Date.UTC(2026, 10, 26),
+  startAt: Date.UTC(2027, 0, 5),
+  endAt: Date.UTC(2027, 0, 6),
 };
 const MID_FULL_MOON = FULL_MOON.startAt + 12 * HOUR;
 const MID_DOUBLE_DELIVERY = DOUBLE_DELIVERY.startAt + 12 * HOUR;
@@ -29,7 +27,7 @@ const farm: GameState = {
   ...INITIAL_FARM,
   // Weather skips the tutorial island.
   island: { type: "spring" },
-  weather: { forecast: [], overlays: [FULL_MOON, DOUBLE_DELIVERY] },
+  weather: { forecast: [DOUBLE_DELIVERY, FULL_MOON] },
 };
 
 const delivery = (createdAt: number) => {
@@ -72,7 +70,7 @@ const moonSeed = (createdAt: number) =>
     createdAt,
   });
 
-describe("Double Delivery (weather overlay)", () => {
+describe("Double Delivery (weather)", () => {
   it("doubles delivery rewards on its day", () => {
     expect(delivery(MID_DOUBLE_DELIVERY)).toBe(640);
   });
@@ -91,7 +89,7 @@ describe("Double Delivery (weather overlay)", () => {
   });
 });
 
-describe("Full Moon (weather overlay)", () => {
+describe("Full Moon (weather)", () => {
   it("sells Full Moon seeds on its day", () => {
     expect(moonSeed(MID_FULL_MOON).inventory["Duskberry Seed"]).toEqual(
       new Decimal(1),

@@ -47,17 +47,17 @@ describe("renewWeatherCollectible (legacy items)", () => {
 
 describe("renewWeatherCollectible (weather items)", () => {
   const HOUR = 60 * 60 * 1000;
-  // A flood in the schedule (spring week of 2026-11-16).
-  const FLOOD_START = Date.UTC(2026, 10, 19);
-  const FLOOD_END = Date.UTC(2026, 10, 23);
+  // A flood in the schedule (spring week of 2027-02-08).
+  const FLOOD_START = Date.UTC(2027, 1, 13);
+  const FLOOD_END = Date.UTC(2027, 1, 15);
   const AFTER_FLOOD = FLOOD_END + HOUR;
   // The client reads the forecast the server sent.
   const FORECAST: ScheduledWeatherEvent[] = [
     { name: "flood", startAt: FLOOD_START, endAt: FLOOD_END },
     {
       name: "insectPlague",
-      startAt: Date.UTC(2026, 10, 23),
-      endAt: Date.UTC(2026, 10, 27),
+      startAt: Date.UTC(2027, 0, 20),
+      endAt: Date.UTC(2027, 0, 22),
     },
   ];
 
@@ -98,7 +98,7 @@ describe("renewWeatherCollectible (weather items)", () => {
       state: {
         ...state,
         island: { type: "spring" },
-        weather: { forecast: FORECAST, overlays: [] },
+        weather: { forecast: FORECAST },
       },
       action: {
         type: "weatherCollectible.renewed",
@@ -168,8 +168,8 @@ describe("renewWeatherCollectible (weather items)", () => {
   });
 
   it("charges the picked ingredient for a recipe with a choice", () => {
-    const smoker = sandbag({ placedAt: Date.UTC(2026, 10, 23) - HOUR });
-    const plagueEnd = Date.UTC(2026, 10, 27);
+    const smoker = sandbag({ placedAt: Date.UTC(2027, 0, 20) - HOUR });
+    const plagueEnd = Date.UTC(2027, 0, 22);
     const state = renew(
       {
         ...TEST_FARM,
@@ -220,7 +220,7 @@ describe("renewWeatherCollectible (weather items)", () => {
         collectibles: {
           "Wildflower Lure": [sandbag({ usedUntil: FLOOD_END })],
         },
-        weather: { forecast: [], overlays: [], lureFlower: "Red Pansy" },
+        weather: { forecast: [], lureFlower: "Red Pansy" },
       },
       action: {
         type: "weatherCollectible.renewed",

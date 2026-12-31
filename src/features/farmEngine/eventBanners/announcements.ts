@@ -77,21 +77,21 @@ const isOn = ({ startAt, endAt }: { startAt: number; endAt: number }) => {
 };
 
 /**
- * The weather, and before ONE_DAY_WEATHER_FROM the Double Delivery or Full
- * Moon on top of it. Each is one run from its start to its end, however many
- * days that is, so a three day Flood is announced once.
+ * The weather event running now. It is one run from its start to its end,
+ * however many days that is, so a three day Flood is announced once.
  */
 function getLiveWeather(game: GameState, now: number): Announcement[] {
-  const running = getActiveWeather({ weather: game.weather, now });
-  const overlays = (game.weather?.overlays ?? []).filter((overlay) =>
-    isOn(overlay)(now),
-  );
-  return [...(running ? [running] : []), ...overlays].map((event) => ({
-    kind: "weather",
-    id: `${event.startAt}`,
-    weather: event.name,
-    ...getWeatherImpact(game, event, now),
-  }));
+  const event = getActiveWeather({ weather: game.weather, now });
+  if (!event) return [];
+
+  return [
+    {
+      kind: "weather",
+      id: `${event.startAt}`,
+      weather: event.name,
+      ...getWeatherImpact(game, event, now),
+    },
+  ];
 }
 
 export function getWeatherImpact(

@@ -1,5 +1,4 @@
-import { hasFeatureAccess } from "lib/flags";
-import type { GameState, TemperateSeasonName } from "./game";
+import type { TemperateSeasonName } from "./game";
 import type { BuildingName } from "./buildings";
 import type { FlowerName } from "./flowers";
 import type { WeatherItemName } from "./weatherItems";
@@ -66,48 +65,11 @@ export type ScheduledWeatherEvent = {
 };
 
 /**
- * Events starting from here last one day and there are four a week, so the
- * positive ones are stronger. Earlier events run three or four days and keep
- * their own values.
- */
-export const ONE_DAY_WEATHER_FROM = Date.UTC(2026, 11, 28);
-
-/** Beta testers get the one-day events, and their values, a week earlier. */
-export const BETA_ONE_DAY_WEATHER_FROM = Date.UTC(2026, 11, 21);
-
-/** When `game`'s one-day events start. */
-export const getOneDayWeatherFrom = (game: GameState) =>
-  hasFeatureAccess(game, "ONE_DAY_WEATHER_EARLY_ACCESS")
-    ? BETA_ONE_DAY_WEATHER_FROM
-    : ONE_DAY_WEATHER_FROM;
-
-/**
  * Threats whose item only protects. Heavy Rains is a threat too, but its item
  * and the Guardian add to harvests, so screens show it like a boost event.
  */
 export const isProtectionThreat = (name: WeatherEventName) =>
   WEATHER_EVENTS[name].kind === "threat" && name !== "heavyRains";
-
-/** Whether `game`'s event starting at `startAt` is a one-day event. */
-export const isOneDayWeather = (startAt: number, game: GameState) =>
-  startAt >= getOneDayWeatherFrom(game);
-
-/**
- * Double Delivery and the Full Moon before ONE_DAY_WEATHER_FROM, when they run
- * on top of the weather, and of each other. From then on they are events in
- * the forecast. Delete once nothing reads the earlier days.
- */
-export type WeatherOverlayName = Extract<
-  WeatherEventName,
-  "fullMoon" | "doubleDelivery"
->;
-
-/** `startAt` is inclusive, `endAt` exclusive. */
-export type ScheduledWeatherOverlay = {
-  name: WeatherOverlayName;
-  startAt: number;
-  endAt: number;
-};
 
 /**
  * The buildings a Tornado disables. Set by the server; the client only reads
@@ -126,14 +88,12 @@ export type Weather = {
    * by the server on every load.
    */
   forecast: ScheduledWeatherEvent[];
-  /** The overlays over the same weeks. Also built by the server on load. */
-  overlays: ScheduledWeatherOverlay[];
   /**
    * The crop plots the Great Freeze starting at `startAt` locks. Set by the
    * server; the client only reads them.
    */
   greatFreeze?: GreatFreezePick;
-  /** Stored, unlike the forecast and overlays. */
+  /** Stored, unlike the forecast. */
   tornado?: WeatherTornado;
   /**
    * The start of the last event whose start popup the player closed, so it

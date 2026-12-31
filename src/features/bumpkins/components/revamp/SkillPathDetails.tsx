@@ -12,12 +12,6 @@ import {
 } from "features/game/types/bumpkinSkills";
 import { getSkillRankDescription } from "./getSkillRankDescription";
 import { useSelector } from "@xstate/react";
-import {
-  getOneDayWeatherFrom,
-  isOneDayWeather,
-} from "features/game/types/weather";
-import { PRE_ACTION_TICK_MS } from "features/game/lib/timerDisplay";
-import { useNow } from "lib/utils/hooks/useNow";
 import { Context } from "features/game/GameProvider";
 import { PIXEL_SCALE } from "features/game/lib/constants";
 
@@ -260,28 +254,14 @@ export const SkillPathDetails: React.FC<Props> = ({
     rankSkillName === "Swift Sizzle" ||
     rankSkillName === "Turbo Fry" ||
     rankSkillName === "Fry Frenzy";
-  // Live until the one-day events start, so an open skill switches over.
-  const now = useNow({
-    live: true,
-    intervalMs: PRE_ACTION_TICK_MS,
-    autoEndAt: getOneDayWeatherFrom(state),
-  });
-  // Until then, Frenzied Fish has other ranks, so it always takes the ranked
-  // wording instead of the static copy.
-  const weather = !isOneDayWeather(now, state);
-  const isWeatherFrenziedFish = weather && rankSkillName === "Frenzied Fish";
   const currentRankDescription =
-    rankSkillName &&
-    rankKind !== "cooldown" &&
-    (isRankSkill || isOilSkill || isWeatherFrenziedFish)
-      ? getSkillRankDescription(rankSkillName, Math.max(currentLevel, 1), t, {
-          weather,
-        })
+    rankSkillName && rankKind !== "cooldown" && (isRankSkill || isOilSkill)
+      ? getSkillRankDescription(rankSkillName, Math.max(currentLevel, 1), t)
       : undefined;
   // Boost copy for the rank currently being previewed (any rank 1..maxLevel).
   const previewRankDescription =
     isRankSkill && rankSkillName
-      ? getSkillRankDescription(rankSkillName, previewRank, t, { weather })
+      ? getSkillRankDescription(rankSkillName, previewRank, t)
       : undefined;
 
   const isUpgradeDisabled =

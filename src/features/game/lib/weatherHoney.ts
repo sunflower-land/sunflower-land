@@ -1,6 +1,5 @@
 import Decimal from "decimal.js-light";
 import type { BoostName, GameState } from "../types/game";
-import { isOneDayWeather } from "../types/weather";
 import {
   getWeatherItemCoverWindows,
   type WeatherEvents,
@@ -20,22 +19,10 @@ type Period = { from: number; to: number };
  * What Bee Migration adds to the honey rate. The season's Guardian, while
  * placed, raises it ("Blessed").
  */
-const BEE_MIGRATION_HONEY = {
+export const BEE_MIGRATION_HONEY = {
   event: 0.5,
   eventBlessed: 1,
 } as const;
-
-/** Before ONE_DAY_WEATHER_FROM. Delete once nothing reads those events. */
-const MULTI_DAY_BEE_MIGRATION_HONEY = {
-  event: 0.2,
-  eventBlessed: 0.3,
-} as const;
-
-/** The values of `game`'s Bee Migration starting at `startAt`. */
-export const getBeeMigrationHoney = (startAt: number, game: GameState) =>
-  isOneDayWeather(startAt, game)
-    ? BEE_MIGRATION_HONEY
-    : MULTI_DAY_BEE_MIGRATION_HONEY;
 
 /** What the Wildflower Lure adds on top of Bee Migration, by its tier. */
 export const LURE_HONEY: Record<LureTier, number> = {
@@ -48,27 +35,17 @@ export const LURE_HONEY: Record<LureTier, number> = {
 /** The season's Guardian, while placed, raises the Lure's part this much. */
 const LURE_GUARDIAN_MULTIPLIER = 2;
 
-/** Before ONE_DAY_WEATHER_FROM. Delete once nothing reads those events. */
-const MULTI_DAY_LURE_GUARDIAN_MULTIPLIER = 1.5;
-
-/** What a Lure of `tier` adds during the Bee Migration starting at `startAt`. */
+/** What a Lure of `tier` adds during Bee Migration. */
 export const getLureHoneyBonus = ({
   tier,
   blessed,
-  startAt,
-  game,
 }: {
   tier: LureTier;
   blessed: boolean;
-  startAt: number;
-  game: GameState;
-}): number => {
-  const multiplier = isOneDayWeather(startAt, game)
-    ? LURE_GUARDIAN_MULTIPLIER
-    : MULTI_DAY_LURE_GUARDIAN_MULTIPLIER;
-
-  return new Decimal(LURE_HONEY[tier]).mul(blessed ? multiplier : 1).toNumber();
-};
+}): number =>
+  new Decimal(LURE_HONEY[tier])
+    .mul(blessed ? LURE_GUARDIAN_MULTIPLIER : 1)
+    .toNumber();
 
 const covers = (periods: Period[], at: number) =>
   periods.some((period) => period.from <= at && at < period.to);
@@ -100,15 +77,14 @@ export function getWeatherHoneyBonus({
     at,
   );
 
-  const honey = getBeeMigrationHoney(event.startAt, game);
-  let amount = new Decimal(blessed ? honey.eventBlessed : honey.event);
+  let amount = new Decimal(
+    blessed ? BEE_MIGRATION_HONEY.eventBlessed : BEE_MIGRATION_HONEY.event,
+  );
   if (lure) {
     amount = amount.add(
       getLureHoneyBonus({
         tier: getLureTier(game),
         blessed,
-        startAt: event.startAt,
-        game,
       }),
     );
   }

@@ -2,7 +2,6 @@ import Decimal, { type Numeric } from "decimal.js-light";
 import { millisecondsToString } from "lib/utils/time";
 import type { useAppTranslation } from "lib/i18n/useAppTranslations";
 import {
-  FRENZIED_FISH_WEATHER_RANKS,
   SKILL_RANKS,
   GOLDEN_SUNFLOWER_DISPLAY,
   type UpgradeableSkillName,
@@ -46,8 +45,6 @@ export const getSkillRankDescription = (
   name: UpgradeableSkillName,
   rank: number,
   t: ReturnType<typeof useAppTranslation>["t"],
-  /** Frenzied Fish's ranks in the weather before ONE_DAY_WEATHER_FROM. */
-  { weather = false }: { weather?: boolean } = {},
 ): {
   buff: string | string[];
   // Per-line item icons for a multi-line buff, replacing the skill's single
@@ -707,23 +704,18 @@ export const getSkillRankDescription = (
         }),
       };
     case "Frenzied Fish": {
-      const { flat, crit } = weather
-        ? FRENZIED_FISH_WEATHER_RANKS
-        : SKILL_RANKS["Frenzied Fish"];
-      // Drop whichever clause a rank doesn't have: no crit chance (rank 3,
-      // or rank 2 of the older weather) or no guaranteed fish (its rank 1).
+      const { flat, crit } = SKILL_RANKS["Frenzied Fish"];
       return {
+        // Rank 3 has no chance of one more, only its guaranteed fish.
         buff:
-          flat[i] === 0
-            ? t("skill.frenziedFish.chance.ranked", { chance: crit[i] })
-            : crit[i] > 0
-              ? t("skill.frenziedFish.ranked", {
-                  fish: flat[i],
-                  chance: crit[i],
-                })
-              : t("skill.frenziedFish.flat.ranked", {
-                  fish: flat[i],
-                }),
+          crit[i] > 0
+            ? t("skill.frenziedFish.ranked", {
+                fish: flat[i],
+                chance: crit[i],
+              })
+            : t("skill.frenziedFish.flat.ranked", {
+                fish: flat[i],
+              }),
       };
     }
     case "Glass Room":

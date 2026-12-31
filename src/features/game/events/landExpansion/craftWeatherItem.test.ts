@@ -89,7 +89,7 @@ describe("craftWeatherItem", () => {
       { name: "beeMigration" as const, startAt: 1000, endAt: 2000 },
     ];
     const state = craftWeatherItem({
-      state: { ...GAME, weather: { forecast, overlays: [] } },
+      state: { ...GAME, weather: { forecast } },
       action: {
         type: "weatherItem.crafted",
         item: "Wildflower Lure",
@@ -99,7 +99,6 @@ describe("craftWeatherItem", () => {
 
     expect(state.weather).toEqual({
       forecast,
-      overlays: [],
       lureFlower: "Red Pansy",
     });
   });
@@ -116,7 +115,6 @@ describe("craftWeatherItem", () => {
 
     expect(state.weather).toEqual({
       forecast: [],
-      overlays: [],
       lureFlower: "Red Pansy",
     });
   });

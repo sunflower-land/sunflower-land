@@ -61,7 +61,7 @@ const farm = (collectibles: GameState["collectibles"] = {}): GameState => ({
   flowers: { ...TEST_FARM.flowers, flowerBeds: {} },
   boostHistory: undefined,
   // The client reads the forecast the server sends.
-  weather: { forecast: [RAINS, NEXT_RAINS], overlays: [] },
+  weather: { forecast: [RAINS, NEXT_RAINS] },
 });
 
 const INSULATION = (fields: Partial<PlacedItem> = {}) => ({
@@ -196,32 +196,6 @@ describe("getHeavyRainsCropYield", () => {
     expect(change(farm(INSULATION()), at).amount).toBe(-0.2);
     // Used even with the Guardian out, since Heavy Rains is a positive event.
     expect(change(farm({ ...INSULATION(), ...GUARDIAN() }), at).amount).toBe(0);
-  });
-});
-
-describe("Heavy Rains before the new weather", () => {
-  // The last one, in the autumn week of 2026-11-30.
-  const LONG_RAINS: ScheduledWeatherEvent = {
-    name: "heavyRains",
-    startAt: Date.UTC(2026, 10, 30),
-    endAt: Date.UTC(2026, 11, 3),
-  };
-  const placedAt = LONG_RAINS.startAt - HOUR;
-  const guardian = { "Autumn Guardian": [placed({ id: "g", placedAt })] };
-  const during = (collectibles: GameState["collectibles"]) =>
-    change(
-      {
-        ...farm(collectibles),
-        weather: { forecast: [LONG_RAINS], overlays: [] },
-      },
-      LONG_RAINS.startAt + 24 * HOUR,
-    ).amount;
-
-  it("has the same values: -0.2, 0.2 with the item, 0 with the Guardian and 0.3 with both", () => {
-    expect(during({})).toBe(-0.2);
-    expect(during(INSULATION({ placedAt }))).toBe(0.2);
-    expect(during(guardian)).toBe(0);
-    expect(during({ ...INSULATION({ placedAt }), ...guardian })).toBe(0.3);
   });
 });
 

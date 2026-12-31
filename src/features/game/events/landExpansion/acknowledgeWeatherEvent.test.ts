@@ -4,10 +4,10 @@ import type { GameState } from "../../types/game";
 import type { ScheduledWeatherEvent } from "../../types/weather";
 import { acknowledgeWeatherEvent } from "./acknowledgeWeatherEvent";
 
-// The Insect Plague of the season-week starting Monday 23 Nov 2026 runs
-// Mon 00:00 UTC to Fri 00:00 UTC (4 days) on the weather schedule.
-const PLAGUE_START = new Date("2026-11-23T00:00:00Z").getTime();
-const PLAGUE_END = new Date("2026-11-27T00:00:00Z").getTime();
+// The Insect Plague of the season-week starting Monday 18 Jan 2027 runs
+// Wed 00:00 UTC to Fri 00:00 UTC (2 days) on the weather schedule.
+const PLAGUE_START = new Date("2027-01-20T00:00:00Z").getTime();
+const PLAGUE_END = new Date("2027-01-22T00:00:00Z").getTime();
 const DURING_PLAGUE = PLAGUE_START + 60 * 60 * 1000;
 
 const PLAGUE: ScheduledWeatherEvent = {
@@ -23,7 +23,7 @@ const farm = (weather?: GameState["weather"]): GameState => ({
   weather,
 });
 
-const WEATHER: GameState["weather"] = { forecast: [PLAGUE], overlays: [] };
+const WEATHER: GameState["weather"] = { forecast: [PLAGUE] };
 
 describe("weather.acknowledged", () => {
   it("records the start of the event running now", () => {
@@ -49,7 +49,7 @@ describe("weather.acknowledged", () => {
 
   it("records the event even after it ended", () => {
     // Closing a popup that stayed open past the event's end (Fri 00:00 UTC).
-    const afterPlague = new Date("2026-11-27T00:00:30Z").getTime();
+    const afterPlague = new Date("2027-01-22T00:00:30Z").getTime();
     const state = acknowledgeWeatherEvent({
       state: farm(WEATHER),
       action: { type: "weather.acknowledged", startAt: PLAGUE_START },

@@ -74,7 +74,6 @@ const FLOODED: GameState = {
         endAt: createdAt + 24 * HOUR * 1000,
       },
     ],
-    overlays: [],
   },
 };
 
@@ -283,7 +282,6 @@ describe("getSlowdownEntries", () => {
         forecast: [
           { name: "flood", startAt: createdAt, endAt: at + HOUR * 1000 },
         ],
-        overlays: [],
       },
     };
 
@@ -313,7 +311,6 @@ describe("getSlowdownEntries", () => {
             endAt: now + 4 * 24 * HOUR * 1000,
           },
         ],
-        overlays: [],
       },
     };
 
@@ -345,7 +342,6 @@ describe("getSlowdownEntries", () => {
                 endAt: at + (startsInHours + 72) * HOUR * 1000,
               },
             ],
-            overlays: [],
           },
         },
         "Tree",
@@ -601,7 +597,6 @@ describe("Sun Shower attribution", () => {
             endAt: start + 25 * hour,
           },
         ],
-        overlays: [],
       },
     };
 
@@ -654,7 +649,6 @@ describe("Sun Shower attribution", () => {
                   endAt: now + (startsInHours + 48) * hour,
                 },
               ],
-              overlays: [],
             },
           },
           seed,

@@ -2211,8 +2211,7 @@ describe("deliver", () => {
         },
         island: { type: "spring" },
         weather: {
-          forecast: [],
-          overlays: [
+          forecast: [
             {
               name: "doubleDelivery",
               startAt: DOUBLE_DELIVERY_DAY,
@@ -2263,8 +2262,7 @@ describe("deliver", () => {
         },
         island: { type: "spring" },
         weather: {
-          forecast: [],
-          overlays: [
+          forecast: [
             {
               name: "doubleDelivery",
               startAt: DOUBLE_DELIVERY_DAY,
@@ -2312,8 +2310,7 @@ describe("deliver", () => {
         },
         island: { type: "spring" },
         weather: {
-          forecast: [],
-          overlays: [
+          forecast: [
             {
               name: "doubleDelivery",
               startAt: DOUBLE_DELIVERY_DAY,
@@ -2371,8 +2368,7 @@ describe("deliver", () => {
       npcs: {},
       island: { type: "spring" },
       weather: {
-        forecast: [],
-        overlays: [
+        forecast: [
           {
             name: "doubleDelivery",
             startAt: now - 1000,
@@ -2425,8 +2421,7 @@ describe("deliver", () => {
       npcs: {},
       island: { type: "spring" },
       weather: {
-        forecast: [],
-        overlays: [
+        forecast: [
           {
             name: "doubleDelivery",
             startAt: now - 1000,

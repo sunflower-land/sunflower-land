@@ -39,7 +39,6 @@ export function claimWeatherItem({
     game.inventory[starter.item] = new Decimal(1);
     game.weather = {
       forecast: [],
-      overlays: [],
       ...game.weather,
       starterItem: {
         item: starter.item,
