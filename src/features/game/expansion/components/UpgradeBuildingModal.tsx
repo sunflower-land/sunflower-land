@@ -64,13 +64,9 @@ interface Props {
 
 const _state = (state: MachineState) => state.context.state;
 
-export const UpgradeBuildingContent: React.FC<Omit<Props, "show">> = ({
-  buildingName,
-  currentLevel,
-  nextLevel,
-  onClose,
-  onBack,
-}) => {
+export const UpgradeBuildingContent: React.FC<
+  Omit<Props, "show"> & { show?: boolean }
+> = ({ buildingName, currentLevel, nextLevel, show, onClose, onBack }) => {
   const { gameService } = useContext(Context);
 
   const state = useSelector(gameService, _state);
@@ -90,7 +86,9 @@ export const UpgradeBuildingContent: React.FC<Omit<Props, "show">> = ({
   const isCurrentlyUpgrading = !!upgradeReadyAt && secondsLeft > 0;
 
   const upgrade = () => {
-    // Implement the upgrade logic here
+    // Pressed again while its modal fades out.
+    if (show === false) return;
+
     gameService.send({ type: "building.upgraded", buildingType: buildingName });
     playActionSound("upgrade");
 
@@ -419,6 +417,7 @@ export const UpgradeBuildingModal: React.FC<Props> = ({
           buildingName={buildingName}
           currentLevel={currentLevel}
           nextLevel={nextLevel}
+          show={show}
           onClose={onClose}
         />
       </CloseButtonPanel>
