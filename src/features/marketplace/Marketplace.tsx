@@ -14,6 +14,7 @@ import { formatNumber } from "lib/utils/formatNumber";
 import { PlayerModal } from "features/social/PlayerModal";
 import * as Auth from "features/auth/lib/Provider";
 import { useSound } from "lib/utils/hooks/useSound";
+import { noteControlSound } from "lib/utils/soundVariation";
 import { getMarketplaceNavigationState } from "./lib/navigation";
 import { getMarketplaceReturnRoute } from "./lib/marketplaceReturnRoute";
 
@@ -40,6 +41,8 @@ export const Marketplace: React.FC = () => {
   const closeSound = useSound("close");
   const handleClose = useCallback(() => {
     closeSound.play();
+    // Closing can bring the inventory back: it opens silently after this sound
+    noteControlSound();
     const returnTo = getMarketplaceReturnRoute({
       pathname: location.pathname,
       navigation: marketplaceNavigation.current,
