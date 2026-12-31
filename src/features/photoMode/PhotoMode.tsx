@@ -56,11 +56,16 @@ const ICON_WIDTH = 13;
 const ICON_HEIGHT = 11;
 /** How long the shutter flash takes to fade, in ms. */
 const FLASH_MS = 400;
+/** From this many screen px per lettering px, uneven strokes don't show. */
+const EVEN_ENOUGH = 3;
 
 /**
  * The photo at a whole number of screen pixels per art pixel, the largest that
  * fits: any other size would draw some art pixels wider than others. A photo
  * too big for even one screen pixel per art pixel is shrunk to fit.
+ *
+ * Lettering finer than the art can still fall between screen pixels, and lose
+ * whole rows of its strokes: the photo is smoothed then.
  */
 export const PhotoPreview: React.FC<{
   photo: Photo;
@@ -98,6 +103,12 @@ export const PhotoPreview: React.FC<{
     ),
   );
 
+  const letteringPixel = perArtPixel * (photo.letteringPixel ?? 1);
+  const smooth =
+    photo.letteringPixel !== undefined &&
+    (perArtPixel < 1 ||
+      (letteringPixel < EVEN_ENOUGH && !Number.isInteger(letteringPixel)));
+
   return (
     <div ref={setBox} className="flex justify-center w-full">
       {maxWidth > 0 && (
@@ -108,7 +119,7 @@ export const PhotoPreview: React.FC<{
             "max-w-full object-contain": perArtPixel < 1,
           })}
           style={{
-            imageRendering: "pixelated",
+            imageRendering: smooth ? "auto" : "pixelated",
             ...(perArtPixel >= 1
               ? {
                   width: (photo.artWidth * perArtPixel) / dpr,
