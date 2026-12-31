@@ -24,7 +24,9 @@ describe("paintPixels", () => {
 
     // The lightest fill shade: #f7a5a0.
     expect(PAINT_RAMPS.Red[6]).toBe("#f7a5a0");
-    expect(tile.data.slice(0, 4)).toEqual([0xf7, 0xa5, 0xa0, 255]);
-    expect(connectedTile.data.slice(0, 4)).toEqual([0xf7, 0xa5, 0xa0, 255]);
+    expect(Array.from(tile.data.slice(0, 4))).toEqual([0xf7, 0xa5, 0xa0, 255]);
+    expect(Array.from(connectedTile.data.slice(0, 4))).toEqual([
+      0xf7, 0xa5, 0xa0, 255,
+    ]);
   });
 });
