@@ -43,6 +43,8 @@ export type Photo = {
   /** Size in art pixels, before upscaling. */
   artWidth: number;
   artHeight: number;
+  /** Art pixels per pixel of lettering drawn off the art's grid [frame.ts]. */
+  letteringPixel?: number;
 };
 
 /** Longest side of an upscaled photo. */

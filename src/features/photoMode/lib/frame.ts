@@ -146,6 +146,9 @@ export async function framePhoto(
     Math.min(MAX_OVERLAY_PIXEL, Math.round(artWidth / OVERLAY_ACROSS)),
   );
   const size = pixel * scale;
+  // Photo pixels per caption pixel: whole, so its letters stay crisp, and
+  // the nearest to CAPTION_SIZE that allows.
+  const fine = Math.round(size * CAPTION_SIZE);
   const framed = newCanvas(capture.canvas.width, capture.canvas.height);
   framed.context.drawImage(capture.canvas, 0, 0);
 
@@ -177,9 +180,6 @@ export async function framePhoto(
       (context, centreX) =>
         drawRibbon(context, ribbonArt, banner.title, centreX, 0),
     );
-    // Photo pixels per caption pixel: whole, so its letters stay crisp, and
-    // the nearest to CAPTION_SIZE that allows.
-    const fine = Math.round(size * CAPTION_SIZE);
     const captionFace = standardFace(banner.caption, "display");
     print(
       measureLettering(banner.caption, captionFace) + 8,
@@ -217,5 +217,6 @@ export async function framePhoto(
     url: URL.createObjectURL(await toPng(framed.canvas)),
     artWidth,
     artHeight,
+    letteringPixel: banner ? fine / scale : undefined,
   };
 }
