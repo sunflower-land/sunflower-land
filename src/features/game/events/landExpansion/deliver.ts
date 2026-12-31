@@ -42,7 +42,6 @@ import { isCollectible } from "./garbageSold";
 import { getCountAndType } from "features/island/hud/components/inventory/utils/inventory";
 import { getChapterTaskPoints } from "features/game/types/tracks";
 import { handleChapterAnalytics } from "features/game/lib/trackAnalytics";
-import { hasTimeBasedFeatureAccess } from "lib/flags";
 import { mfTrack } from "lib/moonforgeAnalytics";
 
 export const TICKET_REWARDS: Record<QuestNPCName, number> = {
@@ -544,15 +543,7 @@ export function deliverOrder({
       const flowerCreatedAt = order.createdAt;
       const isFlowerTasksFrozen = areBumpkinsOnHoliday(flowerCreatedAt);
 
-      if (
-        isSFLNPC(order.from) &&
-        hasTimeBasedFeatureAccess({
-          featureName: "TICKETS_FROM_FLOWER_NPC",
-          now: flowerCreatedAt,
-          game,
-        }) &&
-        !isFlowerTasksFrozen
-      ) {
+      if (isSFLNPC(order.from) && !isFlowerTasksFrozen) {
         const flowerChapter = getCurrentChapter(flowerCreatedAt);
 
         handleChapterAnalytics({
@@ -596,15 +587,7 @@ export function deliverOrder({
       const coinCreatedAt = order.createdAt;
       const isCoinTasksFrozen = areBumpkinsOnHoliday(coinCreatedAt);
 
-      if (
-        isCoinNPC(order.from) &&
-        hasTimeBasedFeatureAccess({
-          featureName: "TICKETS_FROM_COIN_NPC",
-          now: coinCreatedAt,
-          game,
-        }) &&
-        !isCoinTasksFrozen
-      ) {
+      if (isCoinNPC(order.from) && !isCoinTasksFrozen) {
         const coinChapter = getCurrentChapter(coinCreatedAt);
 
         handleChapterAnalytics({

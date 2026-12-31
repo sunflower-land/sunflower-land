@@ -87,7 +87,6 @@ import { hasReputation, Reputation } from "features/game/lib/reputation";
 import { getCountAndType } from "features/island/hud/components/inventory/utils/inventory";
 import { getChapterTaskPoints } from "features/game/types/tracks";
 import chapterPointsIcon from "assets/icons/red_medal_short.webp";
-import { hasTimeBasedFeatureAccess } from "lib/flags";
 import { SoftBan } from "features/retreat/components/personhood/SoftBan";
 import type { MachineState } from "features/game/lib/gameMachine";
 import { playActionSound } from "lib/utils/actionSounds";
@@ -199,14 +198,7 @@ const OrderCard: React.FC<{
     : [];
 
   const getChapterPoints = () => {
-    if (
-      isCoinNPC(order.from) &&
-      hasTimeBasedFeatureAccess({
-        featureName: "TICKETS_FROM_COIN_NPC",
-        now: order.createdAt,
-        game,
-      })
-    ) {
+    if (isCoinNPC(order.from)) {
       if (areBumpkinsOnHoliday(order.createdAt)) {
         return 0;
       }
@@ -218,14 +210,7 @@ const OrderCard: React.FC<{
         points: 10,
       });
     }
-    if (
-      isSFLNPC(order.from) &&
-      hasTimeBasedFeatureAccess({
-        featureName: "TICKETS_FROM_FLOWER_NPC",
-        now: order.createdAt,
-        game,
-      })
-    ) {
+    if (isSFLNPC(order.from)) {
       if (areBumpkinsOnHoliday(order.createdAt)) {
         return 0;
       }

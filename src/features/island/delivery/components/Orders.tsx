@@ -75,7 +75,6 @@ import { OrderCard } from "./OrderCard";
 import { LockedOrderCard } from "./LockedOrderCard";
 import { pixelVibrantBorderStyle } from "features/game/lib/style";
 import { getChapterTaskPoints } from "features/game/types/tracks";
-import { hasTimeBasedFeatureAccess } from "lib/flags";
 import { BoostsDisplay } from "components/ui/layouts/BoostsDisplay";
 import {
   cancelDeliveryNavigation,
@@ -314,14 +313,7 @@ export const DeliveryOrders: React.FC<Props> = ({
       : tickets;
 
   const getChapterPoints = () => {
-    if (
-      isCoinNPC(previewOrder.from) &&
-      hasTimeBasedFeatureAccess({
-        featureName: "TICKETS_FROM_COIN_NPC",
-        now: previewOrder.createdAt,
-        game: state,
-      })
-    ) {
+    if (isCoinNPC(previewOrder.from)) {
       if (areBumpkinsOnHoliday(previewOrder.createdAt)) {
         return 0;
       }
@@ -335,14 +327,7 @@ export const DeliveryOrders: React.FC<Props> = ({
         points: 10,
       });
     }
-    if (
-      isSFLNPC(previewOrder.from) &&
-      hasTimeBasedFeatureAccess({
-        featureName: "TICKETS_FROM_FLOWER_NPC",
-        now: previewOrder.createdAt,
-        game: state,
-      })
-    ) {
+    if (isSFLNPC(previewOrder.from)) {
       if (areBumpkinsOnHoliday(previewOrder.createdAt)) {
         return 0;
       }

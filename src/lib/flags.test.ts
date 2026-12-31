@@ -67,28 +67,6 @@ describe("hasTimeBasedFeatureAccess", () => {
     vi.useRealTimers();
   });
 
-  describe("TICKETS_FROM_COIN_NPC", () => {
-    it("is false before the start date", () => {
-      expect(
-        hasTimeBasedFeatureAccess({
-          featureName: "TICKETS_FROM_COIN_NPC",
-          now: new Date("2026-02-23T23:59:59Z").getTime(),
-          game: TEST_FARM,
-        }),
-      ).toBe(false);
-    });
-
-    it("is true on the start date", () => {
-      expect(
-        hasTimeBasedFeatureAccess({
-          featureName: "TICKETS_FROM_COIN_NPC",
-          now: new Date("2026-02-24T00:00:00Z").getTime(),
-          game: TEST_FARM,
-        }),
-      ).toBe(true);
-    });
-  });
-
   describe("HALLOWEEN_2026_EVENT_FLAG", () => {
     it("is false for players without beta before the event start", () => {
       expect(

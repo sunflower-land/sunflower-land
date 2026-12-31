@@ -74,11 +74,6 @@ export type FeatureFlag = (game: GameState) => boolean;
 export type TimeBasedFeatureWindow = { start: Date; end: Date | null };
 
 export const TIME_BASED_FEATURE_FLAG_WINDOWS = {
-  TICKETS_FROM_COIN_NPC: { start: new Date("2026-02-24T00:00:00Z"), end: null },
-  TICKETS_FROM_FLOWER_NPC: {
-    start: new Date("2026-05-11T00:00:00Z"),
-    end: null,
-  },
   HALLOWEEN_2026_EVENT_FLAG: {
     start: new Date("2026-10-26T00:00:00Z"),
     end: new Date("2026-11-02T00:00:00Z"),
@@ -123,8 +118,6 @@ export const TIME_BASED_FEATURE_FLAGS: Record<
   TimeBasedFeatureName,
   TimeBasedFeatureFlag
 > = {
-  TICKETS_FROM_COIN_NPC: timePeriodFeatureFlag,
-  TICKETS_FROM_FLOWER_NPC: timePeriodFeatureFlag,
   HALLOWEEN_2026_EVENT_FLAG: betaTimePeriodFeatureFlag,
   HOLIDAY_2026_EVENT_FLAG: betaTimePeriodFeatureFlag,
   ASCENSION_AGE_VIP_EXPANSION: timePeriodFeatureFlag,
