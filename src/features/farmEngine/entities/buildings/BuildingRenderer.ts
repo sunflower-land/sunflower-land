@@ -570,7 +570,8 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
           zone,
           () => this.onBuildingClick(name, item.id, index),
           {
-            // [Land.tsx:596] only the home set stays clickable on a visit.
+            // [Land.tsx:596] only the home set stays clickable on a visit,
+            // and the Terrarium, which a visitor can look into.
             visitClickable: [
               "Town Center",
               "Tent",
@@ -578,6 +579,7 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
               "Manor",
               "Mansion",
               "Pet House",
+              "Terrarium",
             ].includes(name),
             // [Tent.tsx] a built Tent is nonInteractible: no highlight.
             glow: () => {
@@ -2222,9 +2224,20 @@ export class BuildingRenderer extends EntityRenderer<Slice> {
       return;
     }
 
+    const isInProgress = (item.readyAt ?? 0) > now;
+    // A visitor only looks into a finished Terrarium: the Constructing panel
+    // is the owner's.
+    if (
+      name === "Terrarium" &&
+      isInProgress &&
+      machine.context.visitorId !== undefined
+    ) {
+      return;
+    }
+
     // [Building.tsx InProgressBuilding] every building under construction
     // opens the Constructing panel, Toolshed/Warehouse/Tent included.
-    if ((item.readyAt ?? 0) > now) {
+    if (isInProgress) {
       this.bridge.farmModal.open("buildingConstructing", { name, id });
       return;
     }
