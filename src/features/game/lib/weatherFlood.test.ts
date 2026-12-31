@@ -1,6 +1,5 @@
-import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 import Decimal from "decimal.js-light";
-import { CONFIG } from "lib/config";
 import { TEST_FARM } from "./constants";
 import type { GameState, PlacedItem, Rock, Tree } from "../types/game";
 import type { ScheduledWeatherEvent } from "../types/weather";
@@ -39,12 +38,6 @@ const FLOOD: ScheduledWeatherEvent = {
 };
 const MID = FLOOD.startAt + 24 * HOUR;
 const WHOLE = { from: FLOOD.startAt, to: FLOOD.endAt, speed: 0.5 };
-// One four weeks earlier, before Weather's go-live (Mon 7 Dec 2026).
-const EARLY_FLOOD: ScheduledWeatherEvent = {
-  name: "flood",
-  startAt: Date.UTC(2026, 10, 16),
-  endAt: Date.UTC(2026, 10, 19),
-};
 
 const placed = (fields: Partial<PlacedItem> = {}): PlacedItem => ({
   id: "1",
@@ -188,26 +181,6 @@ describe("getWeatherFloodWindows", () => {
   describe("on the tutorial island", () => {
     it("has no Flood", () => {
       expect(during(farm({ island: { type: "basic" } }))).toEqual([]);
-    });
-  });
-
-  describe("without the Weather flag", () => {
-    const network = CONFIG.NETWORK;
-    beforeAll(() => {
-      CONFIG.NETWORK = "mainnet";
-    });
-    afterAll(() => {
-      CONFIG.NETWORK = network;
-    });
-
-    // Weather goes live for everyone on Mon 7 Dec 2026, so without a Beta
-    // Pass it is off only for an event before then.
-    it("has no Flood", () => {
-      expect(
-        getWeatherFloodWindows(
-          farm({ weather: { forecast: [EARLY_FLOOD], overlays: [] } }),
-        ),
-      ).toEqual([]);
     });
   });
 });
@@ -377,28 +350,6 @@ describe("honey during a Flood", () => {
       attachedAt: placedAt,
       attachedUntil: placedAt + 17 * HOUR,
       rate: 1,
-    });
-  });
-
-  describe("without the Weather flag", () => {
-    const network = CONFIG.NETWORK;
-    beforeAll(() => {
-      CONFIG.NETWORK = "mainnet";
-    });
-    afterAll(() => {
-      CONFIG.NETWORK = network;
-    });
-
-    // Weather goes live for everyone on Mon 7 Dec 2026, so without a Beta
-    // Pass it is off only for an event before then.
-    it("keeps the honey rate", () => {
-      const game = farm({ weather: { forecast: [EARLY_FLOOD], overlays: [] } });
-
-      expect(
-        hive(game, EARLY_FLOOD.startAt - 2 * HOUR).flowers.map(
-          ({ rate }) => rate,
-        ),
-      ).toEqual([1]);
     });
   });
 });

@@ -120,7 +120,7 @@ import {
   type WeatherItemName,
 } from "features/game/types/weatherItems";
 import { getWeatherItemStatus } from "features/island/collectibles/components/WeatherItem";
-import { hasFeatureAccess, hasTimeBasedFeatureAccess } from "lib/flags";
+import { hasFeatureAccess } from "lib/flags";
 import { FLOWERS } from "features/game/types/flowers";
 
 /**
@@ -468,7 +468,7 @@ const HOVER_GLOW = new Set<string>([
 const isInertCollectible = (name: CollectibleName) =>
   INERT_COLLECTIBLES.has(name) || name in FLOWERS || name in BED_FARMHAND_COUNT;
 
-/** [WeatherProtection.tsx] one-shot weather shields; `used` greys them out. */
+/** [WeatherProtection.tsx] the old Weather Shop's weather shields. */
 const WEATHER_PROTECTION: WeatherShopItem[] = [
   "Tornado Pinwheel",
   "Mangrove",
@@ -1201,15 +1201,12 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
       }
     }
 
-    // [WeatherProtection.tsx] a spent shield greys out and raises the "!"
-    // that opens its renewal modal (only before the Weather feature, which
-    // makes them decorations). [WeatherItem.tsx] a weather item used on an
-    // event that has ended does the same.
-    if (
-      WEATHER_PROTECTION.includes(name as WeatherShopItem) ||
-      isWeatherItemName(name)
-    ) {
-      const spent = this.isWeatherSpent(name, item, now);
+    // [WeatherItem.tsx] a weather item used on an event that has ended greys
+    // out and raises the "!" that opens its renewal modal.
+    if (isWeatherItemName(name)) {
+      const game = this.bridge.select((state) => state.context.state);
+      const spent =
+        getWeatherItemStatus({ game, name, id: item.id, now }) === "used";
       if (spent && !objects.grayscaled) {
         applyColorFilter(image, "grayscale");
         objects.grayscaled = true;
@@ -1236,7 +1233,7 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
           .setDepth(depth + 1);
         objects.expiryIconAt = `${iconX},${iconY}`;
         nativeScale(objects.expiryIcon, 4);
-        // [WeatherProtection.tsx / WeatherItem.tsx] `ready` with animations on.
+        // [WeatherItem.tsx] `ready` with animations on.
         this.shakeAlert(objects.expiryIcon);
       }
     }
@@ -2222,20 +2219,8 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
       return;
     }
 
-    // [WeatherProtection.tsx] a spent shield opens its renewal modal.
+    // [WeatherProtection.tsx] the old weather shields are decorations.
     if (WEATHER_PROTECTION.includes(name as WeatherShopItem)) {
-      if (this.isWeatherSpent(name, item, Date.now())) {
-        // [WeatherProtection.tsx] a visitor can't renew it.
-        if (visiting) return;
-        this.bridge.farmModal.open("renewWeather", {
-          name,
-          id,
-          location: isPlacementSurface(this.scene.location)
-            ? this.scene.location
-            : "farm",
-        });
-        return;
-      }
       this.openSftPopover(name, id);
       return;
     }
@@ -2327,22 +2312,6 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
         "BUDDIES",
       ) &&
       hasFeatureAccess(machine.context.state, "BUDDIES")
-    );
-  }
-
-  /** Greyed out with a "!" [WeatherProtection.tsx / WeatherItem.tsx]. */
-  private isWeatherSpent(
-    name: CollectibleName,
-    item: PlacedItem,
-    now: number,
-  ): boolean {
-    const game = this.bridge.select((state) => state.context.state);
-    if (isWeatherItemName(name)) {
-      return getWeatherItemStatus({ game, name, id: item.id, now }) === "used";
-    }
-    return (
-      !!(item as { used?: boolean }).used &&
-      !hasTimeBasedFeatureAccess({ featureName: "WEATHER", game, now })
     );
   }
 

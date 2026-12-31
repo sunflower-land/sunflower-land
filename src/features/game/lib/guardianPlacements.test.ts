@@ -1,10 +1,9 @@
-import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 import Decimal from "decimal.js-light";
 import { produce } from "immer";
 import { TEST_FARM } from "./constants";
 import type { GameState } from "../types/game";
 import type { ScheduledWeatherEvent } from "../types/weather";
-import { CONFIG } from "lib/config";
 import { placeCollectible } from "../events/landExpansion/placeCollectible";
 import { removeCollectible } from "../events/landExpansion/removeCollectible";
 import {
@@ -265,24 +264,5 @@ describe("Weather item placement tracking", () => {
 
     expect(state.collectibles.Sandbag?.[0].coordinates).toBeUndefined();
     expect(state.collectibles.Sandbag?.[0].usedUntil).toBe(FLOOD.endAt);
-  });
-
-  describe("without the Weather flag", () => {
-    const network = CONFIG.NETWORK;
-    beforeAll(() => {
-      CONFIG.NETWORK = "mainnet";
-    });
-    afterAll(() => {
-      CONFIG.NETWORK = network;
-    });
-
-    it("doesn't track weather items", () => {
-      const placed = placeSandbag(weatherFarm, FLOOD.startAt - HOUR);
-      const state = removeSandbag(placed, MID_FLOOD);
-
-      expect(placed.collectibles.Sandbag?.[0].placedAt).toBeUndefined();
-      expect(state.collectibles.Sandbag?.[0].usedUntil).toBeUndefined();
-      expect(state.boostHistory).toBeUndefined();
-    });
   });
 });

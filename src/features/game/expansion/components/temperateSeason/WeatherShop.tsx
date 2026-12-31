@@ -12,12 +12,10 @@ import { useSelector } from "@xstate/react";
 import { NPC_WEARABLES } from "lib/npcs";
 import { WeatherGuide } from "./WeatherGuide";
 import { SpeakingModal } from "features/game/components/SpeakingModal";
-import { useTimeBasedFeatureAccess } from "lib/utils/hooks/useTimeBasedFeatureAccess";
 import { WeatherItemShop } from "./WeatherItemShop";
 import { useStarterWeatherItem } from "./useStarterWeatherItem";
 import type { WeatherEventName } from "features/game/types/weather";
 import type { TranslationKeys } from "lib/i18n/dictionaries/types";
-import { LegacyWeatherShop } from "./LegacyWeatherShop";
 import { Label } from "components/ui/Label";
 import { SUNNYSIDE } from "assets/sunnyside";
 import { getIslandName } from "features/game/types/game";
@@ -59,10 +57,8 @@ export const WeatherShop: React.FC<Props> = ({ onClose }) => {
 
   const state = useSelector(gameService, _state);
 
-  const hasWeather = useTimeBasedFeatureAccess("WEATHER");
   // Weather items are for the rougher weather from the Desert onward.
-  const isLocked =
-    hasWeather && !hasRequiredIslandExpansion(state.island.type, "desert");
+  const isLocked = !hasRequiredIslandExpansion(state.island.type, "desert");
 
   if (claimed) {
     return (
@@ -134,13 +130,9 @@ export const WeatherShop: React.FC<Props> = ({ onClose }) => {
           <p className="text-sm text-center">{t("weatherShop.desertOnly")}</p>
         </InnerPanel>
       )}
-      {tab === "sale" &&
-        !isLocked &&
-        (hasWeather ? (
-          <WeatherItemShop onClaimed={() => setClaimed(true)} />
-        ) : (
-          <LegacyWeatherShop />
-        ))}
+      {tab === "sale" && !isLocked && (
+        <WeatherItemShop onClaimed={() => setClaimed(true)} />
+      )}
       {tab === "guide" && (
         <InnerPanel>
           <WeatherGuide />

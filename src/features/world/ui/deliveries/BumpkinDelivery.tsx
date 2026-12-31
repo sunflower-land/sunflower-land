@@ -933,7 +933,6 @@ export const BumpkinDelivery: React.FC<Props> = ({ onClose, npc }) => {
 
   const game = gameState.context.state;
   const isDoubleDelivery = isWeatherOverlayActive({
-    game: game,
     name: "doubleDelivery",
     overlays: getWeatherOverlays(game),
     now,

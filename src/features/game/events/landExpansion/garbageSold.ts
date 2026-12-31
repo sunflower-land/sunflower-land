@@ -12,7 +12,6 @@ import { KNOWN_IDS } from "features/game/types";
 import { availableWardrobe } from "./equip";
 import { getChestItems } from "features/island/hud/components/inventory/utils/inventory";
 import { getObjectEntries } from "lib/object";
-import { hasTimeBasedFeatureAccess } from "lib/flags";
 
 export type SellGarbageAction = {
   type: "garbage.sold";
@@ -74,11 +73,7 @@ export const getItemCount = (item: GarbageName, state: GameState): Decimal => {
   return new Decimal(count);
 };
 
-export function sellGarbage({
-  state,
-  action,
-  createdAt = Date.now(),
-}: Options) {
+export function sellGarbage({ state, action }: Options) {
   return produce(state, (game) => {
     const { item, amount } = action;
     const { bumpkin, inventory, wardrobe } = game;
@@ -88,18 +83,6 @@ export function sellGarbage({
     }
 
     if (!(item in GARBAGE)) {
-      throw new Error("Not for sale");
-    }
-
-    // The Weather Shop items still protect while the Weather flag is off.
-    if (
-      isLegacyWeatherItemGarbage(item) &&
-      !hasTimeBasedFeatureAccess({
-        featureName: "WEATHER",
-        game,
-        now: createdAt,
-      })
-    ) {
       throw new Error("Not for sale");
     }
 

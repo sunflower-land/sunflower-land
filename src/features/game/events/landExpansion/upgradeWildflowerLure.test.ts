@@ -1,6 +1,5 @@
-import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 import Decimal from "decimal.js-light";
-import { CONFIG } from "lib/config";
 import { TEST_FARM } from "features/game/lib/constants";
 import type { GameState, PlacedItem } from "features/game/types/game";
 import { upgradeWildflowerLure } from "./upgradeWildflowerLure";
@@ -171,21 +170,5 @@ describe("upgradeWildflowerLure", () => {
         "Primula Enigma",
       ),
     ).toThrow("Insufficient ingredient: Primula Enigma");
-  });
-
-  describe("without the Weather flag", () => {
-    const network = CONFIG.NETWORK;
-    beforeAll(() => {
-      CONFIG.NETWORK = "mainnet";
-    });
-    afterAll(() => {
-      CONFIG.NETWORK = network;
-    });
-
-    it("isn't available", () => {
-      expect(() => upgrade(farm(), "Primula Enigma")).toThrow(
-        "Weather items are not available",
-      );
-    });
   });
 });

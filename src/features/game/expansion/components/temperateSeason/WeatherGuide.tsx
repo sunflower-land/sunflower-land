@@ -8,21 +8,11 @@ import type { GameState } from "features/game/types/game";
 import lightingIcon from "assets/icons/lightning.png";
 import page from "public/world/page.png";
 import { SUNNYSIDE } from "assets/sunnyside";
-import {
-  CALENDAR_EVENT_ICONS,
-  type CalendarEventName,
-} from "features/game/types/calendar";
-import type {
-  InventoryItemName,
-  TemperateSeasonName,
-} from "features/game/types/game";
-import type { TranslationKeys } from "lib/i18n/dictionaries/types";
+import type { TemperateSeasonName } from "features/game/types/game";
 import { getKeys } from "lib/object";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { SEASON_ICONS } from "features/island/buildings/components/building/market/SeasonalSeeds";
 import { Label } from "components/ui/Label";
-import type { BuffLabel } from "features/game/types";
-import { useTimeBasedFeatureAccess } from "lib/utils/hooks/useTimeBasedFeatureAccess";
 import {
   getOneDayWeatherFrom,
   isOneDayWeather,
@@ -50,114 +40,8 @@ import { PRE_ACTION_TICK_MS } from "features/game/lib/timerDisplay";
 // feature flag that may read any of it (see `getOneDayWeatherFrom`).
 const _game = (state: MachineState) => state.context.state;
 
-export const CALEDNAR_EVENT_INFORMATION: Partial<
-  Record<
-    Exclude<CalendarEventName, "calendar">,
-    {
-      title: TranslationKeys;
-      description: TranslationKeys;
-      prevention?: InventoryItemName;
-      seasons: TemperateSeasonName[];
-      buffs: (Omit<BuffLabel, "shortDescription"> & {
-        shortDescription: TranslationKeys;
-      })[];
-    }
-  >
-> = {
-  bountifulHarvest: {
-    title: "calendar.events.bountifulHarvest.title",
-    description: "calendar.events.bountifulHarvest.description",
-    seasons: ["summer", "spring"],
-    buffs: [
-      {
-        shortDescription: "calendar.events.bountifulHarvest.effect",
-        labelType: "success",
-        boostTypeIcon: SUNNYSIDE.icons.heart,
-      },
-    ],
-  },
-  tornado: {
-    title: "calendar.events.tornado.title",
-    description: "calendar.events.tornado.description",
-    prevention: "Tornado Pinwheel",
-    seasons: ["summer", "autumn"],
-    buffs: [
-      {
-        shortDescription: "calendar.events.tornado.effect",
-        labelType: "danger",
-        boostTypeIcon: SUNNYSIDE.icons.death,
-      },
-    ],
-  },
-  fishFrenzy: {
-    title: "calendar.events.fishFrenzy.title",
-    description: "calendar.events.fishFrenzy.description",
-    seasons: ["spring", "summer", "autumn", "winter"],
-    buffs: [
-      {
-        shortDescription: "calendar.events.fishFrenzy.effect",
-        labelType: "success",
-        boostTypeIcon: SUNNYSIDE.icons.heart,
-      },
-    ],
-  },
-  tsunami: {
-    title: "calendar.events.tsunami.title",
-    description: "calendar.events.tsunami.description",
-    prevention: "Mangrove",
-    seasons: ["spring"],
-    buffs: [
-      {
-        shortDescription: "calendar.events.tsunami.effect",
-        labelType: "danger",
-        boostTypeIcon: SUNNYSIDE.icons.death,
-      },
-    ],
-  },
-  greatFreeze: {
-    title: "calendar.events.greatFreeze.title",
-    description: "calendar.events.greatFreeze.description",
-    prevention: "Thermal Stone",
-    seasons: ["winter"],
-    buffs: [
-      {
-        shortDescription: "calendar.events.greatFreeze.effect",
-        labelType: "danger",
-        boostTypeIcon: SUNNYSIDE.icons.death,
-      },
-    ],
-  },
-
-  sunshower: {
-    title: "calendar.events.sunshower.title",
-    description: "calendar.events.sunshower.description",
-    seasons: ["winter", "autumn"],
-    buffs: [
-      {
-        shortDescription: "calendar.events.sunshower.effect",
-        labelType: "success",
-        boostTypeIcon: SUNNYSIDE.icons.stopwatch,
-      },
-    ],
-  },
-  insectPlague: {
-    title: "calendar.events.insectPlague.title",
-    description: "calendar.events.insectPlague.description",
-    prevention: "Protective Pesticide",
-    seasons: ["spring", "summer"],
-    buffs: [
-      {
-        shortDescription: "calendar.events.insectPlague.effect",
-        labelType: "danger",
-        boostTypeIcon: SUNNYSIDE.icons.death,
-      },
-    ],
-  },
-};
-
 export const WeatherGuide: React.FC = () => {
   const { t } = useAppTranslation();
-  const weatherOn = useTimeBasedFeatureAccess("WEATHER");
   const { gameService } = useContext(Context);
   const game = useSelector(gameService, _game);
   // Live until the one-day events start, so an open guide switches over.
@@ -186,11 +70,9 @@ export const WeatherGuide: React.FC = () => {
           },
           {
             icon: SUNNYSIDE.icons.stopwatch,
-            text: !weatherOn
-              ? t("season.weatherEventsCanLastUpTo24Hours")
-              : oneDayEvents
-                ? t("weather.guide.threatDuration")
-                : t("weather.guide.duration"),
+            text: oneDayEvents
+              ? t("weather.guide.threatDuration")
+              : t("weather.guide.duration"),
           },
         ]}
       />
@@ -199,51 +81,8 @@ export const WeatherGuide: React.FC = () => {
         {t("season.possibleEvents")}
       </Label>
 
-      {weatherOn ? (
-        <WeatherEvents names={getKeys(WEATHER_EVENTS)} />
-      ) : (
-        <SpecialEvents names={getKeys(CALEDNAR_EVENT_INFORMATION)} />
-      )}
+      <WeatherEvents names={getKeys(WEATHER_EVENTS)} />
     </div>
-  );
-};
-
-export const SpecialEvents: React.FC<{
-  names: Exclude<CalendarEventName, "calendar">[];
-}> = ({ names }) => {
-  const { t } = useAppTranslation();
-
-  return (
-    <>
-      {names.map((event, index) => {
-        const { buffs, seasons, description, title } =
-          CALEDNAR_EVENT_INFORMATION[event]!;
-        return (
-          <EventRow
-            key={event}
-            stripe={index % 2 === 0 ? "bg-[#ead4aa] rounded-md" : ""}
-            icon={CALENDAR_EVENT_ICONS[event]}
-            title={t(title)}
-            seasons={seasons}
-            description={t(description)}
-          >
-            {buffs.length > 0 && (
-              <div className="flex flex-wrap mt-1">
-                {buffs.map((buff) => (
-                  <Label
-                    type={buff.labelType}
-                    key={buff.shortDescription}
-                    icon={buff.boostTypeIcon}
-                  >
-                    {t(buff.shortDescription)}
-                  </Label>
-                ))}
-              </div>
-            )}
-          </EventRow>
-        );
-      })}
-    </>
   );
 };
 
@@ -275,11 +114,9 @@ const isWindfall = (name: WeatherEventName): name is WindfallName =>
   name === "bountifulHarvest" || name === "fishFrenzy";
 
 /** The weather events, with the item that covers each and what it does. */
-export const WeatherEvents: React.FC<{
+const WeatherEvents: React.FC<{
   names: WeatherEventName[];
-  /** False hides the item rows, for a farm that can't get the items yet. */
-  showItems?: boolean;
-}> = ({ names, showItems = true }) => {
+}> = ({ names }) => {
   const { t } = useAppTranslation();
   const { gameService } = useContext(Context);
   const game = useSelector(gameService, _game);
@@ -325,7 +162,7 @@ export const WeatherEvents: React.FC<{
                 </p>
               </div>
             )}
-            {item && showItems && (
+            {item && (
               <div className="flex items-center gap-1 mt-1">
                 <img
                   src={ITEM_DETAILS[item].image}

@@ -114,7 +114,6 @@ export function generateDeliveryTickets({
   // Leave this at the end as it will multiply the whole amount by 2
   if (
     isWeatherOverlayActive({
-      game,
       name: "doubleDelivery",
       overlays: getWeatherOverlays(game),
       now,
@@ -374,7 +373,6 @@ export function getOrderSellPrice<T>(
   // Leave this at the end as it will multiply the whole amount by 2
   if (
     isWeatherOverlayActive({
-      game,
       name: "doubleDelivery",
       overlays: getWeatherOverlays(game),
       now: now.getTime(),

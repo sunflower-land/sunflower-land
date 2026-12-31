@@ -144,7 +144,7 @@ export function removeCollectible({
 
     syncGuardianPlacements(
       stateCopy,
-      snapshotGuardianPlacements(state, createdAt),
+      snapshotGuardianPlacements(state),
       createdAt,
     );
 

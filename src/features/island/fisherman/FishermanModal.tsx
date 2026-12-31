@@ -85,7 +85,6 @@ export const FishermanModal: React.FC<Props> = ({
 
   const [showFullMoon, setShowFullMoon] = React.useState(
     isWeatherOverlayActive({
-      game: state,
       name: "fullMoon",
       overlays: getWeatherOverlays(state),
       now,

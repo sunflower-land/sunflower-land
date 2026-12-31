@@ -167,7 +167,6 @@ export function seedBought({ state, action, createdAt = Date.now() }: Options) {
     if (
       isFullMoonBerry(item) &&
       !isWeatherOverlayActive({
-        game: state,
         name: "fullMoon",
         overlays: getWeatherOverlays(state),
         now: createdAt,

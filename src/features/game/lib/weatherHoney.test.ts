@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 import Decimal from "decimal.js-light";
 import { produce } from "immer";
 import { renewWeatherCollectible } from "../events/landExpansion/renewWeatherCollectible";
@@ -6,7 +6,6 @@ import {
   applyFarmLayout,
   snapshotFarm,
 } from "../events/landExpansion/lib/layouts";
-import { CONFIG } from "lib/config";
 import { TEST_FARM } from "./constants";
 import type { GameState, PlacedItem } from "../types/game";
 import type { ScheduledWeatherEvent } from "../types/weather";
@@ -218,48 +217,6 @@ describe("getWeatherHoneyBonus", () => {
 
     expect(bonus(lifted, MID - HOUR).amount).toBe(1);
     expect(bonus(lifted, MID + HOUR).amount).toBe(0.5);
-  });
-
-  describe("without the Weather flag", () => {
-    const network = CONFIG.NETWORK;
-    beforeAll(() => {
-      CONFIG.NETWORK = "mainnet";
-    });
-    afterAll(() => {
-      CONFIG.NETWORK = network;
-    });
-
-    // Weather goes live for everyone on Mon 7 Dec 2026, so without a Beta
-    // Pass it is off only for an event before then.
-    it("adds nothing", () => {
-      expect(
-        bonus(
-          farm({
-            collectibles: LURE({ placedAt: EARLIER_BEES.startAt - HOUR }),
-          }),
-          EARLIER_BEES.startAt + 24 * HOUR,
-        ).amount,
-      ).toBe(0);
-    });
-
-    it("adds nothing after the go-live for an event that started before it", () => {
-      const GO_LIVE = Date.UTC(2026, 11, 7);
-      const ACROSS: ScheduledWeatherEvent = {
-        name: "beeMigration",
-        startAt: GO_LIVE - 24 * HOUR,
-        endAt: GO_LIVE + 48 * HOUR,
-      };
-
-      expect(
-        bonus(
-          farm({
-            collectibles: LURE({ placedAt: ACROSS.startAt - HOUR }),
-            weather: { forecast: [ACROSS], overlays: [] },
-          }),
-          GO_LIVE + 24 * HOUR,
-        ).amount,
-      ).toBe(0);
-    });
   });
 });
 

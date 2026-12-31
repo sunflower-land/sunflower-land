@@ -1,18 +1,8 @@
-import {
-  afterAll,
-  afterEach,
-  beforeAll,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  vi,
-} from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 import Decimal from "decimal.js-light";
 import { INITIAL_BUMPKIN, TEST_FARM } from "features/game/lib/constants";
 import type { GameState } from "features/game/types/game";
 import { GARBAGE, type GarbageName } from "features/game/types/garbage";
-import { CONFIG } from "lib/config";
 import { sellGarbage } from "./garbageSold";
 
 const GAME_STATE: GameState = {
@@ -202,13 +192,6 @@ describe("garbageSold", () => {
   });
 
   describe("legacy weather items", () => {
-    const LEGACY = [
-      "Tornado Pinwheel",
-      "Mangrove",
-      "Thermal Stone",
-      "Protective Pesticide",
-    ] as const;
-
     it.each([
       ["Tornado Pinwheel", "Balk"],
       ["Mangrove", "Sandbag"],
@@ -280,35 +263,6 @@ describe("garbageSold", () => {
           },
         }),
       ).toThrow("Insufficient quantity to sell");
-    });
-
-    describe("without the Weather flag", () => {
-      // Weather is on for everyone from Mon 7 Dec 2026, so it's off here only
-      // before then.
-      const BEFORE_GO_LIVE = Date.UTC(2026, 11, 6, 12);
-      beforeEach(() => {
-        vi.useFakeTimers({ now: BEFORE_GO_LIVE });
-      });
-      afterEach(() => {
-        vi.useRealTimers();
-      });
-
-      const network = CONFIG.NETWORK;
-      beforeAll(() => {
-        CONFIG.NETWORK = "mainnet";
-      });
-      afterAll(() => {
-        CONFIG.NETWORK = network;
-      });
-
-      it.each(LEGACY)("doesn't sell %s", (name) => {
-        expect(() =>
-          sellGarbage({
-            state: { ...GAME_STATE, inventory: { [name]: new Decimal(1) } },
-            action: { type: "garbage.sold", item: name, amount: 1 },
-          }),
-        ).toThrow("Not for sale");
-      });
     });
   });
 });

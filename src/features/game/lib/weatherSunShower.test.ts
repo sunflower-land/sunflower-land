@@ -1,6 +1,5 @@
-import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 import Decimal from "decimal.js-light";
-import { CONFIG } from "lib/config";
 import { TEST_FARM } from "./constants";
 import type { GameState, PlacedItem } from "../types/game";
 import type { ScheduledWeatherEvent } from "../types/weather";
@@ -411,33 +410,6 @@ describe("getWeatherSunShowerWindows", () => {
     });
     expect(expected).toBeLessThan(stale);
     expect(state.aoe["Basic Scarecrow"]?.[1]?.[0]).toBe(expected);
-  });
-
-  describe("without the Weather flag", () => {
-    const network = CONFIG.NETWORK;
-    beforeAll(() => {
-      CONFIG.NETWORK = "mainnet";
-    });
-    afterAll(() => {
-      CONFIG.NETWORK = network;
-    });
-
-    // Weather goes live for everyone on Mon 7 Dec 2026, so without a Beta
-    // Pass it is off only for an event before then.
-    it("has no weather Sun Shower", () => {
-      // Four weeks before the Sun Shower that opens the go-live week.
-      const EARLY_SUN: ScheduledWeatherEvent = {
-        name: "sunshower",
-        startAt: Date.UTC(2026, 10, 9),
-        endAt: Date.UTC(2026, 10, 13),
-      };
-      const game: GameState = {
-        ...farm(CLOTH({ placedAt: EARLY_SUN.startAt - HOUR })),
-        weather: { forecast: [EARLY_SUN], overlays: [] },
-      };
-
-      expect(getWeatherSunShowerWindows(game)).toEqual([]);
-    });
   });
 });
 

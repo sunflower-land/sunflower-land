@@ -18,7 +18,6 @@ import {
   type TemporaryCollectibleName,
 } from "./collectibleBuilt";
 import { getCollectiblesAcrossLocations } from "./getCollectiblesAcrossLocations";
-import { hasTimeBasedFeatureAccess } from "lib/flags";
 import {
   getWeatherEvents,
   getWeatherItemCoverWindows,
@@ -336,19 +335,6 @@ export const getGuardianPlacedPeriods = (
 ];
 
 /**
- * The farm's weather events that start once the Weather flag is on for it,
- * so a window never applies from before the farm had weather.
- */
-const getLiveWeatherEvents = (game: GameState) =>
-  getWeatherEvents(game).filter(({ startAt }) =>
-    hasTimeBasedFeatureAccess({
-      featureName: "WEATHER",
-      game,
-      now: startAt,
-    }),
-  );
-
-/**
  * `windows` from `WEATHER_LOOKBACK_MS` before `now` on, when `now` is given:
  * what a node placed back at `now` banks its lifted work against. Without
  * `now`, every window.
@@ -386,7 +372,7 @@ export const getSunShowerSpeeds = (startAt: number, game: GameState) =>
     : MULTI_DAY_SUN_SHOWER_SPEED;
 
 /**
- * The crop-plot windows of every scheduled weather Sun Shower (Weather flag).
+ * The crop-plot windows of every scheduled weather Sun Shower.
  * Each Sun Shower is cut wherever the Shade Cloth's cover or the Guardian's
  * placement starts or stops, and each piece gets one speed from
  * `getSunShowerSpeeds`, so the pieces never overlap each other.
@@ -398,7 +384,7 @@ export const getWeatherSunShowerWindows = (
   withinWeatherLookback(getEveryWeatherSunShowerWindow(game), now);
 
 const getEveryWeatherSunShowerWindow = (game: GameState): BoostWindow[] => {
-  const events = getLiveWeatherEvents(game);
+  const events = getWeatherEvents(game);
   const cloth = getWeatherItemCoverWindows({
     game,
     item: "Shade Cloth",
@@ -449,10 +435,10 @@ const getEveryWeatherSunShowerWindow = (game: GameState): BoostWindow[] => {
 export const FLOOD_SPEED = 0.5;
 
 /**
- * The stretches of every scheduled weather Flood that nothing protects
- * (Weather flag): each Flood its season's Guardian wasn't out for at the
- * start, minus the time a Sandbag covered it. Resource nodes run at
- * `FLOOD_SPEED` there, and honey at half rate.
+ * The stretches of every scheduled weather Flood that nothing protects:
+ * each Flood its season's Guardian wasn't out for at the start, minus the time
+ * a Sandbag covered it. Resource nodes run at `FLOOD_SPEED` there, and honey
+ * at half rate.
  */
 export const getWeatherFloodWindows = (
   game: GameState,
@@ -461,7 +447,7 @@ export const getWeatherFloodWindows = (
   withinWeatherLookback(getEveryWeatherFloodWindow(game), now);
 
 const getEveryWeatherFloodWindow = (game: GameState): BoostWindow[] => {
-  const events = getLiveWeatherEvents(game);
+  const events = getWeatherEvents(game);
   const floods = events
     .filter((event) => event.name === "flood")
     .filter((event) => !isCoveredByGuardian(game, event))
@@ -554,7 +540,7 @@ export const getCropPlotBoostWindows = (
 ): BoostWindow[] => {
   const weather = getWeatherSunShowerWindows(game);
   // A calendar Sun Shower record (and its Guardian's) only counts where no
-  // weather Sun Shower runs, so one left from before the Weather flag never
+  // weather Sun Shower runs, so an old one still on the farm never
   // multiplies with it. Every weather Sun Shower blocks it, even one before
   // the lookback; only the weather windows returned are cut there.
   const sunShower = [

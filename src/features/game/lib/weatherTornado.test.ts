@@ -1,6 +1,5 @@
-import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 import Decimal from "decimal.js-light";
-import { CONFIG } from "lib/config";
 import { TEST_FARM } from "./constants";
 import type { GameState, PlacedItem } from "../types/game";
 import type { BuildingName } from "../types/buildings";
@@ -342,25 +341,6 @@ describe("weatherTornado", () => {
     expect(() =>
       assertBuildingNotDisabled({ game, name: "Barn", now: MID }),
     ).not.toThrow();
-  });
-
-  describe("with the weather flag off", () => {
-    const network = CONFIG.NETWORK;
-    beforeAll(() => {
-      CONFIG.NETWORK = "mainnet";
-    });
-    afterAll(() => {
-      CONFIG.NETWORK = network;
-    });
-
-    it("disables nothing", () => {
-      const game = farm();
-
-      expect(getTornadoDisabledBuildings({ game, now: MID })).toEqual([]);
-      expect(isBuildingDisabled({ game, name: "Kitchen", now: MID })).toBe(
-        false,
-      );
-    });
   });
 });
 

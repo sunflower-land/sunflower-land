@@ -156,7 +156,6 @@ export const DeliveryOrders: React.FC<Props> = ({
   const now = useNow({ live: true });
   const chapterTicket = getChapterTicket(now);
   const isDoubleDelivery = isWeatherOverlayActive({
-    game: state,
     name: "doubleDelivery",
     overlays: getWeatherOverlays(state),
     now,

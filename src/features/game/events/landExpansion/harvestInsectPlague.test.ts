@@ -1,5 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it, vi } from "vite-plus/test";
-import { CONFIG } from "lib/config";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { INITIAL_FARM } from "../../lib/constants";
 import { TEST_BUMPKIN } from "../../lib/bumpkinData";
 import type { GameState, PlacedItem } from "../../types/game";
@@ -178,19 +177,5 @@ describe("insect plague (weather)", () => {
     const game = farm({ "Protective Pesticide": [placed()] });
 
     expect(sunflowers(game)).toBe(0.5);
-  });
-
-  describe("without the Weather flag", () => {
-    const network = CONFIG.NETWORK;
-    beforeAll(() => {
-      CONFIG.NETWORK = "mainnet";
-    });
-    afterAll(() => {
-      CONFIG.NETWORK = network;
-    });
-
-    it("ignores the weather schedule", () => {
-      expect(sunflowers(farm())).toBe(1);
-    });
   });
 });

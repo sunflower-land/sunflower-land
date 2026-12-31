@@ -8,7 +8,6 @@ import {
   WEATHER_ITEM_RECIPES,
   type WeatherItemName,
 } from "../types/weatherItems";
-import { hasTimeBasedFeatureAccess } from "lib/flags";
 import {
   findUsedEvent,
   getCoveredWindow,
@@ -23,32 +22,23 @@ export type GuardianPlacements = Map<string, number | undefined>;
 // `GUARDIAN_BOOST` may not be initialised yet at module-evaluation time.
 const seasonGuardians = () => getKeys(GUARDIAN_BOOST);
 
-/**
- * Season Guardians and the Golden Shrine, plus the weather items while the
- * Weather flag is on.
- */
-const trackedItems = (
-  game: GameState,
-  now: number,
-): (SeasonGuardianName | WeatherItemName | "Golden Shrine")[] => [
+/** Season Guardians, the Golden Shrine and the weather items. */
+const trackedItems = (): (
+  | SeasonGuardianName
+  | WeatherItemName
+  | "Golden Shrine"
+)[] => [
   ...seasonGuardians(),
   "Golden Shrine",
-  ...(hasTimeBasedFeatureAccess({
-    featureName: "WEATHER",
-    game,
-    now,
-  })
-    ? getKeys(WEATHER_ITEM_RECIPES)
-    : []),
+  ...getKeys(WEATHER_ITEM_RECIPES),
 ];
 
 export function snapshotGuardianPlacements(
   game: GameState,
-  now: number,
 ): GuardianPlacements {
   const placements: GuardianPlacements = new Map();
 
-  trackedItems(game, now).forEach((name) => {
+  trackedItems().forEach((name) => {
     getCollectiblesAcrossLocations(game, name).forEach((placement) => {
       if (placement.coordinates) {
         placements.set(`${name}:${placement.id}`, placement.placedAt);
@@ -76,7 +66,7 @@ export function syncGuardianPlacements(
   now: number,
 ): void {
   const seen = new Set<string>();
-  const names = trackedItems(game, now);
+  const names = trackedItems();
 
   names.forEach((name) => {
     getCollectiblesAcrossLocations(game, name).forEach((placement) => {

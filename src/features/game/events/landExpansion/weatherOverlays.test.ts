@@ -1,6 +1,5 @@
-import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 import Decimal from "decimal.js-light";
-import { CONFIG } from "lib/config";
 import { INITIAL_FARM } from "features/game/lib/constants";
 import type { GameState } from "features/game/types/game";
 import type { ScheduledWeatherOverlay } from "features/game/types/weather";
@@ -90,20 +89,6 @@ describe("Double Delivery (weather overlay)", () => {
     expect(tickets(MID_DOUBLE_DELIVERY)).toBe(20);
     expect(tickets(MID_DOUBLE_DELIVERY + DAY)).toBe(10);
   });
-
-  describe("without the Weather flag", () => {
-    const network = CONFIG.NETWORK;
-    beforeAll(() => {
-      CONFIG.NETWORK = "mainnet";
-    });
-    afterAll(() => {
-      CONFIG.NETWORK = network;
-    });
-
-    it("ignores the overlays", () => {
-      expect(delivery(MID_DOUBLE_DELIVERY)).toBe(320);
-    });
-  });
 });
 
 describe("Full Moon (weather overlay)", () => {
@@ -115,19 +100,5 @@ describe("Full Moon (weather overlay)", () => {
 
   it("stops selling them the next day", () => {
     expect(() => moonSeed(MID_FULL_MOON + DAY)).toThrow("Not a full moon");
-  });
-
-  describe("without the Weather flag", () => {
-    const network = CONFIG.NETWORK;
-    beforeAll(() => {
-      CONFIG.NETWORK = "mainnet";
-    });
-    afterAll(() => {
-      CONFIG.NETWORK = network;
-    });
-
-    it("ignores the overlays", () => {
-      expect(() => moonSeed(MID_FULL_MOON)).toThrow("Not a full moon");
-    });
   });
 });

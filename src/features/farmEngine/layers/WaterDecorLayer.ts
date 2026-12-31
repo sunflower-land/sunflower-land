@@ -98,7 +98,6 @@ export class WaterDecorLayer extends EntityRenderer<Slice> {
       expansionCount: game.inventory["Basic Land"]?.toNumber() ?? 3,
       // [Water.tsx] Full Moon is a time-windowed weather overlay.
       fullMoon: isWeatherOverlayActive({
-        game,
         name: "fullMoon",
         overlays: getWeatherOverlays(game),
         now: Date.now(),

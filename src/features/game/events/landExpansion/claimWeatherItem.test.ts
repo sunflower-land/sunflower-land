@@ -1,9 +1,8 @@
-import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 import Decimal from "decimal.js-light";
 import { INITIAL_FARM } from "features/game/lib/constants";
 import type { GameState, PlacedItem } from "features/game/types/game";
 import type { ScheduledWeatherEvent } from "features/game/types/weather";
-import { CONFIG } from "lib/config";
 import { claimWeatherItem } from "./claimWeatherItem";
 import {
   getStarterWeatherItem,
@@ -369,48 +368,6 @@ describe("weatherItem.claimed", () => {
           MID_FLOOD,
         ),
       ).toThrow("No free weather item to claim");
-    });
-  });
-
-  describe("on mainnet before Weather goes live", () => {
-    // Weather is on for everyone from Mon 7 Dec 2026, so it's off here only
-    // before then. This farm reached the desert on Fri 4 Dec, the first day
-    // of free items, and a Flood runs from Sat 5 Dec.
-    const EARLY_FLOOD = event(Date.UTC(2026, 11, 5), Date.UTC(2026, 11, 8));
-    const BEFORE_GO_LIVE = Date.UTC(2026, 11, 6, 12);
-    const early = () =>
-      farm({
-        island: { type: "desert", upgradedAt: Date.UTC(2026, 11, 4, 1) },
-        weather: {
-          forecast: [{ name: "flood", ...EARLY_FLOOD }],
-          overlays: [],
-        },
-      });
-
-    const network = CONFIG.NETWORK;
-    beforeAll(() => {
-      CONFIG.NETWORK = "mainnet";
-    });
-    afterAll(() => {
-      CONFIG.NETWORK = network;
-    });
-
-    it("throws", () => {
-      expect(() => claim(early(), EARLY_FLOOD.startAt, BEFORE_GO_LIVE)).toThrow(
-        "Weather items are not available",
-      );
-    });
-
-    it("offers no free item", () => {
-      const game = early();
-
-      expect(
-        getStarterWeatherItem({
-          game,
-          events: getWeatherEvents(game),
-          now: BEFORE_GO_LIVE,
-        }),
-      ).toBeUndefined();
     });
   });
 });

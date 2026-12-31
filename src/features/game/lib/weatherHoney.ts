@@ -1,7 +1,6 @@
 import Decimal from "decimal.js-light";
 import type { BoostName, GameState } from "../types/game";
 import { isOneDayWeather } from "../types/weather";
-import { hasTimeBasedFeatureAccess } from "lib/flags";
 import {
   getWeatherItemCoverWindows,
   type WeatherEvents,
@@ -75,7 +74,7 @@ const covers = (periods: Period[], at: number) =>
   periods.some((period) => period.from <= at && at < period.to);
 
 /**
- * The weather's addition to the honey rate at `at` (Weather flag): Bee
+ * The weather's addition to the honey rate at `at`: Bee
  * Migration's, plus the Lure's while it covers the event.
  */
 export function getWeatherHoneyBonus({
@@ -87,25 +86,11 @@ export function getWeatherHoneyBonus({
   events: WeatherEvents;
   at: number;
 }): { amount: number; boostsUsed: BoostName[] } {
-  if (!hasTimeBasedFeatureAccess({ featureName: "WEATHER", game, now: at })) {
-    return { amount: 0, boostsUsed: [] };
-  }
-
   const event = events.find(
     (event) =>
       event.name === "beeMigration" && event.startAt <= at && at < event.endAt,
   );
-  // As in the boundaries: an event counts only if it started with Weather on.
-  if (
-    !event ||
-    !hasTimeBasedFeatureAccess({
-      featureName: "WEATHER",
-      game,
-      now: event.startAt,
-    })
-  ) {
-    return { amount: 0, boostsUsed: [] };
-  }
+  if (!event) return { amount: 0, boostsUsed: [] };
 
   const guardian = getSeasonGuardian(event.startAt);
   const blessed =
@@ -142,7 +127,7 @@ export const FLOOD_HONEY_FACTOR = 0.5;
 
 /**
  * What the weather multiplies the whole honey rate (base, permanent boosts
- * and any bonus) by at `at` (Weather flag): `FLOOD_HONEY_FACTOR` while a
+ * and any bonus) by at `at`: `FLOOD_HONEY_FACTOR` while a
  * Flood is unprotected, otherwise 1.
  */
 export const getWeatherHoneyFactor = ({
@@ -170,15 +155,7 @@ export function getWeatherHoneyBoundaries({
   events: WeatherEvents;
   from: number;
 }): number[] {
-  // Only the events that start once the Weather flag is on for the farm.
-  const liveEvents = events.filter(({ startAt }) =>
-    hasTimeBasedFeatureAccess({
-      featureName: "WEATHER",
-      game,
-      now: startAt,
-    }),
-  );
-  const bees = liveEvents.filter((event) => event.name === "beeMigration");
+  const bees = events.filter((event) => event.name === "beeMigration");
 
   const periods: Period[] = [
     ...getWeatherFloodWindows(game),
@@ -189,7 +166,7 @@ export function getWeatherHoneyBoundaries({
           ...getWeatherItemCoverWindows({
             game,
             item: "Wildflower Lure",
-            events: liveEvents,
+            events,
           }),
           ...bees.flatMap((event) => {
             const guardian = getSeasonGuardian(event.startAt);

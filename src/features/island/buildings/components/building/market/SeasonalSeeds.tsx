@@ -181,7 +181,6 @@ export const SeasonalSeeds: React.FC = () => {
 
   const now = useNow({ live: true, intervalMs: PRE_ACTION_TICK_MS });
   const isFullMoon = isWeatherOverlayActive({
-    game: state,
     name: "fullMoon",
     overlays: getWeatherOverlays(state),
     now,

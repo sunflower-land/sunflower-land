@@ -24,7 +24,6 @@ import { TimerPopover } from "../../common/TimerPopover";
 import classNames from "classnames";
 import type { CropFertiliser, CropPlot } from "features/game/types/game";
 import { SUNNYSIDE } from "assets/sunnyside";
-import { getActiveCalendarEvent } from "features/game/types/calendar";
 import type { MachineState } from "features/game/lib/gameMachine";
 import { Context } from "features/game/GameProvider";
 import { useSelector } from "@xstate/react";
@@ -36,8 +35,6 @@ import {
 import { useNodeTimer } from "features/game/lib/useNodeTimer";
 import { useNow } from "lib/utils/hooks/useNow";
 import { PRE_ACTION_TICK_MS } from "features/game/lib/timerDisplay";
-import { hasTimeBasedFeatureAccess } from "lib/flags";
-import { useTimeBasedFeatureAccess } from "lib/utils/hooks/useTimeBasedFeatureAccess";
 import {
   getUnprotectedThreat,
   getWeatherEvents,
@@ -57,14 +54,10 @@ interface Props {
 }
 
 const _island = (state: MachineState) => state.context.state.island;
-const _calendar = (state: MachineState) => state.context.state.calendar;
 
 /** The weather insect plague is running and nothing covers it. */
 const isWeatherPlagueAt = (state: MachineState, now: number) => {
   const game = state.context.state;
-  if (!hasTimeBasedFeatureAccess({ featureName: "WEATHER", game, now }))
-    return false;
-
   return !!getUnprotectedThreat({
     game,
     name: "insectPlague",
@@ -140,8 +133,6 @@ export const FertilePlot: React.FC<Props> = ({
     !!selectedItem && selectedItem in CROP_COMPOST && !fertiliser;
 
   const island = useSelector(gameService, _island);
-  const calendar = useSelector(gameService, _calendar);
-  const weatherOn = useTimeBasedFeatureAccess("WEATHER");
 
   const [showTimerPopover, setShowTimerPopover] = useState(false);
   const { harvestSeconds, startAt, baseDurationMs } = useMemo(
@@ -180,13 +171,9 @@ export const FertilePlot: React.FC<Props> = ({
   }
   const timeLeft = readyAt > 0 && harvestSeconds > 0 ? countdownSeconds : 0;
 
-  const activeInsectPlague =
-    getActiveCalendarEvent({ calendar }) === "insectPlague";
-  const isProtected = calendar.insectPlague?.protected;
-  // Its own live clock (the node timer's stops once the crop is ready), only
-  // running while the Weather flag is on.
+  // Its own live clock: the node timer's stops once the crop is ready.
   const weatherNow = useNow({
-    live: weatherOn,
+    live: true,
     intervalMs: PRE_ACTION_TICK_MS,
   });
   const weatherPlague = useSelector(
@@ -203,18 +190,7 @@ export const FertilePlot: React.FC<Props> = ({
       [weatherNow],
     ),
   );
-  // Branch on the flag as harvest does: under Weather only the weather
-  // plague affects yield, so only it shows.
-  const showPlague = weatherOn
-    ? weatherPlague
-    : activeInsectPlague && !isProtected;
   const stage = getGrowthStage(cropName, growPercentage);
-
-  // Under Weather only the weather Sun Shower speeds crops up, so only it
-  // shows.
-  const isSunshower = weatherOn
-    ? weatherSunshower
-    : getActiveCalendarEvent({ calendar }) === "sunshower";
 
   // Plot status indicators are packed into the four corners clockwise from the
   // top-left so they never overlap regardless of which are active.
@@ -238,7 +214,11 @@ export const FertilePlot: React.FC<Props> = ({
           ? [SPROUT_MIX_ICON, RAPID_ROOT_ICON]
           : [];
 
-  const weatherIcon = showPlague ? locust : isSunshower ? sunshower : undefined;
+  const weatherIcon = weatherPlague
+    ? locust
+    : weatherSunshower
+      ? sunshower
+      : undefined;
 
   // Each icon is its own entry in priority order and takes the next free
   // corner. Any overflow beyond four shares the last corner.

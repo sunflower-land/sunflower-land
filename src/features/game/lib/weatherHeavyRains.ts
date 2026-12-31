@@ -1,5 +1,4 @@
 import type { BoostName, GameState } from "../types/game";
-import { hasTimeBasedFeatureAccess } from "lib/flags";
 import {
   getWeatherItemCoverWindows,
   type WeatherEvents,
@@ -26,7 +25,7 @@ export const HEAVY_RAINS_CROP_YIELD = {
 } as const;
 
 /**
- * Heavy Rains' flat change to a crop harvest at `at` (Weather flag). The item
+ * Heavy Rains' flat change to a crop harvest at `at`. The item
  * counts while it covers the event and the Guardian while it is placed, as
  * for Bee Migration.
  */
@@ -39,9 +38,6 @@ export function getHeavyRainsCropYield({
   events: WeatherEvents;
   at: number;
 }): { amount: number; boostsUsed: BoostName[] } {
-  if (!hasTimeBasedFeatureAccess({ featureName: "WEATHER", game, now: at }))
-    return { amount: 0, boostsUsed: [] };
-
   const event = events.find(
     (event) =>
       event.name === "heavyRains" && event.startAt <= at && at < event.endAt,

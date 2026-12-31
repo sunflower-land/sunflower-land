@@ -63,7 +63,7 @@ const BOOSTED: GameState = {
   },
 };
 
-/** BOOSTED during a Flood (testnet Weather flag), which slows every node. */
+/** BOOSTED during a Flood, which slows every node. */
 const FLOODED: GameState = {
   ...BOOSTED,
   weather: {

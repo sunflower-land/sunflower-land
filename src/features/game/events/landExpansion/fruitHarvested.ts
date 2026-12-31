@@ -28,13 +28,10 @@ import { isWearableActive } from "features/game/lib/wearables";
 import { isGreenhouseFruit } from "./plantGreenhouse";
 import { FACTION_ITEMS } from "features/game/lib/factions";
 import { produce } from "immer";
-import { getActiveCalendarEvent } from "features/game/types/calendar";
-import { getActiveGuardian } from "features/game/lib/getActiveGuardian";
 import {
   getWeatherEvents,
   getWindfallBonus,
 } from "features/game/lib/weatherItemCover";
-import { hasTimeBasedFeatureAccess } from "lib/flags";
 import { getFruitfulBlendBuff } from "./fertiliseFruitPatch";
 import { updateBoostUsed } from "features/game/types/updateBoostUsed";
 import { prngChance } from "lib/prng";
@@ -278,34 +275,20 @@ export function getFruitYield({
     boostsUsed.push({ name: "Legendary Shrine", value: "+1" });
   }
 
-  if (hasTimeBasedFeatureAccess({ featureName: "WEATHER", game, now })) {
-    // Weather Bountiful Harvest: a flat bonus per harvest.
-    const windfall = getWindfallBonus({
-      game,
-      name: "bountifulHarvest",
-      events: getWeatherEvents(game),
-      now,
+  // Weather Bountiful Harvest: a flat bonus per harvest.
+  const windfall = getWindfallBonus({
+    game,
+    name: "bountifulHarvest",
+    events: getWeatherEvents(game),
+    now,
+  });
+  if (windfall.amount) {
+    // Decimal, so 2.3 + 0.4 is 2.7 rather than 2.6999999999999997.
+    amount = new Decimal(amount).add(windfall.amount).toNumber();
+    boostsUsed.push({
+      name: windfall.guardian ?? "bountifulHarvest",
+      value: `+${windfall.amount}`,
     });
-    if (windfall.amount) {
-      // Decimal, so 2.3 + 0.4 is 2.7 rather than 2.6999999999999997.
-      amount = new Decimal(amount).add(windfall.amount).toNumber();
-      boostsUsed.push({
-        name: windfall.guardian ?? "bountifulHarvest",
-        value: `+${windfall.amount}`,
-      });
-    }
-  } else if (
-    getActiveCalendarEvent({ calendar: game.calendar }) === "bountifulHarvest"
-  ) {
-    amount += 1;
-    boostsUsed.push({ name: "bountifulHarvest", value: "+1" });
-    const { activeGuardian } = getActiveGuardian({
-      game,
-    });
-    if (activeGuardian) {
-      amount += 1;
-      boostsUsed.push({ name: activeGuardian, value: "+1" });
-    }
   }
 
   return { amount, boostsUsed };

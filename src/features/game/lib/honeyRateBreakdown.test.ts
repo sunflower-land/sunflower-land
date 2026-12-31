@@ -1,6 +1,5 @@
-import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 import Decimal from "decimal.js-light";
-import { CONFIG } from "lib/config";
 import { TEST_FARM } from "./constants";
 import type { GameState, PlacedItem } from "../types/game";
 import type { ScheduledWeatherEvent } from "../types/weather";
@@ -250,25 +249,5 @@ describe("getHoneyRateBreakdown", () => {
     expect(
       getHoneyRateBreakdown({ game: farm(QUEEN_BEE), now: CLEAR, speed: 2.5 }),
     ).toEqual({ rows: [], boosted: false });
-  });
-
-  describe("without the Weather flag", () => {
-    const network = CONFIG.NETWORK;
-    beforeAll(() => {
-      CONFIG.NETWORK = "mainnet";
-    });
-    afterAll(() => {
-      CONFIG.NETWORK = network;
-    });
-
-    it("has no weather rows", () => {
-      expect(
-        getHoneyRateBreakdown({ game: farm(LURE), now: MID_BEES, speed: 1 })
-          .rows,
-      ).toEqual([]);
-      expect(
-        getHoneyRateBreakdown({ game: farm(), now: MID_FLOOD, speed: 1 }).rows,
-      ).toEqual([]);
-    });
   });
 });

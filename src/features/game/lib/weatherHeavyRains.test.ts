@@ -1,6 +1,5 @@
-import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 import Decimal from "decimal.js-light";
-import { CONFIG } from "lib/config";
 import { TEST_FARM } from "./constants";
 import { TEST_BUMPKIN } from "./bumpkinData";
 import type { GameState, PlacedItem } from "../types/game";
@@ -27,13 +26,6 @@ const NEXT_RAINS: ScheduledWeatherEvent = {
   endAt: Date.UTC(2027, 3, 11),
 };
 const MID = RAINS.startAt + 12 * HOUR;
-// One before Weather's go-live (Mon 7 Dec 2026).
-const EARLY_RAINS: ScheduledWeatherEvent = {
-  name: "heavyRains",
-  startAt: Date.UTC(2026, 10, 19),
-  endAt: Date.UTC(2026, 10, 23),
-};
-const EARLY_MID = EARLY_RAINS.startAt + 24 * HOUR;
 
 const placed = (fields: Partial<PlacedItem> = {}): PlacedItem => ({
   id: "1",
@@ -205,44 +197,10 @@ describe("getHeavyRainsCropYield", () => {
     // Used even with the Guardian out, since Heavy Rains is a positive event.
     expect(change(farm({ ...INSULATION(), ...GUARDIAN() }), at).amount).toBe(0);
   });
-
-  describe("without the Weather flag", () => {
-    const network = CONFIG.NETWORK;
-    beforeAll(() => {
-      CONFIG.NETWORK = "mainnet";
-    });
-    afterAll(() => {
-      CONFIG.NETWORK = network;
-    });
-
-    // Weather goes live for everyone on Mon 7 Dec 2026, so without a Beta
-    // Pass it is off only for an event before then.
-    const before = (game: GameState): GameState => ({
-      ...game,
-      weather: { forecast: [EARLY_RAINS], overlays: [] },
-    });
-    const placedAt = EARLY_RAINS.startAt - HOUR;
-
-    it("changes nothing", () => {
-      expect(change(before(farm()), EARLY_MID)).toEqual({
-        amount: 0,
-        boostsUsed: [],
-      });
-      expect(
-        change(
-          before(
-            farm({ ...INSULATION({ placedAt }), ...GUARDIAN({ placedAt }) }),
-          ),
-          EARLY_MID,
-        ).amount,
-      ).toBe(0);
-    });
-  });
 });
 
 describe("Heavy Rains before the new weather", () => {
-  // The last one, in the autumn week of 2026-11-30 (before Weather's go-live
-  // on mainnet, but the tests run on testnet).
+  // The last one, in the autumn week of 2026-11-30.
   const LONG_RAINS: ScheduledWeatherEvent = {
     name: "heavyRains",
     startAt: Date.UTC(2026, 10, 30),
@@ -379,30 +337,5 @@ describe("crop harvests during Heavy Rains", () => {
     });
 
     expect(amount).toBe(0.8);
-  });
-
-  describe("without the Weather flag", () => {
-    const network = CONFIG.NETWORK;
-    beforeAll(() => {
-      CONFIG.NETWORK = "mainnet";
-    });
-    afterAll(() => {
-      CONFIG.NETWORK = network;
-    });
-
-    // Weather goes live for everyone on Mon 7 Dec 2026, so without a Beta
-    // Pass it is off only for an event before then.
-    const before = (game: GameState): GameState => ({
-      ...game,
-      weather: { forecast: [EARLY_RAINS], overlays: [] },
-    });
-    const placedAt = EARLY_RAINS.startAt - HOUR;
-
-    it("leaves crop harvests alone", () => {
-      expect(harvest(before(farm()), EARLY_MID).amount).toBe(1);
-      expect(
-        harvest(before(farm(INSULATION({ placedAt }))), EARLY_MID).amount,
-      ).toBe(1);
-    });
   });
 });

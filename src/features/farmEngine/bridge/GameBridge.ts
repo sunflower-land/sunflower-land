@@ -109,7 +109,6 @@ export type FarmModalName =
   | "bedFarmhand"
   | "projectComplete"
   | "villageProject"
-  | "renewWeather"
   | "renewWeatherItem"
   | "upgradeLure"
   | "communityBin"

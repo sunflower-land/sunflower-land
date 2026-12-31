@@ -12,7 +12,6 @@ import {
 } from "features/game/types/bumpkinSkills";
 import { getSkillRankDescription } from "./getSkillRankDescription";
 import { useSelector } from "@xstate/react";
-import { useTimeBasedFeatureAccess } from "lib/utils/hooks/useTimeBasedFeatureAccess";
 import {
   getOneDayWeatherFrom,
   isOneDayWeather,
@@ -261,17 +260,15 @@ export const SkillPathDetails: React.FC<Props> = ({
     rankSkillName === "Swift Sizzle" ||
     rankSkillName === "Turbo Fry" ||
     rankSkillName === "Fry Frenzy";
-  // Until the one-day weather events, Frenzied Fish has other ranks with the
-  // Weather flag, so it always takes the ranked wording instead of the static
-  // copy.
-  const weatherOn = useTimeBasedFeatureAccess("WEATHER");
   // Live until the one-day events start, so an open skill switches over.
   const now = useNow({
     live: true,
     intervalMs: PRE_ACTION_TICK_MS,
     autoEndAt: getOneDayWeatherFrom(state),
   });
-  const weather = weatherOn && !isOneDayWeather(now, state);
+  // Until then, Frenzied Fish has other ranks, so it always takes the ranked
+  // wording instead of the static copy.
+  const weather = !isOneDayWeather(now, state);
   const isWeatherFrenziedFish = weather && rankSkillName === "Frenzied Fish";
   const currentRankDescription =
     rankSkillName &&

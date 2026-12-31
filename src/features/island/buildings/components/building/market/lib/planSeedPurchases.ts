@@ -75,7 +75,6 @@ export function planSeedPurchases(
     if (
       isFullMoonBerry(seedName) &&
       !isWeatherOverlayActive({
-        game: state,
         name: "fullMoon",
         overlays: getWeatherOverlays(state),
         now,

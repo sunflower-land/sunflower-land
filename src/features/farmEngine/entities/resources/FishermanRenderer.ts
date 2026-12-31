@@ -201,7 +201,6 @@ export class FishermanRenderer extends EntityRenderer<Slice> {
     return {
       fishFrenzy: getFishFrenzy({ game, now }).isActive,
       fullMoon: isWeatherOverlayActive({
-        game,
         name: "fullMoon",
         overlays: getWeatherOverlays(game),
         now,

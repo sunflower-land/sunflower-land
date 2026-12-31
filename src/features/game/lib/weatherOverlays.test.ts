@@ -1,5 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it, vi } from "vite-plus/test";
-import { CONFIG } from "lib/config";
+import { describe, expect, it } from "vite-plus/test";
 import { INITIAL_FARM } from "./constants";
 import type { GameState } from "../types/game";
 import type { ScheduledWeatherOverlay } from "../types/weather";
@@ -35,7 +34,6 @@ describe("getWeatherOverlays", () => {
   });
   const isActive = (game: GameState, overlay: ScheduledWeatherOverlay) =>
     isWeatherOverlayActive({
-      game,
       name: overlay.name,
       overlays: getWeatherOverlays(game),
       now: overlay.startAt + HOUR,
@@ -87,7 +85,6 @@ describe("Double Delivery and the Full Moon as events of the forecast", () => {
   };
   const isOn = (name: ScheduledWeatherOverlay["name"], now: number) =>
     isWeatherOverlayActive({
-      game,
       name,
       overlays: getWeatherOverlays(game),
       now,
@@ -102,12 +99,9 @@ describe("Double Delivery and the Full Moon as events of the forecast", () => {
 });
 
 describe("isWeatherOverlayActive", () => {
-  const game: GameState = { ...INITIAL_FARM };
-
   it("is active from the start of its day", () => {
     expect(
       isWeatherOverlayActive({
-        game,
         name: "fullMoon",
         overlays: [FULL_MOON],
         now: FULL_MOON.startAt,
@@ -120,7 +114,6 @@ describe("isWeatherOverlayActive", () => {
 
     expect(
       isWeatherOverlayActive({
-        game,
         name: "fullMoon",
         overlays,
         now: FULL_MOON.endAt - 1,
@@ -128,7 +121,6 @@ describe("isWeatherOverlayActive", () => {
     ).toBe(true);
     expect(
       isWeatherOverlayActive({
-        game,
         name: "fullMoon",
         overlays,
         now: FULL_MOON.endAt,
@@ -136,7 +128,6 @@ describe("isWeatherOverlayActive", () => {
     ).toBe(false);
     expect(
       isWeatherOverlayActive({
-        game,
         name: "fullMoon",
         overlays,
         now: FULL_MOON.startAt - 1,
@@ -147,7 +138,6 @@ describe("isWeatherOverlayActive", () => {
   it("only matches its own name", () => {
     expect(
       isWeatherOverlayActive({
-        game,
         name: "doubleDelivery",
         overlays: [FULL_MOON],
         now: FULL_MOON.startAt + HOUR,
@@ -159,79 +149,11 @@ describe("isWeatherOverlayActive", () => {
     const overlays = [FULL_MOON, DOUBLE_DELIVERY];
     const now = FULL_MOON.startAt + HOUR;
 
+    expect(isWeatherOverlayActive({ name: "fullMoon", overlays, now })).toBe(
+      true,
+    );
     expect(
-      isWeatherOverlayActive({ game, name: "fullMoon", overlays, now }),
+      isWeatherOverlayActive({ name: "doubleDelivery", overlays, now }),
     ).toBe(true);
-    expect(
-      isWeatherOverlayActive({ game, name: "doubleDelivery", overlays, now }),
-    ).toBe(true);
-  });
-
-  it("ignores a leftover calendar event", () => {
-    vi.useFakeTimers({ now: FULL_MOON.endAt + HOUR });
-    try {
-      const withCalendar: GameState = {
-        ...game,
-        calendar: {
-          dates: [],
-          fullMoon: {
-            startedAt: FULL_MOON.endAt,
-            triggeredAt: FULL_MOON.endAt,
-          },
-        },
-      };
-
-      expect(
-        isWeatherOverlayActive({
-          game: withCalendar,
-          name: "fullMoon",
-          overlays: [FULL_MOON],
-          now: FULL_MOON.endAt + HOUR,
-        }),
-      ).toBe(false);
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
-  describe("without the Weather flag", () => {
-    const network = CONFIG.NETWORK;
-    beforeAll(() => {
-      CONFIG.NETWORK = "mainnet";
-    });
-    afterAll(() => {
-      CONFIG.NETWORK = network;
-    });
-
-    it("reads the calendar instead", () => {
-      const now = Date.UTC(2026, 11, 1, 12);
-      // The client's calendar check reads the clock.
-      vi.useFakeTimers({ now });
-      const withCalendar: GameState = {
-        ...game,
-        calendar: {
-          dates: [],
-          doubleDelivery: { startedAt: now - HOUR, triggeredAt: now - HOUR },
-        },
-      };
-
-      expect(
-        isWeatherOverlayActive({
-          game: withCalendar,
-          name: "doubleDelivery",
-          overlays: [],
-          now,
-        }),
-      ).toBe(true);
-      expect(
-        isWeatherOverlayActive({
-          game,
-          name: "fullMoon",
-          overlays: [FULL_MOON],
-          now: FULL_MOON.startAt + HOUR,
-        }),
-      ).toBe(false);
-      vi.useRealTimers();
-    });
   });
 });

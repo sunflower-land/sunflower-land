@@ -1,8 +1,7 @@
-import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 import { TEST_FARM } from "../../lib/constants";
 import type { GameState } from "../../types/game";
 import type { ScheduledWeatherEvent } from "../../types/weather";
-import { CONFIG } from "lib/config";
 import { acknowledgeWeatherEvent } from "./acknowledgeWeatherEvent";
 
 // The Insect Plague of the season-week starting Monday 23 Nov 2026 runs
@@ -88,25 +87,5 @@ describe("weather.acknowledged", () => {
         createdAt: DURING_PLAGUE,
       }),
     ).toThrow("Weather event not found");
-  });
-
-  describe("without the Weather flag", () => {
-    const network = CONFIG.NETWORK;
-    beforeAll(() => {
-      CONFIG.NETWORK = "mainnet";
-    });
-    afterAll(() => {
-      CONFIG.NETWORK = network;
-    });
-
-    it("throws", () => {
-      expect(() =>
-        acknowledgeWeatherEvent({
-          state: farm(WEATHER),
-          action: { type: "weather.acknowledged", startAt: PLAGUE_START },
-          createdAt: DURING_PLAGUE,
-        }),
-      ).toThrow("Weather is not available");
-    });
   });
 });

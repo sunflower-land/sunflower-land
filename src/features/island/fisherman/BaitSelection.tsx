@@ -134,7 +134,6 @@ export const BaitSelection: React.FC<Props> = ({ onCast, state }) => {
   const currentSeason = state.season.season;
   const now = useNow({ live: true });
   const isFullMoon = isWeatherOverlayActive({
-    game: state,
     name: "fullMoon",
     overlays: getWeatherOverlays(state),
     now,
