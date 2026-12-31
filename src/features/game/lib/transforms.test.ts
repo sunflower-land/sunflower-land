@@ -57,7 +57,14 @@ describe("makeGame", () => {
           hatchedAt: 3000,
           name: "Ember",
           traits: [{ id: "feathered", rank: 2 }],
-          visual: { sprite: "sprite-a", colourway: "colourway-a" },
+          visual: {
+            colours: {
+              head: "124e89",
+              wings: "3e8948",
+              horns: "c0cbdc",
+              spikes: "68386c",
+            },
+          },
           experience: 40,
           level: 3,
         },

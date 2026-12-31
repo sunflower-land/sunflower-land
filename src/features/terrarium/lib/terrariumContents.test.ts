@@ -41,7 +41,7 @@ const hatched = (id: string, hatchedAt: number): HatchedDragonling => ({
   hatchedAt,
   name: id,
   traits: [],
-  visual: { sprite: "whole", colourway: "moss" },
+  visual: { colours: { head: "63c74d", wings: "8b9bb4", horns: "e8b796" } },
   experience: 0,
   level: 1,
 });

@@ -51,7 +51,7 @@ const mockHatched = (
   index: number,
   name: string,
   eggTier: EggTier,
-  colourway: string,
+  head: string,
   experience: number,
 ): HatchedDragonling => {
   const level = 1 + Math.floor(experience / MOCK_LEVEL_XP);
@@ -66,18 +66,34 @@ const mockHatched = (
     hatchedAt,
     name,
     traits: mockTraits(level),
-    visual: { sprite: "whole", colourway },
+    visual: {
+      colours: { head, wings: "8b9bb4", horns: "e8b796", spikes: "f6757a" },
+    },
     experience,
     level,
   };
 };
 
+/** The head colour that stands for each placeholder image. */
+const MOCK_HEADS = {
+  moss: "63c74d",
+  tide: "0099db",
+  frost: "2ce8f5",
+  ember: "e43b44",
+};
+
 /** What is hardest to come across comes first, as only the first few show. */
 const MOCK_DRAGONLINGS = [
-  mockHatched(1, "Cinder", "Legendary Dragon Egg", "ember", 130),
-  mockHatched(2, "Glacier", "Legendary Dragon Egg", "frost", MOCK_MAX_XP),
-  mockHatched(3, "Fern", "Common Dragon Egg", "moss", 40),
-  mockHatched(4, "Ripple", "Rare Dragon Egg", "tide", 220),
+  mockHatched(1, "Cinder", "Legendary Dragon Egg", MOCK_HEADS.ember, 130),
+  mockHatched(
+    2,
+    "Glacier",
+    "Legendary Dragon Egg",
+    MOCK_HEADS.frost,
+    MOCK_MAX_XP,
+  ),
+  mockHatched(3, "Fern", "Common Dragon Egg", MOCK_HEADS.moss, 40),
+  mockHatched(4, "Ripple", "Rare Dragon Egg", MOCK_HEADS.tide, 220),
 ];
 
 /**
@@ -203,15 +219,14 @@ export const applyMockDrop = (
       : terrarium.eggs,
 });
 
-/** Placeholder art: sprite id, then colourway id. */
-const MOCK_DRAGONLING_ART: Record<string, Record<string, string>> = {
-  whole: {
-    moss: mossDragonling,
-    tide: tideDragonling,
-    frost: frostDragonling,
-    ember: emberDragonling,
-  },
+/** Placeholder art, by head colour. */
+const MOCK_DRAGONLING_ART: Record<string, string> = {
+  [MOCK_HEADS.moss]: mossDragonling,
+  [MOCK_HEADS.tide]: tideDragonling,
+  [MOCK_HEADS.frost]: frostDragonling,
+  [MOCK_HEADS.ember]: emberDragonling,
 };
 
-export const getDragonlingArt = ({ visual }: HatchedDragonling) =>
-  MOCK_DRAGONLING_ART[visual.sprite][visual.colourway];
+/** A look with no placeholder image of its own shows the first one. */
+export const getDragonlingArt = ({ visual }: HatchedDragonling): string =>
+  MOCK_DRAGONLING_ART[visual?.colours?.head] ?? mossDragonling;
