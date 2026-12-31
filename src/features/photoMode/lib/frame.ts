@@ -39,6 +39,13 @@ const TITLE_TONES: LetteringTones = {
   edge: 0xf77622,
   outline: 0x181425,
 };
+/** The title's effect in white, so the caption stands apart from the name. */
+const CAPTION_TONES: LetteringTones = {
+  light: 0xffffff,
+  body: 0xffffff,
+  edge: 0xc0cbdc,
+  outline: 0x181425,
+};
 export const FOOTER_TONES: LetteringTones = {
   light: 0xffffff,
   body: 0xffffff,
@@ -54,8 +61,8 @@ const MAX_OVERLAY_PIXEL = 4;
 const MARGIN = 5;
 const FOOTER_HEIGHT = 14;
 const FOOTER_BASELINE = 10;
-/** From the ribbon's top to the caption's baseline, just under the plank. */
-const CAPTION_BASELINE = 33;
+/** From the ribbon's top to the caption's baseline: up between its tails. */
+const CAPTION_BASELINE = 30;
 /** The caption's size next to the title's. */
 const CAPTION_SIZE = 2 / 3;
 /** The canvas it is lettered on, in its own px: room for accents above. */
@@ -190,7 +197,7 @@ export async function framePhoto(
           context,
           banner.caption,
           captionFace,
-          TITLE_TONES,
+          CAPTION_TONES,
           centreX,
           CAPTION_LINE.baseline,
         ),
