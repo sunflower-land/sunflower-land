@@ -1,4 +1,3 @@
-import { SUNNYSIDE } from "assets/sunnyside";
 import {
   drawLettering,
   loadLetteringFonts,
@@ -46,8 +45,6 @@ export const FOOTER_TONES: LetteringTones = {
   edge: 0x181425,
   outline: 0x181425,
 };
-/** The day count is the game's reward Label [Label.tsx `warning`]. */
-const LABEL_FILL = 0xf09100;
 
 /** One overlay pixel is this many of the photo's art px across. */
 const OVERLAY_ACROSS = 220;
@@ -57,53 +54,14 @@ const MAX_OVERLAY_PIXEL = 4;
 const MARGIN = 5;
 const FOOTER_HEIGHT = 14;
 const FOOTER_BASELINE = 10;
-/** The label tucks up between the ribbon's tails, just under its plank. */
-const LABEL_TOP = 22;
-/** [style.ts pixelizedBorderStyle] the border art's corners. */
-const LABEL_BORDER = 2;
-/** From the label's edge to the caption's outline, at the sides. */
-const LABEL_PAD = 5;
-/** From the label's border to the caption's outline, above and below. */
-const LABEL_GAP = 1;
+/** From the ribbon's top to the caption's baseline, just under the plank. */
+const CAPTION_BASELINE = 33;
 /** The caption's size next to the title's. */
 const CAPTION_SIZE = 2 / 3;
-/** Room either side of the label for its sparkles. */
-const SPARKLE_ROOM = 14;
+/** The canvas it is lettered on, in its own px: room for accents above. */
+const CAPTION_LINE = { height: 26, baseline: 18 };
 /** Where the title's baseline sits below the plank's centre [GLYPH_ORIGIN_Y]. */
 const TITLE_DROP = 4;
-
-const hex = (color: number) => `#${color.toString(16).padStart(6, "0")}`;
-
-const SPARKLE_COLORS: Record<string, string> = {
-  w: "#ffffff",
-  y: "#fee761",
-  k: "#181425",
-};
-const SPARKLE_BIG = [
-  "...k...",
-  "..kyk..",
-  ".kkwkk.",
-  "kywwwyk",
-  ".kkwkk.",
-  "..kyk..",
-  "...k...",
-];
-const SPARKLE_SMALL = [".k.", "kwk", ".k."];
-
-function drawPixels(
-  context: CanvasRenderingContext2D,
-  rows: string[],
-  left: number,
-  top: number,
-) {
-  rows.forEach((row, y) =>
-    [...row].forEach((pixel, x) => {
-      if (!SPARKLE_COLORS[pixel]) return;
-      context.fillStyle = SPARKLE_COLORS[pixel];
-      context.fillRect(left + x, top + y, 1, 1);
-    }),
-  );
-}
 
 export const loadImage = (source: string) =>
   new Promise<HTMLImageElement>((resolve, reject) => {
@@ -162,126 +120,24 @@ export function drawRibbon(
   );
 }
 
-/** Scratch room around lettering being measured. */
-const SCRATCH = { pad: 4, height: 28, baseline: 18 };
-
-/** The caption lettered for its label: the canvas, and where the text is. */
-type LabelText = {
-  canvas: HTMLCanvasElement;
-  left: number;
-  top: number;
-  width: number;
-  height: number;
-  /** The label that fits it, in overlay px. */
-  labelWidth: number;
-  labelHeight: number;
-};
-
-/**
- * The caption in the title's own lettering, printed smaller than the title
- * [CAPTION_SIZE] so it reads as a subtitle, and where its pixels actually
- * are. A font's own measurements include the space after the last letter and
- * room for accents, so text centred by them sits off-centre in a small box.
- * `shrink` is how many of its pixels fit across one of the overlay's.
- */
-function letterLabel(caption: string, shrink: number): LabelText {
-  // Capitals: no descenders, so the label stays short.
-  const text = caption.toUpperCase();
-  const face = standardFace(text, "display");
-  const width = measureLettering(text, face) + SCRATCH.pad * 2;
-  const { canvas, context } = newCanvas(width, SCRATCH.height);
-  drawLettering(context, text, face, TITLE_TONES, width / 2, SCRATCH.baseline);
-  const { data } = context.getImageData(0, 0, width, SCRATCH.height);
-  let left = width;
-  let right = -1;
-  let top = SCRATCH.height;
-  let bottom = -1;
-  for (let y = 0; y < SCRATCH.height; y++) {
-    for (let x = 0; x < width; x++) {
-      if (data[(y * width + x) * 4 + 3] === 0) continue;
-      left = Math.min(left, x);
-      right = Math.max(right, x);
-      top = Math.min(top, y);
-      bottom = Math.max(bottom, y);
-    }
-  }
-  const box =
-    right < 0
-      ? { left: 0, width, top: 0, height: 0 }
-      : { left, width: right - left + 1, top, height: bottom - top + 1 };
-  return {
-    canvas,
-    ...box,
-    // Even, so the label sits exactly on the photo's middle.
-    labelWidth: Math.ceil(box.width / shrink / 2) * 2 + LABEL_PAD * 2,
-    labelHeight:
-      Math.ceil(box.height / shrink) + (LABEL_BORDER + LABEL_GAP) * 2,
-  };
-}
-
-/** The game's Label, still blank, from its border art; sparkles either side. */
-function drawLabel(
-  context: CanvasRenderingContext2D,
-  border: HTMLImageElement,
-  text: LabelText,
-  centreX: number,
-  top: number,
-) {
-  const { labelWidth: width, labelHeight: height } = text;
-  const left = Math.round(centreX - width / 2);
-  const right = left + width;
-  const b = LABEL_BORDER;
-
-  context.fillStyle = hex(LABEL_FILL);
-  context.fillRect(left + 1, top + 1, width - 2, height - 2);
-
-  // The border art nine-sliced: corners as they are, edges stretched.
-  const far = border.width - b;
-  const middle = border.width - b * 2;
-  const columns = [
-    [0, b, left, b],
-    [b, middle, left + b, width - b * 2],
-    [far, b, right - b, b],
-  ];
-  const rows = [
-    [0, b, top, b],
-    [b, middle, top + b, height - b * 2],
-    [far, b, top + height - b, b],
-  ];
-  rows.forEach(([sy, sh, dy, dh], row) =>
-    columns.forEach(([sx, sw, dx, dw], column) => {
-      if (row === 1 && column === 1) return;
-      context.drawImage(border, sx, sy, sw, sh, dx, dy, dw, dh);
-    }),
-  );
-
-  const middleY = top + Math.floor(height / 2);
-  drawPixels(context, SPARKLE_BIG, left - 10, middleY - 2);
-  drawPixels(context, SPARKLE_SMALL, left - 5, middleY + 4);
-  drawPixels(context, SPARKLE_BIG, right + 3, middleY - 3);
-  drawPixels(context, SPARKLE_SMALL, right + 8, middleY + 4);
-}
-
 /** Print the frame over the capture and encode it; the caller revokes the URL. */
 export async function framePhoto(
   capture: Capture,
   frame: PhotoFrame,
 ): Promise<Photo> {
-  const { banner } = frame;
+  const banner = frame.banner && {
+    ...frame.banner,
+    caption: frame.banner.caption.toUpperCase(),
+  };
   if (banner) {
     const { title, caption, footer } = banner;
-    await loadLetteringFonts(title + caption.toUpperCase() + footer, [
+    await loadLetteringFonts(title + caption + footer, [
       standardFace(title, "display"),
-      standardFace(caption.toUpperCase(), "display"),
+      standardFace(caption, "display"),
       standardFace(footer, "caption"),
     ]);
   }
-  const art = banner
-    ? await Promise.all([
-        loadImage(RIBBON_ART),
-        loadImage(SUNNYSIDE.ui.orangeBorder),
-      ])
-    : undefined;
+  const ribbonArt = banner ? await loadImage(RIBBON_ART) : undefined;
 
   const { scale, artWidth, artHeight } = capture;
   // The photo's art px per overlay px.
@@ -293,53 +149,52 @@ export async function framePhoto(
   const framed = newCanvas(capture.canvas.width, capture.canvas.height);
   framed.context.drawImage(capture.canvas, 0, 0);
 
-  // Each piece is drawn at the overlay's own grid, then scaled up whole and
-  // centred on the photo.
+  // Each piece is drawn on its own grid (`unit` photo px per pixel: the
+  // overlay's unless told otherwise), then scaled up whole and centred.
   const print = (
     width: number,
     height: number,
     top: number,
     draw: (context: CanvasRenderingContext2D, centreX: number) => void,
+    unit = size,
   ) => {
     const piece = newCanvas(width, height);
     draw(piece.context, Math.round(width / 2));
     framed.context.drawImage(
       piece.canvas,
-      Math.round((framed.canvas.width - width * size) / 2),
+      Math.round((framed.canvas.width - width * unit) / 2),
       top,
-      width * size,
-      height * size,
+      width * unit,
+      height * unit,
     );
   };
 
-  if (banner && art) {
-    const [ribbonArt, borderArt] = art;
+  if (banner && ribbonArt) {
+    print(
+      plankFor(banner.title) + RIBBON.cap * 2,
+      RIBBON.height,
+      MARGIN * size,
+      (context, centreX) =>
+        drawRibbon(context, ribbonArt, banner.title, centreX, 0),
+    );
     // Photo pixels per caption pixel: whole, so its letters stay crisp, and
     // the nearest to CAPTION_SIZE that allows.
     const fine = Math.round(size * CAPTION_SIZE);
-    const text = letterLabel(banner.caption, size / fine);
-    const width = Math.max(
-      plankFor(banner.title) + RIBBON.cap * 2,
-      text.labelWidth + SPARKLE_ROOM * 2,
-    );
-    // A pixel spare under the label for its sparkles.
-    const height = LABEL_TOP + text.labelHeight + 1;
-    print(width, height, MARGIN * size, (context, centreX) => {
-      drawRibbon(context, ribbonArt, banner.title, centreX, 0);
-      drawLabel(context, borderArt, text, centreX, LABEL_TOP);
-    });
-    // Straight onto the photo, on its finer grid.
-    const labelMiddle = (MARGIN + LABEL_TOP + text.labelHeight / 2) * size;
-    framed.context.drawImage(
-      text.canvas,
-      text.left,
-      text.top,
-      text.width,
-      text.height,
-      Math.round((framed.canvas.width - text.width * fine) / 2),
-      Math.round(labelMiddle - (text.height * fine) / 2),
-      text.width * fine,
-      text.height * fine,
+    const captionFace = standardFace(banner.caption, "display");
+    print(
+      measureLettering(banner.caption, captionFace) + 8,
+      CAPTION_LINE.height,
+      (MARGIN + CAPTION_BASELINE) * size - CAPTION_LINE.baseline * fine,
+      (context, centreX) =>
+        drawLettering(
+          context,
+          banner.caption,
+          captionFace,
+          TITLE_TONES,
+          centreX,
+          CAPTION_LINE.baseline,
+        ),
+      fine,
     );
     print(
       measureLettering(banner.footer, standardFace(banner.footer, "caption")) +
