@@ -65,8 +65,8 @@ const LABEL_BORDER = 2;
 const LABEL_PAD = 5;
 /** From the label's border to the caption's outline, above and below. */
 const LABEL_GAP = 1;
-/** The caption's pixels are this many times finer than the title's. */
-const CAPTION_SHRINK = 2;
+/** The caption's size next to the title's. */
+const CAPTION_SIZE = 2 / 3;
 /** Room either side of the label for its sparkles. */
 const SPARKLE_ROOM = 14;
 /** Where the title's baseline sits below the plank's centre [GLYPH_ORIGIN_Y]. */
@@ -178,8 +178,8 @@ type LabelText = {
 };
 
 /**
- * The caption in the title's own lettering, printed at half the title's size
- * [CAPTION_SHRINK] so it reads as a subtitle, and where its pixels actually
+ * The caption in the title's own lettering, printed smaller than the title
+ * [CAPTION_SIZE] so it reads as a subtitle, and where its pixels actually
  * are. A font's own measurements include the space after the last letter and
  * room for accents, so text centred by them sits off-centre in a small box.
  * `shrink` is how many of its pixels fit across one of the overlay's.
@@ -314,9 +314,9 @@ export async function framePhoto(
 
   if (banner && art) {
     const [ribbonArt, borderArt] = art;
-    // Photo pixels per caption pixel: whole, so it is only about half the size
-    // of the title when the overlay's pixels are an odd number across.
-    const fine = Math.round(size / CAPTION_SHRINK);
+    // Photo pixels per caption pixel: whole, so its letters stay crisp, and
+    // the nearest to CAPTION_SIZE that allows.
+    const fine = Math.round(size * CAPTION_SIZE);
     const text = letterLabel(banner.caption, size / fine);
     const width = Math.max(
       plankFor(banner.title) + RIBBON.cap * 2,
