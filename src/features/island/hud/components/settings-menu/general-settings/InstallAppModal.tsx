@@ -155,7 +155,7 @@ export const MagicLinkFlow = ({
   const copyToClipboard = async () => {
     try {
       await navigator.clipboard.writeText(magicLink as string);
-      copypaste.play();
+      if (magicLink) copypaste.play();
 
       setShowLabel(true);
       setTooltipMessage(translate("copied"));
@@ -163,7 +163,7 @@ export const MagicLinkFlow = ({
       try {
         // Try fallback copy to clipboard - uses deprecated API
         clipboard.copy(magicLink as string);
-        copypaste.play();
+        if (magicLink) copypaste.play();
       } catch (e: unknown) {
         setShowLabel(true);
         setTooltipMessage(typeof e === "string" ? e : translate("copy.failed"));

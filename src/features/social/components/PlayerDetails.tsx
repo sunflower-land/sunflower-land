@@ -493,8 +493,8 @@ export const PlayerDetails: React.FC<Props> = ({
                   <span>{`#${player?.id}`}</span>
                   <span
                     className="cursor-pointer scale-[1.5]"
-                    onPointerDown={() => {
-                      navigator.clipboard.writeText(`${player?.id}`);
+                    onClick={async () => {
+                      await navigator.clipboard.writeText(`${player?.id}`);
                       copypaste.play();
                     }}
                   >
