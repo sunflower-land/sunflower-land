@@ -4,7 +4,6 @@ import {
   loadLetteringFonts,
   measureLettering,
   standardFace,
-  type Face,
   type LetteringTones,
 } from "features/farmEngine/eventBanners/pixelLettering";
 import {
@@ -21,7 +20,8 @@ import { newCanvas, toPng, type Capture, type Photo } from "./capture";
  * banner off the photo is left as it was taken.
  *
  * All of it is pixel art on its own grid, a whole number of the photo's art
- * pixels per pixel, so it stays readable on a big farm.
+ * pixels per pixel, so it stays readable on a big farm. Only the caption is
+ * finer, to be smaller than the title in the same lettering.
  */
 
 export type PhotoFrame = {
@@ -48,13 +48,6 @@ export const FOOTER_TONES: LetteringTones = {
 };
 /** The day count is the game's reward Label [Label.tsx `warning`]. */
 const LABEL_FILL = 0xf09100;
-/** Flat text: its rim and extrude are the label's own colour. */
-const LABEL_TONES: LetteringTones = {
-  light: 0x3e2731,
-  body: 0x3e2731,
-  edge: LABEL_FILL,
-  outline: LABEL_FILL,
-};
 
 /** One overlay pixel is this many of the photo's art px across. */
 const OVERLAY_ACROSS = 220;
@@ -68,8 +61,12 @@ const FOOTER_BASELINE = 10;
 const LABEL_TOP = 22;
 /** [style.ts pixelizedBorderStyle] the border art's corners. */
 const LABEL_BORDER = 2;
-/** From the label's edge to the caption's ink. */
+/** From the label's edge to the caption's outline, at the sides. */
 const LABEL_PAD = 5;
+/** From the label's border to the caption's outline, above and below. */
+const LABEL_GAP = 1;
+/** The caption's pixels are this many times finer than the title's. */
+const CAPTION_SHRINK = 2;
 /** Room either side of the label for its sparkles. */
 const SPARKLE_ROOM = 14;
 /** Where the title's baseline sits below the plank's centre [GLYPH_ORIGIN_Y]. */
@@ -168,124 +165,61 @@ export function drawRibbon(
 /** Scratch room around lettering being measured. */
 const SCRATCH = { pad: 4, height: 28, baseline: 18 };
 
-/**
- * `text` lettered on a scratch canvas, and where its ink actually is. A
- * font's own measurements include the space after the last letter and room
- * for accents, so text centred by them sits off-centre in a small box.
- */
-function inked(text: string, face: Face, tones: LetteringTones) {
-  const width = measureLettering(text, face) + SCRATCH.pad * 2;
-  const { canvas, context } = newCanvas(width, SCRATCH.height);
-  drawLettering(context, text, face, tones, width / 2, SCRATCH.baseline);
-  const { data } = context.getImageData(0, 0, width, SCRATCH.height);
-  const ink = [
-    (tones.body >> 16) & 0xff,
-    (tones.body >> 8) & 0xff,
-    tones.body & 0xff,
-  ];
-  let left = width;
-  let right = -1;
-  let top = SCRATCH.height;
-  let bottom = -1;
-  for (let y = 0; y < SCRATCH.height; y++) {
-    for (let x = 0; x < width; x++) {
-      const at = (y * width + x) * 4;
-      if (data[at + 3] === 0) continue;
-      if (ink.some((value, channel) => data[at + channel] !== value)) continue;
-      left = Math.min(left, x);
-      right = Math.max(right, x);
-      top = Math.min(top, y);
-      bottom = Math.max(bottom, y);
-    }
-  }
-  if (right < 0) return { canvas, left: 0, width, top: 0, height: 0 };
-  return {
-    canvas,
-    left,
-    width: right - left + 1,
-    top,
-    height: bottom - top + 1,
-  };
-}
-
-/** [Preloader.ts] the world's name-tag face: 3x5 letters on a 5 px pitch. */
-const SMALL_FACE = {
-  art: "world/Teeny Tiny Pixls5.png",
-  first: 32,
-  last: 126,
-  pitch: 5,
-  advance: 4,
-  height: 5,
-};
-
 /** The caption lettered for its label: the canvas, and where the text is. */
 type LabelText = {
   canvas: HTMLCanvasElement;
   left: number;
   top: number;
   width: number;
-  /** What the text is centred by; descenders hang below it. */
   height: number;
+  /** The label that fits it, in overlay px. */
+  labelWidth: number;
   labelHeight: number;
 };
 
 /**
- * The caption in the small face, or in a full pixel font (taller, on a taller
- * label) when it has letters the small face lacks.
+ * The caption in the title's own lettering, printed at half the title's size
+ * [CAPTION_SHRINK] so it reads as a subtitle, and where its pixels actually
+ * are. A font's own measurements include the space after the last letter and
+ * room for accents, so text centred by them sits off-centre in a small box.
+ * `shrink` is how many of its pixels fit across one of the overlay's.
  */
-function letterLabel(caption: string, small: HTMLImageElement): LabelText {
-  const codes = Array.from(caption.toUpperCase(), (letter) =>
-    letter.codePointAt(0),
-  );
-  const fits = codes.every(
-    (code) =>
-      code !== undefined && code >= SMALL_FACE.first && code <= SMALL_FACE.last,
-  );
-  if (!fits) {
-    const face = standardFace(caption, "caption");
-    const text = inked(caption, face, LABEL_TONES);
-    // Centred by a digit's height, so a descender doesn't lift the line.
-    const digit = inked("0", face, LABEL_TONES);
-    return {
-      canvas: text.canvas,
-      left: text.left,
-      top: digit.top,
-      width: text.width,
-      height: digit.height,
-      labelHeight: 15,
-    };
+function letterLabel(caption: string, shrink: number): LabelText {
+  // Capitals: no descenders, so the label stays short.
+  const text = caption.toUpperCase();
+  const face = standardFace(text, "display");
+  const width = measureLettering(text, face) + SCRATCH.pad * 2;
+  const { canvas, context } = newCanvas(width, SCRATCH.height);
+  drawLettering(context, text, face, TITLE_TONES, width / 2, SCRATCH.baseline);
+  const { data } = context.getImageData(0, 0, width, SCRATCH.height);
+  let left = width;
+  let right = -1;
+  let top = SCRATCH.height;
+  let bottom = -1;
+  for (let y = 0; y < SCRATCH.height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (data[(y * width + x) * 4 + 3] === 0) continue;
+      left = Math.min(left, x);
+      right = Math.max(right, x);
+      top = Math.min(top, y);
+      bottom = Math.max(bottom, y);
+    }
   }
-  // No gap after the last letter.
-  const width = codes.length * SMALL_FACE.advance - 1;
-  const { canvas, context } = newCanvas(width, SMALL_FACE.height);
-  codes.forEach((code, index) =>
-    context.drawImage(
-      small,
-      ((code ?? SMALL_FACE.first) - SMALL_FACE.first) * SMALL_FACE.pitch,
-      0,
-      SMALL_FACE.advance,
-      SMALL_FACE.height,
-      index * SMALL_FACE.advance,
-      0,
-      SMALL_FACE.advance,
-      SMALL_FACE.height,
-    ),
-  );
-  // The face's own colour gives way to the label's text colour.
-  context.globalCompositeOperation = "source-in";
-  context.fillStyle = hex(LABEL_TONES.body);
-  context.fillRect(0, 0, width, SMALL_FACE.height);
+  const box =
+    right < 0
+      ? { left: 0, width, top: 0, height: 0 }
+      : { left, width: right - left + 1, top, height: bottom - top + 1 };
   return {
     canvas,
-    left: 0,
-    top: 0,
-    width,
-    height: SMALL_FACE.height,
-    labelHeight: 11,
+    ...box,
+    // Even, so the label sits exactly on the photo's middle.
+    labelWidth: Math.ceil(box.width / shrink / 2) * 2 + LABEL_PAD * 2,
+    labelHeight:
+      Math.ceil(box.height / shrink) + (LABEL_BORDER + LABEL_GAP) * 2,
   };
 }
 
-/** The game's Label, drawn from its border art, sparkles either side. */
+/** The game's Label, still blank, from its border art; sparkles either side. */
 function drawLabel(
   context: CanvasRenderingContext2D,
   border: HTMLImageElement,
@@ -293,32 +227,13 @@ function drawLabel(
   centreX: number,
   top: number,
 ) {
-  const width = text.width + LABEL_PAD * 2;
-  const height = text.labelHeight;
+  const { labelWidth: width, labelHeight: height } = text;
   const left = Math.round(centreX - width / 2);
   const right = left + width;
   const b = LABEL_BORDER;
 
   context.fillStyle = hex(LABEL_FILL);
   context.fillRect(left + 1, top + 1, width - 2, height - 2);
-  // The lettering's rim is the label's colour: keep it inside the border.
-  context.save();
-  context.beginPath();
-  context.rect(left + b, top + b, width - b * 2, height - b * 2);
-  context.clip();
-  const below = text.canvas.height - text.top;
-  context.drawImage(
-    text.canvas,
-    text.left,
-    text.top,
-    text.width,
-    below,
-    left + LABEL_PAD,
-    top + Math.round((height - text.height) / 2),
-    text.width,
-    below,
-  );
-  context.restore();
 
   // The border art nine-sliced: corners as they are, edges stretched.
   const far = border.width - b;
@@ -355,9 +270,9 @@ export async function framePhoto(
   const { banner } = frame;
   if (banner) {
     const { title, caption, footer } = banner;
-    await loadLetteringFonts(title + caption + footer, [
+    await loadLetteringFonts(title + caption.toUpperCase() + footer, [
       standardFace(title, "display"),
-      standardFace(caption, "caption"),
+      standardFace(caption.toUpperCase(), "display"),
       standardFace(footer, "caption"),
     ]);
   }
@@ -365,7 +280,6 @@ export async function framePhoto(
     ? await Promise.all([
         loadImage(RIBBON_ART),
         loadImage(SUNNYSIDE.ui.orangeBorder),
-        loadImage(SMALL_FACE.art),
       ])
     : undefined;
 
@@ -399,11 +313,14 @@ export async function framePhoto(
   };
 
   if (banner && art) {
-    const [ribbonArt, borderArt, smallFace] = art;
-    const text = letterLabel(banner.caption, smallFace);
+    const [ribbonArt, borderArt] = art;
+    // Photo pixels per caption pixel: whole, so it is only about half the size
+    // of the title when the overlay's pixels are an odd number across.
+    const fine = Math.round(size / CAPTION_SHRINK);
+    const text = letterLabel(banner.caption, size / fine);
     const width = Math.max(
       plankFor(banner.title) + RIBBON.cap * 2,
-      text.width + (LABEL_PAD + SPARKLE_ROOM) * 2,
+      text.labelWidth + SPARKLE_ROOM * 2,
     );
     // A pixel spare under the label for its sparkles.
     const height = LABEL_TOP + text.labelHeight + 1;
@@ -411,6 +328,19 @@ export async function framePhoto(
       drawRibbon(context, ribbonArt, banner.title, centreX, 0);
       drawLabel(context, borderArt, text, centreX, LABEL_TOP);
     });
+    // Straight onto the photo, on its finer grid.
+    const labelMiddle = (MARGIN + LABEL_TOP + text.labelHeight / 2) * size;
+    framed.context.drawImage(
+      text.canvas,
+      text.left,
+      text.top,
+      text.width,
+      text.height,
+      Math.round((framed.canvas.width - text.width * fine) / 2),
+      Math.round(labelMiddle - (text.height * fine) / 2),
+      text.width * fine,
+      text.height * fine,
+    );
     print(
       measureLettering(banner.footer, standardFace(banner.footer, "caption")) +
         8,
