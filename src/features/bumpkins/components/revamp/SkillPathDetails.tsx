@@ -54,6 +54,7 @@ import { SKILL_TREE_ICONS } from "./SkillCategoryList";
 import tradeOffs from "src/assets/icons/tradeOffs.png";
 import { getSkillCooldown } from "features/game/events/landExpansion/skillUsed";
 import { playActionSound } from "lib/utils/actionSounds";
+import { useSound } from "lib/utils/hooks/useSound";
 
 interface Props {
   selectedSkillPath: BumpkinRevampSkillTree;
@@ -100,6 +101,7 @@ const RankTrack: React.FC<{
   onSelectRank: (rank: number) => void;
 }> = ({ level, maxLevel, selectedRank, onSelectRank }) => {
   const { t } = useAppTranslation();
+  const button = useSound("button");
   const isMaxed = level >= maxLevel;
 
   const status = isMaxed
@@ -137,7 +139,10 @@ const RankTrack: React.FC<{
               className={`relative flex flex-1 items-center justify-center p-0 ${
                 done ? "cursor-default" : "cursor-pointer"
               }`}
-              onClick={() => onSelectRank(rank)}
+              onClick={() => {
+                button.play();
+                onSelectRank(rank);
+              }}
               style={{
                 height: `${PIXEL_SCALE * 13}px`,
                 ...borderStyle,

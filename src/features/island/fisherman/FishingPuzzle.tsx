@@ -30,6 +30,7 @@ import { isCollectibleBuilt } from "features/game/lib/collectibleBuilt";
 import { BoostsDisplay } from "components/ui/layouts/BoostsDisplay";
 import type { BoostName, GameState } from "features/game/types/game";
 import { playActionSound } from "lib/utils/actionSounds";
+import { useSound } from "lib/utils/hooks/useSound";
 
 const wrong = SUNNYSIDE.icons.cancel;
 const PUZZLE_STARTED_KEY = "fishing-puzzle-started";
@@ -296,6 +297,7 @@ const FishingPuzzle: React.FC<FishingMinigameProps> = ({
   const [showBoostPopover, setShowBoostPopover] = useState(false);
 
   const { t } = useAppTranslation();
+  const button = useSound("button");
 
   const [revealedTiles, setRevealedTiles] = useState<Set<string>>(
     () => new Set(),
@@ -384,6 +386,8 @@ const FishingPuzzle: React.FC<FishingMinigameProps> = ({
     if (nextProgress === path.length) {
       setIsComplete(true);
       playActionSound("confirm");
+    } else {
+      button.play();
     }
   };
 

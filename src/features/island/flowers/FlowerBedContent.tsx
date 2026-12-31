@@ -37,6 +37,7 @@ import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { SEASONAL_SEEDS } from "features/game/types/seeds";
 import { SEASON_ICONS } from "../buildings/components/building/market/SeasonalSeeds";
 import { useSelector } from "@xstate/react";
+import { useSound } from "lib/utils/hooks/useSound";
 
 const isFlower = (name: FlowerCrossBreedName): name is FlowerName =>
   name in FLOWERS;
@@ -79,6 +80,7 @@ export const FlowerBedContent: React.FC<Props> = ({
   onPlant,
 }) => {
   const { t } = useAppTranslation();
+  const button = useSound("button");
   const { gameService } = useContext(Context);
   const state = useSelector(gameService, (state) => state.context.state);
   const { inventory, flowers } = state;
@@ -237,7 +239,10 @@ export const FlowerBedContent: React.FC<Props> = ({
               "absolute z-40 cursor-pointer bg-green-800 border-t-4 border-green-900 rounded-md",
               {},
             )}
-            onClick={() => setSelecting("seed")}
+            onClick={() => {
+              button.play();
+              setSelecting("seed");
+            }}
             style={{
               height: `${PIXEL_SCALE * 16}px`,
               width: `${PIXEL_SCALE * 16}px`,
@@ -264,7 +269,10 @@ export const FlowerBedContent: React.FC<Props> = ({
 
           <div
             className="absolute z-40 cursor-pointer bg-green-800 border-t-4 border-green-900 rounded-md"
-            onClick={() => setSelecting("crossbreed")}
+            onClick={() => {
+              button.play();
+              setSelecting("crossbreed");
+            }}
             style={{
               height: `${PIXEL_SCALE * 16}px`,
               width: `${PIXEL_SCALE * 16}px`,

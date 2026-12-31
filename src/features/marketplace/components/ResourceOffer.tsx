@@ -16,6 +16,7 @@ import {
   getTranslatedItemName,
 } from "features/game/types/images";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
+import { useSound } from "lib/utils/hooks/useSound";
 import { formatNumber, setPrecision } from "lib/utils/formatNumber";
 
 import switchIcon from "assets/icons/switch.webp";
@@ -59,6 +60,7 @@ export const ResourceOffer: React.FC<Props> = ({
   onOffer,
 }) => {
   const { t } = useAppTranslation();
+  const button = useSound("button");
   const { gameService } = useContext(Context);
   const game = useSelector(gameService, selectGameState);
   const now = useNow();
@@ -217,9 +219,12 @@ export const ResourceOffer: React.FC<Props> = ({
                 secondaryIcon={switchIcon}
                 type="default"
                 className="my-1 ml-2 mr-2 cursor-pointer whitespace-nowrap"
-                onClick={() =>
-                  setInputType(inputType === "price" ? "pricePerUnit" : "price")
-                }
+                onClick={() => {
+                  button.play();
+                  setInputType(
+                    inputType === "price" ? "pricePerUnit" : "price",
+                  );
+                }}
               >
                 {inputType === "pricePerUnit"
                   ? t("marketplace.label.pricePerUnit")

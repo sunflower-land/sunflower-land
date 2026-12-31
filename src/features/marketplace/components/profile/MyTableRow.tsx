@@ -4,6 +4,7 @@ import { Button } from "components/ui/Button";
 import classNames from "classnames";
 import Decimal from "decimal.js-light";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
+import { useSound } from "lib/utils/hooks/useSound";
 import type { CollectionName } from "features/game/types/marketplace";
 
 import sflIcon from "assets/icons/flower_token.webp";
@@ -51,6 +52,7 @@ export const MyTableRow: React.FC<MyTableRowProps> = ({
   onClaim,
 }) => {
   const { t } = useAppTranslation();
+  const button = useSound("button");
   const { gameService } = useContext(Context);
   const state = useSelector(gameService, _state);
   const details = getTradeableDisplay({
@@ -72,7 +74,10 @@ export const MyTableRow: React.FC<MyTableRowProps> = ({
         borderBottom: "1px solid #b96f50",
         borderTop: index === 0 ? "1px solid #b96f50" : "",
       }}
-      onClick={onRowClick}
+      onClick={() => {
+        if (Number(pageItemId) !== itemId) button.play();
+        onRowClick();
+      }}
     >
       <div className="p-1.5 flex w-[27%] sm:w-1/3 items-center">
         <div className="flex items-center">
