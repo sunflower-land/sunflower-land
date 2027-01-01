@@ -1,17 +1,13 @@
-import React, { useContext, useState } from "react";
+import React, { useContext } from "react";
 import type { BuildingProduct } from "features/game/types/game";
 import { ITEM_DETAILS } from "features/game/types/images";
 import { Box } from "components/ui/Box";
 import { SUNNYSIDE } from "assets/sunnyside";
-import { ModalOverlay } from "components/ui/ModalOverlay";
-import { useTranslation } from "react-i18next";
-import { Button } from "components/ui/Button";
 import { Context } from "features/game/GameProvider";
 import {
   type BuildingName,
   isProcessingBuilding,
 } from "features/game/types/buildings";
-import { Panel } from "components/ui/Panel";
 import { playActionSound } from "lib/utils/actionSounds";
 
 interface QueueSlotProps {
@@ -29,8 +25,6 @@ export const QueueSlot: React.FC<QueueSlotProps> = ({
   readyProducts,
 }) => {
   const { gameService } = useContext(Context);
-  const { t } = useTranslation();
-  const [showConfirm, setShowConfirm] = useState(false);
 
   if (!item) return <Box />;
 
@@ -57,48 +51,15 @@ export const QueueSlot: React.FC<QueueSlotProps> = ({
   };
 
   return (
-    <>
-      <div className="relative">
-        {isReady && (
-          <img
-            className="absolute top-1 right-1 w-4 z-10"
-            src={SUNNYSIDE.icons.confirm}
-          />
-        )}
-        {!isReady && (
-          <img
-            className="absolute top-1 right-1 w-4 z-10"
-            src={SUNNYSIDE.icons.cancel}
-          />
-        )}
-        <div
-          className={!isReady ? "cursor-pointer" : ""}
-          onClick={!isReady ? () => setShowConfirm(true) : undefined}
-        >
-          <Box image={ITEM_DETAILS[item.name].image} />
-        </div>
-      </div>
-      <ModalOverlay
-        show={showConfirm}
-        onBackdropClick={() => setShowConfirm(false)}
-      >
-        <Panel>
-          <p className="p-1.5 mb-1.5">
-            {t("recipes.confirmCancel", { recipe: item.name })}
-          </p>
-          <div className="flex space-x-1 justify-end">
-            <Button onClick={() => setShowConfirm(false)}>{t("cancel")}</Button>
-            <Button
-              onClick={() => {
-                setShowConfirm(false);
-                handleCancel();
-              }}
-            >
-              {t("confirm")}
-            </Button>
-          </div>
-        </Panel>
-      </ModalOverlay>
-    </>
+    <div
+      className={isReady ? "relative" : "relative cursor-pointer"}
+      onClick={isReady ? undefined : handleCancel}
+    >
+      <img
+        className="absolute top-1 right-1 w-4 z-10"
+        src={isReady ? SUNNYSIDE.icons.confirm : SUNNYSIDE.icons.cancel}
+      />
+      <Box image={ITEM_DETAILS[item.name].image} />
+    </div>
   );
 };
