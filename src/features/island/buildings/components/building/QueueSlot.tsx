@@ -1,4 +1,4 @@
-import React, { useContext } from "react";
+import React, { useContext, useLayoutEffect, useRef } from "react";
 import type { BuildingProduct } from "features/game/types/game";
 import { ITEM_DETAILS } from "features/game/types/images";
 import { Box } from "components/ui/Box";
@@ -9,6 +9,8 @@ import {
   isProcessingBuilding,
 } from "features/game/types/buildings";
 import { playActionSound } from "lib/utils/actionSounds";
+
+const CANCEL_GUARD_MS = 500;
 
 interface QueueSlotProps {
   buildingName: BuildingName;
@@ -26,6 +28,18 @@ export const QueueSlot: React.FC<QueueSlotProps> = ({
 }) => {
   const { gameService } = useContext(Context);
 
+  const itemKey = item?.id ?? (item && `${item.name}:${item.readyAt}`);
+  const previousItemKey = useRef(itemKey);
+  const cancelAfter = useRef(0);
+
+  useLayoutEffect(() => {
+    if (previousItemKey.current === itemKey) return;
+
+    // The slot stays in place when the queue shifts under the pointer.
+    previousItemKey.current = itemKey;
+    cancelAfter.current = performance.now() + CANCEL_GUARD_MS;
+  }, [itemKey]);
+
   if (!item) return <Box />;
 
   // Prefer the stable id: `readyAt` shifts whenever a boost window changes, so two
@@ -37,6 +51,10 @@ export const QueueSlot: React.FC<QueueSlotProps> = ({
   );
 
   const handleCancel = () => {
+    const now = performance.now();
+    if (now < cancelAfter.current) return;
+    cancelAfter.current = now + CANCEL_GUARD_MS;
+
     const eventType = isProcessingBuilding(buildingName)
       ? "processedResource.cancelled"
       : "recipe.cancelled";
