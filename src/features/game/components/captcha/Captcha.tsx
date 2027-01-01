@@ -4,6 +4,7 @@ import { Context } from "features/game/GameProvider";
 import { Button } from "components/ui/Button";
 import { SUNNYSIDE } from "assets/sunnyside";
 import { CountdownLabel } from "components/ui/CountdownLabel";
+import { playActionSound } from "lib/utils/actionSounds";
 import { randomInt, randomID } from "lib/utils/random";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { postEffect } from "features/game/actions/effect";
@@ -94,6 +95,7 @@ export const Captcha: React.FC = () => {
 
   const onSuccess = () => {
     setResult("correct");
+    playActionSound("confirm");
 
     // Let the tick animation play before firing the effect - its response
     // comes back with `captcha.required` cleared. The game name feeds the
@@ -108,6 +110,7 @@ export const Captcha: React.FC = () => {
 
   const onFailure = () => {
     setResult("wrong");
+    playActionSound("refuse");
 
     // Record which game they failed against the farm. Fire-and-forget - the
     // modal keeps its own flow (next game / lockout) regardless of the

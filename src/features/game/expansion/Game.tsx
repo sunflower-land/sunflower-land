@@ -2,6 +2,7 @@ import React, { useContext, useEffect } from "react";
 import { Modal } from "components/ui/Modal";
 import { useSelector } from "@xstate/react";
 
+import { playActionSound } from "lib/utils/actionSounds";
 import { useInterval } from "lib/utils/hooks/useInterval";
 import * as AuthProvider from "features/auth/lib/Provider";
 
@@ -607,6 +608,16 @@ export const GameWrapper: React.FC<React.PropsWithChildren> = ({
       fixInstallPromptTextStyles();
     }
   }, [playing, pwaInstallRef, showPWAInstallPrompt]);
+
+  // The server turned an action down. A component that deals with its own
+  // failure has already moved the machine on by now, and makes its own sound.
+  useEffect(() => {
+    if (!effectFailed) return;
+    const current = gameService.getSnapshot();
+    if (!isEffectFailed(current) || !SHOW_MODAL[current.value as StateValues])
+      return;
+    playActionSound("refuse");
+  }, [effectFailed, gameService]);
 
   const showLoadingScreen = loadingSession || loadingLandToVisit || portalling;
 

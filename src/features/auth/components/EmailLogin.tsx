@@ -5,6 +5,7 @@ import { Label } from "components/ui/Label";
 import { TextInput } from "components/ui/TextInput";
 import letterIcon from "assets/icons/letter.png";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
+import { playActionSound } from "lib/utils/actionSounds";
 import type { TranslationKeys } from "lib/i18n/dictionaries/types";
 import { Context } from "../lib/Provider";
 import { Loading } from "./Loading";
@@ -79,6 +80,7 @@ export const EmailLogin: React.FC<{
     const invalid = problem();
     if (invalid) {
       setError(invalid);
+      playActionSound("refuse");
       return;
     }
 
@@ -100,6 +102,7 @@ export const EmailLogin: React.FC<{
     if (result.error) {
       setIsSubmitting(false);
       setError(ERROR_KEYS[result.error]);
+      playActionSound("refuse");
       return;
     }
 
