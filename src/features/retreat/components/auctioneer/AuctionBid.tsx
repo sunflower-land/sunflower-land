@@ -55,7 +55,7 @@ export const AuctionBid: React.FC<Props> = ({
     const sub = auctionService.subscribe((state) => {
       if (state.matches("checkingResults")) return;
       sub.unsubscribe();
-      if (state.matches("winner")) playActionSound("claim_reward");
+      if (state.matches("winner")) playActionSound("rare_win");
       if (state.matches("loser")) playActionSound("refuse");
     });
   };
