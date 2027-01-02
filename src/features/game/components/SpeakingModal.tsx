@@ -6,6 +6,7 @@ import classNames from "classnames";
 import { TypingMessage } from "features/world/ui/TypingMessage";
 import { Button } from "components/ui/Button";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
+import { useSound } from "lib/utils/hooks/useSound";
 
 export type Message = {
   text: string;
@@ -33,9 +34,11 @@ export const SpeakingModal: React.FC<Props> = ({
   const [currentTextEnded, setCurrentTextEnded] = useState(false);
   const [forceShowFullMessage, setForceShowFullMessage] = useState(false);
   const { t } = useAppTranslation();
+  const button = useSound("button");
 
   const handleClick = useCallback(() => {
     if (!currentTextEnded) {
+      button.play();
       setCurrentTextEnded(true);
       setForceShowFullMessage(true);
       return;
@@ -48,6 +51,7 @@ export const SpeakingModal: React.FC<Props> = ({
       return;
     }
 
+    button.play();
     setCurrentTextEnded(false);
     setForceShowFullMessage(false);
 
@@ -58,7 +62,7 @@ export const SpeakingModal: React.FC<Props> = ({
 
     setCurrentMessage(0);
     onClose();
-  }, [currentTextEnded, currentMessage, message, onClose]);
+  }, [currentTextEnded, currentMessage, message, onClose, button]);
 
   useEffect(() => {
     const handleKeyPressed = (e: KeyboardEvent) => {
@@ -148,11 +152,13 @@ export const SpeakingText: React.FC<Pick<Props, "message" | "onClose">> = ({
   const [currentTextEnded, setCurrentTextEnded] = useState(false);
   const [forceShowFullMessage, setForceShowFullMessage] = useState(false);
   const { t } = useAppTranslation();
+  const button = useSound("button");
   const maxLength = Math.max(...message.map((m) => m.text.length));
   const lines = maxLength / 30;
 
   const handleClick = useCallback(() => {
     if (!currentTextEnded) {
+      button.play();
       setCurrentTextEnded(true);
       setForceShowFullMessage(true);
       return;
@@ -165,6 +171,7 @@ export const SpeakingText: React.FC<Pick<Props, "message" | "onClose">> = ({
       return;
     }
 
+    button.play();
     setCurrentTextEnded(false);
     setForceShowFullMessage(false);
 
@@ -176,7 +183,7 @@ export const SpeakingText: React.FC<Pick<Props, "message" | "onClose">> = ({
     setCurrentMessage(0);
     onClose();
     return;
-  }, [currentTextEnded, currentMessage, message, onClose]);
+  }, [currentTextEnded, currentMessage, message, onClose, button]);
 
   useEffect(() => {
     const handleKeyPressed = (e: KeyboardEvent) => {

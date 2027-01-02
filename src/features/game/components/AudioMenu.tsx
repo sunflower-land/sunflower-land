@@ -11,6 +11,7 @@ import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { useIsAudioMuted } from "lib/utils/hooks/useIsAudioMuted";
 import { useIsMusicPaused } from "lib/utils/hooks/useIsMusicPaused";
 import { useAudioVolume } from "lib/utils/hooks/useAudioVolume";
+import { useSound } from "lib/utils/hooks/useSound";
 import { VolumeSlider } from "components/ui/VolumeSlider";
 import { SongChecklist } from "./SongChecklist";
 
@@ -33,6 +34,7 @@ export const AudioMenuContent: React.FC<Props> = ({
     useAudioVolume("music");
   const { volume: effectsVolume, setVolume: setEffectsVolume } =
     useAudioVolume("effects");
+  const button = useSound("button");
 
   return (
     <div className="p-1 relative">
@@ -57,7 +59,10 @@ export const AudioMenuContent: React.FC<Props> = ({
           <img
             src={arrow_previous}
             className="cursor-pointer hover:img-highlight"
-            onClick={handlePreviousSong}
+            onClick={() => {
+              button.play();
+              handlePreviousSong();
+            }}
             alt="previous song button"
             style={{
               width: `${PIXEL_SCALE * 11}px`,
@@ -66,7 +71,10 @@ export const AudioMenuContent: React.FC<Props> = ({
           <img
             src={isMusicPaused ? play : pause}
             className="cursor-pointer hover:img-highlight"
-            onClick={toggleMusicPaused}
+            onClick={() => {
+              button.play();
+              toggleMusicPaused();
+            }}
             alt="play / pause song button"
             style={{
               width: `${PIXEL_SCALE * 10}px`,
@@ -75,7 +83,10 @@ export const AudioMenuContent: React.FC<Props> = ({
           <img
             src={arrow_next}
             className="cursor-pointer hover:img-highlight"
-            onClick={handleNextSong}
+            onClick={() => {
+              button.play();
+              handleNextSong();
+            }}
             alt="next song button"
             style={{
               width: `${PIXEL_SCALE * 11}px`,
@@ -98,7 +109,11 @@ export const AudioMenuContent: React.FC<Props> = ({
         <img
           src={isAudioMuted ? sound_off : sound_on}
           className="cursor-pointer hover:img-highlight"
-          onClick={toggleAudioMuted}
+          onClick={() => {
+            toggleAudioMuted();
+            // Heard only when this turns the sound effects back on
+            button.play();
+          }}
           alt="mute / unmute sound effects button"
           style={{
             width: `${PIXEL_SCALE * 13}px`,
@@ -108,6 +123,8 @@ export const AudioMenuContent: React.FC<Props> = ({
           className="w-1/2"
           volume={effectsVolume}
           onChange={setEffectsVolume}
+          // Lets the player hear the level they picked
+          onRelease={button.play}
           label={t("sound.effects.volume")}
         />
       </div>
