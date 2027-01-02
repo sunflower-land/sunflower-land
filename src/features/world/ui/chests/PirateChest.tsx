@@ -3,12 +3,9 @@ import { useSelector } from "@xstate/react";
 import { SUNNYSIDE } from "assets/sunnyside";
 import { Label } from "components/ui/Label";
 import { Context } from "features/game/GameProvider";
-import { Revealed } from "features/game/components/Revealed";
-
-import React, { useContext, useState } from "react";
+import React, { useContext, useEffect, useState } from "react";
 
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
-import { ChestRevealing } from "./ChestRevealing";
 import { Button } from "components/ui/Button";
 import { secondsTillReset, secondsToString } from "lib/utils/time";
 import { isWearableActive } from "features/game/lib/wearables";
@@ -21,27 +18,27 @@ import rewardsIcon from "assets/icons/stock.webp";
 import type { PanelTabs } from "features/game/components/CloseablePanel";
 import type { MachineState } from "features/game/lib/gameMachine";
 import { playActionSound } from "lib/utils/actionSounds";
+import { PIRATE_CHEST_REWARDS } from "features/game/types/chests";
+import { BoxOpening } from "features/rewardBoxes/BoxOpening";
+import { PIRATE_CHEST_SCENE } from "features/rewardBoxes/openings/chest";
+import { getBoxPrizes } from "features/rewardBoxes/openings/getBoxPrizes";
+import { getObjectEntries } from "lib/object";
+import pirateChest from "public/world/pirate_chest.webp";
 
-const _gameMachineState = (state: MachineState) => state;
+const _farm = (state: MachineState) => state.context.state;
+const _canOpen = (state: MachineState) => state.matches("playing");
+const _revealed = (state: MachineState) => state.context.revealed;
+const _revealPhase = (state: MachineState) => {
+  if (state.matches("revealing")) return "revealing";
+  if (state.matches("revealed")) return "revealed";
+  return undefined;
+};
 
-interface PirateChestContentProps {
-  setIsLoading?: (isLoading: boolean) => void;
-  isPicking: boolean;
-  setIsPicking: (picking: boolean) => void;
-  isRevealing: boolean;
-  setIsRevealing: (revealing: boolean) => void;
-}
-const PirateChestContent: React.FC<PirateChestContentProps> = ({
-  setIsLoading,
-  isPicking,
-  setIsPicking,
-  isRevealing,
-  setIsRevealing,
-}) => {
+const PirateChestContent: React.FC<{ onOpen: () => void }> = ({ onOpen }) => {
   const { t } = useAppTranslation();
   const { gameService } = useContext(Context);
-  const gameState = useSelector(gameService, _gameMachineState);
-  const { state } = gameState.context;
+  const state = useSelector(gameService, _farm);
+  const canOpen = useSelector(gameService, _canOpen);
 
   const piratePotionEquipped = isWearableActive({
     game: state,
@@ -54,33 +51,6 @@ const PirateChestContent: React.FC<PirateChestContentProps> = ({
     !!openedAt &&
     new Date(openedAt).toISOString().substring(0, 10) ===
       new Date(now).toISOString().substring(0, 10);
-
-  const open = async () => {
-    setIsLoading && setIsLoading(true);
-    setIsPicking(true);
-    playActionSound("chest_open");
-
-    await new Promise((resolve) => setTimeout(resolve, 5000));
-
-    gameService.send({
-      type: "REVEAL",
-      event: {
-        type: "pirateChest.opened",
-        createdAt: new Date(),
-      },
-    });
-    setIsRevealing(true);
-    setIsPicking(false);
-    setIsLoading && setIsLoading(false);
-  };
-
-  if (isPicking || (gameState.matches("revealing") && isRevealing)) {
-    return <ChestRevealing type={"Pirate Chest"} />;
-  }
-
-  if (gameState.matches("revealed") && isRevealing) {
-    return <Revealed onAcknowledged={() => setIsRevealing(false)} />;
-  }
 
   if (!piratePotionEquipped) {
     return (
@@ -98,7 +68,7 @@ const PirateChestContent: React.FC<PirateChestContentProps> = ({
         </div>
         <Button
           className="mt-2"
-          onClick={open}
+          onClick={onOpen}
           disabled={!piratePotionEquipped}
         >
           {t("open")}
@@ -138,7 +108,7 @@ const PirateChestContent: React.FC<PirateChestContentProps> = ({
             {t("npcDialogues.oldSalty.chestOpened2")}
           </p>
         </div>
-        <Button className="mt-2" onClick={open} disabled={hasOpened}>
+        <Button className="mt-2" onClick={onOpen} disabled={hasOpened}>
           {t("open")}
         </Button>
       </>
@@ -162,7 +132,7 @@ const PirateChestContent: React.FC<PirateChestContentProps> = ({
           {t("npcDialogues.oldSalty.chestUnopened2")}
         </p>
       </div>
-      <Button className="mt-2" onClick={open}>
+      <Button className="mt-2" onClick={onOpen} disabled={!canOpen}>
         {t("open")}
       </Button>
     </>
@@ -182,15 +152,37 @@ export const PirateChestModal: React.FC<Props> = ({
 }) => {
   const { t } = useAppTranslation();
 
-  const [isPicking, setIsPicking] = useState(false);
-  const [isRevealing, setIsRevealing] = useState(false);
+  const [isOpening, setIsOpening] = useState(false);
   const { gameService } = useContext(Context);
-  const gameState = useSelector(gameService, _gameMachineState);
+  const revealPhase = useSelector(gameService, _revealPhase);
+  const revealed = useSelector(gameService, _revealed);
+  const [pool] = useState(() => {
+    const images = PIRATE_CHEST_REWARDS.flatMap((reward) =>
+      getBoxPrizes(reward, t).map(({ image }) => image),
+    );
+    return [...new Set(images)];
+  });
 
-  const isClaimRewardFlowActive =
-    isPicking ||
-    (isRevealing &&
-      (gameState.matches("revealing") || gameState.matches("revealed")));
+  useEffect(() => {
+    const subscription = gameService.subscribe((snapshot) => {
+      if (!snapshot.matches("error")) return;
+      setIsOpening(false);
+      setIsLoading?.(false);
+    });
+    return () => subscription.unsubscribe();
+  }, [gameService, setIsLoading]);
+
+  const open = () => {
+    if (!gameService.getSnapshot().matches("playing")) return;
+
+    setIsLoading?.(true);
+    setIsOpening(true);
+    playActionSound("chest_open");
+    gameService.send({
+      type: "REVEAL",
+      event: { type: "pirateChest.opened", createdAt: new Date() },
+    });
+  };
 
   type Tab = "chest" | "rewards";
   const [tab, setTab] = useState<Tab>("chest");
@@ -206,30 +198,55 @@ export const PirateChestModal: React.FC<Props> = ({
     name: t("chestRewardsList.rewardsTitle"),
   };
 
-  const tabs: PanelTabs<Tab>[] = [
-    chestTab,
-    ...(isClaimRewardFlowActive ? [] : [rewardsTab]),
-  ];
+  const isOpeningVisible = isOpening && !!revealPhase;
+
+  if (isOpeningVisible) {
+    return (
+      <Modal show={show}>
+        <BoxOpening
+          title={chestTab.name}
+          image={pirateChest}
+          scene={PIRATE_CHEST_SCENE}
+          pool={pool}
+          prizes={
+            revealPhase === "revealed"
+              ? getBoxPrizes(
+                  {
+                    flower: Number(revealed?.balance ?? 0),
+                    coins: revealed?.coins,
+                    items: Object.fromEntries(
+                      getObjectEntries(revealed?.inventory ?? {}).map(
+                        ([name, amount]) => [name, Number(amount)],
+                      ),
+                    ),
+                    wearables: revealed?.wardrobe,
+                  },
+                  t,
+                )
+              : undefined
+          }
+          isOpened
+          onCollect={() => {
+            gameService.send({ type: "CONTINUE" });
+            setIsOpening(false);
+            setIsLoading?.(false);
+          }}
+        />
+      </Modal>
+    );
+  }
 
   return (
-    <Modal onHide={isClaimRewardFlowActive ? undefined : onClose} show={show}>
+    <Modal onHide={onClose} show={show}>
       <CloseButtonPanel
-        onClose={isClaimRewardFlowActive ? undefined : onClose}
-        tabs={tabs}
+        onClose={onClose}
+        tabs={[chestTab, rewardsTab]}
         currentTab={tab}
         setCurrentTab={setTab}
         bumpkinParts={NPC_WEARABLES["old salty"]}
         className="pt-1"
       >
-        {tab === "chest" && (
-          <PirateChestContent
-            setIsLoading={setIsLoading}
-            isPicking={isPicking}
-            setIsPicking={setIsPicking}
-            isRevealing={isRevealing}
-            setIsRevealing={setIsRevealing}
-          />
-        )}
+        {tab === "chest" && <PirateChestContent onOpen={open} />}
         {tab === "rewards" && <ChestRewardsList type="Pirate Chest" />}
       </CloseButtonPanel>
     </Modal>
