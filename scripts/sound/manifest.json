@@ -306,19 +306,19 @@
           }
         },
         "dig": {
-          "prompt": "little spade digs into sand, one soft scoop.",
+          "prompt": "a little wooden scoop pushed once into a tray of dry clay crumbs: one short woody scrunch with a soft grainy crumble, warm and mid-pitched, landing right at the start, close and dry; one scoop, ends clean.",
           "durationS": 0.6,
           "loop": false,
           "trimDb": -22,
           "shipped": {
             "take": 3,
             "generator": "elevenlabs:eleven_text_to_sound_v3",
-            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: little spade digs into sand, one soft scoop.",
-            "at": "2026-12-16T23:46:13Z",
-            "durationS": 0.6,
-            "lufs": -20.91,
-            "sharpnessAcum": 2.45,
-            "flags": ["hiss", "noisy"]
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: a little wooden scoop pushed once into a tray of dry clay crumbs: one short woody scrunch with a soft grainy crumble, warm and mid-pitched, landing right at the start, close and dry; one scoop, ends clean.",
+            "at": "2026-12-30T00:13:36Z",
+            "durationS": 0.57,
+            "lufs": -18.69,
+            "sharpnessAcum": 2.15,
+            "flags": []
           }
         },
         "drill": {
