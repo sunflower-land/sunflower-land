@@ -20,10 +20,7 @@ import { SquareIcon } from "../SquareIcon";
 import { formatDateRange, secondsToString } from "lib/utils/time";
 import { SUNNYSIDE } from "assets/sunnyside";
 import classNames from "classnames";
-import {
-  getPreActionDisplay,
-  isPreActionBoosted,
-} from "features/game/lib/timerDisplay";
+import { getPreActionDisplay } from "features/game/lib/timerDisplay";
 import { getCropMachineBoostWindows } from "features/game/lib/boostWindows";
 import {
   getBoostContributionEntries,
@@ -102,8 +99,6 @@ interface RequirementsProps {
     seconds: number;
     /** Named boosts, and the time a Flood adds (`getSlowdownEntries`). */
     boostsUsed: BoostPanelEntry[];
-    /** A Flood made the time longer (see `getPreActionDisplay`). */
-    isSlowed?: boolean;
   };
   baseTimeSeconds?: number;
   level?: LevelRequirement;
@@ -292,18 +287,12 @@ export const SeedRequirements: React.FC<Props> = ({
     const { coins, showCoinsIfFree, harvests, time, baseTimeSeconds, level } =
       requirements;
 
-    // Named boosts are already folded into `time.seconds` and can be itemised; a
-    // live speed window shows as a shorter projected time but has no name to
-    // list, so it must not make the block clickable on its own.
     const hasNamedBoosts = countNamedBoosts(time?.boostsUsed ?? []) > 0;
     const isTimeBoosted =
-      !!time &&
-      isPreActionBoosted({
-        displaySeconds: time.seconds,
-        baseSeconds: baseTimeSeconds,
-        hasNamedBoosts,
-        isSlowed: time.isSlowed,
-      });
+      !!time && baseTimeSeconds !== undefined && time.seconds < baseTimeSeconds;
+
+    const showsTimeBreakdown =
+      !!baseTimeSeconds && (isTimeBoosted || hasNamedBoosts);
 
     // A plain render helper, not a nested component: a component declared here
     // is a new type every render, so each `now` tick would remount the subtree
@@ -349,32 +338,27 @@ export const SeedRequirements: React.FC<Props> = ({
           at: now,
         });
 
+        const showsCropMachineBreakdown =
+          !!cropMachineBaseTime &&
+          (isCropMachineTimeBoosted || cropMachineHasNamedBoosts);
+
         return (
           <div
             className={classNames("flex flex-col items-center", {
-              "cursor-pointer": cropMachineHasNamedBoosts,
+              "cursor-pointer": showsCropMachineBreakdown,
             })}
             onClick={
-              cropMachineHasNamedBoosts
+              showsCropMachineBreakdown
                 ? () => setShowBoosts(!showBoosts)
                 : undefined
             }
           >
             <p className="text-xxs">{`Time to grow ${cropMachinePackSize}x: `}</p>
-            {isCropMachineTimeBoosted && (
-              <RequirementLabel
-                type="time"
-                waitSeconds={cropMachineDisplaySeconds}
-                boosted
-              />
-            )}
-            {!!cropMachineBaseTime && (
-              <RequirementLabel
-                type="time"
-                waitSeconds={cropMachineBaseTime}
-                strikethrough={isCropMachineTimeBoosted}
-              />
-            )}
+            <RequirementLabel
+              type="time"
+              waitSeconds={cropMachineDisplaySeconds}
+              boosted={isCropMachineTimeBoosted}
+            />
             {!!cropMachineBaseTime && (
               <BoostsDisplay
                 boosts={cropMachineBoostsUsed}
@@ -385,7 +369,7 @@ export const SeedRequirements: React.FC<Props> = ({
                   }),
                   icon: SUNNYSIDE.icons.stopwatch,
                 }}
-                show={showBoosts}
+                show={showsCropMachineBreakdown && showBoosts}
                 state={gameState}
                 onClick={() => setShowBoosts(!showBoosts)}
               />
@@ -397,25 +381,17 @@ export const SeedRequirements: React.FC<Props> = ({
       return (
         <div
           className={classNames("flex flex-col items-center", {
-            "cursor-pointer": hasNamedBoosts,
+            "cursor-pointer": showsTimeBreakdown,
           })}
           onClick={
-            hasNamedBoosts ? () => setShowBoosts(!showBoosts) : undefined
+            showsTimeBreakdown ? () => setShowBoosts(!showBoosts) : undefined
           }
         >
-          {!!time && isTimeBoosted && (
-            <RequirementLabel type="time" waitSeconds={time.seconds} boosted />
-          )}
           {!!baseTimeSeconds && (
             <RequirementLabel
               type="time"
-              // Unboosted, show the real time: a Flood can make it longer.
-              waitSeconds={
-                isTimeBoosted
-                  ? baseTimeSeconds
-                  : (time?.seconds ?? baseTimeSeconds)
-              }
-              strikethrough={isTimeBoosted}
+              waitSeconds={time?.seconds ?? baseTimeSeconds}
+              boosted={isTimeBoosted}
             />
           )}
           {!!baseTimeSeconds && (
@@ -428,7 +404,7 @@ export const SeedRequirements: React.FC<Props> = ({
                 }),
                 icon: SUNNYSIDE.icons.stopwatch,
               }}
-              show={hasNamedBoosts && showBoosts}
+              show={showsTimeBreakdown && showBoosts}
               state={gameState}
               onClick={() => setShowBoosts(!showBoosts)}
             />

@@ -211,6 +211,7 @@ export const CaveMixPicker: React.FC<Props> = ({
           <CaveBuriedTiles counts={buriedCounts} />
           <CaveBeetleOdds
             odds={getCaveBatchSkills(game, recipe).skills?.beetleRarity}
+            state={game}
           />
         </>
       }
@@ -263,11 +264,6 @@ export const CaveMixPicker: React.FC<Props> = ({
                     type="time"
                     waitSeconds={durationSeconds}
                     boosted
-                  />
-                  <RequirementLabel
-                    type="time"
-                    waitSeconds={CAVE_BATCH_DURATION_MS / 1000}
-                    strikethrough
                   />
                   {showTimeBoosts && (
                     <BoostsDisplay

@@ -11,7 +11,7 @@ import type {
   ExpansionRequirements as IExpansionRequirements,
   Inventory,
 } from "features/game/types/game";
-import React, { useContext, useEffect, useState } from "react";
+import React, { useContext, useEffect, useRef, useState } from "react";
 import { RequirementLabel } from "../RequirementsLabel";
 import { InlineDialogue } from "features/world/ui/TypingMessage";
 import { SUNNYSIDE } from "assets/sunnyside";
@@ -57,7 +57,7 @@ interface Props {
   bumpkin: Bumpkin;
   details: DetailsProps;
   requirements: IExpansionRequirements;
-  /** Build time before any time boost — struck through when one applies. */
+  /** Build time before any time boost, shown in the boost details. */
   baseTimeSeconds: number;
   /** Time boosts behind the shortened build, listed in the boosts popover. */
   timeBoostsUsed: { name: BoostName; value: string }[];
@@ -92,6 +92,7 @@ export const ExpansionRequirements: React.FC<Props> = ({
   const { t } = useAppTranslation();
   const { gameService } = useContext(Context);
   const [showTimeBoosts, setShowTimeBoosts] = useState(false);
+  const timeBoostsRef = useRef<HTMLDivElement>(null);
 
   // Compare the player's standing against the (ascension, level) requirement —
   // matching the `expandLand` gate.
@@ -167,6 +168,7 @@ export const ExpansionRequirements: React.FC<Props> = ({
             {t("requirements")}
           </Label>
           <div
+            ref={timeBoostsRef}
             className={`flex flex-row items-center ${
               isTimeBoosted ? "cursor-pointer" : ""
             }`}
@@ -176,18 +178,15 @@ export const ExpansionRequirements: React.FC<Props> = ({
                 : undefined
             }
           >
-            {isTimeBoosted && (
+            {isTimeBoosted ? (
               <RequirementLabel
                 type="time"
                 waitSeconds={requirements.seconds}
                 boosted
               />
+            ) : (
+              <RequirementLabel type="time" waitSeconds={baseTimeSeconds} />
             )}
-            <RequirementLabel
-              type="time"
-              waitSeconds={baseTimeSeconds}
-              strikethrough={isTimeBoosted}
-            />
             <BoostsDisplay
               boosts={timeBoostsUsed}
               base={{
@@ -200,6 +199,7 @@ export const ExpansionRequirements: React.FC<Props> = ({
               show={showTimeBoosts}
               state={state}
               onClick={() => setShowTimeBoosts(!showTimeBoosts)}
+              anchorRef={timeBoostsRef}
             />
           </div>
         </div>

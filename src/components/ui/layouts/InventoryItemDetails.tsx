@@ -1,5 +1,5 @@
 import classNames from "classnames";
-import Decimal from "decimal.js-light";
+import type Decimal from "decimal.js-light";
 import type {
   BoostName,
   GameState,
@@ -15,7 +15,6 @@ import { RequirementLabel } from "../RequirementsLabel";
 import { SquareIcon } from "../SquareIcon";
 import { COLLECTIBLE_BUFF_LABELS } from "features/game/types/collectibleItemBuffs";
 import { Label } from "../Label";
-import { isPreActionBoosted } from "features/game/lib/timerDisplay";
 import {
   countNamedBoosts,
   type BoostPanelEntry,
@@ -59,13 +58,12 @@ interface HarvestsRequirementProps {
 /**
  * The props for the inventory properties.
  * @param timeSeconds The wait time in seconds for using the item.
- * @param baseTimeSeconds The base wait time before boosts (for strikethrough display).
+ * @param baseTimeSeconds The base wait time before boosts (shown in the boost details).
  * @param timeBoostsUsed The boosts applied to the grow time (for clickable boost display).
- * @param timeIsSlowed Whether a Flood made the wait longer (see `getPreActionDisplay`).
  * @param harvests The min/max harvests for the item.
  * @param xp The XP gained for consuming the item.
  * @param xpBoostsUsed The boosts applied to food XP (for clickable boost display).
- * @param baseXp The base XP before boosts (for strikethrough display).
+ * @param baseXp The base XP before boosts (shown in the boost details).
  * @param showBoosts Whether the boost panel is visible.
  * @param setShowBoosts Callback to toggle the boost panel.
  * @param onMarketplaceClick Callback to open the item in the marketplace. The link is hidden when not provided.
@@ -75,7 +73,6 @@ interface PropertiesProps {
   baseTimeSeconds?: number;
   /** Named boosts, and the time a Flood adds (`getSlowdownEntries`). */
   timeBoostsUsed?: BoostPanelEntry[];
-  timeIsSlowed?: boolean;
   harvests?: HarvestsRequirementProps;
   xp?: Decimal;
   xpBoostsUsed?: { name: BoostName; value: string }[];
@@ -192,65 +189,41 @@ export const InventoryItemDetails: React.FC<Props> = ({
 
       const hasNamedBoosts =
         countNamedBoosts(properties.timeBoostsUsed ?? []) > 0;
-      const isTimeBoosted = isPreActionBoosted({
-        displaySeconds: properties.timeSeconds,
-        baseSeconds: properties.baseTimeSeconds,
-        hasNamedBoosts,
-        isSlowed: properties.timeIsSlowed,
-      });
+      const isTimeBoosted =
+        properties.baseTimeSeconds !== undefined &&
+        properties.timeSeconds < properties.baseTimeSeconds;
 
       // A Flood can keep the time above base even with named boosts: show the
       // plain time, but still let it open the breakdown.
       if (
         (isTimeBoosted || hasNamedBoosts) &&
-        properties.timeBoostsUsed &&
+        properties.baseTimeSeconds !== undefined &&
         properties.setShowBoosts &&
         properties.showBoosts !== undefined
       ) {
         return (
           <div
-            className={classNames("flex flex-col items-center", {
-              // Only itemisable (named) boosts open the breakdown; a live speed
-              // window has no name to list.
-              "cursor-pointer": hasNamedBoosts,
-            })}
-            onClick={() =>
-              hasNamedBoosts &&
-              properties.setShowBoosts?.(!properties.showBoosts)
-            }
+            className="flex flex-col items-center cursor-pointer"
+            onClick={() => properties.setShowBoosts?.(!properties.showBoosts)}
           >
             <RequirementLabel
               type="time"
               waitSeconds={properties.timeSeconds}
               boosted={isTimeBoosted}
             />
-            {isTimeBoosted &&
-              properties.baseTimeSeconds !== undefined &&
-              properties.timeSeconds !== properties.baseTimeSeconds && (
-                <RequirementLabel
-                  type="time"
-                  waitSeconds={properties.baseTimeSeconds}
-                  strikethrough
-                />
-              )}
-            {properties.baseTimeSeconds !== undefined && (
-              <BoostsDisplay
-                boosts={properties.timeBoostsUsed}
-                base={{
-                  value: secondsToString(properties.baseTimeSeconds, {
-                    length: "medium",
-                    removeTrailingZeros: true,
-                  }),
-                  icon: SUNNYSIDE.icons.stopwatch,
-                }}
-                show={hasNamedBoosts && properties.showBoosts}
-                state={game}
-                onClick={() =>
-                  hasNamedBoosts &&
-                  properties.setShowBoosts?.(!properties.showBoosts)
-                }
-              />
-            )}
+            <BoostsDisplay
+              boosts={properties.timeBoostsUsed ?? []}
+              base={{
+                value: secondsToString(properties.baseTimeSeconds, {
+                  length: "medium",
+                  removeTrailingZeros: true,
+                }),
+                icon: SUNNYSIDE.icons.stopwatch,
+              }}
+              show={properties.showBoosts}
+              state={game}
+              onClick={() => properties.setShowBoosts?.(!properties.showBoosts)}
+            />
           </div>
         );
       }
@@ -281,11 +254,6 @@ export const InventoryItemDetails: React.FC<Props> = ({
             onClick={() => properties.setShowBoosts?.(!properties.showBoosts)}
           >
             <RequirementLabel type="xp" xp={properties.xp} boosted />
-            <RequirementLabel
-              type="xp"
-              xp={new Decimal(properties.baseXp ?? 0)}
-              strikethrough
-            />
             <BoostsDisplay
               boosts={properties.xpBoostsUsed}
               base={{

@@ -66,8 +66,7 @@ export function projectSeconds({
  *   itemise.
  *
  * A window below 1× (a weather Flood) makes the time longer instead. That's
- * `isSlowed`, and a slower time never uses the boosted layout: a struck-through
- * shorter base would read as a speed-up.
+ * `isSlowed`, and a slower time never uses the boosted layout.
  */
 export function getPreActionDisplay({
   seconds,
@@ -86,7 +85,7 @@ export function getPreActionDisplay({
   displaySeconds: number;
   /** Whether the panel has boosts it can list (and so should be clickable). */
   hasNamedBoosts: boolean;
-  /** Whether to use the boosted layout (struck-through base time). */
+  /** Whether to mark the displayed time as boosted. */
   isBoosted: boolean;
   /** Whether a window below 1× (a Flood) made the time longer. */
   isSlowed: boolean;
@@ -115,8 +114,8 @@ export function getPreActionDisplay({
 }
 
 /**
- * Whether a pre-action panel should use its boosted layout (a struck-through
- * base time). Exported for the shared detail layouts, which are handed an
+ * Whether a pre-action panel should use its boosted layout. Exported for the
+ * shared detail layouts, which are handed an
  * already-projected duration rather than the windows behind it.
  */
 export function isPreActionBoosted({

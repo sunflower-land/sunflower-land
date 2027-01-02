@@ -43,7 +43,6 @@ import {
 } from "features/game/events/landExpansion/plantGreenhouse";
 import { getFlowerTime } from "features/game/events/landExpansion/plantFlower";
 import { useNow } from "lib/utils/hooks/useNow";
-import classNames from "classnames";
 import {
   getPreActionDisplay,
   PRE_ACTION_TICK_MS,
@@ -537,7 +536,6 @@ const CapacityLimit: React.FC<{
     >
       <CapacityAmount amount={amount} icon={icon} />
       <img src={SUNNYSIDE.icons.lightning} className="w-3 mx-1" />
-      <p className="text-xxs line-through">{baseAmount}</p>
       <BoostsDisplay
         boosts={boosts}
         base={{ value: baseAmount, icon }}
@@ -669,17 +667,14 @@ const GrowthTimeCell: React.FC<{
     ...getSlowdownEntries(entryArgs),
     ...getBoostContributionEntries(entryArgs),
   ];
-  const {
-    displaySeconds,
-    hasNamedBoosts,
-    isBoosted: isTimeBoosted,
-  } = getPreActionDisplay({
+  const { displaySeconds, hasNamedBoosts } = getPreActionDisplay({
     seconds: boostedTime.seconds,
     baseSeconds,
     namedBoostCount: countNamedBoosts(boostsUsed),
     windows: getSeedBoostWindows(state, seed),
     at: now,
   });
+  const isTimeBoosted = displaySeconds < baseSeconds;
   const showMediumTime = Math.max(baseSeconds, displaySeconds) > 24 * 60 * 60;
 
   // A Flood can keep the time above base even with named boosts: show the plain
@@ -701,15 +696,10 @@ const GrowthTimeCell: React.FC<{
     <button
       ref={anchorRef}
       type="button"
-      className={classNames("flex items-center mr-2 relative", {
-        // Only named boosts can be itemised, so only they open the breakdown.
-        "cursor-pointer": hasNamedBoosts,
-      })}
-      disabled={!hasNamedBoosts}
-      aria-expanded={hasNamedBoosts && showBoostsKey === boostKey}
+      className="flex items-center mr-2 relative cursor-pointer"
+      aria-expanded={showBoostsKey === boostKey}
       aria-controls={`${boostKey}-panel`}
       onClick={(e) => {
-        if (!hasNamedBoosts) return;
         e.stopPropagation();
         setShowBoostsKey(showBoostsKey === boostKey ? null : boostKey);
       }}
@@ -724,16 +714,7 @@ const GrowthTimeCell: React.FC<{
           </p>
         </div>
         {isTimeBoosted && (
-          <div className="flex items-center">
-            <img src={SUNNYSIDE.icons.lightning} className="w-3 mx-1" />
-            {displaySeconds !== baseSeconds && (
-              <p className="text-xxs line-through">
-                {secondsToString(baseSeconds, {
-                  length: showMediumTime ? "medium" : "short",
-                })}
-              </p>
-            )}
-          </div>
+          <img src={SUNNYSIDE.icons.lightning} className="w-3 mx-1" />
         )}
       </div>
       <BoostsDisplay
@@ -744,7 +725,7 @@ const GrowthTimeCell: React.FC<{
           }),
           icon: SUNNYSIDE.icons.stopwatch,
         }}
-        show={hasNamedBoosts && showBoostsKey === boostKey}
+        show={showBoostsKey === boostKey}
         state={state}
         onClick={() =>
           setShowBoostsKey(showBoostsKey === boostKey ? null : boostKey)

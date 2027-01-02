@@ -223,6 +223,7 @@ export const CraftingRequirements: React.FC<Props> = ({
   const { t } = useAppTranslation();
   const [showIngredients, setShowIngredients] = useState(false);
   const timeBoostsRef = useRef<HTMLDivElement>(null);
+  const xpBoostsRef = useRef<HTMLDivElement>(null);
   const getStock = () => {
     if (!stock) return <></>;
 
@@ -476,15 +477,11 @@ export const CraftingRequirements: React.FC<Props> = ({
               ) {
                 return (
                   <div
+                    ref={xpBoostsRef}
                     className="flex flex-row sm:flex-col items-center cursor-pointer"
                     onClick={() => setShowBoosts(!showBoosts)}
                   >
                     <RequirementLabel type="xp" xp={requirements.xp} boosted />
-                    <RequirementLabel
-                      type="xp"
-                      xp={new Decimal(requirements.baseXp ?? 0)}
-                      strikethrough
-                    />
                     <BoostsDisplay
                       boosts={requirements.xpBoostsUsed}
                       base={{
@@ -494,6 +491,7 @@ export const CraftingRequirements: React.FC<Props> = ({
                       show={showBoosts}
                       state={gameState}
                       onClick={() => setShowBoosts(!showBoosts)}
+                      anchorRef={xpBoostsRef}
                     />
                   </div>
                 );
@@ -527,51 +525,32 @@ export const CraftingRequirements: React.FC<Props> = ({
                 return (
                   <div
                     ref={timeBoostsRef}
-                    className={classNames(
-                      "flex flex-row sm:flex-col items-center",
-                      {
-                        // Only itemisable (named) boosts open the breakdown; a
-                        // live speed window has no name to list.
-                        "cursor-pointer": hasNamedBoosts,
-                      },
-                    )}
-                    onClick={() =>
-                      hasNamedBoosts && setShowTimeBoosts(!showTimeBoosts)
-                    }
+                    className="flex flex-row sm:flex-col items-center cursor-pointer"
+                    onClick={() => setShowTimeBoosts(!showTimeBoosts)}
                   >
                     <RequirementLabel
                       type="time"
                       waitSeconds={requirements.timeSeconds}
                       boosted
                     />
-                    {baseTimeSeconds !== undefined &&
-                      requirements.timeSeconds !== baseTimeSeconds && (
-                        <RequirementLabel
-                          type="time"
-                          waitSeconds={baseTimeSeconds}
-                          strikethrough
-                        />
-                      )}
-                    {hasNamedBoosts &&
-                      showTimeBoosts &&
-                      baseTimeSeconds !== undefined && (
-                        <BoostsDisplay
-                          boosts={timeBoostsUsed ?? []}
-                          base={{
-                            value: secondsToString(baseTimeSeconds, {
-                              length: "medium",
-                              removeTrailingZeros: true,
-                            }),
-                            icon: SUNNYSIDE.icons.stopwatch,
-                          }}
-                          show={showTimeBoosts}
-                          state={gameState}
-                          onClick={() => setShowTimeBoosts((prev) => !prev)}
-                          anchorRef={timeBoostsRef}
-                          portalAlign="center"
-                          portalPlacement="above"
-                        />
-                      )}
+                    {showTimeBoosts && baseTimeSeconds !== undefined && (
+                      <BoostsDisplay
+                        boosts={timeBoostsUsed ?? []}
+                        base={{
+                          value: secondsToString(baseTimeSeconds, {
+                            length: "medium",
+                            removeTrailingZeros: true,
+                          }),
+                          icon: SUNNYSIDE.icons.stopwatch,
+                        }}
+                        show={showTimeBoosts}
+                        state={gameState}
+                        onClick={() => setShowTimeBoosts((prev) => !prev)}
+                        anchorRef={timeBoostsRef}
+                        portalAlign="center"
+                        portalPlacement="above"
+                      />
+                    )}
                   </div>
                 );
               }

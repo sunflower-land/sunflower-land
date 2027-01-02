@@ -245,8 +245,11 @@ export const BoostsDisplay: React.FC<{
                 right: "auto",
               }
             : {
-                right: window.innerWidth - rect.right,
-                left: "auto",
+                left: 0,
+                width: "max-content",
+                maxWidth: "100vw",
+                // In translateX, 100% is the panel's own width.
+                transform: `translateX(clamp(0px, ${rect.right}px - 100%, 100vw - 100%))`,
               };
 
       if (positionAbove) {
