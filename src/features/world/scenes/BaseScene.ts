@@ -95,6 +95,7 @@ import { BONUSES } from "features/game/types/bonuses";
 import { keepTrueScroll } from "features/farmEngine/core/trueScroll";
 import {
   centredViewportOffset,
+  fittedWorldScale,
   worldScaleForViewport,
 } from "../lib/worldScale";
 import { nameTagText, setNameTagScale, setNameTagZoom } from "../lib/worldText";
@@ -451,15 +452,24 @@ export abstract class BaseScene extends Phaser.Scene {
   private deliveryOrderCheckedAt?: number;
 
   /**
-   * CSS px per art pixel: 4, or 3 on narrow screens [worldScale.ts]. Follows
-   * the viewport on resize.
+   * CSS px per art pixel, fitted to the map and viewport once the map loads.
    */
   worldScale = this.pickWorldScale(window.innerWidth);
 
-  /** The scale for a viewport this many CSS px wide. Scenes may override. */
-  protected pickWorldScale(cssWidth: number): number {
-    return worldScaleForViewport(cssWidth);
+  /** Scenes may override the map fit. CSS height is supplied once the map loads. */
+  protected pickWorldScale(cssWidth: number, cssHeight?: number): number {
+    if (cssHeight === undefined || !this.userZoomEnabled) {
+      return worldScaleForViewport(cssWidth);
+    }
+    return fittedWorldScale({
+      cssWidth,
+      cssHeight,
+      mapWidth: this.map.width * SQUARE_WIDTH,
+      mapHeight: this.map.height * SQUARE_WIDTH,
+    });
   }
+
+  protected centreMapViewport = true;
 
   /**
    * Buffer px per CSS px: the canvas is drawn at device resolution and shown
@@ -483,7 +493,7 @@ export abstract class BaseScene extends Phaser.Scene {
   /**
    * The player's own zoom [worldZoom.ts]: 1 is the default view, down to
    * 0.5 to see more. Scenes whose game depends on a fixed view (the
-   * giveaway games) turn it off.
+   * giveaway games) turn it off and keep their default scale.
    */
   protected userZoomEnabled = true;
   private userZoom = 1;
@@ -649,26 +659,19 @@ export abstract class BaseScene extends Phaser.Scene {
    * Updates the shaders.
    */
   updateShaders = () => {
-    // get pipeline
-    const nightShaderPipeline = this.cameras.main.getPostPipeline(
+    const camera = this.cameras.main;
+    const nightShaderPipeline = camera.getPostPipeline(
       "night",
     ) as NightShaderPipeline;
     if (!nightShaderPipeline || !this.currentPlayer) return;
 
-    // calculate the player's position relative to the camera
-    const mapWidth = this.map.widthInPixels;
-    const mapHeight = this.map.heightInPixels;
-    const screenWidth = this.cameras.main.worldView.width;
-    const screenHeight = this.cameras.main.worldView.height;
-    const worldViewX = this.cameras.main.worldView.x;
-    const worldViewY = this.cameras.main.worldView.y;
-    const offsetX = Math.max(0, (screenWidth - mapWidth) / 2);
-    const offsetY = Math.max(0, (screenHeight - mapHeight) / 2);
+    // Convert the camera's actual viewport offset to world pixels.
+    const { x, y, width, height } = camera.worldView;
+    const offsetX = camera.x / camera.zoomX;
+    const offsetY = camera.y / camera.zoomY;
 
-    const relativeX =
-      (this.currentPlayer.x - worldViewX + offsetX) / screenWidth;
-    const relativeY =
-      (this.currentPlayer.y - worldViewY + offsetY) / screenHeight;
+    const relativeX = (this.currentPlayer.x - x + offsetX) / width;
+    const relativeY = (this.currentPlayer.y - y + offsetY) / height;
 
     // set light sources
     nightShaderPipeline.lightSources = [{ x: relativeX, y: relativeY }];
@@ -2020,7 +2023,7 @@ export abstract class BaseScene extends Phaser.Scene {
 
     // A restarted scene keeps its instance: re-read the viewport. The local
     // name tag was made at the last visit's scale, so re-font it if it moved.
-    const worldScale = this.pickWorldScale(this.cssViewportWidth());
+    const worldScale = this.worldScaleForCanvas();
     const refont = worldScale !== this.worldScale;
     this.worldScale = worldScale;
     this.userZoom = effectiveWorldUserZoom(
@@ -2054,9 +2057,10 @@ export abstract class BaseScene extends Phaser.Scene {
     );
   }
 
-  /** The canvas's width in CSS px. */
-  private cssViewportWidth() {
-    return this.scale.width / this.renderScale;
+  private worldScaleForCanvas() {
+    const { width, height } = this.scale;
+    const renderScale = this.renderScale;
+    return this.pickWorldScale(width / renderScale, height / renderScale);
   }
 
   /** Wheel and pinch zoom [worldZoomInput.ts], for this visit. */
@@ -2098,13 +2102,15 @@ export abstract class BaseScene extends Phaser.Scene {
 
     const { width, height } = this.scale;
     this.fittedCanvas = { width, height };
-    const offset = centredViewportOffset({
-      canvasWidth: width,
-      canvasHeight: height,
-      worldWidth: this.map.width * SQUARE_WIDTH,
-      worldHeight: this.map.height * SQUARE_WIDTH,
-      zoom,
-    });
+    const offset = this.centreMapViewport
+      ? centredViewportOffset({
+          canvasWidth: width,
+          canvasHeight: height,
+          worldWidth: this.map.width * SQUARE_WIDTH,
+          worldHeight: this.map.height * SQUARE_WIDTH,
+          zoom,
+        })
+      : { x: 0, y: 0 };
     camera.setViewport(offset.x, offset.y, width, height);
   }
 
@@ -2124,7 +2130,7 @@ export abstract class BaseScene extends Phaser.Scene {
       rememberedWorldZoom = 1;
     }
 
-    const worldScale = this.pickWorldScale(this.cssViewportWidth());
+    const worldScale = this.worldScaleForCanvas();
     if (worldScale !== this.worldScale) {
       this.worldScale = worldScale;
       this.rescaleWorldText({ refont: true });

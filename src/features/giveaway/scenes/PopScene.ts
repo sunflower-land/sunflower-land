@@ -152,6 +152,9 @@ export class PopScene extends BaseScene {
   // No player zoom [BaseScene.userZoomEnabled]: it sets its own wider view of the patch.
   protected userZoomEnabled = false;
 
+  // The tilemap is hidden. The camera frames the patch from its pinned centre.
+  protected centreMapViewport = false;
+
   // The whole patch has to be readable at a glance for the pops to land, so
   // this scene pulls the camera back from the world's usual 3/4.
   protected pickWorldScale(cssWidth: number): number {
