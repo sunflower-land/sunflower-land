@@ -12,10 +12,11 @@ import {
   getBoostedAgingTimeMs,
   getPrimeAgedChance,
 } from "features/game/types/agingFormulas";
-import type {
-  AgedFishName,
-  FishName,
-  PrimeAgedFishName,
+import {
+  getFishNamesByTier,
+  type AgedFishName,
+  type FishName,
+  type PrimeAgedFishName,
 } from "features/game/types/fishing";
 import type { BoostName, GameState, Inventory } from "features/game/types/game";
 import {
@@ -27,8 +28,6 @@ import {
   getChestItems,
 } from "features/island/hud/components/inventory/utils/inventory";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
-import { secondsToString } from "lib/utils/time";
-import { getKeys } from "lib/object";
 import {
   type Consumable,
   CONSUMABLES,
@@ -39,6 +38,19 @@ import { BoostsDisplay } from "components/ui/layouts/BoostsDisplay";
 import classNames from "classnames";
 import levelup from "assets/icons/level_up.png";
 import { formatNumber } from "lib/utils/formatNumber";
+
+const FISH_GROUPS = (
+  [
+    { tier: "basic", title: "agingShed.agingRack.basicFish" },
+    { tier: "advanced", title: "agingShed.agingRack.advancedFish" },
+    { tier: "expert", title: "agingShed.agingRack.expertFish" },
+  ] as const
+).map(({ tier, title }) => ({
+  title,
+  fish: getFishNamesByTier(tier).sort(
+    (a, b) => FISH[a].experience - FISH[b].experience,
+  ),
+}));
 
 function getMergedInventory(state: GameState): Inventory {
   return {
@@ -84,25 +96,6 @@ export const AgingRackEmpty: React.FC<Props> = ({
   const { t } = useAppTranslation();
   const merged = getMergedInventory(gameState);
 
-  const fishOptions = getKeys(FISH)
-    .sort((a, b) => FISH[a].experience - FISH[b].experience)
-    .map((fishName) => {
-      const baseXP = getFishBaseXP(fishName);
-      const { cost: saltCost } = getBoostedAgingSaltCost(baseXP, gameState);
-      const { timeMs } = getBoostedAgingTimeMs(baseXP, gameState);
-      const saltLabel = getTranslatedItemName("Salt");
-
-      return {
-        value: fishName,
-        icon: ITEM_DETAILS[fishName]?.image,
-        detail: t("agingShed.agingRack.fishOptionDetail", {
-          saltCost,
-          salt: saltLabel,
-          time: secondsToString(timeMs / 1000, { length: "medium" }),
-        }),
-      };
-    });
-
   return (
     <StackedPanelView
       title={
@@ -112,15 +105,18 @@ export const AgingRackEmpty: React.FC<Props> = ({
       }
       titleIcon={selectedFish && ITEM_DETAILS[selectedFish]?.image}
       selected={!!selectedFish}
-      options={fishOptions.map((opt) => ({
-        id: opt.value,
-        image: opt.icon,
-        count: merged[opt.value],
-        selected: selectedFish === opt.value,
-        onClick: () => onSelectFish(opt.value),
-        status: hasEnoughAgingIngredients(merged, opt.value, gameState)
-          ? "ready"
-          : "missing",
+      optionGroups={FISH_GROUPS.map(({ title, fish }) => ({
+        title: t(title),
+        options: fish.map((fishName) => ({
+          id: fishName,
+          image: ITEM_DETAILS[fishName]?.image,
+          count: merged[fishName],
+          selected: selectedFish === fishName,
+          onClick: () => onSelectFish(fishName),
+          status: hasEnoughAgingIngredients(merged, fishName, gameState)
+            ? "ready"
+            : "missing",
+        })),
       }))}
       panels={[
         selectedFish && {
