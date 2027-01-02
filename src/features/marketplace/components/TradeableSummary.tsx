@@ -15,7 +15,7 @@ import { TRADE_LIMITS } from "features/game/actions/tradeLimits";
 export const TradeableItemDetails: React.FC<{
   display: TradeableDisplay;
   quantity: number;
-  sfl: number;
+  sfl: number | Decimal;
   estTradePoints?: number;
 }> = ({ display, quantity, sfl, estTradePoints }) => {
   const isResource = display.name in TRADE_LIMITS;
@@ -76,11 +76,19 @@ export const TradeableSummary: React.FC<{
   const { t } = useAppTranslation();
 
   const isResource = display.name in TRADE_LIMITS;
+  const listingCount = isResource ? multiple : 1;
+  const isBulk = listingCount > 1;
+  const totalPrice = new Decimal(sfl).mul(listingCount);
+  const totalFee = tax.mul(listingCount);
 
   return (
     <div>
-      <TradeableItemDetails display={display} quantity={quantity} sfl={sfl} />
-      {isResource && multiple > 1 && (
+      <TradeableItemDetails
+        display={display}
+        quantity={quantity * listingCount}
+        sfl={totalPrice}
+      />
+      {isBulk && (
         <div
           className="flex justify-between"
           style={{
@@ -89,7 +97,7 @@ export const TradeableSummary: React.FC<{
           }}
         >
           <span className="text-xs">{t("marketplace.totalListings")}</span>
-          <p className="text-xs font-secondary">{`${multiple} x ${quantity} ${display.name}`}</p>
+          <p className="text-xs font-secondary">{`${listingCount} x ${quantity} ${display.name}`}</p>
         </div>
       )}
       {isResource && (
@@ -117,7 +125,11 @@ export const TradeableSummary: React.FC<{
           padding: "5px 5px 5px 2px",
         }}
       >
-        <span className="text-xs"> {t("marketplace.salePrice")}</span>
+        <span className="text-xs">
+          {isBulk
+            ? t("marketplace.pricePerListing")
+            : t("marketplace.salePrice")}
+        </span>
         <p className="text-xs font-secondary">{`${formatNumber(sfl, {
           decimalPlaces: 4,
           showTrailingZeros: true,
@@ -125,15 +137,19 @@ export const TradeableSummary: React.FC<{
       </div>
 
       <div
-        className="flex justify-between"
+        className="flex justify-between gap-2"
         style={{
           borderBottom: "1px solid #ead4aa",
           padding: "5px 5px 5px 2px",
         }}
       >
-        <span className="text-xs"> {t("bumpkinTrade.tradingFee")}</span>
-        <p className="text-xs font-secondary">{`${formatNumber(
-          new Decimal(tax),
+        <span className="text-xs">
+          {isBulk
+            ? t("marketplace.bulkTradingFee", { count: listingCount })
+            : t("bumpkinTrade.tradingFee")}
+        </span>
+        <p className="text-xs font-secondary shrink-0">{`${formatNumber(
+          totalFee,
           {
             decimalPlaces: 4,
             showTrailingZeros: true,
@@ -141,16 +157,20 @@ export const TradeableSummary: React.FC<{
         )} FLOWER`}</p>
       </div>
       <div
-        className="flex justify-between"
+        className="flex justify-between gap-2"
         style={{
           borderBottom:
             !!estTradePoints && !isResource ? "1px solid #ead4aa" : "none",
           padding: "5px 5px 5px 2px",
         }}
       >
-        <span className="text-xs"> {t("bumpkinTrade.youWillReceive")}</span>
-        <p className="text-xs font-secondary">{`${formatNumber(
-          new Decimal(sfl).minus(tax),
+        <span className="text-xs">
+          {isBulk
+            ? t("marketplace.bulkYouWillReceive", { count: listingCount })
+            : t("bumpkinTrade.youWillReceive")}
+        </span>
+        <p className="text-xs font-secondary shrink-0">{`${formatNumber(
+          totalPrice.minus(totalFee),
           {
             decimalPlaces: 4,
             showTrailingZeros: true,
