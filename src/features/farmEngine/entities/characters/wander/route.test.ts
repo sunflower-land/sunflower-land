@@ -368,6 +368,102 @@ describe("chooseDestination", () => {
     }
   });
 
+  describe("keeping clear of the other farm hands", () => {
+    const at = (...xs: number[]) => xs.map((x) => ({ x, y: 10 }));
+    const keys = (tiles: { x: number; y: number }[]) =>
+      new Set(tiles.map((tile) => `${tile.x},${tile.y}`));
+
+    it("heads for a tile 3 or more from all of them", () => {
+      // Path row x -5..5: only x=0 is 3 from both (-3 and 3).
+      const others = at(-3, 3);
+      for (const roll of [0, 0.3, 0.74]) {
+        expect(
+          chooseDestination({
+            grid: wide,
+            home,
+            current: home,
+            taken: keys(others),
+            others,
+            random: () => roll,
+          }),
+        ).toEqual({ x: 0, y: 10 });
+      }
+    });
+
+    it("settles for a tile that isn't beside one", () => {
+      // Others at -4, 0 and 4: nothing on the row is 3 from all of them,
+      // and only x=-2 and x=2 aren't right beside one.
+      const others = at(-4, 0, 4);
+      for (const roll of [0, 0.3, 0.74]) {
+        const pick = chooseDestination({
+          grid: wide,
+          home,
+          current: home,
+          taken: keys(others),
+          others,
+          random: () => roll,
+        });
+        expect(pick!.y).toBe(10);
+        expect(Math.abs(pick!.x)).toBe(2);
+      }
+    });
+
+    it("leaves a full path for the grass", () => {
+      // Others at -4, -1, 2 and 5: every free path tile is beside one.
+      const others = at(-4, -1, 2, 5);
+      for (const roll of [0, 0.3, 0.74]) {
+        const pick = chooseDestination({
+          grid: wide,
+          home,
+          current: home,
+          taken: keys(others),
+          others,
+          random: () => roll,
+        });
+        expect(wide.paths.has(`${pick!.x},${pick!.y}`)).toBe(false);
+        expect(chebyshev(`${pick!.x},${pick!.y}`, 0, 0)).toBeLessThanOrEqual(7);
+      }
+    });
+
+    it("keeps clear on the grass too", () => {
+      // One row of grass, x -7..7, with the others at -6 and 6. At least 3
+      // from where it stands and from both of them leaves x=-3 and x=3.
+      const row = grid(rowKeys(0, -7, 7));
+      const others = [
+        { x: -6, y: 0 },
+        { x: 6, y: 0 },
+      ];
+      for (const roll of [0.76, 0.8, 0.9, 0.99]) {
+        const pick = chooseDestination({
+          grid: row,
+          home,
+          current: home,
+          taken: keys(others),
+          others,
+          random: () => roll,
+        });
+        expect(pick!.y).toBe(0);
+        expect(Math.abs(pick!.x)).toBe(3);
+      }
+    });
+
+    it("stands beside one when there is nowhere else", () => {
+      // Six tiles, every one of them beside (1,1).
+      const block = grid(rowKeys(0, 0, 2).concat(rowKeys(1, 0, 2)));
+      const others = [{ x: 1, y: 1 }];
+      expect(
+        chooseDestination({
+          grid: block,
+          home,
+          current: home,
+          taken: keys(others),
+          others,
+          random: () => 0.9,
+        }),
+      ).toBeDefined();
+    });
+  });
+
   it("returns undefined when nothing is eligible", () => {
     expect(
       chooseDestination({
