@@ -26,6 +26,8 @@ export const getCropsToHarvest = (state: GameState, now = Date.now()) => {
 
   Object.entries(state.crops).forEach(([plotId, plot]) => {
     if (!plot.crop) return;
+    // A lifted plot keeps its crop but cannot be harvested until it is placed
+    if (plot.x === undefined && plot.y === undefined) return;
     // Exclude plots destroyed by tornado, tsunami, greatFreeze
     if (getAffectedWeather({ id: plotId, game: state, createdAt: now })) {
       return;

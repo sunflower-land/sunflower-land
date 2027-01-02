@@ -415,6 +415,29 @@ describe("getPlotsToHarvest", () => {
     expect(readyPlots).toEqual({});
   });
 
+  it("excludes ready crops on plots that are not placed", () => {
+    const state: GameState = {
+      ...GAME_STATE,
+      crops: {
+        "1": {
+          createdAt: 0,
+          crop: { name: "Sunflower", plantedAt: 0, boostedTime: 0 },
+        },
+        "2": {
+          x: 1,
+          y: 0,
+          createdAt: 0,
+          crop: { name: "Potato", plantedAt: 0, boostedTime: 0 },
+        },
+      },
+    };
+
+    const { readyPlots, readyCrops } = getCropsToHarvest(state, dateNow);
+
+    expect(Object.keys(readyPlots)).toEqual(["2"]);
+    expect(readyCrops).toEqual({ Potato: 1 });
+  });
+
   it("excludes ready crops on plots affected by tornado", () => {
     const dateNow = Date.now();
     const state = {
