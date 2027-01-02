@@ -23,7 +23,7 @@ import {
 import { ITEM_DETAILS } from "features/game/types/images";
 import { ProgressBarContainer } from "../containers/ProgressBarContainer";
 import { npcModalManager } from "../ui/NPCModals";
-import { hasReadDesertNotice as hasReadDesertNotice } from "../ui/beach/DesertNoticeboard";
+import { hasReadDesertNotice } from "../ui/beach/DesertNoticeboard";
 import type { Coordinates } from "features/game/expansion/components/MapPlacement";
 import Decimal from "decimal.js-light";
 import { isTouchDevice } from "../lib/device";
@@ -1598,9 +1598,12 @@ export class BeachScene extends BaseScene {
     if (isMoving || this.isPlayerTweening) {
       this.currentPlayer.walk();
     } else if (this.gameService.getSnapshot().matches("revealed")) {
-      this.handleRevealSFX();
       // Only run this code once
       if (!this.isRevealing) return;
+
+      // The digging sound's cooldown must not drop the reveal
+      this.digSoundsCooldown = false;
+      this.handleRevealSFX();
 
       this.coordsToDig = undefined;
       this.enableControls();
