@@ -226,18 +226,19 @@
           }
         },
         "plant": {
-          "prompt": "finger presses a seed into soft soil, one squishy pat.",
+          "prompt": "a small round clay pellet pressed into a cup of dry crumbly soil with a thumb: a single soft plump woody pat, warm and mid-pitched, landing right at the start, close and dry; one pat, ends clean.",
           "durationS": 0.5,
           "loop": false,
           "trimDb": -22,
+          "levelDb": -26,
           "shipped": {
             "take": 2,
             "generator": "elevenlabs:eleven_text_to_sound_v3",
-            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: finger presses a seed into soft soil, one squishy pat.",
-            "at": "2026-12-16T23:28:54Z",
-            "durationS": 0.468,
-            "lufs": -26.81,
-            "sharpnessAcum": 2.53,
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: a small round clay pellet pressed into a cup of dry crumbly soil with a thumb: a single soft plump woody pat, warm and mid-pitched, landing right at the start, close and dry; one pat, ends clean.",
+            "at": "2026-12-31T00:13:43Z",
+            "durationS": 0.376,
+            "lufs": -26.88,
+            "sharpnessAcum": 1.27,
             "flags": []
           }
         },
