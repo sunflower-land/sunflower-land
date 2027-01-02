@@ -9,7 +9,12 @@ import type {
   InventoryItemName,
   LoveAnimalItem,
 } from "features/game/types/game";
-import type { AnimalLevel, AnimalType } from "features/game/types/animals";
+import {
+  ANIMALS,
+  type AnimalLevel,
+  type AnimalType,
+} from "features/game/types/animals";
+import { isBuildingDisabled } from "features/game/lib/weatherTornado";
 import { isBeetle } from "features/game/types/beetles";
 import {
   getAnimalFavoriteFood,
@@ -32,6 +37,7 @@ import {
 import {
   getAnimalXP,
   getNextLoveAvailableAt,
+  isAnimalReadyForLove,
 } from "features/game/events/landExpansion/loveAnimal";
 import { isAnimalFeedable } from "features/game/events/landExpansion/buyAnimal";
 import { isAnimalFeedBuffItem } from "features/game/events/landExpansion/applyAnimalFeedBuff";
@@ -185,6 +191,32 @@ export class AnimalInteraction {
     const game = this.game();
     const animal = game[this.building].animals[id];
     return animal && resolveAnimal(animal, game);
+  }
+
+  /** Petting by gesture has no fallback to another click action. */
+  tryPet(id: string): boolean {
+    const game = this.game();
+    const stored = game[this.building].animals[id];
+    if (!stored || stored.state === "sick" || this.isAnimating(id))
+      return false;
+
+    const animal = resolveAnimal(stored, game);
+    const now = Date.now();
+    if (
+      !isAnimalReadyForLove(animal, now, animal.awakeAt) ||
+      !game.inventory[animal.item]?.gte(1) ||
+      isAnimalCoveredByGoldenAsset({ state: game, animalType: animal.type }) ||
+      isBuildingDisabled({
+        game,
+        name: ANIMALS[animal.type].buildingRequired,
+        now,
+      })
+    ) {
+      return false;
+    }
+
+    this.love(id, animal);
+    return true;
   }
 
   /**
