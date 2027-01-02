@@ -53,7 +53,7 @@ describe("weather item buff labels", () => {
     COLLECTIBLE_BUFF_LABELS[item]?.({
       ...INITIAL_FARM,
       island: { type: "desert" },
-      weather: { forecast: [event], overlays: [] },
+      weather: { forecast: [event] },
     })?.map(({ shortDescription }) => shortDescription);
 
   beforeEach(() => {
@@ -63,21 +63,7 @@ describe("weather item buff labels", () => {
     vi.useRealTimers();
   });
 
-  // Delete with the multi-day values.
-  it("shows the next event's own values before the one-day events", () => {
-    expect(
-      labels("Merino Wool Insulation", {
-        name: "heavyRains",
-        startAt: Date.UTC(2026, 11, 17),
-        endAt: Date.UTC(2026, 11, 21),
-      }),
-    ).toEqual([
-      "+0.2 Crop Yield during Heavy Rains",
-      "+0.1 more Crop Yield with the Guardian",
-    ]);
-  });
-
-  it("shows the one-day events' values", () => {
+  it("shows what each item gives during its event", () => {
     const day = {
       startAt: Date.UTC(2027, 0, 12),
       endAt: Date.UTC(2027, 0, 13),
@@ -86,7 +72,6 @@ describe("weather item buff labels", () => {
     expect(
       labels("Merino Wool Insulation", { name: "heavyRains", ...day }),
     ).toEqual([
-      // Heavy Rains runs two or three days, so it keeps the longer values.
       "+0.2 Crop Yield during Heavy Rains",
       "+0.1 more Crop Yield with the Guardian",
     ]);
@@ -101,15 +86,5 @@ describe("weather item buff labels", () => {
         "+1.75 more Honey Production Speed with the Guardian",
       ],
     );
-  });
-
-  it("shows the one-day values once the last longer event has ended", () => {
-    expect(
-      labels("Shade Cloth", {
-        name: "sunshower",
-        startAt: Date.UTC(2026, 11, 10),
-        endAt: Date.UTC(2026, 11, 14),
-      })?.[0],
-    ).toBe("3x Crop Growth Speed during Sun Shower");
   });
 });

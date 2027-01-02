@@ -4875,19 +4875,6 @@ export type UpgradeableSkillName = {
 // literal key keeps each skill's exact effect type (fully narrowed, no cast),
 // and `satisfies Record<UpgradeableSkillName, ...>` forces every upgradeable
 // skill to be listed here, so the two can never drift.
-/**
- * Frenzied Fish in a weather Fish Frenzy before ONE_DAY_WEATHER_FROM, which
- * gives a 40% chance of one more fish: the same multiples of the frenzy's fish
- * as SKILL_RANKS' ranks, in whole fish. From then on SKILL_RANKS applies.
- * Delete once nothing reads those events.
- */
-export const FRENZIED_FISH_WEATHER_RANKS = {
-  /** Guaranteed extra fish per catch. */
-  flat: [0, 1, 1],
-  /** Percent chance (0..100) of one further fish. */
-  crit: [60, 0, 20],
-} as const;
-
 export const SKILL_RANKS = {
   "Green Thumb": BUMPKIN_REVAMP_SKILL_TREE["Green Thumb"].upgrade.effect,
   "Young Farmer": BUMPKIN_REVAMP_SKILL_TREE["Young Farmer"].upgrade.effect,

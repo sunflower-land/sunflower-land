@@ -1,6 +1,5 @@
-import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 import Decimal from "decimal.js-light";
-import { CONFIG } from "lib/config";
 import { TEST_FARM } from "features/game/lib/constants";
 import type { GameState, PlacedItem } from "features/game/types/game";
 import { upgradeWildflowerLure } from "./upgradeWildflowerLure";
@@ -28,7 +27,7 @@ const farm = (fields: Partial<GameState> = {}): GameState => ({
     "Primula Enigma": new Decimal(1),
   },
   collectibles: { "Wildflower Lure": [lure()] },
-  weather: { forecast: [], overlays: [], lureFlower: "Red Pansy" },
+  weather: { forecast: [], lureFlower: "Red Pansy" },
   ...fields,
 });
 
@@ -63,7 +62,7 @@ describe("upgradeWildflowerLure", () => {
 
   it("upgrades a Lure with no flower stored, which counts as tier 1", () => {
     const state = upgrade(
-      farm({ weather: { forecast: [], overlays: [] } }),
+      farm({ weather: { forecast: [] } }),
       "White Daffodil",
     );
 
@@ -91,7 +90,7 @@ describe("upgradeWildflowerLure", () => {
     expect(() =>
       upgrade(
         farm({
-          weather: { forecast: [], overlays: [], lureFlower: "Primula Enigma" },
+          weather: { forecast: [], lureFlower: "Primula Enigma" },
         }),
         "White Daffodil",
       ),
@@ -171,21 +170,5 @@ describe("upgradeWildflowerLure", () => {
         "Primula Enigma",
       ),
     ).toThrow("Insufficient ingredient: Primula Enigma");
-  });
-
-  describe("without the Weather flag", () => {
-    const network = CONFIG.NETWORK;
-    beforeAll(() => {
-      CONFIG.NETWORK = "mainnet";
-    });
-    afterAll(() => {
-      CONFIG.NETWORK = network;
-    });
-
-    it("isn't available", () => {
-      expect(() => upgrade(farm(), "Primula Enigma")).toThrow(
-        "Weather items are not available",
-      );
-    });
   });
 });

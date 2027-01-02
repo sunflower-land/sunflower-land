@@ -1,5 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it, vi } from "vite-plus/test";
-import { CONFIG } from "lib/config";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { INITIAL_FARM } from "../../lib/constants";
 import { TEST_BUMPKIN } from "../../lib/bumpkinData";
 import type { GameState, PlacedItem } from "../../types/game";
@@ -9,13 +8,13 @@ import { getGreenhouseCropYieldAmount } from "./harvestGreenHouse";
 
 const HOUR = 60 * 60 * 1000;
 
-// The insect plague in the schedule: the summer week of 2026-11-23.
+// The insect plague in the schedule: the summer week of 2027-01-18.
 const PLAGUE: ScheduledWeatherEvent = {
   name: "insectPlague",
-  startAt: Date.UTC(2026, 10, 23),
-  endAt: Date.UTC(2026, 10, 27),
+  startAt: Date.UTC(2027, 0, 20),
+  endAt: Date.UTC(2027, 0, 22),
 };
-const MID_PLAGUE = Date.UTC(2026, 10, 24, 12);
+const MID_PLAGUE = Date.UTC(2027, 0, 20, 12);
 
 const placed = (fields: Partial<PlacedItem> = {}): PlacedItem => ({
   id: "1",
@@ -33,7 +32,7 @@ const farm = (collectibles: GameState["collectibles"] = {}): GameState => ({
   collectibles,
   boostHistory: undefined,
   // The client reads the forecast; the server reads the whole schedule.
-  weather: { forecast: [PLAGUE], overlays: [] },
+  weather: { forecast: [PLAGUE] },
 });
 
 const sunflowers = (game: GameState, createdAt = MID_PLAGUE) =>
@@ -150,7 +149,7 @@ describe("insect plague (weather)", () => {
       "Pest Smoker": [
         placed({
           placedAt: PLAGUE.startAt - HOUR,
-          usedUntil: Date.UTC(2026, 9, 31),
+          usedUntil: Date.UTC(2026, 11, 24),
         }),
       ],
     });
@@ -178,19 +177,5 @@ describe("insect plague (weather)", () => {
     const game = farm({ "Protective Pesticide": [placed()] });
 
     expect(sunflowers(game)).toBe(0.5);
-  });
-
-  describe("without the Weather flag", () => {
-    const network = CONFIG.NETWORK;
-    beforeAll(() => {
-      CONFIG.NETWORK = "mainnet";
-    });
-    afterAll(() => {
-      CONFIG.NETWORK = network;
-    });
-
-    it("ignores the weather schedule", () => {
-      expect(sunflowers(farm())).toBe(1);
-    });
   });
 });

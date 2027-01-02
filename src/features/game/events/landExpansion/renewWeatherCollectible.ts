@@ -1,17 +1,14 @@
 import { produce } from "immer";
 import { refreshBeehivesOnRateChange } from "features/game/lib/updateBeehives";
 import { Decimal } from "decimal.js-light";
-import { getKeys, getObjectEntries } from "lib/object";
+import { getObjectEntries } from "lib/object";
 import type {
   GameState,
   InventoryItemName,
   PlacedItem,
 } from "features/game/types/game";
 import type { PlaceableLocation } from "features/game/types/collectibles";
-import {
-  getWeatherShop,
-  type WeatherShopItem,
-} from "features/game/types/calendar";
+import type { WeatherShopItem } from "features/game/types/calendar";
 import { isWeatherProtectionCollectible } from "features/game/lib/weatherProtectionCollectibles";
 import {
   getWeatherItemIngredients,
@@ -20,7 +17,6 @@ import {
   type WeatherItemName,
 } from "features/game/types/weatherItems";
 import type { FlowerName } from "features/game/types/flowers";
-import { hasTimeBasedFeatureAccess } from "lib/flags";
 import { getChestItemCount } from "features/island/hud/components/inventory/utils/inventory";
 import { appendBoostHistory } from "features/game/lib/boostWindows";
 import { refreshBasicScarecrowTimeAOE } from "features/game/lib/aoe";
@@ -114,32 +110,15 @@ export function renewWeatherCollectible({
   createdAt = Date.now(),
 }: Options): GameState {
   const gameAfter = produce(state, (game) => {
-    const isWeatherItem = isWeatherItemName(action.name);
-
     if (
-      isWeatherItem &&
-      !hasTimeBasedFeatureAccess({
-        featureName: "WEATHER",
-        game,
-        now: createdAt,
-      })
+      !isWeatherItemName(action.name) &&
+      !isWeatherProtectionCollectible(action.name)
     ) {
-      throw new Error("Weather items are not available");
-    }
-
-    if (!isWeatherItem && !isWeatherProtectionCollectible(action.name)) {
       throw new Error("Not a weather protection collectible");
     }
 
-    // With the Weather flag on, the Weather Shop items are decorations.
-    if (
-      !isWeatherItem &&
-      hasTimeBasedFeatureAccess({
-        featureName: "WEATHER",
-        game,
-        now: createdAt,
-      })
-    ) {
+    // The old Weather Shop items are decorations.
+    if (!isWeatherItemName(action.name)) {
       throw new Error("This item no longer protects");
     }
 
@@ -168,58 +147,17 @@ export function renewWeatherCollectible({
       throw new Error("Collectible is not placed");
     }
 
-    if (isWeatherItemName(action.name)) {
-      renewWeatherItem(
-        game,
-        action.name,
-        collectibleToRenew,
-        action.ingredient,
-        createdAt,
-      );
-      // A renewed weather item covers its event again from now (a Shade
-      // Cloth speeds crops up again): keep each cell's Basic Scarecrow
-      // time-AOE in step, as placeCollectible does.
-      refreshBasicScarecrowTimeAOE(game);
-      return game;
-    }
-
-    if (!collectibleToRenew.used) {
-      throw new Error("Collectible is not used");
-    }
-
-    // Renewal costs the base Weather Shop price (scaled by the player's current
-    // island), matching renewPetShrine — craft-time discounts are intentionally
-    // not applied.
-    const shopItem = getWeatherShop(game.island.type)[action.name];
-    const coinCost = shopItem.price;
-    const requirements = shopItem.ingredients();
-
-    if (game.coins < coinCost) {
-      throw new Error("Insufficient Coins");
-    }
-
-    const subtractedInventory = getKeys(requirements).reduce(
-      (inventory, ingredientName) => {
-        const count = inventory[ingredientName] || new Decimal(0);
-        const totalAmount = requirements[ingredientName] || new Decimal(0);
-
-        if (count.lessThan(totalAmount)) {
-          throw new Error(`Insufficient ingredient: ${ingredientName}`);
-        }
-
-        inventory[ingredientName] = count.sub(totalAmount);
-
-        return inventory;
-      },
-      { ...game.inventory },
+    renewWeatherItem(
+      game,
+      action.name,
+      collectibleToRenew,
+      action.ingredient,
+      createdAt,
     );
-
-    game.inventory = subtractedInventory;
-    game.coins -= coinCost;
-
-    // Clear the used flag to restore protection (the weather-item equivalent of
-    // resetting a cooldown timestamp).
-    delete collectibleToRenew.used;
+    // A renewed weather item covers its event again from now (a Shade Cloth
+    // speeds crops up again): keep each cell's Basic Scarecrow time-AOE in
+    // step, as placeCollectible does.
+    refreshBasicScarecrowTimeAOE(game);
 
     return game;
   });

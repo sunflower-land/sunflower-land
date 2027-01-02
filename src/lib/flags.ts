@@ -102,9 +102,6 @@ export const TIME_BASED_FEATURE_FLAG_WINDOWS = {
     start: new Date("2026-11-09T00:00:00Z"),
     end: new Date("2027-02-01T00:00:00Z"),
   },
-  // Chapter 16 weather (events, Weather Shop, forecast). Beta Pass holders
-  // and testnet before the start; everyone from Mon 7th Dec 2026.
-  WEATHER: { start: new Date("2026-12-07T00:00:00Z"), end: null },
   // Chapter 17. Testnet only until each entry gets its real start date; the
   // far-future start keeps them off on mainnet. Mirrored in the other repo.
   EXPEDITIONS: { start: new Date("2100-01-01T00:00:00Z"), end: null },
@@ -129,7 +126,6 @@ export const TIME_BASED_FEATURE_FLAGS: Record<
   HOLIDAY_2026_EVENT_FLAG: betaTimePeriodFeatureFlag,
   ASCENSION_AGE_VIP_EXPANSION: timePeriodFeatureFlag,
   CAVE_DWELLERS_VIP_BEETLE: timePeriodFeatureFlag,
-  WEATHER: betaTimePeriodFeatureFlag,
   EXPEDITIONS: timePeriodFeatureFlag,
   DRAGONLINGS: timePeriodFeatureFlag,
   DRAGONLING_TRADING: timePeriodFeatureFlag,
@@ -184,9 +180,6 @@ const FEATURE_FLAGS = {
   // Buddy slots and the Community Bin. Team usernames on mainnet,
   // everyone on testnet.
   BUDDIES: usernameFeatureFlag,
-  // The one-day weather events, and their values, from 21 December 2026
-  // instead of 28 December (BETA_ONE_DAY_WEATHER_FROM). Mirrored in the server.
-  ONE_DAY_WEATHER_EARLY_ACCESS: betaFeatureFlag,
   LEDGER: testnetLocalStorageFeatureFlag("ledger"),
 
   // Plaza rooms built for ~600 players: the compact movement channel and

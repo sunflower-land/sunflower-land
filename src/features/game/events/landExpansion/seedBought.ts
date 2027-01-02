@@ -21,10 +21,7 @@ import {
   GREENHOUSE_SEEDS,
   type GreenHouseCropSeedName,
 } from "features/game/types/crops";
-import {
-  getWeatherOverlays,
-  isWeatherOverlayActive,
-} from "features/game/lib/weatherOverlays";
+import { isSpecialWeatherActive } from "features/game/lib/specialWeather";
 import { updateBoostUsed } from "features/game/types/updateBoostUsed";
 import { getSkillLevel, SKILL_RANKS } from "features/game/types/bumpkinSkills";
 import { INVENTORY_LIMIT } from "features/game/lib/constants";
@@ -166,10 +163,9 @@ export function seedBought({ state, action, createdAt = Date.now() }: Options) {
 
     if (
       isFullMoonBerry(item) &&
-      !isWeatherOverlayActive({
+      !isSpecialWeatherActive({
         game: state,
         name: "fullMoon",
-        overlays: getWeatherOverlays(state),
         now: createdAt,
       })
     ) {

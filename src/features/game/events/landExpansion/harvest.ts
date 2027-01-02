@@ -4,7 +4,6 @@ import {
   getWindfallBonus,
 } from "features/game/lib/weatherItemCover";
 import { getHeavyRainsCropYield } from "features/game/lib/weatherHeavyRains";
-import { hasTimeBasedFeatureAccess } from "lib/flags";
 import type {
   AOE,
   BoostName,
@@ -49,8 +48,6 @@ import {
   isPlotCrop,
 } from "features/game/lib/getBudYieldBoosts";
 import { isWearableActive } from "features/game/lib/wearables";
-import { getActiveCalendarEvent } from "features/game/types/calendar";
-import { getActiveGuardian } from "features/game/lib/getActiveGuardian";
 import { COLLECTIBLES_DIMENSIONS } from "features/game/types/craftables";
 import { RESOURCE_DIMENSIONS } from "features/game/types/resources";
 import { setPrecision } from "lib/utils/formatNumber";
@@ -960,82 +957,40 @@ export function getCropYieldAmount({
    * Calendar events should be applied below this comment
    */
 
-  // Insect plague (calendar, Weather flag off): ×0.5 on the boosted yield.
-  if (
-    !hasTimeBasedFeatureAccess({
-      featureName: "WEATHER",
-      game,
-      now: createdAt,
-    })
-  ) {
-    const isInsectPlagueActive =
-      getActiveCalendarEvent({ calendar: game.calendar }) === "insectPlague";
-    const isProtected = game.calendar.insectPlague?.protected;
-
-    if (isInsectPlagueActive && !isProtected) {
-      amount = amount * 0.5;
-    }
+  // Weather Bountiful Harvest: a flat bonus per harvest.
+  const windfall = getWindfallBonus({
+    game,
+    name: "bountifulHarvest",
+    events: getWeatherEvents(game),
+    now: createdAt,
+  });
+  if (windfall.amount) {
+    // Decimal, so 2.3 + 0.4 is 2.7 rather than 2.6999999999999997.
+    amount = new Decimal(amount).add(windfall.amount).toNumber();
+    boostsUsed.push({
+      name: windfall.guardian ?? "bountifulHarvest",
+      value: `+${windfall.amount}`,
+    });
   }
 
-  if (
-    hasTimeBasedFeatureAccess({
-      featureName: "WEATHER",
-      game,
-      now: createdAt,
-    })
-  ) {
-    // Weather Bountiful Harvest: a flat bonus per harvest.
-    const windfall = getWindfallBonus({
-      game,
-      name: "bountifulHarvest",
-      events: getWeatherEvents(game),
-      now: createdAt,
-    });
-    if (windfall.amount) {
-      // Decimal, so 2.3 + 0.4 is 2.7 rather than 2.6999999999999997.
-      amount = new Decimal(amount).add(windfall.amount).toNumber();
-      boostsUsed.push({
-        name: windfall.guardian ?? "bountifulHarvest",
-        value: `+${windfall.amount}`,
-      });
-    }
-
-    // Weather Heavy Rains: a flat change per harvest (Merino Wool Insulation
-    // / Guardian).
-    const rains = getHeavyRainsCropYield({
-      game,
-      events: getWeatherEvents(game),
-      at: createdAt,
-    });
-    // It takes at most what the harvest has, so a harvest never goes below 0.
-    const rainsChange = Math.max(rains.amount, -Math.max(amount, 0));
-    amount = new Decimal(amount).add(rainsChange).toNumber();
-    rains.boostsUsed.forEach((name) =>
-      boostsUsed.push({ name, value: `+${rains.amount}` }),
-    );
-  } else if (
-    getActiveCalendarEvent({ calendar: game.calendar }) === "bountifulHarvest"
-  ) {
-    amount += 1;
-    boostsUsed.push({ name: "bountifulHarvest", value: "+1" });
-    const { activeGuardian } = getActiveGuardian({
-      game,
-    });
-    if (activeGuardian) {
-      amount += 1;
-      boostsUsed.push({ name: activeGuardian, value: "+1" });
-    }
-  }
+  // Weather Heavy Rains: a flat change per harvest (Merino Wool Insulation
+  // / Guardian).
+  const rains = getHeavyRainsCropYield({
+    game,
+    events: getWeatherEvents(game),
+    at: createdAt,
+  });
+  // It takes at most what the harvest has, so a harvest never goes below 0.
+  const rainsChange = Math.max(rains.amount, -Math.max(amount, 0));
+  amount = new Decimal(amount).add(rainsChange).toNumber();
+  rains.boostsUsed.forEach((name) =>
+    boostsUsed.push({ name, value: `+${rains.amount}` }),
+  );
 
   // Weather insect plague: the final ×0.5, after every bonus above (Pest Smoker
   // / Guardian cover). Greenhouse crops are halved in
   // getGreenhouseCropYieldAmount instead, after their Greenhouse bonuses.
   if (
-    hasTimeBasedFeatureAccess({
-      featureName: "WEATHER",
-      game,
-      now: createdAt,
-    }) &&
     !isGreenhouseCrop(crop) &&
     getUnprotectedThreat({
       game,

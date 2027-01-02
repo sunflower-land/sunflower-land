@@ -1,7 +1,5 @@
 import {
-  afterAll,
   afterEach,
-  beforeAll,
   beforeEach,
   describe,
   expect,
@@ -225,8 +223,7 @@ describe("planSeedPurchases", () => {
       // Weather skips the tutorial island.
       island: { type: "spring" },
       weather: {
-        forecast: [],
-        overlays: [
+        forecast: [
           {
             name: "fullMoon",
             startAt: Date.now() - 60_000,
@@ -240,50 +237,6 @@ describe("planSeedPurchases", () => {
 
     expect(plan.purchases).toHaveLength(1);
     expect(plan.purchases[0].seedName).toBe("Celestine Seed");
-  });
-
-  describe("without the Weather flag", () => {
-    // Weather is on for everyone from Mon 7 Dec 2026, so it's off here only
-    // before then.
-    const BEFORE_GO_LIVE = Date.UTC(2026, 11, 6, 12);
-    beforeEach(() => {
-      vi.useFakeTimers({ now: BEFORE_GO_LIVE });
-    });
-    afterEach(() => {
-      vi.useRealTimers();
-    });
-
-    const network = CONFIG.NETWORK;
-    beforeAll(() => {
-      CONFIG.NETWORK = "mainnet";
-    });
-    afterAll(() => {
-      CONFIG.NETWORK = network;
-    });
-
-    it("includes full moon seeds during a calendar full moon", () => {
-      const state: GameState = {
-        ...GAME_STATE,
-        bumpkin: { ...INITIAL_BUMPKIN, experience: 1_000_000 },
-        inventory: {
-          ...GAME_STATE.inventory,
-          "Fruit Patch": new Decimal(10),
-        },
-        stock: {
-          ...GAME_STATE.stock,
-          "Celestine Seed": new Decimal(5),
-        },
-        calendar: {
-          ...GAME_STATE.calendar,
-          fullMoon: { startedAt: Date.now(), triggeredAt: Date.now() },
-        },
-      };
-
-      const plan = planSeedPurchases(state, ["Celestine Seed"], Date.now());
-
-      expect(plan.purchases).toHaveLength(1);
-      expect(plan.purchases[0].seedName).toBe("Celestine Seed");
-    });
   });
 
   describe("Chapter Crop Week seed", () => {

@@ -5,7 +5,7 @@ import type { WeatherEventName } from "../types/weather";
 import { getHoneyRateAt } from "./updateBeehives";
 import { getWeatherEvents } from "./weatherItemCover";
 import {
-  getBeeMigrationHoney,
+  BEE_MIGRATION_HONEY,
   getWeatherHoneyBonus,
   getWeatherHoneyFactor,
 } from "./weatherHoney";
@@ -71,7 +71,7 @@ export function getHoneyRateBreakdown({
       ? [
           {
             weatherEvent: "beeMigration" as const,
-            value: `+${getBeeMigrationHoney(now, game).event}`,
+            value: `+${BEE_MIGRATION_HONEY.event}`,
           },
         ]
       : []),

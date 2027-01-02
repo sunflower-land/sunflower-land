@@ -61,8 +61,6 @@ import { Context as AuthContext } from "features/auth/lib/Provider";
 import type { AuthMachineState } from "features/auth/lib/authMachine";
 import { hasFeatureAccess } from "lib/flags";
 import { ModalContext } from "features/game/components/modal/ModalProvider";
-import { useTimeBasedFeatureAccess } from "lib/utils/hooks/useTimeBasedFeatureAccess";
-import { RenewWeatherCollectible } from "features/game/components/RenewWeatherCollectible";
 import { RenewWeatherItem } from "features/game/components/RenewWeatherItem";
 import { UpgradeWildflowerLure } from "features/game/components/UpgradeWildflowerLure";
 import type { WeatherItemName } from "features/game/types/weatherItems";
@@ -77,7 +75,6 @@ import {
 } from "features/island/collectibles/components/communityBin/CommunityBin";
 import { isCommunityBinPlaced } from "features/game/types/communityBin";
 import { PRE_ACTION_TICK_MS } from "features/game/lib/timerDisplay";
-import type { WeatherShopItem } from "features/game/types/calendar";
 import { RemoveKuebikoModal } from "features/island/collectibles/RemoveKuebikoModal";
 import { FishermanPuzzle } from "features/island/fisherman/FishingPuzzle";
 import { BedContent } from "features/island/collectibles/components/Bed";
@@ -239,26 +236,6 @@ const ObsidianShrineHost: React.FC<{
   );
 };
 
-/** [WeatherProtection.tsx] renew a spent shield; closes once it's fresh. */
-const RenewWeatherHost: React.FC<{
-  show: boolean;
-  name: WeatherShopItem;
-  id: string;
-  location?: PlaceableLocation;
-  onClose: () => void;
-}> = ({ show, name, id, location = "farm", onClose }) => {
-  useCloseWhenRenewed({ name, id, kind: "used", onClose, active: show });
-  return (
-    <RenewWeatherCollectible
-      show={show}
-      onHide={onClose}
-      name={name}
-      id={id}
-      location={location}
-    />
-  );
-};
-
 /** [WeatherItem.tsx] an unused Wildflower Lure's upgrade window. */
 const UpgradeLureHost: React.FC<{
   id: string;
@@ -335,7 +312,7 @@ const RenewPetShrineHost: React.FC<{
   onClose: () => void;
   onBulkRenew: () => void;
 }> = ({ show, name, id, location = "farm", onClose, onBulkRenew }) => {
-  useCloseWhenRenewed({ name, id, kind: "expired", onClose, active: show });
+  useCloseWhenRenewed({ name, id, onClose, active: show });
   return (
     <RenewPetShrine
       show={show}
@@ -965,12 +942,11 @@ const FarmModalsBody: React.FC<{
   const [showUpgraded, setShowUpgraded] = useState(false);
 
   const { openModal } = useContext(ModalContext);
-  const weatherOn = useTimeBasedFeatureAccess("WEATHER");
   // [IslandUpgrader.tsx onContinue] new to spring: Bailey introduces the
   // weather, then the forecast.
   const onUpgradedContinue = () => {
     setShowUpgraded(false);
-    if (islandType === "spring" && weatherOn) openModal("WEATHER_INTRO");
+    if (islandType === "spring") openModal("WEATHER_INTRO");
   };
 
   // [IslandUpgrader.tsx onClose] no closing mid-travel, from either the
@@ -1122,11 +1098,6 @@ const FarmModalsBody: React.FC<{
     mutant: MutantAnimal;
     onContinue?: () => void;
   }>(open, "mutantAnimal", undefined, MODAL_EXIT_MS);
-  const renewWeathers = useKeptRequests<{
-    name: WeatherShopItem;
-    id: string;
-    location?: PlaceableLocation;
-  }>(open, "renewWeather", (data) => `${data.name}#${data.id}`, MODAL_EXIT_MS);
   const renewPetShrines = useKeptRequests<{
     name: PetShrineName | "Obsidian Shrine";
     id: string;
@@ -1461,18 +1432,6 @@ const FarmModalsBody: React.FC<{
             close();
             data.onContinue?.();
           }}
-        />
-      ))}
-
-      {/* [WeatherProtection.tsx] renew a spent weather shield */}
-      {renewWeathers.map(({ key, data, show }) => (
-        <RenewWeatherHost
-          key={key}
-          show={show}
-          name={data.name}
-          id={data.id}
-          location={data.location}
-          onClose={close}
         />
       ))}
 

@@ -1,58 +1,13 @@
-import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
-import Decimal from "decimal.js-light";
-import { CONFIG } from "lib/config";
+import { describe, expect, it } from "vite-plus/test";
 import { getKeys } from "lib/object";
-import { INITIAL_FARM } from "../lib/constants";
-import type { GameState } from "./game";
 import {
-  BETA_ONE_DAY_WEATHER_FROM,
-  ONE_DAY_WEATHER_FROM,
   WEATHER_EVENTS,
   getActiveWeather,
-  isOneDayWeather,
   type ScheduledWeatherEvent,
   type Weather,
 } from "./weather";
 
 const DAY = 24 * 60 * 60 * 1000;
-
-describe("isOneDayWeather", () => {
-  const network = CONFIG.NETWORK;
-  // Mainnet, so only the Beta Pass makes a beta tester.
-  beforeEach(() => {
-    CONFIG.NETWORK = "mainnet";
-  });
-  afterEach(() => {
-    CONFIG.NETWORK = network;
-  });
-
-  const player: GameState = { ...INITIAL_FARM, inventory: {} };
-  const betaTester: GameState = {
-    ...INITIAL_FARM,
-    inventory: { "Beta Pass": new Decimal(1) },
-  };
-
-  it("starts on Monday 28 December 2026 for everyone", () => {
-    expect(ONE_DAY_WEATHER_FROM).toBe(Date.UTC(2026, 11, 28));
-    expect(isOneDayWeather(ONE_DAY_WEATHER_FROM, player)).toBe(true);
-    expect(isOneDayWeather(ONE_DAY_WEATHER_FROM - 1, player)).toBe(false);
-  });
-
-  it("starts a week earlier, on Monday 21 December, for beta testers", () => {
-    expect(BETA_ONE_DAY_WEATHER_FROM).toBe(Date.UTC(2026, 11, 21));
-    expect(isOneDayWeather(BETA_ONE_DAY_WEATHER_FROM, betaTester)).toBe(true);
-    expect(isOneDayWeather(BETA_ONE_DAY_WEATHER_FROM - 1, betaTester)).toBe(
-      false,
-    );
-    expect(isOneDayWeather(BETA_ONE_DAY_WEATHER_FROM, player)).toBe(false);
-  });
-
-  it("treats every testnet farm as a beta tester", () => {
-    CONFIG.NETWORK = "amoy";
-
-    expect(isOneDayWeather(BETA_ONE_DAY_WEATHER_FROM, player)).toBe(true);
-  });
-});
 
 describe("getActiveWeather", () => {
   // Monday 2026-11-16 00:00 UTC
@@ -68,7 +23,7 @@ describe("getActiveWeather", () => {
     startAt: WEEK_START + 3 * DAY,
     endAt: WEEK_START + 7 * DAY,
   };
-  const weather: Weather = { forecast: [first, second], overlays: [] };
+  const weather: Weather = { forecast: [first, second] };
 
   it("returns nothing when the farm has no weather", () => {
     expect(

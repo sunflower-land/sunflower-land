@@ -3,10 +3,7 @@ import fullMoonIcon from "assets/icons/full_moon.png";
 import mapIcon from "assets/icons/map.webp";
 import sparkle from "assets/decorations/sparkle.gif";
 import { getFishFrenzy } from "features/island/fisherman/fishFrenzy";
-import {
-  getWeatherOverlays,
-  isWeatherOverlayActive,
-} from "features/game/lib/weatherOverlays";
+import { isSpecialWeatherActive } from "features/game/lib/specialWeather";
 import { MAP_PIECE_MARVELS } from "features/game/types/fishing";
 import Phaser from "phaser";
 import springWharf from "assets/wharf/spring_wharf.png";
@@ -194,16 +191,15 @@ export class FishermanRenderer extends EntityRenderer<Slice> {
 
   /**
    * [FishermanNPC.tsx:139-146] both follow a live clock: Full Moon is a
-   * time-windowed weather overlay, and Fish Frenzy is the weather (or
+   * time-windowed weather event, and Fish Frenzy is the weather (or
    * calendar) window at `now`.
    */
   private timedEvents(game: GameState, now: number) {
     return {
       fishFrenzy: getFishFrenzy({ game, now }).isActive,
-      fullMoon: isWeatherOverlayActive({
+      fullMoon: isSpecialWeatherActive({
         game,
         name: "fullMoon",
-        overlays: getWeatherOverlays(game),
         now,
       }),
     };

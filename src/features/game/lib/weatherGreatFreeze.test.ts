@@ -1,6 +1,5 @@
-import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 import Decimal from "decimal.js-light";
-import { CONFIG } from "lib/config";
 import { TEST_FARM } from "./constants";
 import type { CropPlot, GameState, PlacedItem } from "../types/game";
 import type { ScheduledWeatherEvent } from "../types/weather";
@@ -19,11 +18,11 @@ import { getGreatFreezeLock, isPlotFrozen } from "./weatherGreatFreeze";
 
 const HOUR = 60 * 60 * 1000;
 
-// The winter week of 2026-12-07 closes with a three-day Great Freeze.
+// The winter week of 2027-01-04 closes with a two-day Great Freeze.
 const FREEZE: ScheduledWeatherEvent = {
   name: "greatFreeze",
-  startAt: Date.UTC(2026, 11, 11),
-  endAt: Date.UTC(2026, 11, 14),
+  startAt: Date.UTC(2027, 0, 9),
+  endAt: Date.UTC(2027, 0, 11),
 };
 const MID = FREEZE.startAt + 24 * HOUR;
 
@@ -78,7 +77,6 @@ const farm = (fields: Partial<GameState> = {}): GameState => ({
   // The client reads the forecast and the pick the server sends.
   weather: {
     forecast: [FREEZE],
-    overlays: [],
     greatFreeze: { startAt: FREEZE.startAt, plotIds: LOCKED },
   },
   ...fields,
@@ -176,7 +174,6 @@ describe("Great Freeze", () => {
     const game = farm({
       weather: {
         forecast: [FREEZE],
-        overlays: [],
         greatFreeze: {
           startAt: FREEZE.startAt - 28 * 24 * HOUR,
           plotIds: LOCKED,
@@ -195,7 +192,7 @@ describe("Great Freeze", () => {
   });
 
   it("locks nothing without a stored pick", () => {
-    const game = farm({ weather: { forecast: [FREEZE], overlays: [] } });
+    const game = farm({ weather: { forecast: [FREEZE] } });
 
     expect(frozen(game, MID)).toEqual([]);
   });
@@ -385,39 +382,6 @@ describe("Great Freeze", () => {
       });
 
       expect(frozen(game, MID)).toEqual(LOCKED);
-    });
-  });
-
-  describe("without the Weather flag", () => {
-    const network = CONFIG.NETWORK;
-    beforeAll(() => {
-      CONFIG.NETWORK = "mainnet";
-    });
-    afterAll(() => {
-      CONFIG.NETWORK = network;
-    });
-
-    // Weather goes live for everyone on Mon 7 Dec 2026, so without a Beta
-    // Pass it is off only for an event before then.
-    const EARLY_FREEZE: ScheduledWeatherEvent = {
-      name: "greatFreeze",
-      startAt: Date.UTC(2026, 10, 13),
-      endAt: Date.UTC(2026, 10, 16),
-    };
-    const EARLY_MID = EARLY_FREEZE.startAt + 24 * HOUR;
-    const before = farm({
-      weather: {
-        forecast: [EARLY_FREEZE],
-        overlays: [],
-        greatFreeze: { startAt: EARLY_FREEZE.startAt, plotIds: LOCKED },
-      },
-    });
-
-    it("locks nothing", () => {
-      expect(frozen(before, EARLY_MID)).toEqual([]);
-      expect(plantOn(before, "1", EARLY_MID).crops["1"].crop?.name).toBe(
-        "Potato",
-      );
     });
   });
 });

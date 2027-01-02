@@ -13,26 +13,20 @@ import type { CollectibleName } from "features/game/types/craftables";
 import { useNow } from "lib/utils/hooks/useNow";
 
 /**
- * The DOM renew modals live inside the expired/spent collectible's own
- * component [PetShrine.tsx / TimeWarpTotem.tsx / WeatherProtection.tsx], so
- * they unmount the moment a renew or remove lands: the item is no longer
- * expired, or no longer placed. The Phaser hosts outlive the item, so they
- * close on the same condition here.
- *
- * - "expired": closes once the item is gone or expires after the moment the
- *   modal opened (a renew restarts its clock).
- * - "used": a weather shield; closes once the item is gone or no longer used.
+ * The DOM renew modals live inside the expired collectible's own component
+ * [PetShrine.tsx / TimeWarpTotem.tsx], so they unmount the moment a renew or
+ * remove lands: the item is no longer expired, or no longer placed. The Phaser
+ * hosts outlive the item, so they close here once the item is gone or expires
+ * after the moment the modal opened (a renew restarts its clock).
  */
 export const useCloseWhenRenewed = ({
   name,
   id,
-  kind,
   onClose,
   active = true,
 }: {
   name: CollectibleName;
   id: string;
-  kind: "expired" | "used";
   onClose: () => void;
   /** False while the host is hidden: only an open modal closes itself. */
   active?: boolean;
@@ -47,7 +41,6 @@ export const useCloseWhenRenewed = ({
       name,
     ).find((collectible) => collectible.id === id);
     if (!placed) return true;
-    if (kind === "used") return !(placed as { used?: boolean }).used;
     if (!isTemporaryCollectible(name)) return false;
     return getCollectibleExpiry({ name, collectible: placed }) > openedAt;
   });

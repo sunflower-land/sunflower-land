@@ -14,7 +14,6 @@ import {
   projectSeconds,
 } from "features/game/lib/timerDisplay";
 import { useNow } from "lib/utils/hooks/useNow";
-import { useTimeBasedFeatureAccess } from "lib/utils/hooks/useTimeBasedFeatureAccess";
 import { calculateCropProgress } from "./lib/calculateCropProgress";
 import {
   getCropMachineFuelAt,
@@ -134,11 +133,10 @@ export const CropMachineModalContent: React.FC<Props> = ({
   const { gameService } = useContext(Context);
   const state = useSelector(gameService, _state);
   const now = useCropMachineLiveNow(queue, { enabled: show });
-  // `now` stops once every pack is ready, but under Weather the yield depends
+  // `now` stops once every pack is ready, but the yield depends
   // on the time (the insect plague), so the yield preview reads a live clock.
-  const weatherOn = useTimeBasedFeatureAccess("WEATHER");
   const yieldNow = useNow({
-    live: show && weatherOn,
+    live: show,
     intervalMs: PRE_ACTION_TICK_MS,
   });
   const farmId = useSelector(gameService, _farmId);
@@ -416,7 +414,7 @@ export const CropMachineModalContent: React.FC<Props> = ({
       getPackYieldAmount({
         state,
         pack: selectedPack,
-        createdAt: weatherOn ? yieldNow : now,
+        createdAt: yieldNow,
         prngArgs: { farmId, initialCounter },
       }).amount)
     : 0;

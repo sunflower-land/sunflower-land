@@ -108,7 +108,6 @@ export const getLureTier = (game: {
 export function setLureFlower(game: GameState, flower: FlowerName) {
   game.weather = {
     forecast: [],
-    overlays: [],
     ...game.weather,
     lureFlower: flower,
   };

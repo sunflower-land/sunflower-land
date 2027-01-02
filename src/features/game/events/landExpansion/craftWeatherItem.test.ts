@@ -1,15 +1,5 @@
-import {
-  afterAll,
-  afterEach,
-  beforeAll,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  vi,
-} from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 import Decimal from "decimal.js-light";
-import { CONFIG } from "lib/config";
 import { INITIAL_FARM } from "features/game/lib/constants";
 import type { GameState } from "features/game/types/game";
 import { craftWeatherItem } from "./craftWeatherItem";
@@ -99,7 +89,7 @@ describe("craftWeatherItem", () => {
       { name: "beeMigration" as const, startAt: 1000, endAt: 2000 },
     ];
     const state = craftWeatherItem({
-      state: { ...GAME, weather: { forecast, overlays: [] } },
+      state: { ...GAME, weather: { forecast } },
       action: {
         type: "weatherItem.crafted",
         item: "Wildflower Lure",
@@ -109,7 +99,6 @@ describe("craftWeatherItem", () => {
 
     expect(state.weather).toEqual({
       forecast,
-      overlays: [],
       lureFlower: "Red Pansy",
     });
   });
@@ -126,7 +115,6 @@ describe("craftWeatherItem", () => {
 
     expect(state.weather).toEqual({
       forecast: [],
-      overlays: [],
       lureFlower: "Red Pansy",
     });
   });
@@ -261,37 +249,6 @@ describe("craftWeatherItem", () => {
     });
 
     expect(state.inventory.Sandbag).toEqual(new Decimal(1));
-  });
-
-  describe("on mainnet", () => {
-    // Weather is on for everyone from Mon 7 Dec 2026, so it's off here only
-    // before then.
-    const BEFORE_GO_LIVE = Date.UTC(2026, 11, 6, 12);
-    beforeEach(() => {
-      vi.useFakeTimers({ now: BEFORE_GO_LIVE });
-    });
-    afterEach(() => {
-      vi.useRealTimers();
-    });
-
-    const originalNetwork = CONFIG.NETWORK;
-
-    beforeAll(() => {
-      CONFIG.NETWORK = "mainnet";
-    });
-
-    afterAll(() => {
-      CONFIG.NETWORK = originalNetwork;
-    });
-
-    it("isn't available yet", () => {
-      expect(() =>
-        craftWeatherItem({
-          state: GAME,
-          action: { type: "weatherItem.crafted", item: "Sandbag" },
-        }),
-      ).toThrow("Weather items are not available");
-    });
   });
 
   it("takes 15 Pig Bristles for a Thaw Stone and 8 for a Shade Cloth", () => {

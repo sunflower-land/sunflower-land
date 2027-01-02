@@ -15,36 +15,9 @@ import {
 } from "features/game/types/images";
 import { useSpeedUpPayment } from "features/game/lib/useSpeedUpPayment";
 import { SpeedUpPaymentSelector } from "features/game/components/SpeedUpPaymentSelector";
-import {
-  getActiveCalendarEvent,
-  type SeasonalEventName,
-} from "features/game/types/calendar";
-import { hasTimeBasedFeatureAccess } from "lib/flags";
 import { isBuildingDisabled } from "features/game/lib/weatherTornado";
-type DestructiveEvent = Exclude<
-  SeasonalEventName,
-  | "fullMoon"
-  | "greatFreeze"
-  | "doubleDelivery"
-  | "bountifulHarvest"
-  | "insectPlague"
-  | "sunshower"
-  | "fishFrenzy"
->;
 
-const DESTROYED_BUILDINGS: BuildingName[] = [
-  "Kitchen",
-  "Barn",
-  "Greenhouse",
-  "Crop Machine",
-  "Deli",
-];
-
-/**
- * Whether the building can't be used because of a weather event. With the
- * Weather flag on, that's the Tornado disabling it (`now` matters); otherwise
- * the calendar's Tornado or Tsunami.
- */
+/** Whether the building can't be used because the Tornado disables it. */
 export function isBuildingDestroyed({
   name,
   id,
@@ -55,40 +28,8 @@ export function isBuildingDestroyed({
   id?: string;
   game: GameState;
   now: number;
-}): DestructiveEvent | false {
-  if (hasTimeBasedFeatureAccess({ featureName: "WEATHER", game, now })) {
-    return isBuildingDisabled({ game, name, id, now }) ? "tornado" : false;
-  }
-
-  const { calendar } = game;
-
-  if (!DESTROYED_BUILDINGS.includes(name)) {
-    return false;
-  }
-
-  const calendarEvent = getActiveCalendarEvent({ calendar });
-
-  if (!calendarEvent) {
-    return false;
-  }
-
-  if (calendarEvent === "tornado") {
-    if (calendar.tornado?.protected) {
-      return false;
-    }
-
-    return "tornado";
-  }
-
-  if (calendarEvent === "tsunami") {
-    if (calendar.tsunami?.protected) {
-      return false;
-    }
-
-    return "tsunami";
-  }
-
-  return false;
+}): "tornado" | false {
+  return isBuildingDisabled({ game, name, id, now }) ? "tornado" : false;
 }
 
 export const Constructing: React.FC<{

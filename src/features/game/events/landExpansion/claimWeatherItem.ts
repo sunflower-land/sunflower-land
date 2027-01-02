@@ -1,7 +1,6 @@
 import Decimal from "decimal.js-light";
 import { produce } from "immer";
 import type { GameState } from "features/game/types/game";
-import { hasTimeBasedFeatureAccess } from "lib/flags";
 import { getWeatherEvents } from "features/game/lib/weatherItemCover";
 import { getStarterWeatherItem } from "features/game/lib/weatherStarterItem";
 
@@ -27,16 +26,6 @@ export function claimWeatherItem({
   createdAt = Date.now(),
 }: Options): GameState {
   return produce(state, (game) => {
-    if (
-      !hasTimeBasedFeatureAccess({
-        featureName: "WEATHER",
-        game,
-        now: createdAt,
-      })
-    ) {
-      throw new Error("Weather items are not available");
-    }
-
     const starter = getStarterWeatherItem({
       game,
       events: getWeatherEvents(game),
@@ -50,7 +39,6 @@ export function claimWeatherItem({
     game.inventory[starter.item] = new Decimal(1);
     game.weather = {
       forecast: [],
-      overlays: [],
       ...game.weather,
       starterItem: {
         item: starter.item,

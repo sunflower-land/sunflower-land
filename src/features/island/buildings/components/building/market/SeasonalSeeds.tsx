@@ -84,10 +84,7 @@ import {
   CROP_EXTENSION_MOD_II_SEEDS,
   CROP_EXTENSION_MOD_III_SEEDS,
 } from "features/game/events/landExpansion/supplyCropMachine";
-import {
-  getWeatherOverlays,
-  isWeatherOverlayActive,
-} from "features/game/lib/weatherOverlays";
+import { isSpecialWeatherActive } from "features/game/lib/specialWeather";
 import { hasRequiredIslandExpansion } from "features/game/lib/hasRequiredIslandExpansion";
 import { useNow } from "lib/utils/hooks/useNow";
 import {
@@ -180,10 +177,9 @@ export const SeasonalSeeds: React.FC = () => {
   );
 
   const now = useNow({ live: true, intervalMs: PRE_ACTION_TICK_MS });
-  const isFullMoon = isWeatherOverlayActive({
+  const isFullMoon = isSpecialWeatherActive({
     game: state,
     name: "fullMoon",
-    overlays: getWeatherOverlays(state),
     now,
   });
   const isCropWeek = hasChapterCropWeekAccess(state, now);

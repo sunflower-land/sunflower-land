@@ -134,7 +134,7 @@ describe("LURE_FLOWER_TIERS", () => {
 
 describe("getLureTier", () => {
   const withFlower = (lureFlower?: keyof typeof LURE_FLOWER_TIERS) => ({
-    weather: { forecast: [], overlays: [], lureFlower },
+    weather: { forecast: [], lureFlower },
   });
 
   it("reads the tier of the flower the Lure was made with", () => {

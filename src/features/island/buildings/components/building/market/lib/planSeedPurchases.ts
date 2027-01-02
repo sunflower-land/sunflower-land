@@ -6,10 +6,7 @@ import {
   getBuyPrice,
   isFullMoonBerry,
 } from "features/game/events/landExpansion/seedBought";
-import {
-  getWeatherOverlays,
-  isWeatherOverlayActive,
-} from "features/game/lib/weatherOverlays";
+import { isSpecialWeatherActive } from "features/game/lib/specialWeather";
 import {
   CHAPTER_CROP_WEEK_SEED,
   hasChapterCropWeekAccess,
@@ -74,10 +71,9 @@ export function planSeedPurchases(
     // guarantee.
     if (
       isFullMoonBerry(seedName) &&
-      !isWeatherOverlayActive({
+      !isSpecialWeatherActive({
         game: state,
         name: "fullMoon",
-        overlays: getWeatherOverlays(state),
         now,
       })
     ) {

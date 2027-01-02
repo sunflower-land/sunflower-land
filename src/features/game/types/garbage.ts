@@ -63,8 +63,8 @@ export type Garbage = {
 };
 
 /**
- * The Weather Shop items, exchanged at Garbo once the Weather flag is on (they
- * no longer protect). Each gives the weather item that replaces it. Only
+ * The Weather Shop items, exchanged at Garbo (they no longer
+ * protect). Each gives the weather item that replaces it. Only
  * unplaced copies sell.
  */
 export const LEGACY_WEATHER_ITEM_GARBAGE: Record<WeatherShopItem, Garbage> = {

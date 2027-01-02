@@ -3,7 +3,6 @@ import {
   getUnprotectedThreat,
   getWeatherEvents,
 } from "features/game/lib/weatherItemCover";
-import { hasTimeBasedFeatureAccess } from "lib/flags";
 import type {
   BoostName,
   CriticalHitName,
@@ -156,15 +155,10 @@ export function getGreenhouseCropYieldAmount({
     boostsUsed.push({ name: "Greenhouse Goodie", value: "+0.2" });
   }
 
-  // The insect plague's x0.5 comes last, after the Greenhouse bonuses (with the
-  // Weather flag; getCropYieldAmount leaves Greenhouse crops to this).
+  // The insect plague's x0.5 comes last, after the Greenhouse bonuses
+  // (getCropYieldAmount leaves Greenhouse crops to this).
   if (
     isGreenhouseCrop(crop) &&
-    hasTimeBasedFeatureAccess({
-      featureName: "WEATHER",
-      game,
-      now: createdAt,
-    }) &&
     getUnprotectedThreat({
       game,
       name: "insectPlague",

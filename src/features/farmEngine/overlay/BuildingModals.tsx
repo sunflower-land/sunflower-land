@@ -208,7 +208,7 @@ const RenewCollectibleHost: React.FC<{
   location?: PlaceableLocation;
   onClose: () => void;
 }> = ({ show, name, id, location = "farm", onClose }) => {
-  useCloseWhenRenewed({ name, id, kind: "expired", onClose, active: show });
+  useCloseWhenRenewed({ name, id, onClose, active: show });
   return (
     <RenewCollectible
       show={show}

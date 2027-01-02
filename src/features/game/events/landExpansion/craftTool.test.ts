@@ -1,15 +1,5 @@
-import {
-  afterAll,
-  afterEach,
-  beforeAll,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  vi,
-} from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 import Decimal from "decimal.js-light";
-import { CONFIG } from "lib/config";
 import { WORKBENCH_TOOLS } from "features/game/types/tools";
 import { TEST_FARM } from "../../lib/constants";
 import type { GameState } from "../../types/game";
@@ -667,89 +657,6 @@ describe("craftTool", () => {
           },
         }),
       ).toThrow("This weather item is no longer sold");
-    });
-
-    describe("on mainnet", () => {
-      // Weather is on for everyone from Mon 7 Dec 2026, so it's off here only
-      // before then.
-      const BEFORE_GO_LIVE = Date.UTC(2026, 11, 6, 12);
-      beforeEach(() => {
-        vi.useFakeTimers({ now: BEFORE_GO_LIVE });
-      });
-      afterEach(() => {
-        vi.useRealTimers();
-      });
-
-      const originalNetwork = CONFIG.NETWORK;
-
-      beforeAll(() => {
-        CONFIG.NETWORK = "mainnet";
-      });
-
-      afterAll(() => {
-        CONFIG.NETWORK = originalNetwork;
-      });
-
-      it("crafts a weather item when the player does not own one", () => {
-        const state = craftTool({
-          state: {
-            ...GAME_STATE,
-            coins: 1000,
-            inventory: {
-              Wood: new Decimal(100),
-              Leather: new Decimal(100),
-            },
-          },
-          action: {
-            type: "tool.crafted",
-            tool: "Tornado Pinwheel",
-          },
-        });
-
-        expect(state.inventory["Tornado Pinwheel"]).toStrictEqual(
-          new Decimal(1),
-        );
-      });
-
-      it("does not craft a weather item if the player already owns one", () => {
-        expect(() =>
-          craftTool({
-            state: {
-              ...GAME_STATE,
-              coins: 1000,
-              inventory: {
-                Wood: new Decimal(100),
-                Leather: new Decimal(100),
-                "Tornado Pinwheel": new Decimal(1),
-              },
-            },
-            action: {
-              type: "tool.crafted",
-              tool: "Tornado Pinwheel",
-            },
-          }),
-        ).toThrow("You can only have one of this weather item");
-      });
-
-      it("does not allow crafting two weather items at once", () => {
-        expect(() =>
-          craftTool({
-            state: {
-              ...GAME_STATE,
-              coins: 1000,
-              inventory: {
-                Wood: new Decimal(100),
-                Leather: new Decimal(100),
-              },
-            },
-            action: {
-              type: "tool.crafted",
-              tool: "Tornado Pinwheel",
-              amount: 2,
-            },
-          }),
-        ).toThrow("You can only have one of this weather item");
-      });
     });
   });
 });

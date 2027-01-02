@@ -10,7 +10,6 @@ import {
   type WeatherItemName,
 } from "features/game/types/weatherItems";
 import { LEGACY_WEATHER_ITEM_GARBAGE } from "features/game/types/garbage";
-import { hasTimeBasedFeatureAccess } from "lib/flags";
 import {
   getUnprotectedThreat,
   isCoveredByGuardian,
@@ -58,8 +57,6 @@ export function getStarterWeatherItem({
 }):
   | { item: WeatherItemName; event: Readonly<ScheduledWeatherEvent> }
   | undefined {
-  if (!hasTimeBasedFeatureAccess({ featureName: "WEATHER", game, now }))
-    return undefined;
   if (game.island.type !== "desert") return undefined;
   if ((game.island.upgradedAt ?? 0) < WEATHER_STARTER_FROM) return undefined;
   if (game.weather?.starterItem) return undefined;

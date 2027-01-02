@@ -48,7 +48,7 @@ const { hasTimeBasedFeatureAccess: actualHasTimeBasedFeatureAccess } =
 
 const FIRST_DAY_OF_SEASON = new Date("2024-11-01T16:00:00Z").getTime();
 const MID_SEASON = new Date("2023-08-15T15:00:00Z").getTime();
-const BEFORE_WEATHER = new Date("2026-12-06T12:00:00Z").getTime();
+const DOUBLE_DELIVERY_DAY = Date.UTC(2026, 11, 16);
 
 describe("deliver", () => {
   let previousNetwork: (typeof CONFIG)["NETWORK"];
@@ -2184,9 +2184,7 @@ describe("deliver", () => {
   });
 
   it("gives 100% more Coins profit on completed deliveries if double delivery is active", () => {
-    // The calendar's Double Delivery: before Weather is on for everyone (Mon
-    // 7 Dec 2026), which takes it from the forecast instead.
-    vi.useFakeTimers({ now: BEFORE_WEATHER });
+    vi.useFakeTimers({ now: DOUBLE_DELIVERY_DAY + 12 * 60 * 60 * 1000 });
     const state = deliverOrder({
       state: {
         ...TEST_FARM,
@@ -2211,17 +2209,15 @@ describe("deliver", () => {
             },
           ],
         },
-        calendar: {
-          dates: [
+        island: { type: "spring" },
+        weather: {
+          forecast: [
             {
               name: "doubleDelivery",
-              date: new Date().toISOString().substring(0, 10),
+              startAt: DOUBLE_DELIVERY_DAY,
+              endAt: DOUBLE_DELIVERY_DAY + 24 * 60 * 60 * 1000,
             },
           ],
-          doubleDelivery: {
-            triggeredAt: new Date().getTime(),
-            startedAt: new Date().getTime(),
-          },
         },
       },
       action: {
@@ -2235,9 +2231,7 @@ describe("deliver", () => {
   });
 
   it("gives 100% more SFL profit on completed deliveries if double delivery is active", () => {
-    // The calendar's Double Delivery: before Weather is on for everyone (Mon
-    // 7 Dec 2026), which takes it from the forecast instead.
-    vi.useFakeTimers({ now: BEFORE_WEATHER });
+    vi.useFakeTimers({ now: DOUBLE_DELIVERY_DAY + 12 * 60 * 60 * 1000 });
     const state = deliverOrder({
       state: {
         ...TEST_FARM,
@@ -2266,17 +2260,15 @@ describe("deliver", () => {
             },
           ],
         },
-        calendar: {
-          dates: [
+        island: { type: "spring" },
+        weather: {
+          forecast: [
             {
               name: "doubleDelivery",
-              date: new Date().toISOString().substring(0, 10),
+              startAt: DOUBLE_DELIVERY_DAY,
+              endAt: DOUBLE_DELIVERY_DAY + 24 * 60 * 60 * 1000,
             },
           ],
-          doubleDelivery: {
-            triggeredAt: new Date().getTime(),
-            startedAt: new Date().getTime(),
-          },
         },
       },
       action: {
@@ -2290,9 +2282,7 @@ describe("deliver", () => {
   });
 
   it("gives 100% more seasonal ticket on completed deliveries if double delivery is active", () => {
-    // The calendar's Double Delivery: before Weather is on for everyone (Mon
-    // 7 Dec 2026), which takes it from the forecast instead.
-    vi.useFakeTimers({ now: BEFORE_WEATHER });
+    vi.useFakeTimers({ now: DOUBLE_DELIVERY_DAY + 12 * 60 * 60 * 1000 });
     const now = new Date().getTime();
     if (getBumpkinHoliday({ now }).holiday) {
       return;
@@ -2318,17 +2308,15 @@ describe("deliver", () => {
             },
           ],
         },
-        calendar: {
-          dates: [
+        island: { type: "spring" },
+        weather: {
+          forecast: [
             {
               name: "doubleDelivery",
-              date: new Date(now).toISOString().substring(0, 10),
+              startAt: DOUBLE_DELIVERY_DAY,
+              endAt: DOUBLE_DELIVERY_DAY + 24 * 60 * 60 * 1000,
             },
           ],
-          doubleDelivery: {
-            triggeredAt: now,
-            startedAt: now,
-          },
         },
       },
       action: {
@@ -2362,62 +2350,50 @@ describe("deliver", () => {
 
   it("surfaces boostsUsed entries for each contributing source", () => {
     // Bull Run chapter (Cowboy Hat is a chapter ticket boost item).
-    // Fake timers are required: `getActiveCalendarEvent` reads the real
-    // clock to gate the Double Delivery window. Restore real timers in
-    // the finally so this test does not leak state into later tests.
-    const mockDate = new Date("2024-11-25T00:00:01Z");
-    const now = mockDate.getTime();
-    vi.useFakeTimers();
-    vi.setSystemTime(mockDate);
+    const now = new Date("2024-11-25T00:00:01Z").getTime();
 
-    try {
-      const game: GameState = {
-        ...INITIAL_FARM,
-        inventory: {
-          ...INITIAL_FARM.inventory,
-          "Lifetime Farmer Banner": new Decimal(1),
+    const game: GameState = {
+      ...INITIAL_FARM,
+      inventory: {
+        ...INITIAL_FARM.inventory,
+        "Lifetime Farmer Banner": new Decimal(1),
+      },
+      bumpkin: {
+        ...TEST_BUMPKIN,
+        equipped: {
+          ...TEST_BUMPKIN.equipped,
+          hat: "Cowboy Hat",
         },
-        bumpkin: {
-          ...TEST_BUMPKIN,
-          equipped: {
-            ...TEST_BUMPKIN.equipped,
-            hat: "Cowboy Hat",
+      },
+      npcs: {},
+      island: { type: "spring" },
+      weather: {
+        forecast: [
+          {
+            name: "doubleDelivery",
+            startAt: now - 1000,
+            endAt: now + 1000,
           },
-        },
-        npcs: {},
-        calendar: {
-          dates: [
-            {
-              name: "doubleDelivery",
-              date: new Date(now).toISOString().substring(0, 10),
-            },
-          ],
-          doubleDelivery: {
-            triggeredAt: now,
-            startedAt: now,
-          },
-        },
-      };
+        ],
+      },
+    };
 
-      const { amount, boostsUsed } = generateDeliveryTickets({
-        game,
-        npc: "pumpkin' pete",
-        now,
-      });
+    const { amount, boostsUsed } = generateDeliveryTickets({
+      game,
+      npc: "pumpkin' pete",
+      now,
+    });
 
-      // base 1 + VIP 2 + Cowboy Hat 1 = 4, then doubleDelivery * 2 = 8.
-      expect(amount).toEqual(8);
-      expect(boostsUsed).toEqual(
-        expect.arrayContaining([
-          { name: "VIP Access", value: "+2" },
-          { name: "Cowboy Hat", value: "+1" },
-          { name: "Double Delivery", value: "x2" },
-        ]),
-      );
-      expect(boostsUsed).toHaveLength(3);
-    } finally {
-      vi.useRealTimers();
-    }
+    // base 1 + VIP 2 + Cowboy Hat 1 = 4, then doubleDelivery * 2 = 8.
+    expect(amount).toEqual(8);
+    expect(boostsUsed).toEqual(
+      expect.arrayContaining([
+        { name: "VIP Access", value: "+2" },
+        { name: "Cowboy Hat", value: "+1" },
+        { name: "Double Delivery", value: "x2" },
+      ]),
+    );
+    expect(boostsUsed).toHaveLength(3);
   });
 
   it("returns empty boostsUsed for a coin NPC", () => {
@@ -2443,17 +2419,15 @@ describe("deliver", () => {
     const game: GameState = {
       ...INITIAL_FARM,
       npcs: {},
-      calendar: {
-        dates: [
+      island: { type: "spring" },
+      weather: {
+        forecast: [
           {
             name: "doubleDelivery",
-            date: new Date(now).toISOString().substring(0, 10),
+            startAt: now - 1000,
+            endAt: now + 1000,
           },
         ],
-        doubleDelivery: {
-          triggeredAt: now,
-          startedAt: now,
-        },
       },
     };
 

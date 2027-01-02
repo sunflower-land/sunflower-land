@@ -1,6 +1,5 @@
-import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 import Decimal from "decimal.js-light";
-import { CONFIG } from "lib/config";
 import { TEST_FARM } from "./constants";
 import type { GameState, PlacedItem } from "../types/game";
 import type { ScheduledWeatherEvent } from "../types/weather";
@@ -15,14 +14,14 @@ import {
 
 const HOUR = 60 * 60 * 1000;
 
-// The winter week of 2026-12-07 opens with a four-day Sun Shower.
+// Tuesday of the winter week of 2027-03-29.
 const SUN: ScheduledWeatherEvent = {
   name: "sunshower",
-  startAt: Date.UTC(2026, 11, 7),
-  endAt: Date.UTC(2026, 11, 11),
+  startAt: Date.UTC(2027, 2, 30),
+  endAt: Date.UTC(2027, 2, 31),
 };
-const MID = SUN.startAt + 24 * HOUR;
-// A later, one-day one.
+const MID = SUN.startAt + 12 * HOUR;
+// A later one in the same week.
 const NEXT_SUN: ScheduledWeatherEvent = {
   name: "sunshower",
   startAt: Date.UTC(2027, 3, 4),
@@ -62,7 +61,7 @@ const farm = (collectibles: GameState["collectibles"] = {}): GameState => ({
   flowers: { ...TEST_FARM.flowers, flowerBeds: {} },
   boostHistory: undefined,
   // The client reads the forecast the server sends.
-  weather: { forecast: [SUN, NEXT_SUN], overlays: [] },
+  weather: { forecast: [SUN, NEXT_SUN] },
 });
 
 const CLOTH = (fields: Partial<PlacedItem> = {}) => ({
@@ -100,34 +99,34 @@ const move = (
       });
 
 describe("getWeatherSunShowerWindows", () => {
-  it("speeds crops up 1.3× for the whole Sun Shower", () => {
+  it("speeds crops up 2× for the whole Sun Shower", () => {
     expect(getWeatherSunShowerWindows(farm())).toContainEqual({
       from: SUN.startAt,
       to: SUN.endAt,
-      speed: 1.3,
+      speed: 2,
     });
   });
 
-  it("gives 1.6× with the Shade Cloth out", () => {
+  it("gives 3× with the Shade Cloth out", () => {
     expect(getWeatherSunShowerWindows(farm(CLOTH()))).toContainEqual({
       from: SUN.startAt,
       to: SUN.endAt,
-      speed: 1.6,
+      speed: 3,
     });
   });
 
-  it("gives 1.6× with the winter Guardian out", () => {
+  it("gives 3× with the winter Guardian out", () => {
     expect(getWeatherSunShowerWindows(farm(GUARDIAN()))).toContainEqual({
       from: SUN.startAt,
       to: SUN.endAt,
-      speed: 1.6,
+      speed: 3,
     });
   });
 
-  it("gives 2× with both", () => {
+  it("gives 4× with both", () => {
     expect(
       getWeatherSunShowerWindows(farm({ ...CLOTH(), ...GUARDIAN() })),
-    ).toContainEqual({ from: SUN.startAt, to: SUN.endAt, speed: 2 });
+    ).toContainEqual({ from: SUN.startAt, to: SUN.endAt, speed: 4 });
   });
 
   it("ignores another season's Guardian", () => {
@@ -138,7 +137,7 @@ describe("getWeatherSunShowerWindows", () => {
     expect(getWeatherSunShowerWindows(game)).toContainEqual({
       from: SUN.startAt,
       to: SUN.endAt,
-      speed: 1.3,
+      speed: 2,
     });
   });
 
@@ -146,16 +145,16 @@ describe("getWeatherSunShowerWindows", () => {
     const state = move(farm(), "Shade Cloth", "1", "placed", MID);
 
     const windows = getWeatherSunShowerWindows(state);
-    expect(windows).toContainEqual({ from: SUN.startAt, to: MID, speed: 1.3 });
-    expect(windows).toContainEqual({ from: MID, to: SUN.endAt, speed: 1.6 });
+    expect(windows).toContainEqual({ from: SUN.startAt, to: MID, speed: 2 });
+    expect(windows).toContainEqual({ from: MID, to: SUN.endAt, speed: 3 });
   });
 
   it("stops boosting when the Shade Cloth is lifted", () => {
     const state = move(farm(CLOTH()), "Shade Cloth", "1", "removed", MID);
 
     const windows = getWeatherSunShowerWindows(state);
-    expect(windows).toContainEqual({ from: SUN.startAt, to: MID, speed: 1.6 });
-    expect(windows).toContainEqual({ from: MID, to: SUN.endAt, speed: 1.3 });
+    expect(windows).toContainEqual({ from: SUN.startAt, to: MID, speed: 3 });
+    expect(windows).toContainEqual({ from: MID, to: SUN.endAt, speed: 2 });
   });
 
   it("boosts again when the Shade Cloth is placed back during the same Sun Shower", () => {
@@ -163,12 +162,12 @@ describe("getWeatherSunShowerWindows", () => {
     const state = move(lifted, "Shade Cloth", "1", "placed", MID + HOUR);
 
     const windows = getWeatherSunShowerWindows(state);
-    expect(windows).toContainEqual({ from: SUN.startAt, to: MID, speed: 1.6 });
-    expect(windows).toContainEqual({ from: MID, to: MID + HOUR, speed: 1.3 });
+    expect(windows).toContainEqual({ from: SUN.startAt, to: MID, speed: 3 });
+    expect(windows).toContainEqual({ from: MID, to: MID + HOUR, speed: 2 });
     expect(windows).toContainEqual({
       from: MID + HOUR,
       to: SUN.endAt,
-      speed: 1.6,
+      speed: 3,
     });
   });
 
@@ -180,7 +179,7 @@ describe("getWeatherSunShowerWindows", () => {
     expect(getWeatherSunShowerWindows(game)).toContainEqual({
       from: SUN.startAt,
       to: SUN.endAt,
-      speed: 1.3,
+      speed: 2,
     });
   });
 
@@ -233,20 +232,20 @@ describe("getWeatherSunShowerWindows", () => {
     );
 
     const windows = getWeatherSunShowerWindows(lifted);
-    expect(windows).toContainEqual({ from: SUN.startAt, to: MID, speed: 1.6 });
-    expect(windows).toContainEqual({ from: MID, to: SUN.endAt, speed: 1.3 });
+    expect(windows).toContainEqual({ from: SUN.startAt, to: MID, speed: 3 });
+    expect(windows).toContainEqual({ from: MID, to: SUN.endAt, speed: 2 });
   });
 
   it("stacks a Guardian placed mid-event on the Shade Cloth", () => {
     const state = move(farm(CLOTH()), "Winter Guardian", "g", "placed", MID);
 
     const windows = getWeatherSunShowerWindows(state);
-    expect(windows).toContainEqual({ from: SUN.startAt, to: MID, speed: 1.6 });
-    expect(windows).toContainEqual({ from: MID, to: SUN.endAt, speed: 2 });
+    expect(windows).toContainEqual({ from: SUN.startAt, to: MID, speed: 3 });
+    expect(windows).toContainEqual({ from: MID, to: SUN.endAt, speed: 4 });
   });
 
-  it("grows a crop planted at the start 1.3× / 1.6× / 2× faster", () => {
-    // 13h of growth at 1.3× takes 10h; 16h at 1.6× and 20h at 2× too.
+  it("grows a crop planted at the start 2× / 3× / 4× faster", () => {
+    // 20h of growth at 2× takes 10h; 30h at 3× and 40h at 4× too.
     const readyAt = (game: GameState, hours: number) =>
       computeReadyAt({
         startedAt: SUN.startAt,
@@ -254,15 +253,15 @@ describe("getWeatherSunShowerWindows", () => {
         windows: getCropPlotBoostWindows(game),
       });
 
-    expect(readyAt(farm(), 13)).toBe(SUN.startAt + 10 * HOUR);
-    expect(readyAt(farm(CLOTH()), 16)).toBe(SUN.startAt + 10 * HOUR);
-    expect(readyAt(farm({ ...CLOTH(), ...GUARDIAN() }), 20)).toBe(
+    expect(readyAt(farm(), 20)).toBe(SUN.startAt + 10 * HOUR);
+    expect(readyAt(farm(CLOTH()), 30)).toBe(SUN.startAt + 10 * HOUR);
+    expect(readyAt(farm({ ...CLOTH(), ...GUARDIAN() }), 40)).toBe(
       SUN.startAt + 10 * HOUR,
     );
   });
 
-  it("doesn't stack a calendar Sun Shower left from before the flag", () => {
-    // A calendar Sun Shower record (2×) from just before SUN until 1 day in.
+  it("doesn't stack a calendar Sun Shower left from before the weather", () => {
+    // A calendar Sun Shower record (2×) from just before SUN until it ends.
     const game: GameState = {
       ...farm(),
       boostHistory: {
@@ -273,11 +272,11 @@ describe("getWeatherSunShowerWindows", () => {
     };
 
     // Planted 10h before SUN: 10h at the calendar's 2× = 20h of growth, then
-    // 13h more at the weather 1.3× (not 2.6×) takes 10h.
+    // 20h more at the weather's 2× (not 4×) takes 10h.
     expect(
       computeReadyAt({
         startedAt: SUN.startAt - 10 * HOUR,
-        baseDurationMs: 33 * HOUR,
+        baseDurationMs: 40 * HOUR,
         windows: getCropPlotBoostWindows(game),
       }),
     ).toBe(SUN.startAt + 10 * HOUR);
@@ -332,7 +331,7 @@ describe("getWeatherSunShowerWindows", () => {
         },
       },
     };
-    // Planted with the Shade Cloth out, so the cell holds the 1.6× ready time.
+    // Planted with the Shade Cloth out, so the cell holds the 3× ready time.
     const stale = computeReadyAt({
       startedAt: plantedAt,
       baseDurationMs: base,
@@ -343,7 +342,7 @@ describe("getWeatherSunShowerWindows", () => {
       aoe: { "Basic Scarecrow": { 1: { 0: stale } } },
     };
 
-    // Lifted an hour after planting: the rest of the grow runs at 1.3×, so the
+    // Lifted an hour after planting: the rest of the grow runs at 2×, so the
     // crop finishes later and the cell's stored time must follow it.
     const state = move(game, "Shade Cloth", "1", "removed", plantedAt + HOUR);
 
@@ -411,91 +410,5 @@ describe("getWeatherSunShowerWindows", () => {
     });
     expect(expected).toBeLessThan(stale);
     expect(state.aoe["Basic Scarecrow"]?.[1]?.[0]).toBe(expected);
-  });
-
-  describe("without the Weather flag", () => {
-    const network = CONFIG.NETWORK;
-    beforeAll(() => {
-      CONFIG.NETWORK = "mainnet";
-    });
-    afterAll(() => {
-      CONFIG.NETWORK = network;
-    });
-
-    // Weather goes live for everyone on Mon 7 Dec 2026, so without a Beta
-    // Pass it is off only for an event before then.
-    it("has no weather Sun Shower", () => {
-      // Four weeks before the Sun Shower that opens the go-live week.
-      const EARLY_SUN: ScheduledWeatherEvent = {
-        name: "sunshower",
-        startAt: Date.UTC(2026, 10, 9),
-        endAt: Date.UTC(2026, 10, 13),
-      };
-      const game: GameState = {
-        ...farm(CLOTH({ placedAt: EARLY_SUN.startAt - HOUR })),
-        weather: { forecast: [EARLY_SUN], overlays: [] },
-      };
-
-      expect(getWeatherSunShowerWindows(game)).toEqual([]);
-    });
-  });
-});
-
-describe("a one-day Sun Shower", () => {
-  // Sunday of the winter week of 2027-03-29.
-  const DAY_SUN = NEXT_SUN;
-  const placedAt = DAY_SUN.startAt - HOUR;
-  const windowsOf = (game: GameState) =>
-    getWeatherSunShowerWindows(game).filter(
-      ({ from, to }) => from >= DAY_SUN.startAt && to <= DAY_SUN.endAt,
-    );
-  const allDay = (speed: number) => [
-    { from: DAY_SUN.startAt, to: DAY_SUN.endAt, speed },
-  ];
-
-  it("speeds crops up 2×, 3× with the Shade Cloth or the Guardian, 4× with both", () => {
-    expect(windowsOf(farm())).toEqual(allDay(2));
-    expect(windowsOf(farm(CLOTH({ placedAt })))).toEqual(allDay(3));
-    expect(windowsOf(farm(GUARDIAN({ placedAt })))).toEqual(allDay(3));
-    expect(
-      windowsOf(farm({ ...CLOTH({ placedAt }), ...GUARDIAN({ placedAt }) })),
-    ).toEqual(allDay(4));
-  });
-
-  it("boosts from the moment the Shade Cloth is placed", () => {
-    const noon = DAY_SUN.startAt + 12 * HOUR;
-    const state = move(farm(), "Shade Cloth", "1", "placed", noon);
-
-    expect(windowsOf(state)).toEqual([
-      { from: DAY_SUN.startAt, to: noon, speed: 2 },
-      { from: noon, to: DAY_SUN.endAt, speed: 3 },
-    ]);
-  });
-
-  it("speeds up a crop planted before the first one-day event", () => {
-    // Planted Sun 2027-01-10 at 12:00, before Monday's Sun Shower: 12h at 1×,
-    // then the 12h left at 2× take 6h.
-    const monday = Date.UTC(2027, 0, 11);
-    const game: GameState = {
-      ...farm(),
-      weather: {
-        forecast: [
-          {
-            name: "sunshower",
-            startAt: monday,
-            endAt: Date.UTC(2027, 0, 12),
-          },
-        ],
-        overlays: [],
-      },
-    };
-
-    expect(
-      computeReadyAt({
-        startedAt: monday - 12 * HOUR,
-        baseDurationMs: 24 * HOUR,
-        windows: getCropPlotBoostWindows(game),
-      }),
-    ).toBe(monday + 6 * HOUR);
   });
 });

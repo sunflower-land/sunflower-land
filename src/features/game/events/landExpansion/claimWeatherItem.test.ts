@@ -1,9 +1,8 @@
-import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 import Decimal from "decimal.js-light";
 import { INITIAL_FARM } from "features/game/lib/constants";
 import type { GameState, PlacedItem } from "features/game/types/game";
 import type { ScheduledWeatherEvent } from "features/game/types/weather";
-import { CONFIG } from "lib/config";
 import { claimWeatherItem } from "./claimWeatherItem";
 import {
   getStarterWeatherItem,
@@ -16,30 +15,27 @@ import {
 
 const HOUR = 60 * 60 * 1000;
 
-// Reached the desert during the spring Fish Frenzy of Fri 11 Dec 2026, which
-// ends Mon 14 Dec 00:00 UTC. From then on the farm follows the desert
-// schedule, which opens with a Flood starting at that very moment.
-const UPGRADED_AT = Date.UTC(2026, 11, 11, 1);
+// Reached the desert on Fri 5 Feb 2027, so the farm follows the desert
+// schedule from Mon 8 Feb. Its first threat is the Flood of that week.
+const UPGRADED_AT = Date.UTC(2027, 1, 5, 1);
 
 // Desert events after the handover, all from 00:00 UTC. The threats fall in
-// a spring, summer, autumn and winter week in turn.
+// a spring, summer, autumn, winter and spring week in turn.
 const event = (start: number, end: number) => ({ startAt: start, endAt: end });
-const FLOOD = event(Date.UTC(2026, 11, 14), Date.UTC(2026, 11, 17));
-const BEES = event(Date.UTC(2026, 11, 17), Date.UTC(2026, 11, 21));
-// The tests run on testnet, where every farm is a beta tester, with the new
-// weather from 21 December (BETA_ONE_DAY_WEATHER_FROM).
-const PLAGUE = event(Date.UTC(2026, 11, 21), Date.UTC(2026, 11, 23));
-const TORNADO = event(Date.UTC(2027, 0, 2), Date.UTC(2027, 0, 4));
-const FREEZE = event(Date.UTC(2027, 0, 9), Date.UTC(2027, 0, 11));
-const RAINS = event(Date.UTC(2027, 0, 12), Date.UTC(2027, 0, 15));
+const FLOOD = event(Date.UTC(2027, 1, 13), Date.UTC(2027, 1, 15));
+const BEES = event(Date.UTC(2027, 1, 19), Date.UTC(2027, 1, 20));
+const PLAGUE = event(Date.UTC(2027, 1, 16), Date.UTC(2027, 1, 18));
+const TORNADO = event(Date.UTC(2027, 1, 25), Date.UTC(2027, 1, 27));
+const FREEZE = event(Date.UTC(2027, 2, 5), Date.UTC(2027, 2, 7));
+const RAINS = event(Date.UTC(2027, 2, 12), Date.UTC(2027, 2, 15));
 
 const MID_FLOOD = FLOOD.startAt + 24 * HOUR;
 
 // The forecast the server sends this farm (getWeatherForecast on the server).
 const FORECAST: ScheduledWeatherEvent[] = [
   { name: "flood", ...FLOOD },
-  { name: "beeMigration", ...BEES },
   { name: "insectPlague", ...PLAGUE },
+  { name: "beeMigration", ...BEES },
   { name: "tornado", ...TORNADO },
   { name: "greatFreeze", ...FREEZE },
   { name: "heavyRains", ...RAINS },
@@ -59,7 +55,7 @@ const farm = (fields: Partial<GameState> = {}): GameState => ({
   inventory: { Wood: new Decimal(50) },
   coins: 100,
   collectibles: {},
-  weather: { forecast: FORECAST, overlays: [] },
+  weather: { forecast: FORECAST },
   ...fields,
 });
 
@@ -113,7 +109,6 @@ describe("weatherItem.claimed", () => {
       farm({
         weather: {
           forecast: FORECAST,
-          overlays: [],
           lureFlower: "Red Pansy",
         },
       }),
@@ -281,8 +276,8 @@ describe("weatherItem.claimed", () => {
   });
 
   it("throws for a farm that reached the desert before the free items began", () => {
-    // Before WEATHER_STARTER_FROM (Fri 4 Dec 2026 00:00 UTC). Its handover
-    // is on 7 Dec, so it faces the same Flood.
+    // Before WEATHER_STARTER_FROM (Fri 4 Dec 2026 00:00 UTC). It faces
+    // the same Flood.
     expect(WEATHER_STARTER_FROM).toBe(Date.UTC(2026, 11, 4));
 
     expect(() =>
@@ -369,48 +364,6 @@ describe("weatherItem.claimed", () => {
           MID_FLOOD,
         ),
       ).toThrow("No free weather item to claim");
-    });
-  });
-
-  describe("on mainnet before Weather goes live", () => {
-    // Weather is on for everyone from Mon 7 Dec 2026, so it's off here only
-    // before then. This farm reached the desert on Fri 4 Dec, the first day
-    // of free items, and a Flood runs from Sat 5 Dec.
-    const EARLY_FLOOD = event(Date.UTC(2026, 11, 5), Date.UTC(2026, 11, 8));
-    const BEFORE_GO_LIVE = Date.UTC(2026, 11, 6, 12);
-    const early = () =>
-      farm({
-        island: { type: "desert", upgradedAt: Date.UTC(2026, 11, 4, 1) },
-        weather: {
-          forecast: [{ name: "flood", ...EARLY_FLOOD }],
-          overlays: [],
-        },
-      });
-
-    const network = CONFIG.NETWORK;
-    beforeAll(() => {
-      CONFIG.NETWORK = "mainnet";
-    });
-    afterAll(() => {
-      CONFIG.NETWORK = network;
-    });
-
-    it("throws", () => {
-      expect(() => claim(early(), EARLY_FLOOD.startAt, BEFORE_GO_LIVE)).toThrow(
-        "Weather items are not available",
-      );
-    });
-
-    it("offers no free item", () => {
-      const game = early();
-
-      expect(
-        getStarterWeatherItem({
-          game,
-          events: getWeatherEvents(game),
-          now: BEFORE_GO_LIVE,
-        }),
-      ).toBeUndefined();
     });
   });
 });

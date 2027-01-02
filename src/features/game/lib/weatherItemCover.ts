@@ -1,7 +1,6 @@
 import { getKeys } from "lib/object";
 import type { GameState, PlacedItem } from "../types/game";
 import {
-  isOneDayWeather,
   WEATHER_EVENTS,
   type ScheduledWeatherEvent,
   type WeatherEventName,
@@ -328,32 +327,10 @@ export type WindfallName = Extract<
  * What each windfall adds before the Guardian: Bountiful Harvest to every
  * crop and fruit harvest, Fish Frenzy to every catch.
  */
-const WINDFALL_BONUS: Record<WindfallName, number> = {
+export const WINDFALL_BONUS: Record<WindfallName, number> = {
   bountifulHarvest: 1,
   fishFrenzy: 1,
 };
-
-/**
- * Before ONE_DAY_WEATHER_FROM, where Fish Frenzy's is its chance of one more
- * fish per catch instead. Delete once nothing reads those events.
- */
-const MULTI_DAY_WINDFALL_BONUS: Record<WindfallName, number> = {
-  bountifulHarvest: 0.4,
-  fishFrenzy: 0.4,
-};
-
-/**
- * What `game`'s windfall `name` starting at `startAt` adds before the
- * Guardian.
- */
-export const getBaseWindfallBonus = (
-  name: WindfallName,
-  startAt: number,
-  game: GameState,
-) =>
-  (isOneDayWeather(startAt, game) ? WINDFALL_BONUS : MULTI_DAY_WINDFALL_BONUS)[
-    name
-  ];
 
 /**
  * The windfall `name`'s strength at `now` while it runs, doubled when its
@@ -376,7 +353,7 @@ export function getWindfallBonus({
   );
   if (!event) return { amount: 0 };
 
-  const amount = getBaseWindfallBonus(name, event.startAt, game);
+  const amount = WINDFALL_BONUS[name];
   const guardian = getGuardianOutAt(game, event.startAt);
   if (!guardian) return { amount };
 

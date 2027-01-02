@@ -63,10 +63,7 @@ import { isMobile } from "mobile-device-detect";
 import { getImageUrl } from "lib/utils/getImageURLS";
 import { ITEM_IDS } from "features/game/types/bumpkin";
 import { Context } from "features/game/GameProvider";
-import {
-  getWeatherOverlays,
-  isWeatherOverlayActive,
-} from "features/game/lib/weatherOverlays";
+import { isSpecialWeatherActive } from "features/game/lib/specialWeather";
 import { getCountAndType } from "features/island/hud/components/inventory/utils/inventory";
 import { useNow } from "lib/utils/hooks/useNow";
 import { useCountdown } from "lib/utils/hooks/useCountdown";
@@ -155,10 +152,9 @@ export const DeliveryOrders: React.FC<Props> = ({
 
   const now = useNow({ live: true });
   const chapterTicket = getChapterTicket(now);
-  const isDoubleDelivery = isWeatherOverlayActive({
+  const isDoubleDelivery = isSpecialWeatherActive({
     game: state,
     name: "doubleDelivery",
-    overlays: getWeatherOverlays(state),
     now,
   });
 

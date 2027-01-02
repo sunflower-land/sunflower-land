@@ -78,10 +78,7 @@ import {
 import type { TranslationKeys } from "lib/i18n/dictionaries/types";
 import { calculateRelationshipPoints } from "features/game/events/landExpansion/giftFlowers";
 import { FriendshipInfoPanel } from "components/ui/FriendshipInfoPanel";
-import {
-  getWeatherOverlays,
-  isWeatherOverlayActive,
-} from "features/game/lib/weatherOverlays";
+import { isSpecialWeatherActive } from "features/game/lib/specialWeather";
 import { RequiredReputation } from "features/island/hud/components/reputation/Reputation";
 import { hasReputation, Reputation } from "features/game/lib/reputation";
 import { getCountAndType } from "features/island/hud/components/inventory/utils/inventory";
@@ -932,10 +929,9 @@ export const BumpkinDelivery: React.FC<Props> = ({ onClose, npc }) => {
   const now = useNow({ live: true, intervalMs: 60_000 });
 
   const game = gameState.context.state;
-  const isDoubleDelivery = isWeatherOverlayActive({
-    game: game,
+  const isDoubleDelivery = isSpecialWeatherActive({
+    game,
     name: "doubleDelivery",
-    overlays: getWeatherOverlays(game),
     now,
   });
   const [showFlowers, setShowFlowers] = useState(false);
