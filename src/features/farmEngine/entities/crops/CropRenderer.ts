@@ -530,6 +530,7 @@ export class CropRenderer extends EntityRenderer<Slice> {
       objects.arrowEligible = false;
       this.setArt(objects, world, SOIL_IMAGES[biome].dry, DRY_TOP_OFFSET);
       this.clearBar(objects);
+      this.clearCornerIcons(objects);
       this.clearWeatherIcon(objects);
       return;
     }
@@ -545,6 +546,7 @@ export class CropRenderer extends EntityRenderer<Slice> {
     if (weatherAffected) {
       this.setArt(objects, world, SOIL_IMAGES[biome].dry, DRY_TOP_OFFSET);
       this.clearBar(objects);
+      this.clearCornerIcons(objects);
       const iconSrc =
         weather === "tornado"
           ? tornadoIcon
@@ -736,7 +738,6 @@ export class CropRenderer extends EntityRenderer<Slice> {
     objects.bar?.destroy();
     objects.bar = undefined;
     objects.timing = undefined;
-    this.clearCornerIcons(objects);
   }
 
   private clearWeatherIcon(objects: PlotObjects) {
