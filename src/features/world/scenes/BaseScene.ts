@@ -2285,6 +2285,11 @@ export abstract class BaseScene extends Phaser.Scene {
     this.walkAudioController = new WalkAudioController(
       this.sound.add(walk_key),
     );
+    // Sounds belong to the game, not the scene: a player who leaves mid-step
+    // would hear these footsteps loop on in the next scene.
+    this.events.once("shutdown", () =>
+      this.walkAudioController?.handleWalkSound(false),
+    );
   }
 
   /**

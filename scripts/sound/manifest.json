@@ -610,18 +610,19 @@
       "character": "Little clay feet and birds around the village",
       "sounds": {
         "footsteps_dirt": {
-          "prompt": "little clay feet walking on a dirt path, soft even pitter-patter steps, about two steps a second, steady with no pauses.",
+          "prompt": "tiny clay feet walking on a packed dirt path, a metronome-steady walk of exactly two steps a second, every step one small round papery pat of the same loudness, light and close, no pauses.",
           "durationS": 4.0,
           "loop": true,
+          "levelDb": -30.8,
           "shipped": {
-            "take": 2,
+            "take": 3,
             "generator": "elevenlabs:eleven_text_to_sound_v3",
-            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: little clay feet walking on a dirt path, soft even pitter-patter steps, about two steps a second, steady with no pauses.",
-            "at": "2026-12-16T23:47:03Z",
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: tiny clay feet walking on a packed dirt path, a metronome-steady walk of exactly two steps a second, every step one small round papery pat of the same loudness, light and close, no pauses.",
+            "at": "2026-12-27T00:12:33Z",
             "durationS": 4.0,
-            "lufs": -31.43,
-            "sharpnessAcum": 1.47,
-            "flags": ["subsonic"]
+            "lufs": -29.86,
+            "sharpnessAcum": 2.0,
+            "flags": []
           }
         },
         "footsteps_wood": {
