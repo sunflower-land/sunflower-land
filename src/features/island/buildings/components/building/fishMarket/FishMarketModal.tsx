@@ -3,7 +3,7 @@ import { useSelector } from "@xstate/react";
 
 import { Modal } from "components/ui/Modal";
 import { CloseButtonPanel } from "features/game/components/CloseablePanel";
-import { OuterPanel, Panel } from "components/ui/Panel";
+import { InnerPanel, OuterPanel, Panel } from "components/ui/Panel";
 import { SplitScreenView } from "components/ui/SplitScreenView";
 import { CraftingRequirements } from "components/ui/layouts/CraftingRequirements";
 import { Box } from "components/ui/Box";
@@ -42,6 +42,7 @@ import { ModalOverlay } from "components/ui/ModalOverlay";
 import { ModalContext } from "features/game/components/modal/ModalProvider";
 import { getKeys } from "lib/object";
 import { useVipAccess } from "lib/utils/hooks/useVipAccess";
+import { SeasonalFishRecipes } from "./SeasonalFishRecipes";
 
 interface Props {
   isOpen: boolean;
@@ -81,6 +82,9 @@ export const FishMarketModal: React.FC<Props> = ({
   const isVIP = useVipAccess({ game: state });
   const inventory = state.inventory;
 
+  const [tab, setTab] = useState<"fishMarket" | "seasonalRecipes">(
+    "fishMarket",
+  );
   const [selected, setSelected] = useState<ProcessedResource>(
     PROCESSED_ITEMS[0],
   );
@@ -123,8 +127,22 @@ export const FishMarketModal: React.FC<Props> = ({
   const totalSeconds = fishProcessingTime.reducedMs / 1000;
   const timeBoostsUsed = fishProcessingTime.boostsUsed;
 
+  const resourcePicker = (
+    <div className="flex flex-wrap mt-1">
+      {PROCESSED_ITEMS.map((item) => (
+        <Box
+          key={item}
+          image={ITEM_DETAILS[item].image}
+          isSelected={item === selected}
+          onClick={() => setSelected(item)}
+          count={inventory[item]}
+        />
+      ))}
+    </div>
+  );
+
   return (
-    <Modal show={isOpen} onHide={onClose}>
+    <Modal show={isOpen} onHide={onClose} onShow={() => setTab("fishMarket")}>
       <CloseButtonPanel
         tabs={[
           {
@@ -132,100 +150,112 @@ export const FishMarketModal: React.FC<Props> = ({
             icon: SUNNYSIDE.icons.fish,
             name: getTranslatedItemName("Fish Market"),
           },
+          {
+            id: "seasonalRecipes",
+            icon: SUNNYSIDE.icons.expression_confused,
+            name: t("fishMarket.seasonalRecipes"),
+          },
         ]}
+        currentTab={tab}
+        setCurrentTab={setTab}
         bumpkinParts={NPC_WEARABLES.neville}
         onClose={onClose}
         container={OuterPanel}
       >
-        <SplitScreenView
-          panel={
-            <CraftingRequirements
-              gameState={state}
-              details={{
-                item: selected,
-              }}
-              showSeason={isProcessedFood(selected)}
-              hideDescription
-              requirements={{
-                resources: requirements,
-                timeSeconds: totalSeconds,
-                baseTimeSeconds,
-                timeBoostsUsed,
-              }}
-              showTimeBoosts={showTimeBoosts}
-              setShowTimeBoosts={setShowTimeBoosts}
-              actionView={
-                <div className="flex flex-col gap-1">
-                  {isProcessedFood(selected) && (
-                    <Button
-                      disabled={lessIngredients() || isQueueFull}
-                      className="text-xxs sm:text-sm whitespace-nowrap"
-                      onClick={
-                        processing
-                          ? handleAddToQueue
-                          : () => onProcess(selected)
-                      }
-                    >
-                      {processing ? t("recipes.addToQueue") : t("process")}
-                    </Button>
-                  )}
-                  <Button
-                    disabled={ready.length === 0}
-                    className="text-xxs sm:text-sm whitespace-nowrap"
-                    onClick={onCollect}
-                  >
-                    {t("collect")}
-                  </Button>
-                  {isQueueFull && (
-                    <p className="text-xxs text-center">
-                      {t("error.noAvailableSlots")}
-                    </p>
-                  )}
-                </div>
-              }
+        {tab === "seasonalRecipes" && (
+          <div className="flex flex-col gap-1">
+            <InnerPanel>
+              <h2 className="ml-1 mt-1 text-sm">
+                {getTranslatedItemName(selected)}
+              </h2>
+              {resourcePicker}
+            </InnerPanel>
+            <SeasonalFishRecipes
+              item={selected}
+              inventory={inventory}
+              currentSeason={season}
             />
-          }
-          content={
-            <div className="flex flex-col w-full">
-              {processing && (
-                <InProgressInfo
-                  product={processing}
-                  onClose={onClose}
-                  onInstantReady={onInstantProcess}
-                  state={state}
-                />
-              )}
-              {processing && isVIP && (
-                <Queue
-                  buildingName="Fish Market"
-                  buildingId={buildingId as string}
-                  product={processing}
-                  queue={queue}
-                  readyProducts={ready}
-                  onClose={onClose}
-                />
-              )}
-              <div className="flex flex-col gap-2">
+          </div>
+        )}
+        {tab === "fishMarket" && (
+          <SplitScreenView
+            panel={
+              <CraftingRequirements
+                gameState={state}
+                details={{
+                  item: selected,
+                }}
+                showSeason={isProcessedFood(selected)}
+                hideDescription
+                requirements={{
+                  resources: requirements,
+                  timeSeconds: totalSeconds,
+                  baseTimeSeconds,
+                  timeBoostsUsed,
+                }}
+                showTimeBoosts={showTimeBoosts}
+                setShowTimeBoosts={setShowTimeBoosts}
+                actionView={
+                  <div className="flex flex-col gap-1">
+                    {isProcessedFood(selected) && (
+                      <Button
+                        disabled={lessIngredients() || isQueueFull}
+                        className="text-xxs sm:text-sm whitespace-nowrap"
+                        onClick={
+                          processing
+                            ? handleAddToQueue
+                            : () => onProcess(selected)
+                        }
+                      >
+                        {processing ? t("recipes.addToQueue") : t("process")}
+                      </Button>
+                    )}
+                    <Button
+                      disabled={ready.length === 0}
+                      className="text-xxs sm:text-sm whitespace-nowrap"
+                      onClick={onCollect}
+                    >
+                      {t("collect")}
+                    </Button>
+                    {isQueueFull && (
+                      <p className="text-xxs text-center">
+                        {t("error.noAvailableSlots")}
+                      </p>
+                    )}
+                  </div>
+                }
+              />
+            }
+            content={
+              <div className="flex flex-col w-full">
+                {processing && (
+                  <InProgressInfo
+                    product={processing}
+                    onClose={onClose}
+                    onInstantReady={onInstantProcess}
+                    state={state}
+                  />
+                )}
+                {processing && isVIP && (
+                  <Queue
+                    buildingName="Fish Market"
+                    buildingId={buildingId as string}
+                    product={processing}
+                    queue={queue}
+                    readyProducts={ready}
+                    onClose={onClose}
+                  />
+                )}
                 <div>
                   <Label type="default" icon={process} className="ml-1">
                     {t("processedResources")}
                   </Label>
-                  <div className="flex flex-wrap sm:justify-start mt-1">
-                    {PROCESSED_ITEMS.map((item) => (
-                      <Box
-                        key={item}
-                        image={ITEM_DETAILS[item].image}
-                        isSelected={item === selected}
-                        onClick={() => setSelected(item)}
-                        count={inventory[item]}
-                      />
-                    ))}
-                  </div>
+                  {resourcePicker}
                 </div>
               </div>
-            </div>
-          }
-        />
+            }
+          />
+        )}
       </CloseButtonPanel>
       <ModalOverlay
         show={showQueueInformation}
