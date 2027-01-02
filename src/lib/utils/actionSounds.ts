@@ -119,6 +119,19 @@ const CUES = {
     duck: { depth: DUCK_DEPTH.fanfare, holdS: 2.2 },
     quietsPanel: true,
   },
+  // Winning an auction or finding a mutant animal. The fanfare lands on a held
+  // C at 600 ms, and the sparkle and bloom are moved up to C to answer it.
+  rare_win: {
+    src: actions.fanfare,
+    volume: 0.26,
+    ...tonal,
+    stems: [
+      { stem: "sparkle", delayMs: 620, gain: 0.7, cents: 300 },
+      { stem: "bloom", delayMs: 850, gain: 0.8, cents: 300 },
+    ],
+    duck: { depth: DUCK_DEPTH.fanfare, holdS: 2.1 },
+    quietsPanel: true,
+  },
   // Something finished building while the player watched
   ready: { src: actions.ready, volume: 0.18, ...tonal },
   speed_up: { src: actions.speed_up, volume: 0.32, ...whoosh },

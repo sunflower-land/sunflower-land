@@ -29,7 +29,7 @@ export const MutantAnimalModal = ({ mutant, show, onContinue }: Props) => {
   const boost = COLLECTIBLE_BUFF_LABELS[mutant]?.(state);
 
   useEffect(() => {
-    if (show) playActionSound("claim_reward");
+    if (show) playActionSound("rare_win");
   }, [show]);
 
   return (
