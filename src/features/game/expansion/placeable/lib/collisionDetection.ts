@@ -1,3 +1,4 @@
+import { isPetHouseRug } from "features/game/lib/petHouseCollectibles";
 import type {
   AnimalBuildingKey,
   Collectibles,
@@ -617,7 +618,10 @@ function detectPetHouseCollision({
     return true;
   }
 
-  if (NON_COLLIDING_OBJECTS.includes(name as InventoryItemName)) {
+  if (
+    isPetHouseRug(name) ||
+    NON_COLLIDING_OBJECTS.includes(name as InventoryItemName)
+  ) {
     return false;
   }
 

@@ -21,7 +21,7 @@ import {
   snapshotGuardianPlacements,
   syncGuardianPlacements,
 } from "features/game/lib/guardianPlacements";
-import { isPetCollectible } from "./placeCollectible";
+import { getPetHouseCollectibleGroup } from "features/game/lib/petHouseCollectibles";
 import { refreshBasicScarecrowTimeAOE } from "features/game/lib/aoe";
 
 export enum REMOVE_COLLECTIBLE_ERRORS {
@@ -60,12 +60,7 @@ export function removeCollectible({
       if (location === "home") {
         return stateCopy.home.collectibles[name];
       } else if (location === "petHouse") {
-        if (!isPetCollectible(name)) {
-          throw new Error(
-            "Only pet collectibles can be removed from the pet house",
-          );
-        }
-        return stateCopy.petHouse.pets[name];
+        return getPetHouseCollectibleGroup(stateCopy.petHouse, name);
       } else if (location === "interior") {
         return stateCopy.interior.ground.collectibles[name];
       } else if (location === "level_one") {

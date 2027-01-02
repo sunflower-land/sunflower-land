@@ -3,7 +3,7 @@ import type { PlaceableLocation } from "features/game/types/collectibles";
 import type { CollectibleName } from "features/game/types/craftables";
 import type { GameState } from "features/game/types/game";
 import { produce } from "immer";
-import { isPetCollectible } from "./placeCollectible";
+import { getPetHouseCollectibleGroup } from "features/game/lib/petHouseCollectibles";
 
 export enum MOVE_COLLECTIBLE_ERRORS {
   NO_BUMPKIN = "You do not have a Bumpkin!",
@@ -33,12 +33,7 @@ export function moveCollectible({ state, action }: Options): GameState {
       if (location === "home") {
         return stateCopy.home.collectibles[name];
       } else if (location === "petHouse") {
-        if (!isPetCollectible(name)) {
-          throw new Error(
-            "Only pet collectibles can be placed in the pet house",
-          );
-        }
-        return stateCopy.petHouse.pets[name];
+        return getPetHouseCollectibleGroup(stateCopy.petHouse, name);
       } else if (location === "interior") {
         return stateCopy.interior.ground.collectibles[name];
       } else if (location === "level_one") {

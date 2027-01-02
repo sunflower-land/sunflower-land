@@ -15,10 +15,8 @@ import {
   syncCookingPlacements,
 } from "features/game/lib/cookingReadiness";
 import { getChestItemCount } from "features/island/hud/components/inventory/utils/inventory";
-import {
-  isCollectibleWithTimestamps,
-  isPetCollectible,
-} from "features/game/events/landExpansion/placeCollectible";
+import { isCollectibleWithTimestamps } from "features/game/events/landExpansion/placeCollectible";
+import { getPetHouseCollectibleGroup } from "features/game/lib/petHouseCollectibles";
 import { getAvailableNodes } from "features/game/lib/resourceNodes";
 import {
   getHoneyRateSchedule,
@@ -812,7 +810,7 @@ export function applyFarmLayout(
   ): PlacedItem | undefined => {
     const elsewhere: (PlacedItem[] | undefined)[] = [
       state.home?.collectibles[name],
-      isPetCollectible(name) ? state.petHouse?.pets[name] : undefined,
+      getPetHouseCollectibleGroup(state.petHouse, name),
       state.interior?.ground.collectibles[name],
       state.interior?.level_one?.collectibles[name],
     ];
