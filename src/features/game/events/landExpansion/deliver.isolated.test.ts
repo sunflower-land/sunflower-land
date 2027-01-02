@@ -24,8 +24,6 @@ import {
 import type { GameState } from "features/game/types/game";
 import { getChapterTaskPoints } from "features/game/types/tracks";
 import { CONFIG } from "lib/config";
-import { hasTimeBasedFeatureAccess } from "lib/flags";
-import type * as FlagsModule from "lib/flags";
 import {
   QUEST_NPC_NAMES,
   TICKET_REWARDS,
@@ -34,29 +32,18 @@ import {
   type QuestNPCName,
 } from "./deliver";
 
-vi.mock("lib/flags", async (importOriginal) => {
-  const actual = await importOriginal<typeof FlagsModule>();
-  return {
-    ...actual,
-    hasTimeBasedFeatureAccess: vi.fn(actual.hasTimeBasedFeatureAccess),
-  };
-});
-
-const hasTimeBasedFeatureAccessMock = vi.mocked(hasTimeBasedFeatureAccess);
-const { hasTimeBasedFeatureAccess: actualHasTimeBasedFeatureAccess } =
-  await vi.importActual<typeof FlagsModule>("lib/flags");
-
 const FIRST_DAY_OF_SEASON = new Date("2024-11-01T16:00:00Z").getTime();
 const MID_SEASON = new Date("2023-08-15T15:00:00Z").getTime();
 const BEFORE_WEATHER = new Date("2026-12-06T12:00:00Z").getTime();
+
+// Coin and FLOWER orders look up the chapter they were created in, so their
+// fixtures need a real date. This one is outside the holiday freeze.
+const ORDER_CREATED_AT = new Date("2026-09-15T00:00:00Z").getTime();
 
 describe("deliver", () => {
   let previousNetwork: (typeof CONFIG)["NETWORK"];
 
   beforeEach(() => {
-    // Coin NPC chapter points use hasTimeBasedFeatureAccess(TICKETS_FROM_COIN_NPC),
-    // which treats testnet as always past the start date. Use mainnet semantics here
-    // so orders with createdAt: 0 do not hit getCurrentChapter(0).
     previousNetwork = CONFIG.NETWORK;
     CONFIG.NETWORK = "mainnet";
     vi.useRealTimers();
@@ -75,9 +62,6 @@ describe("deliver", () => {
 
   afterEach(() => {
     CONFIG.NETWORK = previousNetwork;
-    hasTimeBasedFeatureAccessMock.mockImplementation(
-      actualHasTimeBasedFeatureAccess,
-    );
   });
 
   it("requires the order exists", () => {
@@ -104,7 +88,7 @@ describe("deliver", () => {
             orders: [
               {
                 id: "123",
-                createdAt: 0,
+                createdAt: ORDER_CREATED_AT,
                 readyAt: MID_SEASON + 5000,
                 from: "betty",
                 items: {
@@ -134,7 +118,7 @@ describe("deliver", () => {
             orders: [
               {
                 id: "123",
-                createdAt: 0,
+                createdAt: ORDER_CREATED_AT,
                 readyAt: MID_SEASON,
                 from: "betty",
                 items: {
@@ -299,7 +283,7 @@ describe("deliver", () => {
           orders: [
             {
               id: "123",
-              createdAt: 0,
+              createdAt: ORDER_CREATED_AT,
               readyAt: MID_SEASON,
               from: "betty",
               items: {
@@ -335,7 +319,7 @@ describe("deliver", () => {
             orders: [
               {
                 id: "123",
-                createdAt: 0,
+                createdAt: ORDER_CREATED_AT,
                 readyAt: MID_SEASON,
                 from: "betty",
                 items: {
@@ -369,7 +353,7 @@ describe("deliver", () => {
           orders: [
             {
               id: "123",
-              createdAt: 0,
+              createdAt: ORDER_CREATED_AT,
               readyAt: MID_SEASON,
               from: "betty",
               items: {
@@ -410,7 +394,7 @@ describe("deliver", () => {
           orders: [
             {
               id: "123",
-              createdAt: 0,
+              createdAt: ORDER_CREATED_AT,
               readyAt: MID_SEASON,
               from: "betty",
               items: {
@@ -451,7 +435,7 @@ describe("deliver", () => {
           orders: [
             {
               id: "123",
-              createdAt: 0,
+              createdAt: ORDER_CREATED_AT,
               readyAt: MID_SEASON,
               from: "betty",
               items: {
@@ -492,7 +476,7 @@ describe("deliver", () => {
           orders: [
             {
               id: "123",
-              createdAt: 0,
+              createdAt: ORDER_CREATED_AT,
               readyAt: MID_SEASON,
               from: "betty",
               items: {
@@ -539,7 +523,7 @@ describe("deliver", () => {
           orders: [
             {
               id: "123",
-              createdAt: 0,
+              createdAt: ORDER_CREATED_AT,
               readyAt: Date.now(),
               from: "betty",
               items: {
@@ -585,7 +569,7 @@ describe("deliver", () => {
           orders: [
             {
               id: "123",
-              createdAt: 0,
+              createdAt: ORDER_CREATED_AT,
               readyAt: Date.now(),
               from: "betty",
               items: {
@@ -631,7 +615,7 @@ describe("deliver", () => {
           orders: [
             {
               id: "123",
-              createdAt: 0,
+              createdAt: ORDER_CREATED_AT,
               readyAt: Date.now(),
               from: "betty",
               items: {
@@ -677,7 +661,7 @@ describe("deliver", () => {
           orders: [
             {
               id: "123",
-              createdAt: 0,
+              createdAt: ORDER_CREATED_AT,
               readyAt: Date.now(),
               from: "betty",
               items: {
@@ -817,7 +801,7 @@ describe("deliver", () => {
           orders: [
             {
               id: "123",
-              createdAt: 0,
+              createdAt: ORDER_CREATED_AT,
               readyAt: now,
               from: "pumpkin' pete",
               items: {
@@ -892,7 +876,7 @@ describe("deliver", () => {
           orders: [
             {
               id: "123",
-              createdAt: 0,
+              createdAt: ORDER_CREATED_AT,
               readyAt: FIRST_DAY_OF_SEASON,
               from: "betty",
               items: {
@@ -1559,7 +1543,7 @@ describe("deliver", () => {
           orders: [
             {
               id: "123",
-              createdAt: 0,
+              createdAt: ORDER_CREATED_AT,
               readyAt: new Date("2023-10-31T15:00:00Z").getTime(),
               from: "betty",
               items: {
@@ -1599,7 +1583,7 @@ describe("deliver", () => {
           orders: [
             {
               id: "123",
-              createdAt: 0,
+              createdAt: ORDER_CREATED_AT,
               readyAt: new Date("2023-10-31T15:00:00Z").getTime(),
               from: "betty",
               items: {
@@ -1639,7 +1623,7 @@ describe("deliver", () => {
           orders: [
             {
               id: "123",
-              createdAt: 0,
+              createdAt: ORDER_CREATED_AT,
               readyAt: new Date("2023-10-31T15:00:00Z").getTime(),
               from: "betty",
               items: {
@@ -1687,7 +1671,7 @@ describe("deliver", () => {
             orders: [
               {
                 id: "123",
-                createdAt: 0,
+                createdAt: ORDER_CREATED_AT,
                 readyAt: new Date("2023-10-31T15:00:00Z").getTime(),
                 from: "victoria",
                 items: {
@@ -1728,7 +1712,7 @@ describe("deliver", () => {
           orders: [
             {
               id: "123",
-              createdAt: 0,
+              createdAt: ORDER_CREATED_AT,
               readyAt: new Date("2023-10-31T15:00:00Z").getTime(),
               from: "blacksmith",
               items: {
@@ -1764,7 +1748,7 @@ describe("deliver", () => {
           orders: [
             {
               id: "123",
-              createdAt: 0,
+              createdAt: ORDER_CREATED_AT,
               readyAt: new Date("2023-10-31T15:00:00Z").getTime(),
               from: "blacksmith",
               items: { Wood: 50 },
@@ -1806,7 +1790,7 @@ describe("deliver", () => {
           orders: [
             {
               id: "123",
-              createdAt: 0,
+              createdAt: ORDER_CREATED_AT,
               readyAt: new Date("2023-10-31T15:00:00Z").getTime(),
               from: "pumpkin' pete",
               items: {
@@ -1841,7 +1825,7 @@ describe("deliver", () => {
           orders: [
             {
               id: "123",
-              createdAt: 0,
+              createdAt: ORDER_CREATED_AT,
               readyAt: Date.now(),
               from: "tango",
               items: {
@@ -1882,7 +1866,7 @@ describe("deliver", () => {
           orders: [
             {
               id: "123",
-              createdAt: 0,
+              createdAt: ORDER_CREATED_AT,
               readyAt: Date.now(),
               from: "tango",
               items: {
@@ -1923,7 +1907,7 @@ describe("deliver", () => {
           orders: [
             {
               id: "123",
-              createdAt: 0,
+              createdAt: ORDER_CREATED_AT,
               readyAt: Date.now(),
               from: "tango",
               items: {
@@ -1963,7 +1947,7 @@ describe("deliver", () => {
           orders: [
             {
               id: "123",
-              createdAt: 0,
+              createdAt: ORDER_CREATED_AT,
               readyAt: Date.now(),
               from: "betty",
               items: {
@@ -2002,7 +1986,7 @@ describe("deliver", () => {
           orders: [
             {
               id: "123",
-              createdAt: 0,
+              createdAt: ORDER_CREATED_AT,
               readyAt: Date.now(),
               from: "corale",
               items: {
@@ -2041,7 +2025,7 @@ describe("deliver", () => {
           orders: [
             {
               id: "123",
-              createdAt: 0,
+              createdAt: ORDER_CREATED_AT,
               readyAt: Date.now(),
               from: "corale",
               items: {
@@ -2080,7 +2064,7 @@ describe("deliver", () => {
           orders: [
             {
               id: "123",
-              createdAt: 0,
+              createdAt: ORDER_CREATED_AT,
               readyAt: Date.now(),
               from: "betty",
               items: {
@@ -2118,7 +2102,7 @@ describe("deliver", () => {
           orders: [
             {
               id: "123",
-              createdAt: 0,
+              createdAt: ORDER_CREATED_AT,
               readyAt: Date.now(),
               from: "betty",
               items: {
@@ -2157,7 +2141,7 @@ describe("deliver", () => {
           orders: [
             {
               id: "123",
-              createdAt: 0,
+              createdAt: ORDER_CREATED_AT,
               readyAt: Date.now(),
               from: "betty",
               items: {
@@ -2200,7 +2184,7 @@ describe("deliver", () => {
           orders: [
             {
               id: "123",
-              createdAt: 0,
+              createdAt: ORDER_CREATED_AT,
               readyAt: new Date().getTime(),
               from: "tango",
               items: {
@@ -2255,7 +2239,7 @@ describe("deliver", () => {
           orders: [
             {
               id: "123",
-              createdAt: 0,
+              createdAt: ORDER_CREATED_AT,
               readyAt: new Date().getTime(),
               from: "guria",
               items: {
@@ -2466,48 +2450,7 @@ describe("deliver", () => {
     expect(tickets).toEqual(0);
   });
 
-  it("does not award chapter points for coin deliveries when TICKETS_FROM_COIN_NPC flag is inactive", () => {
-    // Use a date before TICKETS_FROM_COIN_NPC flag (2026-02-23)
-    const now = new Date("2026-02-20T00:00:01Z").getTime();
-    const chapter = getCurrentChapter(now);
-
-    const state = deliverOrder({
-      state: {
-        ...INITIAL_FARM,
-        coins: 0,
-        inventory: {
-          Sunflower: new Decimal(60),
-        },
-        delivery: {
-          ...INITIAL_FARM.delivery,
-          fulfilledCount: 0,
-          orders: [
-            {
-              id: "123",
-              createdAt: 0,
-              readyAt: now,
-              from: "betty",
-              items: {
-                Sunflower: 50,
-              },
-              reward: { coins: 1000 },
-            },
-          ],
-        },
-        bumpkin: TEST_BUMPKIN,
-      },
-      action: {
-        id: "123",
-        type: "order.delivered",
-      },
-      createdAt: now + 5000,
-    });
-
-    expect(state.farmActivity[`${chapter} Points Earned`]).toBeUndefined();
-  });
-
-  it("awards flat 10 chapter points for coin deliveries when TICKETS_FROM_COIN_NPC flag is active", () => {
-    // Use a date after TICKETS_FROM_COIN_NPC flag (2026-02-24) so points are tracked
+  it("awards flat 10 chapter points for coin deliveries", () => {
     const now = new Date("2026-02-24T00:00:01Z").getTime();
     const chapter = getCurrentChapter(now);
 
@@ -2546,7 +2489,7 @@ describe("deliver", () => {
     expect(state.farmActivity[`${chapter} Points Earned`]).toEqual(10);
   });
 
-  it("does not award coinDelivery chapter points for ticket NPC order even when reward.coins and flag are set", () => {
+  it("does not award coinDelivery chapter points for ticket NPC order even when reward.coins is set", () => {
     const now = new Date("2026-02-24T00:00:01Z").getTime();
     const chapter = getCurrentChapter(now);
     const cornwellTickets = TICKET_REWARDS.cornwell;
@@ -2568,7 +2511,7 @@ describe("deliver", () => {
           orders: [
             {
               id: "123",
-              createdAt: 0,
+              createdAt: ORDER_CREATED_AT,
               readyAt: now,
               from: "cornwell",
               items: {
@@ -2592,9 +2535,8 @@ describe("deliver", () => {
     );
   });
 
-  it("does not award coinDelivery chapter points during holiday freeze even when flag is active", () => {
+  it("does not award coinDelivery chapter points during holiday freeze", () => {
     // Use real holiday 2026-02-02; order created on holiday so no points (uses order.createdAt)
-    hasTimeBasedFeatureAccessMock.mockReturnValue(true);
     const now = new Date("2026-02-02T00:00:00.000Z").getTime();
     const chapter = getCurrentChapter(now);
 
@@ -2634,7 +2576,7 @@ describe("deliver", () => {
   });
 
   it("does not award coinDelivery chapter points when order was created on holiday but delivered on non-holiday", () => {
-    // Order created 2026-02-02 (holiday); delivered 2026-02-24 (non-holiday, flag active)
+    // Order created 2026-02-02 (holiday); delivered 2026-02-24 (non-holiday)
     // Uses order.createdAt for holiday check, so order created on holiday = no points
     const orderCreatedAt = new Date("2026-02-02T12:00:00.000Z").getTime();
     const deliveryCreatedAt = new Date("2026-02-24T12:00:00.000Z").getTime();
@@ -2675,46 +2617,7 @@ describe("deliver", () => {
     expect(state.farmActivity[`${chapter} Points Earned`]).toBeUndefined();
   });
 
-  it("does not award chapter points for flower deliveries when TICKETS_FROM_FLOWER_NPC flag is inactive", () => {
-    // Use a date before TICKETS_FROM_FLOWER_NPC flag (2026-05-11)
-    const now = new Date("2026-05-09T00:00:01Z").getTime();
-    const chapter = getCurrentChapter(now);
-
-    const state = deliverOrder({
-      state: {
-        ...INITIAL_FARM,
-        balance: new Decimal(0),
-        inventory: {
-          "Mashed Potato": new Decimal(20),
-        },
-        delivery: {
-          ...INITIAL_FARM.delivery,
-          fulfilledCount: 0,
-          orders: [
-            {
-              id: "123",
-              createdAt: now,
-              readyAt: now,
-              from: "grimbly",
-              items: { "Mashed Potato": 12 },
-              reward: { sfl: 1 },
-            },
-          ],
-        },
-        bumpkin: TEST_BUMPKIN,
-      },
-      action: {
-        id: "123",
-        type: "order.delivered",
-      },
-      createdAt: now + 5000,
-    });
-
-    expect(state.farmActivity[`${chapter} Points Earned`]).toBeUndefined();
-  });
-
-  it("awards flat 10 chapter points for flower deliveries when TICKETS_FROM_FLOWER_NPC flag is active", () => {
-    // Use a date after TICKETS_FROM_FLOWER_NPC flag (2026-05-11) so points are tracked
+  it("awards flat 10 chapter points for flower deliveries", () => {
     const now = new Date("2026-05-12T00:00:01Z").getTime();
     const chapter = getCurrentChapter(now);
 
@@ -2754,7 +2657,7 @@ describe("deliver", () => {
   it("does not award flowerDelivery chapter points when order was created on holiday", () => {
     // Order createdAt 2026-05-04 falls in Salt Awakening's computed bumpkin
     // holiday window (2026-05-04 → 2026-05-11 exclusive); deliver after the
-    // freeze ends so the flag is also active.
+    // freeze ends.
     const orderCreatedAt = new Date("2026-05-04T12:00:00.000Z").getTime();
     const deliveryCreatedAt = new Date("2026-05-12T12:00:00.000Z").getTime();
     const chapter = getCurrentChapter(deliveryCreatedAt);
