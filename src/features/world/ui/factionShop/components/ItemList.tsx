@@ -15,6 +15,7 @@ import { useSelector } from "@xstate/react";
 import type { BumpkinItem } from "features/game/types/bumpkin";
 import Decimal from "decimal.js-light";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
+import { useSound } from "lib/utils/hooks/useSound";
 import { getItemBuffLabel, getItemImage } from "../FactionShop";
 
 import { capitalize } from "lib/utils/capitalize";
@@ -69,6 +70,7 @@ export const ItemsList: React.FC<Props> = ({
   });
 
   const { t } = useAppTranslation();
+  const button = useSound("button");
 
   return (
     <div className="flex flex-col space-y-2">
@@ -96,7 +98,10 @@ export const ItemsList: React.FC<Props> = ({
                   style={{
                     ...pixelDarkBorderStyle,
                   }}
-                  onClick={() => onItemClick(item)}
+                  onClick={() => {
+                    button.play();
+                    onItemClick(item);
+                  }}
                 >
                   <div className="flex relative justify-center items-center w-full h-full">
                     <SquareIcon icon={getItemImage(item)} width={20} />

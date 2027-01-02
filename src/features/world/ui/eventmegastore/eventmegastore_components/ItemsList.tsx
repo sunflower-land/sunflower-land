@@ -22,6 +22,7 @@ import { useSelector } from "@xstate/react";
 import type { BumpkinItem } from "features/game/types/bumpkin";
 import Decimal from "decimal.js-light";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
+import { useSound } from "lib/utils/hooks/useSound";
 import {
   HOLIDAY_2026_EVENT_ITEMS,
   type EventStoreCollectible,
@@ -173,6 +174,7 @@ export const ItemsList: React.FC<Props> = ({
       Number((getCurrency(a) as number) - (getCurrency(b) as number)),
     );
   const { t } = useAppTranslation();
+  const button = useSound("button");
 
   return (
     <div className="flex flex-col mb-5">
@@ -285,7 +287,10 @@ export const ItemsList: React.FC<Props> = ({
                   style={{
                     ...pixelDarkBorderStyle,
                   }}
-                  onClick={() => onItemClick(item, tier)}
+                  onClick={() => {
+                    button.play();
+                    onItemClick(item, tier);
+                  }}
                 >
                   <div className="flex justify-center items-center w-full h-full z-20">
                     <SquareIcon icon={getItemImage(item)} width={20} />
