@@ -10,6 +10,8 @@ import type {
 import type { AnimalBuildingType } from "features/game/types/animals";
 import { PIXEL_SCALE } from "features/game/lib/constants";
 import { ITEM_DETAILS } from "features/game/types/images";
+import { BEETLE_FEEDING_XP } from "features/game/types/beetles";
+import { getKeys } from "lib/object";
 import { canApplyMud } from "features/pigpen/lib/applyMud";
 import { getAnimalReadyAt } from "features/game/lib/animals";
 import {
@@ -101,6 +103,7 @@ export class AnimalHouseControls extends EntityRenderer<Slice> {
   private tweens: Phaser.Tweens.Tween[] = [];
   private wakeTimer: Phaser.Time.TimerEvent | undefined;
   private dealUnsubscribe: (() => void) | undefined;
+  private beetleUnsubscribe?: () => void;
   /** What Apply Mud last drew as, so the 1s re-check redraws only on a flip. */
   private mudEnabled: boolean | undefined;
   /**
@@ -153,6 +156,9 @@ export class AnimalHouseControls extends EntityRenderer<Slice> {
       shape = next;
       this.resync();
     });
+    this.beetleUnsubscribe = this.bridge.animalBeetle.subscribe(() =>
+      this.resync(),
+    );
   }
 
   private resync() {
@@ -170,6 +176,8 @@ export class AnimalHouseControls extends EntityRenderer<Slice> {
       SUNNYSIDE.building.feederMachine,
       SUNNYSIDE.animalFoods.grinder,
       SUNNYSIDE.icons.lightning,
+      SUNNYSIDE.icons.confirm,
+      ...getKeys(BEETLE_FEEDING_XP).map((beetle) => ITEM_DETAILS[beetle].image),
     ].forEach((url) => queueImage(this.scene, url));
     await runLoader(this.scene);
     if (this.isStale(token)) return;
@@ -194,6 +202,7 @@ export class AnimalHouseControls extends EntityRenderer<Slice> {
       covered.length,
       targets.toClaim.length + targets.toCure.length + targets.toFeed.length >
         0,
+      this.bridge.animalBeetle.get(),
       this.buildingKey === "pigpen" ? canApplyMud(slice.game, Date.now()) : 0,
     ]);
     if (key === this.drawnKey) {
@@ -213,7 +222,40 @@ export class AnimalHouseControls extends EntityRenderer<Slice> {
     this.addFeederMachine(room);
     if (!sale?.sellPanel) this.addFeedAll(room, slice);
     if (this.buildingKey === "pigpen") this.addApplyMud(room, slice);
-    if (!sale) this.addDiscs(room);
+    if (!sale) {
+      this.addDiscs(room);
+      this.addBeetleDisc(room);
+    }
+  }
+
+  private addBeetleDisc(room: { x: number; y: number; width: number }) {
+    const beetle = this.bridge.animalBeetle.get();
+    const x = room.x + room.width / 2 + FEED_ALL_OFFSET.x;
+    const y = room.y - FEED_ALL_OFFSET.y + DISC + css(4);
+    const disc = this.image(
+      SUNNYSIDE.icons.disc,
+      x,
+      y,
+      DISC,
+      CONTROL_DEPTH + 2,
+    );
+    if (!disc) return;
+    disc.setName("beetle-feeding");
+    const icon = this.image(
+      ITEM_DETAILS[beetle ?? "Green Beetle"].image,
+      x + 4,
+      y + 4,
+      10,
+      CONTROL_DEPTH + 3,
+    );
+    if (!beetle) icon?.setAlpha(0.6);
+    else
+      this.image(SUNNYSIDE.icons.confirm, x + 13, y - 1, 6, CONTROL_DEPTH + 4);
+    makeClickable(this.scene, disc, () => {
+      if (this.bridge.animalBeetle.get())
+        this.bridge.animalBeetle.set(undefined);
+      else this.bridge.animalHouseModal.set("beetlePicker");
+    });
   }
 
   /**
@@ -512,6 +554,7 @@ export class AnimalHouseControls extends EntityRenderer<Slice> {
   }
 
   protected onDestroy() {
+    this.beetleUnsubscribe?.();
     this.dealUnsubscribe?.();
     this.dealUnsubscribe = undefined;
     this.clear();

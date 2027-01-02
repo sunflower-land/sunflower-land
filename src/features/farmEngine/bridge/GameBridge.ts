@@ -1,5 +1,7 @@
 import type { NavigateOptions } from "react-router";
 import type { BuildingName } from "features/game/types/buildings";
+import type { AnimalType } from "features/game/types/animals";
+import type { BeetleName } from "features/game/types/beetles";
 import type {
   MachineInterpreter,
   MachineState,
@@ -156,9 +158,17 @@ export type AnimalHouseModal =
   | "shop"
   | "upgrade"
   | "feeder"
+  | "beetlePicker"
   // [ApplyMudButton.tsx] the pigpen's Apply Mud flow.
   | "applyMud"
   | null;
+
+type BeetleBatch = {
+  animal: AnimalType;
+  levels: number;
+  cycles: number;
+  confirm: () => void;
+};
 
 /**
  * Non-null exactly while a bounty deal is picked, the quick-sell panel is
@@ -403,6 +413,8 @@ export interface GameBridge {
    * React still owns the panels.
    */
   animalHouseModal: ValueStore<AnimalHouseModal>;
+  animalBeetle: ValueStore<BeetleName | undefined>;
+  beetleBatch: ValueStore<BeetleBatch | undefined>;
   /** The Cave's open panel + tutorial acknowledgements [CaveUI]. */
   caveUi: ValueStore<CaveUiState>;
   /**
@@ -587,6 +599,8 @@ export function createGameBridge({
     potOilWarning: createValueStore<PotOilWarning>(null),
     modalOpen: createValueStore<boolean>(false),
     animalHouseModal: createValueStore<AnimalHouseModal>(null),
+    animalBeetle: createValueStore<BeetleName | undefined>(undefined),
+    beetleBatch: createValueStore<BeetleBatch | undefined>(undefined),
     caveUi: createValueStore<CaveUiState>({ modal: null }),
     animalDeal: createValueStore<AnimalDealState>(null),
     animalMessages: createValueStore<AnimalMessages>({}),

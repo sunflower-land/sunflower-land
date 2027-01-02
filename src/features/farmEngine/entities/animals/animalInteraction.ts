@@ -10,7 +10,8 @@ import type {
   LoveAnimalItem,
 } from "features/game/types/game";
 import type { AnimalLevel, AnimalType } from "features/game/types/animals";
-import { isBeetle } from "features/game/types/beetles";
+import { isBeetle, type BeetleName } from "features/game/types/beetles";
+import { getBeetleLevelGain } from "features/game/expansion/components/animals/beetleFeeding";
 import {
   getAnimalFavoriteFood,
   getAnimalLevel,
@@ -217,6 +218,7 @@ export class AnimalInteraction {
       animalType: type,
     });
     const selectedItem = this.bridge.ui.get().selectedItem;
+    const beetle = golden ? undefined : this.bridge.animalBeetle.get();
 
     if (sick) return this.cure(id, animal);
 
@@ -229,7 +231,7 @@ export class AnimalInteraction {
 
       // [Pig.tsx] Mud goes on exactly like a treat: after the love flow and
       // with no capacity check.
-      if (selectedItem === "Mud") {
+      if (!beetle && selectedItem === "Mud") {
         const mud = game.inventory.Mud ?? new Decimal(0);
         if (!isMuddy(animal) && mud.gte(MUD_PER_APPLICATION)) {
           this.bridge.dispatch({ type: "animal.mudApplied", id });
@@ -243,7 +245,7 @@ export class AnimalInteraction {
 
     // A selected feed buff wins over details, claiming and feeding
     // [Cow.tsx hasBuffSelected].
-    if (selectedItem && isAnimalFeedBuffItem(selectedItem)) {
+    if (!beetle && selectedItem && isAnimalFeedBuffItem(selectedItem)) {
       const buffItem = selectedItem as AnimalFeedBuffName;
       const count = game.inventory[buffItem] ?? new Decimal(0);
       // Honey Treat only cuts feed, and the golden asset already makes it
@@ -281,6 +283,8 @@ export class AnimalInteraction {
       playActionSound("refuse");
       return this.effects.openLocked(id);
     }
+
+    if (beetle) return this.feedBeetles(id, animal, beetle);
 
     // Awake and hungry: one click feeds the whole batch that gets the animal
     // ready [Cow.tsx requiredFoodQty].
@@ -333,12 +337,66 @@ export class AnimalInteraction {
     return getNextLoveAvailableAt(animal, animal.awakeAt) < Date.now();
   }
 
+  private feedBeetles(id: string, animal: Animal, beetle: BeetleName) {
+    const game = this.game();
+    const owned = game.inventory[beetle]?.toNumber() ?? 0;
+    if (owned < 1) {
+      this.bridge.animalHouseModal.set("beetlePicker");
+      return;
+    }
+
+    const feeds = Math.min(
+      owned,
+      getFeedBatchSize({ state: game, animal, food: beetle }),
+    );
+    const { levels, cycles } = getBeetleLevelGain({
+      state: game,
+      animal,
+      beetle,
+      feeds,
+    });
+    if (levels + cycles <= 1) {
+      this.feed(id, animal, beetle, 1, feeds);
+      return;
+    }
+    this.bridge.beetleBatch.set({
+      animal: animal.type,
+      levels,
+      cycles,
+      confirm: () => {
+        const latest = this.animal(id);
+        const state = this.game();
+        if (
+          this.bridge.animalBeetle.get() !== beetle ||
+          this.bridge.animalDeal.get() ||
+          !latest ||
+          latest.experience !== animal.experience ||
+          !["idle", "happy", "sad"].includes(latest.state) ||
+          latest.awakeAt > Date.now() ||
+          !isAnimalFeedable(this.building, state, id) ||
+          isAnimalCoveredByGoldenAsset({ state, animalType: latest.type }) ||
+          !state.inventory[beetle]?.gte(feeds)
+        )
+          return;
+        const gain = getBeetleLevelGain({
+          state,
+          animal: latest,
+          beetle,
+          feeds,
+        });
+        if (gain.levels !== levels || gain.cycles !== cycles) return;
+        this.feed(id, latest, beetle, 1, feeds);
+      },
+    });
+  }
+
   /** [Cow.tsx feedCow + getAnimalXPEarned] */
   private feed(
     id: string,
     animal: Animal,
     item: InventoryItemName | undefined,
     batch: number,
+    beetleFeeds = 1,
   ) {
     const game = this.game();
     const golden = isAnimalCoveredByGoldenAsset({
@@ -348,8 +406,7 @@ export class AnimalInteraction {
     const favFood = getAnimalFavoriteFood(animal.type, animal.experience);
     const level = getAnimalLevel(animal.experience, animal.type);
 
-    // Captured before feeding: a level-up changes what the same feed is
-    // worth. A Beetle is one per click; anything else is the whole batch.
+    // Capture the single-feed XP before the next level can change it.
     const { foodXp } = handleFoodXP({
       state: game,
       animal: animal.type,
@@ -358,14 +415,25 @@ export class AnimalInteraction {
       // [Pig.tsx getAnimalXPEarned] a muddy Pig's feed is worth more.
       ...(animal.type === "Pig" ? { mud: animal.mud } : {}),
     });
-    const xp = item && isBeetle(item) ? foodXp : foodXp * batch;
-
-    const updated = this.bridge.dispatch({
-      type: "animal.fed",
+    const action = {
+      type: "animal.fed" as const,
       animal: animal.type,
       id,
-      item: item ? (item as AnimalFoodName) : undefined,
-    });
+      item: item as AnimalFoodName | undefined,
+    };
+    let updated = this.bridge.dispatch(action);
+    let previousExperience = animal.experience;
+    for (let feed = 1; feed < beetleFeeds; feed++) {
+      const current = updated.context.state[this.building].animals[id];
+      if (
+        !current ||
+        current.experience <= previousExperience ||
+        !["idle", "happy", "sad"].includes(current.state)
+      )
+        break;
+      previousExperience = current.experience;
+      updated = this.bridge.dispatch(action);
+    }
     playSound(FEED_SOUND[animal.type]);
 
     // [Cow.tsx xpIndicatorColor]
@@ -374,14 +442,27 @@ export class AnimalInteraction {
       item === "Omnifeed" ||
       (!!item && isBeetle(item)) ||
       golden;
+    const after = updated.context.state[this.building].animals[id];
+    const xp =
+      beetleFeeds > 1
+        ? (after?.experience ?? animal.experience) - animal.experience
+        : item && isBeetle(item)
+          ? foodXp
+          : foodXp * batch;
     if (xp) {
       this.effects.showXP(id, xp, matched ? "#71e358" : "#ffffff");
     }
 
     // The persisted state after a feed is the reaction [animalMachine FEED].
-    const after = updated.context.state[this.building].animals[id];
     if (after?.state === "happy" || after?.state === "sad") {
       this.effects.showReaction(id, after.state);
+    }
+    if (
+      item &&
+      this.bridge.animalBeetle.get() === item &&
+      !updated.context.state.inventory[item]?.gte(1)
+    ) {
+      this.bridge.animalHouseModal.set("beetlePicker");
     }
   }
 

@@ -301,6 +301,7 @@ export class AnimalHouseRenderer extends EntityRenderer<Slice> {
   private timeKey?: string;
   private ticks = 0;
   private unsubscribeDeal?: () => void;
+  private unsubscribeBeetle?: () => void;
   /** The room order, recomputed only when herd membership changes. */
   private sortedIds?: { key: string; ids: string[] };
 
@@ -491,6 +492,8 @@ export class AnimalHouseRenderer extends EntityRenderer<Slice> {
     if (state === "sick" || animal.state === "sick") return "Barn Delight";
     if (state === "needsLove" && !golden) return animal.item;
     if (state === "idle" && !locked && !this.isBusy(animal.id)) {
+      const beetle = this.bridge.animalBeetle.get();
+      if (beetle && !golden) return beetle;
       return getAnimalFavoriteFood(animal.type, animal.experience);
     }
     return undefined;
@@ -787,17 +790,23 @@ export class AnimalHouseRenderer extends EntityRenderer<Slice> {
       state: game,
       animalType: animal.type,
     });
+    const beetle = this.bridge.animalBeetle.get();
     const quantity =
       request && state === "idle" && !golden
-        ? getBoostedFoodQuantity({
-            animalType: animal.type,
-            foodQuantity: REQUIRED_FOOD_QTY[animal.type],
-            game,
-            animal,
-            now: Date.now(),
-          })
-            .foodQuantity.mul(getFeedBatchSize({ state: game, animal }))
-            .toNumber()
+        ? beetle && request === beetle
+          ? Math.min(
+              getFeedBatchSize({ state: game, animal, food: beetle }),
+              game.inventory[beetle]?.toNumber() ?? 0,
+            )
+          : getBoostedFoodQuantity({
+              animalType: animal.type,
+              foodQuantity: REQUIRED_FOOD_QTY[animal.type],
+              game,
+              animal,
+              now: Date.now(),
+            })
+              .foodQuantity.mul(getFeedBatchSize({ state: game, animal }))
+              .toNumber()
         : undefined;
     const bubbleKey = request ? `${request}#${quantity ?? ""}` : undefined;
     if (bubbleKey !== objects.bubbleKey) {
@@ -1135,6 +1144,9 @@ export class AnimalHouseRenderer extends EntityRenderer<Slice> {
       drawn = next;
       this.resync();
     });
+    this.unsubscribeBeetle = this.bridge.animalBeetle.subscribe(() =>
+      this.resync(),
+    );
   }
 
   private dealKey(sale: AnimalDealState) {
@@ -1343,6 +1355,7 @@ export class AnimalHouseRenderer extends EntityRenderer<Slice> {
     this.animals.forEach((objects) => this.destroyAnimal(objects));
     this.animals.clear();
     this.unsubscribeDeal?.();
+    this.unsubscribeBeetle?.();
     this.expiryTimers.forEach((timer) => clearTimeout(timer));
     this.expiryTimers.clear();
     for (const id of this.messageTimers.keys()) {

@@ -25,6 +25,7 @@ import { AnimalBountySellPanel } from "features/barn/components/AnimalBountySell
 import { PendingSaleTag } from "features/barn/components/AnimalBountyQuickPanel";
 import { useBountySaleSelection } from "features/barn/lib/useBountySaleSelection";
 import { FeederMachineModal } from "features/feederMachine/FeederMachineModal";
+import { BeetleFeedingPicker } from "features/game/expansion/components/animals/BeetleFeedingPicker";
 import { isValidDeal } from "features/game/events/landExpansion/sellAnimal";
 import type { AnimalBounty, InventoryItemName } from "features/game/types/game";
 import type { AnimalBuildingType } from "features/game/types/animals";
@@ -403,6 +404,11 @@ export const AnimalHouseUI: React.FC<{
 
   return (
     <>
+      <BeetleFeedingPicker
+        key={building}
+        bridge={bridge}
+        show={requested === "beetlePicker"}
+      />
       <Modal
         show={showShop || requested === "shop"}
         onHide={() => {
