@@ -38,6 +38,11 @@ export const LavaPitGuide: React.FC = () => {
   const game = useSelector(gameService, _gameState);
   const now = useNow();
   const currentSeason = game.season.season;
+  const currentSeasonIndex = SEASONS.indexOf(currentSeason);
+  const orderedSeasons = [
+    ...SEASONS.slice(currentSeasonIndex),
+    ...SEASONS.slice(0, currentSeasonIndex),
+  ];
 
   return (
     <div className="flex flex-col gap-1 max-h-[500px] overflow-y-auto scrollable pr-0.5">
@@ -73,7 +78,7 @@ export const LavaPitGuide: React.FC = () => {
         />
       </InnerPanel>
 
-      <InnerPanel className="flex flex-col gap-2">
+      <div className="flex flex-col gap-1">
         <Label
           type="default"
           icon={SUNNYSIDE.icons.basket}
@@ -81,47 +86,57 @@ export const LavaPitGuide: React.FC = () => {
         >
           {t("lavaPit.guide.recipes")}
         </Label>
-        {SEASONS.map((season) => {
-          const { requirements } = getLavaPitRequirements(
-            { ...game, season: { ...game.season, season } },
-            now,
-          );
+        <div className="grid gap-1 min-[480px]:grid-cols-2">
+          {orderedSeasons.map((season) => {
+            const { requirements } = getLavaPitRequirements(
+              { ...game, season: { ...game.season, season } },
+              now,
+            );
 
-          return (
-            <div key={season} className="flex flex-col gap-1 p-1">
-              <div className="flex items-center gap-1">
-                <Label type="default" icon={SEASON_ICONS[season]}>
-                  {t(`season.${season}`)}
-                </Label>
-                {season === currentSeason && (
-                  <Label type="success">{t("lavaPit.guide.current")}</Label>
-                )}
-              </div>
-              <div className="flex flex-col gap-1 px-1">
-                {getKeys(requirements).map((item) => (
-                  <div key={item} className="flex items-center gap-2">
-                    <img
-                      src={ITEM_DETAILS[item].image}
-                      className="w-5 h-5 object-contain"
-                      alt=""
-                    />
-                    <span className="text-xs flex-1 min-w-0">
-                      {getTranslatedItemName(item)}
-                    </span>
-                    <RequirementLabel
-                      type="item"
-                      item={item}
-                      balance={game.inventory[item] ?? new Decimal(0)}
-                      requirement={requirements[item] ?? new Decimal(0)}
-                      hideIcon
-                    />
+            return (
+              <InnerPanel key={season}>
+                <div className="flex flex-col gap-1 p-1">
+                  <div className="flex flex-wrap items-center gap-1">
+                    <Label type="default" icon={SEASON_ICONS[season]}>
+                      {t(`season.${season}`)}
+                    </Label>
+                    {season === currentSeason && (
+                      <Label type="success">{t("lavaPit.guide.current")}</Label>
+                    )}
                   </div>
-                ))}
-              </div>
-            </div>
-          );
-        })}
-      </InnerPanel>
+                  <div className="flex flex-col gap-1">
+                    {getKeys(requirements).map((item) => (
+                      <div
+                        key={item}
+                        className="flex flex-wrap items-center gap-x-1"
+                      >
+                        <div className="flex min-w-0 items-center gap-1">
+                          <img
+                            src={ITEM_DETAILS[item].image}
+                            className="w-5 h-5 shrink-0 object-contain"
+                            alt=""
+                          />
+                          <span className="min-w-0 break-words text-xs">
+                            {getTranslatedItemName(item)}
+                          </span>
+                        </div>
+                        <RequirementLabel
+                          type="item"
+                          item={item}
+                          balance={game.inventory[item] ?? new Decimal(0)}
+                          requirement={requirements[item] ?? new Decimal(0)}
+                          className="ml-auto shrink-0"
+                          hideIcon
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </InnerPanel>
+            );
+          })}
+        </div>
+      </div>
     </div>
   );
 };
