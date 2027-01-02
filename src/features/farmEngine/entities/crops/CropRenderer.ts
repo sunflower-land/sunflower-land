@@ -1392,7 +1392,6 @@ export class CropRenderer extends EntityRenderer<Slice> {
       type: "crop.harvested",
       index: id,
     });
-    playSound("harvest");
 
     const amount =
       crop.amount ??
@@ -1403,6 +1402,9 @@ export class CropRenderer extends EntityRenderer<Slice> {
         createdAt: Date.now(),
         prngArgs: { farmId: machine.context.farmId, counter },
       }).amount;
+
+    if (amount >= 10) playActionSound("harvest_bumper");
+    else playSound("harvest");
 
     const { showAnimations } = this.bridge.ui.get();
 
