@@ -60,12 +60,12 @@ const CUES = {
   chop: { src: resources.chop, volume: 0.23, ...work },
   tree_fall: { src: resources.tree_fall, volume: 0.45, ...work },
   mining: { src: resources.mining, volume: 0.21, ...work },
-  mining_fall: { src: resources.mining_fall, volume: 0.16, ...work },
+  mining_fall: { src: resources.mining_fall, volume: 0.22, ...work },
   // Animals
   morning_rooster: { src: animals.morning_rooster, volume: 0.15, ...voice },
   feed_animal: { src: animals.feed_animal, volume: 0.11, ...work },
   // Buildings and decorations
-  barn: { src: buildings.barn, volume: 0.2, ...tap, gesture: "control" },
+  barn: { src: buildings.barn, volume: 0.09, ...tap, gesture: "control" },
   observatory: {
     src: misc.mom_observatory_animation_sounds,
     volume: 0.12,

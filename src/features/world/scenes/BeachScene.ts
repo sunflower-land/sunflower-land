@@ -1518,7 +1518,7 @@ export class BeachScene extends BaseScene {
 
   public handleRevealSFX() {
     if (!this.digSoundsCooldown) {
-      playSceneSound(this, "reveal", { volume: 0.1 });
+      playSceneSound(this, "reveal", { volume: 0.17 });
       this.digSoundsCooldown = true;
       this.time.addEvent({
         delay: 1000,
