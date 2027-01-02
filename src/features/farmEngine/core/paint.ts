@@ -159,8 +159,10 @@ export function paintPixels(pixels: ImageData, colour: PaintColour) {
   const max = sorted[k - 1];
   const shadeFor = new Map<number, number>();
   sorted.forEach((l, i) => {
-    const rank = k === 1 ? 0.5 : i / (k - 1);
-    const value = max === min ? 0.5 : (l - min) / (max - min);
+    // One-shade art is all face (a joined tile has no lip): paint it light,
+    // like the face of art that has a darker shade too.
+    const rank = k === 1 ? 1 : i / (k - 1);
+    const value = max === min ? 1 : (l - min) / (max - min);
     shadeFor.set(
       l,
       FILL_FROM + Math.round(((rank + value) / 2) * (FILL_TO - FILL_FROM)),
