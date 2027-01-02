@@ -1241,6 +1241,22 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
       }
     }
 
+    // The Golden Shrine is the Obsidian Shrine too: the same "!" while crops
+    // are ready for its bulk harvest, centred above the art. Only its owner
+    // can open the shrine, so a visitor sees none.
+    if (name === "Golden Shrine") {
+      const game = this.bridge.select((state) => state.context.state);
+      this.syncShrineAlert(
+        objects,
+        !slice.landscaping &&
+          !this.isVisiting() &&
+          Object.keys(getCropsToHarvest(game, now).readyCrops).length > 0,
+        box.x + box.width / 2 - 2,
+        image.y - image.displayHeight - 8,
+        depth,
+      );
+    }
+
     // [Bed.tsx] pulsating unlock icon when this bed can host a new farmhand.
     if (name in BED_FARMHAND_COUNT) {
       const game = this.bridge.select((state) => state.context.state);
@@ -1688,26 +1704,45 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
     // plot is ready for the shrine's bulk harvest. Re-checked on the 1s pass
     // (expiring nodes are time-sensitive): crops ripening change no state.
     // It bobs [animate-float].
-    const alertTexture = SUNNYSIDE.icons.expression_alerted;
     // Only the active shrine: the expired one draws just its own centred
     // "!" [ObsidianShrine.tsx returns before this alert when expired].
-    const cropsReady =
+    this.syncShrineAlert(
+      objects,
       name === "Obsidian Shrine" &&
-      !hasExpired &&
-      Object.keys(getCropsToHarvest(game, now).readyCrops).length > 0;
-    if (!cropsReady || !this.scene.textures.exists(alertTexture)) {
+        !hasExpired &&
+        Object.keys(getCropsToHarvest(game, now).readyCrops).length > 0,
+      box.x + 16 / PIXEL_SCALE,
+      box.y - 48 / PIXEL_SCALE,
+      depth,
+    );
+  }
+
+  /**
+   * [ObsidianShrine.tsx] the floating "!" over a shrine whose bulk harvest has
+   * crops waiting. The Golden Shrine grants the same harvest, so it shares it.
+   */
+  private syncShrineAlert(
+    objects: NodeObjects,
+    wanted: boolean,
+    x: number,
+    y: number,
+    depth: number,
+  ) {
+    const texture = SUNNYSIDE.icons.expression_alerted;
+    if (!wanted || !this.scene.textures.exists(texture)) {
       objects.shrineAlert?.destroy();
       objects.shrineAlert = undefined;
-    } else if (!objects.shrineAlert) {
-      const alert = this.scene.add
-        .image(box.x + 16 / PIXEL_SCALE, box.y - 48 / PIXEL_SCALE, alertTexture)
-        .setOrigin(0, 0)
-        .setDepth(depth + 3);
-      fitWidth(alert, 4);
-      // [ObsidianShrine.tsx] animate-float, whatever the setting.
-      this.floatAlert(alert, true);
-      objects.shrineAlert = alert;
+      return;
     }
+    if (objects.shrineAlert) return;
+    const alert = this.scene.add
+      .image(x, y, texture)
+      .setOrigin(0, 0)
+      .setDepth(depth + 3);
+    fitWidth(alert, 4);
+    // [ObsidianShrine.tsx] animate-float, whatever the setting.
+    this.floatAlert(alert, true);
+    objects.shrineAlert = alert;
   }
 
   /** [WickerMan.tsx / TomatoBombard.tsx] idle until clicked, then a burst. */
@@ -1891,6 +1926,8 @@ export class CollectibleRenderer extends EntityRenderer<Slice> {
   ): boolean {
     if (EXPIRING_COLLECTIBLES[name]) return true;
     if (name === "Maneki Neko") return true;
+    // The Golden Shrine's "!" follows crops ripening, which changes no state.
+    if (name === "Golden Shrine") return true;
     // [WeatherItem.tsx] live status: events start and end on the clock.
     if (isWeatherItemName(name)) return true;
     // [Bean.tsx useUiRefresher] growth stages follow the clock.

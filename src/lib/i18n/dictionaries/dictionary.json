@@ -7367,6 +7367,8 @@
   "shrine.trading": "Trading Shrine",
   "description.obsidianShrine.buff": "Bulk harvest, plant and fertilise your crops, fruit and greenhouse",
   "description.goldenShrine.buff": "Permanent Obsidian Shrine and animal shrine buffs (not Legendary or Trading)",
+  "goldenShrine.boosts.title": "Active Boosts",
+  "goldenShrine.boosts.description": "Always active while your Golden Shrine is placed.",
   "obsidianShrine.harvest": "Harvest All Crops",
   "obsidianShrine.plant": "Plant {{seed}}",
   "obsidianShrine.noCrops": "No crops ready to harvest",
