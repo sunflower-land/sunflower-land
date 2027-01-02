@@ -25,6 +25,7 @@ import { LeaderboardSection } from "./components/LeaderboardSection";
 import { ShopSection } from "./components/ShopSection";
 import { CONFIG } from "lib/config";
 import { ChapterTracks } from "features/world/ui/tracks/ChapterTracks";
+import { useSound } from "lib/utils/hooks/useSound";
 import { ChapterIntroSection } from "./components/ChapterIntroSection";
 import { ChapterTracksPreview } from "features/world/ui/tracks/ChapterTracks";
 import { ChapterTimer } from "./components/ChapterTimer";
@@ -62,13 +63,16 @@ export const ChapterDashboard: React.FC = () => {
 
   const safeAreaPaddingTop = useSafeAreaPaddingTop(50);
 
+  // A page, not a Modal, so it plays the panel close sound itself
+  const closeSound = useSound("close");
   const handleClose = useCallback(() => {
+    closeSound.play();
     if (pathname.includes("/world")) {
       navigate(fromRoute ?? "/world/plaza");
       return;
     }
     navigate(-1);
-  }, [navigate, pathname, fromRoute]);
+  }, [closeSound, navigate, pathname, fromRoute]);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {

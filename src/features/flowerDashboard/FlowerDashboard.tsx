@@ -26,6 +26,7 @@ import { LastUpdatedAt } from "components/LastUpdatedAt";
 import { Modal } from "components/ui/Modal";
 import { FlowerRewards } from "./FlowerRewards";
 import { useSafeAreaPaddingTop } from "lib/utils/hooks/useSafeAreaPaddingTop";
+import { useSound } from "lib/utils/hooks/useSound";
 import { useAuth } from "features/auth/lib/Provider";
 import { useGame } from "features/game/GameProvider";
 import { PlayerModal } from "features/social/PlayerModal";
@@ -53,9 +54,12 @@ export const FlowerDashboard = () => {
 
   const isInternalRoute = pathname.includes("/game");
 
+  // A page, not a Modal, so it plays the panel close sound itself
+  const closeSound = useSound("close");
   const handleClose = useCallback(() => {
+    closeSound.play();
     navigate(-1);
-  }, [navigate]);
+  }, [closeSound, navigate]);
 
   // exit marketplace if Escape key is pressed
   useEffect(() => {

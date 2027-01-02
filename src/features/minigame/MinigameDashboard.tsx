@@ -70,6 +70,7 @@ import { makeGame } from "features/game/lib/transforms";
 import type { GameState } from "features/game/types/game";
 import type { MachineState } from "features/game/lib/gameMachine";
 import type { AuthMachineState } from "features/auth/lib/authMachine";
+import { useSound } from "lib/utils/hooks/useSound";
 import { playActionSound } from "lib/utils/actionSounds";
 
 const _gameMachineState = (state: MachineState) => state;
@@ -104,6 +105,8 @@ function MinigameDashboardBackdrop() {
 export const MinigameDashboard: React.FC = () => {
   const { slug = "" } = useParams<{ slug: string }>();
   const navigate = useNavigate();
+  // A page, not a Modal, so it plays the panel close sound itself
+  const closeSound = useSound("close");
   const safeTop = useSafeAreaPaddingTop(12);
   const { t } = useAppTranslation();
 
@@ -733,7 +736,10 @@ export const MinigameDashboard: React.FC = () => {
           <img
             src={SUNNYSIDE.icons.close}
             className="absolute right-2 flex-none cursor-pointer"
-            onClick={handleClose}
+            onClick={() => {
+              closeSound.play();
+              handleClose();
+            }}
             style={{
               width: `${PIXEL_SCALE * 11}px`,
               height: `${PIXEL_SCALE * 11}px`,

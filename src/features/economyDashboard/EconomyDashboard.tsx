@@ -20,6 +20,7 @@ import {
   type EconomyDataResponse,
   type EconomyDataRequest,
 } from "./actions/getEconomyData";
+import { useSound } from "lib/utils/hooks/useSound";
 import { useAuth } from "features/auth/lib/Provider";
 import { ResourceSection } from "./components/ResourceSection";
 import { AnalyticsSection } from "./components/AnalyticsSection";
@@ -60,9 +61,12 @@ export const EconomyDashboard: React.FC = () => {
   const now = useNow();
   const maxSelectableDate = formatDateInput(new Date(now));
 
+  // A page, not a Modal, so it plays the panel close sound itself
+  const closeSound = useSound("close");
   const handleClose = useCallback(() => {
+    closeSound.play();
     navigate(-1);
-  }, [navigate]);
+  }, [closeSound, navigate]);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
