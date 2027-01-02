@@ -9,6 +9,8 @@ import { queueArt } from "../../core/animated";
 import { ProgressBarSprite } from "../../components/ProgressBarSprite";
 import { fitWidth } from "../../core/pixelArt";
 import { PIXEL_SCALE } from "features/game/lib/constants";
+import { getLavaPitTime } from "features/game/events/landExpansion/startLavaPit";
+import { playActionSound } from "lib/utils/actionSounds";
 import {
   ResourceNodeRenderer,
   type NodeObjects,
@@ -18,8 +20,7 @@ import {
 
 /**
  * Lava pits [lavaPit/LavaPit.tsx]. Idle / running (progress bar) / ready
- * (alert icon) states; every click opens the React modal, which owns the
- * start/collect events.
+ * (alert icon) states. Ready pits collect on click; other pits open the modal.
  *
  * PARITY GAP: the running art is an animated webp — static first frame in
  * Phaser until spritesheet art exists.
@@ -169,6 +170,22 @@ export class LavaPitRenderer extends ResourceNodeRenderer<LavaPitNode> {
   }
 
   protected onNodeClick(id: string) {
+    const game = this.game();
+    const pit = game.lavaPits[id];
+    if (!pit) return;
+
+    if (pit.startedAt !== undefined && pit.collectedAt === undefined) {
+      const readyAt =
+        pit.readyAt ?? pit.startedAt + getLavaPitTime({ game }).time;
+      if (Date.now() >= readyAt) {
+        const next = this.bridge.dispatch({ type: "lavaPit.collected", id });
+        if (next.context.state.lavaPits[id]?.collectedAt !== undefined) {
+          playActionSound("craft_collect");
+        }
+        return;
+      }
+    }
+
     this.bridge.farmModal.open("lavaPit", id);
   }
 
