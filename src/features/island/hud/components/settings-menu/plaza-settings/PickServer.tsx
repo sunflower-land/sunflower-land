@@ -23,6 +23,7 @@ import { CROP_LIFECYCLE } from "features/island/plots/lib/plant";
 import brazilFlag from "assets/sfts/flags/brazil_flag.webp";
 import flowerIcon from "assets/icons/flower_token.webp";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
+import { useSound } from "lib/utils/hooks/useSound";
 
 interface Props {
   onClose: () => void;
@@ -73,6 +74,7 @@ const progressBar = (progress: number, max: number, server: number) => {
 
 export const PickServer: React.FC<Props> = ({ onClose }) => {
   const { t } = useAppTranslation();
+  const button = useSound("button");
 
   const [tab] = useState<number>(0);
   const [isLoading, setIsLoading] = useState(true);
@@ -92,6 +94,7 @@ export const PickServer: React.FC<Props> = ({ onClose }) => {
 
   const handleServerChange = (server: Server) => {
     if (server.id === selectedServer) return;
+    button.play();
     setSelectedServer(server.id);
 
     // If player is in MMO, change server

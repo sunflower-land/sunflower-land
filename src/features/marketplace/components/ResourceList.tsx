@@ -13,6 +13,7 @@ import {
 import type { InventoryItemName } from "features/game/types/game";
 import { ITEM_DETAILS } from "features/game/types/images";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
+import { useSound } from "lib/utils/hooks/useSound";
 import { formatNumber, setPrecision } from "lib/utils/formatNumber";
 
 import lockIcon from "assets/icons/lock.png";
@@ -68,6 +69,7 @@ export const ResourceList: React.FC<Props> = ({
   onList,
 }) => {
   const { t } = useAppTranslation();
+  const button = useSound("button");
   const { gameState } = useGame();
   const [pricePerUnit, setPricePerUnit] = useState(0);
   const [inputType, setInputType] = useState<"price" | "pricePerUnit">(
@@ -285,11 +287,12 @@ export const ResourceList: React.FC<Props> = ({
                     secondaryIcon={switchIcon}
                     type="default"
                     className="my-1 ml-2 mr-2 cursor-pointer whitespace-nowrap"
-                    onClick={() =>
+                    onClick={() => {
+                      button.play();
                       setInputType(
                         inputType === "price" ? "pricePerUnit" : "price",
-                      )
-                    }
+                      );
+                    }}
                   >
                     {inputType === "pricePerUnit"
                       ? t("marketplace.label.pricePerUnit")

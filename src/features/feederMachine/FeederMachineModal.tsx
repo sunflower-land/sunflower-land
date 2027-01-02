@@ -59,6 +59,7 @@ import { BEETLES, type BeetleName } from "features/game/types/beetles";
 import { MAX_BULK_MIX_AMOUNT } from "./bulkMixFeed";
 import { PigFeedMixer } from "./PigFeedMixer";
 import { playActionSound } from "lib/utils/actionSounds";
+import { useSound } from "lib/utils/hooks/useSound";
 
 interface Props {
   show: boolean;
@@ -92,6 +93,7 @@ export const FeederMachineModal: React.FC<Props> = ({
   building,
 }) => {
   const { t } = useAppTranslation();
+  const button = useSound("button");
   const { gameService, shortcutItem, shortcutItems } = useContext(Context);
   const state = useSelector(gameService, (state) => state.context.state);
   // Feed costs depend on temporary boosts (Collie/Bantam Shrine), which expire
@@ -622,6 +624,7 @@ export const FeederMachineModal: React.FC<Props> = ({
                       aria-label={t("info")}
                       onClick={(e) => {
                         e.stopPropagation();
+                        button.play();
                         setShowMixInfo((visible) => !visible);
                       }}
                     >
@@ -679,7 +682,10 @@ export const FeederMachineModal: React.FC<Props> = ({
                           })}
                           onClick={
                             feedCanBeMixed
-                              ? () => toggleFeed(feed.item)
+                              ? () => {
+                                  button.play();
+                                  toggleFeed(feed.item);
+                                }
                               : undefined
                           }
                         >
@@ -714,6 +720,7 @@ export const FeederMachineModal: React.FC<Props> = ({
                                 aria-expanded={pickingInputFor === feed.item}
                                 onClick={(event) => {
                                   event.stopPropagation();
+                                  button.play();
                                   setShowMixInfo(false);
                                   setPickingInputFor((open) =>
                                     open === feed.item ? undefined : feed.item,

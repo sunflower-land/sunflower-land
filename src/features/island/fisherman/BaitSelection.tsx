@@ -31,6 +31,7 @@ import {
 import { isWearableActive } from "features/game/lib/wearables";
 import { isCollectibleBuilt } from "features/game/lib/collectibleBuilt";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
+import { useSound } from "lib/utils/hooks/useSound";
 import {
   getBasketItems,
   getChestItems,
@@ -159,6 +160,7 @@ export const BaitSelection: React.FC<Props> = ({ onCast, state }) => {
   );
   const [showConfirmationModal, setShowConfirmationModal] = useState(false);
   const { t } = useAppTranslation();
+  const button = useSound("button");
 
   const [guaranteedCatch, setGuaranteedCatch] = useState<FishName | undefined>(
     () => defaultGuaranteedCatch ?? undefined,
@@ -445,7 +447,10 @@ export const BaitSelection: React.FC<Props> = ({ onCast, state }) => {
               </div>
               <div
                 className="mr-2 cursor-pointer"
-                onClick={() => handleGuaranteedCatchChange(undefined)}
+                onClick={() => {
+                  button.play();
+                  handleGuaranteedCatchChange(undefined);
+                }}
               >
                 <img src={SUNNYSIDE.icons.cancel} className="h-5" />
               </div>
@@ -516,6 +521,7 @@ export const BaitSelection: React.FC<Props> = ({ onCast, state }) => {
                   src={SUNNYSIDE.icons.cancel}
                   className="h-5 pr-0.5 cursor-pointer"
                   onClick={() => {
+                    button.play();
                     setChum(undefined);
                     localStorage.removeItem("lastSelectedChum");
                   }}

@@ -1,6 +1,6 @@
 import { Loading } from "features/auth/components";
 import React, { useContext, useMemo, useRef } from "react";
-import { loadMarketplace as loadMarketplace } from "../actions/loadMarketplace";
+import { loadMarketplace } from "../actions/loadMarketplace";
 import * as Auth from "features/auth/lib/Provider";
 import { useSelector } from "@xstate/react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
@@ -52,6 +52,7 @@ import {
   PET_TRAIT_GROUPS,
 } from "../lib/traitOptions";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
+import { useSound } from "lib/utils/hooks/useSound";
 import { Label } from "components/ui/Label";
 import { marketplaceMinigameItemPath } from "../lib/minigameTradePath";
 import { getBudBoostFilterLabels } from "../lib/budBoostFilters";
@@ -180,6 +181,7 @@ export const Collection: React.FC<{
   const { authService } = useContext(Auth.Context);
   const authState = useSelector(authService, _authMachineState);
   const { t } = useAppTranslation();
+  const button = useSound("button");
   const isWorldRoute = useLocation().pathname.includes("/world");
   // Get query string params
   const [queryParams] = useSearchParams();
@@ -654,7 +656,10 @@ export const Collection: React.FC<{
             {activeCollection && (
               <button
                 className="text-xxs underline ml-auto"
-                onClick={() => clearFilters(activeCollection)}
+                onClick={() => {
+                  button.play();
+                  clearFilters(activeCollection);
+                }}
               >
                 {t("marketplace.filters.clear")}
               </button>
@@ -666,7 +671,10 @@ export const Collection: React.FC<{
               <Label
                 type="default"
                 key={`${filter.collection}-${filter.trait}-${filter.value}`}
-                onClick={() => removeFilter(filter)}
+                onClick={() => {
+                  button.play();
+                  removeFilter(filter);
+                }}
                 className="flex items-center gap-1 rounded-full border border-brown-400 bg-brown-200 px-2 text-xxs"
               >
                 <span className="mb-0.5">{getTraitLabel(filter)}</span>
