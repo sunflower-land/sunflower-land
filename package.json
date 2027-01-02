@@ -82,7 +82,7 @@
     "util": "^0.12.4",
     "uuid": "^9.0.0",
     "viem": "2.x",
-    "vite-plugin-mkcert": "^1.17.7",
+    "vite-plugin-mkcert": "^2.1.0",
     "vite-plugin-pwa": "^2.0.0",
     "wagmi": "^3.3.1",
     "xstate": "^5.33.5"
