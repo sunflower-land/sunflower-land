@@ -51,7 +51,9 @@ export const CaveMachineModal: React.FC<Props> = ({
   return (
     <Modal show onHide={onClose}>
       <CloseButtonPanel onClose={onClose} container={OuterPanel}>
-        {isGrowing && batch && <CaveBatchGrowing batch={batch} now={now} />}
+        {isGrowing && batch && (
+          <CaveBatchGrowing batch={batch} game={game} now={now} />
+        )}
         {isReady && batch && <CaveBatchReady batch={batch} onDig={onClose} />}
         {isIdle && (
           <CaveMixPicker

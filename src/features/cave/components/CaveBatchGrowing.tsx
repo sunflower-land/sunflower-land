@@ -2,7 +2,7 @@ import React from "react";
 
 import { CAVE_RECIPES } from "features/game/types/caveRecipes";
 import { getCavePatchComposition } from "features/game/types/cavePatch";
-import type { CaveBatch } from "features/game/types/game";
+import type { CaveBatch, GameState } from "features/game/types/game";
 import { ITEM_DETAILS } from "features/game/types/images";
 import { SUNNYSIDE } from "assets/sunnyside";
 import { secondsToString } from "lib/utils/time";
@@ -12,11 +12,13 @@ import { Button } from "components/ui/Button";
 import { Label } from "components/ui/Label";
 import { InnerPanel } from "components/ui/Panel";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
+import { formatNumber } from "lib/utils/formatNumber";
 import powerup from "assets/icons/level_up.png";
 import { CaveBuriedTiles, RECIPE_IMAGE } from "./CaveBuriedTiles";
 
 interface Props {
   batch: CaveBatch;
+  game: GameState;
   now: number;
 }
 
@@ -25,11 +27,13 @@ interface Props {
  * what it is, what it will bury and a disabled action. There is no Gem/Coin
  * finish — instant batches would flood the market with Beetles.
  */
-export const CaveBatchGrowing: React.FC<Props> = ({ batch, now }) => {
+export const CaveBatchGrowing: React.FC<Props> = ({ batch, game, now }) => {
   const { t } = useAppTranslation();
 
   const image = ITEM_DETAILS[RECIPE_IMAGE[batch.recipe]].image;
-  const { mudYieldMultiplier } = CAVE_RECIPES[batch.recipe];
+  const { mudYieldMultiplier, composition } = CAVE_RECIPES[batch.recipe];
+  const counts = getCavePatchComposition(batch.recipe, batch.skills);
+  const { extraMushroomTiles = 0, extraBeetleTiles = 0 } = batch.skills ?? {};
   const secondsLeft = Math.max(0, (batch.readyAt - now) / 1000);
 
   return (
@@ -66,7 +70,33 @@ export const CaveBatchGrowing: React.FC<Props> = ({ batch, now }) => {
         </div>
       </div>
       <CaveBuriedTiles
-        counts={getCavePatchComposition(batch.recipe, batch.skills)}
+        counts={counts}
+        boostDetails={{
+          base: composition,
+          game,
+          rows: {
+            Mushroom:
+              extraMushroomTiles > 0
+                ? [
+                    {
+                      name: "Mushroom Bloom",
+                      label: t("skill.mushroomBloom.name"),
+                      value: `+${formatNumber(extraMushroomTiles)}`,
+                    },
+                  ]
+                : undefined,
+            Beetle:
+              extraBeetleTiles > 0
+                ? [
+                    {
+                      name: "Beetle Nest",
+                      label: t("skill.beetleNest.name"),
+                      value: `+${formatNumber(extraBeetleTiles)}`,
+                    },
+                  ]
+                : undefined,
+          },
+        }}
       />
       <Button disabled className="mt-1">
         {t("cave.batch.growing")}
