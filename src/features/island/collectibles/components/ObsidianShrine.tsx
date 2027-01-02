@@ -9,9 +9,12 @@ import {
   getTranslatedItemName,
 } from "features/game/types/images";
 import {
+  GOLDEN_SHRINE_BUFFS,
   getCollectibleExpiry,
   getCollectiblesAcrossLocations,
 } from "features/game/lib/collectibleBuilt";
+import { CloseButtonPanel } from "features/game/components/CloseablePanel";
+import { SquareIcon } from "components/ui/SquareIcon";
 import { TemporaryCollectibleModal } from "features/game/components/TemporaryCollectibleModal";
 import { Modal } from "components/ui/Modal";
 import { Button } from "components/ui/Button";
@@ -528,6 +531,47 @@ const FertiliseSection: React.FC<{
 };
 
 /**
+ * Everything a placed Golden Shrine is doing: one row per shrine it stands in
+ * for, with that shrine's own buff copy, so the list can't drift from the
+ * shrines themselves.
+ */
+const GoldenShrineBoosts: React.FC<{ state: GameState }> = ({ state }) => {
+  const { t } = useAppTranslation();
+
+  return (
+    <InnerPanel className="max-h-[400px] overflow-y-auto scrollable">
+      <div className="pt-1 pl-1">
+        <Label type="default" icon={SUNNYSIDE.icons.lightning}>
+          {t("goldenShrine.boosts.title")}
+        </Label>
+        <p className="text-xs mt-2 mb-3">
+          {t("goldenShrine.boosts.description")}
+        </p>
+      </div>
+      <div className="flex flex-col gap-2 pl-2 pr-1 pb-1">
+        {GOLDEN_SHRINE_BUFFS.map((name) => (
+          <div key={name} className="flex items-start gap-2">
+            <div className="flex-shrink-0">
+              <SquareIcon icon={ITEM_DETAILS[name].image} width={12} />
+            </div>
+            <div className="flex flex-col flex-1 min-w-0">
+              <span className="text-xs">{getTranslatedItemName(name)}</span>
+              {COLLECTIBLE_BUFF_LABELS[name]?.(state)?.map((buff) => (
+                <span key={buff.shortDescription} className="text-xxs">
+                  {buff.shortDescription}
+                </span>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    </InnerPanel>
+  );
+};
+
+type GoldenShrineTab = "actions" | "boosts";
+
+/**
  * The active shrine's bulk-actions modal, extracted so the Phaser farm can
  * host it (same countdown label, harvest-all chest flow, and plant/fertilise
  * sections as the DOM component above). The permanent Golden Shrine grants the
@@ -557,6 +601,7 @@ export const ObsidianShrineModal: React.FC<{
   const { isVisiting } = useVisiting();
   const [showExtendModal, setShowExtendModal] = useState(false);
   const [reward, setReward] = useState<Reward>();
+  const [tab, setTab] = useState<GoldenShrineTab>("actions");
 
   const state = useSelector(gameService, selectGameState);
 
@@ -575,7 +620,7 @@ export const ObsidianShrineModal: React.FC<{
     live: golden || secondsToExpire > 0,
     autoEndAt: golden ? undefined : expiresAt,
   });
-  const shrine = golden ? "Golden Shrine" : "Obsidian Shrine";
+  const shrine = "Obsidian Shrine";
 
   const verified = useSelector(gameService, selectVerified);
   const farmId = useSelector(gameService, (s) => s.context.farmId);
@@ -661,6 +706,62 @@ export const ObsidianShrineModal: React.FC<{
     onClose();
   };
 
+  const actions = reward ? (
+    <InnerPanel>
+      <ChestReward
+        inline
+        collectedItem={undefined}
+        reward={reward}
+        onCollected={(success) => {
+          setReward(undefined);
+          if (success) doHarvestAll();
+        }}
+        onOpen={() => {
+          // No-op - reward is applied in bulk harvest
+        }}
+      />
+    </InnerPanel>
+  ) : hasReadyCrops ? (
+    <HarvestSection
+      readyCrops={readyCrops}
+      cropYields={cropYields}
+      onHarvest={harvestAll}
+    />
+  ) : availablePlots.length > 0 ? (
+    <PlantSection state={state} availablePlots={availablePlots} />
+  ) : (
+    <FertiliseSection state={state} />
+  );
+
+  // The Golden Shrine never expires, so its header is tabs rather than a
+  // countdown: the bulk actions, and the boosts it keeps active.
+  if (golden) {
+    return (
+      <Modal show={show} onHide={close}>
+        <CloseButtonPanel
+          tabs={[
+            {
+              id: "actions",
+              icon: ITEM_DETAILS["Golden Shrine"].image,
+              name: getTranslatedItemName("Golden Shrine"),
+            },
+            {
+              id: "boosts",
+              icon: SUNNYSIDE.icons.lightning,
+              name: t("boosts"),
+            },
+          ]}
+          currentTab={tab}
+          setCurrentTab={setTab}
+          onClose={close}
+          container={OuterPanel}
+        >
+          {tab === "actions" ? actions : <GoldenShrineBoosts state={state} />}
+        </CloseButtonPanel>
+      </Modal>
+    );
+  }
+
   return (
     <>
       <Modal show={show} onHide={close}>
@@ -670,17 +771,15 @@ export const ObsidianShrineModal: React.FC<{
               {getTranslatedItemName(shrine)}
             </Label>
             <div className="flex items-center gap-1">
-              {!golden && (
-                <Label type="info" secondaryIcon={SUNNYSIDE.icons.stopwatch}>
-                  {t("time.remaining", {
-                    time: secondsToString(secondsToExpire, {
-                      length: "medium",
-                      isShortFormat: true,
-                      removeTrailingZeros: true,
-                    }),
-                  })}
-                </Label>
-              )}
+              <Label type="info" secondaryIcon={SUNNYSIDE.icons.stopwatch}>
+                {t("time.remaining", {
+                  time: secondsToString(secondsToExpire, {
+                    length: "medium",
+                    isShortFormat: true,
+                    removeTrailingZeros: true,
+                  }),
+                })}
+              </Label>
               {canExtend && (
                 <Button
                   className="w-auto h-8 px-2 text-xs"
@@ -692,32 +791,7 @@ export const ObsidianShrineModal: React.FC<{
             </div>
           </div>
 
-          {reward ? (
-            <InnerPanel>
-              <ChestReward
-                inline
-                collectedItem={undefined}
-                reward={reward}
-                onCollected={(success) => {
-                  setReward(undefined);
-                  if (success) doHarvestAll();
-                }}
-                onOpen={() => {
-                  // No-op - reward is applied in bulk harvest
-                }}
-              />
-            </InnerPanel>
-          ) : hasReadyCrops ? (
-            <HarvestSection
-              readyCrops={readyCrops}
-              cropYields={cropYields}
-              onHarvest={harvestAll}
-            />
-          ) : availablePlots.length > 0 ? (
-            <PlantSection state={state} availablePlots={availablePlots} />
-          ) : (
-            <FertiliseSection state={state} />
-          )}
+          {actions}
         </OuterPanel>
       </Modal>
 
