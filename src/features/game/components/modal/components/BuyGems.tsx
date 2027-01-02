@@ -27,6 +27,7 @@ import levelUpIcon from "assets/icons/level_up.png";
 import Decimal from "decimal.js-light";
 import { secondsToString } from "lib/utils/time";
 import { getFlowerGemPriceMultiplier } from "features/game/lib/flowerGemDiscount";
+import { useSound } from "lib/utils/hooks/useSound";
 
 export const STARTER_PACK = "STARTER_PACK" as const;
 export const STARTER_PACK_GEMS = 300;
@@ -132,6 +133,7 @@ export const BuyGems: React.FC<Props> = ({
   onBack,
 }) => {
   const { gameService } = useContext(Context);
+  const button = useSound("button");
   const canShowStarterOffer = useSelector(gameService, _canShowStarterOffer);
   const starterOfferSecondsLeft = useSelector(
     gameService,
@@ -182,6 +184,7 @@ export const BuyGems: React.FC<Props> = ({
                 src={SUNNYSIDE.icons.arrow_left}
                 className="h-6 w-6 ml-2 cursor-pointer"
                 onClick={() => {
+                  button.play();
                   setPrice(undefined);
                   setShowFlowerConfirm(false);
                 }}
@@ -316,7 +319,10 @@ export const BuyGems: React.FC<Props> = ({
                 <img
                   src={SUNNYSIDE.icons.arrow_left}
                   className="h-6 w-6 ml-2 cursor-pointer"
-                  onClick={() => setShowCustomConfirm(false)}
+                  onClick={() => {
+                    button.play();
+                    setShowCustomConfirm(false);
+                  }}
                 />
               </div>
               <Label
@@ -393,7 +399,10 @@ export const BuyGems: React.FC<Props> = ({
               <img
                 src={SUNNYSIDE.icons.arrow_left}
                 className="h-6 w-6 ml-2 cursor-pointer"
-                onClick={() => setShowUpgradePrompt(false)}
+                onClick={() => {
+                  button.play();
+                  setShowUpgradePrompt(false);
+                }}
               />
             </div>
             <Label icon={levelUpIcon} type="vibrant" className="ml-2">
@@ -426,7 +435,10 @@ export const BuyGems: React.FC<Props> = ({
               <img
                 src={SUNNYSIDE.icons.arrow_left}
                 className="h-6 w-6 ml-2 cursor-pointer"
-                onClick={resetCustom}
+                onClick={() => {
+                  button.play();
+                  resetCustom();
+                }}
               />
             </div>
             <Label
@@ -557,7 +569,10 @@ export const BuyGems: React.FC<Props> = ({
               <img
                 src={SUNNYSIDE.icons.arrow_left}
                 className="w-6 cursor-pointer"
-                onClick={() => setPrice(undefined)}
+                onClick={() => {
+                  button.play();
+                  setPrice(undefined);
+                }}
               />
 
               <Label
@@ -679,7 +694,10 @@ export const BuyGems: React.FC<Props> = ({
             <img
               src={SUNNYSIDE.icons.arrow_left}
               className="w-6 cursor-pointer"
-              onClick={onBack}
+              onClick={() => {
+                button.play();
+                onBack();
+              }}
             />
           )}
           <Label

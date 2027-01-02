@@ -33,12 +33,14 @@ import { getPrizeDisplay } from "./prizeDisplay";
 import type { AuthMachineState } from "features/auth/lib/authMachine";
 import type { MachineState } from "features/game/lib/gameMachine";
 import { playActionSound } from "lib/utils/actionSounds";
+import { useSound } from "lib/utils/hooks/useSound";
 
 const _authMachineState = (state: AuthMachineState) => state;
 const _gameMachineState = (state: MachineState) => state;
 
 export const UpcomingRaffles: React.FC = () => {
   const { t } = useAppTranslation();
+  const button = useSound("button");
   const now = useNow({ live: true });
   const { authService } = useContext(AuthProvider.Context);
   const authState = useSelector(authService, _authMachineState);
@@ -238,6 +240,7 @@ export const UpcomingRaffles: React.FC = () => {
               src={SUNNYSIDE.icons.arrow_left}
               className="h-6 cursor-pointer"
               onClick={() => {
+                button.play();
                 setSelectedRaffleId(undefined);
                 setShowEntry(false);
                 setEntryAmounts({});

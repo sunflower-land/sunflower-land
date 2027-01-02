@@ -17,6 +17,7 @@ import { getMintedChapterLimit } from "./lib/getMintedChapterLimit";
 import { getAuctionItemType } from "./lib/getAuctionItemType";
 import { getAuctionItemDisplay } from "./lib/getAuctionItemDisplay";
 import { useNow } from "lib/utils/hooks/useNow";
+import { useSound } from "lib/utils/hooks/useSound";
 
 type Props = {
   auction: Auction;
@@ -84,6 +85,7 @@ export const AuctionDetails: React.FC<Props> = ({
   const isMintComplete = now > releaseEndDate;
 
   const { t } = useAppTranslation();
+  const button = useSound("button");
 
   const hasIngredients =
     getKeys(auction.ingredients).every((name) =>
@@ -130,7 +132,10 @@ export const AuctionDetails: React.FC<Props> = ({
       <div className="w-full flex flex-col items-center mx-auto relative">
         <div className="flex items-center justify-between w-full pb-1">
           <img
-            onClick={onBack}
+            onClick={() => {
+              button.play();
+              onBack();
+            }}
             src={SUNNYSIDE.icons.arrow_left}
             className="h-8 cursor-pointer"
           />

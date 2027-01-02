@@ -14,6 +14,7 @@ import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { getTimeUntil } from "lib/utils/time";
 import { PIXEL_SCALE } from "features/game/lib/constants";
 import { useNow } from "lib/utils/hooks/useNow";
+import { useSound } from "lib/utils/hooks/useSound";
 
 function getGemCost(resets: number) {
   const baseCost = 50;
@@ -63,6 +64,7 @@ export const ResetFoodRequests: React.FC<Props> = ({
   PanelWrapper = InnerPanel,
 }) => {
   const { gameService } = useContext(Context);
+  const button = useSound("button");
   const { t } = useAppTranslation();
   const [showConfirmation, setShowConfirmation] = useState(false);
 
@@ -120,7 +122,10 @@ export const ResetFoodRequests: React.FC<Props> = ({
               style={{
                 width: `${PIXEL_SCALE * 11}px`,
               }}
-              onClick={onBack}
+              onClick={() => {
+                button.play();
+                onBack();
+              }}
             />
             <Label
               type="info"

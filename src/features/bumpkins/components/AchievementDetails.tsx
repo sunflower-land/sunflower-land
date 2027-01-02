@@ -20,6 +20,7 @@ import { SUNNYSIDE } from "assets/sunnyside";
 import { ResizableBar } from "components/ui/ProgressBar";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { Label } from "components/ui/Label";
+import { useSound } from "lib/utils/hooks/useSound";
 
 interface Props {
   onBack: () => void;
@@ -44,6 +45,7 @@ export const AchievementDetails: React.FC<Props> = ({
   const progressPercentage =
     Math.min(1, progress / achievement.requirement) * 100;
   const { t } = useAppTranslation();
+  const button = useSound("button");
   return (
     <div className="flex flex-col items-center">
       <InnerPanel className="relative flex-1 w-full flex flex-col justify-between items-center">
@@ -57,7 +59,10 @@ export const AchievementDetails: React.FC<Props> = ({
               width: `${PIXEL_SCALE * 11}px`,
             }}
             alt="back"
-            onClick={onBack}
+            onClick={() => {
+              button.play();
+              onBack();
+            }}
           />
           <>
             <div className="flex flex-col mb-1 items-center w-full">

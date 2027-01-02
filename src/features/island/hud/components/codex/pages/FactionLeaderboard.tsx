@@ -29,6 +29,7 @@ import { type NPCName, NPC_WEARABLES } from "lib/npcs";
 import { ChampionsPrizes } from "features/world/ui/factions/Champions";
 import { toOrdinalSuffix } from "features/retreat/components/auctioneer/AuctionLeaderboardTable";
 import { LastUpdatedAt } from "components/LastUpdatedAt";
+import { useSound } from "lib/utils/hooks/useSound";
 
 const npcs: Record<FactionName, NPCName> = {
   nightshades: "nyx",
@@ -176,6 +177,7 @@ export const FactionDetails: React.FC<{
   isPledged?: boolean;
 }> = ({ leaderboard, faction, onBack, isPledged }) => {
   const { t } = useAppTranslation();
+  const button = useSound("button");
   const topTen = leaderboard.marks.topTens[faction];
 
   // Where is the player ranked?
@@ -197,7 +199,10 @@ export const FactionDetails: React.FC<{
           <img
             src={SUNNYSIDE.icons.arrow_left}
             className="cursor-pointer flex-none"
-            onClick={onBack}
+            onClick={() => {
+              button.play();
+              onBack();
+            }}
             style={{
               width: `${PIXEL_SCALE * 11}px`,
             }}

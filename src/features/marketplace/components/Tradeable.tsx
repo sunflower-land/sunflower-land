@@ -43,6 +43,7 @@ import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { useNow } from "lib/utils/hooks/useNow";
 import { useMarketplaceFavorites } from "../lib/marketplaceFavorites";
 import type { AuthMachineState } from "features/auth/lib/authMachine";
+import { useSound } from "lib/utils/hooks/useSound";
 
 const _authMachineState = (state: AuthMachineState) => state;
 const _trades = (state: MachineState) => state.context.state.trades;
@@ -58,6 +59,7 @@ export const Tradeable: React.FC<{ hideLimited?: boolean }> = ({
   hideLimited,
 }) => {
   const { t } = useAppTranslation();
+  const button = useSound("button");
   const { authService } = useContext(Auth.Context);
   const authState = useSelector(authService, _authMachineState);
   const { gameService } = useContext(Context);
@@ -252,7 +254,10 @@ export const Tradeable: React.FC<{ hideLimited?: boolean }> = ({
       <div className="flex flex-col w-full sm:w-1/3 mr-1 mb-1">
         <InnerPanel
           className="mb-1 z-10 sticky top-0 cursor-pointer"
-          onClick={onBack}
+          onClick={() => {
+            button.play();
+            onBack();
+          }}
         >
           <div className="flex items-center w-fit">
             <img src={SUNNYSIDE.icons.arrow_left} className="h-6 mr-2 mt-1" />
@@ -300,7 +305,10 @@ export const Tradeable: React.FC<{ hideLimited?: boolean }> = ({
       <div className="flex flex-col w-full sm:w-1/3 mr-1 mb-1">
         <InnerPanel
           className="mb-1  z-10 sticky top-0 cursor-pointer"
-          onClick={onBack}
+          onClick={() => {
+            button.play();
+            onBack();
+          }}
         >
           <div className="flex flex-wrap justify-between items-center">
             <div className="flex cursor-pointer items-center w-fit">

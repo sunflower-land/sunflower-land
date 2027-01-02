@@ -37,6 +37,7 @@ import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { SEASONAL_SEEDS } from "features/game/types/seeds";
 import { SEASON_ICONS } from "../buildings/components/building/market/SeasonalSeeds";
 import { useSelector } from "@xstate/react";
+import { useSound } from "lib/utils/hooks/useSound";
 
 const isFlower = (name: FlowerCrossBreedName): name is FlowerName =>
   name in FLOWERS;
@@ -79,6 +80,7 @@ export const FlowerBedContent: React.FC<Props> = ({
   onPlant,
 }) => {
   const { t } = useAppTranslation();
+  const button = useSound("button");
   const { gameService } = useContext(Context);
   const state = useSelector(gameService, (state) => state.context.state);
   const { inventory, flowers } = state;
@@ -171,7 +173,10 @@ export const FlowerBedContent: React.FC<Props> = ({
                   width: `${PIXEL_SCALE * 11}px`,
                   marginRight: `${PIXEL_SCALE * 4}px`,
                 }}
-                onClick={handleBack}
+                onClick={() => {
+                  button.play();
+                  handleBack();
+                }}
               />
             </div>
           )}

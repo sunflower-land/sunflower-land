@@ -67,6 +67,7 @@ import { useGifts } from "./hooks/useGifts";
 import { SendGiftModal } from "./components/SendGiftModal";
 import { ClaimGiftModal } from "./components/ClaimGiftModal";
 import { GiftReceivedCard } from "./components/GiftReceivedCard";
+import { useSound } from "lib/utils/hooks/useSound";
 
 type Props = {
   type: "world" | "local";
@@ -153,6 +154,7 @@ export const Feed: React.FC<Props> = ({
     null,
   );
   const { gameService } = useContext(Context);
+  const button = useSound("button");
   const { authService } = useContext(AuthProvider.Context);
 
   const [showFollowing, setShowFollowing] = useState(false);
@@ -482,7 +484,10 @@ export const Feed: React.FC<Props> = ({
                   src={SUNNYSIDE.icons.arrow_left}
                   className="w-6"
                   alt="Back"
-                  onClick={() => setShowFollowing(false)}
+                  onClick={() => {
+                    button.play();
+                    setShowFollowing(false);
+                  }}
                 />
               )}
               <Label type="default">{t("feed")}</Label>

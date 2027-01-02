@@ -20,6 +20,7 @@ import { useNow } from "lib/utils/hooks/useNow";
 import { useScrollRestoration } from "lib/utils/hooks/useScrollRestoration";
 import type { AuthMachineState } from "features/auth/lib/authMachine";
 import type { MachineState } from "features/game/lib/gameMachine";
+import { useSound } from "lib/utils/hooks/useSound";
 
 const _authMachineState = (state: AuthMachineState) => state;
 const _gameMachineState = (state: MachineState) => state;
@@ -56,6 +57,7 @@ const resultsFetcher = async ([, auctionId, token, farmId]: [
 
 export const AuctionHistory: React.FC = () => {
   const { t } = useAppTranslation();
+  const button = useSound("button");
   const { authService } = useContext(AuthProvider.Context);
   const authState = useSelector(authService, _authMachineState);
   const { gameService } = useContext(GameContext);
@@ -98,14 +100,12 @@ export const AuctionHistory: React.FC = () => {
   }, [auctions, now]);
 
   const historyItems = useMemo(() => {
-    const items = [
-      ...completedAuctions.map((auction) => ({
-        type: "auction" as const,
-        id: auction.auctionId,
-        endAt: auction.endAt,
-        auction,
-      })),
-    ];
+    const items = completedAuctions.map((auction) => ({
+      type: "auction" as const,
+      id: auction.auctionId,
+      endAt: auction.endAt,
+      auction,
+    }));
     return items.sort((a, b) => b.endAt - a.endAt).slice(0, 50);
   }, [completedAuctions]);
 
@@ -163,7 +163,10 @@ export const AuctionHistory: React.FC = () => {
             <img
               src={SUNNYSIDE.icons.arrow_left}
               className="h-6 cursor-pointer"
-              onClick={() => setSelectedItem(undefined)}
+              onClick={() => {
+                button.play();
+                setSelectedItem(undefined);
+              }}
             />
             <Label type="default">{t("auction.results")}</Label>
           </div>

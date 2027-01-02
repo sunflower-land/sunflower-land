@@ -54,6 +54,7 @@ import { SKILL_TREE_ICONS } from "./SkillCategoryList";
 import tradeOffs from "src/assets/icons/tradeOffs.png";
 import { getSkillCooldown } from "features/game/events/landExpansion/skillUsed";
 import { playActionSound } from "lib/utils/actionSounds";
+import { useSound } from "lib/utils/hooks/useSound";
 
 interface Props {
   selectedSkillPath: BumpkinRevampSkillTree;
@@ -172,6 +173,7 @@ export const SkillPathDetails: React.FC<Props> = ({
   onBack,
 }) => {
   const { t } = useAppTranslation();
+  const button = useSound("button");
   const { gameService } = useContext(Context);
   const bumpkin = useSelector(gameService, _bumpkin);
   const state = useSelector(gameService, _state);
@@ -346,7 +348,10 @@ export const SkillPathDetails: React.FC<Props> = ({
                   width: `${PIXEL_SCALE * 11}px`,
                   marginRight: `${PIXEL_SCALE * 1}px`,
                 }}
-                onClick={onBack}
+                onClick={() => {
+                  button.play();
+                  onBack();
+                }}
               />
               <div className="sm:mt-2">
                 <SkillSquareIcon
@@ -618,7 +623,10 @@ export const SkillPathDetails: React.FC<Props> = ({
                 width: `${PIXEL_SCALE * 11}px`,
                 marginRight: `${PIXEL_SCALE * 4}px`,
               }}
-              onClick={onBack}
+              onClick={() => {
+                button.play();
+                onBack();
+              }}
             />
             <Label type="default">
               {t("skillPath.skills", { skillPath: selectedSkillPath })}

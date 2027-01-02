@@ -82,6 +82,7 @@ import {
   startDeliveryNavigation,
   useDeliveryNavigation,
 } from "features/world/lib/deliveryNavigation";
+import { useSound } from "lib/utils/hooks/useSound";
 
 // Bumpkins
 export const BEACH_BUMPKINS: NPCName[] = [
@@ -144,6 +145,7 @@ export const DeliveryOrders: React.FC<Props> = ({
   state,
 }) => {
   const { gameService } = useContext(Context);
+  const button = useSound("button");
 
   const { delivery, balance: sfl, coins, npcs, bumpkin } = state;
 
@@ -537,7 +539,10 @@ export const DeliveryOrders: React.FC<Props> = ({
                 { hidden: !selectedId, block: !!selectedId },
               )}
               style={{ width: `${PIXEL_SCALE * 11}px` }}
-              onClick={() => onSelect(undefined)}
+              onClick={() => {
+                button.play();
+                onSelect(undefined);
+              }}
             />
             <div
               className="mb-1 mx-auto w-full col-start-1 row-start-1 overflow-hidden z-0 rounded-lg relative"

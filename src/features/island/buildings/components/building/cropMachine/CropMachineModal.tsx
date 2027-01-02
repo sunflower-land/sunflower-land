@@ -71,6 +71,7 @@ import { OilTank } from "./components/OilTank";
 import { formatNumber, setPrecision } from "lib/utils/formatNumber";
 import { getPackYieldAmount } from "features/game/events/landExpansion/harvestCropMachine";
 import { ConfirmationModal } from "components/ui/ConfirmationModal";
+import { useSound } from "lib/utils/hooks/useSound";
 
 interface Props {
   show: boolean;
@@ -126,12 +127,13 @@ export const CropMachineModalContent: React.FC<Props> = ({
   windows,
   onClose,
   onAddSeeds,
-  onHarvestPack: onHarvestPack,
+  onHarvestPack,
   onHarvestAll,
   onRemovePack,
   onAddOil,
 }) => {
   const { gameService } = useContext(Context);
+  const button = useSound("button");
   const state = useSelector(gameService, _state);
   const now = useCropMachineLiveNow(queue, { enabled: show });
   // `now` stops once every pack is ready, but under Weather the yield depends
@@ -546,7 +548,10 @@ export const CropMachineModalContent: React.FC<Props> = ({
                     <img
                       src={SUNNYSIDE.icons.arrow_left}
                       className="h-6 w-6 ml-1 cursor-pointer"
-                      onClick={() => setSelectedSeed(undefined)}
+                      onClick={() => {
+                        button.play();
+                        setSelectedSeed(undefined);
+                      }}
                     />
                     <div className="flex justify-between w-full my-1">
                       <Label type="default">
@@ -898,7 +903,7 @@ export const CropMachineModal: React.FC<Props> = ({
   windows,
   onClose,
   onAddSeeds,
-  onHarvestPack: onHarvestPack,
+  onHarvestPack,
   onHarvestAll,
   onRemovePack,
   onAddOil,

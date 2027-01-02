@@ -11,6 +11,7 @@ import { ITEM_DETAILS } from "features/game/types/images";
 import { SquareIcon } from "components/ui/SquareIcon";
 import { getObjectEntries } from "lib/object";
 import type { Inventory } from "features/game/types/game";
+import { useSound } from "lib/utils/hooks/useSound";
 
 interface Props {
   onBack: () => void;
@@ -23,6 +24,7 @@ export const LegacyBadges: React.FC<Props> = ({
   onClose,
   inventory,
 }) => {
+  const button = useSound("button");
   const BADGES = getObjectEntries(LEGACY_BADGE_TREE).filter(
     ([badge]) => !!inventory[badge],
   );
@@ -54,7 +56,10 @@ export const LegacyBadges: React.FC<Props> = ({
                   width: `${PIXEL_SCALE * 11}px`,
                   marginRight: `${PIXEL_SCALE * 1}px`,
                 }}
-                onClick={onBack}
+                onClick={() => {
+                  button.play();
+                  onBack();
+                }}
               />
               <div className="sm:mt-2">
                 <SquareIcon
@@ -104,7 +109,10 @@ export const LegacyBadges: React.FC<Props> = ({
                   width: `${PIXEL_SCALE * 11}px`,
                   marginRight: `${PIXEL_SCALE * 4}px`,
                 }}
-                onClick={onBack}
+                onClick={() => {
+                  button.play();
+                  onBack();
+                }}
               />
               <Label type="default">{`Legacy Badges`}</Label>
             </div>

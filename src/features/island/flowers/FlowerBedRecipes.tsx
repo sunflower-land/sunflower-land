@@ -26,6 +26,7 @@ import { SimpleBox } from "features/island/hud/components/codex/SimpleBox";
 import { getFlowerBySeed } from "features/island/hud/components/codex/lib/utils";
 import { getKeys } from "lib/object";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
+import { useSound } from "lib/utils/hooks/useSound";
 
 const FLOWERS_BY_SEED = getFlowerBySeed();
 
@@ -45,6 +46,7 @@ interface Props {
  */
 export const FlowerBedRecipes: React.FC<Props> = ({ onSelect }) => {
   const { t } = useAppTranslation();
+  const button = useSound("button");
   const { gameService } = useContext(Context);
   const discovered = useSelector(gameService, _discovered);
   const inventory = useSelector(gameService, _inventory);
@@ -109,7 +111,10 @@ export const FlowerBedRecipes: React.FC<Props> = ({ onSelect }) => {
             width: `${PIXEL_SCALE * 11}px`,
             marginRight: `${PIXEL_SCALE * 4}px`,
           }}
-          onClick={() => setFlower(undefined)}
+          onClick={() => {
+            button.play();
+            setFlower(undefined);
+          }}
         />
         <Label type="default" icon={ITEM_DETAILS[flower].image}>
           {getTranslatedItemName(flower)}

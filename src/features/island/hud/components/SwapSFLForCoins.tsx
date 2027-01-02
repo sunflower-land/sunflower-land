@@ -19,6 +19,7 @@ import { useSelector } from "@xstate/react";
 import type { MachineState } from "features/game/lib/gameMachine";
 import { Button } from "components/ui/Button";
 import { playActionSound } from "lib/utils/actionSounds";
+import { useSound } from "lib/utils/hooks/useSound";
 
 const COIN_IMAGES = [coinsScattered, coinsIcon, coinsStack];
 
@@ -29,6 +30,7 @@ export const SwapSFLForCoins: React.FC<{ onClose: () => void }> = ({
 }) => {
   const { gameService } = useContext(Context);
   const { t } = useAppTranslation();
+  const button = useSound("button");
 
   const balance = useSelector(gameService, _balance);
 
@@ -56,11 +58,11 @@ export const SwapSFLForCoins: React.FC<{ onClose: () => void }> = ({
           <img
             src={SUNNYSIDE.icons.arrow_left}
             className="w-6 cursor-pointer"
-            onClick={
-              exchangePackageId
-                ? () => setExchangePackageId(undefined)
-                : onClose
-            }
+            onClick={() => {
+              button.play();
+              if (exchangePackageId) setExchangePackageId(undefined);
+              else onClose();
+            }}
           />
           <Label icon={exchangeIcon} type="default" className="ml-1">
             {t("exchange.flower.coins")}
