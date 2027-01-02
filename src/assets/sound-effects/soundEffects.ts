@@ -101,6 +101,7 @@ export const SOUNDS = {
     boing: `${CONFIG.PROTECTED_IMAGE_URL}/sfx/clay-farm/boing.m4a`,
     paint: `${CONFIG.PROTECTED_IMAGE_URL}/sfx/clay-farm/paint.m4a`,
     ready: `${CONFIG.PROTECTED_IMAGE_URL}/sfx/clay-farm/ready.m4a`,
+    banner: `${CONFIG.PROTECTED_IMAGE_URL}/sfx/clay-farm/banner.m4a`,
     // Stems layered over a big moment's own sound: see lib/utils/actionSounds
     sparkle: `${CONFIG.PROTECTED_IMAGE_URL}/sfx/clay-farm/sparkle.m4a`,
     bloom: `${CONFIG.PROTECTED_IMAGE_URL}/sfx/clay-farm/bloom.m4a`,
