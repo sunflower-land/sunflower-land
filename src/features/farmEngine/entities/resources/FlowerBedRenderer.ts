@@ -21,7 +21,6 @@ import {
   type RenderContext,
 } from "./ResourceNodeRenderer";
 import type { ArtSpec } from "./lib";
-import { playActionSound } from "lib/utils/actionSounds";
 
 /**
  * Flower beds [island/flowers/FlowerBed.tsx]. One 48px-wide image per state
@@ -286,15 +285,7 @@ export class FlowerBedRenderer extends ResourceNodeRenderer<FlowerBedNode> {
       return;
     }
 
-    const hasHarvestedBefore =
-      (game.farmActivity[`${flower.name} Harvested`] ?? 0) > 0;
-    if (!hasHarvestedBefore || flower.reward) {
-      this.bridge.farmModal.open("flowerCongratulations", id);
-      return;
-    }
-
-    this.bridge.dispatch({ type: "flower.harvested", id });
-    playActionSound("harvest");
+    this.bridge.farmModal.open("flowerHarvest", id);
   }
 
   /** [MovableComponent] the bar moves with the dragged node. */

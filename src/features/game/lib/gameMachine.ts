@@ -183,6 +183,8 @@ export interface Context {
   state: GameState;
   farmAddress?: string;
   actions: PastAction[];
+  /** Saved plantings whose server state has not been applied locally. */
+  unconfirmedFlowerBeds?: ReadonlySet<string>;
   /**
    * Landscaping sandbox (farm only). While landscaping, `state` is the draft:
    * placement edits are applied locally and logged in `draftActions`, never
@@ -754,6 +756,12 @@ const EFFECT_EVENT_HANDLERS: TransitionsConfig<Context, BlockchainEvent> =
     {},
   );
 
+// A complete server farm supersedes any flower state kept after a failed replay.
+const replaceSavedFarm = (
+  state: GameState,
+  unconfirmedFlowerBeds?: Context["unconfirmedFlowerBeds"],
+) => ({ state, actions: [], unconfirmedFlowerBeds });
+
 const EFFECT_STATES = Object.values(STATE_MACHINE_EFFECTS).reduce(
   (states, stateName) => ({
     ...states,
@@ -813,7 +821,11 @@ const EFFECT_STATES = Object.values(STATE_MACHINE_EFFECTS).reduce(
               effect: effectToSend,
               token: authToken ?? context.rawToken,
               transactionId: context.transactionId as string,
-              state: context.state,
+              // A pruned reply would merge into the old optimistic farm.
+              // Ask for the full snapshot before retiring any stale markers.
+              state: context.unconfirmedFlowerBeds?.size
+                ? undefined
+                : context.state,
             });
 
             if (context.visitorId) {
@@ -844,8 +856,12 @@ const EFFECT_STATES = Object.values(STATE_MACHINE_EFFECTS).reduce(
                 const prize = event.output.effect
                   ?.prize as RaffleSnapshotWinner;
                 return {
-                  actions: [],
-                  state: event.output.state,
+                  ...replaceSavedFarm(
+                    event.output.state,
+                    context.visitorId
+                      ? context.unconfirmedFlowerBeds
+                      : undefined,
+                  ),
                   onChainRaffleReward: prize,
                   linkedWallet:
                     event.output.data?.linkedWallet ?? context.linkedWallet,
@@ -874,8 +890,12 @@ const EFFECT_STATES = Object.values(STATE_MACHINE_EFFECTS).reduce(
             actions: [
               assign(({ context, event }: DoneArgs) => {
                 return {
-                  actions: [],
-                  state: event.output.state,
+                  ...replaceSavedFarm(
+                    event.output.state,
+                    context.visitorId
+                      ? context.unconfirmedFlowerBeds
+                      : undefined,
+                  ),
                   linkedWallet:
                     event.output.data?.linkedWallet ?? context.linkedWallet,
                   nftId: event.output.data?.nftId ?? context.nftId,
@@ -902,10 +922,12 @@ const EFFECT_STATES = Object.values(STATE_MACHINE_EFFECTS).reduce(
           {
             target: `notifying`,
             actions: [
-              assign(({ event }: DoneArgs) => ({
-                actions: [],
-                state: event.output.state,
-              })),
+              assign(({ context, event }: DoneArgs) =>
+                replaceSavedFarm(
+                  event.output.state,
+                  context.visitorId ? context.unconfirmedFlowerBeds : undefined,
+                ),
+              ),
             ],
           },
         ],
@@ -1203,6 +1225,24 @@ const replayRecentActions = (context: Context, save: any) =>
     farmId: context.farmId,
   });
 
+/**
+ * When retiring actions without installing a server farm, keep the affected
+ * plantings unconfirmed: the local state cannot establish their saved yield.
+ */
+const clearActionsWithoutSavedFarm = (context: Context) => {
+  let beds: Set<string> | undefined;
+  for (const action of context.actions) {
+    if (action.type === "flower.planted") {
+      beds ??= new Set(context.unconfirmedFlowerBeds);
+      beds.add(action.id);
+    }
+  }
+  return {
+    actions: [],
+    unconfirmedFlowerBeds: beds ?? context.unconfirmedFlowerBeds,
+  };
+};
+
 /** `save` is what `saveGame` resolved with. */
 const handleSuccessfulSave = (context: Context, save: any) => {
   const isVisiting = !!context.visitorId;
@@ -1213,16 +1253,38 @@ const handleSuccessfulSave = (context: Context, save: any) => {
       visitorState: context.visitorState,
       saveQueued: false,
       actions: [],
+      unconfirmedFlowerBeds: save.skipped
+        ? context.unconfirmedFlowerBeds
+        : undefined,
       announcements: save.announcements,
     };
   }
 
-  const { state, visitorState, actions } = replayRecentActions(context, save);
+  const { state, visitorState, actions, rejected } = replayRecentActions(
+    context,
+    save,
+  );
+  let unconfirmedFlowerBeds = context.unconfirmedFlowerBeds;
+  if (!save.skipped && !rejected) {
+    unconfirmedFlowerBeds = undefined;
+  } else if (rejected) {
+    const beds = new Set(unconfirmedFlowerBeds);
+    for (const action of context.actions) {
+      if (
+        action.type === "flower.planted" &&
+        action.createdAt.getTime() <= save.saveAt.getTime()
+      ) {
+        beds.add(action.id);
+      }
+    }
+    unconfirmedFlowerBeds = beds;
+  }
 
   return {
     state,
     visitorState,
     actions,
+    unconfirmedFlowerBeds,
     saveQueued: false,
     announcements: save.announcements,
   };
@@ -1512,6 +1574,9 @@ export function startGame(authContext: AuthContext) {
                 farmId: ({ event }) => event.output.farmId,
                 visitorId: ({ event }) => event.output.visitorId,
                 visitorState: ({ event }) => event.output.visitorState,
+                // This visit response includes a fresh copy of the player's
+                // farm. A failed visit only stashes local state; keep its marker.
+                unconfirmedFlowerBeds: () => undefined,
                 nftId: ({ event }) => event.output.visitedFarmNftId,
                 visitorNftId: ({ context }) => context.nftId,
                 // Stash the visitor's own socialDetails so the UI on the
@@ -1562,7 +1627,7 @@ export function startGame(authContext: AuthContext) {
                   state: EMPTY,
                   // loadLandToVisit already autosaved these; a second VISIT
                   // from here must not send them again.
-                  actions: [],
+                  ...clearActionsWithoutSavedFarm(context),
                 },
           ),
           on: {
@@ -2389,10 +2454,7 @@ export function startGame(authContext: AuthContext) {
             onDone: {
               target: "playing",
               actions: [
-                assign(({ event }) => ({
-                  state: event.output.farm,
-                  actions: [],
-                })),
+                assign(({ event }) => replaceSavedFarm(event.output.farm)),
               ],
             },
             onError: [
@@ -2400,9 +2462,9 @@ export function startGame(authContext: AuthContext) {
                 target: "playing",
                 guard: ({ event }) =>
                   (event.error as any).message === ERRORS.REJECTED_TRANSACTION,
-                actions: assign(() => ({
-                  actions: [],
-                })),
+                actions: assign(({ context }) =>
+                  clearActionsWithoutSavedFarm(context),
+                ),
               },
               {
                 target: "error",
@@ -2526,16 +2588,14 @@ export function startGame(authContext: AuthContext) {
                   event.output.event.type === "bean.harvested",
                 actions: assign(({ context, event }) => {
                   return {
-                    // Remove events
-                    actions: [],
-                    // Update immediately with state from server except for collectibles
-                    state: {
+                    // Keep the reveal animation's local collectible until Continue.
+                    ...replaceSavedFarm({
                       ...event.output.farm,
                       collectibles: {
                         ...event.output.farm.collectibles,
                         "Magic Bean": context.state.collectibles["Magic Bean"],
                       },
-                    },
+                    }),
                     revealed: event.output.changeset,
                   };
                 }),
@@ -2559,16 +2619,14 @@ export function startGame(authContext: AuthContext) {
                   );
 
                   return {
-                    // Remove events
-                    actions: [],
-                    // Update immediately with state from server except for collectibles
-                    state: {
+                    // Keep the reveal animation's local collectible until Continue.
+                    ...replaceSavedFarm({
                       ...event.output.farm,
                       collectibles: {
                         ...event.output.farm.collectibles,
                         "Genie Lamp": lamps,
                       },
-                    },
+                    }),
                     revealed: event.output.changeset,
                   };
                 }),
@@ -2576,10 +2634,7 @@ export function startGame(authContext: AuthContext) {
               {
                 target: "revealed",
                 actions: assign(({ event }) => ({
-                  // Remove events
-                  actions: [],
-                  // Update immediately with state from server
-                  state: event.output.farm,
+                  ...replaceSavedFarm(event.output.farm),
                   revealed: event.output.changeset,
                 })),
               },
@@ -2705,10 +2760,7 @@ export function startGame(authContext: AuthContext) {
               {
                 target: "playing",
                 actions: [
-                  assign(({ event }) => ({
-                    actions: [],
-                    state: event.output.farm,
-                  })),
+                  assign(({ event }) => replaceSavedFarm(event.output.farm)),
                   ({ event }) => {
                     // Only a cache: failing to write it must not stop the game
                     try {
@@ -3268,13 +3320,13 @@ export function startGame(authContext: AuthContext) {
           //   );
           // }
         },
-        assignErrorMessage: assign({
-          errorCode: ({ event }) => getEventError(event).message,
+        assignErrorMessage: assign(({ context, event }) => ({
+          errorCode: getEventError(event).message,
           // Only `EffectError` carries `data`; everything else clears it so a
           // stale `availableAt` never leaks into an unrelated error screen.
-          errorDetails: ({ event }) => getEventError(event)?.data ?? undefined,
-          actions: [],
-        }),
+          errorDetails: getEventError(event)?.data ?? undefined,
+          ...clearActionsWithoutSavedFarm(context),
+        })),
         assignWithdrawCooldowns: assign({
           withdrawCooldowns: ({ context, event }) => ({
             ...context.withdrawCooldowns,
@@ -3284,6 +3336,7 @@ export function startGame(authContext: AuthContext) {
             getWithdrawCooldownItems(getEventError(event)),
         }),
         assignGame: assign({
+          unconfirmedFlowerBeds: undefined,
           farmId: ({ event }) => getEventOutput(event).farmId,
           state: ({ event }) => getEventOutput(event).state,
           sessionId: ({ event }) => getEventOutput(event).sessionId,
