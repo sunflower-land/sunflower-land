@@ -7,7 +7,7 @@ import {
   getWeatherOverlays,
   isWeatherOverlayActive,
 } from "features/game/lib/weatherOverlays";
-import { MAP_PIECE_MARVELS } from "features/game/types/fishing";
+import { FISH, MAP_PIECE_MARVELS } from "features/game/types/fishing";
 import Phaser from "phaser";
 import springWharf from "assets/wharf/spring_wharf.png";
 import desertWharf from "assets/wharf/desert_wharf.png";
@@ -26,6 +26,7 @@ import type {
 import { getWharfCoordinates } from "features/game/expansion/lib/constants";
 import { PIXEL_SCALE } from "features/game/lib/constants";
 import { hasRequiredIslandExpansion } from "features/game/lib/hasRequiredIslandExpansion";
+import { getKeys } from "lib/object";
 import {
   getAscensionLevel,
   meetsLevelRequirement,
@@ -498,7 +499,19 @@ export class FishermanRenderer extends EntityRenderer<Slice> {
       });
     }
     if (state === "caught") {
-      if (openCaught) playActionSound("fish_catch");
+      if (openCaught) {
+        // The rarest fish on the line sets the sound
+        const types = getKeys(this.currentWharf().caught ?? {}).map((name) =>
+          name in FISH ? FISH[name as keyof typeof FISH].type : undefined,
+        );
+        playActionSound(
+          types.includes("marine marvel") || types.includes("chapter")
+            ? "fish_catch_marvel"
+            : types.includes("expert")
+              ? "fish_catch_expert"
+              : "fish_catch",
+        );
+      }
       this.npc.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => {
         // [onCaughtFinish] caught modal + back to idle.
         this.awaitingClaim = !!this.currentWharf().caught;

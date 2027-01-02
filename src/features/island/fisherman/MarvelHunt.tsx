@@ -30,7 +30,7 @@ export const MarvelHunt: React.FC<{
 
     await new Promise((resolve) => setTimeout(resolve, 2500));
     setShowClaim(true);
-    playActionSound("fish_catch");
+    playActionSound("fish_catch_marvel");
     await new Promise((resolve) => setTimeout(resolve, 2500));
     setShowSearching(false);
 

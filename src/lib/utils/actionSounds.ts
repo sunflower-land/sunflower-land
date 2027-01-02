@@ -145,6 +145,25 @@ const CUES = {
   fish_cast: { src: actions.fish_cast, volume: 0.17, ...whoosh },
   fish_bite: { src: actions.fish_bite, volume: 0.17, ...tap },
   fish_catch: { src: actions.fish_catch, volume: 0.16, ...tap },
+  // The rarer the fish, the higher the sparkle, and never much louder. The
+  // splash rings on A, as the stems do, so its random pitch is kept tight. It
+  // peaks at 300 ms, and the stems follow.
+  fish_catch_expert: {
+    src: actions.fish_catch,
+    volume: 0.16,
+    ...tonal,
+    stems: [{ stem: "sparkle", delayMs: 330, gain: 0.5 }],
+  },
+  fish_catch_marvel: {
+    src: actions.fish_catch,
+    volume: 0.16,
+    ...tonal,
+    stems: [
+      { stem: "sparkle", delayMs: 330, gain: 0.5, cents: 500 },
+      { stem: "bloom", delayMs: 600, gain: 0.8 },
+    ],
+    duck: { depth: DUCK_DEPTH.hero, holdS: 1 },
+  },
   fish_escape: { src: actions.fish_escape, volume: 0.18, ...tap },
   // Things in the world
   place_item: { src: actions.place_item, volume: 0.2, ...tap },
