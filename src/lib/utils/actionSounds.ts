@@ -122,7 +122,7 @@ const CUES = {
   // Something finished building while the player watched
   ready: { src: actions.ready, volume: 0.18, ...tonal },
   speed_up: { src: actions.speed_up, volume: 0.32, ...whoosh },
-  deliver: { src: actions.deliver, volume: 0.17, ...tap },
+  deliver: { src: actions.deliver, volume: 0.17, ...tonal },
   // Making things
   craft_start: { src: actions.craft_start, volume: 0.22, ...tap },
   craft_collect: { src: actions.craft_collect, volume: 0.2, ...tap },

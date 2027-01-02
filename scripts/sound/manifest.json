@@ -178,20 +178,21 @@
           }
         },
         "tree_fall": {
-          "prompt": "little tree flops over onto grass.",
+          "prompt": "a little wooden toy tree topples onto a felt mat: a hollow wooden clonk right at the start, a second softer wooden clonk, then a few round wooden beads rolling to rest; warm, mid-pitched and woody, close and dry, ends clean.",
           "durationS": 1.5,
           "loop": false,
           "trimDb": -22,
           "shipped": {
-            "take": 1,
+            "take": 2,
             "generator": "elevenlabs:eleven_text_to_sound_v3",
-            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: little tree flops over onto grass.",
-            "at": "2026-12-16T23:28:43Z",
-            "durationS": 1.48,
-            "lufs": -34.94,
-            "sharpnessAcum": 2.14,
-            "flags": ["noisy", "subsonic"]
-          }
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: a little wooden toy tree topples onto a felt mat: a hollow wooden clonk right at the start, a second softer wooden clonk, then a few round wooden beads rolling to rest; warm, mid-pitched and woody, close and dry, ends clean.",
+            "at": "2026-12-26T00:11:02Z",
+            "durationS": 1.259,
+            "lufs": -31.17,
+            "sharpnessAcum": 1.81,
+            "flags": []
+          },
+          "levelDb": -28
         },
         "mining": {
           "prompt": "little pickaxe on a rock, one chunky tock.",
@@ -242,20 +243,21 @@
           }
         },
         "harvest": {
-          "prompt": "carrot pulled out of the ground, one soft squeaky pop.",
+          "prompt": "a clay carrot popped up out of its hole: one round squeaky cork-like pop right at the start with a tiny rubbery squeak, bright wood and clay, mid-pitched and light; one hit, close and dry, ends clean.",
           "durationS": 0.6,
           "loop": false,
           "trimDb": -22,
           "shipped": {
             "take": 1,
             "generator": "elevenlabs:eleven_text_to_sound_v3",
-            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: carrot pulled out of the ground, one soft squeaky pop.",
-            "at": "2026-12-16T23:28:59Z",
-            "durationS": 0.486,
-            "lufs": -25.26,
-            "sharpnessAcum": 1.5,
-            "flags": ["subsonic"]
-          }
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: a clay carrot popped up out of its hole: one round squeaky cork-like pop right at the start with a tiny rubbery squeak, bright wood and clay, mid-pitched and light; one hit, close and dry, ends clean.",
+            "at": "2026-12-26T00:11:01Z",
+            "durationS": 0.571,
+            "lufs": -26.55,
+            "sharpnessAcum": 1.28,
+            "flags": []
+          },
+          "levelDb": -24
         },
         "mushroom_1": {
           "prompt": "mushroom plucked, one soft squishy pop.",
@@ -1035,19 +1037,19 @@
           }
         },
         "deliver": {
-          "prompt": "little paper parcel handed over, soft pat and a cheerful tiny bell.",
+          "prompt": "a happy little delivery jingle: a soft cardboard tap, then three quick warm marimba notes stepping upwards, each clearly heard, the last one ringing gently; round and mellow, middle register, close and dry, ends clean.",
           "durationS": 0.9,
           "loop": false,
           "trimDb": -22,
           "shipped": {
             "take": 2,
             "generator": "elevenlabs:eleven_text_to_sound_v3",
-            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: little paper parcel handed over, soft pat and a cheerful tiny bell.",
-            "at": "2026-12-17T05:34:36Z",
-            "durationS": 0.832,
-            "lufs": -20.88,
-            "sharpnessAcum": 3.15,
-            "flags": ["subsonic"]
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: a happy little delivery jingle: a soft cardboard tap, then three quick warm marimba notes stepping upwards, each clearly heard, the last one ringing gently; round and mellow, middle register, close and dry, ends clean.",
+            "at": "2026-12-26T00:10:32Z",
+            "durationS": 0.853,
+            "lufs": -22.29,
+            "sharpnessAcum": 1.02,
+            "flags": ["dull"]
           }
         },
         "portal": {
