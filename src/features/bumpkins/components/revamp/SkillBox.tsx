@@ -3,6 +3,7 @@ import classNames from "classnames";
 import type Decimal from "decimal.js-light";
 
 import { useLongPress } from "lib/utils/hooks/useLongPress";
+import { useSound } from "lib/utils/hooks/useSound";
 import { setPrecision } from "lib/utils/formatNumber";
 import { isMobile } from "mobile-device-detect";
 import { pixelDarkBorderStyle } from "features/game/lib/style";
@@ -96,6 +97,7 @@ export const SkillBox: React.FC<BoxProps> = ({
   const precisionCount = setPrecision(count ?? 0, 2);
 
   const canClick = !locked && !disabled && !!onClick;
+  const button = useSound("button");
 
   const longPressEvents = useLongPress(
     () => (canClick ? onClick?.() : undefined),
@@ -108,7 +110,14 @@ export const SkillBox: React.FC<BoxProps> = ({
 
   const clickEvents = canBeLongPressed
     ? longPressEvents
-    : { onClick: canClick ? onClick : undefined };
+    : {
+        onClick: canClick
+          ? () => {
+              button.play();
+              onClick();
+            }
+          : undefined,
+      };
 
   const showCountLabel = !locked && !hideCount && precisionCount.greaterThan(0);
 

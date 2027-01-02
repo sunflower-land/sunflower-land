@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from "react";
 import { SUNNYSIDE } from "assets/sunnyside";
 import classNames from "classnames";
 import { PIXEL_SCALE } from "features/game/lib/constants";
+import { useSound } from "lib/utils/hooks/useSound";
 
 import bg from "assets/ui/input_box_border.png";
 import activeBg from "assets/ui/active_input_box_border.png";
@@ -38,6 +39,7 @@ export const Dropdown: React.FC<DropdownProps> = ({
   const [isFocused, setIsFocused] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const button = useSound("button");
   const [internalValue, setInternalValue] = useState<string | undefined>(() => {
     if (isControlled) return undefined;
 
@@ -74,6 +76,7 @@ export const Dropdown: React.FC<DropdownProps> = ({
   }, [selectedValue]);
 
   const handleChange = (newValue: string) => {
+    button.play();
     if (!isControlled) {
       setInternalValue(newValue);
     }
@@ -93,6 +96,7 @@ export const Dropdown: React.FC<DropdownProps> = ({
   const handleInputClick = (e: React.MouseEvent) => {
     e.stopPropagation();
     if (!disabled) {
+      if (!isOpen) button.play();
       setIsOpen(true);
     }
   };
@@ -153,7 +157,13 @@ export const Dropdown: React.FC<DropdownProps> = ({
             disabled={disabled}
           />
         ) : (
-          <span onClick={() => !disabled && setIsOpen(!isOpen)}>
+          <span
+            onClick={() => {
+              if (disabled) return;
+              button.play();
+              setIsOpen(!isOpen);
+            }}
+          >
             {selectedValue ? labelFor(selectedValue) : placeholder}
           </span>
         )}
@@ -164,6 +174,7 @@ export const Dropdown: React.FC<DropdownProps> = ({
           onClick={(e) => {
             e.stopPropagation();
             if (!disabled) {
+              button.play();
               setIsOpen(!isOpen);
               setSearchTerm("");
             }

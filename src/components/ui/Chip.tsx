@@ -5,6 +5,7 @@ import {
   pixelChipSelectedBorderStyle,
 } from "features/game/lib/style";
 import { SquareIcon } from "./SquareIcon";
+import { useSound } from "lib/utils/hooks/useSound";
 
 interface Props {
   selected?: boolean;
@@ -30,10 +31,15 @@ export const Chip: React.FC<React.PropsWithChildren<Props>> = ({
   onClick,
   className,
 }) => {
+  const button = useSound("button");
+
   return (
     <button
       type="button"
-      onClick={onClick}
+      onClick={() => {
+        button.play();
+        onClick?.();
+      }}
       // No handler means the chip is a static display, not interactive - mark
       // it disabled so native button semantics keep it out of the tab order.
       disabled={!onClick}

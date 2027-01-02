@@ -49,6 +49,7 @@ export const IngredientGrid: React.FC<Props> = ({
                 : undefined
           }
           onClick={() => onBoxSelect(index)}
+          silent
           disabled={disabled}
         />
       </div>

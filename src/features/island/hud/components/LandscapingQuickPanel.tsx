@@ -651,6 +651,7 @@ export const LandscapingQuickPanel: React.FC<Props> = ({
           <Box
             image={image}
             className={!revealed ? "opacity-50" : ""}
+            silent={!revealed}
             onClick={() => {
               if (!revealed) return;
               handleClick(item);

@@ -5,6 +5,7 @@ import type Decimal from "decimal.js-light";
 
 import { Label, type LabelType } from "./Label";
 import { useLongPress } from "lib/utils/hooks/useLongPress";
+import { useSound } from "lib/utils/hooks/useSound";
 import { setPrecision } from "lib/utils/formatNumber";
 import { isMobile } from "mobile-device-detect";
 import { pixelDarkBorderStyle } from "features/game/lib/style";
@@ -26,6 +27,8 @@ export interface BoxProps {
   count?: Decimal;
   countLabelType?: LabelType;
   onClick?: () => void;
+  /** No press sound: the click does nothing, or makes its own sound. */
+  silent?: boolean;
   disabled?: boolean;
   locked?: boolean;
   /**
@@ -87,6 +90,7 @@ export const Box: React.FC<BoxProps> = ({
   count,
   countLabelType = "default",
   onClick,
+  silent = false,
   disabled,
   locked,
   missingRequirements = false,
@@ -134,6 +138,7 @@ export const Box: React.FC<BoxProps> = ({
   const precisionCount = setPrecision(count ?? 0, 2);
 
   const canClick = !locked && !disabled && !!onClick;
+  const button = useSound("button");
 
   const longPressEvents = useLongPress(
     () => (canClick ? onClick?.() : undefined),
@@ -145,8 +150,21 @@ export const Box: React.FC<BoxProps> = ({
   );
 
   const clickEvents = canBeLongPressed
-    ? longPressEvents
-    : { onClick: canClick ? onClick : undefined };
+    ? {
+        ...longPressEvents,
+        // A hold repeats the click many times a second, so it sounds once, on release
+        onPointerUp: () => {
+          if (canClick && !silent) button.play();
+        },
+      }
+    : {
+        onClick: canClick
+          ? () => {
+              if (!silent) button.play();
+              onClick();
+            }
+          : undefined,
+      };
 
   const showCountLabel = !locked && !hideCount && precisionCount.greaterThan(0);
 

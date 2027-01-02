@@ -18,6 +18,7 @@ import {
 } from "features/game/types/chapters";
 import type { EventCollectionName } from "features/game/types/eventCollections";
 import { useNow } from "lib/utils/hooks/useNow";
+import { useSound } from "lib/utils/hooks/useSound";
 import type { GameState, InventoryItemName } from "features/game/types/game";
 import { ITEM_DETAILS } from "features/game/types/images";
 import { type BumpkinItem, ITEM_IDS } from "features/game/types/bumpkin";
@@ -191,9 +192,15 @@ export const ChapterCollectionItemPopover: React.FC<PopoverProps> = ({
   children,
   onClose,
 }) => {
+  const button = useSound("button");
+
   return (
     <Popover>
-      <PopoverButton as="div" className="cursor-pointer">
+      <PopoverButton
+        as="div"
+        className="cursor-pointer"
+        onClick={() => button.play()}
+      >
         {children}
       </PopoverButton>
       <PopoverPanel anchor={{ to: "right start" }} className="flex">

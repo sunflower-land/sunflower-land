@@ -6,6 +6,7 @@ import { PIXEL_SCALE } from "features/game/lib/constants";
 import { SquareIcon } from "components/ui/SquareIcon";
 import classNames from "classnames";
 import { Label } from "components/ui/Label";
+import { useSound } from "lib/utils/hooks/useSound";
 
 const INNER_CANVAS_WIDTH = 14;
 
@@ -27,8 +28,18 @@ export const SimpleBox: React.FC<React.PropsWithChildren<BoxProps>> = ({
   onClick,
   showBoostIcon,
 }) => {
+  const button = useSound("button");
+
   return (
-    <div onClick={onClick}>
+    <div
+      onClick={
+        onClick &&
+        (() => {
+          button.play();
+          onClick();
+        })
+      }
+    >
       <div
         className={classNames("bg-brown-600 relative", {
           className,

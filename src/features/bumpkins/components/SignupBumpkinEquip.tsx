@@ -185,6 +185,7 @@ export const SignupBumpkinEquip: React.FC<Props> = ({
                     image={getWearableImage(body)}
                     isSelected={equipped.body === body}
                     onClick={() => selectBody(body)}
+                    silent
                     hideCount
                   />
                 ))}
@@ -206,6 +207,7 @@ export const SignupBumpkinEquip: React.FC<Props> = ({
                       selectHair(hair);
                       playActionSound("equip");
                     }}
+                    silent
                     hideCount
                   />
                 ))}
@@ -224,6 +226,7 @@ export const SignupBumpkinEquip: React.FC<Props> = ({
                     image={getWearableImage(preset.shirt)}
                     isSelected={selectedPresetIndex === index}
                     onClick={() => selectOutfitPreset(preset)}
+                    silent
                     hideCount
                   />
                 ))}
