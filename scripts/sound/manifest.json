@@ -729,18 +729,18 @@
           }
         },
         "claim_reward": {
-          "prompt": "little paper gift unwrapped, soft rustle then a tiny happy bell chime.",
+          "prompt": "a happy little prize jingle on a mellow kalimba: three quick warm notes stepping upwards, the first one right at the start, the last one ringing gently; round, sweet and clear, mid-pitched, close and dry, ends clean.",
           "durationS": 1.0,
           "loop": false,
           "shipped": {
             "take": 2,
             "generator": "elevenlabs:eleven_text_to_sound_v3",
-            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: little paper gift unwrapped, soft rustle then a tiny happy bell chime.",
-            "at": "2026-12-17T05:34:02Z",
-            "durationS": 0.982,
-            "lufs": -19.14,
-            "sharpnessAcum": 2.5,
-            "flags": ["hiss"]
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: a happy little prize jingle on a mellow kalimba: three quick warm notes stepping upwards, the first one right at the start, the last one ringing gently; round, sweet and clear, mid-pitched, close and dry, ends clean.",
+            "at": "2026-12-28T00:14:11Z",
+            "durationS": 0.996,
+            "lufs": -23.99,
+            "sharpnessAcum": 1.72,
+            "flags": []
           }
         },
         "confirm": {
@@ -1195,18 +1195,18 @@
           }
         },
         "poof": {
-          "prompt": "soft puff of paper dust, a quick gentle whoosh.",
+          "prompt": "a small plump felt cushion squeezed once: one round muffled puff of air right at the start, low, soft and pillowy, fading away quickly; warm and dull, close and dry, ends clean.",
           "durationS": 0.6,
           "loop": false,
           "trimDb": -22,
           "shipped": {
-            "take": 2,
+            "take": 1,
             "generator": "elevenlabs:eleven_text_to_sound_v3",
-            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: soft puff of paper dust, a quick gentle whoosh.",
-            "at": "2026-12-17T05:43:46Z",
-            "durationS": 0.522,
-            "lufs": -17.74,
-            "sharpnessAcum": 3.02,
+            "text": "Cozy farming game sound effect, handmade clay and paper world, tactile, cute and soft: a small plump felt cushion squeezed once: one round muffled puff of air right at the start, low, soft and pillowy, fading away quickly; warm and dull, close and dry, ends clean.",
+            "at": "2026-12-28T00:13:50Z",
+            "durationS": 0.55,
+            "lufs": -22.21,
+            "sharpnessAcum": 1.46,
             "flags": []
           }
         },
