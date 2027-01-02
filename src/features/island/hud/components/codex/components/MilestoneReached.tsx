@@ -19,6 +19,7 @@ import { Button } from "components/ui/Button";
 import { Panel } from "components/ui/Panel";
 import { NPC_WEARABLES } from "lib/npcs";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
+import { useSound } from "lib/utils/hooks/useSound";
 
 interface Props {
   milestoneName: MilestoneName;
@@ -31,8 +32,10 @@ export const MilestoneReached: React.FC<Props> = ({
   const shareMessage = `Just reached the milestone ${milestoneName} in Sunflower Land! So proud of my progress in this game. 🌻🚀 \n\n https://www.sunflower-land.com \n\n #SunflowerLand #LevelUp`;
 
   const { t } = useAppTranslation();
+  const button = useSound("button");
 
   const clicked = (method: "Reddit" | "Twitter" | "Telegram" | "Facebook") => {
+    button.play();
     // https://developers.google.com/analytics/devguides/collection/ga4/reference/events?sjid=18434190870996612736-AP&client_type=gtag#share
     onboardingAnalytics.logEvent("share", {
       method,

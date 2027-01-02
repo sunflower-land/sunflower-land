@@ -5,6 +5,7 @@ import { CopySvg } from "components/ui/CopyField";
 import { Label } from "components/ui/Label";
 import { DepositHistory } from "./DepositHistory";
 import { SelectChainDropdown } from "features/wallet/Wallet";
+import { useSound } from "lib/utils/hooks/useSound";
 
 export const DepositAddress: React.FC<{
   depositAddress: string;
@@ -26,10 +27,12 @@ export const DepositAddress: React.FC<{
   const { t } = useTranslation();
   const [showLabel, setShowLabel] = useState(false);
   const [tooltipMessage, setTooltipMessage] = useState<string>(t("copied"));
+  const copypaste = useSound("copypaste");
 
   const copyToClipboard = async () => {
     try {
       await navigator.clipboard.writeText(depositAddress);
+      copypaste.play();
 
       setShowLabel(true);
     } catch (e: unknown) {

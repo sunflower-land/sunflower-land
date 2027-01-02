@@ -14,6 +14,7 @@ import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { getKeys } from "lib/object";
 import { playActionSound } from "lib/utils/actionSounds";
 import { useNow } from "lib/utils/hooks/useNow";
+import { useSound } from "lib/utils/hooks/useSound";
 import { secondsToString } from "lib/utils/time";
 import { Context } from "../GameProvider";
 import {
@@ -273,6 +274,7 @@ const ShrineRow: React.FC<{
   onToggle: () => void;
 }> = ({ shrine, checked, now, onToggle }) => {
   const { t } = useAppTranslation();
+  const button = useSound("button");
   const { name, expiresAt } = shrine;
   const maxed = isShrineMaxed(shrine, now);
   const { ingredients } = getExtensionCost(name);
@@ -283,7 +285,14 @@ const ShrineRow: React.FC<{
       className={`flex items-center gap-2 py-1 ${
         maxed ? "opacity-60" : "cursor-pointer"
       }`}
-      onClick={maxed ? undefined : onToggle}
+      onClick={
+        maxed
+          ? undefined
+          : () => {
+              button.play();
+              onToggle();
+            }
+      }
     >
       {/* The whole row takes the tap, so the box itself must not take it too. */}
       <div className="flex-none pointer-events-none">

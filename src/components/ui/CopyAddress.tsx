@@ -6,6 +6,7 @@ import { shortAddress } from "lib/utils/shortAddress";
 import { Label } from "components/ui/Label";
 import classNames from "classnames";
 import { translate } from "lib/i18n/translate";
+import { useSound } from "lib/utils/hooks/useSound";
 
 const TOOL_TIP_MESSAGE = translate("copy.address");
 
@@ -16,10 +17,12 @@ export const CopyAddress: React.FC<{ address: string; showCopy?: boolean }> = ({
   const [showFullAddress, setShowFullAddress] = useState(false);
   const [tooltipMessage, setTooltipMessage] = useState(TOOL_TIP_MESSAGE);
   const [showLabel, setShowLabel] = useState(false);
+  const copypaste = useSound("copypaste");
 
   const copyToClipboard = async () => {
     try {
       await navigator.clipboard.writeText(address);
+      copypaste.play();
 
       setShowLabel(true);
       setTooltipMessage(translate("copied"));

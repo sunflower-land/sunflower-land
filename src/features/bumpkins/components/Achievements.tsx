@@ -20,6 +20,7 @@ import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import type { GameState } from "features/game/types/game";
 import { useSelector } from "@xstate/react";
 import { playActionSound } from "lib/utils/actionSounds";
+import { useSound } from "lib/utils/hooks/useSound";
 
 const CONTENT_HEIGHT = 350;
 interface Props {
@@ -57,6 +58,12 @@ export const Achievements: React.FC<Props> = ({ onBack, readonly }) => {
   );
 
   const achievements = ACHIEVEMENTS();
+
+  const button = useSound("button");
+  const select = (name: AchievementName) => {
+    button.play();
+    setSelected(name);
+  };
 
   const claim = () => {
     gameService.send({ type: "achievement.claimed", achievement: selected });
@@ -108,7 +115,7 @@ export const Achievements: React.FC<Props> = ({ onBack, readonly }) => {
                       width: `${PIXEL_SCALE * 22}px`,
                       height: `${PIXEL_SCALE * 23}px`,
                     }}
-                    onClick={() => setSelected(name)}
+                    onClick={() => select(name)}
                     className={classNames(
                       "flex justify-center items-center p-1 rounded-md relative cursor-pointer hover:img-highlight",
                       {
@@ -141,7 +148,7 @@ export const Achievements: React.FC<Props> = ({ onBack, readonly }) => {
                   {/* Achievement indicator */}
                   <div
                     className="h-12 cursor-pointer"
-                    onClick={() => setSelected(name)}
+                    onClick={() => select(name)}
                   >
                     {/* Ready to claim */}
                     {isComplete && !isAlreadyClaimed && (
