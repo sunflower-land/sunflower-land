@@ -79,9 +79,10 @@ const CUES = {
     src: desert.reveal,
     volume: 0.28,
     ...tonal,
+    // The chime is in C, and the stems are recorded in A
     stems: [
-      { stem: "sparkle", delayMs: 150, gain: 0.7 },
-      { stem: "bloom", delayMs: 400, gain: 0.8 },
+      { stem: "sparkle", delayMs: 150, gain: 0.7, cents: 300 },
+      { stem: "bloom", delayMs: 400, gain: 0.8, cents: 300 },
     ],
     duck: { depth: DUCK_DEPTH.fanfare, holdS: 1.4 },
   },
@@ -89,7 +90,8 @@ const CUES = {
     src: notifications.level_up,
     volume: 0.22,
     ...tonal,
-    stems: [{ stem: "sparkle", delayMs: 250, gain: 0.6 }],
+    // The tune is in C, and the sparkle is recorded in A
+    stems: [{ stem: "sparkle", delayMs: 250, gain: 0.6, cents: 300 }],
     duck: { depth: DUCK_DEPTH.fanfare, holdS: 2.4 },
   },
   unlock: {
@@ -102,7 +104,10 @@ const CUES = {
     src: actions.upgrade,
     volume: 0.3,
     ...tonal,
-    duck: { depth: DUCK_DEPTH.hero, holdS: 0.4 },
+    // The hammer's last tap lands at 860 ms, and the bloom answers it. The
+    // music stays down until the bloom has landed, then rises as it fades.
+    stems: [{ stem: "bloom", delayMs: 900, gain: 0.8 }],
+    duck: { depth: DUCK_DEPTH.hero, holdS: 1.3 },
   },
   // New land or a new cave room being revealed
   expand_land: {
