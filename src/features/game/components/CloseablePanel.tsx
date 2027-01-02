@@ -23,6 +23,7 @@ export interface PanelTabs<T extends string> {
   unread?: boolean;
   alert?: boolean;
   helper?: boolean;
+  disabled?: boolean;
   id: T;
 }
 
@@ -104,6 +105,7 @@ export const CloseButtonPanel = <T extends string>({
                 isFirstTab={index === 0}
                 className="relative mr-1"
                 isActive={activeTab === tab.id}
+                disabled={tab.disabled}
                 onClick={() => {
                   tabSound.play();
                   handleTabClick(tab.id);
