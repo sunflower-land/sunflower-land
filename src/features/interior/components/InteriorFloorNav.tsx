@@ -9,6 +9,7 @@ import type { MachineState } from "features/game/lib/gameMachine";
 import { hasRequiredIslandExpansion } from "features/game/lib/hasRequiredIslandExpansion";
 import { RoundButton } from "components/ui/RoundButton";
 import { SUNNYSIDE } from "assets/sunnyside";
+import { useSound } from "lib/utils/hooks/useSound";
 
 interface Props {
   /** Which floor the player is currently viewing. */
@@ -42,6 +43,7 @@ export const InteriorFloorNav: React.FC<Props> = ({
 }) => {
   const { gameService } = useContext(Context);
   const navigate = useSurfaceNavigate();
+  const button = useSound("button");
 
   const expansion = useSelector(gameService, _expansion);
   const hasUpgradedInterior = useSelector(gameService, _hasUpgradedInterior);
@@ -58,12 +60,14 @@ export const InteriorFloorNav: React.FC<Props> = ({
 
   const goUp = async () => {
     if (upDisabled) return;
+    button.play();
     if (beforeNavigate && !(await beforeNavigate("level_one"))) return;
     navigate("/level_one");
   };
 
   const goDown = async () => {
     if (downDisabled) return;
+    button.play();
     if (beforeNavigate && !(await beforeNavigate("ground"))) return;
     navigate("/interior");
   };

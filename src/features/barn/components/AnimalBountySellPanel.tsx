@@ -18,6 +18,7 @@ import {
 } from "./AnimalBountyQuickPanel";
 import { ConfirmButton } from "components/ui/ConfirmButton";
 import { Button } from "components/ui/Button";
+import { useSound } from "lib/utils/hooks/useSound";
 
 const HIDE_COMPLETED_BOUNTIES_KEY = "animalBounties.hideCompleted";
 
@@ -40,18 +41,25 @@ const PanelToggle: React.FC<{
   checked: boolean;
   onChange: (checked: boolean) => void;
   label: string;
-}> = ({ checked, onChange, label }) => (
-  <InnerPanel
-    className="flex cursor-pointer items-center gap-2"
-    style={{ paddingRight: `${PIXEL_SCALE * 3}px` }}
-    onClick={() => onChange(!checked)}
-  >
-    <div className="pointer-events-none">
-      <Checkbox checked={checked} onChange={onChange} aria-label={label} />
-    </div>
-    <span className="text-xs whitespace-nowrap">{label}</span>
-  </InnerPanel>
-);
+}> = ({ checked, onChange, label }) => {
+  const button = useSound("button");
+
+  return (
+    <InnerPanel
+      className="flex cursor-pointer items-center gap-2"
+      style={{ paddingRight: `${PIXEL_SCALE * 3}px` }}
+      onClick={() => {
+        button.play();
+        onChange(!checked);
+      }}
+    >
+      <div className="pointer-events-none">
+        <Checkbox checked={checked} onChange={onChange} aria-label={label} />
+      </div>
+      <span className="text-xs whitespace-nowrap">{label}</span>
+    </InnerPanel>
+  );
+};
 
 export const AnimalBountySellPanel: React.FC<Props> = ({
   animalTypes,

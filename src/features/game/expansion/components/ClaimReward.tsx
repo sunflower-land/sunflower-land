@@ -230,6 +230,7 @@ export const Rewards: React.FC<{
             <ButtonPanel
               className={`flex flex-col hover:brightness-100 ${rewardBoxName ? "cursor-pointer" : "cursor-context-menu"}`}
               key={name}
+              silent={!rewardBoxName}
               onClick={() => {
                 if (!rewardBoxName) return;
 

@@ -7,6 +7,7 @@ import { Context } from "features/game/GameProvider";
 import { NoticeboardItems } from "features/world/ui/kingdom/KingdomNoticeboard";
 import { SUNNYSIDE } from "assets/sunnyside";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
+import { useSound } from "lib/utils/hooks/useSound";
 
 const TERMS_URL =
   "https://docs.sunflower-land.com/legal-and-support/terms-of-service";
@@ -28,6 +29,7 @@ const TERMS_PLACEHOLDER = "%TERMS%";
 export const TermsAndConditions: React.FC = () => {
   const { gameService } = useContext(Context);
   const { t } = useAppTranslation();
+  const button = useSound("button");
   const [accepted, setAccepted] = useState(false);
 
   const acknowledge = () => {
@@ -73,7 +75,10 @@ export const TermsAndConditions: React.FC = () => {
           />
           <p
             className="text-xs cursor-pointer"
-            onClick={() => setAccepted(!accepted)}
+            onClick={() => {
+              button.play();
+              setAccepted(!accepted);
+            }}
           >
             {beforeLink}
             <a

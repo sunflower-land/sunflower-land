@@ -411,6 +411,7 @@ const LandscapingHudComponent: React.FC<{ location: PlaceableLocation }> = ({
       });
       setShowRemoveConfirmation(false);
     } else {
+      button.play();
       setShowRemoveConfirmation(true);
     }
   };

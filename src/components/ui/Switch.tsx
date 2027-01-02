@@ -1,6 +1,7 @@
 import React from "react";
 import classNames from "classnames";
 import { SUNNYSIDE } from "assets/sunnyside";
+import { useSound } from "lib/utils/hooks/useSound";
 
 const Switch: React.FC<{
   checked: boolean;
@@ -9,6 +10,8 @@ const Switch: React.FC<{
   className?: string;
   disabled?: boolean;
 }> = ({ checked, onChange, label, className, disabled }) => {
+  const button = useSound("button");
+
   return (
     <div
       className={classNames(
@@ -16,7 +19,14 @@ const Switch: React.FC<{
         disabled ? "cursor-not-allowed opacity-60" : "cursor-pointer",
         className,
       )}
-      onClick={disabled ? undefined : onChange}
+      onClick={
+        disabled
+          ? undefined
+          : () => {
+              button.play();
+              onChange();
+            }
+      }
     >
       <span className="text-sm">{label}</span>
       {checked && (

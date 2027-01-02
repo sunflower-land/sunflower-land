@@ -3,13 +3,16 @@ import { PIXEL_SCALE } from "features/game/lib/constants";
 import tradeIcon from "assets/icons/trade.png";
 import { RoundButton } from "components/ui/RoundButton";
 import { useMarketplaceNavigation } from "features/marketplace/lib/navigation";
+import { useSound } from "lib/utils/hooks/useSound";
 
 export const MarketplaceButton = () => {
   const { openMarketplace } = useMarketplaceNavigation();
+  const button = useSound("button");
 
   return (
     <RoundButton
       onClick={() => {
+        button.play();
         openMarketplace();
       }}
     >

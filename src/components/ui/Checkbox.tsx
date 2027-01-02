@@ -3,6 +3,7 @@ import classNames from "classnames";
 import { SUNNYSIDE } from "assets/sunnyside";
 import { PIXEL_SCALE } from "features/game/lib/constants";
 import { pixelLightBorderStyle } from "features/game/lib/style";
+import { useSound } from "lib/utils/hooks/useSound";
 
 export interface CheckboxProps {
   checked: boolean;
@@ -17,8 +18,11 @@ export const Checkbox: React.FC<CheckboxProps> = ({
   disabled = false,
   "aria-label": ariaLabel,
 }) => {
+  const button = useSound("button");
+
   const handleClick = () => {
     if (!disabled) {
+      button.play();
       onChange(!checked);
     }
   };

@@ -11,6 +11,7 @@ import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import type { TranslationKeys } from "lib/i18n/dictionaries/types";
 import { setSongIncluded, subscribeToSong } from "lib/utils/musicPlayer";
 import { getSongChoices } from "lib/utils/songChoices";
+import { useSound } from "lib/utils/hooks/useSound";
 
 const GROUPS: { title: TranslationKeys; songs: Song[] }[] = [
   { title: "season.spring", songs: getPlaylist("spring") },
@@ -24,6 +25,7 @@ const GROUPS: { title: TranslationKeys; songs: Song[] }[] = [
 /** Which songs the music plays, as a checkbox each. */
 export const SongChecklist: React.FC = () => {
   const { t } = useAppTranslation();
+  const button = useSound("button");
   const choices = useSyncExternalStore(subscribeToSong, getSongChoices);
 
   return (
@@ -50,7 +52,10 @@ export const SongChecklist: React.FC = () => {
                   </div>
                   <div
                     className="flex-1 min-w-0 pl-2 cursor-pointer"
-                    onClick={toggle}
+                    onClick={() => {
+                      button.play();
+                      toggle();
+                    }}
                   >
                     <p className="text-xs">{song.name}</p>
                     <p className="text-xxs">{song.artist}</p>
