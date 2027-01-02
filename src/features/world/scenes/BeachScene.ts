@@ -23,7 +23,7 @@ import {
 import { ITEM_DETAILS } from "features/game/types/images";
 import { ProgressBarContainer } from "../containers/ProgressBarContainer";
 import { npcModalManager } from "../ui/NPCModals";
-import { hasReadDesertNotice as hasReadDesertNotice } from "../ui/beach/DesertNoticeboard";
+import { hasReadDesertNotice } from "../ui/beach/DesertNoticeboard";
 import type { Coordinates } from "features/game/expansion/components/MapPlacement";
 import Decimal from "decimal.js-light";
 import { isTouchDevice } from "../lib/device";
@@ -1503,6 +1503,10 @@ export class BeachScene extends BaseScene {
 
   public handleActionSFX = () => {
     const sfx = this.selectedItem === "Sand Drill" ? "drill" : "dig";
+
+    // The drill sound outlasts one turn of its animation: let it finish, or
+    // copies of it stack up.
+    if (sfx === "drill" && this.sound.isPlaying("drill")) return;
 
     if (!this.digSoundsCooldown) {
       playSceneSound(this, sfx, { volume: 0.1 });
