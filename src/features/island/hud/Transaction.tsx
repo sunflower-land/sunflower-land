@@ -22,12 +22,15 @@ import { GameWallet, type WalletAction } from "features/wallet/Wallet";
 
 import walletIcon from "assets/icons/wallet.png";
 import lockIcon from "assets/icons/lock.png";
+import { SUNNYSIDE } from "assets/sunnyside";
 
 import { Loading } from "features/auth/components";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import type { MachineState } from "features/game/lib/gameMachine";
 import { useSelector } from "@xstate/react";
 import { useNow } from "lib/utils/hooks/useNow";
+import { secondsToString } from "lib/utils/time";
+import { useFlowerWithdrawStatus } from "./lib/useFlowerWithdrawStatus";
 
 const _transaction = (state: MachineState) => state.context.state.transaction;
 const compareTransaction = (prev?: GameTransaction, next?: GameTransaction) => {
@@ -86,6 +89,7 @@ const TransactionWidget: React.FC<{
   const { isConnected } = useConnection();
   const { t } = useAppTranslation();
   const now = useNow({ live: true });
+  const flowerStatus = useFlowerWithdrawStatus(transaction);
 
   const tx = loadActiveTxHash({
     event: transaction?.event as TransactionName,
@@ -106,6 +110,51 @@ const TransactionWidget: React.FC<{
       onOpen();
     }
   }, [isSuccess, onOpen]);
+
+  if (!tx && flowerStatus?.status === "loading") {
+    return (
+      <div>
+        <div className="h-6 flex justify-between">
+          <Label type={"default"} className="ml-1 mr-1" icon={walletIcon}>
+            {t("transaction")}
+          </Label>
+        </div>
+        <Loading />
+      </div>
+    );
+  }
+
+  if (!tx && flowerStatus?.status === "cooldown") {
+    return (
+      <div>
+        <div className="h-6 flex justify-between">
+          <Label type={"default"} className="ml-1 mr-1" icon={walletIcon}>
+            {t("transaction")}
+          </Label>
+        </div>
+        <span className="text-sm">
+          {t("transaction.flowerCooldown", {
+            time: secondsToString((flowerStatus.readyAt - now) / 1000, {
+              length: "medium",
+            }),
+          })}
+        </span>
+      </div>
+    );
+  }
+
+  if (!tx && flowerStatus?.status === "ready") {
+    return (
+      <div>
+        <div className="h-6 flex justify-between">
+          <Label type={"success"} className="ml-1 mr-1" icon={walletIcon}>
+            {t("transaction")}
+          </Label>
+        </div>
+        <span className="text-sm">{t("transaction.flowerReady")}</span>
+      </div>
+    );
+  }
 
   const timedOut =
     now > (transaction.createdAt ?? 0) + DEADLINE_MS + DEADLINE_BUFFER_MS;
@@ -215,6 +264,35 @@ interface Props {
   isBlocked?: boolean;
 }
 
+const FlowerCooldown: React.FC<{ readyAt: number; onClose?: () => void }> = ({
+  readyAt,
+  onClose,
+}) => {
+  const { t } = useAppTranslation();
+  const timeLeft = useCountdown(readyAt);
+
+  return (
+    <>
+      <div className="p-2">
+        <div className="flex items-center justify-between mb-2 flex-wrap">
+          <Label
+            icon={SUNNYSIDE.icons.stopwatch}
+            type="default"
+            className="-ml-1"
+          >
+            {t("ready.in")}
+          </Label>
+          <TimerDisplay time={timeLeft} />
+        </div>
+        <p className="text-sm mb-2">
+          {t("transaction.flowerCooldown.message")}
+        </p>
+      </div>
+      {onClose && <Button onClick={onClose}>{t("close")}</Button>}
+    </>
+  );
+};
+
 const _isTransacting = (state: MachineState) => state.matches("transacting");
 
 export const Transaction: React.FC<Props> = ({ onClose, isBlocked }) => {
@@ -223,6 +301,7 @@ export const Transaction: React.FC<Props> = ({ onClose, isBlocked }) => {
   const { t } = useAppTranslation();
 
   const transaction = useSelector(gameService, _transaction);
+  const flowerStatus = useFlowerWithdrawStatus(transaction);
 
   if (isTransacting) {
     return (
@@ -236,6 +315,19 @@ export const Transaction: React.FC<Props> = ({ onClose, isBlocked }) => {
   }
 
   if (!transaction) return null;
+
+  if (flowerStatus?.status === "loading") {
+    return (
+      <div className="p-2">
+        <Loading />
+      </div>
+    );
+  }
+
+  // Shown outside the wallet: players can check the timer without connecting
+  if (flowerStatus?.status === "cooldown") {
+    return <FlowerCooldown readyAt={flowerStatus.readyAt} onClose={onClose} />;
+  }
 
   const walletAction = WALLET_ACTIONS[transaction.event];
 
@@ -276,6 +368,7 @@ export const TransactionProgress: React.FC<Props> = ({
 
   const farmId = useSelector(gameService, _farmId);
   const transaction = useSelector(gameService, _transaction);
+  const flowerStatus = useFlowerWithdrawStatus(transaction);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -378,6 +471,24 @@ export const TransactionProgress: React.FC<Props> = ({
     now > (transaction?.createdAt ?? 0) + DEADLINE_MS + DEADLINE_BUFFER_MS;
 
   const isExpired = now > (transaction?.createdAt ?? 0) + DEADLINE_MS;
+
+  // The signature only lasts 5 minutes, so it has always expired by the time the
+  // cooldown ends. Claiming asks for a new one, then the player submits it.
+  if (flowerStatus?.status === "ready" && expired.totalSeconds <= 0) {
+    return (
+      <>
+        <div className="p-2">
+          <div className="flex items-center justify-between mb-2">
+            <Label icon={walletIcon} type="success" className="-ml-1">
+              {t("transaction.flowerReady")}
+            </Label>
+          </div>
+          <p className="text-sm mb-2">{t("transaction.flowerReady.message")}</p>
+        </div>
+        <Button onClick={refreshWithdraw}>{t("claim")}</Button>
+      </>
+    );
+  }
 
   if (isFlowerWithdraw && (isTimedOut || isExpired)) {
     return (
