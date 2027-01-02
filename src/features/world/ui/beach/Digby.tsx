@@ -21,8 +21,8 @@ import powerup from "assets/icons/level_up.png";
 import gift from "assets/icons/gift.png";
 import rewardIcon from "assets/icons/stock.webp";
 
-import type { GameState } from "features/game/types/game";
-import { getKeys } from "lib/object";
+import type { GameState, Keys } from "features/game/types/game";
+import { getKeys, getObjectEntries } from "lib/object";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
 import { Button } from "components/ui/Button";
 import { CloseButtonPanel } from "features/game/components/CloseablePanel";
@@ -37,8 +37,18 @@ import type { CollectibleName } from "features/game/types/craftables";
 import Decimal from "decimal.js-light";
 import { BUMPKIN_ITEM_BUFF_LABELS } from "features/game/types/bumpkinItemBuffs";
 import { ResizableBar } from "components/ui/ProgressBar";
-import { Revealed } from "features/game/components/Revealed";
-import { ChestRevealing, type ChestRewardType } from "../chests/ChestRevealing";
+import { Modal } from "components/ui/Modal";
+import { BoxOpening } from "features/rewardBoxes/BoxOpening";
+import { CHEST_SCENES } from "features/rewardBoxes/openings/chest";
+import { getBoxPrizes } from "features/rewardBoxes/openings/getBoxPrizes";
+import {
+  ADVANCED_DESERT_STREAK,
+  BASIC_DESERT_STREAK,
+  EXPERT_DESERT_STREAK,
+} from "features/game/types/chests";
+import basicChest from "public/world/basic_chest.png";
+import rareChest from "public/world/wooden_chest.png";
+import luxuryChest from "public/world/luxury_chest.png";
 import { gameAnalytics } from "lib/gameAnalytics";
 import {
   getCurrentChapter,
@@ -226,13 +236,64 @@ export function getStreaks({
   return streakCount;
 }
 
-export const DailyPuzzle: React.FC = () => {
+const DIGGING_CHESTS = {
+  "Treasure Key": { image: basicChest, rewards: BASIC_DESERT_STREAK },
+  "Rare Key": { image: rareChest, rewards: ADVANCED_DESERT_STREAK },
+  "Luxury Key": { image: luxuryChest, rewards: EXPERT_DESERT_STREAK },
+};
+
+const _revealedReward = (state: MachineState) =>
+  state.matches("revealed") ? state.context.revealed : undefined;
+
+const DiggingRewardOpening: React.FC<{
+  chest: Keys;
+  hasRevealed: boolean;
+  onCollect: () => void;
+}> = ({ chest, hasRevealed, onCollect }) => {
+  const { gameService } = useContext(Context);
+  const { t } = useAppTranslation();
+  const reward = useSelector(gameService, _revealedReward);
+  const { image, rewards } = DIGGING_CHESTS[chest];
+  const [pool] = useState(() => [
+    ...new Set(
+      rewards.flatMap((entry) =>
+        getBoxPrizes(entry, t).map(({ image }) => image),
+      ),
+    ),
+  ]);
+
+  return (
+    <BoxOpening
+      title={t("digby.streak")}
+      image={image}
+      scene={CHEST_SCENES[chest]}
+      pool={pool}
+      prizes={
+        hasRevealed
+          ? getBoxPrizes(
+              {
+                flower: Number(reward?.balance ?? 0),
+                coins: reward?.coins,
+                items: Object.fromEntries(
+                  getObjectEntries(reward?.inventory ?? {}).map(
+                    ([name, amount]) => [name, Number(amount)],
+                  ),
+                ),
+                wearables: reward?.wardrobe,
+              },
+              t,
+            )
+          : undefined
+      }
+      isOpened
+      onCollect={onCollect}
+    />
+  );
+};
+
+const DailyPuzzle: React.FC<{ onClaim: () => void }> = ({ onClaim }) => {
   const { gameService } = useContext(Context);
   const gameState = useSelector(gameService, _gameMachineState);
-
-  // Just a prolonged UI state to show the shuffle of reward items
-  const [isPicking, setIsPicking] = useState(false);
-  const [isRevealing, setIsRevealing] = useState(false);
 
   const now = useNow();
 
@@ -260,48 +321,6 @@ export const DailyPuzzle: React.FC = () => {
     game: gameState.context.state,
     now,
   });
-
-  const open = async () => {
-    setIsPicking(true);
-    playActionSound("chest_open");
-
-    await new Promise((resolve) => setTimeout(resolve, 5000));
-
-    gameService.send({
-      type: "REVEAL",
-      event: {
-        type: "diggingReward.collected",
-        farmId: gameState.context.farmId,
-        createdAt: new Date(),
-      },
-    });
-    setIsRevealing(true);
-    setIsPicking(false);
-  };
-
-  if (isPicking || (gameState.matches("revealing") && isRevealing)) {
-    let type: ChestRewardType = "Basic Desert Rewards";
-
-    if (streakCount >= 4) {
-      type = "Advanced Desert Rewards";
-    }
-
-    if (streakCount >= 10) {
-      type = "Expert Desert Rewards";
-    }
-
-    return <ChestRevealing type={type} />;
-  }
-
-  if (gameState.matches("revealed") && isRevealing) {
-    return (
-      <Revealed
-        onAcknowledged={() => {
-          setIsRevealing(false);
-        }}
-      />
-    );
-  }
 
   return (
     <>
@@ -363,7 +382,10 @@ export const DailyPuzzle: React.FC = () => {
         </div>
       </div>
       {!hasClaimedReward && (
-        <Button onClick={open} disabled={percentage < 100}>
+        <Button
+          onClick={onClaim}
+          disabled={percentage < 100 || !gameState.matches("playing")}
+        >
           {t("claim")}
         </Button>
       )}
@@ -568,6 +590,7 @@ export const Digby: React.FC<{ onClose: () => void }> = ({ onClose }) => {
     getDefaultTab(gameState.context.state, now),
   );
   const [showConfirm, setShowConfirm] = useState(false);
+  const [openingChest, setOpeningChest] = useState<Keys>();
 
   const inventory = gameState.context.state.inventory;
 
@@ -586,6 +609,36 @@ export const Digby: React.FC<{ onClose: () => void }> = ({ onClose }) => {
     acknowledgeIntro();
   }, []);
 
+  useEffect(() => {
+    const subscription = gameService.subscribe((snapshot) => {
+      if (snapshot.matches("error")) setOpeningChest(undefined);
+    });
+    return () => subscription.unsubscribe();
+  }, [gameService]);
+
+  const claimStreakReward = () => {
+    const snapshot = gameService.getSnapshot();
+    if (!snapshot.matches("playing")) return;
+
+    const rewardDay = getStreaks({ game: snapshot.context.state, now }) + 1;
+    setOpeningChest(
+      rewardDay >= 11
+        ? "Luxury Key"
+        : rewardDay >= 4
+          ? "Rare Key"
+          : "Treasure Key",
+    );
+    playActionSound("chest_open");
+    gameService.send({
+      type: "REVEAL",
+      event: {
+        type: "diggingReward.collected",
+        farmId: snapshot.context.farmId,
+        createdAt: new Date(),
+      },
+    });
+  };
+
   const confirmBuyMoreDigs = () => {
     onClose();
     gameService.send({ type: "desert.digsBought" });
@@ -601,8 +654,24 @@ export const Digby: React.FC<{ onClose: () => void }> = ({ onClose }) => {
 
   const canAfford = (inventory["Gem"] ?? new Decimal(0))?.gte(10);
 
+  const hasRevealed = gameState.matches("revealed");
+  if (openingChest && (gameState.matches("revealing") || hasRevealed)) {
+    return (
+      <Modal show>
+        <DiggingRewardOpening
+          chest={openingChest}
+          hasRevealed={hasRevealed}
+          onCollect={() => {
+            gameService.send({ type: "CONTINUE" });
+            setOpeningChest(undefined);
+          }}
+        />
+      </Modal>
+    );
+  }
+
   return (
-    <>
+    <Modal show onHide={onClose}>
       <CloseButtonPanel
         setCurrentTab={setTab}
         currentTab={tab}
@@ -627,11 +696,7 @@ export const Digby: React.FC<{ onClose: () => void }> = ({ onClose }) => {
         onClose={onClose}
         bumpkinParts={NPC_WEARABLES.digby}
       >
-        {tab === "patterns" && (
-          <>
-            <DailyPuzzle />
-          </>
-        )}
+        {tab === "patterns" && <DailyPuzzle onClaim={claimStreakReward} />}
         {tab === "guide" && (
           <div className="pt-2">
             <NoticeboardItems
@@ -752,6 +817,6 @@ export const Digby: React.FC<{ onClose: () => void }> = ({ onClose }) => {
       </CloseButtonPanel>
 
       <Rewards />
-    </>
+    </Modal>
   );
 };
