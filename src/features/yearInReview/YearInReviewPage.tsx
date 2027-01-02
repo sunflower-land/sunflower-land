@@ -10,6 +10,7 @@ import { useAuth } from "features/auth/lib/Provider";
 import { Context } from "features/game/GameProvider";
 import { PIXEL_SCALE } from "features/game/lib/constants";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
+import { useSound } from "lib/utils/hooks/useSound";
 import { SUNNYSIDE } from "assets/sunnyside";
 import { ITEM_DETAILS } from "features/game/types/images";
 
@@ -215,6 +216,8 @@ const YearInReviewPage: React.FC = () => {
   const [stats, setStats] = useState<YearInReviewStats>();
   const [hasError, setHasError] = useState(false);
   const [slide, setSlide] = useState(0);
+  const pageSound = useSound("tab");
+  const closeSound = useSound("close");
 
   useEffect(() => {
     let active = true;
@@ -243,7 +246,10 @@ const YearInReviewPage: React.FC = () => {
 
     const isBack = event.clientX < event.currentTarget.clientWidth * 0.25;
 
-    setSlide(isBack ? Math.max(0, slide - 1) : slide + 1);
+    if (isBack && slide === 0) return;
+
+    pageSound.play();
+    setSlide(isBack ? slide - 1 : slide + 1);
   };
 
   return (
@@ -319,6 +325,7 @@ const YearInReviewPage: React.FC = () => {
         }}
         onClick={(event) => {
           event.stopPropagation();
+          closeSound.play();
           leave();
         }}
       />

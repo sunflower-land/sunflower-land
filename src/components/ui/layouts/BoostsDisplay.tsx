@@ -13,7 +13,8 @@ import type { GameState } from "features/game/types/game";
 import { getTradeableDisplay } from "features/marketplace/lib/tradeables";
 import { AnimatedPanel } from "features/world/ui/AnimatedPanel";
 import { useAppTranslation } from "lib/i18n/useAppTranslations";
-import React, { useEffect, useRef, useState } from "react";
+import { useSound } from "lib/utils/hooks/useSound";
+import React, { useEffect, useEffectEvent, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Label } from "../Label";
 import {
@@ -172,6 +173,13 @@ export const BoostsDisplay: React.FC<{
   const [portalStyle, setPortalStyle] = useState<React.CSSProperties>({});
   const [anchorVisible, setAnchorVisible] = useState(true);
   const portalRef = useRef<HTMLDivElement>(null);
+
+  // Most triggers are plain labels with no press sound of their own
+  const button = useSound("button");
+  const onShow = useEffectEvent(() => button.play());
+  useEffect(() => {
+    if (show) onShow();
+  }, [show]);
 
   // In portal mode the panel's backdrop sits under any open modal (z-30 vs
   // z-50), so clicks elsewhere in the modal never reach it. Close on any
