@@ -36,6 +36,7 @@ import {
 import { Feed } from "features/social/Feed";
 import { WorldFeedButton } from "features/social/components/WorldFeedButton";
 import { QuickCheerButton } from "features/social/components/QuickCheerButton";
+import { playerModalManager } from "features/social/lib/playerModalManager";
 import classNames from "classnames";
 import { isMobile } from "mobile-device-detect";
 import { playActionSound } from "lib/utils/actionSounds";
@@ -183,17 +184,23 @@ export const VisitingHud: React.FC = () => {
 
       {!gameState.matches("landToVisitNotFound") && (
         <InnerPanel className="absolute px-2 pt-1 pb-2 bottom-2 left-1/2 -translate-x-1/2 z-50 flex flex-row">
-          <div className="flex flex-col p-0.5 items-center justify-center">
-            <div className="flex items-center space-x-1">
-              <NPCIcon
-                parts={gameState.context.state.bumpkin?.equipped}
-                width={20}
-              />
-              <span className="text-xs">
-                {t("visiting.farmId", { farmId: displayId })}
-              </span>
-            </div>
-          </div>
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            className="flex min-h-9 items-center space-x-1 p-0.5 text-left text-xs enabled:cursor-pointer enabled:underline"
+            disabled={visitedFarmId === undefined}
+            onClick={() => {
+              if (visitedFarmId === undefined) return;
+
+              playerModalManager.open({ farmId: visitedFarmId });
+            }}
+          >
+            <NPCIcon
+              parts={gameState.context.state.bumpkin?.equipped}
+              width={20}
+            />
+            <span>{t("visiting.farmId", { farmId: displayId })}</span>
+          </button>
           <div className="w-px h-[36px] bg-gray-300 mx-3 self-center" />
           {(gameState.context.hasHelpedPlayerToday ?? false) ? (
             <div className="flex justify-center items-center flex-grow">

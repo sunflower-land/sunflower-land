@@ -526,7 +526,7 @@ export const PlayerDetails: React.FC<Props> = ({
             </div>
             <Button
               className="flex w-fit h-9 justify-between items-center gap-1 -mt-2.5 align-top"
-              disabled={isSelf}
+              disabled={isSelf || player.id === visitedFarmId}
               onClick={visitFarm}
             >
               <div className="flex items-center px-1">
