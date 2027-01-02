@@ -1,4 +1,5 @@
 import type Phaser from "phaser";
+import { VARIATION, variedRate, variedVolume } from "lib/utils/soundVariation";
 
 export type Sound =
   | Phaser.Sound.HTML5AudioSound
@@ -21,12 +22,17 @@ export class WalkAudioController {
   handleWalkSound(isWalking: boolean): void {
     if (isWalking) {
       if (!this.walkSound.isPlaying) {
+        const volume =
+          this.walkSound.key === "wood_footstep"
+            ? WOOD_WALK_VOLUME
+            : WALK_VOLUME;
+
+        // The loop always starts on the same step, so each walk gets its own
+        // pace and level: short walks would otherwise all sound the same
         this.walkSound.play({
           loop: true,
-          volume:
-            this.walkSound.key === "wood_footstep"
-              ? WOOD_WALK_VOLUME
-              : WALK_VOLUME,
+          rate: variedRate(VARIATION.tap.cents),
+          volume: variedVolume(volume, VARIATION.tap.gainJitter),
         });
       }
     } else {
@@ -45,11 +51,22 @@ export class WalkAudioController {
 export const hasSceneSound = (scene: Phaser.Scene, key: string) =>
   scene.cache.audio.exists(key);
 
-/** Plays a preloaded sound if it loaded, and does nothing otherwise. */
+/**
+ * Plays a preloaded sound if it loaded, and does nothing otherwise. Like every
+ * other sound effect, each play varies a little in pitch and level.
+ */
 export const playSceneSound = (
   scene: Phaser.Scene,
   key: string,
-  config?: Phaser.Types.Sound.SoundConfig,
+  { volume }: { volume: number },
 ) => {
-  if (hasSceneSound(scene, key)) scene.sound.play(key, config);
+  if (!hasSceneSound(scene, key)) return;
+
+  // The reveal is a chime; the digging and drilling are noises
+  const { cents, gainJitter } =
+    key === "reveal" ? VARIATION.tonal : VARIATION.work;
+  scene.sound.play(key, {
+    rate: variedRate(cents),
+    volume: variedVolume(volume, gainJitter),
+  });
 };
