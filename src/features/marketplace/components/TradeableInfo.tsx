@@ -73,6 +73,7 @@ import {
   showsMinigameCurrencyDisclaimer,
 } from "./MinigameCurrencyDisclaimerPanel";
 import { MINIGAME_TOKEN_IMAGE_FALLBACK } from "features/minigame/lib/minigameTokenIcons";
+import { useSound } from "lib/utils/hooks/useSound";
 
 const formatLocalDate = (date: Date, language: string) => {
   return date.toLocaleDateString(language, {
@@ -194,6 +195,7 @@ export const TradeableImage: React.FC<{
     ? t("marketplace.removeFromFavorites")
     : t("marketplace.addToFavorites");
   const favoriteIcon = isFavorite ? SUNNYSIDE.icons.heart : bwHeart;
+  const button = useSound("button");
   const [favoriteFeedback, setFavoriteFeedback] = useState<
     "added" | "removed"
   >();
@@ -258,6 +260,7 @@ export const TradeableImage: React.FC<{
             className="absolute bottom-4 right-4 h-8 w-8 cursor-pointer border-0 bg-transparent p-0 hover:img-highlight"
             onClick={(event) => {
               event.stopPropagation();
+              button.play();
               setFavoriteFeedback(isFavorite ? "removed" : "added");
               onToggleFavorite();
             }}

@@ -30,6 +30,7 @@ import { useNow } from "lib/utils/hooks/useNow";
 import { useCountdown } from "lib/utils/hooks/useCountdown";
 import type { MachineState } from "features/game/lib/gameMachine";
 import { playActionSound } from "lib/utils/actionSounds";
+import { useSound } from "lib/utils/hooks/useSound";
 
 const _gameMachineState = (state: MachineState) => state;
 
@@ -105,6 +106,7 @@ export const SpecialEventModalContent: React.FC<{
   const task = useRef<Task>(undefined);
   const [reward, setReward] = useState<Airdrop & { day: number }>();
   const [showLink, setShowLink] = useState(false);
+  const button = useSound("button");
   const [selectedIndex, setSelectedIndex] = useState(0);
 
   const { t } = useAppTranslation();
@@ -310,6 +312,7 @@ export const SpecialEventModalContent: React.FC<{
                     )}
                     style={{ paddingBottom: "20px" }}
                     onClick={() => {
+                      button.play();
                       setSelectedIndex(index);
                     }}
                   >

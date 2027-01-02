@@ -19,6 +19,7 @@ import {
   pixelVibrantBorderStyle,
 } from "features/game/lib/style";
 import { getWearableImage } from "features/game/lib/getWearableImage";
+import { useSound } from "lib/utils/hooks/useSound";
 
 interface Props {
   bumpkinParts: BumpkinPart[];
@@ -35,6 +36,8 @@ export const BumpkinPartGroup: React.FC<Props> = ({
   onSelect,
   gridStyling,
 }) => {
+  const button = useSound("button");
+
   return (
     <div
       className={
@@ -63,7 +66,10 @@ export const BumpkinPartGroup: React.FC<Props> = ({
                 "img-highlight": selected === name || bumpkinItem,
               },
             )}
-            onClick={() => onSelect(name)}
+            onClick={() => {
+              button.play();
+              onSelect(name);
+            }}
           >
             {!!buffLabel && (
               <div

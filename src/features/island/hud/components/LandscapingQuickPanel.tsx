@@ -154,6 +154,7 @@ export const LandscapingQuickPanel: React.FC<Props> = ({
   const state = gameState.context.state;
   const now = useNow();
   const tabSound = useSound("tab");
+  const button = useSound("button");
   const brush = useSyncExternalStore(paintBrush.subscribe, paintBrush.get);
 
   const child = gameService.getSnapshot().children
@@ -788,7 +789,10 @@ export const LandscapingQuickPanel: React.FC<Props> = ({
                   : SUNNYSIDE.icons.chevron_down
               }
               className="h-4 cursor-pointer"
-              onClick={() => setIsCollapsed((c) => !c)}
+              onClick={() => {
+                button.play();
+                setIsCollapsed((c) => !c);
+              }}
             />
           </div>
 
@@ -847,7 +851,10 @@ export const LandscapingQuickPanel: React.FC<Props> = ({
                         "opacity-30 pointer-events-none": page === 0,
                         "cursor-pointer": page > 0,
                       })}
-                      onClick={() => setCurrentPage(page - 1)}
+                      onClick={() => {
+                        button.play();
+                        setCurrentPage(page - 1);
+                      }}
                     />
                   )}
 
@@ -894,7 +901,10 @@ export const LandscapingQuickPanel: React.FC<Props> = ({
                           page >= totalPages - 1,
                         "cursor-pointer": page < totalPages - 1,
                       })}
-                      onClick={() => setCurrentPage(page + 1)}
+                      onClick={() => {
+                        button.play();
+                        setCurrentPage(page + 1);
+                      }}
                     />
                   )}
                 </div>

@@ -46,6 +46,7 @@ import { BoostsDisplay } from "components/ui/layouts/BoostsDisplay";
 import { randomID } from "lib/utils/random";
 import { padRecipeIngredients } from "./craftingBoxUtils";
 import { playActionSound } from "lib/utils/actionSounds";
+import { useSound } from "lib/utils/hooks/useSound";
 
 const _state = (state: MachineState) => state.context.state;
 
@@ -140,6 +141,7 @@ const _remainingWardrobe = (state: MachineState) => {
 export const RecipesTab: React.FC<Props> = ({ handleSetupRecipe }) => {
   const { gameService } = useContext(Context);
   const { t } = useTranslation();
+  const button = useSound("button");
   const [selectedRecipe, setSelectedRecipe] = useState<Recipe | null>(null);
   const [showBoostsRecipeName, setShowBoostsRecipeName] = useState<
     string | null
@@ -342,7 +344,10 @@ export const RecipesTab: React.FC<Props> = ({ handleSetupRecipe }) => {
 
                 return (
                   <div
-                    onClick={() => setSelectedRecipe(recipe)}
+                    onClick={() => {
+                      button.play();
+                      setSelectedRecipe(recipe);
+                    }}
                     key={recipe.name}
                     className="relative flex flex-col p-2 bg-brown-200 rounded-lg border border-brown-400 cursor-pointer"
                   >
@@ -675,7 +680,10 @@ export const RecipesTab: React.FC<Props> = ({ handleSetupRecipe }) => {
 
                 return (
                   <div
-                    onClick={() => setSelectedRecipe(recipe)}
+                    onClick={() => {
+                      button.play();
+                      setSelectedRecipe(recipe);
+                    }}
                     key={recipe.name}
                     className="relative flex flex-col p-2 bg-brown-200 rounded-lg border border-brown-400 cursor-pointer"
                   >

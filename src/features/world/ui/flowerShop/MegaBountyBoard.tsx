@@ -55,6 +55,7 @@ import { useNow } from "lib/utils/hooks/useNow";
 import { getChapterTaskPoints } from "features/game/types/tracks";
 import { ANIMALS } from "features/game/types/animals";
 import { playActionSound } from "lib/utils/actionSounds";
+import { useSound } from "lib/utils/hooks/useSound";
 
 export const MegaBountyBoard: React.FC<{ onClose: () => void }> = ({
   onClose,
@@ -165,6 +166,7 @@ export const MegaBountyBoardContent: React.FC<{ readonly?: boolean }> = ({
   const { gameService, showAnimations } = useContext(Context);
   const now = useNow({ live: true });
 
+  const button = useSound("button");
   const [selectedBounty, setSelectedBounty] = useState<BountyRequest>();
   const [isBulkSell, setIsBulkSell] = useState(false);
   const [selectedSells, setSelectedSells] = useState<string[]>([]);
@@ -504,8 +506,10 @@ export const MegaBountyBoardContent: React.FC<{ readonly?: boolean }> = ({
                                 onClick={() => {
                                   if (isBulkSell) {
                                     if (isUnavailableInBulk) return;
+                                    button.play();
                                     toggleSellSelection(bounty);
                                   } else {
+                                    button.play();
                                     setSelectedBounty(bounty);
                                   }
                                 }}

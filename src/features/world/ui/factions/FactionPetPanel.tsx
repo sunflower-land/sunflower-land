@@ -56,6 +56,7 @@ import xpIcon from "assets/icons/xp.png";
 import { useNow } from "lib/utils/hooks/useNow";
 import { useCountdown } from "lib/utils/hooks/useCountdown";
 import { playActionSound } from "lib/utils/actionSounds";
+import { useSound } from "lib/utils/hooks/useSound";
 
 const FACTION_EMBLEM_ICONS: Record<FactionName, string> = {
   goblins: goblinEmblem,
@@ -290,6 +291,7 @@ const FactionPetContent: React.FC<{
   // const wakeTime = new Date(week).getTime() + PET_SLEEP_DURATION;
 
   const [showConfirm, setShowConfirm] = useState(false);
+  const button = useSound("button");
   const [selectedRequestIdx, setSelectedRequestIdx] = useState(0);
   const [showBoostInfo, setShowBoostInfo] = useState(false);
   const [showCooldownInfo, setShowCooldownInfo] = useState(false);
@@ -407,7 +409,10 @@ const FactionPetContent: React.FC<{
                         "flex relative flex-col flex-1 items-center p-2 cursor-pointer hover:bg-brown-300",
                         { "img-highlight": selectedRequestIdx === idx },
                       )}
-                      onClick={() => setSelectedRequestIdx(idx)}
+                      onClick={() => {
+                        button.play();
+                        setSelectedRequestIdx(idx);
+                      }}
                     >
                       <div className="flex flex-1 justify-center items-center mb-4 w-full relative">
                         <SquareIcon
